@@ -38,12 +38,7 @@ await new GuideCommand({
 		})
 
 		it('carries every required section', () => {
-			// `@orkestrel/guide` 0.0.21 reports a guide with no method group whether or not the source
-			// declares a behavioural interface; the foundation declares none, so the one finding it
-			// produces is pinned here until the release that makes the finding conditional lands.
-			expect(report.sections).toEqual([
-				{ spec: 'guides/veneer.md', text: 'guides/veneer.md has no documented method groups.' },
-			])
+			expect(report.sections).toEqual([])
 		})
 
 		it('documents every behavioural declaration and exact named class contract', () => {

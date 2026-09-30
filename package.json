@@ -129,7 +129,7 @@
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.59.3",
 		"@orkestrel/contract": "^0.0.18",
-		"@orkestrel/guide": "^0.0.21",
+		"@orkestrel/guide": "^0.0.22",
 		"@orkestrel/html": "^0.0.11",
 		"@orkestrel/probe": "^0.0.19",
 		"@orkestrel/scaffold": "^0.0.81",
