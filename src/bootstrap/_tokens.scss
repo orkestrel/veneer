@@ -1,2 +1,7 @@
-// Public tokens and cascade-layer order for the Bootstrap surface.
-@layer bootstrap;
+// The barrel forwards this switch so one consumer @use can configure the whole face.
+$layered: true !default;
+
+// The first statement fixes every face's order; a later statement cannot move an existing layer.
+@if $layered {
+	@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+}

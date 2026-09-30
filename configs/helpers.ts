@@ -2,6 +2,7 @@ import type { Plugin, Rolldown } from 'vite'
 import { parseSync, transformWithOxc, Visitor } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { createRequire, isBuiltin } from 'node:module'
 import { tmpdir } from 'node:os'
 import {
@@ -318,11 +319,11 @@ export function isStylesheetPath(path: string): boolean {
  * @param id - The module id Rolldown asks about.
  * @param peers - The workspace peer dependency names.
  * @returns True when the id must stay external; false when the face may bundle it.
- * @throws An error when `id` is the `vue` package or a subpath under it.
+ * @throws An error when `id` is the `vue` package, a subpath, or an `@vue/` package.
  *
  * @remarks
  * The published Vue face wraps the browser engine and must not depend on the `vue`
- * package, so `vue` and `vue/*` fail closed. Peer packages, the core alias, fleet
+ * package, so `vue`, `vue/*`, and `@vue/*` fail closed. Peer packages, the core alias, fleet
  * packages, and the sibling browser entry stay external. Callers pass `peers` rather
  * than closing over the root Vite config, so this leaf stays import-free for core-only
  * workspaces.
@@ -333,7 +334,7 @@ export function isStylesheetPath(path: string): boolean {
  * ```
  */
 export function isVueBuildExternal(id: string, peers: readonly string[]): boolean {
-	if (id === 'vue' || id.startsWith('vue/')) {
+	if (id === 'vue' || id.startsWith('vue/') || id.startsWith('@vue/')) {
 		throw new Error(
 			`[orkestrel-build] The published src/vue face must not import the vue package: ${id}`,
 		)
@@ -434,9 +435,58 @@ export function journeyTestInclude(mode: string): string {
 		: 'tests/app/browser/integration.test.ts'
 }
 
+/**
+ * Computes the content stamp a generated page carries in its `build-id` meta tag.
+ *
+ * @param text - The page text the stamp identifies.
+ * @returns The hex SHA-256 digest of `text`, so a rebuild of unchanged applications writes an
+ *   unchanged page.
+ *
+ * @example
+ * ```ts
+ * computeStamp('<html></html>')
+ * ```
+ */
+export function computeStamp(text: string): string {
+	return createHash('sha256').update(text).digest('hex')
+}
+
+/**
+ * Inserts the `build-id` meta line into a final page, directly before the line that closes its
+ * head.
+ *
+ * @param html - The final page text, after every asset is inlined.
+ * @returns The page carrying `\t\t<meta name="build-id" content="STAMP" />` on its own line, where
+ *   `STAMP` is the `computeStamp` digest of `html`. Removing that line returns `html`, so the page
+ *   with its stamp line removed hashes to the stamp it carries.
+ * @throws When no line of `html` holds `</head>` after nothing but indentation.
+ *
+ * @example
+ * ```ts
+ * stampPage('<html>\n\t<head>\n\t</head>\n</html>\n')
+ * ```
+ */
+export function stampPage(html: string): string {
+	const close = /^[\t ]*<\/head>/mu.exec(html)
+	if (close === null) {
+		throw new Error('[orkestrel-showcase] A stamped page must close its head on its own line')
+	}
+	return (
+		html.slice(0, close.index) +
+		'\t\t<meta name="build-id" content="' +
+		computeStamp(html) +
+		'" />\n' +
+		html.slice(close.index)
+	)
+}
+
 export function environmentPathError(owner: string, target: string): string | undefined {
 	const targetApplication = target.startsWith('app/')
-	const targetBrowser = target.startsWith('app/browser/') || target.startsWith('src/browser/')
+	const targetBrowser =
+		target.startsWith('app/browser/') ||
+		target.startsWith('app/vue/') ||
+		target.startsWith('src/browser/') ||
+		target.startsWith('src/vue/')
 	const targetServer = target.startsWith('app/server/') || target.startsWith('src/server/')
 	const stylesheet = isStylesheetPath(target)
 	if (owner.startsWith('src/') && targetApplication) {
@@ -468,7 +518,7 @@ export function environmentSourceError(owner: string, source: string): string | 
 		!/^file:/i.test(sourcePath) &&
 		!/^[A-Za-z]:\//.test(sourcePath)
 	const browserPackage =
-		/^(?:(?:vue|vite)(?:[/?#]|$)|@(?:vue|vitejs)\/|@(?:app|src)\/browser(?:[/?#]|$)|@orkestrel\/[^/]+\/browser(?:[/?#]|$))/.test(
+		/^(?:(?:vue|vite)(?:[/?#]|$)|@(?:vue|vitejs)\/|@(?:app|src)\/browser(?:[/?#]|$)|@(?:app|src)\/vue(?:[/?#]|$)|@orkestrel\/[^/]+\/browser(?:[/?#]|$))/.test(
 			normalizedSource,
 		)
 	const serverPackage =
@@ -746,6 +796,27 @@ export function rewriteCoreSpecifier(content: string): string {
 }
 
 /**
+ * Rewrites browser specifiers in a roll-up to the workspace package's browser export.
+ *
+ * @param content - The finished roll-up.
+ * @returns The roll-up with browser aliases and relative entry paths replaced.
+ * @throws Thrown when the workspace manifest names no package.
+ * @example
+ * ```ts
+ * rewriteBrowserSpecifier("from '@src/browser'")
+ * ```
+ */
+export function rewriteBrowserSpecifier(content: string): string {
+	const name = packageManifestName(WORKSPACE_ROOT)
+	if (name === undefined) {
+		throw new Error('[orkestrel-declaration-rollup] The workspace manifest names no package')
+	}
+	return content
+		.replaceAll(/(?:\.\.\/)+browser\/index\.[jt]s/g, `${name}/browser`)
+		.replaceAll('@src/browser', `${name}/browser`)
+}
+
+/**
  * Rolls one published face's declarations into the single file that face ships.
  *
  * @param options - The face's roll-up options.
@@ -968,6 +1039,7 @@ export function environmentBoundary(
 	owner:
 		| 'src/core'
 		| 'src/browser'
+		| 'src/vue'
 		| 'src/server'
 		| 'app/core'
 		| 'app/browser'

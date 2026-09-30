@@ -1,0 +1,13 @@
+@use '../../../src/styles/mixins' as *;
+
+@include retune(
+	'fixture',
+	(
+		'--bs-body-bg': #f0f0f0,
+		'--vn-probe': light,
+	),
+	(
+		'--bs-body-bg': #101010,
+		'--vn-probe': dark,
+	)
+);

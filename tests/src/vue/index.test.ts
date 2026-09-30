@@ -1,21 +1,26 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import * as browserEntry from '../../../dist/src/browser/index.js'
-import { VUE_SURFACE_PATH, loadVueSurface } from '../../setupVue.js'
+import {
+	BROWSER_SURFACE_PATH,
+	BROWSER_BUILD_SCRIPT,
+	VUE_SURFACE_PATH,
+	VUE_BUILD_SCRIPT,
+	readModuleKeys,
+	readSheet,
+} from '../../setupServer.js'
 
 describe('src vue entry', () => {
 	it('does not re-export the browser entry public surface', () => {
-		const vueEntry = loadVueSurface()
-		const source = readFileSync(VUE_SURFACE_PATH, 'utf8')
+		const vueKeys = readModuleKeys(VUE_SURFACE_PATH, VUE_BUILD_SCRIPT)
+		const browserKeys = readModuleKeys(BROWSER_SURFACE_PATH, BROWSER_BUILD_SCRIPT)
+		const source = readSheet(VUE_SURFACE_PATH, VUE_BUILD_SCRIPT)
 		expect(/from\s*['"][^'"]*browser[^'"]*['"]/.test(source)).toBe(false)
-		const browserKeys = Object.keys(browserEntry)
 		for (const key of browserKeys) {
-			expect(Object.hasOwn(vueEntry, key)).toBe(false)
+			expect(vueKeys.includes(key)).toBe(false)
 		}
 	})
 
 	it('ships no vue package import', () => {
-		const source = readFileSync(VUE_SURFACE_PATH, 'utf8')
+		const source = readSheet(VUE_SURFACE_PATH, VUE_BUILD_SCRIPT)
 		expect(/from\s*['"]vue(?:\/[^'"]*)?['"]/.test(source)).toBe(false)
 	})
 })

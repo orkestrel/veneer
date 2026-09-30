@@ -1,0 +1,19 @@
+@layer foundation;
+@layer foundation {
+	.sample {
+		color: red;
+		margin-top: 1px !important;
+	}
+	@media (min-width: 10px) {
+		@supports (display: grid) {
+			@container panel (min-width: 5px) {
+				.contained {
+					display: grid;
+				}
+			}
+		}
+	}
+	.last {
+		opacity: 0.5;
+	}
+}

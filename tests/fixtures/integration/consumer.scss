@@ -1,0 +1,11 @@
+.d-flex {
+	display: block !important;
+}
+button {
+	border-radius: 19px;
+}
+@layer utilities {
+	.grid {
+		display: grid !important;
+	}
+}

@@ -1,0 +1,13 @@
+@use '../../../src/styles/tokens';
+
+@layer surfaces {
+	.probe {
+		padding-top: 5px;
+		margin-top: 3px;
+	}
+}
+@layer elements {
+	.probe {
+		margin-top: 2px;
+	}
+}

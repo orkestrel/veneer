@@ -1,0 +1,11 @@
+@use '../../../src/styles/tokens';
+
+:root {
+	--bs-body-bg: #123456;
+}
+.probe {
+	margin-top: 9px;
+}
+.btn {
+	border-radius: 9px;
+}

@@ -1,0 +1,16 @@
+// The same selector scheme in an earlier layer is the precedence control.
+@layer reset {
+	@scope ([data-vn-theme='fixture']) to ([data-vn-theme]) {
+		:scope,
+		[data-bs-theme='light'] {
+			--bs-body-bg: #f0f0f0;
+			--vn-probe: light;
+		}
+
+		:scope[data-bs-theme='dark'],
+		[data-bs-theme='dark'] {
+			--bs-body-bg: #101010;
+			--vn-probe: dark;
+		}
+	}
+}

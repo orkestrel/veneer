@@ -1,0 +1,12 @@
+@use '../../../src/tailwindcss/tokens';
+
+@layer utilities {
+	.probe {
+		margin-top: 4px;
+	}
+}
+@layer components {
+	.probe {
+		padding-top: 2px;
+	}
+}

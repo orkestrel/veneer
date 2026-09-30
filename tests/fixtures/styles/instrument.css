@@ -1,0 +1,18 @@
+/*! retained banner */
+/* ordinary comment */
+.sample {
+	--empty: ;
+	color: red;
+	color: blue;
+	-unsupported-probe: 1;
+	margin-top: 1px !important;
+}
+@media (min-width: 10px) {
+	.inside {
+		display: grid;
+	}
+}
+.last {
+	opacity: 0.5;
+}
+/*# sourceMappingURL=instrument.css.map */

@@ -1,8 +1,2 @@
-// Public tokens and cascade-layer order for the Tailwind compatibility surface.
-@layer theme, reset, base, elements, components, utilities;
-
-@layer theme {
-	:root {
-		--orkestrel-veneer-tailwindcss: 1;
-	}
-}
+// Every published sheet opens with the same full statement so load order cannot change layer order.
+@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;

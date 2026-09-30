@@ -1,0 +1,12 @@
+@use '../../../src/styles/mixins' as *;
+
+// Omitting the background witnesses the lower boundary's inheritance limit.
+@include retune(
+	'other',
+	(
+		'--vn-probe': other,
+	),
+	(
+		'--vn-probe': other,
+	)
+);

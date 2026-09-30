@@ -1,10 +1,4 @@
-// Default theme pack for the Veneer styles surface.
-// `data-vn-theme` selects the Veneer theme; this pack answers `data-vn-theme="default"`.
-// `data-bs-theme="light"` and `data-bs-theme="dark"` are the modes this pack complies with.
-@layer theme {
-	[data-vn-theme='default'][data-bs-theme='light'] {
-	}
+@use '../mixins' as *;
 
-	[data-vn-theme='default'][data-bs-theme='dark'] {
-	}
-}
+// TODO: [Default pack] Declare the complete light and dark token maps.
+@include retune('default', (), ());

@@ -1,6 +1,7 @@
 // P1: Every checked population must exist and be non-empty; absence fails instead of passing vacuously.
 // P2: Required items are checked strictly; extra items are ignored before their shape is read.
 
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import {
 	existsSync,
@@ -16,7 +17,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, matchesGlob, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build, createServer, loadConfigFromFile } from 'vite'
 import { RuleTester } from 'oxlint/plugins-dev'
@@ -53,6 +54,7 @@ import policyPlugin, {
 	textToPolicyHits,
 } from '../configs/policy.js'
 import configuration, { resolveWorkspacePath } from '../vite.config.js'
+import * as rootConfiguration from '../vite.config.js'
 import tsconfig from '../tsconfig.json' with { type: 'json' }
 import {
 	createPolicyScratch,
@@ -101,6 +103,180 @@ try {
 }
 
 describe('root configuration', () => {
+	it('builds the opt-in themes sheet after the styles output is emptied', async () => {
+		const path = resolve(root, 'configs/src/vite.themes.config.ts')
+		expect(existsSync(path)).toBe(true)
+		const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, path)
+		if (!loaded) throw new Error('The themes wrapper did not load')
+		expect(loaded.config.build).toMatchObject({
+			outDir: 'dist/src/styles/themes',
+			emptyOutDir: true,
+			cssMinify: false,
+			lib: {
+				entry: resolveWorkspacePath('src/styles/themes/sheet.ts'),
+				formats: ['es'],
+				fileName: 'index',
+				cssFileName: 'index',
+			},
+		})
+		expect(loaded.config.test).toBeUndefined()
+		const manifest: unknown = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+		if (typeof manifest !== 'object' || manifest === null) throw new Error('Missing manifest')
+		const scripts: unknown = Reflect.get(manifest, 'scripts')
+		if (typeof scripts !== 'object' || scripts === null) throw new Error('Missing scripts')
+		expect(Reflect.get(scripts, 'build:src:styles')).toBe(
+			'vite build --config configs/src/vite.styles.config.ts && vite build --config configs/src/vite.themes.config.ts',
+		)
+		expect(Reflect.get(manifest, 'exports')).toMatchObject({
+			'./styles/themes': './dist/src/styles/themes/index.css',
+			'./styles/themes/scss': './src/styles/themes/index.scss',
+		})
+		expect(Reflect.get(manifest, 'files')).toContain('!dist/src/styles/themes/index.js')
+	})
+
+	it('pre-bundles the shared test dependencies in every browser project and in no Node project', () => {
+		const shared = ['@orkestrel/contract', '@orkestrel/test', '@orkestrel/test/browser']
+		const browser = [
+			rootConfiguration.srcBrowser(),
+			rootConfiguration.sheetProject(),
+			rootConfiguration.setupBrowser(),
+			rootConfiguration.integration(),
+			rootConfiguration.appBrowser(),
+		]
+		for (const project of browser) {
+			expect(project.test?.browser?.enabled).toBe(true)
+			expect(project.optimizeDeps?.include).toEqual(expect.arrayContaining(shared))
+		}
+		expect(rootConfiguration.appBrowser().optimizeDeps?.include).toContain('vue')
+		expect(rootConfiguration.srcBrowser().optimizeDeps?.include).not.toContain('vue')
+		expect(rootConfiguration.srcCore().optimizeDeps).toBeUndefined()
+		expect(rootConfiguration.conformance().optimizeDeps).toBeUndefined()
+	})
+
+	it('exports the shared stylesheet composition and the workspace project factories', () => {
+		expect(Object.keys(rootConfiguration).sort()).toEqual(
+			[
+				'appBrowser',
+				'appCore',
+				'appJourney',
+				'config',
+				'conformance',
+				'default',
+				'distribution',
+				'guides',
+				'integration',
+				'mergeOverride',
+				'peers',
+				'policy',
+				'probe',
+				'resolveWorkspacePath',
+				'setup',
+				'setupBrowser',
+				'sheetProject',
+				'srcBrowser',
+				'srcCore',
+			].sort(),
+		)
+		expect(rootConfiguration.conformance().test).toMatchObject({
+			environment: 'node',
+			browser: { enabled: false },
+			pool: 'threads',
+			isolate: false,
+		})
+		expect(rootConfiguration.setupBrowser().test).toMatchObject({
+			browser: { enabled: true },
+			include: ['tests/setupBrowser.test.ts'],
+		})
+		expect(rootConfiguration.setup().test?.exclude).toContain('tests/setupBrowser.test.ts')
+		expect(rootConfiguration.integration().test).toMatchObject({
+			include: ['tests/integration.test.ts'],
+			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
+			browser: { enabled: true, instances: [{ browser: 'chromium', headless: true }] },
+			fileParallelism: false,
+		})
+	})
+
+	it('assigns every test file one project owner with journey viewport repetitions grouped', async () => {
+		const projects = configuration.test?.projects
+		if (!Array.isArray(projects)) throw new Error('Missing root projects')
+		const candidates: Array<{ readonly owner: string; readonly project: unknown }> = []
+		for (const project of projects) {
+			if (typeof project !== 'function') throw new Error('Expected a root factory')
+			candidates.push({ owner: project.name, project: Reflect.apply(project, undefined, []) })
+		}
+		for (const path of globSync('configs/{src,app}/vite.*.config.ts', { cwd: root })) {
+			if (!/vite\.(?:bootstrap|tailwindcss|styles|vue|journey)\.config\.ts$/u.test(path)) continue
+			for (const mode of path.includes('journey') ? ['test', 'vue'] : ['test']) {
+				const loaded = await loadConfigFromFile({ command: 'serve', mode }, resolve(root, path))
+				if (!loaded) throw new Error(`Missing wrapper ${path}`)
+				const nested = loaded.config.test?.projects
+				if (Array.isArray(nested)) {
+					for (const project of nested) {
+						if (typeof project !== 'function') throw new Error('Expected a journey factory')
+						candidates.push({
+							owner: `${path}:${mode}`,
+							project: Reflect.apply(project, undefined, []),
+						})
+					}
+				} else candidates.push({ owner: path, project: loaded.config })
+			}
+		}
+		const files = globSync('tests/**/*.test.ts', { cwd: root })
+		expect(files.map((file) => normalizePolicyFilename(root, file))).toContain(
+			'tests/conformance.test.ts',
+		)
+		const control = 'tests/nowhere/absent-control.test.ts'
+		for (const file of [...files, control]) {
+			const owners = new Set<string>()
+			for (const { owner, project } of candidates) {
+				if (typeof project !== 'object' || project === null) throw new Error('Invalid project')
+				const test: unknown = Reflect.get(project, 'test')
+				if (typeof test !== 'object' || test === null) throw new Error('Missing test block')
+				const include: unknown = Reflect.get(test, 'include')
+				const exclude: unknown = Reflect.get(test, 'exclude') ?? []
+				if (
+					!Array.isArray(include) ||
+					!include.every((value) => typeof value === 'string') ||
+					!Array.isArray(exclude) ||
+					!exclude.every((value) => typeof value === 'string')
+				)
+					throw new Error('Invalid test globs')
+				if (
+					include.some((pattern) => matchesGlob(file, pattern)) &&
+					!exclude.some((pattern) => matchesGlob(file, pattern))
+				)
+					owners.add(owner)
+			}
+			expect({ file, owners: [...owners].length }).toEqual({
+				file,
+				owners: file === control ? 0 : 1,
+			})
+		}
+	})
+
+	it('collects each face proof without collecting setup proofs again', async () => {
+		for (const face of ['bootstrap', 'tailwindcss', 'styles', 'vue']) {
+			const loaded = await loadConfigFromFile(
+				{ command: 'serve', mode: 'test' },
+				resolve(root, `configs/src/vite.${face}.config.ts`),
+			)
+			if (!loaded) throw new Error(`The ${face} wrapper did not load`)
+			expect(Object.getOwnPropertyDescriptor(loaded.config, 'test')?.value).toMatchObject({
+				include: [`tests/src/${face}/**/*.test.ts`],
+			})
+			expect(loaded.config.test).toMatchObject(
+				face === 'vue'
+					? { environment: 'node', browser: { enabled: false }, isolate: false }
+					: {
+							browser: { enabled: true, instances: [{ browser: 'chromium', headless: true }] },
+							setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
+							fileParallelism: false,
+							isolate: false,
+						},
+			)
+		}
+	})
+
 	it('resolves every declared alias to its real entry', () => {
 		const aliases = configuration.resolve?.alias
 		if (typeof aliases !== 'object' || aliases === null || Array.isArray(aliases)) {
@@ -205,7 +381,12 @@ describe('root configuration', () => {
 			if (!existsSync(resolve(root, `tests/${label}.test.ts`))) continue
 			expected.set(label, {
 				include: `tests/${label}.test.ts`,
-				setup: ['./tests/setup.ts'],
+				setup:
+					label === 'conformance'
+						? ['./tests/setup.ts', './tests/setupServer.ts']
+						: label === 'integration'
+							? ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts']
+							: ['./tests/setup.ts'],
 			})
 		}
 		// The setup project is selected by any proof named `setup*.test.ts` directly under
@@ -216,6 +397,12 @@ describe('root configuration', () => {
 			expected.set('setup', {
 				include: 'tests/setup*.test.ts',
 				setup: ['./tests/setup.ts'],
+			})
+		}
+		if (existsSync(resolve(root, 'tests/setupBrowser.test.ts'))) {
+			expected.set('setup:browser', {
+				include: 'tests/setupBrowser.test.ts',
+				setup: ['./tests/setup.ts', './tests/setupBrowser.ts'],
 			})
 		}
 		// The live-service project covers a directory rather than one proof, so its
@@ -2069,6 +2256,7 @@ describe('configuration helpers', () => {
 			'PACKAGE_MANIFEST_BYTES',
 			'WORKSPACE_ROOT',
 			'buildExtractorOverride',
+			'computeStamp',
 			'containedPath',
 			'decodeAssetSource',
 			'declarationRollup',
@@ -2098,12 +2286,14 @@ describe('configuration helpers', () => {
 			'physicalPath',
 			'readBoundedFile',
 			'readCompilerOutput',
+			'rewriteBrowserSpecifier',
 			'rewriteCoreSpecifier',
 			'showcaseBuildOutput',
 			'showcaseHtmlEntry',
 			'showcaseHtmlPresent',
 			'journeyTestInclude',
 			'sourceFallback',
+			'stampPage',
 			'trustedPackageRootFor',
 			'workspacePath',
 		]
@@ -2112,11 +2302,47 @@ describe('configuration helpers', () => {
 	})
 
 	it('classifies Vue face build externals', () => {
+		expect(() => configHelpers.isVueBuildExternal('@vue/reactivity', [])).toThrow(
+			'The published src/vue face must not import the vue package: @vue/reactivity',
+		)
+		expect(() => configHelpers.isVueBuildExternal('vue/runtime', [])).toThrow(
+			'The published src/vue face must not import the vue package: vue/runtime',
+		)
+		expect(configHelpers.isVueBuildExternal('./composables/index.js', [])).toBe(false)
 		expect(() => configHelpers.isVueBuildExternal('vue', [])).toThrow(
 			'[orkestrel-build] The published src/vue face must not import the vue package: vue',
 		)
 		expect(configHelpers.isVueBuildExternal('@sample/peer', ['@sample/peer'])).toBe(true)
 		expect(configHelpers.isVueBuildExternal('C:\\repo\\src\\browser\\index.ts', [])).toBe(true)
+	})
+
+	it('stamps a page by its content', () => {
+		expect(configHelpers.computeStamp('')).toBe(
+			'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+		)
+		const expected = createHash('sha256').update('<html></html>').digest('hex')
+		const stamp = configHelpers.computeStamp('<html></html>')
+		expect(stamp).toBe(expected)
+		expect(stamp).toMatch(/^[0-9a-f]{64}$/u)
+		expect(configHelpers.computeStamp('<html></html>')).toBe(stamp)
+		expect(configHelpers.computeStamp('<html> </html>')).not.toBe(stamp)
+	})
+
+	it('inserts the stamp of the page before the line that closes its head', () => {
+		const page =
+			'<!doctype html>\n<html>\n\t<head>\n\t\t<title>Catalog</title>\n\t</head>\n\t<body></body>\n</html>\n'
+		const line = `\t\t<meta name="build-id" content="${configHelpers.computeStamp(page)}" />\n`
+		const stamped = configHelpers.stampPage(page)
+		expect(stamped).toBe(page.replace('\t</head>', `${line}\t</head>`))
+		expect(stamped.match(/name="build-id"/gu)).toHaveLength(1)
+		expect(stamped.replace(line, '')).toBe(page)
+		expect(configHelpers.stampPage(page.replace('Catalog', 'Catalogue'))).not.toBe(stamped)
+		expect(() => configHelpers.stampPage('<html><head></head><body></body></html>')).toThrow(
+			'[orkestrel-showcase] A stamped page must close its head on its own line',
+		)
+		expect(() => configHelpers.stampPage('<html>\n\t<body></body>\n</html>\n')).toThrow(
+			'[orkestrel-showcase] A stamped page must close its head on its own line',
+		)
 	})
 
 	it('classifies core face build externals', () => {
@@ -2271,6 +2497,41 @@ describe('configuration helpers', () => {
 	})
 
 	it('reports environment and output boundary errors with legal controls', () => {
+		expect(configHelpers.environmentPathError('app/core', 'app/vue/index.ts')).toBe(
+			'Core modules must remain host-independent',
+		)
+		expect(configHelpers.environmentPathError('app/browser', 'app/vue/index.ts')).toBeUndefined()
+		expect(configHelpers.environmentPathError('app/vue', 'app/core/index.ts')).toBeUndefined()
+		expect(configHelpers.environmentSourceError('app/core', '@app/vue')).toBe(
+			'Core modules must remain host-independent',
+		)
+		expect(configHelpers.environmentSourceError('app/browser', '@app/vue')).toBeUndefined()
+		expect(configHelpers.environmentSourceError('app/vue', '@app/core')).toBeUndefined()
+		expect(configHelpers.environmentPathError('src/core', 'src/vue/index.ts')).toBe(
+			'Core modules must remain host-independent',
+		)
+		expect(configHelpers.environmentPathError('src/server', 'src/vue/index.ts')).toBe(
+			'Server modules cannot depend on Vue or browser-only modules',
+		)
+		expect(configHelpers.environmentSourceError('src/core', '@src/vue')).toBe(
+			'Core modules must remain host-independent',
+		)
+		expect(configHelpers.environmentSourceError('src/server', '@src/vue')).toBe(
+			'Server modules cannot depend on Vue or browser-only modules',
+		)
+		expect(configHelpers.environmentSourceError('src/vue', 'node:fs')).toBe(
+			'Browser modules cannot depend on Node or server-only modules',
+		)
+		expect(configHelpers.environmentSourceError('src/vue', '@app/core')).toBe(
+			'Published modules cannot depend on private application modules',
+		)
+		expect(configHelpers.environmentPathError('src/vue', 'app/core/index.ts')).toBe(
+			'Published modules cannot depend on private application modules',
+		)
+		expect(configHelpers.environmentPathError('src/vue', 'src/server/index.ts')).toBe(
+			'Browser modules cannot depend on Node or server-only modules',
+		)
+		expect(configHelpers.environmentPathError('src/vue', 'src/browser/index.ts')).toBeUndefined()
 		expect(configHelpers.environmentPathError('src/browser', 'src/server/index.ts')).toBe(
 			'Browser modules cannot depend on Node or server-only modules',
 		)
@@ -2288,6 +2549,43 @@ describe('configuration helpers', () => {
 		expect(() => configHelpers.enforceOutputPath(outside, outside)).toThrow(
 			'Build output must remain inside the workspace',
 		)
+	})
+
+	it('refuses application Vue through a core server and admits it through a browser server', async () => {
+		const core = await createServer({
+			...rootConfiguration.appCore(),
+			configFile: false,
+			server: { middlewareMode: true, watch: null },
+		})
+		try {
+			await expect(
+				core.pluginContainer.resolveId('@app/vue', resolve(root, 'app/core/index.ts')),
+			).rejects.toThrow('Core modules must remain host-independent')
+			await expect(
+				core.pluginContainer.resolveId('@app/browser', resolve(root, 'app/core/index.ts')),
+			).rejects.toThrow('Core modules must remain host-independent')
+		} finally {
+			await core.close()
+		}
+		const browser = await createServer({
+			...rootConfiguration.appBrowser(),
+			configFile: false,
+			server: { middlewareMode: true, watch: null },
+		})
+		try {
+			const vue = await browser.pluginContainer.resolveId(
+				'@app/vue',
+				resolve(root, 'app/browser/main.ts'),
+			)
+			expect(vue?.id).toBe(resolve(root, 'app/vue/index.ts').replaceAll('\\', '/'))
+			const shared = await browser.pluginContainer.resolveId(
+				'@app/core',
+				resolve(root, 'app/vue/index.ts'),
+			)
+			expect(shared?.id).toBe(resolve(root, 'app/core/index.ts').replaceAll('\\', '/'))
+		} finally {
+			await browser.close()
+		}
 	})
 
 	it('drives each plugin through its real Vite hooks', async () => {
@@ -2459,6 +2757,13 @@ describe('configuration helpers', () => {
 		expect(configHelpers.rewriteCoreSpecifier("from '@src/core'")).toBe(`from '${name}'`)
 		expect(configHelpers.rewriteCoreSpecifier("from '../../core/index.js'")).toBe(`from '${name}'`)
 		expect(configHelpers.rewriteCoreSpecifier("from './sibling.js'")).toBe("from './sibling.js'")
+		expect(configHelpers.rewriteBrowserSpecifier("from '@src/browser'")).toBe(
+			`from '${name}/browser'`,
+		)
+		expect(configHelpers.rewriteBrowserSpecifier("from '../../browser/index.js'")).toBe(
+			`from '${name}/browser'`,
+		)
+		expect(configHelpers.rewriteBrowserSpecifier("from './sibling.js'")).toBe("from './sibling.js'")
 
 		// The mechanism the roll-up proof's skip reads: an absent package rejects resolution.
 		expect(() => createRequire(import.meta.url).resolve('@absent/declaration-extractor')).toThrow(
@@ -2505,7 +2810,7 @@ describe('configuration helpers', () => {
 	// The roll-up loads the declaration extractor, which only a workspace publishing source from
 	// `src` installs. Where `require.resolve` rejects that package, this proof does not apply.
 	it.skipIf(extractorPath === undefined)(
-		'rolls one face into a single declaration and rewrites its core specifier',
+		'rolls one face into a single declaration and rewrites its sibling specifiers',
 		async () => {
 			const scratch = createPolicyScratch({ prefix: 'orkestrel-config-rollup-' })
 			// The hook's temporary declaration emit is proven removed from a host temporary
@@ -2540,7 +2845,10 @@ describe('configuration helpers', () => {
 							noEmit: false,
 							rootDir: './source',
 							outDir: './emit',
-							paths: { '@src/core': ['./source/core/index.ts'] },
+							paths: {
+								'@src/core': ['./source/core/index.ts'],
+								'@src/browser': ['./source/browser/index.ts'],
+							},
 						},
 						include: ['./source/server/**/*.ts'],
 					}),
@@ -2551,8 +2859,13 @@ describe('configuration helpers', () => {
 				)
 				scratch.write(
 					'source/server/index.ts',
-					"import type { FixtureLabel } from '@src/core'\n\nexport interface FixtureRecord {\n\treadonly label: FixtureLabel\n\treadonly count: number\n}\n",
+					"import type { FixtureLabel } from '@src/core'\nimport type { FixtureBrowser } from '@src/browser'\n\nexport interface FixtureRecord {\n\treadonly label: FixtureLabel\n\treadonly browser: FixtureBrowser\n\treadonly count: number\n}\n",
 				)
+				scratch.write(
+					'source/browser/index.ts',
+					'export interface FixtureBrowser { readonly enabled: boolean }\n',
+				)
+				scratch.write('emit/browser/index.d.ts', 'sibling declaration control\n')
 
 				const name = configHelpers.packageManifestName(configHelpers.WORKSPACE_ROOT)
 				if (name === undefined) throw new Error('The workspace manifest names no package')
@@ -2571,7 +2884,13 @@ describe('configuration helpers', () => {
 						plugins: [
 							configHelpers.declarationRollup(
 								face.rewrite
-									? { project, rewrite: configHelpers.rewriteCoreSpecifier }
+									? {
+											project,
+											rewrite: (content) =>
+												configHelpers.rewriteBrowserSpecifier(
+													configHelpers.rewriteCoreSpecifier(content),
+												),
+										}
 									: { project },
 							),
 						],
@@ -2613,16 +2932,23 @@ describe('configuration helpers', () => {
 				expect(globSync('**/*.d.ts', { cwd: kept })).toStrictEqual(['index.d.ts'])
 				expect(existsSync(join(kept, 'declarations'))).toBe(false)
 				expect(existsSync(idle)).toBe(false)
+				expect(readFileSync(join(workspace, 'emit/browser/index.d.ts'), 'utf8')).toBe(
+					'sibling declaration control\n',
+				)
 
 				const rolled = readFileSync(join(rewritten, 'index.d.ts'), 'utf8')
 				expect(rolled).toContain('FixtureRecord')
 				expect(rolled).toContain(`from '${name}'`)
 				expect(rolled).not.toContain('@src/core')
+				expect(rolled).toContain(`from '${name}/browser'`)
+				expect(rolled).not.toContain('@src/browser')
 
 				// The control: the same face without a rewrite ships the specifier the extractor kept.
 				const control = readFileSync(join(workspace, 'kept', 'index.d.ts'), 'utf8')
 				expect(control).toContain('@src/core')
 				expect(control).not.toContain(`from '${name}'`)
+				expect(control).toContain('@src/browser')
+				expect(control).not.toContain(`from '${name}/browser'`)
 			} finally {
 				for (const [name, value] of inherited) {
 					if (value === undefined) Reflect.deleteProperty(process.env, name)

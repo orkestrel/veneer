@@ -1,0 +1,12 @@
+@use '../../../src/styles/tokens';
+@use '../../../src/styles/mixins' as *;
+
+@include retune(
+	'fixture',
+	(
+		'--vn-probe': light,
+	),
+	(
+		'--vn-probe': dark,
+	)
+);

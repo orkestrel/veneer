@@ -1,1 +1,26 @@
-// Shared @function and @mixin helpers for the Bootstrap surface.
+@use 'tokens';
+
+@mixin layer {
+	@if tokens.$layered {
+		@layer bootstrap {
+			@content;
+		}
+	} @else {
+		@content;
+	}
+}
+
+@mixin unlayer($declarations) {
+	@if tokens.$layered {
+		// Keep selectors and conditions at source position while releasing layer precedence.
+		@at-root (without: layer) {
+			@each $property, $value in $declarations {
+				#{$property}: $value !important;
+			}
+		}
+	} @else {
+		@each $property, $value in $declarations {
+			#{$property}: $value !important;
+		}
+	}
+}

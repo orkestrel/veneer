@@ -1,0 +1,11 @@
+@layer first, second;
+@layer first {
+	.sample {
+		color: red;
+	}
+}
+@layer second {
+	.sample {
+		margin-top: 1px !important;
+	}
+}

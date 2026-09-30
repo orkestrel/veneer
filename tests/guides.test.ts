@@ -1,0 +1,92 @@
+import type { GuideModule } from '@orkestrel/guide'
+import { GuideCommand } from '@orkestrel/guide/server'
+import { readInventory } from '@orkestrel/test/server'
+import { createVitest } from 'vitest/node'
+
+const PATTERNS: readonly string[] = ['src/**/*.ts', 'tests/**/*.ts', 'guides/*.md', '*.md']
+const FENCE_LANGUAGES: readonly string[] = Object.freeze(['sh', 'text', 'ts', 'css', 'scss'])
+const EXAMPLE_LANGUAGE = 'ts'
+const MODULES: Readonly<Record<string, GuideModule>> = Object.freeze({
+	'@orkestrel/veneer': 'src/core',
+	'@orkestrel/veneer/browser': 'src/browser',
+	'@orkestrel/veneer/vue': 'src/vue',
+})
+
+await new GuideCommand({
+	root: new URL('../', import.meta.url),
+	patterns: PATTERNS,
+	modules: MODULES,
+	languages: FENCE_LANGUAGES,
+	language: EXAMPLE_LANGUAGE,
+	reader: readInventory,
+	runner: createVitest,
+}).execute(async ({ files, report, root, rows }) => {
+	const { createGuide, findDrift } = await import('@orkestrel/guide')
+	const { requireValue } = await import('@orkestrel/test')
+	const { TOKEN_NAMES } = await import('@src/core')
+	const { describe, expect, it } = await import('vitest')
+
+	describe('guides', () => {
+		it('indexes every manifest input', () => {
+			expect(root.length).toBeGreaterThan(0)
+			expect(report.input).toEqual([])
+			expect(rows.length).toBeGreaterThan(0)
+		})
+
+		it('keeps direct, barrel, and documented surfaces aligned', () => {
+			expect(report.surface).toEqual([])
+		})
+
+		it('carries every required section', () => {
+			// `@orkestrel/guide` 0.0.21 reports a guide with no method group whether or not the source
+			// declares a behavioural interface; the foundation declares none, so the one finding it
+			// produces is pinned here until the release that makes the finding conditional lands.
+			expect(report.sections).toEqual([
+				{ spec: 'guides/veneer.md', text: 'guides/veneer.md has no documented method groups.' },
+			])
+		})
+
+		it('documents every behavioural declaration and exact named class contract', () => {
+			expect(report.declarations).toEqual([])
+		})
+
+		it('resolves every relative link to a real file', () => {
+			expect(report.links).toEqual([])
+		})
+
+		it('links a non-vacuous test population', () => {
+			expect(report.tests).toEqual([])
+		})
+
+		it('uses only admitted fence languages', () => {
+			expect(report.fences).toEqual([])
+		})
+
+		it('carries an example fence in the configured language', () => {
+			expect(report.examples.fences).toEqual([])
+		})
+
+		it('imports only real exports in its code fences', () => {
+			expect(report.imports).toEqual([])
+		})
+
+		it('keeps every compared summary and example equal to its source', () => {
+			expect(report.drift).toEqual([])
+			for (const { guide, source } of rows) expect(findDrift(guide, source)).toEqual([])
+		})
+
+		it('opens the README with the guide tagline', () => {
+			expect(report.pitch).toEqual([])
+			const readme = createGuide(requireValue(files['README.md']))
+			const documented = requireValue(rows.find(({ entry }) => entry.spec === 'guides/veneer.md'))
+			expect(readme.tagline()).toBe(documented.guide.tagline())
+		})
+	})
+
+	describe('guide examples', () => {
+		it('reads the registry names claimed by the flagship fence', () => {
+			expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
+			expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')
+		})
+	})
+})

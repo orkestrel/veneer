@@ -1,0 +1,12 @@
+@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+
+@layer bootstrap {
+	:root,
+	[data-bs-theme='light'] {
+		--bs-body-bg: #fff;
+	}
+
+	[data-bs-theme='dark'] {
+		--bs-body-bg: #212529;
+	}
+}

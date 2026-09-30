@@ -1,0 +1,161 @@
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { requireValue } from '@orkestrel/test'
+import { createScratch } from '@orkestrel/test/server'
+import { bench, describe, expect, it } from 'vitest'
+import { BOOTSTRAP_LAYER_CONTROL, scanBootstrapSources } from './setup.js'
+import {
+	WORKSPACE_ROOT,
+	compileSass,
+	loadSheet,
+	readBootstrapVersion,
+	readModuleKeys,
+	readSheet,
+	roundTrip,
+} from './setupServer.js'
+
+describe('server loaders', () => {
+	it('certifies the Sass round trip on comments, an empty property, and duplicate declarations', () => {
+		const fixture = '\uFEFF' + readSheet('tests/fixtures/styles/instrument.css', 'fixture')
+		const normalized = roundTrip(fixture)
+		expect(roundTrip(fixture)).toBe(normalized)
+		expect(roundTrip(normalized)).toBe(normalized)
+		expect(normalized).toContain('/*! retained banner */')
+		expect(normalized).not.toContain('ordinary comment')
+		expect(normalized).not.toContain('sourceMappingURL')
+		expect(normalized).toContain('--empty: ')
+		expect(normalized).toContain('color:red;color:blue')
+		expect(normalized).toContain('-unsupported-probe:1')
+	})
+
+	it('distinguishes changed values, importance, rule order, and media conditions in CSS text', () => {
+		const fixture = readSheet('tests/fixtures/styles/instrument.css', 'fixture')
+		const last = requireValue(/\.last\s*\{[^}]*\}/u.exec(fixture)?.[0])
+		const moved = last + fixture.replace(last, '')
+		expect(moved).not.toBe(fixture)
+		expect(moved).toHaveLength(fixture.length)
+		for (const control of [
+			fixture.replace('color: red', 'color: green'),
+			fixture.replace('!important', ''),
+			moved,
+			fixture.replace('min-width: 10px', 'min-width: 11px'),
+		])
+			expect(roundTrip(control)).not.toBe(roundTrip(fixture))
+		expect(roundTrip('.sample { color: red; color: blue; -unsupported-probe: 1 }')).not.toBe(
+			roundTrip('.sample { color: blue }'),
+		)
+	})
+
+	it('compares Bootstrap with one pass per side and records the second-pass banner difference as a limit', () => {
+		const path = createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css')
+		const original = readSheet(path, 'npm ci')
+		const first = roundTrip(original)
+		expect(first).toBe(roundTrip(readSheet(path, 'npm ci')))
+		const second = roundTrip(first)
+		expect(second).not.toBe(first)
+		// Compressed output opens with a byte-order mark in place of `@charset`, ahead of the banner.
+		const banner = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(first)?.[0])
+		const changed = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(second)?.[0])
+		expect(banner.startsWith('﻿/*!')).toBe(true)
+		expect(changed).toBe(banner.replace(/^ (\*)/gmu, '$1'))
+		expect(second.slice(changed.length)).toBe(first.slice(banner.length))
+	})
+
+	it('refuses an unused foreign-layer mixin in a scratch tokens copy whose compile is unchanged', () => {
+		const original = readSheet('src/bootstrap/_tokens.scss', 'source')
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('_tokens.scss', original + BOOTSTRAP_LAYER_CONTROL)
+			expect(compileSass(path)).toBe(compileSass('src/bootstrap/_tokens.scss'))
+			expect(scanBootstrapSources({ '_tokens.scss': original })).toEqual([])
+			expect(scanBootstrapSources({ '_tokens.scss': readSheet(path, 'fixture') })).toEqual([
+				'_tokens.scss',
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('compiles a Sass fixture with its layer and reports an absent entry', () => {
+		expect(roundTrip(compileSass('tests/fixtures/styles/compiled.scss'))).toBe(
+			'@layer fixture{.sample{color:red}}',
+		)
+		expect(() => compileSass('tests/fixtures/styles/missing.scss')).toThrow(/missing\.scss/u)
+	})
+	it('reads fresh text and caches each sheet independently', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('sheet.css', ':root { --control: before; }')
+			const other = scratch.write('other.css', ':root { --control: other; }')
+			expect(readSheet(path, 'build:fixture')).toBe(':root { --control: before; }')
+			expect(loadSheet(path, 'build:fixture')).toBe(':root { --control: before; }')
+			scratch.write('sheet.css', ':root { --control: after; }')
+			expect(loadSheet(path, 'build:fixture')).toBe(':root { --control: before; }')
+			expect(readSheet(path, 'build:fixture')).toBe(':root { --control: after; }')
+			expect(loadSheet(other, 'build:fixture')).toBe(':root { --control: other; }')
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('names the missing sheet build command and permits a later successful load', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = resolve(scratch.path, 'missing.css')
+			expect(() => readSheet(path, 'npm run build:fixture')).toThrow('npm run build:fixture')
+			expect(() => loadSheet(path, 'npm run build:fixture')).toThrow('npm run build:fixture')
+			scratch.write('missing.css', '@layer fixture;')
+			expect(loadSheet(path, 'npm run build:fixture')).toBe('@layer fixture;')
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('drives a scratch module in a child Node process and keeps the first export list', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write(
+				'module with spaces.mjs',
+				'export const value = 17\nexport function run() {}\n',
+			)
+			const keys = readModuleKeys(path, 'build:fixture')
+			expect(keys).toEqual(['run', 'value'])
+			scratch.write('module with spaces.mjs', 'export const later = 29\n')
+			expect(readModuleKeys(path, 'build:fixture')).toBe(keys)
+			const other = scratch.write('other.mjs', 'export const other = 31\n')
+			expect(readModuleKeys(other, 'build:fixture')).toEqual(['other'])
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('names the missing module build command and reports a module that fails to load', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = resolve(scratch.path, 'missing.mjs')
+			expect(() => readModuleKeys(path, 'npm run build:fixture')).toThrow('npm run build:fixture')
+			scratch.write('missing.mjs', 'export const ready = true\n')
+			expect(readModuleKeys(path, 'npm run build:fixture')).toEqual(['ready'])
+			const broken = scratch.write('broken.mjs', 'export const = \n')
+			expect(() => readModuleKeys(broken, 'build:fixture')).toThrow('failed to load in Node')
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('reads the Bootstrap 5.3.8 pin', () => {
+		expect(readBootstrapVersion()).toBe('5.3.8')
+	})
+})
+
+// The cache underwrites the loader's shape: on 2026-09-30 a cached load of the full Bootstrap sheet
+// ran about 340 times faster than a cold read (0.0014 ms against 0.47 ms per call).
+if (import.meta.env.MODE === 'benchmark') {
+	const fullSheet = createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css')
+	bench('readSheet reads the full sheet on every call', () => {
+		readSheet(fullSheet, 'npm ci')
+	})
+	bench('loadSheet returns the cached full sheet', () => {
+		loadSheet(fullSheet, 'npm ci')
+	})
+}

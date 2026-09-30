@@ -1,0 +1,7 @@
+@use '../../../src/bootstrap/tokens';
+
+@layer bootstrap {
+	.btn {
+		border-radius: 8px;
+	}
+}

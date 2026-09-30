@@ -1,8 +1,2 @@
-// Public tokens and cascade-layer order for the Veneer styles surface.
-@layer theme, reset, base, elements, components, surfaces, composables, modifiers, utilities;
-
-@layer theme {
-	:root {
-		--orkestrel-veneer-styles: 1;
-	}
-}
+// Every published sheet opens with the same full statement so load order cannot change layer order.
+@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;

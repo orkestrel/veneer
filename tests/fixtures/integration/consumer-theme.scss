@@ -1,0 +1,7 @@
+@use '../../../src/styles/tokens';
+
+@layer theme {
+	:root {
+		--bs-body-bg: #123456;
+	}
+}

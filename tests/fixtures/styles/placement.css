@@ -1,0 +1,21 @@
+@layer first, second;
+@layer first {
+	.sample {
+		color: red;
+		margin-top: 1px !important;
+	}
+	@layer nested {
+		.nested {
+			display: grid;
+		}
+	}
+}
+.outside {
+	color: blue !important;
+	opacity: 0.5;
+}
+@layer {
+	.anonymous {
+		color: green !important;
+	}
+}

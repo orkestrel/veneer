@@ -1,1 +1,22 @@
-// Shared @function and @mixin helpers for the Veneer styles surface.
+// The lower boundary stops an outer pack's selectors at a nested pack.
+// It stops selectors, not inheritance: every pack must declare its complete defaults.
+@mixin retune($name, $light, $dark) {
+	@layer theme {
+		@scope ([data-vn-theme='#{$name}']) to ([data-vn-theme]) {
+			:scope,
+			[data-bs-theme='light'] {
+				@each $property, $value in $light {
+					#{$property}: #{$value};
+				}
+			}
+
+			// The dark root outranks :scope; source order settles descendant mode selectors.
+			:scope[data-bs-theme='dark'],
+			[data-bs-theme='dark'] {
+				@each $property, $value in $dark {
+					#{$property}: #{$value};
+				}
+			}
+		}
+	}
+}

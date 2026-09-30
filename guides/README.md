@@ -1,36 +1,55 @@
 # Guides
 
+The indexes connect the package contract to its source, proofs, and application showcases.
+
 ## By concept
 
-- Package
-  - Spec: Not created. Create this file when the workspace has a public surface:
-    `guides/veneer.md`
-  - Source:
-    - [`src/core`](../src/core)
-    - [`src/browser`](../src/browser)
-    - [`app/core`](../app/core)
-    - [`app/browser`](../app/browser)
-  - Tests:
-    - [`tests/src/core`](../tests/src/core)
-    - [`tests/src/browser`](../tests/src/browser)
-    - [`tests/app/core`](../tests/app/core)
-    - [`tests/app/browser`](../tests/app/browser)
+The Veneer guide documents the union of the published TypeScript faces:
+
+| Concept | Spec                | Source                                                                        | Tests                                                                                                             | Showcase                                                         |
+| ------- | ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Veneer  | [Veneer](veneer.md) | [src/core](../src/core), [src/browser](../src/browser), [src/vue](../src/vue) | [tests/src/core](../tests/src/core), [tests/src/browser](../tests/src/browser), [tests/src/vue](../tests/src/vue) | [Browser](../showcase/browser.html), [Vue](../showcase/vue.html) |
+
+The same guide gives each published surface its own section. The following list runs spec, source,
+tests, and showcase for each surface:
+
+- The `.` entry: [Core entry](veneer.md#core-entry), [src/core](../src/core),
+  [tests/src/core](../tests/src/core), no showcase.
+- The `./browser` entry: [Browser entry](veneer.md#browser-entry), [src/browser](../src/browser),
+  [tests/src/browser](../tests/src/browser), [Browser](../showcase/browser.html).
+- The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
+  [tests/src/vue](../tests/src/vue), [Vue](../showcase/vue.html).
+- The `./bootstrap` sheet: [Bootstrap sheet](veneer.md#bootstrap-sheet),
+  [src/bootstrap](../src/bootstrap), [tests/src/bootstrap](../tests/src/bootstrap) with
+  [tests/conformance.test.ts](../tests/conformance.test.ts) and
+  [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+- The `./tailwindcss` sheet: [Tailwind compatibility sheet](veneer.md#tailwind-compatibility-sheet),
+  [src/tailwindcss](../src/tailwindcss), [tests/src/tailwindcss](../tests/src/tailwindcss) with
+  [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+- The `./styles` sheet: [Styles sheet](veneer.md#styles-sheet), [src/styles](../src/styles),
+  [tests/src/styles](../tests/src/styles) with
+  [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+- The `./styles/themes` sheet: [Theme packs](veneer.md#theme-packs),
+  [src/styles/themes](../src/styles/themes), [tests/src/styles/themes](../tests/src/styles/themes)
+  with [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+
+The table keeps the one row the guide parity proof reads, because the `@orkestrel/guide` package
+at version 0.0.21 inspects every table row under this heading as a guide row. Application entries live in
+`app/browser` and `app/vue`, with `app/core` reserved for shared application logic. Their proofs
+are indexed by directory.
 
 ## By directory
 
-- [`src/core`](../src/core)
-  - Guide: Not created. Create this file when the workspace has a public surface:
-    `guides/veneer.md`
-  - Tests: [`tests/src/core`](../tests/src/core)
-- [`src/browser`](../src/browser)
-  - Guide: Not created. Create this file when the workspace has a public surface:
-    `guides/veneer.md`
-  - Tests: [`tests/src/browser`](../tests/src/browser)
-- [`app/core`](../app/core)
-  - Guide: Not created. Create this file when the workspace has a public surface:
-    `guides/veneer.md`
-  - Tests: [`tests/app/core`](../tests/app/core)
-- [`app/browser`](../app/browser)
-  - Guide: Not created. Create this file when the workspace has a public surface:
-    `guides/veneer.md`
-  - Tests: [`tests/app/browser`](../tests/app/browser)
+Each directory maps to its guide and tests:
+
+| Directory                             | Guide               | Tests                                             | Showcase                            |
+| ------------------------------------- | ------------------- | ------------------------------------------------- | ----------------------------------- |
+| [src/core](../src/core)               | [Veneer](veneer.md) | [tests/src/core](../tests/src/core)               | none                                |
+| [src/browser](../src/browser)         | [Veneer](veneer.md) | [tests/src/browser](../tests/src/browser)         | [Browser](../showcase/browser.html) |
+| [src/vue](../src/vue)                 | [Veneer](veneer.md) | [tests/src/vue](../tests/src/vue)                 | [Vue](../showcase/vue.html)         |
+| [src/bootstrap](../src/bootstrap)     | [Veneer](veneer.md) | [tests/src/bootstrap](../tests/src/bootstrap)     | none                                |
+| [src/tailwindcss](../src/tailwindcss) | [Veneer](veneer.md) | [tests/src/tailwindcss](../tests/src/tailwindcss) | none                                |
+| [src/styles](../src/styles)           | [Veneer](veneer.md) | [tests/src/styles](../tests/src/styles)           | none                                |
+| [app/core](../app/core)               | [Veneer](veneer.md) | [tests/app/core](../tests/app/core)               | none                                |
+| [app/browser](../app/browser)         | [Veneer](veneer.md) | [tests/app/browser](../tests/app/browser)         | [Browser](../showcase/browser.html) |
+| [app/vue](../app/vue)                 | [Veneer](veneer.md) | [tests/app/vue](../tests/app/vue)                 | [Vue](../showcase/vue.html)         |

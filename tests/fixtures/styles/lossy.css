@@ -1,0 +1,5 @@
+.sample {
+	color: red;
+	color: blue;
+	-unsupported-probe: 1;
+}

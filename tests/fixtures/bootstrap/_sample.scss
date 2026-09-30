@@ -1,0 +1,31 @@
+@use '../../../src/bootstrap/mixins' as *;
+
+@include layer {
+	.before {
+		display: block;
+	}
+
+	@media (min-width: 40rem) {
+		.responsive {
+			@include unlayer(
+				(
+					display: none,
+					visibility: hidden,
+				)
+			);
+		}
+	}
+
+	.mixed {
+		color: red;
+		@include unlayer(
+			(
+				opacity: 0.5,
+			)
+		);
+	}
+
+	.after {
+		width: 1px;
+	}
+}

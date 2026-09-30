@@ -1,0 +1,7 @@
+@use '../../../src/styles/tokens';
+
+@layer utilities {
+	div {
+		display: grid !important;
+	}
+}

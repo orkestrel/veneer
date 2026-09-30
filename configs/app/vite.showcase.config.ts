@@ -3,7 +3,7 @@ import { existsSync, renameSync } from 'node:fs'
 import { basename, dirname, resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import { outputBoundary, showcaseBuildOutput, showcaseHtmlPresent } from '../helpers.js'
+import { outputBoundary, showcaseBuildOutput, showcaseHtmlPresent, stampPage } from '../helpers.js'
 import { appBrowser, resolveWorkspacePath } from '../../vite.config.ts'
 import { appVue } from './vite.vue.config.ts'
 
@@ -13,8 +13,15 @@ import { appVue } from './vite.vue.config.ts'
 // the default production build and the config proof's `test` mode — selects the browser surface
 // (`showcase/browser.html`). Both modes share the `showcase/` directory with `emptyOutDir` off so
 // one build leaves the other mode's HTML in place. Vite emits `index.html` from the app entry;
-// `orkestrel-showcase-name` renames it after write because Rolldown ignores generateBundle
-// reassignment. A missing HTML entry still accepts that mode and invents no page.
+// `orkestrel-showcase-name` renames it after write because Rolldown ignores a `fileName`
+// reassignment in generateBundle. A missing HTML entry still accepts that mode and invents no page.
+//
+// `orkestrel-showcase-html` stamps the page in `generateBundle` after `vite:singlefile` has
+// inlined every asset: both are `post` plugins, so their array order is their run order. The
+// stamp therefore covers the final page, and a reader recomputes it from the page alone.
+//
+// No test gates the committed pages: `prepublishOnly` rebuilds both modes, so the pages are
+// current at every publish, and the journey projects drive the application source instead.
 
 export default defineConfig(({ mode }) => {
 	const output = showcaseBuildOutput(mode)
@@ -39,15 +46,17 @@ export default defineConfig(({ mode }) => {
 			}),
 			{
 				name: 'orkestrel-showcase-html',
-				transformIndexHtml: {
-					order: 'post',
-					handler(html) {
-						const stamp = new Date().toISOString()
-						return html.replace(
-							'</head>',
-							'\t\t<meta name="build-id" content="' + stamp + '" />\n\t</head>',
-						)
-					},
+				enforce: 'post',
+				generateBundle(_, bundle) {
+					for (const file of Object.values(bundle)) {
+						if (
+							file.type === 'asset' &&
+							typeof file.source === 'string' &&
+							file.fileName.endsWith('.html')
+						) {
+							file.source = stampPage(file.source)
+						}
+					}
 				},
 			},
 			{

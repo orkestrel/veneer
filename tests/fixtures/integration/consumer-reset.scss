@@ -1,0 +1,7 @@
+@use '../../../src/styles/tokens';
+
+@layer reset {
+	:root {
+		--bs-body-bg: #123456;
+	}
+}

@@ -1,0 +1,22 @@
+@use '../../../src/bootstrap/tokens';
+@use '../../../src/bootstrap/mixins' as *;
+
+@include layer {
+	:root {
+		--bs-body-bg: #fff;
+	}
+	.probe {
+		margin-top: 1px;
+		padding-top: 1px;
+	}
+	.btn {
+		border-radius: 6px;
+	}
+	.d-flex {
+		@include unlayer(
+			(
+				display: flex,
+			)
+		);
+	}
+}
