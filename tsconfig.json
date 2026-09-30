@@ -25,6 +25,7 @@
 			"@src/browser": ["./src/browser/index.ts"],
 			"@app/core": ["./app/core/index.ts"],
 			"@app/browser": ["./app/browser/index.ts"],
+			"@app/vue": ["./app/vue/index.ts"],
 			"@orkestrel/veneer/browser": ["./src/browser/index.ts"],
 			"@orkestrel/veneer": ["./src/core/index.ts"]
 		}

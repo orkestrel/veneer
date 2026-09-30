@@ -1,0 +1,8 @@
+// Public tokens and cascade-layer order for the Tailwind compatibility surface.
+@layer theme, reset, base, elements, components, utilities;
+
+@layer theme {
+	:root {
+		--orkestrel-veneer-tailwindcss: 1;
+	}
+}

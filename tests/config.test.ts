@@ -558,7 +558,7 @@ describe('root configuration', () => {
 						environment === 'bin'
 							? 'dist/bin'
 							: environment === 'showcase'
-								? 'dist/showcase'
+								? 'showcase'
 								: `dist/${axis}/${environment}`
 					if (resolve(root, output) !== resolve(root, expected)) {
 						throw new Error(`${wrapper} resolves to the wrong output`)
@@ -2086,6 +2086,8 @@ describe('configuration helpers', () => {
 			'isPackageBoundary',
 			'isStringList',
 			'isStylesheetPath',
+			'isCoreBuildExternal',
+			'isVueBuildExternal',
 			'isWorkspaceBoundaryModule',
 			'outputBoundary',
 			'packageManifestName',
@@ -2097,12 +2099,56 @@ describe('configuration helpers', () => {
 			'readBoundedFile',
 			'readCompilerOutput',
 			'rewriteCoreSpecifier',
+			'showcaseBuildOutput',
+			'showcaseHtmlEntry',
+			'showcaseHtmlPresent',
+			'journeyTestInclude',
 			'sourceFallback',
 			'trustedPackageRootFor',
 			'workspacePath',
 		]
 		const found = Object.keys(configHelpers)
 		for (const name of required) expect(found).toContain(name)
+	})
+
+	it('classifies Vue face build externals', () => {
+		expect(() => configHelpers.isVueBuildExternal('vue', [])).toThrow(
+			'[orkestrel-build] The published src/vue face must not import the vue package: vue',
+		)
+		expect(configHelpers.isVueBuildExternal('@sample/peer', ['@sample/peer'])).toBe(true)
+		expect(configHelpers.isVueBuildExternal('C:\\repo\\src\\browser\\index.ts', [])).toBe(true)
+	})
+
+	it('classifies core face build externals', () => {
+		expect(configHelpers.isCoreBuildExternal('node:fs', [])).toBe(true)
+		expect(configHelpers.isCoreBuildExternal('./index.js', [])).toBe(false)
+		expect(configHelpers.isCoreBuildExternal('@sample/peer/sub', ['@sample/peer'])).toBe(true)
+	})
+
+	it('selects showcase build output by mode', () => {
+		expect(configHelpers.showcaseBuildOutput('vue')).toBe('showcase/vue.html')
+		expect(configHelpers.showcaseBuildOutput('production')).toBe('showcase/browser.html')
+		expect(configHelpers.showcaseBuildOutput('Vue')).toBe('showcase/browser.html')
+	})
+
+	it('selects showcase HTML entry by mode', () => {
+		expect(configHelpers.showcaseHtmlEntry('vue')).toBe('app/vue/index.html')
+		expect(configHelpers.showcaseHtmlEntry('production')).toBe('app/browser/index.html')
+		expect(configHelpers.showcaseHtmlEntry('Vue')).toBe('app/browser/index.html')
+	})
+
+	it('reports showcase HTML presence by mode', () => {
+		expect(configHelpers.showcaseHtmlPresent('vue')).toBe(true)
+		expect(configHelpers.showcaseHtmlPresent('production')).toBe(true)
+		expect(configHelpers.showcaseHtmlPresent('Vue')).toBe(true)
+	})
+
+	it('selects journey integration suite by mode', () => {
+		expect(configHelpers.journeyTestInclude('vue')).toBe('tests/app/vue/integration.test.ts')
+		expect(configHelpers.journeyTestInclude('production')).toBe(
+			'tests/app/browser/integration.test.ts',
+		)
+		expect(configHelpers.journeyTestInclude('Vue')).toBe('tests/app/browser/integration.test.ts')
 	})
 
 	it('fails broken import-meta builds and forwards every other log', () => {

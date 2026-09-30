@@ -1,0 +1,8 @@
+// Public tokens and cascade-layer order for the Veneer styles surface.
+@layer theme, reset, base, elements, components, surfaces, composables, modifiers, utilities;
+
+@layer theme {
+	:root {
+		--orkestrel-veneer-styles: 1;
+	}
+}

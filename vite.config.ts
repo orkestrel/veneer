@@ -278,6 +278,21 @@ export function config(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
+export function setup(override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		test: {
+			name: { label: 'setup', color: 'white' },
+			include: ['tests/setup*.test.ts'],
+			exclude: ['tests/setupBrowser.test.ts'],
+			setupFiles: ['./tests/setup.ts'],
+			environment: 'node',
+			browser: { enabled: false },
+		},
+	}
+	return mergeOverride(project, override)
+}
+
 export function distribution(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -319,6 +334,16 @@ export function probe(override?: UserConfig): UserConfig {
 export default defineConfig({
 	resolve,
 	test: {
-		projects: [srcCore, srcBrowser, appCore, appBrowser, policy, config, distribution, probe],
+		projects: [
+			srcCore,
+			srcBrowser,
+			appCore,
+			appBrowser,
+			policy,
+			config,
+			setup,
+			distribution,
+			probe,
+		],
 	},
 })

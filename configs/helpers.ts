@@ -132,7 +132,7 @@ export function isWorkspaceBoundaryModule(id: string): boolean {
 	} catch {
 		return false
 	}
-	const rootRelative = /^\/(?:app|src)\/(?:core|browser|server)\//.test(candidate)
+	const rootRelative = /^\/(?:app|src)\/(?:core|browser|server|vue)\//.test(candidate)
 	const absoluteCandidate = rootRelative
 		? resolvePath(WORKSPACE_ROOT, candidate.slice(1))
 		: isAbsolute(candidate)
@@ -143,7 +143,7 @@ export function isWorkspaceBoundaryModule(id: string): boolean {
 		relativeId !== '..' &&
 		!relativeId.startsWith('../') &&
 		!isAbsolute(relativeId) &&
-		/^(?:app|src)\/(?:core|browser|server)\//.test(relativeId)
+		/^(?:app|src)\/(?:core|browser|server|vue)\//.test(relativeId)
 	)
 }
 
@@ -312,6 +312,128 @@ export function isStylesheetPath(path: string): boolean {
 	return /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:[?#]|$)/.test(path)
 }
 
+/**
+ * Determines whether a Vue face library build must leave a module id external.
+ *
+ * @param id - The module id Rolldown asks about.
+ * @param peers - The workspace peer dependency names.
+ * @returns True when the id must stay external; false when the face may bundle it.
+ * @throws An error when `id` is the `vue` package or a subpath under it.
+ *
+ * @remarks
+ * The published Vue face wraps the browser engine and must not depend on the `vue`
+ * package, so `vue` and `vue/*` fail closed. Peer packages, the core alias, fleet
+ * packages, and the sibling browser entry stay external. Callers pass `peers` rather
+ * than closing over the root Vite config, so this leaf stays import-free for core-only
+ * workspaces.
+ *
+ * @example
+ * ```ts
+ * isVueBuildExternal('@src/core', [])
+ * ```
+ */
+export function isVueBuildExternal(id: string, peers: readonly string[]): boolean {
+	if (id === 'vue' || id.startsWith('vue/')) {
+		throw new Error(
+			`[orkestrel-build] The published src/vue face must not import the vue package: ${id}`,
+		)
+	}
+	if (id === '@src/core' || id.startsWith('@orkestrel/')) return true
+	const normalized = id.replaceAll('\\', '/')
+	if (
+		normalized === '../browser/index.js' ||
+		normalized.endsWith('/browser/index.js') ||
+		normalized.endsWith('/browser/index.ts')
+	) {
+		return true
+	}
+	return peers.some((peer) => id === peer || id.startsWith(`${peer}/`))
+}
+
+/**
+ * Determines whether a core library build must leave a module id external.
+ *
+ * @param id - The module id Rolldown asks about.
+ * @param peers - The workspace peer dependency names.
+ * @returns True when the id must stay external; false when the core face may bundle it.
+ *
+ * @remarks
+ * The core face must not bundle Node builtins, fleet packages, or any declared peer. Callers
+ * pass `peers` rather than closing over the root Vite config, so this leaf stays import-free
+ * for core-only workspaces.
+ *
+ * @example
+ * ```ts
+ * isCoreBuildExternal('node:fs', [])
+ * ```
+ */
+export function isCoreBuildExternal(id: string, peers: readonly string[]): boolean {
+	if (id.startsWith('node:') || id.startsWith('@orkestrel/')) return true
+	return peers.some((peer) => id === peer || id.startsWith(`${peer}/`))
+}
+
+/**
+ * Resolves the showcase build output path for a Vite mode.
+ *
+ * @param mode - The Vite mode the showcase wrapper receives.
+ * @returns `showcase/vue.html` for the Vue surface; `showcase/browser.html` for every other mode.
+ *
+ * @example
+ * ```ts
+ * showcaseBuildOutput('vue')
+ * ```
+ */
+export function showcaseBuildOutput(mode: string): string {
+	return mode === 'vue' ? 'showcase/vue.html' : 'showcase/browser.html'
+}
+
+/**
+ * Resolves the showcase HTML entry path for a Vite mode.
+ *
+ * @param mode - The Vite mode the showcase wrapper receives.
+ * @returns `app/vue/index.html` for the Vue surface; `app/browser/index.html` otherwise.
+ *
+ * @example
+ * ```ts
+ * showcaseHtmlEntry('production')
+ * ```
+ */
+export function showcaseHtmlEntry(mode: string): string {
+	return mode === 'vue' ? 'app/vue/index.html' : 'app/browser/index.html'
+}
+
+/**
+ * Reports whether the showcase HTML entry for a Vite mode exists on disk.
+ *
+ * @param mode - The Vite mode the showcase wrapper receives.
+ * @returns True when that mode's HTML entry file is present under the workspace root.
+ *
+ * @example
+ * ```ts
+ * showcaseHtmlPresent('vue')
+ * ```
+ */
+export function showcaseHtmlPresent(mode: string): boolean {
+	return existsSync(resolvePath(WORKSPACE_ROOT, showcaseHtmlEntry(mode)))
+}
+
+/**
+ * Resolves the journey integration suite path for a Vite mode.
+ *
+ * @param mode - The Vite mode the journey wrapper receives.
+ * @returns `tests/app/vue/integration.test.ts` for the Vue surface; the browser suite otherwise.
+ *
+ * @example
+ * ```ts
+ * journeyTestInclude('vue')
+ * ```
+ */
+export function journeyTestInclude(mode: string): string {
+	return mode === 'vue'
+		? 'tests/app/vue/integration.test.ts'
+		: 'tests/app/browser/integration.test.ts'
+}
+
 export function environmentPathError(owner: string, target: string): string | undefined {
 	const targetApplication = target.startsWith('app/')
 	const targetBrowser = target.startsWith('app/browser/') || target.startsWith('src/browser/')
@@ -323,7 +445,7 @@ export function environmentPathError(owner: string, target: string): string | un
 	if (owner.endsWith('/core') && (stylesheet || targetBrowser || targetServer)) {
 		return 'Core modules must remain host-independent'
 	}
-	if (owner.endsWith('/browser') && targetServer) {
+	if ((owner.endsWith('/browser') || owner.endsWith('/vue')) && targetServer) {
 		return 'Browser modules cannot depend on Node or server-only modules'
 	}
 	if (owner.endsWith('/server') && (stylesheet || targetBrowser)) {
@@ -361,7 +483,7 @@ export function environmentSourceError(owner: string, source: string): string | 
 	if (owner.endsWith('/core') && (builtin || browserPackage || serverPackage || stylesheet)) {
 		return 'Core modules must remain host-independent'
 	}
-	if (owner.endsWith('/browser') && (builtin || serverPackage)) {
+	if ((owner.endsWith('/browser') || owner.endsWith('/vue')) && (builtin || serverPackage)) {
 		return 'Browser modules cannot depend on Node or server-only modules'
 	}
 	if (owner.endsWith('/server') && (browserPackage || stylesheet)) {
@@ -843,7 +965,14 @@ export async function environmentAssetSources(
 }
 
 export function environmentBoundary(
-	owner: 'src/core' | 'src/browser' | 'src/server' | 'app/core' | 'app/browser' | 'app/server',
+	owner:
+		| 'src/core'
+		| 'src/browser'
+		| 'src/server'
+		| 'app/core'
+		| 'app/browser'
+		| 'app/vue'
+		| 'app/server',
 ): Plugin {
 	const trustedPackageRoots = new Set<string>()
 	let environmentRoot = WORKSPACE_ROOT
@@ -867,7 +996,10 @@ export function environmentBoundary(
 			if (
 				importerPackageRoot === undefined &&
 				((layer !== 'app' && layer !== 'src') ||
-					(environment !== 'core' && environment !== 'browser' && environment !== 'server'))
+					(environment !== 'core' &&
+						environment !== 'browser' &&
+						environment !== 'server' &&
+						environment !== 'vue'))
 			) {
 				return null
 			}
@@ -1037,7 +1169,7 @@ export function environmentBoundary(
 					if (pathError !== undefined) this.error(pathError)
 				}
 				const environmentModule =
-					target !== undefined && /^(?:app|src)\/(?:core|browser|server)\//.test(target)
+					target !== undefined && /^(?:app|src)\/(?:core|browser|server|vue)\//.test(target)
 				if (!environmentModule && importerPackageRoot === undefined) return null
 				for (const source of await environmentAssetSources(code, id)) {
 					const normalizedSource = source.replaceAll('\\', '/')
