@@ -1,3 +1,189 @@
-// Compatibility reset participation. No Bootstrap reset rules.
-@layer reset {
+@layer base {
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		box-sizing: revert;
+		margin: revert;
+		padding: revert;
+		border: revert;
+	}
+	html,
+	:host {
+		line-height: revert;
+		-webkit-text-size-adjust: revert;
+		tab-size: revert;
+		font-family: revert;
+		font-feature-settings: revert;
+		font-variation-settings: revert;
+		-webkit-tap-highlight-color: revert;
+	}
+	hr {
+		height: revert;
+		color: revert;
+		border-top-width: revert;
+	}
+	abbr:where([title]) {
+		-webkit-text-decoration: revert;
+		text-decoration: revert;
+	}
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-size: revert;
+		font-weight: revert;
+	}
+	a {
+		color: revert;
+		-webkit-text-decoration: revert;
+		text-decoration: revert;
+	}
+	b,
+	strong {
+		font-weight: revert;
+	}
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: revert;
+		font-feature-settings: revert;
+		font-variation-settings: revert;
+		font-size: revert;
+	}
+	small {
+		font-size: revert;
+	}
+	sub,
+	sup {
+		font-size: revert;
+		line-height: revert;
+		position: revert;
+		vertical-align: revert;
+	}
+	sub {
+		bottom: revert;
+	}
+	sup {
+		top: revert;
+	}
+	table {
+		text-indent: revert;
+		border-color: revert;
+		border-collapse: revert;
+	}
+	:-moz-focusring:where(:not(iframe)) {
+		outline: revert;
+	}
+	progress {
+		vertical-align: revert;
+	}
+	summary {
+		display: revert;
+	}
+	ol,
+	ul,
+	menu {
+		list-style: revert;
+	}
+	img,
+	svg,
+	video,
+	canvas,
+	audio,
+	iframe,
+	embed,
+	object {
+		display: revert;
+		vertical-align: revert;
+	}
+	img,
+	video {
+		max-width: revert;
+		height: revert;
+	}
+	button,
+	input,
+	select,
+	optgroup,
+	textarea,
+	::file-selector-button {
+		font: revert;
+		font-feature-settings: revert;
+		font-variation-settings: revert;
+		letter-spacing: revert;
+		color: revert;
+		border-radius: revert;
+		background-color: revert;
+		opacity: revert;
+	}
+	:where(select:is([multiple], [size])) optgroup {
+		font-weight: revert;
+	}
+	:where(select:is([multiple], [size])) optgroup option {
+		padding-inline-start: revert;
+	}
+	::file-selector-button {
+		margin-inline-end: revert;
+	}
+	::placeholder {
+		opacity: revert;
+	}
+	@supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px) {
+		::placeholder {
+			color: revert;
+			@supports (color: color-mix(in lab, red, red)) {
+				color: revert;
+			}
+		}
+	}
+	textarea {
+		resize: revert;
+	}
+	::-webkit-search-decoration {
+		-webkit-appearance: revert;
+	}
+	::-webkit-date-and-time-value {
+		min-height: revert;
+		text-align: revert;
+	}
+	::-webkit-datetime-edit {
+		display: revert;
+	}
+	::-webkit-datetime-edit-fields-wrapper {
+		padding: revert;
+	}
+	::-webkit-datetime-edit,
+	::-webkit-datetime-edit-year-field,
+	::-webkit-datetime-edit-month-field,
+	::-webkit-datetime-edit-day-field,
+	::-webkit-datetime-edit-hour-field,
+	::-webkit-datetime-edit-minute-field,
+	::-webkit-datetime-edit-second-field,
+	::-webkit-datetime-edit-millisecond-field,
+	::-webkit-datetime-edit-meridiem-field {
+		padding-block: revert;
+	}
+	::-webkit-calendar-picker-indicator {
+		line-height: revert;
+	}
+	:-moz-ui-invalid {
+		box-shadow: revert;
+	}
+	button,
+	input:where([type='button'], [type='reset'], [type='submit']),
+	::file-selector-button {
+		appearance: revert;
+	}
+	::-webkit-inner-spin-button,
+	::-webkit-outer-spin-button {
+		height: revert;
+	}
+	[hidden]:where(:not([hidden='until-found'])) {
+		display: revert !important;
+	}
 }

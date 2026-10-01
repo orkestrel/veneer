@@ -1,0 +1,10 @@
+@layer properties {
+	.sheet-properties {
+		text-indent: 1px;
+	}
+}
+@layer reset {
+	.sheet-properties {
+		text-indent: 2px;
+	}
+}

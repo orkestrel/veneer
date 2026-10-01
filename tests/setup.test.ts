@@ -915,3 +915,57 @@ describe('Tailwind comparison shapes', () => {
 		expect(await digestSimilar([], '')).toBe(createHash('sha256').update('\n').digest('hex'))
 	})
 })
+import { isRecipeRecord, readExemptions } from './setup.js'
+
+describe('compatibility recipe guards and exemptions', () => {
+	it('guards every recipe field and nested package identity', () => {
+		const record = {
+			tailwindcss: { version: '4.3.3', integrity: 'sha512-example', digest: 'a'.repeat(64) },
+			sheet: 'b'.repeat(64),
+			candidates: ['flex'],
+			recipe: '.flex { display: flex }',
+			unexcluded: '',
+		}
+		expect(isRecipeRecord(record)).toBe(true)
+		for (const key of Object.keys(record)) {
+			expect(
+				isRecipeRecord(Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))),
+			).toBe(false)
+			expect(isRecipeRecord({ ...record, [key]: 123 })).toBe(false)
+		}
+		for (const key of Object.keys(record.tailwindcss))
+			expect(
+				isRecipeRecord({ ...record, tailwindcss: { ...record.tailwindcss, [key]: 123 } }),
+			).toBe(false)
+		expect(isRecipeRecord({ ...record, candidates: [123] })).toBe(false)
+		expect(isRecipeRecord({ ...record, sheet: 'bad' })).toBe(false)
+		expect(
+			isRecipeRecord({ ...record, tailwindcss: { ...record.tailwindcss, digest: 'bad' } }),
+		).toBe(false)
+	})
+	it('reads only the unique preflight table and refuses malformed rows', () => {
+		const table = '| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |\n'
+		const text =
+			'## Departures\n' +
+			table +
+			'| `.other` | color | all | Another proof |\n## Tailwind compatibility sheet\n' +
+			table
+		expect(readExemptions(text)).toEqual([])
+		expect(readExemptions(text.replaceAll('\n', '\r\n'))).toEqual([])
+		expect(readExemptions(text + '| `img` | `display` | `all` | Image proof |\n')).toEqual([
+			{ selector: 'img', property: 'display', condition: 'all', reason: 'Image proof' },
+		])
+		expect(readExemptions(text + '\n| Override | Result |\n| --- | --- |\n')).toEqual([])
+		expect(() => readExemptions('')).toThrow('Missing Tailwind compatibility sheet heading')
+		expect(() => readExemptions('## Tailwind compatibility sheet\n## Next\n' + table)).toThrow(
+			'Expected one preflight exemption table',
+		)
+		expect(() => readExemptions(text + table)).toThrow('Expected one preflight exemption table')
+		expect(() => readExemptions(text + '| img | display | all | proof')).toThrow(
+			'Unterminated Departures row',
+		)
+		expect(() => readExemptions(text + '| img | display | all | |')).toThrow(
+			'Incomplete Departures row',
+		)
+	})
+})

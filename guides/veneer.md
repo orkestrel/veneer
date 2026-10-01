@@ -351,6 +351,11 @@ case reads no such declaration.
 
 ## Tailwind compatibility sheet
 
+The preflight mirror omits only the declarations named in this exemption table, whose rows identify the condition and proof for each retained departure.
+
+| Selector | Property | Condition | Reason |
+| -------- | -------- | --------- | ------ |
+
 The `./tailwindcss` sheet is the compatibility layer the Tailwind map feeds; it maps Tailwind
 rather than recreating it. It declares no class name that Bootstrap declares, so Bootstrap wins on a
 shared class against it. The sheet carries the order statement, as the

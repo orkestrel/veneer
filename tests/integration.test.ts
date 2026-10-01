@@ -377,3 +377,60 @@ describe('preflight reset drift', () => {
 		}
 	})
 })
+import compatibility from '/dist/src/tailwindcss/index.css?raw'
+import recipeRecord from './fixtures/tailwindcss/recipe.json'
+import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
+
+describe('compiled Tailwind compatibility recipe', () => {
+	it('places properties below reset and rejects a separate Veneer sheet loaded first', () => {
+		const readings = [false, true].map((separate) => {
+			const earlier = separate ? adoptSheet(compatibility) : undefined
+			const adopted = adoptSheet(recipeRecord.recipe + '\n' + propertyWitness)
+			const element = render('div', 'sheet-properties')
+			try {
+				return readStyle(element, 'text-indent')
+			} finally {
+				element.remove()
+				adopted.release()
+				earlier?.release()
+			}
+		})
+		expect(readings).toEqual(['2px', '1px'])
+		expect(readings[1]).not.toBe(readings[0])
+	})
+	it('restores bare images and lists to lifted Bootstrap and rejects a removed mirror', () => {
+		const readings = []
+		const mirrors = []
+		for (const text of [
+			built,
+			built + '\n' + recipeRecord.recipe,
+			built + '\n' + recipeRecord.recipe,
+		]) {
+			const adopted = adoptSheet(text)
+			const image = render('img', '')
+			const list = render('ul', '')
+			try {
+				if (readings.length === 2) {
+					const indices = Array.from(adopted.sheet.cssRules).flatMap((rule, index) =>
+						rule instanceof CSSLayerBlockRule && rule.name === 'base' ? [index] : [],
+					)
+					mirrors.push(...indices)
+					adopted.sheet.deleteRule(requireValue(indices.at(-1)))
+				}
+				readings.push({
+					image: readStyle(image, 'display'),
+					list: readStyle(list, 'list-style-type'),
+				})
+			} finally {
+				image.remove()
+				list.remove()
+				adopted.release()
+			}
+		}
+		expect(mirrors).toHaveLength(2)
+		expect(readings[0]).toEqual({ image: 'inline', list: 'disc' })
+		expect(readings[1]).toEqual(readings[0])
+		expect(readings[2]).toEqual({ image: 'block', list: 'none' })
+		expect(readings[2]).not.toEqual(readings[0])
+	})
+})

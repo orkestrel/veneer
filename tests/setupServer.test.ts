@@ -932,3 +932,97 @@ describe('Tailwind comparison loaders', () => {
 		}
 	})
 })
+import {
+	collectMirror,
+	collectRecipeClasses,
+	compileRecipe,
+	readRecipe,
+	RECIPE_INPUT,
+} from './setupServer.js'
+
+describe('compatibility recipe infrastructure', () => {
+	it('reads recipe selectors without counting declarations or directive strings', () => {
+		expect(
+			collectRecipeClasses(
+				'@source not inline("btn"); @layer utilities { .flex, .escaped\\:name { content: ".absent"; width: 1.5px; } }',
+			),
+		).toEqual(['escaped:name', 'flex'])
+		expect(collectRecipeClasses('.planted { color: red; }')).not.toEqual([])
+	})
+	it('loads a scratch compatibility sheet through the recipe import', async () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const sheet = scratch.write('sheet.css', '@source not inline("flex");')
+			const css = await compileRecipe(RECIPE_INPUT, ['flex', 'px-8'], sheet)
+			expect(collectRecipeClasses(css)).toEqual(['px-8'])
+			scratch.write('sheet.css', '')
+			expect(
+				collectRecipeClasses(await compileRecipe(RECIPE_INPUT, ['flex', 'px-8'], sheet)),
+			).toEqual(['flex', 'px-8'])
+			await expect(
+				compileRecipe(RECIPE_INPUT, [], resolve(scratch.path, 'missing.css')),
+			).rejects.toThrow('ENOENT')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('refuses malformed recipes and each changed package or sheet identity', () => {
+		const record = readRecipe()
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(readRecipe(scratch.write('valid.json', JSON.stringify(record)))).toEqual(record)
+			expect(() => readRecipe(scratch.write('malformed.json', '{}'))).toThrow(
+				'The Tailwind recipe is malformed',
+			)
+			for (const field of ['version', 'integrity', 'digest'] as const) {
+				const path = scratch.write(
+					`${field}.json`,
+					JSON.stringify({
+						...record,
+						tailwindcss: { ...record.tailwindcss, [field]: '0'.repeat(64) },
+					}),
+				)
+				expect(() => readRecipe(path)).toThrow(`Recipe Tailwind ${field} does not match`)
+			}
+			expect(() =>
+				readRecipe(
+					scratch.write('sheet.json', JSON.stringify({ ...record, sheet: '0'.repeat(64) })),
+				),
+			).toThrow('Recipe sheet digest does not match')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('mirrors values and importance while preserving nested conditions and selector meaning', async () => {
+		const css =
+			"img { display: block; width: 10px !important; @supports (color: red) { color: red; } } [hidden]:where(:not([hidden='until-found'])) { display: none !important; }"
+		const expected =
+			"@layer base { img { display: revert; width: revert !important; @supports (color: red) { color: revert; } } [hidden]:where(:not([hidden='until-found'])) { display: revert !important; } }"
+		const mirror = await collectMirror(css, [])
+		expect(roundTrip(mirror)).toBe(roundTrip(expected))
+		expect(roundTrip(mirror.replace('width: revert !important', 'width: revert'))).not.toBe(
+			roundTrip(expected),
+		)
+		const omitted = await collectMirror(css, [
+			{
+				selector: 'img',
+				property: 'color',
+				condition: '@supports (color: red)',
+				reason: 'Condition proof',
+			},
+		])
+		expect(omitted).not.toContain('color: revert')
+		expect(omitted).toContain('display: revert')
+		await expect(
+			collectMirror(css, [
+				{ selector: 'img', property: 'color', condition: 'all', reason: 'Wrong condition' },
+			]),
+		).rejects.toThrow('A preflight exemption matches no declaration')
+		await expect(
+			collectMirror(css, [
+				{ selector: 'absent', property: 'display', condition: 'all', reason: 'Absent selector' },
+			]),
+		).rejects.toThrow('A preflight exemption matches no declaration')
+		expect(await collectMirror('', [])).toBe('@layer base {\n}\n')
+	})
+})

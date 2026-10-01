@@ -1778,3 +1778,76 @@ export const COMPARISON_BINDINGS = Object.freeze([
 	},
 	{ package: 'tailwindcss', field: 'digest', error: 'Comparison Tailwind digest does not match' },
 ])
+
+/** Pins the compatibility recipe to Tailwind and the built sheet. */
+export interface RecipeRecord {
+	readonly tailwindcss: {
+		readonly version: string
+		readonly integrity: string
+		readonly digest: string
+	}
+	readonly sheet: string
+	readonly candidates: readonly string[]
+	readonly recipe: string
+	readonly unexcluded: string
+}
+
+/**
+ * Checks the serialized compatibility recipe.
+ * @param value - The unknown record.
+ * @returns True if the record has every required field; false otherwise.
+ * @example
+ * ```ts
+ * isRecipeRecord({}) // false
+ * ```
+ */
+export const isRecipeRecord: Guard<RecipeRecord> = recordOf({
+	tailwindcss: recordOf({
+		version: isString,
+		integrity: isString,
+		digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+	}),
+	sheet: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+	candidates: arrayOf(isString),
+	recipe: isString,
+	unexcluded: isString,
+})
+
+/** Carries one compiler node and its position while emitting the preflight mirror. */
+export interface MirrorFrame {
+	readonly node: TailwindNode
+	readonly selector: string
+	readonly context: readonly string[]
+	readonly depth: number
+	readonly closing: boolean
+}
+
+/**
+ * Reads the preflight exemption table independently of the guide's other tables.
+ * @param markdown - The complete guide.
+ * @returns The exemption rows with backticked cells unwrapped.
+ * @throws Thrown when the section or its unique exemption table is missing or malformed.
+ * @example
+ * ```ts
+ * readExemptions('## Tailwind compatibility sheet\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
+ * ```
+ */
+export function readExemptions(markdown: string): readonly BootstrapDeparture[] {
+	const lines = markdown.split(/\r\n|\n/u)
+	const start = lines.findIndex((line) => line.trim() === '## Tailwind compatibility sheet')
+	if (start < 0) throw new Error('Missing Tailwind compatibility sheet heading')
+	const remaining = lines.slice(start + 1)
+	const end = remaining.findIndex((line) => /^#{1,2}\s/u.test(line))
+	const section = end < 0 ? remaining : remaining.slice(0, end)
+	const headers = section.flatMap((line, index) =>
+		/^\|\s*Selector\s*\|\s*Property\s*\|\s*Condition\s*\|\s*Reason\s*\|\s*$/u.test(line.trim())
+			? [index]
+			: [],
+	)
+	if (headers.length !== 1) throw new Error('Expected one preflight exemption table')
+	const table = section.slice(requireValue(headers[0]))
+	const boundary = table.findIndex((line) => !line.trim().startsWith('|'))
+	return readDepartures(
+		'## Departures\n' + (boundary < 0 ? table : table.slice(0, boundary)).join('\n'),
+	)
+}
