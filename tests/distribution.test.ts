@@ -928,6 +928,37 @@ function requireStage(context: TestContext): Stage {
 }
 
 describe('installed package consumer', () => {
+	it('drops the registry a packed consumer does not import', async (context) => {
+		const stage = requireStage(context)
+		const specifier = JSON.stringify(readManifestName(join(stage.installed, 'package.json')))
+		const bundles: string[] = []
+		for (const registry of ['TOKEN_NAMES', 'CLASS_NAMES']) {
+			const entry = join(stage.consumer, `${registry}.js`)
+			writeFileSync(entry, `import { ${registry} } from ${specifier}\nconsole.log(${registry})\n`)
+			const result = await build({
+				configFile: false,
+				root: stage.consumer,
+				logLevel: 'silent',
+				build: { write: false, minify: false, rollupOptions: { input: entry } },
+			})
+			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
+			bundles.push(
+				result.output
+					.filter((output) => output.type === 'chunk')
+					.map((output) => output.code)
+					.join('\n'),
+			)
+		}
+		const [tokens, classes] = bundles
+		if (tokens === undefined || classes === undefined)
+			throw new Error('Expected both consumer bundles')
+		expect.soft(tokens).toContain('--bs-primary')
+		expect.soft(tokens.includes('btn-primary'), 'TOKEN_NAMES retains class payload').toBe(false)
+		expect.soft(tokens.includes('CLASS_NAMES'), 'TOKEN_NAMES retains class identifier').toBe(false)
+		expect.soft(classes).toContain('btn-primary')
+		expect.soft(classes.includes('--bs-primary'), 'CLASS_NAMES retains token payload').toBe(false)
+	})
+
 	it('packs one archive and installs it in isolation [requires the registry]', (context) => {
 		const stage = requireStage(context)
 		expect(stage.archives).toHaveLength(1)
