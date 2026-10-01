@@ -2,6 +2,7 @@ import sheet from '/dist/src/bootstrap/index.css?raw'
 import bundled from '../../fixtures/bootstrap/bundled.scss?inline'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
 import inventory from '../../fixtures/bootstrap/oracle.json?raw'
+import engine from '../../fixtures/bootstrap/engine.json?raw'
 import pass from '../../fixtures/bootstrap/pass.json?raw'
 import guide from '../../../guides/veneer.md?raw'
 import { requireValue } from '@orkestrel/test'
@@ -16,6 +17,8 @@ import {
 	collectInventoryRootNames,
 	collectInventoryRules,
 	isInventoryRecord,
+	isEngineRecord,
+	collectInventoryClasses,
 	scanBootstrapSources,
 	readDepartures,
 	isSassPassRecord,
@@ -23,6 +26,7 @@ import {
 import {
 	adoptSheet,
 	collectSheetNames,
+	collectSheetClasses,
 	collectSheetRootNames,
 	flattenRules,
 	readLayerNames,
@@ -34,6 +38,21 @@ import {
 } from '../../setupStyles.js'
 
 describe('bootstrap entry', () => {
+	it('reads every inventory class name from the built and the bundled sheets', () => {
+		const record: unknown = JSON.parse(inventory)
+		const writes: unknown = JSON.parse(engine)
+		if (!isInventoryRecord(record) || !isEngineRecord(writes))
+			throw new Error('Malformed class evidence')
+		const names = collectInventoryClasses(record, writes).map(({ name }) => name)
+		for (const text of [sheet, bundled]) {
+			const parsed = new CSSStyleSheet()
+			parsed.replaceSync(text)
+			expect(collectSheetClasses(parsed)).toEqual(names)
+			parsed.insertRule('.appended-control { color: red }', parsed.cssRules.length)
+			expect(collectSheetClasses(parsed)).not.toEqual(names)
+			expect(collectSheetClasses(parsed)).toContain('appended-control')
+		}
+	})
 	it('opens with the shared order and confines layer blocks to Bootstrap', () => {
 		const adopted = adoptSheet(sheet)
 		try {

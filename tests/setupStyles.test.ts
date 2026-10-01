@@ -7,6 +7,7 @@ import lossy from './fixtures/styles/lossy.css?inline'
 import reduced from './fixtures/styles/reduced.css?inline'
 import placement from './fixtures/styles/placement.css?inline'
 import {
+	collectSheetClasses,
 	adoptSheet,
 	flattenRules,
 	readLayerNames,
@@ -18,11 +19,23 @@ import {
 	collectSheetNames,
 	collectSheetRootNames,
 } from './setupStyles.js'
+import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('reads classes at every layer and nesting depth and round-trips escaped identifiers', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(CLASS_SHEET_SAMPLE)
+		expect(collectSheetClasses(sheet)).toEqual(CLASS_SHEET_NAMES)
+		expect(collectSheetClasses(sheet)).not.toContain('frame-control')
+		for (const name of ['10', '-offset', 'a:b', 'a.b', 'café', 'space name', 'bracket[name]']) {
+			sheet.replaceSync(`.${CSS.escape(name)} { color: red }`)
+			expect(collectSheetClasses(sheet)).toEqual([name])
+		}
+		expect(collectSheetClasses(new CSSStyleSheet())).toEqual([])
+	})
 	it('reads layer exception candidates with grouping kinds and container names', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(

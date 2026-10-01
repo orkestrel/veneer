@@ -16,6 +16,7 @@ import {
 	compileSass,
 	loadSheet,
 	readBootstrapVersion,
+	readBootstrapEngine,
 	readBootstrapSamples,
 	readModuleKeys,
 	readSheet,
@@ -439,6 +440,34 @@ describe('inventory oracle', () => {
 })
 
 describe('server loaders', () => {
+	it('loads the committed engine record and refuses malformed records and changed digests', () => {
+		const record = readBootstrapEngine()
+		expect(record.version).toBe('5.3.8')
+		expect(record.writes.map(({ name }) => name)).toContain('bs-popover-auto')
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() => readBootstrapEngine(scratch.write('malformed.json', '{}'))).toThrow('malformed')
+			const file = requireValue(Object.keys(record.files)[0])
+			expect(() =>
+				readBootstrapEngine(
+					scratch.write(
+						'digest.json',
+						JSON.stringify({ ...record, files: { ...record.files, [file]: '0'.repeat(64) } }),
+					),
+				),
+			).toThrow('digest does not match')
+			expect(() =>
+				readBootstrapEngine(
+					scratch.write('version.json', JSON.stringify({ ...record, version: '0.0.0' })),
+				),
+			).toThrow('version does not match')
+			expect(readBootstrapEngine(scratch.write('valid.json', JSON.stringify(record)))).toEqual(
+				record,
+			)
+		} finally {
+			scratch.destroy()
+		}
+	})
 	it('certifies the Sass round trip on comments, an empty property, and duplicate declarations', () => {
 		const fixture = '\uFEFF' + readSheet('tests/fixtures/styles/instrument.css', 'fixture')
 		const normalized = roundTrip(fixture)

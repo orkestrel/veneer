@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { cpSync, readFileSync } from 'node:fs'
+import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
@@ -13,6 +13,7 @@ import {
 	collectPriorityCollisions,
 	collectFallbackGroups,
 	isSassPassRecord,
+	scanEngineEvidence,
 } from './setup.js'
 import {
 	BROWSER_SURFACE_PATH,
@@ -28,6 +29,7 @@ import {
 	compileSass,
 	loadSheet,
 	readBootstrapVersion,
+	readBootstrapEngine,
 	roundTrip,
 	readBootstrapInventory,
 	readInventoryRegion,
@@ -40,6 +42,55 @@ import {
 } from './setupServer.js'
 
 describe('Bootstrap artifact conformance', () => {
+	it('cites a class write at every engine fixture site and finds no written literal the fixture lacks', () => {
+		const record = readBootstrapEngine()
+		const sources = Object.fromEntries(
+			globSync('node_modules/bootstrap/js/src/**/*.js', { cwd: WORKSPACE_ROOT }).map((file) => [
+				file.replaceAll('\\', '/'),
+				readFileSync(resolve(WORKSPACE_ROOT, file), 'utf8'),
+			]),
+		)
+		expect(scanEngineEvidence(record, sources)).toEqual([])
+		for (const [file, digest] of Object.entries(record.files))
+			expect(
+				createHash('sha256')
+					.update(readFileSync(resolve(WORKSPACE_ROOT, file)))
+					.digest('hex'),
+			).toBe(digest)
+		const collapse = requireValue(record.writes.find(({ name }) => name === 'collapse'))
+		const site = requireValue(collapse.sites[0])
+		const lines = requireValue(sources[site.file]).split(/\r\n|\n/u)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const shifted = { ...site, line: site.line + 1 }
+			const other = { ...site, line: 151, text: requireValue(lines[150]).trim() }
+			const contains = { ...site, line: 209, text: requireValue(lines[208]).trim() }
+			for (const [label, control] of [
+				['shifted', shifted],
+				['other', other],
+				['contains', contains],
+			] as const) {
+				const changed = {
+					...record,
+					writes: record.writes.map((write) =>
+						write === collapse ? { ...write, sites: [control] } : write,
+					),
+				}
+				const loaded = readBootstrapEngine(scratch.write(`${label}.json`, JSON.stringify(changed)))
+				expect(scanEngineEvidence(loaded, sources)).not.toEqual([])
+			}
+			const changed = { ...record, files: { ...record.files, [site.file]: '0'.repeat(64) } }
+			expect(() =>
+				readBootstrapEngine(scratch.write('digest.json', JSON.stringify(changed))),
+			).toThrow('digest does not match')
+			const missing = { ...record, writes: record.writes.filter(({ name }) => name !== 'collapse') }
+			expect(scanEngineEvidence(missing, sources)).toContain(
+				'Written literal missing: collapse in node_modules/bootstrap/js/src/collapse.js',
+			)
+		} finally {
+			scratch.destroy()
+		}
+	})
 	it("proves the link 3 precondition from the inventory: no rule declares one property at both priorities, so CSSOM's duplicate collapse cannot differ between the forms, and the 17 fallback groups sit within one priority", () => {
 		const rules = collectInventoryRules(readBootstrapInventory()).filter(
 			({ context }) => !context.some((header) => header.startsWith('@keyframes ')),

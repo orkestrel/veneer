@@ -1,6 +1,29 @@
 import type { BootstrapDeparture } from './setup.js'
 import { requireValue } from '@orkestrel/test'
-import { matchesBootstrapRoot } from './setup.js'
+import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+
+/**
+ * Collects declared CSSOM class names through every grouping and style-rule depth.
+ * @param sheet - The parsed sheet.
+ * @returns Unique decoded names sorted by code unit, excluding animation frames.
+ * @throws Thrown when a selector falls outside the bounded selector projection.
+ * @example
+ * ```ts
+ * collectSheetClasses(new CSSStyleSheet()) // []
+ * ```
+ */
+export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
+	const names = new Set<string>()
+	const pending: CSSRule[] = Array.from(sheet.cssRules)
+	while (pending.length > 0) {
+		const rule = requireValue(pending.pop())
+		if (rule instanceof CSSStyleRule) {
+			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
+			pending.push(...Array.from(rule.cssRules))
+		} else if (rule instanceof CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
+	}
+	return [...names].sort()
+}
 
 /** Carries a declaration's selector, grouping context, property, and value. */
 export interface SheetOccurrence {

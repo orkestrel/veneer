@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+	CLASS_SAMPLE,
+	CLASS_EXPECTATIONS,
+	ENGINE_SAMPLE,
+	isEngineRecord,
+	collectSelectorClasses,
+	joinKeys,
+	collectPaths,
+	collectInventoryClasses,
+	collectEngineLiterals,
+	scanEngineEvidence,
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	collectLeaves,
@@ -17,7 +27,192 @@ import {
 	collectFallbackGroups,
 	isSassPassRecord,
 } from './setup.js'
-import { readBootstrapInventory } from './setupServer.js'
+import { readBootstrapEngine, readBootstrapInventory } from './setupServer.js'
+
+describe('class projections', () => {
+	it('binds direct and aliased engine literals and refuses unrelated writes', () => {
+		expect(
+			collectEngineLiterals(
+				'orderClassName',
+				"const CLASS_NAME_NEXT = 'next'\nconst CLASS_NAME_PREV = 'prev'\nconst orderClassName = forward ? CLASS_NAME_NEXT : CLASS_NAME_PREV",
+			),
+		).toEqual(['next', 'prev'])
+		expect(
+			collectEngineLiterals("'literal', CLASS_NAME_SHOW", "const CLASS_NAME_SHOW = 'show'"),
+		).toEqual(['literal', 'show'])
+		expect(collectEngineLiterals('extraClass', '')).toEqual([])
+		const record = { ...ENGINE_SAMPLE, writes: ENGINE_SAMPLE.writes.slice(0, 1) }
+		expect(
+			scanEngineEvidence(record, {
+				'node_modules/bootstrap/js/src/sample.js': "element.classList.add('root')",
+			}),
+		).toEqual([])
+		expect(
+			scanEngineEvidence(record, {
+				'node_modules/bootstrap/js/src/sample.js': "element.classList.add('other')",
+			}),
+		).toEqual([
+			'Citation does not bind the name: root at node_modules/bootstrap/js/src/sample.js:1',
+			'Citation text differs: root at node_modules/bootstrap/js/src/sample.js:1',
+		])
+		expect(
+			scanEngineEvidence(
+				{ ...ENGINE_SAMPLE, writes: [] },
+				{
+					'node_modules/bootstrap/js/src/sample.js':
+						"const CLASS_NAME_LOST = 'lost'\nelement.classList.remove(CLASS_NAME_LOST)",
+				},
+			),
+		).toEqual(['Written literal missing: lost in node_modules/bootstrap/js/src/sample.js'])
+		expect(scanEngineEvidence(record, {})).toEqual([
+			'Citation carries no add write: root at node_modules/bootstrap/js/src/sample.js:1',
+			'Citation text differs: root at node_modules/bootstrap/js/src/sample.js:1',
+		])
+	})
+	it('reads every selector token, excludes quoted and attribute text, and decodes escapes', () => {
+		expect(
+			collectSelectorClasses(
+				'.panel.active:is(.child, .other):not([title=".false"]) > .-offset, .panel',
+			),
+		).toEqual(['-offset', 'active', 'child', 'other', 'panel'])
+		expect(
+			collectSelectorClasses(
+				String.raw`.\31 0, .a\:b, .\000061 lpha, .x\00002e y, .café, .\0 , .\110000 `,
+			),
+		).toEqual(['10', 'a:b', 'alpha', 'café', 'x.y', '�'])
+		expect(
+			collectSelectorClasses(
+				String.raw`[title='escaped\' .false'][data-value=\.ignored] .real /* .comment */ :lang('.string')`,
+			),
+		).toEqual(['real'])
+		expect(collectSelectorClasses(String.raw`type\.not-a-class #id\.not-a-class .actual`)).toEqual([
+			'actual',
+		])
+		expect(collectSelectorClasses('')).toEqual([])
+		for (const selector of [
+			'.valid { color: red }',
+			'.valid[',
+			'.valid]',
+			'.valid:not(',
+			'.valid)',
+			'.valid\\',
+			'.1bad',
+			'.valid/*',
+			'.valid[title="x]',
+			'.valid[[]]',
+		])
+			expect(() => collectSelectorClasses(selector)).toThrow('Unreadable selector')
+	})
+
+	it('derives canonical paths and refuses duplicate, empty, and base-conflicting names', () => {
+		expect(collectPaths(['btn-primary', 'lh-base', 'btn', 'w-25', 'base'])).toEqual([
+			[['base', 'base'], 'base'],
+			[['btn', 'base'], 'btn'],
+			[['btn', 'primary'], 'btn-primary'],
+			[['lh', 'base', 'base'], 'lh-base'],
+			[['w', '25'], 'w-25'],
+		])
+		expect(joinKeys(['lh', 'base', 'base'])).toBe('lh-base')
+		expect(joinKeys(['base', 'tone'])).toBe('base-tone')
+		expect(joinKeys(['btn', 'base'])).toBe('btn')
+		expect(joinKeys([])).toBe('')
+		expect(collectPaths([])).toEqual([])
+		for (const names of [
+			['x', 'x'],
+			['x', 'x-base'],
+			['x', 'x-base-tone'],
+			['x-base', 'x-base-base'],
+			[''],
+			['-x'],
+			['x-'],
+			['x--y'],
+		])
+			expect(() => collectPaths(names)).toThrow(/collision|conflict|Empty/u)
+	})
+
+	it('classifies handwritten rules in precedence order and uses each nested rule line', () => {
+		const classes = collectInventoryClasses(CLASS_SAMPLE, ENGINE_SAMPLE)
+		expect(classes.map(({ name, category }) => [name, category])).toEqual(CLASS_EXPECTATIONS)
+		expect(classes.find(({ name }) => name === 'utility')?.sites).toEqual([
+			{
+				selector: '.utility',
+				context: ['@media print', '@supports (display: grid)'],
+				line: 24,
+				region: 'scss/utilities/_api.scss',
+			},
+		])
+		expect(classes.map(({ name }) => name)).not.toContain('frame-control')
+		const direct = {
+			...CLASS_SAMPLE,
+			nodes: CLASS_SAMPLE.nodes.map((node) =>
+				node.kind === 'rule' && node.selector === '.tint'
+					? { ...node, declarations: [{ property: 'color', value: 'red', important: false }] }
+					: node,
+			),
+		}
+		expect(
+			collectInventoryClasses(direct, ENGINE_SAMPLE).find(({ name }) => name === 'tint')?.category,
+		).toBe('components')
+		const planted = {
+			...ENGINE_SAMPLE,
+			writes: [...ENGINE_SAMPLE.writes, { name: 'isolated', operation: 'add' as const, sites: [] }],
+		}
+		expect(
+			collectInventoryClasses(CLASS_SAMPLE, planted).find(({ name }) => name === 'isolated')
+				?.category,
+		).toBe('composables')
+		expect(
+			collectInventoryClasses(CLASS_SAMPLE, planted).find(({ name }) => name === 'root')?.category,
+		).toBe('components')
+		expect(() =>
+			collectInventoryClasses(
+				{
+					...CLASS_SAMPLE,
+					nodes: [
+						...CLASS_SAMPLE.nodes,
+						{
+							kind: 'rule',
+							line: 25,
+							selector: '.isolated',
+							declarations: [{ property: 'color', value: 'red', important: false }],
+						},
+					],
+				},
+				ENGINE_SAMPLE,
+			),
+		).toThrow('Mixed class regions: isolated')
+		expect(() => collectInventoryClasses({ ...CLASS_SAMPLE, regions: [] }, ENGINE_SAMPLE)).toThrow(
+			'No unique class region',
+		)
+		expect(collectInventoryClasses({ ...CLASS_SAMPLE, nodes: [] }, ENGINE_SAMPLE)).toEqual([])
+	})
+
+	it('guards engine records without throwing on malformed or hostile input', () => {
+		expect(isEngineRecord(ENGINE_SAMPLE)).toBe(true)
+		expect(isEngineRecord(readBootstrapEngine())).toBe(true)
+		for (const value of [
+			null,
+			{},
+			{ ...ENGINE_SAMPLE, files: { bad: '0'.repeat(64) } },
+			{ ...ENGINE_SAMPLE, writes: Array(1) },
+			{ ...ENGINE_SAMPLE, writes: [{ name: 'x', operation: 'contains', sites: [] }] },
+			{ ...ENGINE_SAMPLE, writes: [...ENGINE_SAMPLE.writes, ...ENGINE_SAMPLE.writes] },
+			{
+				...ENGINE_SAMPLE,
+				get files() {
+					throw new Error('hostile')
+				},
+			},
+		])
+			expect(isEngineRecord(value)).toBe(false)
+	})
+
+	it('reads the committed class census under the category law', () => {
+		const classes = collectInventoryClasses(readBootstrapInventory(), readBootstrapEngine())
+		expect(classes).toHaveLength(2025)
+		expect(new Set(classes.map(({ name }) => name)).size).toBe(2025)
+	})
+})
 
 describe('inventory projections', () => {
 	it('projects priority collisions and same-priority fallback groups from handwritten rules', () => {

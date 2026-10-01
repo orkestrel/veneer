@@ -11,6 +11,120 @@ import {
 } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 
+/** Carries a Bootstrap JavaScript write citation and its optional literal binding. */
+export interface EngineSite {
+	readonly file: string
+	readonly line: number
+	readonly text: string
+	readonly source?: { readonly file: string; readonly line: number }
+}
+
+/** Carries a fixed class name and the operation witnessed by its citations. */
+export interface EngineWrite {
+	readonly name: string
+	readonly operation: 'add' | 'remove' | 'toggle' | 'assign'
+	readonly sites: readonly EngineSite[]
+	/** Records an engine name absent from the pinned sheet when false. */
+	readonly declared?: boolean
+}
+
+/** Pins Bootstrap's engine writes to a version and the SHA-256 of each cited file. */
+export interface EngineRecord {
+	readonly version: string
+	readonly files: Readonly<Record<string, string>>
+	readonly writes: readonly EngineWrite[]
+}
+
+/** Carries a declared selector class, its category, and every declaring rule's region. */
+export interface InventoryClass {
+	readonly name: string
+	readonly category: 'components' | 'utilities' | 'modifiers' | 'composables'
+	readonly sites: ReadonlyArray<InventorySite & { readonly region: string }>
+}
+
+/** Supplies handwritten engine evidence for category and guard proofs. */
+export const ENGINE_SAMPLE: EngineRecord = Object.freeze<EngineRecord>({
+	version: 'sample',
+	files: { 'node_modules/bootstrap/js/src/sample.js': '0'.repeat(64) },
+	writes: ['root', 'state'].map((name) => ({
+		name,
+		operation: 'add',
+		sites: [
+			{
+				file: 'node_modules/bootstrap/js/src/sample.js',
+				line: 1,
+				text: `element.classList.add('${name}')`,
+			},
+		],
+	})),
+})
+
+/**
+ * Checks the shape and citation pins of an engine fixture without reading files.
+ * @param value - The candidate fixture.
+ * @returns True if the record has valid writes and pinned citation paths; false otherwise.
+ * @example
+ * ```ts
+ * isEngineRecord({}) // false
+ * ```
+ */
+export const isEngineRecord: Guard<EngineRecord> = whereOf(
+	recordOf({
+		version: isString,
+		files: whereOf(isRecord, (files): files is Record<string, string> =>
+			Object.entries(files).every(
+				([path, digest]) =>
+					/^node_modules\/bootstrap\/js\/src\/(?:[\w-]+\/)*[\w-]+\.js$/u.test(path) &&
+					isString(digest) &&
+					/^[a-f0-9]{64}$/u.test(digest),
+			),
+		),
+		writes: arrayOf(
+			recordOf(
+				{
+					name: whereOf(isString, (name) => name.length > 0 && !/\s/u.test(name)),
+					operation: whereOf(
+						isString,
+						(operation): operation is EngineWrite['operation'] =>
+							operation === 'add' ||
+							operation === 'remove' ||
+							operation === 'toggle' ||
+							operation === 'assign',
+					),
+					declared: isBoolean,
+					sites: whereOf(
+						arrayOf(
+							recordOf(
+								{
+									file: isString,
+									line: whereOf(isNumber, (line) => Number.isSafeInteger(line) && line > 0),
+									text: whereOf(isString, (text) => text.length > 0 && text === text.trim()),
+									source: recordOf({
+										file: isString,
+										line: whereOf(isNumber, (line) => Number.isSafeInteger(line) && line > 0),
+									}),
+								},
+								['source'],
+							),
+						),
+						(sites) => sites.length > 0,
+					),
+				},
+				['declared'],
+			),
+		),
+	}),
+	(record) =>
+		new Set(record.writes.map(({ name }) => name)).size === record.writes.length &&
+		record.writes.every(({ sites }) =>
+			sites.every(
+				(site) =>
+					Object.hasOwn(record.files, site.file) &&
+					(site.source === undefined || Object.hasOwn(record.files, site.source.file)),
+			),
+		),
+)
+
 /** Carries an important declaration retained inside the Bootstrap layer with its proof. */
 export interface BootstrapDeparture {
 	readonly selector: string
@@ -581,6 +695,435 @@ export function collectLeaves(tree: unknown): ReadonlyArray<readonly [readonly s
 		} else throw new Error('The registry contains a value that is not a token or group')
 	}
 	return leaves
+}
+
+/**
+ * Collects class identifier tokens from a bounded, balanced selector text reading.
+ * @param selector - A selector list, including functional pseudo-classes and CSS escapes.
+ * @returns Unique decoded class names sorted by code unit.
+ * @throws Thrown when delimiters, escapes, or text outside the supported lexical alphabet cannot be read whole.
+ * @remarks This projection reads tokens, not CSS grammar. Quoted strings, comments, and attribute blocks contribute no names.
+ * @example
+ * ```ts
+ * collectSelectorClasses('.panel.active:not(.hidden)') // ['active', 'hidden', 'panel']
+ * ```
+ */
+export function collectSelectorClasses(selector: string): readonly string[] {
+	const names = new Set<string>()
+	let index = 0
+	let depth = 0
+	let attribute = false
+	let quote: string | undefined
+	while (index < selector.length) {
+		const character = requireValue(selector[index])
+		if (quote !== undefined) {
+			if (character === '\\') {
+				if (index + 1 >= selector.length) throw new Error(`Unreadable selector: ${selector}`)
+				index += selector[index + 1] === '\r' && selector[index + 2] === '\n' ? 3 : 2
+				continue
+			}
+			if (character === quote) quote = undefined
+			else if (/[\r\n\f]/u.test(character)) throw new Error(`Unreadable selector: ${selector}`)
+			index += 1
+			continue
+		}
+		if (character === '"' || character === "'") {
+			quote = character
+			index += 1
+			continue
+		}
+		if (selector.startsWith('/*', index)) {
+			const end = selector.indexOf('*/', index + 2)
+			if (end < 0) throw new Error(`Unreadable selector: ${selector}`)
+			index = end + 2
+			continue
+		}
+		if (character === '[') {
+			if (attribute) throw new Error(`Unreadable selector: ${selector}`)
+			attribute = true
+			index += 1
+			continue
+		}
+		if (character === ']') {
+			if (!attribute) throw new Error(`Unreadable selector: ${selector}`)
+			attribute = false
+			index += 1
+			continue
+		}
+		if (attribute) {
+			if (character === '\\') {
+				const escape = /^\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f0-9a-f])/iu.exec(
+					selector.slice(index),
+				)?.[0]
+				if (escape === undefined) throw new Error(`Unreadable selector: ${selector}`)
+				index += escape.length
+			} else index += 1
+			continue
+		}
+		if (character === '(') depth += 1
+		else if (character === ')') {
+			depth -= 1
+			if (depth < 0) throw new Error(`Unreadable selector: ${selector}`)
+		} else if (!/[\s>+~,*:#|&=]/u.test(character)) {
+			const start = index + (character === '.' ? 1 : 0)
+			const token =
+				/^(?:\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f0-9a-f])|[-\w\u0080-\uffff])+/iu.exec(
+					selector.slice(start),
+				)?.[0]
+			if (
+				token === undefined ||
+				(character === '.' && !/^(?:--|-?(?:[_a-z\u0080-\uffff]|\\))/iu.test(token))
+			)
+				throw new Error(`Unreadable selector: ${selector}`)
+			if (character === '.') {
+				names.add(
+					token.replace(
+						/\\([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|\\([^\r\n\f])/giu,
+						(_, hex: string | undefined, escaped: string | undefined) => {
+							if (hex === undefined) return requireValue(escaped)
+							const point = Number.parseInt(hex, 16)
+							return String.fromCodePoint(
+								point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)
+									? 0xfffd
+									: point,
+							)
+						},
+					),
+				)
+			}
+			index = start + token.length
+			continue
+		}
+		index += 1
+	}
+	if (quote !== undefined || attribute || depth !== 0)
+		throw new Error(`Unreadable selector: ${selector}`)
+	return [...names].sort()
+}
+
+/** Supplies category branches, compound-only membership, and nested rule-line attribution. */
+export const CLASS_SAMPLE: InventoryRecord = Object.freeze<InventoryRecord>({
+	...INVENTORY_SAMPLE,
+	regions: [
+		{ partial: 'scss/_sample.scss', firstLine: 1, lastLine: 20, important: 0 },
+		{ partial: 'scss/utilities/_api.scss', firstLine: 21, lastLine: 30, important: 0 },
+	],
+	nodes: [
+		{
+			kind: 'rule',
+			line: 2,
+			selector: '.root',
+			declarations: [{ property: 'display', value: 'block', important: false }],
+		},
+		{
+			kind: 'rule',
+			line: 3,
+			selector: '.root-variant',
+			declarations: [{ property: '--tone', value: 'red', important: false }],
+		},
+		{
+			kind: 'rule',
+			line: 4,
+			selector: '.tint',
+			declarations: [{ property: '--tone', value: 'blue', important: false }],
+		},
+		{
+			kind: 'rule',
+			line: 5,
+			selector: '.state',
+			declarations: [{ property: 'opacity', value: '1', important: false }],
+		},
+		{
+			kind: 'rule',
+			line: 6,
+			selector: '.isolated.compound',
+			declarations: [{ property: 'color', value: 'var(--tone)', important: false }],
+		},
+		{
+			kind: 'group',
+			line: 8,
+			name: 'media',
+			params: 'print',
+			nodes: [
+				{
+					kind: 'group',
+					line: 9,
+					name: 'supports',
+					params: '(display: grid)',
+					nodes: [
+						{
+							kind: 'rule',
+							line: 24,
+							selector: '.utility',
+							declarations: [{ property: 'display', value: 'grid', important: false }],
+						},
+					],
+				},
+				{
+					kind: 'keyframes',
+					line: 10,
+					name: 'pulse',
+					frames: [
+						{
+							kind: 'rule',
+							line: 11,
+							selector: '.frame-control',
+							declarations: [{ property: 'opacity', value: '0', important: false }],
+						},
+					],
+				},
+			],
+		},
+	],
+})
+
+/** Supplies independently declared category readings for the handwritten inventory. */
+export const CLASS_EXPECTATIONS: ReadonlyArray<readonly [string, InventoryClass['category']]> =
+	Object.freeze([
+		['compound', 'components'],
+		['isolated', 'components'],
+		['root', 'components'],
+		['root-variant', 'components'],
+		['state', 'composables'],
+		['tint', 'modifiers'],
+		['utility', 'utilities'],
+	])
+
+/** Supplies a nested sheet with compound names and an animation whose name is excluded. */
+export const CLASS_SHEET_SAMPLE =
+	'@layer outer { .root.compound { color: red; & .nested { color: blue } } @layer inner { @media print { @supports (display: grid) { .deep:not(.state) { display: grid } } } } @keyframes frame-control { from { opacity: 0 } to { opacity: 1 } } }'
+
+/** Supplies the class names declared by the nested sheet sample. */
+export const CLASS_SHEET_NAMES: readonly string[] = Object.freeze([
+	'compound',
+	'deep',
+	'nested',
+	'root',
+	'state',
+])
+
+/**
+ * Joins a registry path while dropping only its terminal base marker.
+ * @param path - The key segments of a leaf.
+ * @returns The hyphenated class or token suffix.
+ * @example
+ * ```ts
+ * joinKeys(['lh', 'base', 'base']) // 'lh-base'
+ * ```
+ */
+export function joinKeys(path: readonly string[]): string {
+	return (path.at(-1) === 'base' ? path.slice(0, -1) : path).join('-')
+}
+
+/**
+ * Collects canonical registry paths for the names of one category.
+ * @param names - The unique class names in that category.
+ * @returns Key paths paired with their names, sorted by name's code units.
+ * @throws Thrown when names collide, contain empty segments, or require a leaf beside a group.
+ * @example
+ * ```ts
+ * collectPaths(['btn', 'btn-primary']) // [[['btn', 'base'], 'btn'], [['btn', 'primary'], 'btn-primary']]
+ * ```
+ */
+export function collectPaths(
+	names: readonly string[],
+): ReadonlyArray<readonly [readonly string[], string]> {
+	const members = new Set(names)
+	if (members.size !== names.length) throw new Error('Registry path collision: duplicate name')
+	const paths: Array<readonly [readonly string[], string]> = []
+	for (const name of [...names].sort()) {
+		const path = name.split('-')
+		if (path.some((segment) => segment.length === 0))
+			throw new Error(`Empty registry segment: ${name}`)
+		if (members.has(`${name}-base`)) throw new Error(`Registry leaf/group conflict: ${name}`)
+		if (path.at(-1) === 'base' || names.some((other) => other.startsWith(`${name}-`)))
+			path.push('base')
+		for (const [previous] of paths) {
+			if (
+				previous
+					.slice(0, Math.min(previous.length, path.length))
+					.every((key, index) => key === path[index])
+			)
+				throw new Error(`Registry path collision or leaf/group conflict: ${name}`)
+		}
+		paths.push([path, name])
+	}
+	return paths
+}
+
+/**
+ * Collects fixed class literals reached by a Bootstrap write expression.
+ * @param expression - The arguments of a classList write or its local alias expression.
+ * @param source - The complete JavaScript file supplying constant and local alias declarations.
+ * @returns Unique literal names reached through the bounded constant and ternary-alias reading.
+ * @remarks Reads quoted literals, CLASS_NAME constants, and const aliases; caller-configured token lists have no fixed reading.
+ * @example
+ * ```ts
+ * collectEngineLiterals('CLASS_NAME_SHOW', "const CLASS_NAME_SHOW = 'show'") // ['show']
+ * ```
+ */
+export function collectEngineLiterals(expression: string, source: string): readonly string[] {
+	const names = new Set<string>()
+	const pending = [expression]
+	const seen = new Set<string>()
+	while (pending.length > 0) {
+		const current = requireValue(pending.pop())
+		if (seen.has(current)) continue
+		seen.add(current)
+		for (const literal of current.matchAll(/'([\w-]+)'/gu)) names.add(requireValue(literal[1]))
+		for (const identifier of current.matchAll(/\b[A-Za-z_]\w*\b/gu)) {
+			const name = requireValue(identifier[0])
+			const declaration = new RegExp(`^\\s*const ${name} = ([^\\r\\n]+)`, 'mu').exec(source)?.[1]
+			if (
+				declaration !== undefined &&
+				(name.startsWith('CLASS_NAME_') || declaration.includes('?'))
+			)
+				pending.push(declaration.replace(/\s*\/\/.*$/u, ''))
+		}
+	}
+	return [...names].sort()
+}
+
+/**
+ * Scans engine citations and the fixed-literal write census against supplied source text.
+ * @param record - The guarded engine fixture.
+ * @param sources - JavaScript source text keyed by workspace-relative file path.
+ * @returns Citation or missing-member diagnostics; an empty collection denotes matching text evidence.
+ * @remarks File digests belong to the Node loader. This bounded text proof binds direct literals, constant aliases, backdrop configuration, and the tooltip NAME template.
+ * @example
+ * ```ts
+ * scanEngineEvidence({ version: 'sample', files: {}, writes: [] }, {}) // []
+ * ```
+ */
+export function scanEngineEvidence(
+	record: EngineRecord,
+	sources: Readonly<Record<string, string>>,
+): readonly string[] {
+	const issues: string[] = []
+	for (const write of record.writes) {
+		for (const site of write.sites) {
+			const source = sources[site.file] ?? ''
+			const line = source.split(/\r\n|\n/u)[site.line - 1]?.trim()
+			const label = `${write.name} at ${site.file}:${site.line}`
+			if (line !== site.text) issues.push(`Citation text differs: ${label}`)
+			const expression =
+				line === undefined
+					? undefined
+					: write.operation === 'assign'
+						? /\.className\s*=\s*(.*)$/u.exec(line)?.[1]
+						: new RegExp(`\\bclassList\\.${write.operation}\\(([^)]*)\\)`, 'u').exec(line)?.[1]
+			if (expression === undefined) {
+				issues.push(`Citation carries no ${write.operation} write: ${label}`)
+				continue
+			}
+			const binding =
+				site.source === undefined
+					? (line ?? '')
+					: ((sources[site.source.file] ?? '').split(/\r\n|\n/u)[site.source.line - 1]?.trim() ??
+						'')
+			const constant = /^const (\w+) = '([\w-]+)'/u.exec(binding)
+			const literal = constant?.[2]
+			const direct = expression.includes(`'${write.name}'`)
+			const named =
+				site.source?.file === site.file &&
+				literal === write.name &&
+				collectEngineLiterals(expression, source).includes(write.name)
+			const template =
+				expression === '`bs-${this.constructor.NAME}-auto`' &&
+				constant?.[1] === 'NAME' &&
+				`bs-${literal}-auto` === write.name
+			const assigned =
+				write.operation === 'assign' &&
+				expression === 'this._config.className' &&
+				((site.source?.file === site.file && binding === `className: '${write.name}',`) ||
+					(literal === write.name &&
+						constant?.[1] !== undefined &&
+						(sources[site.source?.file ?? ''] ?? '').includes(`className: ${constant[1]},`)))
+			if (!direct && !named && !template && !assigned)
+				issues.push(`Citation does not bind the name: ${label}`)
+		}
+	}
+	const members = new Set(record.writes.map(({ name }) => name))
+	for (const [file, source] of Object.entries(sources)) {
+		const constants = new Set(
+			[...source.matchAll(/\bCLASS_NAME_\w+ = '([\w-]+)'/gu)].map((match) =>
+				requireValue(match[1]),
+			),
+		)
+		for (const write of source.matchAll(/\bclassList\.(?:add|remove|toggle)\(([^)]*)\)/gu)) {
+			for (const name of collectEngineLiterals(requireValue(write[1]), source)) {
+				if (constants.has(name) && !members.has(name))
+					issues.push(`Written literal missing: ${name} in ${file}`)
+			}
+		}
+	}
+	return [...new Set(issues)].sort()
+}
+
+/**
+ * Classifies every declared selector class from its own rule lines and engine evidence.
+ * @param record - The committed inventory or a handwritten inventory sample.
+ * @param engine - The digest-pinned engine writes.
+ * @returns Unique names sorted by code unit with category and ordered declaring sites.
+ * @throws Thrown when a selector cannot be read, a rule has no unique region, or a remaining name crosses the utilities API boundary.
+ * @remarks Roots and their variants precede token-only modifiers, engine states, utilities, and remaining components. Animation frames never declare classes.
+ * @example
+ * ```ts
+ * collectInventoryClasses({ ...INVENTORY_SAMPLE, nodes: [] }, { version: 'sample', files: {}, writes: [] }) // []
+ * ```
+ */
+export function collectInventoryClasses(
+	record: InventoryRecord,
+	engine: EngineRecord,
+): readonly InventoryClass[] {
+	const entries = new Map<
+		string,
+		{ sites: Array<InventorySite & { readonly region: string }>; rules: InventoryRule[] }
+	>()
+	for (const { rule, context } of collectInventoryRules(record)) {
+		if (context.some((header) => header.startsWith('@keyframes '))) continue
+		const regions = record.regions.filter(
+			({ firstLine, lastLine }) => rule.line >= firstLine && rule.line <= lastLine,
+		)
+		if (regions.length !== 1) throw new Error(`No unique class region at line ${rule.line}`)
+		const region = requireValue(regions[0]).partial
+		for (const name of collectSelectorClasses(rule.selector)) {
+			const entry = entries.get(name) ?? { sites: [], rules: [] }
+			entry.sites.push({ selector: rule.selector, context, line: rule.line, region })
+			entry.rules.push(rule)
+			entries.set(name, entry)
+		}
+	}
+	const names = [...entries.keys()].sort()
+	const roots = names.filter((name) => {
+		const entry = requireValue(entries.get(name))
+		return (
+			names.some((other) => other.startsWith(`${name}-`)) &&
+			entry.rules.some(
+				(rule, index) =>
+					entry.sites[index]?.region !== 'scss/utilities/_api.scss' &&
+					rule.declarations.some(({ property }) => !property.startsWith('--')),
+			)
+		)
+	})
+	const writes = new Set(engine.writes.map(({ name }) => name))
+	return names.map((name) => {
+		const { sites, rules } = requireValue(entries.get(name))
+		let category: InventoryClass['category']
+		if (roots.includes(name) || roots.some((root) => name.startsWith(`${root}-`)))
+			category = 'components'
+		else if (
+			rules.every((rule) => rule.declarations.every(({ property }) => property.startsWith('--')))
+		)
+			category = 'modifiers'
+		else if (writes.has(name)) category = 'composables'
+		else if (sites.every(({ region }) => region === 'scss/utilities/_api.scss'))
+			category = 'utilities'
+		else if (sites.every(({ region }) => region !== 'scss/utilities/_api.scss'))
+			category = 'components'
+		else throw new Error(`Mixed class regions: ${name}`)
+		return { name, category, sites }
+	})
 }
 
 /** Carries the indexed rewrites and SHA-256 of the bundled sheet's one Sass pass. */

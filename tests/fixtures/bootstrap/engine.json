@@ -1,0 +1,320 @@
+{
+	"version": "5.3.8",
+	"files": {
+		"node_modules/bootstrap/js/src/button.js": "b89b058e9fd58e8cd145f1a93ff2f1c0983adf69dfa984f20aa924239988b1a6",
+		"node_modules/bootstrap/js/src/carousel.js": "759801a072adc9494f336265fb43d77c970a60180cd8a1efaf95d9048e6b8cc5",
+		"node_modules/bootstrap/js/src/collapse.js": "04280836a0be758700c82ea395185b77556a84e015dfe3cdd8be0117cbf57175",
+		"node_modules/bootstrap/js/src/dropdown.js": "ef9acee4bba12b3f77ea2ff2d3113274812ceab2844c42ddfc43c09c982529ea",
+		"node_modules/bootstrap/js/src/modal.js": "ca4c0a0d97a308723fc857285866b91996729a86a18170e8ad9a4a626cc1adc8",
+		"node_modules/bootstrap/js/src/offcanvas.js": "1f05fc2efa3626e44909ece9899da41619cf0656f8505c814d7f143d7fdd00b3",
+		"node_modules/bootstrap/js/src/popover.js": "93819133bf99b307631def89d3f34915a7f7641e8e793f03faba9652a39375b2",
+		"node_modules/bootstrap/js/src/toast.js": "9a78469806887046f378fd5972cb06241e9479ddcd42966847d44851f79c8885",
+		"node_modules/bootstrap/js/src/tooltip.js": "b331a3d3be32919d0c397f21ebfb280fcc975ede1529666f193f18c0c1371d2f",
+		"node_modules/bootstrap/js/src/util/backdrop.js": "7363cfa9b2051607aca9dca736659975c39beba57996f59781dc2f41fc022b05",
+		"node_modules/bootstrap/js/src/util/swipe.js": "9533517e89d5a1b8721fe3911da25543b28e7786be589187fa635f7bf104d558"
+	},
+	"writes": [
+		{
+			"name": "active",
+			"operation": "toggle",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/button.js",
+					"line": 38,
+					"text": "this._element.setAttribute('aria-pressed', this._element.classList.toggle(CLASS_NAME_ACTIVE))",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/button.js",
+						"line": 21
+					}
+				}
+			]
+		},
+		{
+			"name": "bs-popover-auto",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/tooltip.js",
+					"line": 313,
+					"text": "tip.classList.add(`bs-${this.constructor.NAME}-auto`)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/popover.js",
+						"line": 15
+					}
+				}
+			]
+		},
+		{
+			"name": "bs-tooltip-auto",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/tooltip.js",
+					"line": 313,
+					"text": "tip.classList.add(`bs-${this.constructor.NAME}-auto`)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/tooltip.js",
+						"line": 22
+					}
+				}
+			]
+		},
+		{
+			"name": "carousel-item-end",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/carousel.js",
+					"line": 351,
+					"text": "activeElement.classList.add(directionalClassName)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/carousel.js",
+						"line": 52
+					}
+				}
+			]
+		},
+		{
+			"name": "carousel-item-next",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/carousel.js",
+					"line": 347,
+					"text": "nextElement.classList.add(orderClassName)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/carousel.js",
+						"line": 54
+					}
+				}
+			]
+		},
+		{
+			"name": "carousel-item-prev",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/carousel.js",
+					"line": 347,
+					"text": "nextElement.classList.add(orderClassName)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/carousel.js",
+						"line": 55
+					}
+				}
+			]
+		},
+		{
+			"name": "carousel-item-start",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/carousel.js",
+					"line": 351,
+					"text": "activeElement.classList.add(directionalClassName)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/carousel.js",
+						"line": 53
+					}
+				}
+			]
+		},
+		{
+			"name": "collapse",
+			"operation": "remove",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/collapse.js",
+					"line": 140,
+					"text": "this._element.classList.remove(CLASS_NAME_COLLAPSE)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/collapse.js",
+						"line": 33
+					}
+				}
+			]
+		},
+		{
+			"name": "collapsed",
+			"operation": "toggle",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/collapse.js",
+					"line": 250,
+					"text": "element.classList.toggle(CLASS_NAME_COLLAPSED, !isOpen)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/collapse.js",
+						"line": 35
+					}
+				}
+			]
+		},
+		{
+			"name": "collapsing",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/collapse.js",
+					"line": 141,
+					"text": "this._element.classList.add(CLASS_NAME_COLLAPSING)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/collapse.js",
+						"line": 34
+					}
+				}
+			]
+		},
+		{
+			"name": "fade",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/toast.js",
+					"line": 85,
+					"text": "this._element.classList.add(CLASS_NAME_FADE)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/toast.js",
+						"line": 30
+					}
+				}
+			]
+		},
+		{
+			"name": "hide",
+			"operation": "add",
+			"declared": false,
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/toast.js",
+					"line": 114,
+					"text": "this._element.classList.add(CLASS_NAME_HIDE) // @deprecated",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/toast.js",
+						"line": 31
+					}
+				}
+			]
+		},
+		{
+			"name": "hiding",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/offcanvas.js",
+					"line": 142,
+					"text": "this._element.classList.add(CLASS_NAME_HIDING)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/offcanvas.js",
+						"line": 34
+					}
+				}
+			]
+		},
+		{
+			"name": "modal-backdrop",
+			"operation": "assign",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/util/backdrop.js",
+					"line": 114,
+					"text": "backdrop.className = this._config.className",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/util/backdrop.js",
+						"line": 24
+					}
+				}
+			]
+		},
+		{
+			"name": "modal-open",
+			"operation": "add",
+			"declared": false,
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/modal.js",
+					"line": 116,
+					"text": "document.body.classList.add(CLASS_NAME_OPEN)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/modal.js",
+						"line": 40
+					}
+				}
+			]
+		},
+		{
+			"name": "modal-static",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/modal.js",
+					"line": 281,
+					"text": "this._element.classList.add(CLASS_NAME_STATIC)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/modal.js",
+						"line": 43
+					}
+				}
+			]
+		},
+		{
+			"name": "offcanvas-backdrop",
+			"operation": "assign",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/util/backdrop.js",
+					"line": 114,
+					"text": "backdrop.className = this._config.className",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/offcanvas.js",
+						"line": 35
+					}
+				}
+			]
+		},
+		{
+			"name": "pointer-event",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/util/swipe.js",
+					"line": 128,
+					"text": "this._element.classList.add(CLASS_NAME_POINTER_EVENT)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/util/swipe.js",
+						"line": 25
+					}
+				}
+			]
+		},
+		{
+			"name": "show",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/dropdown.js",
+					"line": 154,
+					"text": "this._menu.classList.add(CLASS_NAME_SHOW)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/dropdown.js",
+						"line": 48
+					}
+				}
+			]
+		},
+		{
+			"name": "showing",
+			"operation": "add",
+			"sites": [
+				{
+					"file": "node_modules/bootstrap/js/src/offcanvas.js",
+					"line": 113,
+					"text": "this._element.classList.add(CLASS_NAME_SHOWING)",
+					"source": {
+						"file": "node_modules/bootstrap/js/src/offcanvas.js",
+						"line": 33
+					}
+				}
+			]
+		}
+	]
+}

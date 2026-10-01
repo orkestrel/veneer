@@ -1,4 +1,4 @@
-import type { InventoryNode, InventoryRecord } from './setup.js'
+import type { EngineRecord, InventoryNode, InventoryRecord } from './setup.js'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
-import { isInventoryRecord } from './setup.js'
+import { isEngineRecord, isInventoryRecord } from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
@@ -38,6 +38,32 @@ const INVENTORY_CACHE = new Map<string, InventoryRecord>()
 
 /** Pins the bundled Bootstrap 5.3.8 SHA-256 used by the conformance proof. */
 export const BOOTSTRAP_DIGEST = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
+
+/**
+ * Reads the engine fixture and verifies every cited file against installed Bootstrap.
+ * @param path - The fixture path relative to the workspace or absolute. Default: the committed engine fixture.
+ * @returns The guarded record with verified version and file digests.
+ * @throws Thrown when the fixture is malformed or an installed source differs from its pin.
+ * @example
+ * ```ts
+ * readBootstrapEngine().version // '5.3.8'
+ * ```
+ */
+export function readBootstrapEngine(path = 'tests/fixtures/bootstrap/engine.json'): EngineRecord {
+	const record: unknown = JSON.parse(readFileSync(resolve(WORKSPACE_ROOT, path), 'utf8'))
+	if (!isEngineRecord(record)) throw new Error('The Bootstrap engine fixture is malformed')
+	if (record.version !== readBootstrapVersion())
+		throw new Error('The Bootstrap engine version does not match')
+	for (const [file, digest] of Object.entries(record.files)) {
+		if (
+			createHash('sha256')
+				.update(readFileSync(resolve(WORKSPACE_ROOT, file)))
+				.digest('hex') !== digest
+		)
+			throw new Error(`The Bootstrap engine digest does not match: ${file}`)
+	}
+	return record
+}
 
 /**
  * Reads the sample partial's expected drop-in and layered outputs from their JSON fixture.
