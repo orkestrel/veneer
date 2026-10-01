@@ -1,12 +1,19 @@
+import type { BootstrapDeparture } from './setup.js'
 import { requireValue } from '@orkestrel/test'
 import { matchesBootstrapRoot } from './setup.js'
 
-/** Carries a merged rule's stable normal and important declaration subsequences. */
-export interface SheetSequence {
+/** Carries a declaration's selector, grouping context, property, and value. */
+export interface SheetOccurrence {
 	readonly selector: string
 	readonly context: string
-	readonly normal: readonly SheetDeclaration[]
-	readonly important: readonly SheetDeclaration[]
+	readonly property: string
+	readonly value: string
+}
+
+/** Carries the whole sheet's declarations partitioned into stable priority sequences. */
+export interface SheetSequences {
+	readonly normal: readonly SheetOccurrence[]
+	readonly important: readonly SheetOccurrence[]
 }
 
 /** Carries an animation's CSSOM name, layer, conditions, and ordered steps. */
@@ -34,22 +41,73 @@ export interface SheetName {
 }
 
 /**
- * Reads the stable priority subsequences of each merged CSSOM style rule.
+ * Reads the whole sheet's stable normal and important declaration sequences.
  * @param sheet - The parsed sheet.
- * @returns Rules in encounter order, with no sorting of either declaration subsequence.
- * @remarks Chromium retains an empty custom property as an empty string and discards the unsupported `-webkit-sticky` fallback. CSSOM also collapses overridden duplicate declarations; the Node text oracle covers those losses.
+ * @returns Declarations in encounter order across layers, partitioned by priority without sorting.
+ * @remarks Chromium retains an empty custom property as an empty string, discards unsupported declarations including the `-webkit-sticky` fallback, and collapses overridden duplicates. The Node text oracle covers those losses. Sass hoists important rules out of a layer after the enclosing media block, in separate media blocks in source order; whole-sheet sequences preserve each priority's order despite intervening selectors.
  * @example
  * ```ts
- * readSequences(new CSSStyleSheet()) // []
+ * readSequences(new CSSStyleSheet()) // { normal: [], important: [] }
  * ```
  */
-export function readSequences(sheet: CSSStyleSheet): readonly SheetSequence[] {
-	return flattenRules(sheet).map(({ selector, context, declarations }) => ({
-		selector,
-		context,
-		normal: declarations.filter((declaration) => !declaration.important),
-		important: declarations.filter((declaration) => declaration.important),
-	}))
+export function readSequences(sheet: CSSStyleSheet): SheetSequences {
+	const normal: SheetOccurrence[] = []
+	const important: SheetOccurrence[] = []
+	for (const { rule, context } of scanSheetRules(sheet)) {
+		if (!(rule instanceof CSSStyleRule)) continue
+		for (const property of rule.style) {
+			const sequence = rule.style.getPropertyPriority(property) === 'important' ? important : normal
+			sequence.push({
+				selector: rule.selectorText,
+				context,
+				property,
+				value: rule.style.getPropertyValue(property),
+			})
+		}
+	}
+	return { normal, important }
+}
+
+/**
+ * Reads index-aligned declaration differences as departure table fields.
+ * @param built - The lifted sheet's priority sequences.
+ * @param bundled - The bundled sheet's priority sequences.
+ * @returns Differences in normal then important order, excluding the guide-authored reason.
+ * @remarks Conditions name priority and grouping context. Changed selectors, properties, or contexts show both readings separated by an arrow; missing entries read as absent.
+ * @example
+ * ```ts
+ * readSequenceDepartures({ normal: [], important: [] }, { normal: [], important: [] }) // []
+ * ```
+ */
+export function readSequenceDepartures(
+	built: SheetSequences,
+	bundled: SheetSequences,
+): ReadonlyArray<Omit<BootstrapDeparture, 'reason'>> {
+	const differences: Array<Omit<BootstrapDeparture, 'reason'>> = []
+	for (const priority of ['normal', 'important'] as const) {
+		for (
+			let index = 0;
+			index < Math.max(built[priority].length, bundled[priority].length);
+			index++
+		) {
+			const actual = built[priority][index]
+			const original = bundled[priority][index]
+			if (JSON.stringify(actual) === JSON.stringify(original)) continue
+			const fields = (['selector', 'property', 'context'] as const).map((field) => {
+				const before = original?.[field] ?? '(absent)'
+				const after = actual?.[field] ?? '(absent)'
+				return before === after ? before : `${before} → ${after}`
+			})
+			differences.push({
+				selector: requireValue(fields[0]),
+				property: requireValue(fields[1]),
+				condition: `${priority}: ${requireValue(fields[2]) || 'all'}`,
+				bootstrap: original?.value ?? '(absent)',
+				veneer: actual?.value ?? '(absent)',
+			})
+		}
+	}
+	return differences
 }
 
 /**

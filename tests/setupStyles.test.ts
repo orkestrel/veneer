@@ -13,6 +13,7 @@ import {
 	readPlacement,
 	scanSheetRules,
 	readSequences,
+	readSequenceDepartures,
 	readKeyframes,
 	collectSheetNames,
 	collectSheetRootNames,
@@ -22,55 +23,80 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
-	it('keeps stable priority subsequences and leaves non-adjacent equal selectors separate', () => {
-		const sheet = new CSSStyleSheet()
-		sheet.replaceSync(
-			'.sample { color: red; opacity: .5 !important; width: 1px; height: 2px !important } .other { color: blue } .sample { color: green }',
-		)
-		expect(readSequences(sheet)).toEqual([
+	it('records index-aligned departures including both length directions and priority changes', () => {
+		const original = new CSSStyleSheet()
+		original.replaceSync('.sample { color: red }')
+		const built = new CSSStyleSheet()
+		built.replaceSync('.sample { color: blue }')
+		expect(readSequenceDepartures(readSequences(original), readSequences(original))).toEqual([])
+		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
 			{
 				selector: '.sample',
-				context: '',
-				normal: [
-					{ property: 'color', value: 'red', important: false },
-					{ property: 'width', value: '1px', important: false },
-				],
-				important: [
-					{ property: 'opacity', value: '0.5', important: true },
-					{ property: 'height', value: '2px', important: true },
-				],
-			},
-			{
-				selector: '.other',
-				context: '',
-				normal: [{ property: 'color', value: 'blue', important: false }],
-				important: [],
-			},
-			{
-				selector: '.sample',
-				context: '',
-				normal: [{ property: 'color', value: 'green', important: false }],
-				important: [],
+				property: 'color',
+				condition: 'normal: all',
+				bootstrap: 'red',
+				veneer: 'blue',
 			},
 		])
+		built.replaceSync('@media print { .other { width: 1px !important } }')
+		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
+			{
+				selector: '.sample → (absent)',
+				property: 'color → (absent)',
+				condition: 'normal:  → (absent)',
+				bootstrap: 'red',
+				veneer: '(absent)',
+			},
+			{
+				selector: '(absent) → .other',
+				property: '(absent) → width',
+				condition: 'important: (absent) → print',
+				bootstrap: '(absent)',
+				veneer: '1px',
+			},
+		])
+		built.replaceSync('@media print { .other { width: 1px } }')
+		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
+			{
+				selector: '.sample → .other',
+				property: 'color → width',
+				condition: 'normal:  → print',
+				bootstrap: 'red',
+				veneer: '1px',
+			},
+		])
+	})
+	it('keeps whole-sheet priority order across intervening selectors and hoisted media rules', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@media (min-width: 10px) { .sample { color: red; opacity: .5 !important; width: 1px; height: 2px !important } .other { color: blue } } .sample { color: green }',
+		)
+		expect(readSequences(sheet)).toEqual({
+			normal: [
+				{ selector: '.sample', context: '(min-width: 10px)', property: 'color', value: 'red' },
+				{ selector: '.sample', context: '(min-width: 10px)', property: 'width', value: '1px' },
+				{ selector: '.other', context: '(min-width: 10px)', property: 'color', value: 'blue' },
+				{ selector: '.sample', context: '', property: 'color', value: 'green' },
+			],
+			important: [
+				{ selector: '.sample', context: '(min-width: 10px)', property: 'opacity', value: '0.5' },
+				{ selector: '.sample', context: '(min-width: 10px)', property: 'height', value: '2px' },
+			],
+		})
 		const regrouped = new CSSStyleSheet()
 		regrouped.replaceSync(
-			'@layer bootstrap { .sample { color: red; width: 1px } } .sample { opacity: .5 !important; height: 2px !important } .other { color: blue } .sample { color: green }',
+			'@layer bootstrap { @media (min-width: 10px) { .sample { color: red; width: 1px } .other { color: blue } } } @media (min-width: 10px) { .sample { opacity: .5 !important; height: 2px !important } } @layer bootstrap { .sample { color: green } }',
 		)
 		expect(readSequences(regrouped)).toEqual(readSequences(sheet))
 		const changed = new CSSStyleSheet()
-		changed.replaceSync(
-			'.sample { color: red !important; opacity: .5 !important; width: 1px; height: 2px !important } .other { color: blue } .sample { color: green }',
-		)
-		expect(readSequences(changed)).not.toEqual(readSequences(sheet))
-		changed.replaceSync(
-			'.sample { width: 1px; opacity: .5 !important; color: red; height: 2px !important } .other { color: blue } .sample { color: green }',
-		)
-		expect(readSequences(changed)).not.toEqual(readSequences(sheet))
-		changed.replaceSync(
-			'.sample { color: red; height: 2px !important; width: 1px; opacity: .5 !important } .other { color: blue } .sample { color: green }',
-		)
-		expect(readSequences(changed)).not.toEqual(readSequences(sheet))
+		for (const text of [
+			'@media (min-width: 10px) { .sample { color: red !important; opacity: .5 !important; width: 1px; height: 2px !important } .other { color: blue } } .sample { color: green }',
+			'@media (min-width: 10px) { .sample { width: 1px; opacity: .5 !important; color: red; height: 2px !important } .other { color: blue } } .sample { color: green }',
+			'@media (min-width: 10px) { .sample { color: red; height: 2px !important; width: 1px; opacity: .5 !important } .other { color: blue } } .sample { color: green }',
+		]) {
+			changed.replaceSync(text)
+			expect(readSequences(changed)).not.toEqual(readSequences(sheet))
+		}
 	})
 
 	it('reads animation steps, declarations, conditions, and layer and detects deletion or relocation', () => {
@@ -152,14 +178,10 @@ describe('CSSOM instruments', () => {
 		sheet.replaceSync(
 			'.sample { --bs-btn-font-family: ; position: -webkit-sticky !important; position: sticky !important; }',
 		)
-		expect(readSequences(sheet)).toEqual([
-			{
-				selector: '.sample',
-				context: '',
-				normal: [{ property: '--bs-btn-font-family', value: '', important: false }],
-				important: [{ property: 'position', value: 'sticky', important: true }],
-			},
-		])
+		expect(readSequences(sheet)).toEqual({
+			normal: [{ selector: '.sample', context: '', property: '--bs-btn-font-family', value: '' }],
+			important: [{ selector: '.sample', context: '', property: 'position', value: 'sticky' }],
+		})
 		expect(collectSheetNames(sheet)).toEqual([
 			{
 				name: '--bs-btn-font-family',
@@ -168,9 +190,7 @@ describe('CSSOM instruments', () => {
 		])
 		const fallback = new CSSStyleSheet()
 		fallback.replaceSync('.sample { position: -webkit-sticky !important }')
-		expect(readSequences(fallback)).toEqual([
-			{ selector: '.sample', context: '', normal: [], important: [] },
-		])
+		expect(readSequences(fallback)).toEqual({ normal: [], important: [] })
 	})
 	it('adopts and releases only its own sheet, including repeated release', () => {
 		const previous = [...document.adoptedStyleSheets]
@@ -299,7 +319,7 @@ describe('CSSOM instruments', () => {
 		expect(flattenRules(adopted.sheet)).toEqual([])
 		expect(readLayerNames(adopted.sheet)).toEqual([])
 		expect(readPlacement(adopted.sheet)).toEqual([])
-		expect(readSequences(adopted.sheet)).toEqual([])
+		expect(readSequences(adopted.sheet)).toEqual({ normal: [], important: [] })
 		expect(readKeyframes(adopted.sheet)).toEqual([])
 		expect(collectSheetNames(adopted.sheet)).toEqual([])
 		expect(() => collectSheetRootNames(adopted.sheet)).toThrow('no top-level')

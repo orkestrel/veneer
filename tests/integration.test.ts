@@ -1,6 +1,10 @@
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from '@vitest/browser/context'
+import built from '/dist/src/bootstrap/index.css?raw'
+import bundled from './fixtures/bootstrap/bundled.scss?inline'
+import collisions from './fixtures/integration/collisions.html?raw'
 import bootstrap from './fixtures/integration/bootstrap.scss?inline'
 import tailwindcss from './fixtures/integration/tailwindcss.scss?inline'
 import styles from './fixtures/integration/styles.scss?inline'
@@ -15,13 +19,56 @@ import layered from './fixtures/integration/consumer-layered.scss?inline'
 import lower from './fixtures/integration/consumer-lower.scss?inline'
 import higher from './fixtures/integration/consumer-higher.scss?inline'
 import same from './fixtures/integration/consumer-bootstrap.scss?inline'
-import { LAYER_ORDER } from './setup.js'
+import { BOOTSTRAP_WITNESSES, LAYER_ORDER } from './setup.js'
 import { adoptSheet, readLayerNames } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('cross-face composition', () => {
+	it.each(BOOTSTRAP_WITNESSES)(
+		'preserves Bootstrap resolution for $name',
+		async ({ selector, widths, properties, control }) => {
+			const viewport = { width: window.innerWidth, height: window.innerHeight }
+			try {
+				for (const width of widths) {
+					await page.viewport(width, 800)
+					const readings = []
+					for (const text of [built, bundled, built + '\n' + control]) {
+						const adopted = adoptSheet(text)
+						const fixture = render(collisions)
+						try {
+							expect(fixture.querySelector('[style]')).toBeNull()
+							const element = requireValue(fixture.querySelector(selector))
+							readings.push(
+								Object.fromEntries(
+									properties.map((property) => [property, readStyle(element, property)]),
+								),
+							)
+						} finally {
+							fixture.remove()
+							adopted.release()
+						}
+					}
+					console.info(
+						'collision witness',
+						JSON.stringify({
+							selector,
+							width,
+							height: 800,
+							built: readings[0],
+							bundled: readings[1],
+						}),
+					)
+					expect(readings[0]).toEqual(readings[1])
+					expect(readings[2]).not.toEqual(readings[1])
+				}
+			} finally {
+				await page.viewport(viewport.width, viewport.height)
+			}
+		},
+	)
+
 	it('resolves the same cascade in all 24 sheet permutations', async () => {
 		const faces = [bootstrap, tailwindcss, styles, themes]
 		const orders = faces.flatMap((first) =>

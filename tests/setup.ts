@@ -1,6 +1,122 @@
 import { isArray, isBoolean, isNumber, isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 
+/** Carries one documented declaration departure from the pinned Bootstrap sheet. */
+export interface BootstrapDeparture {
+	readonly selector: string
+	readonly property: string
+	readonly condition: string
+	readonly bootstrap: string
+	readonly veneer: string
+	readonly reason: string
+}
+
+/** Carries a Bootstrap collision witness and its resolved-style mutation control. */
+export interface BootstrapWitness {
+	readonly name: string
+	readonly selector: string
+	readonly widths: readonly number[]
+	readonly properties: readonly string[]
+	readonly control: string
+}
+
+/** Supplies breakpoint and helper collisions whose resolutions the lift preserves. */
+export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
+	{
+		name: 'navbar offcanvas resets',
+		selector: '.navbar-expand-lg .offcanvas',
+		widths: [991, 992],
+		properties: [
+			'position',
+			'z-index',
+			'width',
+			'height',
+			'visibility',
+			'background-color',
+			'border-top-width',
+			'transform',
+		],
+		control: '.navbar-expand-lg .offcanvas { position: relative !important }',
+	},
+	{
+		name: 'navbar collapse',
+		selector: '.navbar-expand-lg .navbar-collapse',
+		widths: [991, 992],
+		properties: ['display', 'flex-basis'],
+		control: '.navbar-expand-lg .navbar-collapse { display: grid !important }',
+	},
+	{
+		name: 'responsive offcanvas background',
+		selector: '.offcanvas-sm',
+		widths: [575, 576],
+		properties: ['background-color'],
+		control: '.offcanvas-sm { background-color: red !important }',
+	},
+	{
+		name: 'hidden helper and display utility',
+		selector: '.visually-hidden.d-block',
+		widths: [992],
+		properties: ['display', 'position', 'width', 'height', 'overflow', 'clip'],
+		control: '.visually-hidden.d-block { display: none !important }',
+	},
+	{
+		name: 'text background helper and color utility',
+		selector: '.text-bg-primary.text-white',
+		widths: [992],
+		properties: ['color'],
+		control: '.text-bg-primary.text-white { color: red !important }',
+	},
+])
+
+/**
+ * Reads the declaration departure table under the guide's Departures heading.
+ * @param markdown - The complete guide or a fixture carrying the same table.
+ * @returns Recorded rows in table order, or an empty collection for the baseline table.
+ * @throws Thrown when the heading, table columns, separator, or a complete row is missing.
+ * @remarks Cells use the guide's pipe-delimited table form without escaped pipes.
+ * @example
+ * ```ts
+ * readDepartures('## Departures\n\n| Selector | Property | Condition | Bootstrap 5.3.8 | Veneer | Reason |\n| --- | --- | --- | --- | --- | --- |') // []
+ * ```
+ */
+export function readDepartures(markdown: string): readonly BootstrapDeparture[] {
+	const lines = markdown.split(/\r?\n/u)
+	const heading = lines.findIndex((line) => line.trim() === '## Departures')
+	if (heading < 0) throw new Error('Missing Departures heading')
+	const section = lines.slice(heading + 1)
+	const end = section.findIndex((line) => /^#{1,2}\s/u.test(line))
+	const table = (end < 0 ? section : section.slice(0, end)).filter((line) =>
+		line.trim().startsWith('|'),
+	)
+	const cells = table.map((line) =>
+		line
+			.trim()
+			.slice(1, -1)
+			.split('|')
+			.map((cell) => cell.trim()),
+	)
+	if (
+		JSON.stringify(cells[0]) !==
+		JSON.stringify(['Selector', 'Property', 'Condition', 'Bootstrap 5.3.8', 'Veneer', 'Reason'])
+	)
+		throw new Error('Missing Departures table columns')
+	const separator = cells[1]
+	if (separator?.length !== 6 || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
+		throw new Error('Missing Departures table separator')
+	return cells.slice(2).map((row) => {
+		if (row.length !== 6 || row.some((cell) => cell.length === 0))
+			throw new Error('Incomplete Departures row')
+		return {
+			selector: requireValue(row[0]),
+			property: requireValue(row[1]),
+			condition: requireValue(row[2]),
+			bootstrap: requireValue(row[3]),
+			veneer: requireValue(row[4]),
+			reason: requireValue(row[5]),
+		}
+	})
+}
+
 /** Carries a declaration occurrence from the committed Bootstrap inventory JSON format. */
 export interface InventoryDeclaration {
 	readonly property: string

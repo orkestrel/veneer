@@ -1,6 +1,8 @@
 import sheet from '/dist/src/bootstrap/index.css?raw'
+import bundled from '../../fixtures/bootstrap/bundled.scss?inline'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
 import inventory from '../../fixtures/bootstrap/oracle.json?raw'
+import guide from '../../../guides/veneer.md?raw'
 import { requireValue } from '@orkestrel/test'
 import { TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -14,6 +16,7 @@ import {
 	collectInventoryRules,
 	isInventoryRecord,
 	scanBootstrapSources,
+	readDepartures,
 } from '../../setup.js'
 import {
 	adoptSheet,
@@ -23,6 +26,8 @@ import {
 	readLayerNames,
 	readPlacement,
 	readKeyframes,
+	readSequences,
+	readSequenceDepartures,
 	scanSheetRules,
 } from '../../setupStyles.js'
 
@@ -58,15 +63,7 @@ describe('bootstrap entry', () => {
 				const animations = [built.sheet, control.sheet].map(readKeyframes)
 				expect(requireValue(animations[0]).length).toBeGreaterThan(0)
 				expect(
-					animations.map((entries) =>
-						entries.every(
-							({ layer, frames }) =>
-								layer === 'bootstrap' &&
-								frames.every(({ declarations }) =>
-									declarations.every(({ important }) => !important),
-								),
-						),
-					),
+					animations.map((entries) => entries.every(({ layer }) => layer === 'bootstrap')),
 				).toEqual([true, false])
 			} finally {
 				control.release()
@@ -392,5 +389,147 @@ describe('bootstrap entry', () => {
 		}
 	})
 
-	it.todo('recreates Bootstrap 5.3.8 in the Bootstrap cascade chunk of ROADMAP.md § Sequence')
+	it('recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)', () => {
+		const sequences = [sheet, bundled].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return readSequences(adopted.sheet)
+			} finally {
+				adopted.release()
+			}
+		})
+		const built = requireValue(sequences[0])
+		const original = requireValue(sequences[1])
+		for (const priority of ['normal', 'important'] as const) {
+			const index = Array.from(
+				{ length: Math.max(built[priority].length, original[priority].length) },
+				(_, position) => position,
+			).find(
+				(position) =>
+					JSON.stringify(built[priority][position]) !==
+					JSON.stringify(original[priority][position]),
+			)
+			expect(
+				built[priority],
+				`${priority} first difference at ${index}: built ${JSON.stringify(index === undefined ? undefined : built[priority][index])}; bundled ${JSON.stringify(index === undefined ? undefined : original[priority][index])}`,
+			).toEqual(original[priority])
+		}
+		expect(
+			original.normal.find(
+				({ selector, property }) => selector === '.form-control-sm' && property === 'min-height',
+			)?.value,
+		).toBe('calc(1.5em + 0.5rem + var(--bs-border-width) * 2)')
+		console.info(
+			'link 3 lengths',
+			JSON.stringify(
+				sequences.map(({ normal, important }) => ({
+					normal: normal.length,
+					important: important.length,
+				})),
+			),
+		)
+		const moved = requireValue(/\.lead\s*\{[^}]*\}/u.exec(sheet)?.[0])
+		const anchor = requireValue(/\.display-1\s*\{[^}]*\}/u.exec(sheet)?.[0])
+		for (const [text, priorities] of [
+			[sheet.replace('--bs-blue: #0d6efd', '--bs-blue: #123456'), ['normal']],
+			[sheet.replace('display: none !important', 'display: none'), ['normal', 'important']],
+			[sheet.replace(moved, '').replace(anchor, anchor + '\n' + moved), ['normal']],
+			[sheet.replace('min-width: 576px', 'min-width: 577px'), ['normal']],
+		] as const) {
+			expect(text).not.toBe(sheet)
+			const control = adoptSheet(text)
+			try {
+				const changed = readSequences(control.sheet)
+				for (const priority of priorities) expect(changed[priority]).not.toEqual(original[priority])
+			} finally {
+				control.release()
+			}
+		}
+	})
+
+	it('preserves bundled keyframe names, contexts, and frames and detects a deleted step', () => {
+		const built = adoptSheet(sheet)
+		const original = adoptSheet(bundled)
+		try {
+			const animations = readKeyframes(built.sheet)
+			expect(animations.length).toBeGreaterThan(0)
+			expect(animations.every(({ layer }) => layer === 'bootstrap')).toBe(true)
+			expect(readKeyframes(original.sheet).every(({ layer }) => layer === undefined)).toBe(true)
+			const expected = readKeyframes(original.sheet).map(({ name, context, frames }) => ({
+				name,
+				context,
+				frames,
+			}))
+			expect(animations.map(({ name, context, frames }) => ({ name, context, frames }))).toEqual(
+				expected,
+			)
+			console.info('keyframes', JSON.stringify(expected))
+			const step = requireValue(/to\s*\{\s*transform: rotate\(360deg\);\s*\}/u.exec(sheet)?.[0])
+			const control = adoptSheet(sheet.replace(step, ''))
+			try {
+				expect(
+					readKeyframes(control.sheet).map(({ name, context, frames }) => ({
+						name,
+						context,
+						frames,
+					})),
+				).not.toEqual(expected)
+			} finally {
+				control.release()
+			}
+		} finally {
+			built.release()
+			original.release()
+		}
+	})
+
+	it('records every index-aligned departure and refuses stale rows and unrecorded differences', () => {
+		const original = adoptSheet(bundled)
+		try {
+			const expected = readSequences(original.sheet)
+			const planted = guide.replace(
+				/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
+				'$1| .control | color | normal: all | red | blue | planted control |\n',
+			)
+			expect(readDepartures(guide)).toEqual([])
+			expect(readDepartures(planted)).toHaveLength(1)
+			const results = [
+				{ text: sheet, markdown: guide },
+				{ text: sheet, markdown: planted },
+				{ text: sheet.replace('--bs-blue: #0d6efd', '--bs-blue: #123456'), markdown: guide },
+			].map(({ text, markdown }) => {
+				const adopted = adoptSheet(text)
+				try {
+					return {
+						actual: readSequenceDepartures(readSequences(adopted.sheet), expected),
+						recorded: readDepartures(markdown).map(
+							({ selector, property, condition, bootstrap, veneer }) => ({
+								selector,
+								property,
+								condition,
+								bootstrap,
+								veneer,
+							}),
+						),
+					}
+				} finally {
+					adopted.release()
+				}
+			})
+			expect(requireValue(results[0]).actual).toEqual(requireValue(results[0]).recorded)
+			expect(requireValue(results[1]).actual).not.toEqual(requireValue(results[1]).recorded)
+			expect(requireValue(results[2]).actual).not.toEqual(requireValue(results[2]).recorded)
+			expect(requireValue(results[2]).actual).toEqual([
+				{
+					selector: ':root, [data-bs-theme="light"]',
+					property: '--bs-blue',
+					condition: 'normal: all',
+					bootstrap: '#0d6efd',
+					veneer: '#123456',
+				},
+			])
+		} finally {
+			original.release()
+		}
+	})
 })

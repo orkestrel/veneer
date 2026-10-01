@@ -144,6 +144,15 @@ specificity and source order decide that last row. The
 `lets a theme root token beat Bootstrap (consumer first: %s)` cases pin both halves of the token
 row; see the [composition proofs](../tests/integration.test.ts).
 
+## Departures
+
+The built sheet departs from Bootstrap only in layer placement, which the override table states; no `!important` declaration stays inside the `bootstrap` layer.
+
+The following table records declaration departures from the pinned Bootstrap sheet.
+
+| Selector | Property | Condition | Bootstrap 5.3.8 | Veneer | Reason |
+| -------- | -------- | --------- | --------------- | ------ | ------ |
+
 ## Tailwind compatibility sheet
 
 The `./tailwindcss` sheet is the compatibility layer the Tailwind map feeds; it maps Tailwind
