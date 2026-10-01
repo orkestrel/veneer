@@ -200,7 +200,7 @@ export function setupBrowser(override?: UserConfig): UserConfig {
 			test: {
 				...browser.test,
 				name: { label: 'setup:browser', color: 'white' },
-				include: ['tests/setupBrowser.test.ts'],
+				include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
 				exclude: [],
 			},
 		},
@@ -351,7 +351,7 @@ export function setup(override?: UserConfig): UserConfig {
 		test: {
 			name: { label: 'setup', color: 'white' },
 			include: ['tests/setup*.test.ts'],
-			exclude: ['tests/setupBrowser.test.ts'],
+			exclude: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
 			setupFiles: ['./tests/setup.ts'],
 			pool: 'threads',
 			isolate: false,

@@ -185,9 +185,15 @@ describe('root configuration', () => {
 		})
 		expect(rootConfiguration.setupBrowser().test).toMatchObject({
 			browser: { enabled: true },
-			include: ['tests/setupBrowser.test.ts'],
+			include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
 		})
-		expect(rootConfiguration.setup().test?.exclude).toContain('tests/setupBrowser.test.ts')
+		const setup = rootConfiguration.setup().test
+		expect(setup?.exclude).toEqual(['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'])
+		const collected = globSync(setup?.include ?? [], { cwd: root }).filter(
+			(path) => !setup?.exclude?.some((pattern) => matchesGlob(path, pattern)),
+		)
+		expect(collected).toContain(join('tests', 'setup.test.ts'))
+		expect(collected).not.toContain(join('tests', 'setupStyles.test.ts'))
 		expect(rootConfiguration.integration().test).toMatchObject({
 			include: ['tests/integration.test.ts'],
 			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
