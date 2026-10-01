@@ -22,6 +22,7 @@ import {
 	flattenRules,
 	readLayerNames,
 	readPlacement,
+	readKeyframes,
 	scanSheetRules,
 } from '../../setupStyles.js'
 
@@ -47,6 +48,32 @@ describe('bootstrap entry', () => {
 	})
 
 	it('enforces placement on the built sheet and real mixins and refuses layered importance', () => {
+		const built = adoptSheet(sheet)
+		try {
+			const animation = requireValue(
+				scanSheetRules(built.sheet).find(({ rule }) => rule instanceof CSSKeyframesRule),
+			).rule
+			const control = adoptSheet(sheet + '\n' + animation.cssText)
+			try {
+				const animations = [built.sheet, control.sheet].map(readKeyframes)
+				expect(requireValue(animations[0]).length).toBeGreaterThan(0)
+				expect(
+					animations.map((entries) =>
+						entries.every(
+							({ layer, frames }) =>
+								layer === 'bootstrap' &&
+								frames.every(({ declarations }) =>
+									declarations.every(({ important }) => !important),
+								),
+						),
+					),
+				).toEqual([true, false])
+			} finally {
+				control.release()
+			}
+		} finally {
+			built.release()
+		}
 		const results = [sheet, layered, '@layer bootstrap { .x { display: none !important } }'].map(
 			(text) => {
 				const adopted = adoptSheet(text)
@@ -106,6 +133,7 @@ describe('bootstrap entry', () => {
 				'color',
 				'--empty',
 				'content',
+				'--quoted',
 				'background-image',
 				'margin-left',
 			].map((property) => ({
@@ -168,6 +196,7 @@ describe('bootstrap entry', () => {
 						{ property: 'color', value: 'RGBA(var(--x-rgb), 0.5)', important: true },
 						{ property: '--empty', value: '', important: true },
 						{ property: 'content', value: '"—\u00a0"', important: true },
+						{ property: '--quoted', value: '"a"', important: true },
 						{
 							property: 'background-image',
 							value: 'url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\"/>")',
@@ -277,6 +306,22 @@ describe('bootstrap entry', () => {
 		expect(requireValue(mismatches[1])).toEqual([
 			[['primary', 'bg', 'misplaced'], '--bs-primary-bg-subtle'],
 		])
+		const { bg, ...primary } = TOKEN_NAMES.bootstrap.primary
+		const hyphenated = { ...TOKEN_NAMES.bootstrap, primary: { ...primary, 'bg-subtle': bg.subtle } }
+		const { blue, ...group } = TOKEN_NAMES.bootstrap
+		const empty = { ...group, '': blue }
+		expect(
+			[TOKEN_NAMES.bootstrap, hyphenated, empty].map((registry) =>
+				collectLeaves(registry).every(([path]) =>
+					path.every((key) => key.length > 0 && !key.includes('-')),
+				),
+			),
+		).toEqual([true, false, false])
+		expect(
+			collectLeaves(hyphenated)
+				.map(([, value]) => value)
+				.sort(),
+		).toEqual(declared)
 	})
 
 	it('pins every Bootstrap registry leaf to the built sheet both ways', () => {

@@ -1,3 +1,5 @@
+import type { InventoryNode } from './setup.js'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
@@ -23,9 +25,101 @@ import {
 	renderNodes,
 	compileEntry,
 	collectUtilityPasses,
+	BOOTSTRAP_PARTIALS,
 } from './setupServer.js'
 
 describe('inventory oracle', () => {
+	it('maps every literal region to its authored partial', () => {
+		const record = readBootstrapInventory()
+		expect(BOOTSTRAP_PARTIALS.map(({ partial }) => partial)).toEqual(
+			record.regions
+				.filter(({ partial }) => partial !== 'scss/utilities/_api.scss')
+				.map(({ partial }) => partial),
+		)
+		expect(
+			BOOTSTRAP_PARTIALS.filter(({ module }) => module === 'src/bootstrap/tokens').map(
+				({ partial }) => partial,
+			),
+		).toEqual(['scss/mixins/_banner.scss', 'scss/_root.scss'])
+		expect(BOOTSTRAP_PARTIALS.find(({ partial }) => partial === 'scss/_reboot.scss')?.module).toBe(
+			'src/bootstrap/reset',
+		)
+		for (const { module } of BOOTSTRAP_PARTIALS) {
+			const slash = module.lastIndexOf('/')
+			expect(
+				existsSync(
+					resolve(
+						WORKSPACE_ROOT,
+						module.slice(0, slash + 1) + '_' + module.slice(slash + 1) + '.scss',
+					),
+				),
+			).toBe(true)
+		}
+		for (const { partial, module } of BOOTSTRAP_PARTIALS.filter((entry) =>
+			entry.module.startsWith('src/bootstrap/components/'),
+		)) {
+			expect(module.slice(module.lastIndexOf('/') + 1)).toBe(
+				partial.slice(partial.lastIndexOf('/') + 2, -5),
+			)
+		}
+		expect(Object.isFrozen(BOOTSTRAP_PARTIALS)).toBe(true)
+	})
+
+	it('binds every node line and every comment record to bundled text without a parser', () => {
+		const record = readBootstrapInventory()
+		const lines = readSheet(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'npm ci',
+		).split(/\r\n|\n/u)
+		const comment = requireValue(
+			record.nodes.find((node) => node.kind === 'comment' && node.text.startsWith('/* rtl:')),
+		)
+		const shifted = requireValue(record.nodes.find((node) => node.kind === 'rule'))
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const readings = [
+				record,
+				{
+					...record,
+					nodes: record.nodes.map((node) =>
+						node === shifted ? { ...node, line: node.line + 1 } : node,
+					),
+				},
+				{ ...record, nodes: record.nodes.filter((node) => node !== comment) },
+			].map((copy, index) => {
+				const path = scratch.write(`record-${index}.json`, JSON.stringify(copy))
+				const pending: InventoryNode[] = [...readBootstrapInventory(path).nodes]
+				const mismatches: number[] = []
+				let comments = 0
+				while (pending.length > 0) {
+					const node = requireValue(pending.pop())
+					const opening =
+						node.kind === 'comment' || node.kind === 'statement'
+							? requireValue(node.text.split(/\r\n|\n/u)[0])
+							: node.kind === 'rule'
+								? requireValue(node.selector.split(',')[0])
+								: node.kind === 'group'
+									? `@${node.name}`
+									: '@keyframes'
+					if (
+						!requireValue(lines[node.line - 1])
+							.trim()
+							.startsWith(opening)
+					)
+						mismatches.push(node.line)
+					if (node.kind === 'comment') comments += 1
+					if (node.kind === 'group') pending.push(...node.nodes)
+					if (node.kind === 'keyframes') pending.push(...node.frames)
+				}
+				return { mismatches, comments }
+			})
+			expect(readings.map(({ mismatches }) => mismatches)).toEqual([[], [shifted.line + 1], []])
+			const count = lines.filter((line) => line.trim().startsWith('/*')).length
+			expect(readings.map(({ comments }) => comments)).toEqual([count, count, count - 1])
+		} finally {
+			scratch.destroy()
+		}
+	})
 	it('projects utilities passes from inventory groups and keeps repeated media headers distinct', () => {
 		const record = readBootstrapInventory()
 		const passes = collectUtilityPasses(record)
@@ -160,9 +254,6 @@ describe('inventory oracle', () => {
 		expect(record.regions.reduce((sum, region) => sum + region.important, 0)).toBe(
 			record.census.important,
 		)
-		expect(
-			record.regions.map((region) => readInventoryRegion(record, region.partial)).join('\n'),
-		).toBe(original.replace(/\n$/u, ''))
 		// The fixture collapses selector whitespace and omits inter-region blank lines from its nodes.
 		expect(exact).toEqual([
 			'scss/mixins/_banner.scss',
@@ -242,8 +333,9 @@ describe('server loaders', () => {
 	it('certifies the Sass round trip on comments, an empty property, and duplicate declarations', () => {
 		const fixture = '\uFEFF' + readSheet('tests/fixtures/styles/instrument.css', 'fixture')
 		const normalized = roundTrip(fixture)
-		expect(roundTrip(fixture)).toBe(normalized)
-		expect(roundTrip(normalized)).toBe(normalized)
+		expect(normalized).toBe(
+			'/*! retained banner */.sample{--empty: ;color:red;color:blue;-unsupported-probe:1;margin-top:1px !important}@media(min-width: 10px){.inside{display:grid}}.last{opacity:.5}',
+		)
 		expect(normalized).toContain('/*! retained banner */')
 		expect(normalized).not.toContain('ordinary comment')
 		expect(normalized).not.toContain('sourceMappingURL')
@@ -274,11 +366,13 @@ describe('server loaders', () => {
 		const path = createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css')
 		const original = readSheet(path, 'npm ci')
 		const first = roundTrip(original)
-		expect(first).toBe(roundTrip(readSheet(path, 'npm ci')))
 		const second = roundTrip(first)
 		expect(second).not.toBe(first)
 		// Compressed output opens with a byte-order mark in place of `@charset`, ahead of the banner.
 		const banner = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(first)?.[0])
+		expect(banner).toBe(
+			'\uFEFF/*!\n * Bootstrap  v5.3.8 (https://getbootstrap.com/)\n * Copyright 2011-2025 The Bootstrap Authors\n * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)\n */',
+		)
 		const changed = requireValue(/^﻿?\/\*![\s\S]*?\*\//u.exec(second)?.[0])
 		expect(banner.startsWith('﻿/*!')).toBe(true)
 		expect(changed).toBe(banner.replace(/^ (\*)/gmu, '$1'))

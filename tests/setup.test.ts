@@ -164,6 +164,8 @@ describe('inventory projections', () => {
 	it('pins the bundled census, all declared names, and roots beyond the legacy light block', () => {
 		const record = readBootstrapInventory()
 		const roots = collectInventoryRootNames(record)
+		expect(record.census.rules).toBe(2550)
+		expect(record.census.important).toBe(1716)
 		expect(collectInventoryImportant(record)).toHaveLength(1716)
 		expect(collectInventoryNames(record)).toHaveLength(449)
 		expect(
@@ -220,6 +222,16 @@ describe('pure CSS text helpers', () => {
 	})
 
 	it('exempts only mixins and the conditional shared token order from the source guard', () => {
+		expect(scanBootstrapSources({ 'quoted.scss': '.x { content: "Hello!"; }' })).toEqual([])
+		expect(scanBootstrapSources({ 'space.scss': '.x { color: red ! important; }' })).toEqual([
+			'space.scss',
+		])
+		expect(scanBootstrapSources({ 'newline.scss': '.x { color: red !\n important; }' })).toEqual([
+			'newline.scss',
+		])
+		expect(scanBootstrapSources({ 'import.scss': "@import url('x.css') layer(foreign);" })).toEqual(
+			['import.scss'],
+		)
 		expect(scanBootstrapSources({})).toEqual([])
 		expect(scanBootstrapSources({ '_tokens.scss': `@if $layered { ${LAYER_STATEMENT} }` })).toEqual(
 			[],

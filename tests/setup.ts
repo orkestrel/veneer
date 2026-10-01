@@ -413,6 +413,7 @@ export const BOOTSTRAP_LAYER_CONTROL =
  * Finds Bootstrap partials that bypass the centralized layer and importance emitters.
  * @param sources - Sass source text keyed by slash-separated file path.
  * @returns The paths with forbidden literals, excluding mixins and the conditional token order.
+ * @remarks This textual guard cannot detect an interpolated or unquoted importance flag. The built-sheet placement case is the second door.
  * @example
  * ```ts
  * scanBootstrapSources({ 'components/_button.scss': '.btn { color: red !important; }' })
@@ -426,7 +427,7 @@ export function scanBootstrapSources(sources: Readonly<Record<string, string>>):
 			const checked = /(?:^|\/)_tokens\.scss$/u.test(path)
 				? text.replace(new RegExp(`@if\\s+\\$layered\\s*\\{\\s*${LAYER_STATEMENT}\\s*\\}`, 'u'), '')
 				: text
-			return /!important|@layer/iu.test(checked)
+			return /!\s*important|@layer\b|\blayer\s*\(/iu.test(checked)
 		})
 		.map(([path]) => path)
 }

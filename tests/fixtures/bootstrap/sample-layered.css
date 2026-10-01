@@ -1,0 +1,40 @@
+@layer bootstrap {
+	.before {
+		display: block;
+	}
+}
+@media (min-width: 40rem) {
+	.responsive {
+		display: none !important;
+		visibility: hidden !important;
+	}
+}
+@layer bootstrap {
+	.mixed {
+		color: red;
+	}
+}
+.mixed {
+	opacity: 0.5 !important;
+}
+@layer bootstrap {
+}
+
+/* prettier-ignore */
+.hazards {
+	position: -webkit-sticky !important;
+	position: sticky !important;
+	font-family: Georgia, serif !important;
+	aspect-ratio: 16/9 !important;
+	color: RGBA(var(--x-rgb), 0.5) !important;
+	--empty: !important;
+	content: '— ' !important;
+	--quoted: "a" !important;
+	background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>') !important;
+	margin-left: calc(-1 * var(--border-width)) !important;
+}
+@layer bootstrap {
+	.after {
+		width: 1px;
+	}
+}

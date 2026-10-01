@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { cpSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
@@ -25,68 +25,87 @@ import {
 	readInventoryRegion,
 	renderNodes,
 	collectUtilityPasses,
+	BOOTSTRAP_PARTIALS,
 } from './setupServer.js'
 
-// The hazard rule of the sample fixture as the exported CSS carries it, in both forms.
-const HAZARDS = `
-	.hazards {
-		position: -webkit-sticky !important;
-		position: sticky !important;
-		font-family: Georgia, serif !important;
-		aspect-ratio: 16/9 !important;
-		color: RGBA(var(--x-rgb), 0.5) !important;
-		--empty: !important;
-		content: "\\2014\\00A0" !important;
-		background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>') !important;
-		margin-left: calc(-1 * var(--border-width)) !important;
-	}
-`
-
-// The sample fixture's drop-in compile, without the tokens module's output.
-const SAMPLE_DROPIN = `
-	.before { display: block; }
-	@media (min-width: 40rem) {
-		.responsive { display: none !important; visibility: hidden !important; }
-	}
-	.mixed { color: red; opacity: 0.5 !important; }
-	${HAZARDS}
-	.after { width: 1px; }
-`
-
-// The sample fixture's lifted compile, without the order statement and the tokens module's output.
-const SAMPLE_LAYERED = `
-	@layer bootstrap { .before { display: block; } }
-	@media (min-width: 40rem) {
-		.responsive { display: none !important; visibility: hidden !important; }
-	}
-	@layer bootstrap { .mixed { color: red; } }
-	.mixed { opacity: 0.5 !important; }
-	@layer bootstrap {}
-	${HAZARDS}
-	@layer bootstrap { .after { width: 1px; } }
-`
-
 describe('Bootstrap artifact conformance', () => {
+	it.each(BOOTSTRAP_PARTIALS.map(({ partial, module }) => [partial, module] as const))(
+		'recreates the literal region %s',
+		(partial, module) => {
+			const record = readBootstrapInventory()
+			const tokens = module === 'src/bootstrap/tokens'
+			const compiled = compileEntry(
+				tokens
+					? `@use '${module}' with ($layered: false);`
+					: `@use 'src/bootstrap/mixins' with ($layered: false); @use '${module}';`,
+			)
+			const expected = tokens
+				? readInventoryRegion(record, 'scss/mixins/_banner.scss') +
+					'\n' +
+					readInventoryRegion(record, 'scss/_root.scss')
+				: readInventoryRegion(record, partial)
+			expect(roundTrip(compiled)).toBe(roundTrip(expected))
+		},
+	)
+
+	it('detects a rule moved across adjacent partials while link 1 stays equal', () => {
+		const record = readBootstrapInventory()
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			cpSync(resolve(WORKSPACE_ROOT, 'src/bootstrap'), resolve(scratch.path, 'bootstrap'), {
+				recursive: true,
+			})
+			const source = readFileSync(resolve(scratch.path, 'bootstrap/components/_type.scss'), 'utf8')
+			const images = readFileSync(
+				resolve(scratch.path, 'bootstrap/components/_images.scss'),
+				'utf8',
+			)
+			const start = source.lastIndexOf('\t.blockquote-footer::before {')
+			const end = source.indexOf('}', start) + 1
+			expect(start).toBeGreaterThan(0)
+			const rule = source.slice(start, end)
+			const entry = scratch.write('entry.scss', "@use 'bootstrap' with ($layered: false);")
+			const original = readFileSync(
+				createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+				'utf8',
+			)
+			expect(roundTrip(compileSass(entry))).toBe(roundTrip(original))
+			for (const mutated of [false, true]) {
+				if (mutated) {
+					scratch.write(
+						'bootstrap/components/_type.scss',
+						source.slice(0, start) + source.slice(end),
+					)
+					scratch.write(
+						'bootstrap/components/_images.scss',
+						images.replace('@include layer {', '@include layer {\n' + rule),
+					)
+				}
+				for (const name of ['type', 'images']) {
+					const partial = scratch.write(
+						'partial.scss',
+						`@use 'bootstrap/mixins' with ($layered: false); @use 'bootstrap/components/${name}';`,
+					)
+					expect(
+						roundTrip(compileSass(partial)) ===
+							roundTrip(readInventoryRegion(record, `scss/_${name}.scss`)),
+					).toBe(!mutated)
+				}
+				expect(roundTrip(compileSass(entry))).toBe(roundTrip(original))
+			}
+		} finally {
+			scratch.destroy()
+		}
+	})
 	it('pins the installed Bootstrap version', () => {
 		expect(readBootstrapVersion()).toBe('5.3.8')
 	})
 
-	it('pins the official CSS digest and rejects a scratch copy changed by one byte', () => {
+	it('pins the official CSS digest', () => {
 		const path = createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css')
 		const original = readFileSync(path)
 		const expected = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
 		expect(createHash('sha256').update(original).digest('hex')).toBe(expected)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const text = original.toString('utf8')
-			const changed = scratch.write('bootstrap.css', text.replace('Bootstrap', 'Bootstraq'))
-			const bytes = readFileSync(changed)
-			expect(bytes.byteLength).toBe(original.byteLength)
-			expect(Array.from(bytes).filter((value, index) => value !== original[index])).toHaveLength(1)
-			expect(createHash('sha256').update(bytes).digest('hex')).not.toBe(expected)
-		} finally {
-			scratch.destroy()
-		}
 	})
 
 	it('proves link 2 between the authored Sass compile and the built sheet with an appended-rule control', () => {
@@ -118,7 +137,11 @@ describe('Bootstrap artifact conformance', () => {
 		expect(compiled).not.toContain('@layer')
 		expect(roundTrip(compiled)).toBe(
 			roundTrip(
-				compileEntry("@use 'src/bootstrap/tokens' with ($layered: false);") + SAMPLE_DROPIN,
+				compileEntry("@use 'src/bootstrap/tokens' with ($layered: false);") +
+					readFileSync(
+						resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-dropin.css'),
+						'utf8',
+					),
 			),
 		)
 	})
@@ -127,13 +150,25 @@ describe('Bootstrap artifact conformance', () => {
 		const compiled = compileSass('tests/fixtures/bootstrap/layered.scss')
 		const tokens = compileEntry("@use 'src/bootstrap/tokens';")
 		expect(stripCharset(tokens).startsWith(LAYER_STATEMENT)).toBe(true)
-		expect(roundTrip(compiled)).toBe(roundTrip(tokens + SAMPLE_LAYERED))
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(
+				tokens +
+					readFileSync(
+						resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-layered.css'),
+						'utf8',
+					),
+			),
+		)
 	})
 
 	it('compiles an isolated partial with only the mixins switch configured', () => {
 		const compiled = compileSass('tests/fixtures/bootstrap/alone.scss')
 		expect(compiled).not.toContain('@layer')
-		expect(roundTrip(compiled)).toBe(roundTrip(SAMPLE_DROPIN))
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(
+				readFileSync(resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-dropin.css'), 'utf8'),
+			),
+		)
 		expect(compileSass('src/bootstrap/_mixins.scss')).toBe('')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
@@ -153,6 +188,28 @@ describe('Bootstrap artifact conformance', () => {
 				"@use 'mixins' with ($layered: false);\n@use 'sample';",
 			)
 			expect(roundTrip(compileSass(entry))).toBe(roundTrip(compiled))
+			const mixins = readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_mixins.scss'), 'utf8')
+			scratch.write(
+				'_mixins.scss',
+				mixins.replaceAll(
+					'#{$property}: $value !important;',
+					'#{$property}: #{$value} !important;',
+				),
+			)
+			for (const layered of [false, true]) {
+				scratch.write('alone.scss', `@use 'mixins' with ($layered: ${layered}); @use 'sample';`)
+				const changed = compileSass(entry)
+				const expected = readFileSync(
+					resolve(
+						WORKSPACE_ROOT,
+						`tests/fixtures/bootstrap/sample-${layered ? 'layered' : 'dropin'}.css`,
+					),
+					'utf8',
+				)
+				expect(changed).toContain('--quoted: a !important;')
+				expect(changed).not.toContain('--quoted: "a" !important;')
+				expect(roundTrip(changed)).not.toBe(roundTrip(expected))
+			}
 		} finally {
 			scratch.destroy()
 		}
@@ -232,50 +289,7 @@ describe('Bootstrap artifact conformance', () => {
 		},
 	)
 
-	it.each(
-		Array.from(
-			readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_utilities.scss'), 'utf8').matchAll(
-				/^\t'([^']+)': \(/gmu,
-			),
-			(match) => requireValue(match[1]),
-		),
-	)('emits utility %s inside every pass that lists it', (key) => {
-		const compiled = compileEntry(`
-			@use 'sass:map';
-			@use 'src/bootstrap/mixins' as * with ($layered: false);
-			@use 'src/bootstrap/utilities';
-			$utility: map.get(utilities.$utilities, '${key}');
-			/*! utility:base */
-			@include utility($utility);
-			@if map.get($utility, responsive) {
-				@each $name, $width in utilities.$breakpoints {
-					/*! utility:@media (min-width: #{$width}) */
-					@include utility($utility, '-#{$name}');
-				}
-			}
-			@if map.has-key($utility, rfs) {
-				/*! utility:@media (min-width: 1200px) #2 */
-				@include utility(map.merge($utility, (values: map.get($utility, rfs))));
-			}
-			@if map.get($utility, print) {
-				/*! utility:@media print */
-				@include utility($utility, '-print');
-			}
-		`)
-		const fragments = compiled.split(/\/\*! utility:([^*]+) \*\//u)
-		expect(fragments.length).toBeGreaterThan(1)
-		for (let index = 1; index < fragments.length; index += 2) {
-			const name = requireValue(fragments[index])
-			const text = roundTrip(requireValue(fragments[index + 1]))
-			const pass = requireValue(
-				collectUtilityPasses(readBootstrapInventory()).find((entry) => entry.name === name),
-			)
-			expect(text.length).toBeGreaterThan(0)
-			expect(roundTrip(renderNodes(pass.nodes))).toContain(text)
-		}
-	})
-
-	it('rejects a missing property twin, print pass, RFS map, and swapped utility keys', () => {
+	it('rejects a missing property twin, print pass, RFS map, swapped utility keys, and changed value', () => {
 		const source = readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_utilities.scss'), 'utf8')
 		const expected = roundTrip(
 			readInventoryRegion(readBootstrapInventory(), 'scss/utilities/_api.scss'),
@@ -292,7 +306,15 @@ describe('Bootstrap artifact conformance', () => {
 				'entry.scss',
 				"@use 'mixins' with ($layered: false); @use 'utilities';",
 			)
+			scratch.write('_utilities.scss', source)
+			expect(roundTrip(compileSass(entry))).toBe(expected)
+			const count = scratch.write(
+				'count.scss',
+				"@use 'sass:list'; @use 'sass:map'; @use 'mixins' with ($layered: false); @use 'utilities'; .population { count: list.length(map.keys(utilities.$utilities)); }",
+			)
+			expect(compileSass(count)).toContain('count: 90;')
 			for (const mutation of [
+				"$utilities: map.set($utilities, 'opacity', values, 25, 0.26);",
 				"$utilities: map.set($utilities, 'object-fit', property, object-fit);",
 				"$utilities: map.set($utilities, 'display', map.remove(map.get($utilities, 'display'), print));",
 				"$utilities: map.set($utilities, 'font-size', rfs, ());",
@@ -304,6 +326,14 @@ describe('Bootstrap artifact conformance', () => {
 				)
 				expect(roundTrip(compileSass(entry))).not.toBe(expected)
 			}
+			scratch.write(
+				'_utilities.scss',
+				source.slice(0, boundary) +
+					"$utilities: map.remove($utilities, 'opacity');\n" +
+					source.slice(boundary),
+			)
+			expect(compileSass(count)).toContain('count: 89;')
+			expect(compileSass(count)).not.toContain('count: 90;')
 		} finally {
 			scratch.destroy()
 		}

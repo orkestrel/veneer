@@ -75,12 +75,20 @@ $layered: true !default;
 		// Keep selectors and conditions at source position while releasing layer precedence.
 		@at-root (without: layer) {
 			@each $property, $value in $declarations {
-				#{$property}: #{$value} !important;
+				@if $value == '' {
+					#{$property}: #{$value} !important;
+				} @else {
+					#{$property}: $value !important;
+				}
 			}
 		}
 	} @else {
 		@each $property, $value in $declarations {
-			#{$property}: #{$value} !important;
+			@if $value == '' {
+				#{$property}: #{$value} !important;
+			} @else {
+				#{$property}: $value !important;
+			}
 		}
 	}
 }

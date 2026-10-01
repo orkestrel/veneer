@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
@@ -38,6 +38,23 @@ const INVENTORY_CACHE = new Map<string, InventoryRecord>()
 
 /** Pins the bundled Bootstrap 5.3.8 SHA-256 used by the conformance proof. */
 export const BOOTSTRAP_DIGEST = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
+
+/** Maps every literal bundled region to the authored module that emits it. */
+export const BOOTSTRAP_PARTIALS = Object.freeze(
+	readBootstrapInventory()
+		.regions.filter(({ partial }) => partial !== 'scss/utilities/_api.scss')
+		.map(({ partial }) =>
+			Object.freeze({
+				partial,
+				module:
+					partial === 'scss/mixins/_banner.scss' || partial === 'scss/_root.scss'
+						? 'src/bootstrap/tokens'
+						: partial === 'scss/_reboot.scss'
+							? 'src/bootstrap/reset'
+							: `src/bootstrap/components/${basename(partial, '.scss').slice(1)}`,
+			}),
+		),
+)
 
 /**
  * Loads and validates an inventory against the installed, digest-pinned Bootstrap bundle.

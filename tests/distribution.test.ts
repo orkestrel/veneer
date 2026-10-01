@@ -25,6 +25,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { compileString, NodePackageImporter } from 'sass'
+import { roundTrip } from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -803,6 +805,27 @@ function openStage(): Stage | undefined {
 
 const STAGE = openStage()
 const STAGED = STAGE !== undefined
+
+describe('packed Bootstrap Sass', () => {
+	it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
+		const stage = requireStage(context)
+		const compiled = compileString(
+			"@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);",
+			{ importers: [new NodePackageImporter(stage.consumer)] },
+		).css
+		expect(compiled).not.toContain('@layer')
+		const bundled = readFileSync(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'utf8',
+		)
+		expect(roundTrip(compiled)).toBe(roundTrip(bundled))
+		expect(() =>
+			compileString("@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);", {
+				loadPaths: [join(stage.consumer, 'node_modules')],
+			}),
+		).toThrow("Can't find stylesheet")
+	})
+})
 
 describe('distribution classifiers', () => {
 	it('classifies synthetic export mappings without a registry stage', () => {
