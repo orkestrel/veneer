@@ -3,21 +3,35 @@ import type { PluginOption, UserConfig } from 'vite'
 import { mergeConfig } from 'vite'
 import { playwright } from '@vitest/browser-playwright'
 import vue from '@vitejs/plugin-vue'
+import { viteSingleFile } from 'vite-plugin-singlefile'
+import { renameSync } from 'node:fs'
+import { resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import manifest from './package.json' with { type: 'json' }
 import tsconfig from './tsconfig.json' with { type: 'json' }
-import { enforceBuildLog, environmentBoundary, outputBoundary } from './configs/helpers.js'
+import {
+	enforceBuildLog,
+	environmentBoundary,
+	outputBoundary,
+	resolveApplication,
+	resolveExternal,
+	stampPage,
+} from './configs/helpers.js'
 import { resolveBrowser, resolvePinnedBrowser } from './configs/browsers.js'
 import { fileURLToPath, URL } from 'node:url'
 
 const browserOptions = resolveBrowser(resolvePinnedBrowser(), process.platform, process.env)
 
-// Pre-bundle what every browser test imports so no dependency is discovered mid-run.
 const optimizeDeps = {
-	include: ['@orkestrel/contract', '@orkestrel/test', '@orkestrel/test/browser'],
+	include: ['@orkestrel/test', '@orkestrel/test/browser', '@orkestrel/contract'],
 }
 
 const capture = process.env.CAPTURE === '1'
+
+const applications = {
+	browser: appBrowser,
+	vue: appVue,
+}
 
 export function resolveWorkspacePath(relativePath: string): string {
 	return fileURLToPath(new URL(relativePath, import.meta.url))
@@ -115,6 +129,38 @@ function isNamedPlugin(plugin: PluginOption): plugin is { name: string } {
 	)
 }
 
+function resolveSourceExternal(id: string): boolean {
+	return (
+		id === '@src/core' ||
+		resolveExternal(id, {
+			peers,
+			refused: [],
+			siblings: [resolveWorkspacePath('src/core/index.ts')],
+		})
+	)
+}
+
+export function sheetProject(name: string, override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		optimizeDeps,
+		publicDir: false,
+		test: {
+			name: { label: name, color: 'magenta' },
+			root: resolveWorkspacePath('.'),
+			isolate: false,
+			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
+			browser: {
+				enabled: true,
+				provider: playwright(browserOptions),
+				instances: [{ browser: 'chromium', headless: true }],
+			},
+			fileParallelism: false,
+		},
+	}
+	return mergeOverride(project, override)
+}
+
 export function srcCore(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -136,6 +182,10 @@ export function srcCore(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
+function resolveBrowserFilename(): string {
+	return 'index.js'
+}
+
 export function srcBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -149,15 +199,12 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 			lib: {
 				entry: resolveWorkspacePath('src/browser/index.ts'),
 				formats: ['es'],
-				fileName: () => 'index.js',
+				fileName: resolveBrowserFilename,
 			},
 			outDir: 'dist/src/browser',
 			rolldownOptions: {
 				onLog: enforceBuildLog,
-				external: (id: string) =>
-					id === '@src/core' ||
-					id.startsWith('@orkestrel/') ||
-					peers.some((peer) => id === peer || id.startsWith(peer + '/')),
+				external: resolveSourceExternal,
 				output: { paths: { '@src/core': '../core/index.js' } },
 			},
 		},
@@ -178,64 +225,41 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
-// Reuse the browser provider without its source build or include; mergeOverride appends arrays.
-export function sheetProject(override?: UserConfig): UserConfig {
-	const base = srcBrowser().test
-	const test: NonNullable<UserConfig['test']> = {
-		// Share one module instance per project.
-		isolate: false,
-		setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts', './tests/setupStyles.ts'],
+function resolveVueFilename(): string {
+	return 'index.js'
+}
+
+export function srcVue(override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		publicDir: false,
+		plugins: [outputBoundary('dist/src/vue'), environmentBoundary('src/vue'), vue()],
+		build: {
+			emptyOutDir: true,
+			sourcemap: true,
+			minify: false,
+			lib: {
+				entry: resolveWorkspacePath('src/vue/index.ts'),
+				formats: ['es'],
+				fileName: resolveVueFilename,
+			},
+			outDir: 'dist/src/vue',
+			rolldownOptions: { onLog: enforceBuildLog },
+		},
+		test: {
+			name: { label: 'src:vue', color: 'green' },
+			include: ['tests/src/vue/**/*.test.ts'],
+			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
+			browser: {
+				enabled: true,
+				provider: playwright(browserOptions),
+				instances: [{ browser: 'chromium', headless: true }],
+			},
+			fileParallelism: false,
+		},
 	}
-	if (base?.browser !== undefined) test.browser = base.browser
-	if (base?.fileParallelism !== undefined) test.fileParallelism = base.fileParallelism
-	return mergeOverride({ resolve, optimizeDeps, publicDir: false, test }, override)
-}
-
-export function setupBrowser(override?: UserConfig): UserConfig {
-	const browser = srcBrowser()
-	return mergeOverride(
-		{
-			resolve,
-			optimizeDeps,
-			test: {
-				...browser.test,
-				name: { label: 'setup:browser', color: 'white' },
-				include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
-				exclude: [],
-			},
-		},
-		override,
-	)
-}
-
-export function integration(override?: UserConfig): UserConfig {
-	return mergeOverride(
-		sheetProject({
-			test: {
-				name: { label: 'integration', color: 'cyan' },
-				include: ['tests/integration.test.ts'],
-			},
-		}),
-		override,
-	)
-}
-
-export function conformance(override?: UserConfig): UserConfig {
-	return mergeOverride(
-		{
-			resolve,
-			test: {
-				name: { label: 'conformance', color: 'white' },
-				include: ['tests/conformance.test.ts'],
-				setupFiles: ['./tests/setup.ts', './tests/setupServer.ts'],
-				environment: 'node',
-				browser: { enabled: false },
-				pool: 'threads',
-				isolate: false,
-			},
-		},
-		override,
-	)
+	return mergeOverride(project, override)
 }
 
 export function appCore(override?: UserConfig): UserConfig {
@@ -258,8 +282,8 @@ export function appBrowser(override?: UserConfig): UserConfig {
 	const output = 'dist/app/browser'
 	const project: UserConfig = {
 		resolve,
-		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
-		plugins: [outputBoundary(output), environmentBoundary('app/browser'), vue()],
+		optimizeDeps,
+		plugins: [outputBoundary(output), environmentBoundary('app/browser')],
 		root: resolveWorkspacePath('app/browser'),
 		publicDir: false,
 		build: {
@@ -289,19 +313,83 @@ export function appBrowser(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
+const showcaseStamp: PluginOption = {
+	name: 'orkestrel-showcase-html',
+	enforce: 'post',
+	generateBundle(_, bundle) {
+		for (const file of Object.values(bundle)) {
+			if (
+				file.type === 'asset' &&
+				typeof file.source === 'string' &&
+				file.fileName.endsWith('.html')
+			) {
+				file.source = stampPage(file.source)
+			}
+		}
+	},
+}
+
+function createShowcaseNaming(application: string): PluginOption {
+	return {
+		name: 'orkestrel-showcase-name',
+		enforce: 'post',
+		writeBundle(options) {
+			if (options.dir === undefined) throw new Error('The showcase output is absent.')
+			renameSync(
+				resolvePath(options.dir, 'index.html'),
+				resolvePath(options.dir, application + '.html'),
+			)
+		},
+	}
+}
+
+export function appShowcase(mode: string, override?: UserConfig): UserConfig {
+	const application = resolveApplication(mode, applications)
+	const output = 'showcase'
+	const showcase: UserConfig = {
+		plugins: [
+			outputBoundary(output),
+			viteSingleFile({
+				removeViteModuleLoader: true,
+				useRecommendedBuildConfig: true,
+			}),
+			showcaseStamp,
+			createShowcaseNaming(application),
+		],
+		build: {
+			// The `appBrowser` factory sets `assetsInlineLimit` to 0, so every asset becomes
+			// its own file, and 4096 is Vite's own default put back. The `viteSingleFile`
+			// plugin overwrites the value while the `useRecommendedBuildConfig` option stays
+			// true, so this line takes effect only in a workspace that turns that option off.
+			assetsInlineLimit: 4096,
+			cssMinify: 'lightningcss',
+			emptyOutDir: false,
+			minify: 'oxc',
+			modulePreload: false,
+			outDir: resolveWorkspacePath(output),
+			reportCompressedSize: false,
+			sourcemap: false,
+			target: 'esnext',
+		},
+	}
+	return applications[application](mergeOverride(showcase, override))
+}
+
 // Replace the journey fields directly: merging would concatenate the ordinary include
 // and retain the exclusion of the journey suite.
 export function appJourney(
 	variant: JourneyVariant,
 	variants: readonly JourneyVariant[],
+	mode?: string,
 ): UserConfig {
-	const browser = appBrowser()
+	const application = resolveApplication(mode, applications)
+	const browser = applications[application]()
 	return {
 		...browser,
 		test: {
 			...browser.test,
 			name: { label: `journey:${variant.name}`, color: 'green' },
-			include: ['tests/app/browser/integration.test.ts'],
+			include: [`tests/app/${application}/integration.test.ts`],
 			exclude: [],
 			provide: { variant: variant.name, variants, capture },
 			browser: {
@@ -311,6 +399,32 @@ export function appJourney(
 			},
 		},
 	}
+}
+
+export function appVue(override?: UserConfig): UserConfig {
+	const output = 'dist/app/vue'
+	const browser = appBrowser()
+	const project: UserConfig = {
+		...browser,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		plugins: [outputBoundary(output), environmentBoundary('app/vue'), vue()],
+		root: resolveWorkspacePath('app/vue'),
+		build: {
+			...browser.build,
+			outDir: resolveWorkspacePath(output),
+			rolldownOptions: {
+				...browser.build?.rolldownOptions,
+				input: resolveWorkspacePath('app/vue/index.html'),
+			},
+		},
+		test: {
+			...browser.test,
+			name: { label: 'app:vue', color: 'magenta' },
+			include: ['tests/app/vue/**/*.test.ts'],
+			exclude: ['tests/app/vue/integration.test.ts'],
+		},
+	}
+	return mergeOverride(project, override)
 }
 
 export function policy(override?: UserConfig): UserConfig {
@@ -362,6 +476,25 @@ export function setup(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
+export function setupBrowser(override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		plugins: [vue()],
+		test: {
+			name: { label: 'setup:browser', color: 'blue' },
+			include: ['tests/setupBrowser.test.ts', 'tests/setupStyles.test.ts'],
+			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
+			browser: {
+				enabled: true,
+				provider: playwright(browserOptions),
+				instances: [{ browser: 'chromium', headless: true }],
+			},
+		},
+	}
+	return mergeOverride(project, override)
+}
+
 export function guides(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -370,6 +503,24 @@ export function guides(override?: UserConfig): UserConfig {
 			include: ['tests/guides.test.ts'],
 			exclude: ['tests/src/**/*.test.ts', 'tests/app/**/*.test.ts', 'tests/setup.test.ts'],
 			setupFiles: ['./tests/setup.ts'],
+			environment: 'node',
+			browser: { enabled: false },
+		},
+	}
+	return mergeOverride(project, override)
+}
+
+// Where this package drifts from the official tooling it stays compatible with.
+// The subject is this package, so the proof is hermetic and stays in `npm test`.
+export function conformance(override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		test: {
+			name: { label: 'conformance', color: 'magenta' },
+			include: ['tests/conformance.test.ts'],
+			setupFiles: ['./tests/setup.ts', './tests/setupServer.ts'],
+			pool: 'threads',
+			isolate: false,
 			environment: 'node',
 			browser: { enabled: false },
 		},
@@ -390,6 +541,15 @@ export function distribution(override?: UserConfig): UserConfig {
 			fileParallelism: false,
 		},
 	}
+	return mergeOverride(project, override)
+}
+
+export function integration(override?: UserConfig): UserConfig {
+	const project = sheetProject('integration', {
+		test: {
+			include: ['tests/integration.test.ts'],
+		},
+	})
 	return mergeOverride(project, override)
 }
 
@@ -419,18 +579,23 @@ export default defineConfig({
 	resolve,
 	test: {
 		projects: [
+			'./configs/src/vite.styles.config.ts',
+			'./configs/src/vite.bootstrap.config.ts',
+			'./configs/src/vite.tailwindcss.config.ts',
 			srcCore,
 			srcBrowser,
+			srcVue,
 			appCore,
 			appBrowser,
+			appVue,
 			policy,
 			config,
 			setup,
 			setupBrowser,
-			conformance,
-			integration,
 			guides,
+			conformance,
 			distribution,
+			integration,
 			probe,
 		],
 	},

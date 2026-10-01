@@ -18,6 +18,7 @@
 		"../../tests/app/vue/**/*.mts",
 		"../../tests/app/vue/**/*.ts",
 		"../../tests/app/vue/**/*.tsx",
+		"../../tests/app/vue/**/*.vue",
 		"../../tests/setup.ts",
 		"../../tests/setupBrowser.ts"
 	]

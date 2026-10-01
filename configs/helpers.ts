@@ -56,6 +56,69 @@ export const WORKSPACE_ROOT = realpathSync.native(
 	resolvePath(dirname(fileURLToPath(import.meta.url)), '..'),
 )
 
+/**
+ * Resolves a Vite mode to a declared application.
+ * @param mode - The requested mode; undefined, development, production, and test select browser.
+ * @param applications - The declared application factories.
+ * @returns The selected application name.
+ * @throws Thrown when the selected application is not declared.
+ * @example
+ * ```ts
+ * resolveApplication('test', { browser: true }) // 'browser'
+ * ```
+ */
+export function resolveApplication<Application extends string>(
+	mode: string | undefined,
+	applications: Readonly<Record<Application, unknown>>,
+): Application {
+	const selected =
+		mode === undefined || mode === 'development' || mode === 'production' || mode === 'test'
+			? 'browser'
+			: mode
+	for (const name in applications) {
+		if (Object.hasOwn(applications, name) && name === selected) return name
+	}
+	throw new Error(`The application mode "${selected}" is not declared.`)
+}
+
+/**
+ * Computes the SHA-256 digest of a page with its build stamp line removed.
+ * @param text - The page text, with or without its stamp line.
+ * @returns The lowercase hexadecimal digest.
+ * @example
+ * ```ts
+ * computeStamp('') // 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+ * computeStamp('abc') // 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+ * ```
+ */
+export function computeStamp(text: string): string {
+	return createHash('sha256')
+		.update(text.replace(/^[\t ]*<meta name="build-id" content="[^"\r\n]*" \/>\r?\n/gmu, ''))
+		.digest('hex')
+}
+
+/**
+ * Stamps a final inlined page with its content digest on a separate line.
+ * @param html - The final page with a head closing on its own line.
+ * @returns The page with exactly one build stamp line.
+ * @throws Thrown when a stamp is malformed or repeated, or the head closing line is absent.
+ * @example
+ * ```ts
+ * computeStamp(stampPage('abc\n</head>\n')) === computeStamp('abc\n</head>\n') // true
+ * ```
+ */
+export function stampPage(html: string): string {
+	const stamps = html.match(/<meta\b[^>]*\bname=["']build-id["'][^>]*>/gu) ?? []
+	const lines = html.match(/^[\t ]*<meta name="build-id" content="[^"\r\n]*" \/>\r?\n/gmu) ?? []
+	if (stamps.length > 1 || stamps.length !== lines.length) {
+		throw new Error('A showcase page must carry at most one well-formed build stamp line.')
+	}
+	const text = html.replace(/^[\t ]*<meta name="build-id" content="[^"\r\n]*" \/>\r?\n/gmu, '')
+	const close = /^[\t ]*<\/head>[\t ]*(?:\r?\n|$)/mu.exec(text)
+	if (close === null) throw new Error('A showcase page must close its head on its own line.')
+	return `${text.slice(0, close.index)}\t\t<meta name="build-id" content="${computeStamp(text)}" />\n${text.slice(close.index)}`
+}
+
 export function fileSystemPath(pathname: string): string {
 	if (!pathname.startsWith('/@fs/')) return pathname
 	const candidate = pathname.slice('/@fs/'.length)
@@ -314,179 +377,61 @@ export function isStylesheetPath(path: string): boolean {
 }
 
 /**
- * Determines whether a Vue face library build must leave a module id external.
- *
- * @param id - The module id Rolldown asks about.
- * @param peers - The workspace peer dependency names.
- * @returns True when the id must stay external; false when the face may bundle it.
- * @throws An error when `id` is the `vue` package, a subpath, or an `@vue/` package.
- *
- * @remarks
- * The published Vue face wraps the browser engine and must not depend on the `vue`
- * package, so `vue`, `vue/*`, and `@vue/*` fail closed. Peer packages, the core alias, fleet
- * packages, and the sibling browser entry stay external. Callers pass `peers` rather
- * than closing over the root Vite config, so this leaf stays import-free for core-only
- * workspaces.
- *
- * @example
+ * Defines the manifest peers, refused packages, and published sibling entries for a build.
+ * @example Refuse framework imports until a peer is declared
  * ```ts
- * isVueBuildExternal('@src/core', [])
+ * const options: ExternalOptions = { peers: [], refused: ['vue', '@vue/'], siblings: [] }
  * ```
  */
-export function isVueBuildExternal(id: string, peers: readonly string[]): boolean {
-	if (id === 'vue' || id.startsWith('vue/') || id.startsWith('@vue/')) {
+export interface ExternalOptions {
+	readonly peers: readonly string[]
+	readonly refused: readonly string[]
+	readonly siblings: readonly string[]
+}
+
+/**
+ * Resolves whether a build leaves a module external under its manifest and face boundaries.
+ * @param id - The module identifier supplied by the bundler.
+ * @param options - The peer names, refused package names or scope prefixes, and sibling entries.
+ * @returns True if the module stays external; false if the build bundles it.
+ * @throws Thrown when an import names a refused scope or a refused package without an admitting peer.
+ * @remarks
+ * A peer admits its own subpaths. A refused scope remains refused even when a package inside it
+ * is a peer. Node builtins and fleet packages retain their published identities. Workspace aliases
+ * resolve before a sibling entry can be recognized.
+ * @example Externalize a declared peer
+ * ```ts
+ * resolveExternal('vue/runtime-dom', { peers: ['vue'], refused: ['vue', '@vue/'], siblings: [] })
+ * // true
+ * ```
+ */
+export function resolveExternal(id: string, options: ExternalOptions): boolean {
+	const peer = options.peers.some((name) => id === name || id.startsWith(`${name}/`))
+	const refused = options.refused.find((name) =>
+		name.endsWith('/') ? id.startsWith(name) : id === name || id.startsWith(`${name}/`),
+	)
+	if (refused?.endsWith('/')) {
 		throw new Error(
-			`[orkestrel-build] The published src/vue face must not import the vue package: ${id}`,
+			`[orkestrel-build] The import ${id} is refused; import from ${refused.slice(1, -1)} instead of the ${refused} implementation scope.`,
 		)
 	}
-	if (id === '@src/core' || id.startsWith('@orkestrel/')) return true
-	const normalized = id.replaceAll('\\', '/')
-	if (
-		normalized === '../browser/index.js' ||
-		normalized.endsWith('/browser/index.js') ||
-		normalized.endsWith('/browser/index.ts')
-	) {
-		return true
+	if (refused !== undefined && !peer) {
+		throw new Error(
+			`[orkestrel-build] The import ${id} is refused; declare its public package in peerDependencies with peerDependenciesMeta marking it optional.`,
+		)
 	}
-	return peers.some((peer) => id === peer || id.startsWith(`${peer}/`))
-}
-
-/**
- * Determines whether a core library build must leave a module id external.
- *
- * @param id - The module id Rolldown asks about.
- * @param peers - The workspace peer dependency names.
- * @returns True when the id must stay external; false when the core face may bundle it.
- *
- * @remarks
- * The core face must not bundle Node builtins, fleet packages, or any declared peer. Callers
- * pass `peers` rather than closing over the root Vite config, so this leaf stays import-free
- * for core-only workspaces.
- *
- * @example
- * ```ts
- * isCoreBuildExternal('node:fs', [])
- * ```
- */
-export function isCoreBuildExternal(id: string, peers: readonly string[]): boolean {
-	if (id.startsWith('node:') || id.startsWith('@orkestrel/')) return true
-	return peers.some((peer) => id === peer || id.startsWith(`${peer}/`))
-}
-
-/**
- * Resolves the showcase build output path for a Vite mode.
- *
- * @param mode - The Vite mode the showcase wrapper receives.
- * @returns `showcase/vue.html` for the Vue surface; `showcase/browser.html` for every other mode.
- *
- * @example
- * ```ts
- * showcaseBuildOutput('vue')
- * ```
- */
-export function showcaseBuildOutput(mode: string): string {
-	return mode === 'vue' ? 'showcase/vue.html' : 'showcase/browser.html'
-}
-
-/**
- * Resolves the showcase HTML entry path for a Vite mode.
- *
- * @param mode - The Vite mode the showcase wrapper receives.
- * @returns `app/vue/index.html` for the Vue surface; `app/browser/index.html` otherwise.
- *
- * @example
- * ```ts
- * showcaseHtmlEntry('production')
- * ```
- */
-export function showcaseHtmlEntry(mode: string): string {
-	return mode === 'vue' ? 'app/vue/index.html' : 'app/browser/index.html'
-}
-
-/**
- * Reports whether the showcase HTML entry for a Vite mode exists on disk.
- *
- * @param mode - The Vite mode the showcase wrapper receives.
- * @returns True when that mode's HTML entry file is present under the workspace root.
- *
- * @example
- * ```ts
- * showcaseHtmlPresent('vue')
- * ```
- */
-export function showcaseHtmlPresent(mode: string): boolean {
-	return existsSync(resolvePath(WORKSPACE_ROOT, showcaseHtmlEntry(mode)))
-}
-
-/**
- * Resolves the journey integration suite path for a Vite mode.
- *
- * @param mode - The Vite mode the journey wrapper receives.
- * @returns `tests/app/vue/integration.test.ts` for the Vue surface; the browser suite otherwise.
- *
- * @example
- * ```ts
- * journeyTestInclude('vue')
- * ```
- */
-export function journeyTestInclude(mode: string): string {
-	return mode === 'vue'
-		? 'tests/app/vue/integration.test.ts'
-		: 'tests/app/browser/integration.test.ts'
-}
-
-/**
- * Computes the content stamp a generated page carries in its `build-id` meta tag.
- *
- * @param text - The page text the stamp identifies.
- * @returns The hex SHA-256 digest of `text`, so a rebuild of unchanged applications writes an
- *   unchanged page.
- *
- * @example
- * ```ts
- * computeStamp('<html></html>')
- * ```
- */
-export function computeStamp(text: string): string {
-	return createHash('sha256').update(text).digest('hex')
-}
-
-/**
- * Inserts the `build-id` meta line into a final page, directly before the line that closes its
- * head.
- *
- * @param html - The final page text, after every asset is inlined.
- * @returns The page carrying `\t\t<meta name="build-id" content="STAMP" />` on its own line, where
- *   `STAMP` is the `computeStamp` digest of `html`. Removing that line returns `html`, so the page
- *   with its stamp line removed hashes to the stamp it carries.
- * @throws When no line of `html` holds `</head>` after nothing but indentation.
- *
- * @example
- * ```ts
- * stampPage('<html>\n\t<head>\n\t</head>\n</html>\n')
- * ```
- */
-export function stampPage(html: string): string {
-	const close = /^[\t ]*<\/head>/mu.exec(html)
-	if (close === null) {
-		throw new Error('[orkestrel-showcase] A stamped page must close its head on its own line')
-	}
+	if (id.startsWith('@src/') || id.startsWith('@app/')) return false
 	return (
-		html.slice(0, close.index) +
-		'\t\t<meta name="build-id" content="' +
-		computeStamp(html) +
-		'" />\n' +
-		html.slice(close.index)
+		id.startsWith('node:') ||
+		id.startsWith('@orkestrel/') ||
+		peer ||
+		options.siblings.some((sibling) => sibling.replaceAll('\\', '/') === id.replaceAll('\\', '/'))
 	)
 }
 
 export function environmentPathError(owner: string, target: string): string | undefined {
 	const targetApplication = target.startsWith('app/')
-	const targetBrowser =
-		target.startsWith('app/browser/') ||
-		target.startsWith('app/vue/') ||
-		target.startsWith('src/browser/') ||
-		target.startsWith('src/vue/')
+	const targetBrowser = /^(?:app|src)\/(?:browser|vue)\//.test(target)
 	const targetServer = target.startsWith('app/server/') || target.startsWith('src/server/')
 	const stylesheet = isStylesheetPath(target)
 	if (owner.startsWith('src/') && targetApplication) {
@@ -518,7 +463,7 @@ export function environmentSourceError(owner: string, source: string): string | 
 		!/^file:/i.test(sourcePath) &&
 		!/^[A-Za-z]:\//.test(sourcePath)
 	const browserPackage =
-		/^(?:(?:vue|vite)(?:[/?#]|$)|@(?:vue|vitejs)\/|@(?:app|src)\/browser(?:[/?#]|$)|@(?:app|src)\/vue(?:[/?#]|$)|@orkestrel\/[^/]+\/browser(?:[/?#]|$))/.test(
+		/^(?:(?:vue|vite)(?:[/?#]|$)|@(?:vue|vitejs)\/|@(?:app|src)\/(?:browser|vue)(?:[/?#]|$)|@orkestrel\/[^/]+\/(?:browser|vue)(?:[/?#]|$))/.test(
 			normalizedSource,
 		)
 	const serverPackage =
@@ -796,12 +741,11 @@ export function rewriteCoreSpecifier(content: string): string {
 }
 
 /**
- * Rewrites browser specifiers in a roll-up to the workspace package's browser export.
- *
- * @param content - The finished roll-up.
+ * Rewrites browser specifiers in declarations to the workspace package's browser export.
+ * @param content - The finished declaration roll-up.
  * @returns The roll-up with browser aliases and relative entry paths replaced.
  * @throws Thrown when the workspace manifest names no package.
- * @example
+ * @example Rewrite a browser alias
  * ```ts
  * rewriteBrowserSpecifier("from '@src/browser'")
  * ```
@@ -1039,12 +983,12 @@ export function environmentBoundary(
 	owner:
 		| 'src/core'
 		| 'src/browser'
-		| 'src/vue'
 		| 'src/server'
+		| 'src/vue'
 		| 'app/core'
 		| 'app/browser'
-		| 'app/vue'
-		| 'app/server',
+		| 'app/server'
+		| 'app/vue',
 ): Plugin {
 	const trustedPackageRoots = new Set<string>()
 	let environmentRoot = WORKSPACE_ROOT

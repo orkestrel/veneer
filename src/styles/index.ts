@@ -1,1 +1,1 @@
-import './index.scss'
+export * from './sheet.js'

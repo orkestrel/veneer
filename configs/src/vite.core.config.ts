@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import {
 	declarationRollup,
 	environmentBoundary,
-	isCoreBuildExternal,
 	outputBoundary,
+	resolveExternal,
 } from '../helpers.js'
 import { peers, srcCore, resolveWorkspacePath } from '../../vite.config.ts'
 
@@ -26,7 +26,7 @@ export default defineConfig(
 			},
 			outDir: 'dist/src/core',
 			rolldownOptions: {
-				external: (id: string) => isCoreBuildExternal(id, peers),
+				external: (id: string) => resolveExternal(id, { peers, refused: [], siblings: [] }),
 			},
 		},
 	}),

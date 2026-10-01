@@ -84,7 +84,7 @@
 		"check:app:browser": "vue-tsc --noEmit -p configs/app/tsconfig.browser.json",
 		"check:app:vue": "vue-tsc --noEmit -p configs/app/tsconfig.vue.json",
 		"test": "npm run test:src && npm run test:app && npm run test:journey && npm run test:journey:vue && npm run test:policy && npm run test:config && npm run test:setup && npm run test:setup:browser && npm run test:conformance && npm run test:integration && npm run test:guides",
-		"test:guides": "vitest run --config vite.config.ts --no-cache --reporter=dot --project guides",
+		"test:guides": "node --experimental-strip-types tests/guides.test.ts",
 		"test:src": "vitest run --config vite.config.ts --no-cache --reporter=dot --project src:core --project src:browser && npm run test:src:bootstrap && npm run test:src:tailwindcss && npm run test:src:styles && npm run test:src:vue",
 		"test:src:core": "vitest run --config vite.config.ts --no-cache --reporter=dot --project src:core",
 		"test:src:browser": "vitest run --config vite.config.ts --no-cache --reporter=dot --project src:browser",
@@ -124,7 +124,8 @@
 		"build:showcase": "vite build --config configs/app/vite.showcase.config.ts",
 		"build:showcase:vue": "vite build --config configs/app/vite.showcase.config.ts --mode vue",
 		"prepack": "npm run build",
-		"prepublishOnly": "npm run format:check && npm run lint:check && npm run check && npm run build && npm run build:showcase && npm run build:showcase:vue && npm test && npm run test:distribution -- --mode release"
+		"prepublishOnly": "npm run format:check && npm run lint:check && npm run check && npm run build && npm run build:showcase && npm run build:showcase:vue && npm test && npm run test:distribution -- --mode release",
+		"showcase": "vite --config configs/app/vite.showcase.config.ts"
 	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.59.3",
@@ -132,7 +133,7 @@
 		"@orkestrel/guide": "^0.0.22",
 		"@orkestrel/html": "^0.0.11",
 		"@orkestrel/probe": "^0.0.19",
-		"@orkestrel/scaffold": "^0.0.81",
+		"@orkestrel/scaffold": "^0.0.82",
 		"@orkestrel/test": "^0.0.24",
 		"@types/node": "^26.6.3",
 		"@vitejs/plugin-vue": "^6.0.8",
