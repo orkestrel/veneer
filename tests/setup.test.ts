@@ -18,7 +18,7 @@ import {
 import { readBootstrapInventory } from './setupServer.js'
 
 describe('inventory projections', () => {
-	it('proves the pivotal gate and fallback groups recorded in tmp/units/cascade-facts.json', () => {
+	it('proves the pivotal gate from the inventory: no rule declares one property at both priorities and the 17 fallback groups sit within one priority', () => {
 		const rules = collectInventoryRules(readBootstrapInventory()).filter(
 			({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
 		)

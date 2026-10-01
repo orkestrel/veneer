@@ -40,6 +40,62 @@ const INVENTORY_CACHE = new Map<string, InventoryRecord>()
 export const BOOTSTRAP_DIGEST = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
 
 /**
+ * Projects CSS text into statement tokens without parsing its grammar.
+ * @param css - The CSS text, including comments and repeated statements.
+ * @returns Tokens in encounter order, with comments removed, whitespace collapsed, and lone closing braces omitted.
+ * @example
+ * ```ts
+ * collectStatements('.sample { color: red; }') // ['.sample {', 'color: red;']
+ * ```
+ */
+export function collectStatements(css: string): readonly string[] {
+	return css
+		.replace(/\/\*[\s\S]*?\*\//gu, '')
+		.replace(/\s+/gu, ' ')
+		.split(/(?<=[;{}])/u)
+		.map((statement) => statement.trim())
+		.filter((statement) => statement.length > 0 && statement !== '}')
+}
+
+/**
+ * Compares statement multiplicities in CSS texts while retaining encounter order.
+ * @param before - The CSS text before the change.
+ * @param after - The CSS text after the change.
+ * @returns Excess occurrences on each side, with matched occurrences consumed in encounter order.
+ * @example
+ * ```ts
+ * diffStatements('color: red;', 'color: blue;') // { lost: ['color: red;'], gained: ['color: blue;'] }
+ * ```
+ */
+export function diffStatements(
+	before: string,
+	after: string,
+): {
+	readonly lost: readonly string[]
+	readonly gained: readonly string[]
+} {
+	const preceding = collectStatements(before)
+	const following = collectStatements(after)
+	const counts = new Map<string, number>()
+	for (const statement of following) counts.set(statement, (counts.get(statement) ?? 0) + 1)
+	const lost = preceding.filter((statement) => {
+		const count = counts.get(statement) ?? 0
+		if (count === 0) return true
+		counts.set(statement, count - 1)
+		return false
+	})
+	counts.clear()
+	for (const statement of preceding) counts.set(statement, (counts.get(statement) ?? 0) + 1)
+	const gained = following.filter((statement) => {
+		const count = counts.get(statement) ?? 0
+		if (count === 0) return true
+		counts.set(statement, count - 1)
+		return false
+	})
+	return { lost, gained }
+}
+
+/**
  * Projects literal bundled regions into the authored modules that emit them.
  * @param record - The inventory supplying regions in source order.
  * @returns Frozen module entries with ordered partials, excluding the utilities API region.

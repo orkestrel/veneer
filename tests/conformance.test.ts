@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
@@ -27,6 +28,8 @@ import {
 	renderNodes,
 	collectUtilityPasses,
 	collectBootstrapPartials,
+	collectStatements,
+	diffStatements,
 } from './setupServer.js'
 
 describe('Bootstrap artifact conformance', () => {
@@ -67,6 +70,67 @@ describe('Bootstrap artifact conformance', () => {
 			const changed = compileSass(entry)
 			expect(changed).not.toBe(compiled)
 			expect(roundTrip(changed)).not.toBe(roundTrip(bundled))
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('measures the one Sass pass over bootstrap.css as 16 of 8214 statements and detects a seventeenth', () => {
+		const bundled = readFileSync(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'utf8',
+		)
+		const compiled = compileString(bundled, { syntax: 'css' }).css
+		const fixture: unknown = JSON.parse(
+			readFileSync(resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/pass.json'), 'utf8'),
+		)
+		if (
+			!isRecord(fixture) ||
+			!isArray(fixture.lost) ||
+			!fixture.lost.every(isString) ||
+			!isArray(fixture.gained) ||
+			!fixture.gained.every(isString)
+		)
+			throw new Error('The Sass pass record is malformed')
+		const reading = diffStatements(bundled, compiled)
+		expect(collectStatements(bundled)).toHaveLength(8214)
+		expect(collectStatements(compiled)).toHaveLength(8214)
+		expect(reading).toEqual(fixture)
+		expect(reading.lost).toHaveLength(16)
+		expect(reading.gained).toHaveLength(16)
+		expect(reading.lost.filter((statement) => statement.includes('calc('))).toHaveLength(12)
+		expect(reading.lost.filter((statement) => statement.endsWith(' ;'))).toHaveLength(4)
+		const pairs = reading.lost.map((lost, index) => ({
+			lost,
+			gained: requireValue(reading.gained[index]),
+		}))
+		for (const { lost, gained } of pairs.filter((pair) => pair.lost.includes('calc('))) {
+			const inner = lost.lastIndexOf('calc(')
+			expect(inner).toBeGreaterThan(lost.indexOf('calc('))
+			expect(lost.match(/calc\(/gu)).toHaveLength(2)
+			expect(lost.endsWith('));')).toBe(true)
+			expect(gained).toBe(lost.slice(0, inner) + lost.slice(inner + 5, -3) + ');')
+		}
+		for (const { lost, gained } of pairs.filter((pair) => pair.lost.endsWith(' ;'))) {
+			expect(gained).toBe(lost.slice(0, -2) + ';')
+		}
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write(
+				'bootstrap.css',
+				bundled.replace('box-sizing: border-box;', 'box-sizing: border-box ;'),
+			)
+			const changed = readFileSync(path, 'utf8')
+			expect(changed).not.toBe(bundled)
+			const passed = compileString(changed, { syntax: 'css' }).css
+			const control = diffStatements(changed, passed)
+			expect(collectStatements(changed)).toHaveLength(8214)
+			expect(collectStatements(passed)).toHaveLength(8214)
+			expect(control.lost).toHaveLength(17)
+			expect(control.gained).toHaveLength(17)
+			expect(control).not.toEqual(fixture)
+			expect(control.lost).toEqual(['box-sizing: border-box ;', ...reading.lost])
+			expect(control.gained).toEqual(['box-sizing: border-box;', ...reading.gained])
 		} finally {
 			scratch.destroy()
 		}

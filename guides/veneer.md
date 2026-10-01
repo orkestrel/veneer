@@ -32,7 +32,9 @@ The registry holds names, not CSS values. The browser and Vue entry points expor
 
 ## Methods
 
-The foundation exposes no behavioural interface or public methods.
+The core entry exposes the token registry without public methods, as the
+`exports only the Bootstrap token registry with names keyed by their segments` case pins; see the
+[core proofs](../tests/src/core/index.test.ts).
 
 ## Examples
 
@@ -63,16 +65,16 @@ root membership independently; see the
 
 ## Browser entry
 
-The `./browser` entry, imported as `@orkestrel/veneer/browser`, owns the interaction engine and
-exports no symbol on the foundation. The browser engine chunk of the roadmap fills it without
-Bootstrap JavaScript. It ships no sheet, writes no cascade layer, and has no override path. The
-`has no starter exports` case pins the empty entry; see the
-[browser proofs](../tests/src/browser/index.test.ts).
+The `./browser` entry, imported as `@orkestrel/veneer/browser`, exports no symbol, as the
+`has no starter exports` case pins; see the [browser proofs](../tests/src/browser/index.test.ts).
+The browser engine chunk of the roadmap fills it without Bootstrap JavaScript. It ships no sheet,
+writes no cascade layer, and has no override path.
 
 ## Vue entry
 
-The `./vue` entry, imported as `@orkestrel/veneer/vue`, ships the composables that wrap the
-browser engine, and its composables barrel is empty on the foundation. You supply Vue: the Vue
+The `./vue` entry, imported as `@orkestrel/veneer/vue`, exports no symbol, as the
+`has no starter exports` case pins; see the [Vue proofs](../tests/src/vue/index.test.ts).
+You supply Vue: the Vue
 chunk of the roadmap declares the `vue` package an optional peer dependency that only this entry reads, and
 proves the `.` and `./browser` entries without Vue. It ships no sheet, writes no cascade layer, and
 has no override path. The `does not re-export the browser entry public surface` and
@@ -103,8 +105,11 @@ compare it with the matching part of `bootstrap.css`; see the
 In Chromium, the built sheet lists the same normal declarations in the same order, and the same
 `!important` declarations in the same order, as `bootstrap.css` after one Sass pass, each with its
 selector, property, value, and grouping context. It also holds the same `@keyframes` rules with
-the same frames. On 2026-10-01 that one pass rewrote 16 of the 8214 statements in `bootstrap.css`,
-unwrapping 12 nested `calc()` wrappers and dropping 4 trailing spaces. The built sheet carries the
+the same frames. The
+`measures the one Sass pass over bootstrap.css as 16 of 8214 statements and detects a seventeenth`
+case pins the 2026-10-01 measurement: one Sass pass rewrites 16 of the 8214 statements in
+`bootstrap.css`, unwrapping 12 nested `calc()` wrappers and dropping 4 trailing spaces; see the
+[conformance proofs](../tests/conformance.test.ts). The built sheet carries the
 same rewrites, so the `.form-control-sm` rule's `min-height` value reads
 `calc(1.5em + 0.5rem + var(--bs-border-width) * 2)` on both sides. The
 `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
@@ -212,7 +217,7 @@ built sheet departs from Bootstrap in layer placement
 alone, which the override table states, and no `!important` declaration stays inside the
 `bootstrap` layer, as the
 `enforces placement on the built sheet and real mixins and refuses layered importance` case pins.
-The `proves the pivotal gate and fallback groups recorded in tmp/units/cascade-facts.json` case
+The `proves the pivotal gate from the inventory: no rule declares one property at both priorities and the 17 fallback groups sit within one priority` case
 reads no rule in `bootstrap.css` that declares one property at both priorities; see the
 [setup proofs](../tests/setup.test.ts).
 
@@ -242,9 +247,9 @@ belong to the styles face that the Styles sheet section describes.
 
 The `./tailwindcss` sheet is the compatibility layer the Tailwind map feeds; it maps Tailwind
 rather than recreating it. It declares no class name that Bootstrap declares, so Bootstrap wins on a
-shared class against it. On the foundation the sheet carries the order statement and empty layer blocks; the
-Tailwind chunk of the roadmap fills it, derives the shared class names against real Tailwind, and
-proves their exclusion.
+shared class against it. The sheet carries the order statement, as the
+`ships its declared order and writes no foreign layer or Bootstrap declarations` case pins; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
 
 Import the built sheet from CSS:
 
@@ -282,8 +287,9 @@ Your overrides over the sheet resolve as the following table states:
 The `./styles` sheet is Veneer's own layer: it records additions against the Bootstrap pin and
 copies neither the Bootstrap cascade nor the Tailwind map. It can declare a Bootstrap class name to
 record an addition, and that rule wins over Bootstrap's rule by layer order. The built sheet
-carries no theme pack; import the `./styles/themes` sheet for packs. On the foundation the sheet
-carries the order statement and empty layer blocks; the Veneer styles chunk of the roadmap fills it.
+carries no theme pack; import the `./styles/themes` sheet for packs. The sheet carries the order
+statement, as the `ships its declared order and writes no foreign layer or Bootstrap declarations`
+case pins; see the [styles proofs](../tests/src/styles/index.test.ts).
 
 Import the built sheet from CSS:
 
@@ -323,8 +329,9 @@ Your overrides over the sheet resolve as the following table states:
 ## Theme packs
 
 The `./styles/themes` sheet ships the theme packs, compiled apart from the `./styles` sheet. The
-default pack answers the `data-vn-theme="default"` attribute; on the foundation its light and dark
-maps are empty, and the Veneer styles chunk of the roadmap fills them. Every pack is opt-in: set the
+default pack answers the `data-vn-theme="default"` attribute and emits no declaration from its empty
+light and dark maps, as the `ships the shared order with only theme blocks and no fabricated defaults`
+case pins; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts). Every pack is opt-in: set the
 `data-vn-theme` attribute to a pack's name on an element to apply that pack to the element and its
 subtree.
 

@@ -26,7 +26,45 @@ import {
 	compileEntry,
 	collectUtilityPasses,
 	collectBootstrapPartials,
+	collectStatements,
+	diffStatements,
 } from './setupServer.js'
+
+describe('statement projections', () => {
+	it('drops comments, keeps duplicate statements, and splits nested blocks', () => {
+		expect(
+			collectStatements(
+				'/* omitted; { } */ @media print {\n .sample { color: red; color: red; } }',
+			),
+		).toEqual(['@media print {', '.sample {', 'color: red;', 'color: red;'])
+		expect(collectStatements(' \n /* empty */ } ')).toEqual([])
+	})
+
+	it('reads changed values and duplicate excesses in encounter order', () => {
+		expect(diffStatements('.sample { color: red; }', '.sample { color: blue; }')).toEqual({
+			lost: ['color: red;'],
+			gained: ['color: blue;'],
+		})
+		expect(
+			diffStatements(
+				'color: red; width: 1px; color: red; color: red;',
+				'color: red; height: 2px; height: 2px;',
+			),
+		).toEqual({
+			lost: ['width: 1px;', 'color: red;', 'color: red;'],
+			gained: ['height: 2px;', 'height: 2px;'],
+		})
+		expect(diffStatements('color: red; color: red;', 'color: red; color: red;')).toEqual({
+			lost: [],
+			gained: [],
+		})
+		expect(diffStatements('color: red; width: 1px;', 'width: 1px; color: red;')).toEqual({
+			lost: [],
+			gained: [],
+		})
+		expect(diffStatements('', '')).toEqual({ lost: [], gained: [] })
+	})
+})
 
 describe('inventory oracle', () => {
 	it('projects literal regions by authored module and excludes the utilities API', () => {
