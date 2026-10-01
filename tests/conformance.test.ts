@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
@@ -14,6 +15,8 @@ import {
 	collectFallbackGroups,
 	isSassPassRecord,
 	scanEngineEvidence,
+	collectTailwindNames,
+	collectTailwindProperties,
 } from './setup.js'
 import {
 	BROWSER_SURFACE_PATH,
@@ -39,7 +42,183 @@ import {
 	readBootstrapSamples,
 	collectStatements,
 	diffStatements,
+	TAILWIND_ROOT,
+	TAILWIND_FLAGS,
+	readTailwindInventory,
+	collectTailwindInventory,
+	compileTailwind,
+	loadTailwindSystem,
+	readTailwindStylesheet,
 } from './setupServer.js'
+
+describe('Tailwind artifact conformance', () => {
+	it('binds the record to the installed version and lockfile integrity', () => {
+		const record = readTailwindInventory()
+		const manifest: unknown = JSON.parse(
+			readFileSync(resolve(TAILWIND_ROOT, 'package.json'), 'utf8'),
+		)
+		const lock: unknown = JSON.parse(
+			readFileSync(resolve(WORKSPACE_ROOT, 'package-lock.json'), 'utf8'),
+		)
+		if (
+			!isRecord(manifest) ||
+			!isRecord(lock) ||
+			!isRecord(lock.packages) ||
+			!isRecord(lock.packages['node_modules/tailwindcss'])
+		)
+			throw new Error('Missing installed metadata')
+		expect(record.version).toBe('4.3.3')
+		expect(record.version).toBe(manifest.version)
+		expect(record.integrity).toBe(lock.packages['node_modules/tailwindcss'].integrity)
+		expect({ ...record, version: '0.0.0' }.version).not.toBe(manifest.version)
+	})
+	it('pins the complete record and rejects renamed, appended, and changed-css classes', async () => {
+		const record = readTailwindInventory()
+		const live = await collectTailwindInventory()
+		expect(record).toEqual(live)
+		const first = requireValue(record.classes[0])
+		const renamed = {
+			...record,
+			classes: [{ ...first, name: 'evidence-renamed' }, ...record.classes.slice(1)],
+		}
+		const appended = {
+			...record,
+			classes: [...record.classes, { name: 'evidence-appended', order: null, css: null }],
+		}
+		const changed = {
+			...record,
+			classes: [{ ...first, css: '.evidence { display: block; }' }, ...record.classes.slice(1)],
+		}
+		expect(renamed).not.toEqual(live)
+		expect(appended).not.toEqual(live)
+		expect(changed).not.toEqual(live)
+	}, 20000)
+	it('pins a fresh whole build and rejects a dropped name', async () => {
+		const record = readTailwindInventory()
+		const names = record.classes.map(({ name }) => name)
+		const built = await compileTailwind(record.input, names)
+		expect(createHash('sha256').update(built).digest('hex')).toBe(record.built)
+		expect(await compileTailwind("@import 'tailwindcss/preflight.css';", [])).toBe(record.preflight)
+		expect(names).toContain('collapse')
+		const dropped = await compileTailwind(
+			record.input,
+			names.filter((name) => name !== 'collapse'),
+		)
+		expect(createHash('sha256').update(dropped).digest('hex')).not.toBe(record.built)
+	})
+	it('pins theme values, reference flags, source census, and static emission', async () => {
+		const record = readTailwindInventory()
+		const system = await loadTailwindSystem()
+		const entries = [...system.theme.entries()]
+		expect(
+			record.theme.entries.map(({ name, value, options }) => ({
+				name,
+				value,
+				options: options.reduce((bits, flag) => bits | requireValue(TAILWIND_FLAGS[flag]), 0),
+			})),
+		).toEqual(entries.map(([name, { value, options }]) => ({ name, value, options })))
+		expect(
+			record.theme.entries
+				.filter(({ options }) => options.includes('REFERENCE'))
+				.map(({ name }) => name)
+				.sort(),
+		).toEqual([
+			'--blur',
+			'--drop-shadow',
+			'--max-width-prose',
+			'--radius',
+			'--shadow',
+			'--shadow-inner',
+		])
+		expect(
+			entries
+				.filter(([, { options }]) => (options & 2) !== 0)
+				.map(([name]) => name)
+				.sort(),
+		).toEqual([
+			'--blur',
+			'--drop-shadow',
+			'--max-width-prose',
+			'--radius',
+			'--shadow',
+			'--shadow-inner',
+		])
+		const source = readTailwindStylesheet(
+			TAILWIND_ROOT,
+			'tailwindcss/theme.css',
+			TAILWIND_ROOT,
+		).content
+		expect(collectTailwindProperties(source)).toEqual(
+			record.theme.entries.map(({ name }) => name).sort(),
+		)
+		const ordinary = record.theme.entries.filter(({ options }) => !options.includes('REFERENCE'))
+		const fallbacks = ordinary.filter(({ value }) => {
+			const target = /^--theme\(\s*(--[\w-]+),\s*initial\s*\)$/u.exec(value)?.[1]
+			return target !== undefined && !entries.some(([name]) => name === target)
+		})
+		expect(fallbacks.map(({ name }) => name).sort()).toEqual([
+			'--default-font-feature-settings',
+			'--default-font-variation-settings',
+			'--default-mono-font-feature-settings',
+			'--default-mono-font-variation-settings',
+		])
+		const expected = ordinary
+			.filter((entry) => !fallbacks.includes(entry))
+			.map(({ name }) => name)
+			.sort()
+		expect(expected).toHaveLength(409)
+		const input = "@import 'tailwindcss' theme(static);"
+		expect(collectTailwindProperties(await compileTailwind(input, []))).toEqual(expected)
+		const planted = await compileTailwind(`${input}\n@theme static { --shadow: 1px 1px red; }`, [])
+		expect(collectTailwindProperties(planted)).toContain('--shadow')
+		expect(collectTailwindProperties(planted)).not.toEqual(expected)
+	})
+	it('pins all internal custom properties and rejects a planted foreign declaration', async () => {
+		const record = readTailwindInventory()
+		const full = await compileTailwind(
+			record.input,
+			record.classes.map(({ name }) => name),
+		)
+		const properties = collectTailwindProperties(full)
+		const internal = properties.filter((name) => name.startsWith('--tw-'))
+		const projection = collectTailwindProperties(
+			record.classes.map(({ css }) => css ?? '').join('\n'),
+		).filter((name) => name.startsWith('--tw-'))
+		expect(internal).toHaveLength(130)
+		expect(internal).toEqual(projection)
+		const allowed = new Set([...projection, ...record.theme.entries.map(({ name }) => name)])
+		expect(properties.filter((name) => !allowed.has(name))).toEqual([])
+		const planted = collectTailwindProperties(
+			`${full}\n.evidence {\n --evidence-planted: 1;\n}\n`,
+		).filter((name) => !allowed.has(name))
+		expect(planted).not.toEqual([])
+	})
+	it('includes the listed population and beyond-list Bootstrap acceptances and rejects dropped collapse', async () => {
+		const record = readTailwindInventory()
+		const names = collectTailwindNames(record)
+		const listed = record.classes.map(({ name }) => name)
+		const accepted = record.bootstrap.filter(({ css }) => css !== null).map(({ name }) => name)
+		expect(listed).toHaveLength(23286)
+		expect(record.classes.every(({ css }) => isString(css) && css.length > 0)).toBe(true)
+		expect(record.classes.filter(({ suffixes }) => suffixes !== undefined)).toHaveLength(14941)
+		expect(record.variants).toHaveLength(88)
+		expect(record.theme.entries).toHaveLength(419)
+		expect(accepted).toHaveLength(209)
+		expect(accepted.filter((name) => !listed.includes(name))).toHaveLength(42)
+		expect(names).toEqual([...new Set([...listed, ...accepted])].sort())
+		expect(names).toHaveLength(23328)
+		expect(listed.some((name) => /[:[(!\s]/u.test(name))).toBe(false)
+		expect(names).not.toContain('group')
+		expect(names).not.toContain('peer')
+		expect((await loadTailwindSystem()).candidatesToCss(['group', 'peer'])).toEqual([null, null])
+		const dropped = collectTailwindNames({
+			...record,
+			classes: record.classes.filter(({ name }) => name !== 'collapse'),
+			bootstrap: record.bootstrap.filter(({ name }) => name !== 'collapse'),
+		})
+		expect(dropped).not.toEqual(names)
+	})
+})
 
 describe('Bootstrap artifact conformance', () => {
 	it.each([

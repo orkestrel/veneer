@@ -1,15 +1,210 @@
 import type { Guard } from '@orkestrel/contract'
+import type { __unstable__loadDesignSystem } from 'tailwindcss'
 import {
 	arrayOf,
 	isArray,
 	isBoolean,
 	isNumber,
+	isNullableString,
 	isRecord,
 	isString,
 	recordOf,
 	whereOf,
 } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
+
+/** Describes the installed Tailwind design-system contract. */
+export type TailwindSystem = Awaited<ReturnType<typeof __unstable__loadDesignSystem>>
+
+/** Describes a node returned by Tailwind's keyframe API. */
+export type TailwindNode = ReturnType<
+	TailwindSystem['theme']['getKeyframes']
+>[number]['nodes'][number]
+
+/** Carries one enumerated utility and its exact generated text. */
+export interface TailwindClass {
+	readonly name: string
+	readonly order: string | null
+	readonly suffixes?: number
+	readonly css: string | null
+}
+
+/** Carries a theme value and the names of its option flags. */
+export interface TailwindTheme {
+	readonly name: string
+	readonly value: string
+	readonly options: readonly string[]
+}
+
+/** Carries Tailwind's variant metadata and evaluated selector outputs. */
+export interface TailwindVariant {
+	readonly name: string
+	/** Mirrors Tailwind's isArbitrary field. */
+	readonly isArbitrary: boolean
+	/** Mirrors Tailwind's hasDash field. */
+	readonly hasDash: boolean
+	readonly values: readonly string[]
+	readonly selectors: ReadonlyArray<{
+		readonly value?: string
+		readonly selectors: readonly string[]
+	}>
+}
+
+/** Pins the enumerable Tailwind population to its installed package and whole build. */
+export interface TailwindRecord {
+	readonly package: string
+	readonly version: string
+	readonly integrity: string
+	readonly digest: string
+	readonly files: readonly string[]
+	readonly input: string
+	readonly built: string
+	readonly preflight: string
+	readonly theme: { readonly entries: readonly TailwindTheme[]; readonly keyframes: string }
+	readonly variants: readonly TailwindVariant[]
+	readonly sets: ReadonlyArray<readonly string[]>
+	readonly classes: readonly TailwindClass[]
+	readonly bootstrap: ReadonlyArray<{ readonly name: string; readonly css: string | null }>
+}
+
+/**
+ * Checks the complete serialized Tailwind record, including suffix references.
+ * @param value - The unknown parsed fixture.
+ * @returns True if every field has its serialized shape; false otherwise.
+ * @example
+ * ```ts
+ * isTailwindRecord({}) // false
+ * ```
+ */
+export const isTailwindRecord: Guard<TailwindRecord> = whereOf(
+	recordOf({
+		package: whereOf(isString, (value) => value === 'tailwindcss'),
+		version: isString,
+		integrity: isString,
+		digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		files: arrayOf(isString),
+		input: isString,
+		built: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		preflight: isString,
+		theme: recordOf({
+			entries: arrayOf(
+				recordOf({
+					name: isString,
+					value: isString,
+					options: arrayOf(
+						whereOf(isString, (flag) =>
+							['INLINE', 'REFERENCE', 'DEFAULT', 'STATIC', 'USED'].includes(flag),
+						),
+					),
+				}),
+			),
+			keyframes: isString,
+		}),
+		variants: arrayOf(
+			recordOf({
+				name: isString,
+				isArbitrary: isBoolean,
+				hasDash: isBoolean,
+				values: arrayOf(isString),
+				selectors: arrayOf(recordOf({ value: isString, selectors: arrayOf(isString) }, ['value'])),
+			}),
+		),
+		sets: arrayOf(arrayOf(isString)),
+		classes: arrayOf(
+			recordOf(
+				{
+					name: isString,
+					order: whereOf(isNullableString, (value) => value === null || /^\d+$/u.test(value)),
+					suffixes: whereOf(isNumber, (value) => Number.isSafeInteger(value) && value >= 0),
+					css: isNullableString,
+				},
+				['suffixes'],
+			),
+		),
+		bootstrap: arrayOf(recordOf({ name: isString, css: isNullableString })),
+	}),
+	(record) =>
+		record.classes.every(({ suffixes }) => suffixes === undefined || suffixes < record.sets.length),
+)
+
+/** Supplies a handwritten record independent of the Tailwind compiler. */
+export const TAILWIND_SAMPLE: TailwindRecord = Object.freeze<TailwindRecord>({
+	package: 'tailwindcss',
+	version: 'sample',
+	integrity: 'sample',
+	digest: '0'.repeat(64),
+	files: ['index.css'],
+	input: "@import 'tailwindcss';",
+	built: '1'.repeat(64),
+	preflight: '*, ::before, ::after {\n  box-sizing: border-box;\n}\n',
+	theme: { entries: [{ name: '--spacing', value: '1px', options: ['DEFAULT'] }], keyframes: '' },
+	variants: [
+		{
+			name: 'hover',
+			isArbitrary: false,
+			hasDash: true,
+			values: [],
+			selectors: [{ selectors: ['&:hover'] }],
+		},
+	],
+	sets: [['50']],
+	classes: [
+		{ name: 'flex', order: '0', suffixes: 0, css: '.flex {\n  display: flex;\n}\n' },
+		{ name: 'empty', order: null, css: '' },
+		{ name: 'absent', order: null, css: null },
+		{ name: 'wrong', order: '1', css: '.other {\n  display: block;\n}\n' },
+	],
+	bootstrap: [
+		{ name: 'collapse', css: '.collapse {\n  visibility: collapse;\n}\n' },
+		{ name: 'missing', css: null },
+		{ name: 'flex', css: '.flex {\n  display: flex;\n}\n' },
+	],
+})
+
+/**
+ * Collects utilities whose generated selectors declare exactly their candidate name.
+ * @param record - The guarded compiler record.
+ * @returns Unique listed and accepted Bootstrap names sorted by code unit.
+ * @remarks Reads selector headers from Tailwind's line-formatted output; declarations and at-rule headers contribute no classes.
+ * @example
+ * ```ts
+ * collectTailwindNames(TAILWIND_SAMPLE) // ['collapse', 'flex']
+ * ```
+ */
+export function collectTailwindNames(record: TailwindRecord): readonly string[] {
+	const names = new Set<string>()
+	for (const { name, css } of [...record.classes, ...record.bootstrap]) {
+		if (css === null || css.trim() === '') continue
+		const declared = new Set<string>()
+		for (const header of css.matchAll(/^\s*([^@{}\r\n][^{}\r\n]*)\{\s*$/gmu)) {
+			const selector = requireValue(header[1]).trim()
+			if (selector.startsWith('@') || !selector.includes('.')) continue
+			for (const candidate of collectSelectorClasses(selector)) declared.add(candidate)
+		}
+		if (declared.size === 1 && declared.has(name)) names.add(name)
+	}
+	return [...names].sort()
+}
+
+/**
+ * Collects custom-property declarations and registrations from Tailwind's line-formatted CSS.
+ * @param css - The compiler text or installed theme stylesheet.
+ * @returns Unique declared names sorted by code unit, excluding variable references.
+ * @example
+ * ```ts
+ * collectTailwindProperties('  --spacing: 1px;') // ['--spacing']
+ * ```
+ */
+export function collectTailwindProperties(css: string): readonly string[] {
+	return [
+		...new Set([
+			...[...css.matchAll(/^\s*(--[\w-]+)\s*:/gmu)].map((match) => requireValue(match[1])),
+			...[...css.matchAll(/^\s*@property\s+(--[\w-]+)\s*\{/gmu)].map((match) =>
+				requireValue(match[1]),
+			),
+		]),
+	].sort()
+}
 
 /** Carries a Bootstrap JavaScript write citation and its optional literal binding. */
 export interface EngineSite {

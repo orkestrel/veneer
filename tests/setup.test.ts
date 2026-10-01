@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+	TAILWIND_SAMPLE,
+	isTailwindRecord,
+	collectTailwindNames,
+	collectTailwindProperties,
 	CLASS_SAMPLE,
 	CLASS_EXPECTATIONS,
 	ENGINE_SAMPLE,
@@ -28,6 +32,71 @@ import {
 	isSassPassRecord,
 } from './setup.js'
 import { readBootstrapEngine, readBootstrapInventory } from './setupServer.js'
+
+describe('Tailwind record guards', () => {
+	it('reads custom-property declarations without counting references', () => {
+		expect(
+			collectTailwindProperties(
+				':root {\n --spacing: var(--absent);\n --tone: red;\n --spacing: 2px;\n}\n@property --registered {\n syntax: "<number>";\n}',
+			),
+		).toEqual(['--registered', '--spacing', '--tone'])
+		expect(collectTailwindProperties('color: var(--reference);')).toEqual([])
+	})
+	it('accepts the handwritten record and refuses missing fields, wrong types, and functions', () => {
+		expect(isTailwindRecord(TAILWIND_SAMPLE)).toBe(true)
+		for (const key of Object.keys(TAILWIND_SAMPLE)) {
+			const missing = Object.fromEntries(
+				Object.entries(TAILWIND_SAMPLE).filter(([name]) => name !== key),
+			)
+			expect(isTailwindRecord(missing)).toBe(false)
+			expect(isTailwindRecord({ ...TAILWIND_SAMPLE, [key]: 123 })).toBe(false)
+			expect(isTailwindRecord({ ...TAILWIND_SAMPLE, [key]: () => [] })).toBe(false)
+		}
+		expect(
+			isTailwindRecord({
+				...TAILWIND_SAMPLE,
+				variants: [{ ...TAILWIND_SAMPLE.variants[0], selectors: () => [] }],
+			}),
+		).toBe(false)
+		expect(
+			isTailwindRecord({
+				...TAILWIND_SAMPLE,
+				classes: [{ name: 'flex', order: '0', css: '', suffixes: 2 }],
+			}),
+		).toBe(false)
+		expect(
+			isTailwindRecord({ ...TAILWIND_SAMPLE, classes: [{ name: 'flex', order: 0, css: '' }] }),
+		).toBe(false)
+		expect(
+			isTailwindRecord({
+				...TAILWIND_SAMPLE,
+				theme: {
+					entries: [{ name: '--spacing', value: '1px', options: ['UNKNOWN'] }],
+					keyframes: '',
+				},
+			}),
+		).toBe(false)
+		expect(isTailwindRecord(null)).toBe(false)
+	})
+	it('selects exact selector identities and accepted Bootstrap names without duplicates', () => {
+		expect(collectTailwindNames(TAILWIND_SAMPLE)).toEqual(['collapse', 'flex'])
+		expect(collectTailwindNames({ ...TAILWIND_SAMPLE, classes: [], bootstrap: [] })).toEqual([])
+		expect(
+			collectTailwindNames({
+				...TAILWIND_SAMPLE,
+				classes: [{ name: 'w-1/2', order: '0', css: '.w-1\\/2 {\n width: 50%;\n}\n' }],
+				bootstrap: [],
+			}),
+		).toEqual(['w-1/2'])
+		expect(
+			collectTailwindNames({
+				...TAILWIND_SAMPLE,
+				classes: [{ name: 'flex', order: '0', css: '.flex.other {\n display: flex;\n}\n' }],
+				bootstrap: [],
+			}),
+		).toEqual([])
+	})
+})
 
 describe('class projections', () => {
 	it('excludes event and selector className literals that do not reach a class write', () => {

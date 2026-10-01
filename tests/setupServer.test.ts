@@ -1,5 +1,5 @@
 import type { InventoryNode } from './setup.js'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
@@ -12,6 +12,15 @@ import {
 	scanBootstrapSources,
 } from './setup.js'
 import {
+	TAILWIND_ROOT,
+	TAILWIND_INPUT,
+	digestPackage,
+	readTailwindStylesheet,
+	loadTailwindSystem,
+	compileTailwind,
+	renderTailwindNodes,
+	collectTailwindInventory,
+	readTailwindInventory,
 	WORKSPACE_ROOT,
 	compileSass,
 	loadSheet,
@@ -31,6 +40,153 @@ import {
 	collectStatements,
 	diffStatements,
 } from './setupServer.js'
+
+describe('Tailwind disk inventory', () => {
+	it('hashes sorted package paths and changes when one byte changes', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('package/nested/style.css', 'a')
+			scratch.write('package/index.css', 'b')
+			const root = resolve(path, '..', '..')
+			const before = digestPackage(root)
+			expect(before.files).toEqual(['index.css', 'nested/style.css'])
+			expect(before.digest).toMatch(/^[a-f0-9]{64}$/u)
+			scratch.write('package/nested/style.css', 'c')
+			expect(digestPackage(root).digest).not.toBe(before.digest)
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('loads package and relative imports and generates real utilities', async () => {
+		const index = readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss', TAILWIND_ROOT)
+		expect(index.content).toBe(readFileSync(resolve(TAILWIND_ROOT, 'index.css'), 'utf8'))
+		expect(readTailwindStylesheet(TAILWIND_ROOT, './theme.css', index.base)).toEqual(
+			readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss/theme.css', TAILWIND_ROOT),
+		)
+		const system = await loadTailwindSystem()
+		expect(system.candidatesToCss(['flex', 'not-a-tailwind-class'])).toEqual([
+			'.flex {\n  display: flex;\n}\n',
+			null,
+		])
+		expect(await compileTailwind(TAILWIND_INPUT, ['flex'])).toContain('display: flex;')
+		expect(await compileTailwind(TAILWIND_INPUT, [])).not.toContain('display: flex;')
+		expect(() => readTailwindStylesheet(TAILWIND_ROOT, './missing.css', TAILWIND_ROOT)).toThrow(
+			'ENOENT',
+		)
+	})
+	it('resolves recursive imports relative to each real stylesheet', async () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('index.css', '@import "./nested/theme.css";\n@tailwind utilities;')
+			scratch.write('nested/theme.css', '@import "./tokens.css";')
+			scratch.write('nested/tokens.css', '@theme { --color-evidence: red; }')
+			expect((await loadTailwindSystem(scratch.path)).candidatesToCss(['bg-evidence'])).toEqual([
+				'.bg-evidence {\n  background-color: var(--color-evidence);\n}\n',
+			])
+			scratch.write('nested/tokens.css', '@theme { --color-other: red; }')
+			expect((await loadTailwindSystem(scratch.path)).candidatesToCss(['bg-evidence'])).toEqual([
+				null,
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('serializes keyframe AST declarations independently of compiler rendering', () => {
+		expect(
+			renderTailwindNodes([
+				{
+					kind: 'at-rule',
+					name: '@keyframes',
+					params: 'sample',
+					nodes: [
+						{
+							kind: 'rule',
+							selector: 'to',
+							nodes: [{ kind: 'declaration', property: 'opacity', value: '1', important: true }],
+						},
+					],
+				},
+			]),
+		).toBe('@keyframes sample {\n  to {\n    opacity: 1 !important;\n  }\n}\n')
+		expect(
+			renderTailwindNodes([
+				{
+					kind: 'context',
+					context: {},
+					nodes: [
+						{
+							kind: 'at-root',
+							nodes: [
+								{ kind: 'comment', value: 'kept' },
+								{ kind: 'at-rule', name: '@layer', params: 'empty', nodes: [] },
+								{ kind: 'declaration', property: '--absent', value: undefined, important: false },
+							],
+						},
+					],
+				},
+			]),
+		).toBe('/*kept*/\n@layer empty;\n')
+		expect(renderTailwindNodes([])).toBe('')
+	})
+	it('projects the complete compact record from the installed package', async () => {
+		expect(await collectTailwindInventory()).toEqual(readTailwindInventory())
+	}, 20000)
+	it('refuses a changed digest', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() =>
+				readTailwindInventory(
+					scratch.write(
+						'digest.json',
+						JSON.stringify({ ...readTailwindInventory(), digest: '0'.repeat(64) }),
+					),
+				),
+			).toThrow('digest')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('refuses a changed version', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() =>
+				readTailwindInventory(
+					scratch.write(
+						'version.json',
+						JSON.stringify({ ...readTailwindInventory(), version: '0.0.0' }),
+					),
+				),
+			).toThrow('version')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('refuses a changed integrity', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() =>
+				readTailwindInventory(
+					scratch.write(
+						'integrity.json',
+						JSON.stringify({ ...readTailwindInventory(), integrity: 'changed' }),
+					),
+				),
+			).toThrow('integrity')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('refuses a malformed record', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() => readTailwindInventory(scratch.write('malformed.json', '{}'))).toThrow(
+				'malformed',
+			)
+		} finally {
+			scratch.destroy()
+		}
+	})
+})
 
 describe('statement projections', () => {
 	it('drops comments, keeps duplicate statements, and splits nested blocks', () => {

@@ -1,18 +1,287 @@
-import type { EngineRecord, InventoryNode, InventoryRecord } from './setup.js'
+import type {
+	EngineRecord,
+	InventoryNode,
+	InventoryRecord,
+	TailwindNode,
+	TailwindRecord,
+	TailwindSystem,
+} from './setup.js'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, resolve } from 'node:path'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
-import { isEngineRecord, isInventoryRecord } from './setup.js'
+import { __unstable__loadDesignSystem, compile as compileTailwindCSS } from 'tailwindcss'
+import { CLASS_NAMES } from '../src/core/constants.js'
+import { collectLeaves, isEngineRecord, isInventoryRecord, isTailwindRecord } from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
+
+/** Names the installed Tailwind package root. */
+export const TAILWIND_ROOT = dirname(
+	createRequire(import.meta.url).resolve('tailwindcss/package.json'),
+)
+
+/** Names the input whose complete enumerable build the record pins. */
+export const TAILWIND_INPUT = "@import 'tailwindcss';"
+
+/** Names Tailwind's declared ThemeOptions bits. */
+export const TAILWIND_FLAGS: Readonly<Record<string, number>> = Object.freeze({
+	INLINE: 1,
+	REFERENCE: 2,
+	DEFAULT: 4,
+	STATIC: 8,
+	USED: 16,
+})
+
+/**
+ * Reads sorted POSIX file names and hashes the complete installed package tree.
+ * @param root - The package directory.
+ * @returns The file manifest and SHA-256 over each path, NUL, and lowercase file hash.
+ * @example
+ * ```ts
+ * digestPackage(TAILWIND_ROOT).digest.length // 64
+ * ```
+ */
+export function digestPackage(root: string): {
+	readonly files: readonly string[]
+	readonly digest: string
+} {
+	const files = readdirSync(root, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.map((entry) => relative(root, resolve(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+		.sort()
+	const hash = createHash('sha256')
+	for (const file of files)
+		hash
+			.update(file)
+			.update('\0')
+			.update(
+				createHash('sha256')
+					.update(readFileSync(resolve(root, file)))
+					.digest('hex'),
+			)
+	return { files, digest: hash.digest('hex') }
+}
+
+/**
+ * Reads a Tailwind package import or relative stylesheet from disk.
+ * @param root - The installed package root.
+ * @param id - The import specifier.
+ * @param base - The importing file's directory.
+ * @returns The resolved path, directory, and unchanged stylesheet text.
+ * @example
+ * ```ts
+ * readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss', TAILWIND_ROOT).content.includes('@theme') // true
+ * ```
+ */
+export function readTailwindStylesheet(
+	root: string,
+	id: string,
+	base: string,
+): { readonly path: string; readonly base: string; readonly content: string } {
+	const path =
+		id === 'tailwindcss'
+			? resolve(root, 'index.css')
+			: id.startsWith('tailwindcss/')
+				? resolve(root, id.slice('tailwindcss/'.length))
+				: resolve(base, id)
+	return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
+}
+
+/**
+ * Loads the real Tailwind design system through recursive disk imports.
+ * @param root - The stylesheet package root. Default: the installed Tailwind root.
+ * @returns The installed compiler's design system.
+ * @example
+ * ```ts
+ * (await loadTailwindSystem()).getClassList().length // 23286
+ * ```
+ */
+export async function loadTailwindSystem(root = TAILWIND_ROOT): Promise<TailwindSystem> {
+	return __unstable__loadDesignSystem(TAILWIND_INPUT, {
+		base: root,
+		loadStylesheet: async (id, base) => readTailwindStylesheet(root, id, base),
+	})
+}
+
+/**
+ * Compiles candidates with a fresh Tailwind compiler and recursive disk imports.
+ * @param input - The CSS entry text.
+ * @param names - The candidate population to build.
+ * @param root - The stylesheet package root. Default: the installed Tailwind root.
+ * @returns The exact whole-build CSS text.
+ * @example
+ * ```ts
+ * (await compileTailwind(TAILWIND_INPUT, ['flex'])).includes('display: flex') // true
+ * ```
+ */
+export async function compileTailwind(
+	input: string,
+	names: readonly string[],
+	root = TAILWIND_ROOT,
+): Promise<string> {
+	const compiler = await compileTailwindCSS(input, {
+		base: root,
+		loadStylesheet: async (id, base) => readTailwindStylesheet(root, id, base),
+	})
+	return compiler.build([...names])
+}
+
+/**
+ * Serializes the AST returned by Tailwind's keyframe API with its two-space indentation.
+ * @param nodes - The compiler nodes.
+ * @param depth - The indentation depth. Default: zero.
+ * @returns CSS text retaining node order, declarations, and importance.
+ * @example
+ * ```ts
+ * renderTailwindNodes([]) // ''
+ * ```
+ */
+export function renderTailwindNodes(nodes: readonly TailwindNode[], depth = 0): string {
+	return nodes
+		.map((node) => {
+			const indent = '  '.repeat(depth)
+			if (node.kind === 'declaration')
+				return node.value === undefined
+					? ''
+					: `${indent}${node.property}: ${node.value}${node.important ? ' !important' : ''};\n`
+			if (node.kind === 'comment') return `${indent}/*${node.value}*/\n`
+			if (node.kind === 'context') return renderTailwindNodes(node.nodes, depth)
+			if (node.kind === 'at-root') return renderTailwindNodes(node.nodes, 0)
+			const header =
+				node.kind === 'rule' ? node.selector : `${node.name}${node.params ? ` ${node.params}` : ''}`
+			return node.kind === 'at-rule' && node.nodes.length === 0
+				? `${indent}${header};\n`
+				: `${indent}${header} {\n${renderTailwindNodes(node.nodes, depth + 1)}${indent}}\n`
+		})
+		.join('')
+}
+
+/**
+ * Projects every enumerable Tailwind class, theme entry, variant, and Bootstrap candidate.
+ * @param root - The installed package root. Default: the installed Tailwind root.
+ * @returns The complete serializable record bound to the package and lockfile.
+ * @throws Thrown when package metadata or lockfile integrity is absent.
+ * @example
+ * ```ts
+ * (await collectTailwindInventory()).package // 'tailwindcss'
+ * ```
+ */
+export async function collectTailwindInventory(root = TAILWIND_ROOT): Promise<TailwindRecord> {
+	const manifest: unknown = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+	const lock: unknown = JSON.parse(
+		readFileSync(resolve(WORKSPACE_ROOT, 'package-lock.json'), 'utf8'),
+	)
+	if (!isRecord(manifest) || !isString(manifest.version))
+		throw new Error('Tailwind version is missing')
+	if (
+		!isRecord(lock) ||
+		!isRecord(lock.packages) ||
+		!isRecord(lock.packages['node_modules/tailwindcss']) ||
+		!isString(lock.packages['node_modules/tailwindcss'].integrity)
+	)
+		throw new Error('Tailwind integrity is missing')
+	const system = await loadTailwindSystem(root)
+	const listed = system.getClassList()
+	const names = listed.map(([name]) => name)
+	const orders = new Map(system.getClassOrder(names))
+	const sets: string[][] = []
+	const indexed = new Map<string, number>()
+	const theme = {
+		entries: [...system.theme.entries()].map(([name, entry]) => ({
+			name,
+			value: entry.value,
+			options: Object.entries(TAILWIND_FLAGS)
+				.filter(([, bit]) => (entry.options & bit) !== 0)
+				.map(([flag]) => flag),
+		})),
+		keyframes: renderTailwindNodes(system.theme.getKeyframes()),
+	}
+	const variants = system.getVariants().map((variant) => ({
+		name: variant.name,
+		isArbitrary: variant.isArbitrary,
+		hasDash: variant.hasDash,
+		values: variant.values,
+		selectors: [
+			{ selectors: variant.selectors({}) },
+			...variant.values.map((value) => ({ value, selectors: variant.selectors({ value }) })),
+		],
+	}))
+	const classes = listed.map(([name, metadata]) => {
+		const entry = {
+			name,
+			order: orders.get(name)?.toString() ?? null,
+			css: system.candidatesToCss([name])[0] ?? null,
+		}
+		if (metadata.modifiers.length === 0) return entry
+		const key = JSON.stringify(metadata.modifiers)
+		let suffixes = indexed.get(key)
+		if (suffixes === undefined) {
+			suffixes = sets.length
+			indexed.set(key, suffixes)
+			sets.push(metadata.modifiers)
+		}
+		return { ...entry, suffixes }
+	})
+	return {
+		package: 'tailwindcss',
+		version: manifest.version,
+		integrity: lock.packages['node_modules/tailwindcss'].integrity,
+		...digestPackage(root),
+		input: TAILWIND_INPUT,
+		built: createHash('sha256')
+			.update(await compileTailwind(TAILWIND_INPUT, names, root))
+			.digest('hex'),
+		preflight: await compileTailwind("@import 'tailwindcss/preflight.css';", [], root),
+		theme,
+		variants,
+		sets,
+		classes,
+		bootstrap: collectLeaves(CLASS_NAMES.bootstrap)
+			.map(([, name]) => ({ name, css: system.candidatesToCss([name])[0] ?? null }))
+			.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0)),
+	}
+}
+
+/**
+ * Reads the guarded record and refuses drift in installed package identity.
+ * @param path - The record path relative to the workspace or absolute. Default: the committed record.
+ * @returns The validated record after checking the live digest, version, and lock integrity.
+ * @throws Thrown when the record is malformed or an identity field differs.
+ * @example
+ * ```ts
+ * readTailwindInventory().version // '4.3.3'
+ * ```
+ */
+export function readTailwindInventory(
+	path = 'tests/fixtures/tailwindcss/oracle.min.json',
+): TailwindRecord {
+	const record: unknown = JSON.parse(readFileSync(resolve(WORKSPACE_ROOT, path), 'utf8'))
+	if (!isTailwindRecord(record)) throw new Error('The Tailwind inventory is malformed')
+	const manifest: unknown = JSON.parse(readFileSync(resolve(TAILWIND_ROOT, 'package.json'), 'utf8'))
+	const lock: unknown = JSON.parse(
+		readFileSync(resolve(WORKSPACE_ROOT, 'package-lock.json'), 'utf8'),
+	)
+	if (!isRecord(manifest) || record.version !== manifest.version)
+		throw new Error('Tailwind version does not match')
+	if (
+		!isRecord(lock) ||
+		!isRecord(lock.packages) ||
+		!isRecord(lock.packages['node_modules/tailwindcss']) ||
+		record.integrity !== lock.packages['node_modules/tailwindcss'].integrity
+	)
+		throw new Error('Tailwind integrity does not match')
+	if (record.digest !== digestPackage(TAILWIND_ROOT).digest)
+		throw new Error('Tailwind digest does not match')
+	return record
+}
 
 /** Names the built Bootstrap stylesheet. */
 export const BOOTSTRAP_SHEET_PATH = resolve(WORKSPACE_ROOT, 'dist/src/bootstrap/index.css')
