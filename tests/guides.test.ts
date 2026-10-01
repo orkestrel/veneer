@@ -23,7 +23,7 @@ await new GuideCommand({
 }).execute(async ({ files, report, root, rows }) => {
 	const { createGuide, findDrift } = await import('@orkestrel/guide')
 	const { requireValue } = await import('@orkestrel/test')
-	const { TOKEN_NAMES } = await import('@src/core')
+	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
 	const { describe, expect, it } = await import('vitest')
 
 	describe('guides', () => {
@@ -83,6 +83,15 @@ await new GuideCommand({
 			expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
 			expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')
 			expect(TOKEN_NAMES.bootstrap.btn.padding.x).toBe('--bs-btn-padding-x')
+		})
+
+		it('reads the class names claimed by the class fence', () => {
+			expect(CLASS_NAMES.bootstrap.components.btn.base).toBe('btn')
+			expect(CLASS_NAMES.bootstrap.components.btn.primary).toBe('btn-primary')
+			expect(CLASS_NAMES.bootstrap.utilities.d.md.none).toBe('d-md-none')
+			expect(CLASS_NAMES.bootstrap.modifiers.bg.opacity['50']).toBe('bg-opacity-50')
+			expect(CLASS_NAMES.bootstrap.composables.show).toBe('show')
+			expect(CLASS_NAMES.bootstrap.utilities.lh.base.base).toBe('lh-base')
 		})
 	})
 })

@@ -19,7 +19,7 @@ section in this guide, and the Composition section states how the sheets combine
 
 ### Core
 
-Import the registry and its types from `@orkestrel/veneer`:
+Import the registries and their types from `@orkestrel/veneer`:
 
 | Name           | Kind  | Summary                                                                                                               |
 | -------------- | ----- | --------------------------------------------------------------------------------------------------------------------- |
@@ -31,11 +31,13 @@ Import the registry and its types from `@orkestrel/veneer`:
 | `ClassMap`     | type  | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
 | `ClassName`    | type  | Names one class declared in a style-rule selector, including compound-only names.                                     |
 
-The registry holds names, not CSS values. The browser and Vue entry points export no symbols.
+Both registries hold names, not CSS values: a `TOKEN_NAMES` member states that Bootstrap 5.3.8's
+bundled CSS declares the custom property, and a `CLASS_NAMES` member states that a style-rule
+selector in that CSS reacts to the class name. The browser and Vue entry points export no symbols.
 
 ## Methods
 
-The core entry exposes the token registry without public methods, as the
+The core entry exposes the token and class registries without public methods, as the
 `exports only the Bootstrap registries with names keyed by their segments` case pins; see the
 [core proofs](../tests/src/core/index.test.ts).
 
@@ -51,20 +53,71 @@ TOKEN_NAMES.bootstrap.primary.bg.subtle // '--bs-primary-bg-subtle'
 TOKEN_NAMES.bootstrap.btn.padding.x // '--bs-btn-padding-x'
 ```
 
+Read Bootstrap class names from their face, category, and key path:
+
+```ts
+import { CLASS_NAMES } from '@orkestrel/veneer'
+
+CLASS_NAMES.bootstrap.components.btn.base // 'btn'
+CLASS_NAMES.bootstrap.components.btn.primary // 'btn-primary'
+CLASS_NAMES.bootstrap.utilities.d.md.none // 'd-md-none'
+CLASS_NAMES.bootstrap.modifiers.bg.opacity['50'] // 'bg-opacity-50'
+CLASS_NAMES.bootstrap.composables.show // 'show'
+CLASS_NAMES.bootstrap.utilities.lh.base.base // 'lh-base'
+```
+
 ## Core entry
 
 The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` and `CLASS_NAMES` registries with their
 `TokenMap`, `TokenName`, `ClassMap`, `ClassName`, and `RegistryLeaf` types, as the preceding Surface table
-shows. The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS
-declares in root, theme, and component rules, excluding names read only through a `var()` fallback.
-It holds names, not CSS values, so it ships no sheet, writes no cascade layer, and has no
-override path. The `exports only the Bootstrap registries with names keyed by their segments`
+shows. The `bootstrap` group of `TOKEN_NAMES` holds every distinct `--bs-*` name Bootstrap 5.3.8's
+bundled CSS declares in root, theme, and component rules, excluding names read only through a
+`var()` fallback. Both registries hold names, not CSS values, so the entry ships no sheet, writes no
+cascade layer, and has no override path. The `exports only the Bootstrap registries with names keyed by their segments`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
 `pins every Bootstrap registry leaf to the inventory both ways` and
 `pins every Bootstrap registry leaf to the built sheet both ways` cases pin every registry leaf
 to the committed inventory and the built sheet, and `pins the root subset separately` checks
 root membership independently; see the
 [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
+
+The `bootstrap` face of `CLASS_NAMES` holds every class name a style-rule selector of Bootstrap
+5.3.8's bundled CSS reacts to, compound-only names included, such as `collapsed` and
+`accordion-flush`: 2025 names, as the `reads the committed class census under the category law`
+case pins; see the [setup proofs](../tests/setup.test.ts). A keyframe frame is not a selector, and
+a name the engine writes that no rule declares, such as `modal-open` or the toast `hide`, is not a
+member. Keys run face, then category, then the hyphen segments of the name. A numeric or digit-led
+segment is a quoted key. A name that is the proper prefix of another name in its category subtree
+sits under a terminal `base` key, which adds nothing, so `components.btn.base` is `btn`; a name
+whose own last segment is `base` writes it twice, so `utilities.lh.base.base` is `lh-base`. The
+category law keeps a component together: a modifier specific to a component is a variant and stays
+with the component, because modifiers are broad and general while variants are modifiers specific
+to something like a component. `bg-blue` and `btn-primary` are both modifiers in that broad sense,
+but `bg-blue` is general to any background and `btn-primary` is specialised for a button. The same
+rule by specificity sorts engine states: a general engine-set name such as `show`, `active`, or
+`fade` is a composable, and a name specific to a modal or a carousel, especially in its name,
+belongs with that component as a variant. The first matching rule decides the category. A root is a
+name declared outside the utilities API by a rule that sets a non-custom property and that is the
+proper prefix of another name; a root is a component even when the engine writes it, as `collapse`
+is, and each of its variants, such as `btn-primary` or `modal-static`, is a component beneath it. A
+name whose every rule declares custom properties only, such as `bg-opacity-50`, is a modifier. A
+name the engine adds, removes, toggles, or assigns, such as `show` or `collapsing`, is a composable.
+A name whose every site is in the utilities API, such as `d-md-none`, is a utility. Every other
+name, such as `h1`, is a component. The
+`freezes every group and matches the declared inventory population` case pins every group of both
+registries frozen and each registry's leaf count to the inventory; see the
+[core proofs](../tests/src/core/index.test.ts). The
+`pins every Bootstrap class leaf to the inventory both ways` and
+`derives every Bootstrap class category and key path from the inventory` cases pin each leaf, its
+category, and its key path to the committed inventory, and the
+`pins every Bootstrap class leaf to the built sheet and the bundled sheet both ways` and
+`reads every inventory class name from the built and the bundled sheets` cases pin the registry and
+the inventory to the selectors of both sheets; see the
+[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
+`cites a class write at every engine fixture site and finds no written literal the fixture lacks`
+case pins every committed engine write to the line of Bootstrap's JavaScript source that writes the
+name and finds no written class literal the record lacks; see the
+[conformance proofs](../tests/conformance.test.ts).
 
 ## Browser entry
 
