@@ -1,13 +1,21 @@
-import { isArray, isBoolean, isNumber, isRecord, isString } from '@orkestrel/contract'
+import type { Guard } from '@orkestrel/contract'
+import {
+	arrayOf,
+	isArray,
+	isBoolean,
+	isNumber,
+	isRecord,
+	isString,
+	recordOf,
+	whereOf,
+} from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 
-/** Carries one documented declaration departure from the pinned Bootstrap sheet. */
+/** Carries an important declaration retained inside the Bootstrap layer with its proof. */
 export interface BootstrapDeparture {
 	readonly selector: string
 	readonly property: string
 	readonly condition: string
-	readonly bootstrap: string
-	readonly veneer: string
 	readonly reason: string
 }
 
@@ -76,7 +84,7 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
  * @remarks Cells use the guide's pipe-delimited table form without escaped pipes.
  * @example
  * ```ts
- * readDepartures('## Departures\n\n| Selector | Property | Condition | Bootstrap 5.3.8 | Veneer | Reason |\n| --- | --- | --- | --- | --- | --- |') // []
+ * readDepartures('## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
  * ```
  */
 export function readDepartures(markdown: string): readonly BootstrapDeparture[] {
@@ -88,31 +96,29 @@ export function readDepartures(markdown: string): readonly BootstrapDeparture[] 
 	const table = (end < 0 ? section : section.slice(0, end)).filter((line) =>
 		line.trim().startsWith('|'),
 	)
+	if (table.some((line) => !line.trim().endsWith('|')))
+		throw new Error('Unterminated Departures row')
 	const cells = table.map((line) =>
 		line
 			.trim()
 			.slice(1, -1)
 			.split('|')
-			.map((cell) => cell.trim()),
+			.map((cell) => cell.trim().replace(/^`(.*)`$/u, '$1')),
 	)
-	if (
-		JSON.stringify(cells[0]) !==
-		JSON.stringify(['Selector', 'Property', 'Condition', 'Bootstrap 5.3.8', 'Veneer', 'Reason'])
-	)
+	if (JSON.stringify(cells[0]) !== JSON.stringify(['Selector', 'Property', 'Condition', 'Reason']))
 		throw new Error('Missing Departures table columns')
 	const separator = cells[1]
-	if (separator?.length !== 6 || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
+	if (separator?.length !== 4 || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
 		throw new Error('Missing Departures table separator')
 	return cells.slice(2).map((row) => {
-		if (row.length !== 6 || row.some((cell) => cell.length === 0))
+		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error('Second Departures table')
+		if (row.length !== 4 || row.some((cell) => cell.length === 0))
 			throw new Error('Incomplete Departures row')
 		return {
 			selector: requireValue(row[0]),
 			property: requireValue(row[1]),
 			condition: requireValue(row[2]),
-			bootstrap: requireValue(row[3]),
-			veneer: requireValue(row[4]),
-			reason: requireValue(row[5]),
+			reason: requireValue(row[3]),
 		}
 	})
 }
@@ -575,4 +581,94 @@ export function collectLeaves(tree: unknown): ReadonlyArray<readonly [readonly s
 		} else throw new Error('The registry contains a value that is not a token or group')
 	}
 	return leaves
+}
+
+/** Carries the indexed rewrites and SHA-256 of the bundled sheet's one Sass pass. */
+export interface SassPassRecord {
+	readonly digest: string
+	readonly pairs: ReadonlyArray<{
+		readonly index: number
+		readonly before: string
+		readonly after: string
+	}>
+}
+
+/**
+ * Checks the durable record of one Sass pass.
+ * @param value - The parsed record to validate.
+ * @returns True if the digest and indexed text pairs have the required shape; false otherwise.
+ * @example
+ * ```ts
+ * isSassPassRecord({}) // false
+ * ```
+ */
+export const isSassPassRecord: Guard<SassPassRecord> = recordOf({
+	digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+	pairs: arrayOf(
+		recordOf({
+			index: whereOf(isNumber, (value) => Number.isSafeInteger(value) && value >= 0),
+			before: isString,
+			after: isString,
+		}),
+	),
+})
+
+/**
+ * Collects important declarations whose rule also declares the property at normal priority.
+ * @param rules - Inventory rule sites to inspect.
+ * @returns Colliding important occurrences in encounter order.
+ * @example
+ * ```ts
+ * collectPriorityCollisions([]) // []
+ * ```
+ */
+export function collectPriorityCollisions(
+	rules: ReadonlyArray<{ readonly rule: InventoryRule }>,
+): readonly InventoryDeclaration[] {
+	return rules.flatMap(({ rule }) =>
+		rule.declarations.filter(
+			(declaration) =>
+				declaration.important &&
+				rule.declarations.some(
+					(other) => !other.important && other.property === declaration.property,
+				),
+		),
+	)
+}
+
+/**
+ * Collects repeated property values within each rule and priority.
+ * @param rules - Inventory rule sites to inspect.
+ * @returns Fallback groups in encounter order, retaining every value.
+ * @example
+ * ```ts
+ * collectFallbackGroups([]) // []
+ * ```
+ */
+export function collectFallbackGroups(
+	rules: ReadonlyArray<{ readonly rule: InventoryRule }>,
+): ReadonlyArray<{
+	readonly selector: string
+	readonly property: string
+	readonly important: boolean
+	readonly values: readonly string[]
+}> {
+	return rules.flatMap(({ rule }) =>
+		rule.declarations.flatMap((declaration, index) => {
+			const matches = rule.declarations.filter(
+				(other) =>
+					other.property === declaration.property && other.important === declaration.important,
+			)
+			return matches.length > 1 && rule.declarations.indexOf(requireValue(matches[0])) === index
+				? [
+						{
+							selector: rule.selector,
+							property: declaration.property,
+							important: declaration.important,
+							values: matches.map(({ value }) => value),
+						},
+					]
+				: []
+		}),
+	)
 }

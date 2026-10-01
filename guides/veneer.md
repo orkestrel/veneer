@@ -83,38 +83,44 @@ has no override path. The `does not re-export the browser entry public surface` 
 
 ## Bootstrap sheet
 
-The `./bootstrap` sheet is Veneer's recreation of Bootstrap 5.3.8: one authored Sass source holds
-the rules of Bootstrap's bundled `bootstrap.css` in Bootstrap's source order and compiles them in
-two forms. The drop-in form keeps every `!important` declaration in place, writes no layer, and
-compiles byte-equal to `bootstrap.css` after one Sass round trip on each side. The built sheet is
-the lifted form: every normal declaration sits in the `bootstrap` layer, and every `!important`
-declaration sits outside every layer at its source position.
+The `configures the drop-in through the published barrel and defaults to the shared order` case
+pins the forms of the `./bootstrap` sheet, Veneer's recreation of Bootstrap 5.3.8 from one
+authored Sass source; see the [conformance proofs](../tests/conformance.test.ts).
+The `proves link 1: the pure published drop-in matches bootstrap.css with value, importance, order, and media controls`
+case pins the drop-in form: it keeps every `!important` declaration in place, writes no layer,
+and compiles byte-equal to `bootstrap.css` after one Sass round trip on each side.
+The `enforces placement on the built sheet and real mixins and refuses layered importance` and
+`matches important layer exceptions to the departure record in both directions` cases pin the
+built, lifted form: every normal declaration sits in `bootstrap`, and every `!important`
+declaration sits outside every layer; see the [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
+The `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
+case pins Bootstrap's order among the `!important` declarations, including rules that Sass moves
+from an enclosing media block into separate media blocks after it.
 
-The round trip compiles a sheet as CSS in Sass's compressed style, which drops ordinary comments
-and whitespace and keeps the `/*!` license comment, every declaration, and every repeated
-declaration. The
-`certifies the Sass round trip on comments, an empty property, and duplicate declarations` case
-pins the round trip; see the [server setup proofs](../tests/setupServer.test.ts). The
+The `certifies the Sass round trip on comments, an empty property, and duplicate declarations` case
+pins the round trip: compiling CSS in Sass's compressed style drops ordinary comments and
+whitespace and keeps the `/*!` license comment, every declaration, and every repeated
+declaration; see the [server setup proofs](../tests/setupServer.test.ts). The
 `proves link 1: the pure published drop-in matches bootstrap.css with value, importance, order, and media controls`
 case pins the drop-in form, with a changed value, a removed importance, a swapped rule pair, and a
 changed media parameter as controls. The `recreates the literal regions of %s` and
-`recreates the utilities pass %s` cases compile each partial and each utilities pass alone and
-compare it with the matching part of `bootstrap.css`; see the
+`recreates the utilities pass %s` cases compile each partial alone and slice one compile of the utilities module at its media
+headers to compare each pass with the matching part of `bootstrap.css`; see the
 [conformance proofs](../tests/conformance.test.ts).
 
-In Chromium, the built sheet lists the same normal declarations in the same order, and the same
+In Chromium, the `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
+case reads the same normal declarations in the same order, and the same
 `!important` declarations in the same order, as `bootstrap.css` after one Sass pass, each with its
-selector, property, value, and grouping context. It also holds the same `@keyframes` rules with
-the same frames. The
+selector, property, value, and grouping context. The
 `measures the one Sass pass over bootstrap.css as 16 of 8214 statements and detects a seventeenth`
 case pins the 2026-10-01 measurement: one Sass pass rewrites 16 of the 8214 statements in
 `bootstrap.css`, unwrapping 12 nested `calc()` wrappers and dropping 4 trailing spaces; see the
-[conformance proofs](../tests/conformance.test.ts). The built sheet carries the
-same rewrites, so the `.form-control-sm` rule's `min-height` value reads
-`calc(1.5em + 0.5rem + var(--bs-border-width) * 2)` on both sides. The
+[conformance proofs](../tests/conformance.test.ts). The
 `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
-case pins both sequences, with a changed value, a removed importance, a moved rule, and a changed
-media boundary as controls. The
+case reads `calc(1.5em + 0.5rem + var(--bs-border-width) * 2)` for `.form-control-sm`'s
+`min-height` on both sides and pins both sequences and the SHA-256 of the browser import to the same one-pass record,
+with a changed value, a removed importance, a moved rule, a changed media boundary, and a
+media-to-container change as controls. The
 `preserves bundled keyframe names, contexts, and frames and detects a deleted step` case pins the
 `@keyframes` rules; see the [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
 `pins the bundled fixture to one Sass pass and detects a changed bundled value` case pins the
@@ -127,114 +133,141 @@ Import the built sheet, the lifted form, from CSS:
 @import '@orkestrel/veneer/bootstrap';
 ```
 
-Compile the drop-in form from Sass with the `$layered` switch off, through a package-aware
-importer:
+Compile the drop-in form with the Sass compiler's `NodePackageImporter` in its `importers`
+option, using the `pkg:` URL that the following packed package case proves:
 
 ```scss
-@use '@orkestrel/veneer/bootstrap/scss' with (
+@use 'pkg:@orkestrel/veneer/bootstrap/scss' with (
 	$layered: false
 );
 ```
 
-With the Sass compiler alone, pass its `NodePackageImporter` class in the `importers` option and
-write the specifier as the `pkg:@orkestrel/veneer/bootstrap/scss` URL; Sass with only a
-`node_modules` load path refuses the bare specifier with a `Can't find stylesheet` error. The
-`compiles the drop-in export through a package importer [requires the registry]` case compiles
+The `compiles the drop-in export through a package importer [requires the registry]` case compiles
 that URL from a packed install, reads no `@layer` rule, compares the result with `bootstrap.css`
-after one round trip on each side, and checks the refusal; see the
+after one round trip on each side, and reads `Can't find stylesheet` when Sass has only a
+`node_modules` load path and the bare specifier; see the
 [distribution proofs](../tests/distribution.test.ts).
 
-Omit the `with` clause to compile the lifted form the built sheet ships. The `./bootstrap/scss`
-barrel forwards the `$layered` switch from its tokens partial, so one `with` clause configures the
-whole face. The `configures the drop-in through the published barrel and defaults to the shared order`
-case pins the switch through the barrel, and the
+The `builds the bare drop-in export through Vite from a packed consumer [requires the registry]`
+case proves that a bundler's Sass importer resolves the bare
+`@use '@orkestrel/veneer/bootstrap/scss'` form with `$layered: false` from the packed install and reads equality with
+`bootstrap.css` after one round trip on each side; see the
+[distribution proofs](../tests/distribution.test.ts).
+
+Omit the `with` clause to compile the lifted form the built sheet ships, as the
+`configures the drop-in through the published barrel and defaults to the shared order` case pins.
+That case proves that the `./bootstrap/scss` barrel forwards `$layered` from its tokens partial,
+so one `with` clause configures the whole face, and the
 `proves link 2 between the authored Sass compile and the built sheet with an appended-rule control`
 case pins the built sheet to the default compile after one round trip on each side; see the
 [conformance proofs](../tests/conformance.test.ts).
 
-The lifted form opens with the shared order statement:
+The `opens with the shared order and confines layer blocks to Bootstrap` case pins the lifted
+form's opening order statement:
 
 ```css
 @layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
-In Chromium, that statement is the built sheet's first rule and its only layer statement. The
-sheet writes the `bootstrap` layer, places every `!important` declaration outside every layer, and
-places every `@keyframes` rule inside the `bootstrap` layer. It writes no other layer, and it never
-writes the `base` layer. The
-`opens with the shared order and confines layer blocks to Bootstrap` and
-`enforces placement on the built sheet and real mixins and refuses layered importance` cases pin
-the order and the placement; see the [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
+In Chromium, the `opens with the shared order and confines layer blocks to Bootstrap` case reads
+that statement as the built sheet's first rule and its only layer statement, with no layer block
+outside `bootstrap`, including no `base` block. The
+`enforces placement on the built sheet and real mixins and refuses layered importance` case
+places every `@keyframes` rule inside `bootstrap`, and
+`matches important layer exceptions to the departure record in both directions` reads every
+`!important` declaration outside every layer; see the [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
 
 In the built file's text, only the `@charset "UTF-8";` line that Sass writes for non-ASCII text can
 precede the order statement, as the
 `proves link 2 between the authored Sass compile and the built sheet with an appended-rule control`
 case pins.
 
-The tokens partial carries the switch for both forms. The
+The tokens partial carries the switch for both forms, as the
 `compiles the drop-in fixture through the tokens switch without layers and keeps importance in place`
 and
 `compiles the layered fixture through the tokens switch with the shared order first and importance lifted in place`
-cases pin both forms on a sample partial; see the
+cases pin on a sample partial; see the
 [conformance proofs](../tests/conformance.test.ts).
 
 Your overrides over the lifted sheet resolve as the following table states, and each row names the
 case that pins it:
 
-| Override                                                              | Result                                  | Proof                                                                                                                                |
-| --------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| An unlayered `!important` loaded later at equal or higher specificity | Wins, as in Bootstrap                   | `resolves consumer overrides (consumer first: %s)` and `lets unlayered importance win at higher specificity (consumer first: %s)`    |
-| A layered `!important` at any specificity                             | Wins in either load order               | `lets layered importance win at lower specificity (consumer first: %s)`                                                              |
-| A `--bs-*` token set unlayered or in `theme`                          | Wins over Bootstrap's declaration of it | `lets an unlayered root token beat Bootstrap (consumer first: %s)` and `lets a theme root token beat Bootstrap (consumer first: %s)` |
-| A later rule inside `bootstrap` at equal importance and specificity   | Wins by source order, as in Bootstrap   | `resolves source order inside bootstrap (consumer first: %s)` and `rejects a later bootstrap rule at lower specificity`              |
-| An unlayered normal rule at any specificity                           | Wins; the one departure from a drop-in  | `resolves consumer overrides (consumer first: %s)`                                                                                   |
+| Override                                                              | Result                                                 | Proof                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| An unlayered `!important` loaded later at equal or higher specificity | Wins, as in Bootstrap                                  | `resolves consumer overrides (consumer first: %s)` and `lets unlayered importance win at higher specificity (consumer first: %s)`    |
+| A layered `!important` at any specificity                             | Wins in either load order                              | `lets layered importance win at lower specificity (consumer first: %s)`                                                              |
+| A `--bs-*` token set unlayered or in `theme`                          | Wins; the `theme` declaration departs from the drop-in | `lets an unlayered root token beat Bootstrap (consumer first: %s)` and `lets a theme root token beat Bootstrap (consumer first: %s)` |
+| A later rule inside `bootstrap` at equal importance and specificity   | Wins by source order, as in Bootstrap                  | `resolves source order inside bootstrap (consumer first: %s)` and `rejects a later bootstrap rule at lower specificity`              |
+| An unlayered normal rule at any specificity                           | Wins; departs from the drop-in                         | `resolves consumer overrides (consumer first: %s)`                                                                                   |
+| An unlayered `@keyframes spinner-border` loaded before the sheet      | Consumer frames win; departs from the drop-in          | `resolves an earlier unlayered spinner animation over the lifted sheet but not the drop-in`                                          |
+
+The unlayered normal rule, the `theme`-layer token, and the earlier unlayered keyframes rows
+depart from the drop-in form, as their named cases pin. The
+`resolves an earlier unlayered spinner animation over the lifted sheet but not the drop-in` case
+reads `rotate(-360deg)` from the consumer frames under the built sheet and `rotate(360deg)`
+from Bootstrap under the bundled sheet through `getAnimations()` and `effect.getKeyframes()`;
+see the [composition proofs](../tests/integration.test.ts).
 
 The `resolves consumer overrides (consumer first: %s)` case loads a consumer sheet before and after
 the lifted fixture. A later unlayered `!important` rule on the `.d-flex` class takes its
 `display` value, a layered `!important` rule on the `.grid` class wins in both orders, and an
 unlayered `button` rule's `border-radius` value beats the `.btn` class rule in both orders; see
 the [composition proofs](../tests/integration.test.ts). Under Bootstrap's own unlayered sheet,
-specificity and source order decide that last row. The
+specificity and source order decide the unlayered normal-rule collision, as the same case pins. The
 `lets an unlayered root token beat Bootstrap (consumer first: %s)` and
 `lets a theme root token beat Bootstrap (consumer first: %s)` cases pin both halves of the token
 row; see the [composition proofs](../tests/integration.test.ts).
 
-Where Bootstrap's own rules collide on one element, the built sheet resolves them as
-`bootstrap.css` after one Sass pass does, with no consumer rule loaded. The
+For the navbar offcanvas resets, navbar collapse, responsive offcanvas background, hidden helper
+with display utility, and text background helper with color utility witnesses, the built sheet
+resolves Bootstrap's own collisions as `bootstrap.css` after one Sass pass does, with no consumer
+rule loaded; the `preserves Bootstrap resolution for $name` case pins these readings. The
+`recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
+case pins the general declaration-order claim; see the
+[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
 `preserves Bootstrap resolution for $name` case reads the same computed values under both sheets
 for the `.navbar-expand-lg .offcanvas` and `.navbar-expand-lg .navbar-collapse` elements at 991 px
 and 992 px viewport widths, the `.offcanvas-sm` background at 575 px and 576 px, the
 `.visually-hidden` helper with the `.d-block` utility, and the `.text-bg-primary` helper with the
-`.text-white` utility. An appended `!important` override of a read property changes each reading;
+`.text-white` utility. The same case asserts the viewport boundary with `matchMedia`, reads different bundled values
+across each two-width witness, and detects an appended `!important` override of a read property;
 see the [composition proofs](../tests/integration.test.ts).
 
 ## Departures
 
-A departure is a declaration in the built sheet whose selector, property, grouping context, or
-value differs from the declaration at the same position of the same priority sequence of
-`bootstrap.css` after one Sass pass, or a position that only one of the two sheets fills. The
-built sheet departs from Bootstrap in layer placement
-alone, which the override table states, and no `!important` declaration stays inside the
-`bootstrap` layer, as the
-`enforces placement on the built sheet and real mixins and refuses layered importance` case pins.
-The `proves the pivotal gate from the inventory: no rule declares one property at both priorities and the 17 fallback groups sit within one priority` case
-reads no rule in `bootstrap.css` that declares one property at both priorities; see the
-[setup proofs](../tests/setup.test.ts).
+A departure is an `!important` declaration kept inside the `bootstrap` layer, named with its
+proof in the Reason cell; the
+`matches important layer exceptions to the departure record in both directions` case pins this
+contract against the built sheet and admits a recorded scratch exception. The Condition cell
+names the grouping context, such as `@media print`, or `all` outside grouping rules, as the
+`reads populated and empty departure tables and refuses missing or incomplete records` case
+pins; see the [setup proofs](../tests/setup.test.ts).
 
-A later deviation adds its row to the following table together with the proof that requires it.
-The Condition cell carries the priority and the grouping context, such as the `normal: all`
-condition of a normal declaration outside every grouping rule. The table is the one record of departures, and it
-is empty on Bootstrap 5.3.8:
+A value, selector, or context departure is inadmissible in the Bootstrap sheet: the
+`proves link 1: the pure published drop-in matches bootstrap.css with value, importance, order, and media controls`
+and `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
+cases refuse it; see the [conformance proofs](../tests/conformance.test.ts) and
+[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
 
-| Selector | Property | Condition | Bootstrap 5.3.8 | Veneer | Reason |
-| -------- | -------- | --------- | --------------- | ------ | ------ |
+The `proves the link 3 precondition from the inventory: no rule declares one property at both priorities, so CSSOM's duplicate collapse cannot differ between the forms, and the 17 fallback groups sit within one priority`
+case pins the CSSOM precondition; see the [conformance proofs](../tests/conformance.test.ts).
+Importance precedes layer order in the cascade, and the link 3 case pins order within each
+priority while `preserves Bootstrap resolution for $name` pins the collision witnesses; see
+the [composition proofs](../tests/integration.test.ts).
 
-The `records every index-aligned departure and refuses stale rows and unrecorded differences` case
-compares the table with the index-aligned differences between the two sheets' priority sequences,
-and it fails on a planted stale row and on an unrecorded `--bs-blue` value change; see the
-[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
-`reads populated and empty departure tables and refuses missing or incomplete records` case pins
-the reader of the table; see the [setup proofs](../tests/setup.test.ts).
+The record is empty for Bootstrap 5.3.8, as the
+`matches important layer exceptions to the departure record in both directions` case pins:
+
+| Selector | Property | Condition | Reason |
+| -------- | -------- | --------- | ------ |
+
+That case requires every layered important declaration to have a row and every row to name an
+important declaration inside `bootstrap`; a planted row and an unrecorded declaration moved
+inside the layer fail the respective directions, while the recorded scratch exception passes;
+see the [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
+The `reads populated and empty departure tables and refuses missing or incomplete records` case
+pins `readDepartures`, including backticked cells, closing pipes, and refusal of a second table;
+see the [setup proofs](../tests/setup.test.ts).
 
 ## Additions
 

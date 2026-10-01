@@ -1,38 +1,85 @@
 {
-	"lost": [
-		"min-height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
-		"min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
-		"min-height: calc(1.5em + 0.75rem + calc(var(--bs-border-width) * 2));",
-		"min-height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
-		"min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
-		"height: calc(1.5em + 0.75rem + calc(var(--bs-border-width) * 2));",
-		"height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
-		"height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
-		"height: calc(3.5rem + calc(var(--bs-border-width) * 2));",
-		"min-height: calc(3.5rem + calc(var(--bs-border-width) * 2));",
-		"width: calc(3rem + calc(1.5em + 0.75rem));",
-		"width: calc(3rem + calc(1.5em + 0.75rem));",
-		"content: var(--bs-breadcrumb-divider, \"/\") ;",
-		"background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0'/%3e%3c/svg%3e\") ;",
-		"background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708'/%3e%3c/svg%3e\") ;",
-		"transform: rotate(360deg) ;"
-	],
-	"gained": [
-		"min-height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);",
-		"min-height: calc(1.5em + 1rem + var(--bs-border-width) * 2);",
-		"min-height: calc(1.5em + 0.75rem + var(--bs-border-width) * 2);",
-		"min-height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);",
-		"min-height: calc(1.5em + 1rem + var(--bs-border-width) * 2);",
-		"height: calc(1.5em + 0.75rem + var(--bs-border-width) * 2);",
-		"height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);",
-		"height: calc(1.5em + 1rem + var(--bs-border-width) * 2);",
-		"height: calc(3.5rem + var(--bs-border-width) * 2);",
-		"min-height: calc(3.5rem + var(--bs-border-width) * 2);",
-		"width: calc(3rem + 1.5em + 0.75rem);",
-		"width: calc(3rem + 1.5em + 0.75rem);",
-		"content: var(--bs-breadcrumb-divider, \"/\");",
-		"background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0'/%3e%3c/svg%3e\");",
-		"background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708'/%3e%3c/svg%3e\");",
-		"transform: rotate(360deg);"
+	"digest": "062c2b0c388d95f37aaf8de430940cdf561c17ab4ba645d51153939a78c17ee5",
+	"pairs": [
+		{
+			"index": 1489,
+			"before": "min-height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1504,
+			"before": "min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(1.5em + 1rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1519,
+			"before": "min-height: calc(1.5em + 0.75rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(1.5em + 0.75rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1521,
+			"before": "min-height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1523,
+			"before": "min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(1.5em + 1rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1526,
+			"before": "height: calc(1.5em + 0.75rem + calc(var(--bs-border-width) * 2));",
+			"after": "height: calc(1.5em + 0.75rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1537,
+			"before": "height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));",
+			"after": "height: calc(1.5em + 0.5rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1539,
+			"before": "height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));",
+			"after": "height: calc(1.5em + 1rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1763,
+			"before": "height: calc(3.5rem + calc(var(--bs-border-width) * 2));",
+			"after": "height: calc(3.5rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1764,
+			"before": "min-height: calc(3.5rem + calc(var(--bs-border-width) * 2));",
+			"after": "min-height: calc(3.5rem + var(--bs-border-width) * 2);"
+		},
+		{
+			"index": 1916,
+			"before": "width: calc(3rem + calc(1.5em + 0.75rem));",
+			"after": "width: calc(3rem + 1.5em + 0.75rem);"
+		},
+		{
+			"index": 1973,
+			"before": "width: calc(3rem + calc(1.5em + 0.75rem));",
+			"after": "width: calc(3rem + 1.5em + 0.75rem);"
+		},
+		{
+			"index": 3315,
+			"before": "content: var(--bs-breadcrumb-divider, \"/\") ;",
+			"after": "content: var(--bs-breadcrumb-divider, \"/\");"
+		},
+		{
+			"index": 4388,
+			"before": "background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0'/%3e%3c/svg%3e\") ;",
+			"after": "background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0'/%3e%3c/svg%3e\");"
+		},
+		{
+			"index": 4390,
+			"before": "background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708'/%3e%3c/svg%3e\") ;",
+			"after": "background-image: url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708'/%3e%3c/svg%3e\");"
+		},
+		{
+			"index": 4456,
+			"before": "transform: rotate(360deg) ;",
+			"after": "transform: rotate(360deg);"
+		}
 	]
 }

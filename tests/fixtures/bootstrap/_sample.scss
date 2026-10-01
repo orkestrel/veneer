@@ -25,13 +25,16 @@
 				(aspect-ratio #{'16/9'}),
 				(color RGBA(var(--x-rgb), 0.5)),
 				(--empty ''),
-				(content ''),
-				(--quoted 'a'),
 				(content '\2014\00A0'),
+				(--quoted 'a'),
 				(background-image url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>')),
 				(margin-left calc(-1 * var(--border-width)))
 			)
 		);
+	}
+
+	.empty {
+		@include unlayer(((content ''),));
 	}
 
 	.after {

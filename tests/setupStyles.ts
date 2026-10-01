@@ -69,48 +69,6 @@ export function readSequences(sheet: CSSStyleSheet): SheetSequences {
 }
 
 /**
- * Reads index-aligned declaration differences as departure table fields.
- * @param built - The lifted sheet's priority sequences.
- * @param bundled - The bundled sheet's priority sequences.
- * @returns Differences in normal then important order, excluding the guide-authored reason.
- * @remarks Conditions name priority and grouping context. Changed selectors, properties, or contexts show both readings separated by an arrow; missing entries read as absent.
- * @example
- * ```ts
- * readSequenceDepartures({ normal: [], important: [] }, { normal: [], important: [] }) // []
- * ```
- */
-export function readSequenceDepartures(
-	built: SheetSequences,
-	bundled: SheetSequences,
-): ReadonlyArray<Omit<BootstrapDeparture, 'reason'>> {
-	const differences: Array<Omit<BootstrapDeparture, 'reason'>> = []
-	for (const priority of ['normal', 'important'] as const) {
-		for (
-			let index = 0;
-			index < Math.max(built[priority].length, bundled[priority].length);
-			index++
-		) {
-			const actual = built[priority][index]
-			const original = bundled[priority][index]
-			if (JSON.stringify(actual) === JSON.stringify(original)) continue
-			const fields = (['selector', 'property', 'context'] as const).map((field) => {
-				const before = original?.[field] ?? '(absent)'
-				const after = actual?.[field] ?? '(absent)'
-				return before === after ? before : `${before} → ${after}`
-			})
-			differences.push({
-				selector: requireValue(fields[0]),
-				property: requireValue(fields[1]),
-				condition: `${priority}: ${requireValue(fields[2]) || 'all'}`,
-				bootstrap: original?.value ?? '(absent)',
-				veneer: actual?.value ?? '(absent)',
-			})
-		}
-	}
-	return differences
-}
-
-/**
  * Reads every CSSOM animation with its frame declarations and enclosing placement.
  * @param sheet - The parsed sheet.
  * @returns Animations and frames in encounter order, including repeated names.
@@ -296,7 +254,12 @@ export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
 			rule instanceof CSSMediaRule ||
 			rule instanceof CSSSupportsRule ||
 			rule instanceof CSSContainerRule
-				? [entry.context, rule.conditionText].filter(Boolean).join(' and ')
+				? [
+						entry.context,
+						`${rule instanceof CSSMediaRule ? '@media' : rule instanceof CSSSupportsRule ? '@supports' : '@container'} ${rule.conditionText}`,
+					]
+						.filter(Boolean)
+						.join(' and ')
 				: entry.context
 		for (const child of Array.from(rule.cssRules).reverse()) {
 			pending.push({ rule: child, context, layer })
@@ -382,4 +345,30 @@ export function readPlacement(sheet: CSSStyleSheet): readonly SheetPlacement[] {
 		}
 	}
 	return entries
+}
+
+/**
+ * Reads important declarations retained inside a layer as departure candidates.
+ * @param sheet - The parsed sheet.
+ * @returns Selector, property, grouping condition, and layer for each retained declaration.
+ * @example
+ * ```ts
+ * readLayerExceptions(new CSSStyleSheet()) // []
+ * ```
+ */
+export function readLayerExceptions(
+	sheet: CSSStyleSheet,
+): ReadonlyArray<Omit<BootstrapDeparture, 'reason'> & { readonly layer: string }> {
+	return scanSheetRules(sheet).flatMap(({ rule, context, layer }) =>
+		rule instanceof CSSStyleRule && layer !== undefined
+			? Array.from(rule.style)
+					.filter((property) => rule.style.getPropertyPriority(property) === 'important')
+					.map((property) => ({
+						selector: rule.selectorText,
+						property,
+						condition: context || 'all',
+						layer,
+					}))
+			: [],
+	)
 }

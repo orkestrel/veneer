@@ -58,41 +58,30 @@ export function collectStatements(css: string): readonly string[] {
 }
 
 /**
- * Compares statement multiplicities in CSS texts while retaining encounter order.
+ * Compares CSS statement tokens at each source position.
  * @param before - The CSS text before the change.
  * @param after - The CSS text after the change.
- * @returns Excess occurrences on each side, with matched occurrences consumed in encounter order.
+ * @returns Differing indices and both texts; a missing side reads as an empty string.
  * @example
  * ```ts
- * diffStatements('color: red;', 'color: blue;') // { lost: ['color: red;'], gained: ['color: blue;'] }
+ * diffStatements('color: red;', 'color: blue;') // [{ index: 0, before: 'color: red;', after: 'color: blue;' }]
  * ```
  */
 export function diffStatements(
 	before: string,
 	after: string,
-): {
-	readonly lost: readonly string[]
-	readonly gained: readonly string[]
-} {
+): ReadonlyArray<{
+	readonly index: number
+	readonly before: string
+	readonly after: string
+}> {
 	const preceding = collectStatements(before)
 	const following = collectStatements(after)
-	const counts = new Map<string, number>()
-	for (const statement of following) counts.set(statement, (counts.get(statement) ?? 0) + 1)
-	const lost = preceding.filter((statement) => {
-		const count = counts.get(statement) ?? 0
-		if (count === 0) return true
-		counts.set(statement, count - 1)
-		return false
-	})
-	counts.clear()
-	for (const statement of preceding) counts.set(statement, (counts.get(statement) ?? 0) + 1)
-	const gained = following.filter((statement) => {
-		const count = counts.get(statement) ?? 0
-		if (count === 0) return true
-		counts.set(statement, count - 1)
-		return false
-	})
-	return { lost, gained }
+	return Array.from({ length: Math.max(preceding.length, following.length) }, (_, index) => ({
+		index,
+		before: preceding[index] ?? '',
+		after: following[index] ?? '',
+	})).filter((pair) => pair.before !== pair.after)
 }
 
 /**

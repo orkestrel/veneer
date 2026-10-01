@@ -11,9 +11,9 @@ import {
 	flattenRules,
 	readLayerNames,
 	readPlacement,
+	readLayerExceptions,
 	scanSheetRules,
 	readSequences,
-	readSequenceDepartures,
 	readKeyframes,
 	collectSheetNames,
 	collectSheetRootNames,
@@ -23,48 +23,32 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
-	it('records index-aligned departures including both length directions and priority changes', () => {
-		const original = new CSSStyleSheet()
-		original.replaceSync('.sample { color: red }')
-		const built = new CSSStyleSheet()
-		built.replaceSync('.sample { color: blue }')
-		expect(readSequenceDepartures(readSequences(original), readSequences(original))).toEqual([])
-		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
+	it('reads layer exception candidates with grouping kinds and container names', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@layer bootstrap { .sample { color: red !important; width: 1px } @media print { .sample { color: blue !important } } @supports (display: grid) { @container panel (min-width: 5px) { .sample { display: grid !important } } } } @layer other { .other { opacity: .5 !important } } .outside { color: red !important }',
+		)
+		expect(readLayerExceptions(sheet)).toEqual([
+			{ selector: '.sample', property: 'color', condition: 'all', layer: 'bootstrap' },
+			{ selector: '.sample', property: 'color', condition: '@media print', layer: 'bootstrap' },
+			{
+				selector: '.sample',
+				property: 'display',
+				condition: '@supports (display: grid) and @container panel (min-width: 5px)',
+				layer: 'bootstrap',
+			},
+			{ selector: '.other', property: 'opacity', condition: 'all', layer: 'other' },
+		])
+		sheet.replaceSync('@container (min-width: 5px) { .sample { color: red } }')
+		expect(readSequences(sheet).normal).toEqual([
 			{
 				selector: '.sample',
 				property: 'color',
-				condition: 'normal: all',
-				bootstrap: 'red',
-				veneer: 'blue',
+				value: 'red',
+				context: '@container (min-width: 5px)',
 			},
 		])
-		built.replaceSync('@media print { .other { width: 1px !important } }')
-		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
-			{
-				selector: '.sample → (absent)',
-				property: 'color → (absent)',
-				condition: 'normal:  → (absent)',
-				bootstrap: 'red',
-				veneer: '(absent)',
-			},
-			{
-				selector: '(absent) → .other',
-				property: '(absent) → width',
-				condition: 'important: (absent) → print',
-				bootstrap: '(absent)',
-				veneer: '1px',
-			},
-		])
-		built.replaceSync('@media print { .other { width: 1px } }')
-		expect(readSequenceDepartures(readSequences(built), readSequences(original))).toEqual([
-			{
-				selector: '.sample → .other',
-				property: 'color → width',
-				condition: 'normal:  → print',
-				bootstrap: 'red',
-				veneer: '1px',
-			},
-		])
+		expect(readLayerExceptions(sheet)).toEqual([])
 	})
 	it('keeps whole-sheet priority order across intervening selectors and hoisted media rules', () => {
 		const sheet = new CSSStyleSheet()
@@ -73,14 +57,39 @@ describe('CSSOM instruments', () => {
 		)
 		expect(readSequences(sheet)).toEqual({
 			normal: [
-				{ selector: '.sample', context: '(min-width: 10px)', property: 'color', value: 'red' },
-				{ selector: '.sample', context: '(min-width: 10px)', property: 'width', value: '1px' },
-				{ selector: '.other', context: '(min-width: 10px)', property: 'color', value: 'blue' },
+				{
+					selector: '.sample',
+					context: '@media (min-width: 10px)',
+					property: 'color',
+					value: 'red',
+				},
+				{
+					selector: '.sample',
+					context: '@media (min-width: 10px)',
+					property: 'width',
+					value: '1px',
+				},
+				{
+					selector: '.other',
+					context: '@media (min-width: 10px)',
+					property: 'color',
+					value: 'blue',
+				},
 				{ selector: '.sample', context: '', property: 'color', value: 'green' },
 			],
 			important: [
-				{ selector: '.sample', context: '(min-width: 10px)', property: 'opacity', value: '0.5' },
-				{ selector: '.sample', context: '(min-width: 10px)', property: 'height', value: '2px' },
+				{
+					selector: '.sample',
+					context: '@media (min-width: 10px)',
+					property: 'opacity',
+					value: '0.5',
+				},
+				{
+					selector: '.sample',
+					context: '@media (min-width: 10px)',
+					property: 'height',
+					value: '2px',
+				},
 			],
 		})
 		const regrouped = new CSSStyleSheet()
@@ -109,7 +118,7 @@ describe('CSSOM instruments', () => {
 			{
 				name: 'pulse',
 				layer: 'bootstrap',
-				context: '(min-width: 10px)',
+				context: '@media (min-width: 10px)',
 				frames: [
 					{
 						keyText: '0%',
@@ -152,12 +161,15 @@ describe('CSSOM instruments', () => {
 				sites: [
 					{ selector: ':root', context: '', layer: undefined },
 					{ selector: '.sample', context: '', layer: 'bootstrap' },
-					{ selector: '.sample', context: 'print', layer: 'bootstrap' },
+					{ selector: '.sample', context: '@media print', layer: 'bootstrap' },
 					{ selector: '100%', context: '@keyframes pulse', layer: 'bootstrap' },
 				],
 			},
 			{ name: '--bs-zeta', sites: [{ selector: ':root', context: '', layer: undefined }] },
-			{ name: '--other', sites: [{ selector: '.sample', context: 'print', layer: 'bootstrap' }] },
+			{
+				name: '--other',
+				sites: [{ selector: '.sample', context: '@media print', layer: 'bootstrap' }],
+			},
 		])
 	})
 
@@ -219,7 +231,7 @@ describe('CSSOM instruments', () => {
 			'.last',
 		])
 		expect(requireValue(flattenRules(original.sheet)[1]).context).toBe(
-			'(min-width: 10px) and (display: grid) and panel (min-width: 5px)',
+			'@media (min-width: 10px) and @supports (display: grid) and @container panel (min-width: 5px)',
 		)
 		expect(scanSheetRules(wrapped.sheet).map((entry) => entry.rule.cssText)).toContainEqual(
 			expect.stringContaining('.contained'),

@@ -807,6 +807,29 @@ const STAGE = openStage()
 const STAGED = STAGE !== undefined
 
 describe('packed Bootstrap Sass', () => {
+	it('builds the bare drop-in export through Vite from a packed consumer [requires the registry]', async (context) => {
+		const stage = requireStage(context)
+		const entry = join(stage.consumer, 'dropin.scss')
+		writeFileSync(entry, "@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);")
+		const result = await build({
+			configFile: false,
+			root: stage.consumer,
+			logLevel: 'silent',
+			build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
+		})
+		if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
+		const asset = result.output.find(
+			(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
+		)
+		if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
+			throw new Error('Expected CSS output')
+		const bundled = readFileSync(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'utf8',
+		)
+		expect(asset.source).not.toContain('@layer')
+		expect(roundTrip(asset.source)).toBe(roundTrip(bundled))
+	})
 	it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
 		const stage = requireStage(context)
 		const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/bootstrap/scss`

@@ -2,6 +2,7 @@ import sheet from '/dist/src/bootstrap/index.css?raw'
 import bundled from '../../fixtures/bootstrap/bundled.scss?inline'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
 import inventory from '../../fixtures/bootstrap/oracle.json?raw'
+import pass from '../../fixtures/bootstrap/pass.json?raw'
 import guide from '../../../guides/veneer.md?raw'
 import { requireValue } from '@orkestrel/test'
 import { TOKEN_NAMES } from '@src/core'
@@ -17,6 +18,7 @@ import {
 	isInventoryRecord,
 	scanBootstrapSources,
 	readDepartures,
+	isSassPassRecord,
 } from '../../setup.js'
 import {
 	adoptSheet,
@@ -27,7 +29,7 @@ import {
 	readPlacement,
 	readKeyframes,
 	readSequences,
-	readSequenceDepartures,
+	readLayerExceptions,
 	scanSheetRules,
 } from '../../setupStyles.js'
 
@@ -55,6 +57,11 @@ describe('bootstrap entry', () => {
 	it('enforces placement on the built sheet and real mixins and refuses layered importance', () => {
 		const built = adoptSheet(sheet)
 		try {
+			expect(
+				readPlacement(built.sheet)
+					.filter((entry) => !entry.important)
+					.every((entry) => entry.layer === 'bootstrap'),
+			).toBe(true)
 			const animation = requireValue(
 				scanSheetRules(built.sheet).find(({ rule }) => rule instanceof CSSKeyframesRule),
 			).rule
@@ -71,7 +78,15 @@ describe('bootstrap entry', () => {
 		} finally {
 			built.release()
 		}
-		const results = [sheet, layered, '@layer bootstrap { .x { display: none !important } }'].map(
+		const sample = adoptSheet(layered)
+		try {
+			expect(
+				flattenRules(sample.sheet).find(({ selector }) => selector === '.empty')?.declarations,
+			).toEqual([{ property: 'content', value: '""', important: true }])
+		} finally {
+			sample.release()
+		}
+		const results = [layered, '@layer bootstrap { .x { display: none !important } }'].map(
 			(text) => {
 				const adopted = adoptSheet(text)
 				try {
@@ -81,7 +96,7 @@ describe('bootstrap entry', () => {
 				}
 			},
 		)
-		expect(requireValue(results[1])).toEqual([
+		expect(requireValue(results[0])).toEqual([
 			{
 				selector: '.before',
 				property: 'display',
@@ -129,8 +144,8 @@ describe('bootstrap entry', () => {
 				'aspect-ratio',
 				'color',
 				'--empty',
-				'--quoted',
 				'content',
+				'--quoted',
 				'background-image',
 				'margin-left',
 			].map((property) => ({
@@ -141,6 +156,13 @@ describe('bootstrap entry', () => {
 				layer: undefined,
 			})),
 			{
+				selector: '.empty',
+				property: 'content',
+				important: true,
+				layered: false,
+				layer: undefined,
+			},
+			{
 				selector: '.after',
 				property: 'width',
 				important: false,
@@ -148,17 +170,17 @@ describe('bootstrap entry', () => {
 				layer: 'bootstrap',
 			},
 		])
-		expect(requireValue(results[2])).toEqual([
+		expect(requireValue(results[1])).toEqual([
 			{ selector: '.x', property: 'display', important: true, layered: true, layer: 'bootstrap' },
 		])
 		expect(
 			results.map((entries) =>
 				entries.every((entry) => (entry.important ? !entry.layered : entry.layer === 'bootstrap')),
 			),
-		).toEqual([true, true, false])
+		).toEqual([true, false])
 	})
 
-	it('lifts important declarations at source position without losing media conditions', () => {
+	it('lifts important declarations in priority order without losing media conditions', () => {
 		const adopted = adoptSheet(layered)
 		try {
 			expect(flattenRules(adopted.sheet)).toEqual([
@@ -169,7 +191,7 @@ describe('bootstrap entry', () => {
 				},
 				{
 					selector: '.responsive',
-					context: '(min-width: 40rem)',
+					context: '@media (min-width: 40rem)',
 					declarations: [
 						{ property: 'display', value: 'none', important: true },
 						{ property: 'visibility', value: 'hidden', important: true },
@@ -192,8 +214,8 @@ describe('bootstrap entry', () => {
 						{ property: 'aspect-ratio', value: '16 / 9', important: true },
 						{ property: 'color', value: 'RGBA(var(--x-rgb), 0.5)', important: true },
 						{ property: '--empty', value: '', important: true },
-						{ property: '--quoted', value: '"a"', important: true },
 						{ property: 'content', value: '"—\u00a0"', important: true },
+						{ property: '--quoted', value: '"a"', important: true },
 						{
 							property: 'background-image',
 							value: 'url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\"/>")',
@@ -201,6 +223,11 @@ describe('bootstrap entry', () => {
 						},
 						{ property: 'margin-left', value: 'calc(-1 * var(--border-width))', important: true },
 					],
+				},
+				{
+					selector: '.empty',
+					context: '',
+					declarations: [{ property: 'content', value: '""', important: true }],
 				},
 				{
 					selector: '.after',
@@ -389,7 +416,13 @@ describe('bootstrap entry', () => {
 		}
 	})
 
-	it('recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)', () => {
+	it('recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)', async () => {
+		const parsed: unknown = JSON.parse(pass)
+		const record = requireValue(isSassPassRecord(parsed) ? parsed : undefined)
+		const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bundled))
+		expect(
+			Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(''),
+		).toBe(record.digest)
 		const sequences = [sheet, bundled].map((text) => {
 			const adopted = adoptSheet(text)
 			try {
@@ -426,6 +459,11 @@ describe('bootstrap entry', () => {
 			[sheet.replace('display: none !important', 'display: none'), ['normal', 'important']],
 			[sheet.replace(moved, '').replace(anchor, anchor + '\n' + moved), ['normal']],
 			[sheet.replace('min-width: 576px', 'min-width: 577px'), ['normal']],
+			[sheet.replace('@media (min-width: 576px)', '@container (min-width: 576px)'), ['normal']],
+			[
+				sheet.replaceAll('@media (min-width: 576px)', '@container (min-width: 576px)'),
+				['normal', 'important'],
+			],
 		] as const) {
 			expect(text).not.toBe(sheet)
 			const control = adoptSheet(text)
@@ -473,53 +511,94 @@ describe('bootstrap entry', () => {
 		}
 	})
 
-	it('records every index-aligned departure and refuses stale rows and unrecorded differences', () => {
-		const original = adoptSheet(bundled)
+	it('matches important layer exceptions to the departure record in both directions', () => {
+		const planted = guide.replace(
+			/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
+			'$1| .control | color | all | planted proof |\n',
+		)
+		expect(readDepartures(guide)).toEqual([])
+		expect(readDepartures(planted)).toHaveLength(1)
+		const baseline = adoptSheet(sheet)
+		let moved = ''
+		let exemption = ''
 		try {
-			const expected = readSequences(original.sheet)
-			const planted = guide.replace(
-				/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
-				'$1| .control | color | normal: all | red | blue | planted control |\n',
-			)
-			expect(readDepartures(guide)).toEqual([])
-			expect(readDepartures(planted)).toHaveLength(1)
-			const results = [
-				{ text: sheet, markdown: guide },
-				{ text: sheet, markdown: planted },
-				{ text: sheet.replace('--bs-blue: #0d6efd', '--bs-blue: #123456'), markdown: guide },
-			].map(({ text, markdown }) => {
-				const adopted = adoptSheet(text)
-				try {
-					return {
-						actual: readSequenceDepartures(readSequences(adopted.sheet), expected),
-						recorded: readDepartures(markdown).map(
-							({ selector, property, condition, bootstrap, veneer }) => ({
-								selector,
-								property,
-								condition,
-								bootstrap,
-								veneer,
-							}),
+			const target = requireValue(
+				scanSheetRules(baseline.sheet).find(
+					({ rule, layer, context }) =>
+						rule instanceof CSSStyleRule &&
+						layer === undefined &&
+						context === '' &&
+						Array.from(rule.style).some(
+							(property) => rule.style.getPropertyPriority(property) === 'important',
 						),
-					}
-				} finally {
-					adopted.release()
-				}
-			})
-			expect(requireValue(results[0]).actual).toEqual(requireValue(results[0]).recorded)
-			expect(requireValue(results[1]).actual).not.toEqual(requireValue(results[1]).recorded)
-			expect(requireValue(results[2]).actual).not.toEqual(requireValue(results[2]).recorded)
-			expect(requireValue(results[2]).actual).toEqual([
-				{
-					selector: ':root, [data-bs-theme="light"]',
-					property: '--bs-blue',
-					condition: 'normal: all',
-					bootstrap: '#0d6efd',
-					veneer: '#123456',
-				},
-			])
+				),
+			).rule
+			if (!(target instanceof CSSStyleRule)) throw new Error('Expected a style rule')
+			const property = requireValue(
+				Array.from(target.style).find(
+					(name) => target.style.getPropertyPriority(name) === 'important',
+				),
+			)
+			const value = target.style.getPropertyValue(property)
+			exemption = guide.replace(
+				/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
+				'$1| ' + target.selectorText + ' | ' + property + ' | all | scratch placement proof |\n',
+			)
+			target.style.removeProperty(property)
+			moved =
+				Array.from(baseline.sheet.cssRules, (rule) => rule.cssText).join('\n') +
+				'\n@layer bootstrap { ' +
+				target.selectorText +
+				' { ' +
+				property +
+				': ' +
+				value +
+				' !important } }'
 		} finally {
-			original.release()
+			baseline.release()
 		}
+		const results = [
+			{ text: sheet, markdown: guide },
+			{ text: sheet, markdown: planted },
+			{ text: moved, markdown: guide },
+			{ text: moved, markdown: exemption },
+		].map(({ text: css, markdown }) => {
+			const adopted = adoptSheet(css)
+			try {
+				const recorded = readDepartures(markdown)
+				const exceptions = readLayerExceptions(adopted.sheet)
+				return {
+					covered: exceptions.every(
+						(entry) =>
+							entry.layer === 'bootstrap' &&
+							recorded.some(
+								(row) =>
+									row.selector === entry.selector &&
+									row.property === entry.property &&
+									row.condition === entry.condition,
+							),
+					),
+					present: recorded.every((row) =>
+						exceptions.some(
+							(entry) =>
+								entry.layer === 'bootstrap' &&
+								row.selector === entry.selector &&
+								row.property === entry.property &&
+								row.condition === entry.condition,
+						),
+					),
+					exceptions,
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(results.map(({ covered, present }) => ({ covered, present }))).toEqual([
+			{ covered: true, present: true },
+			{ covered: true, present: false },
+			{ covered: false, present: true },
+			{ covered: true, present: true },
+		])
+		expect(requireValue(results[2]).exceptions).toHaveLength(1)
 	})
 })

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { requireValue } from '@orkestrel/test'
 import {
 	LAYER_ORDER,
 	LAYER_STATEMENT,
@@ -14,171 +13,60 @@ import {
 	matchesBootstrapRoot,
 	stripCharset,
 	readDepartures,
+	collectPriorityCollisions,
+	collectFallbackGroups,
+	isSassPassRecord,
 } from './setup.js'
 import { readBootstrapInventory } from './setupServer.js'
 
 describe('inventory projections', () => {
-	it('proves the pivotal gate from the inventory: no rule declares one property at both priorities and the 17 fallback groups sit within one priority', () => {
-		const rules = collectInventoryRules(readBootstrapInventory()).filter(
-			({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
-		)
-		expect(rules).toHaveLength(2550)
-		const populations = [
-			rules,
-			[
-				...rules,
-				{
-					context: [],
-					rule: {
-						kind: 'rule' as const,
-						line: 1,
-						selector: '.control',
-						declarations: [
-							{ property: 'color', value: 'red', important: false },
-							{ property: 'color', value: 'blue', important: true },
-							{ property: 'color', value: 'green', important: true },
-						],
-					},
-				},
-			],
-		]
-		const collisions = populations.map((population) =>
-			population.flatMap(({ rule }) =>
-				rule.declarations.filter(
-					(declaration) =>
-						declaration.important &&
-						rule.declarations.some(
-							(other) => !other.important && other.property === declaration.property,
-						),
-				),
-			),
-		)
-		expect(collisions[0]).toEqual([])
-		expect(collisions[1]).toEqual([
-			{ property: 'color', value: 'blue', important: true },
-			{ property: 'color', value: 'green', important: true },
+	it('projects priority collisions and same-priority fallback groups from handwritten rules', () => {
+		const rules = collectInventoryRules(INVENTORY_SAMPLE)
+		expect(collectPriorityCollisions(rules)).toEqual([])
+		const collision = rules.map(({ rule }) => ({
+			rule: {
+				...rule,
+				declarations: [
+					...rule.declarations,
+					{ property: '--bs-alpha', value: 'green', important: false },
+				],
+			},
+		}))
+		expect(collectPriorityCollisions(collision)).toEqual([
+			{ property: '--bs-alpha', value: 'red', important: true },
+			{ property: '--bs-alpha', value: 'blue', important: true },
 		])
-		const duplicates = populations.map((population) =>
-			population.flatMap(({ rule }) =>
-				rule.declarations.flatMap((declaration, index) => {
-					const matches = rule.declarations.filter(
-						(other) =>
-							other.property === declaration.property && other.important === declaration.important,
-					)
-					return matches.length > 1 && rule.declarations.indexOf(requireValue(matches[0])) === index
-						? [
-								{
-									selector: rule.selector,
-									property: declaration.property,
-									important: declaration.important,
-									values: matches.map(({ value }) => value),
-								},
-							]
-						: []
-				}),
-			),
-		)
-		expect(duplicates[1]).not.toEqual(duplicates[0])
-		expect(requireValue(duplicates[1]).at(-1)).toEqual({
-			selector: '.control',
-			property: 'color',
-			important: true,
-			values: ['blue', 'green'],
-		})
-		expect(duplicates[0]).toEqual([
+		expect(collectFallbackGroups(rules)).toEqual([
 			{
-				selector: 'th',
-				property: 'text-align',
-				important: false,
-				values: ['inherit', '-webkit-match-parent'],
-			},
-			{
-				selector: '.toast-container',
-				property: 'width',
-				important: false,
-				values: ['-webkit-max-content', '-moz-max-content', 'max-content'],
-			},
-			{ selector: '.tooltip', property: 'text-align', important: false, values: ['left', 'start'] },
-			{ selector: '.popover', property: 'text-align', important: false, values: ['left', 'start'] },
-			{
-				selector: '.sticky-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-sm-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-sm-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-md-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-md-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-lg-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-lg-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-xl-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-xl-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-xxl-top',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.sticky-xxl-bottom',
-				property: 'position',
-				important: false,
-				values: ['-webkit-sticky', 'sticky'],
-			},
-			{
-				selector: '.position-sticky',
-				property: 'position',
+				selector: ':root, [data-bs-theme="light"]',
+				property: '--bs-alpha',
 				important: true,
-				values: ['-webkit-sticky', 'sticky'],
+				values: ['red', 'blue'],
 			},
 		])
+		expect(collectPriorityCollisions([])).toEqual([])
+		expect(collectFallbackGroups([])).toEqual([])
+	})
+	it('validates the indexed Sass pass record and refuses malformed pairs or digest', () => {
+		const record = { digest: 'a'.repeat(64), pairs: [{ index: 0, before: 'a;', after: 'b;' }] }
+		expect(isSassPassRecord(record)).toBe(true)
+		expect(isSassPassRecord({ ...record, pairs: [] })).toBe(true)
+		for (const value of [
+			null,
+			{},
+			{ ...record, digest: 'bad' },
+			{ ...record, pairs: [{}] },
+			{ ...record, pairs: [{ index: -1, before: '', after: '' }] },
+			{ ...record, pairs: [{ index: 0, before: 1, after: '' }] },
+			{ ...record, pairs: Array(1) },
+			{
+				...record,
+				get pairs() {
+					throw new Error('hostile')
+				},
+			},
+		])
+			expect(isSassPassRecord(value)).toBe(false)
 	})
 	it('validates every inventory variant and refuses malformed metadata, nodes, cycles, and hostile access', () => {
 		expect(isInventoryRecord(INVENTORY_SAMPLE)).toBe(true)
@@ -358,41 +246,33 @@ describe('inventory projections', () => {
 describe('pure CSS text helpers', () => {
 	it('reads populated and empty departure tables and refuses missing or incomplete records', () => {
 		const empty =
-			'## Departures\n\nRecorded deviations.\n\n| Selector | Property | Condition | Bootstrap 5.3.8 | Veneer | Reason |\n| --- | --- | --- | --- | --- | --- |\n'
+			'## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |\n'
 		expect(readDepartures(empty)).toEqual([])
 		expect(
 			readDepartures(
 				empty +
-					'| .alpha | color | normal: all | red | blue | contrast |\n| .beta | display | important: print | block | none | printing |\n## Next\n| ignored |',
+					'| `.alpha` | `color` | `all` | `alpha proof` |\n| `.beta` | `display` | `@media print` | beta proof |\n## Next\n| ignored |',
 			),
 		).toEqual([
-			{
-				selector: '.alpha',
-				property: 'color',
-				condition: 'normal: all',
-				bootstrap: 'red',
-				veneer: 'blue',
-				reason: 'contrast',
-			},
-			{
-				selector: '.beta',
-				property: 'display',
-				condition: 'important: print',
-				bootstrap: 'block',
-				veneer: 'none',
-				reason: 'printing',
-			},
+			{ selector: '.alpha', property: 'color', condition: 'all', reason: 'alpha proof' },
+			{ selector: '.beta', property: 'display', condition: '@media print', reason: 'beta proof' },
 		])
 		expect(readDepartures(empty.replaceAll('\n', '\r\n'))).toEqual([])
 		expect(() => readDepartures('')).toThrow('Missing Departures heading')
 		expect(() =>
 			readDepartures('## Departures\n## Next\n' + empty.split('\n').slice(1).join('\n')),
 		).toThrow('Missing Departures table columns')
-		expect(() =>
-			readDepartures(empty.replace('| --- | --- | --- | --- | --- | --- |', '')),
-		).toThrow('Missing Departures table separator')
-		expect(() => readDepartures(empty + '| .alpha | color | all | red | blue | |')).toThrow(
+		expect(() => readDepartures(empty.replace('| --- | --- | --- | --- |', ''))).toThrow(
+			'Missing Departures table separator',
+		)
+		expect(() => readDepartures(empty + '| .alpha | color | all | |')).toThrow(
 			'Incomplete Departures row',
+		)
+		expect(() => readDepartures(empty + '| .alpha | color | all | because')).toThrow(
+			'Unterminated Departures row',
+		)
+		expect(() => readDepartures(empty + empty.split('\n').slice(2).join('\n'))).toThrow(
+			'Second Departures table',
 		)
 	})
 	it('pins the frozen layer tuple and its order statement', () => {

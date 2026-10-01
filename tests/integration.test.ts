@@ -5,6 +5,7 @@ import { page } from 'vitest/browser'
 import built from '/dist/src/bootstrap/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
+import keyframes from './fixtures/integration/consumer-keyframes.css?raw'
 import bootstrap from './fixtures/integration/bootstrap.scss?inline'
 import tailwindcss from './fixtures/integration/tailwindcss.scss?inline'
 import styles from './fixtures/integration/styles.scss?inline'
@@ -26,13 +27,37 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('cross-face composition', () => {
+	it('resolves an earlier unlayered spinner animation over the lifted sheet but not the drop-in', () => {
+		const readings = [built, bundled].map((text) => {
+			const earlier = adoptSheet(keyframes)
+			const adopted = adoptSheet(text)
+			const element = render('div', 'spinner-border')
+			try {
+				const animations = element.getAnimations()
+				expect(animations).toHaveLength(1)
+				const effect = requireValue(animations[0]).effect
+				if (!(effect instanceof KeyframeEffect)) throw new Error('Expected keyframes')
+				return effect.getKeyframes().map((frame) => frame.transform)
+			} finally {
+				element.remove()
+				adopted.release()
+				earlier.release()
+			}
+		})
+		expect(requireValue(readings[0]).at(-1)).toBe('rotate(-360deg)')
+		expect(requireValue(readings[1]).at(-1)).toBe('rotate(360deg)')
+		expect(readings[0]).not.toEqual(readings[1])
+	})
 	it.each(BOOTSTRAP_WITNESSES)(
 		'preserves Bootstrap resolution for $name',
 		async ({ selector, widths, properties, control }) => {
 			const viewport = { width: window.innerWidth, height: window.innerHeight }
+			const originals = []
 			try {
 				for (const width of widths) {
 					await page.viewport(width, 800)
+					expect(window.matchMedia(`(min-width: ${width}px)`).matches).toBe(true)
+					expect(window.matchMedia(`(min-width: ${width + 1}px)`).matches).toBe(false)
 					const readings = []
 					for (const text of [built, bundled, built + '\n' + control]) {
 						const adopted = adoptSheet(text)
@@ -50,9 +75,13 @@ describe('cross-face composition', () => {
 							adopted.release()
 						}
 					}
+					originals.push(requireValue(readings[1]))
 					expect(readings[0]).toEqual(readings[1])
 					expect(readings[2]).not.toEqual(readings[1])
 				}
+				expect(new Set(originals.map((reading) => JSON.stringify(reading))).size).toBe(
+					widths.length,
+				)
 			} finally {
 				await page.viewport(viewport.width, viewport.height)
 			}

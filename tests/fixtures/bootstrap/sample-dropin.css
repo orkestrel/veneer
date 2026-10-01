@@ -20,11 +20,14 @@
 	aspect-ratio: 16/9 !important;
 	color: RGBA(var(--x-rgb), 0.5) !important;
 	--empty: !important;
-	content: "" !important;
-	--quoted: "a" !important;
 	content: '— ' !important;
+	--quoted: "a" !important;
 	background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>') !important;
 	margin-left: calc(-1 * var(--border-width)) !important;
+}
+/* prettier-ignore */
+.empty {
+	content: "" !important;
 }
 .after {
 	width: 1px;

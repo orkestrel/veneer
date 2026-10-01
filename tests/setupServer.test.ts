@@ -40,29 +40,22 @@ describe('statement projections', () => {
 		expect(collectStatements(' \n /* empty */ } ')).toEqual([])
 	})
 
-	it('reads changed values and duplicate excesses in encounter order', () => {
-		expect(diffStatements('.sample { color: red; }', '.sample { color: blue; }')).toEqual({
-			lost: ['color: red;'],
-			gained: ['color: blue;'],
-		})
-		expect(
-			diffStatements(
-				'color: red; width: 1px; color: red; color: red;',
-				'color: red; height: 2px; height: 2px;',
-			),
-		).toEqual({
-			lost: ['width: 1px;', 'color: red;', 'color: red;'],
-			gained: ['height: 2px;', 'height: 2px;'],
-		})
-		expect(diffStatements('color: red; color: red;', 'color: red; color: red;')).toEqual({
-			lost: [],
-			gained: [],
-		})
-		expect(diffStatements('color: red; width: 1px;', 'width: 1px; color: red;')).toEqual({
-			lost: [],
-			gained: [],
-		})
-		expect(diffStatements('', '')).toEqual({ lost: [], gained: [] })
+	it('reads index-aligned changes, swaps, and both length directions', () => {
+		expect(diffStatements('.sample { color: red; }', '.sample { color: blue; }')).toEqual([
+			{ index: 1, before: 'color: red;', after: 'color: blue;' },
+		])
+		expect(diffStatements('color: red; width: 1px;', 'width: 1px; color: red;')).toEqual([
+			{ index: 0, before: 'color: red;', after: 'width: 1px;' },
+			{ index: 1, before: 'width: 1px;', after: 'color: red;' },
+		])
+		expect(diffStatements('color: red;', '')).toEqual([
+			{ index: 0, before: 'color: red;', after: '' },
+		])
+		expect(diffStatements('', 'color: red;')).toEqual([
+			{ index: 0, before: '', after: 'color: red;' },
+		])
+		expect(diffStatements('color: red; color: red;', 'color: red; color: red;')).toEqual([])
+		expect(diffStatements('', '')).toEqual([])
 	})
 })
 
@@ -164,20 +157,15 @@ describe('inventory oracle', () => {
 				},
 			].map((copy, index) => {
 				const path = scratch.write(`record-${index}.json`, JSON.stringify(copy))
-				const pending: Array<{ readonly node: InventoryNode; readonly parent: number }> =
-					readBootstrapInventory(path)
-						.nodes.map((node) => ({ node, parent: 0 }))
-						.reverse()
+				const pending: InventoryNode[] = [...readBootstrapInventory(path).nodes].reverse()
 				const mismatches: number[] = []
 				const order: number[] = []
-				const parents: number[] = []
 				const text: number[] = []
 				let previous = 0
 				let comments = 0
 				while (pending.length > 0) {
-					const { node, parent } = requireValue(pending.pop())
+					const node = requireValue(pending.pop())
 					if (node.line <= previous) order.push(node.line)
-					if (node.line <= parent) parents.push(node.line)
 					previous = node.line
 					const opening =
 						node.kind === 'comment' || node.kind === 'statement'
@@ -215,9 +203,9 @@ describe('inventory oracle', () => {
 					}
 					const children =
 						node.kind === 'group' ? node.nodes : node.kind === 'keyframes' ? node.frames : []
-					pending.push(...children.map((child) => ({ node: child, parent: node.line })).reverse())
+					pending.push(...[...children].reverse())
 				}
-				return { mismatches, comments, order, parents, text }
+				return { mismatches, comments, order, text }
 			})
 			expect(readings.map(({ mismatches }) => mismatches)).toEqual([
 				[],
@@ -235,7 +223,6 @@ describe('inventory oracle', () => {
 				count,
 			])
 			expect(readings.map(({ order }) => order)).toEqual([[], [], [], [block.line], []])
-			expect(readings.map(({ parents }) => parents)).toEqual([[], [], [], [], []])
 			expect(readings.map(({ text }) => text)).toEqual([[], [], [], [], [multiline.line]])
 		} finally {
 			scratch.destroy()

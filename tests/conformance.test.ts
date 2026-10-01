@@ -2,12 +2,18 @@ import { createHash } from 'node:crypto'
 import { cpSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
-import { LAYER_STATEMENT, stripCharset } from './setup.js'
+import {
+	LAYER_STATEMENT,
+	stripCharset,
+	collectInventoryRules,
+	collectPriorityCollisions,
+	collectFallbackGroups,
+	isSassPassRecord,
+} from './setup.js'
 import {
 	BROWSER_SURFACE_PATH,
 	BROWSER_BUILD_SCRIPT,
@@ -33,6 +39,139 @@ import {
 } from './setupServer.js'
 
 describe('Bootstrap artifact conformance', () => {
+	it("proves the link 3 precondition from the inventory: no rule declares one property at both priorities, so CSSOM's duplicate collapse cannot differ between the forms, and the 17 fallback groups sit within one priority", () => {
+		const rules = collectInventoryRules(readBootstrapInventory()).filter(
+			({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
+		)
+		expect(rules).toHaveLength(2550)
+		const populations = [
+			rules,
+			[
+				...rules,
+				{
+					context: [],
+					rule: {
+						kind: 'rule' as const,
+						line: 1,
+						selector: '.control',
+						declarations: [
+							{ property: 'color', value: 'red', important: false },
+							{ property: 'color', value: 'blue', important: true },
+							{ property: 'color', value: 'green', important: true },
+						],
+					},
+				},
+			],
+		]
+		const collisions = populations.map(collectPriorityCollisions)
+		expect(collisions[0]).toEqual([])
+		expect(collisions[1]).toEqual([
+			{ property: 'color', value: 'blue', important: true },
+			{ property: 'color', value: 'green', important: true },
+		])
+		const duplicates = populations.map(collectFallbackGroups)
+		expect(duplicates[1]).not.toEqual(duplicates[0])
+		expect(requireValue(duplicates[1]).at(-1)).toEqual({
+			selector: '.control',
+			property: 'color',
+			important: true,
+			values: ['blue', 'green'],
+		})
+		expect(duplicates[0]).toEqual([
+			{
+				selector: 'th',
+				property: 'text-align',
+				important: false,
+				values: ['inherit', '-webkit-match-parent'],
+			},
+			{
+				selector: '.toast-container',
+				property: 'width',
+				important: false,
+				values: ['-webkit-max-content', '-moz-max-content', 'max-content'],
+			},
+			{ selector: '.tooltip', property: 'text-align', important: false, values: ['left', 'start'] },
+			{ selector: '.popover', property: 'text-align', important: false, values: ['left', 'start'] },
+			{
+				selector: '.sticky-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-sm-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-sm-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-md-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-md-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-lg-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-lg-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-xl-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-xl-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-xxl-top',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.sticky-xxl-bottom',
+				property: 'position',
+				important: false,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+			{
+				selector: '.position-sticky',
+				property: 'position',
+				important: true,
+				values: ['-webkit-sticky', 'sticky'],
+			},
+		])
+	})
 	it.each(
 		collectBootstrapPartials(readBootstrapInventory()).map(
 			({ module, partials }) => [module, partials] as const,
@@ -84,35 +223,24 @@ describe('Bootstrap artifact conformance', () => {
 		const fixture: unknown = JSON.parse(
 			readFileSync(resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/pass.json'), 'utf8'),
 		)
-		if (
-			!isRecord(fixture) ||
-			!isArray(fixture.lost) ||
-			!fixture.lost.every(isString) ||
-			!isArray(fixture.gained) ||
-			!fixture.gained.every(isString)
-		)
-			throw new Error('The Sass pass record is malformed')
+		if (!isSassPassRecord(fixture)) throw new Error('The Sass pass record is malformed')
 		const reading = diffStatements(bundled, compiled)
 		expect(collectStatements(bundled)).toHaveLength(8214)
 		expect(collectStatements(compiled)).toHaveLength(8214)
-		expect(reading).toEqual(fixture)
-		expect(reading.lost).toHaveLength(16)
-		expect(reading.gained).toHaveLength(16)
-		expect(reading.lost.filter((statement) => statement.includes('calc('))).toHaveLength(12)
-		expect(reading.lost.filter((statement) => statement.endsWith(' ;'))).toHaveLength(4)
-		const pairs = reading.lost.map((lost, index) => ({
-			lost,
-			gained: requireValue(reading.gained[index]),
-		}))
-		for (const { lost, gained } of pairs.filter((pair) => pair.lost.includes('calc('))) {
-			const inner = lost.lastIndexOf('calc(')
-			expect(inner).toBeGreaterThan(lost.indexOf('calc('))
-			expect(lost.match(/calc\(/gu)).toHaveLength(2)
-			expect(lost.endsWith('));')).toBe(true)
-			expect(gained).toBe(lost.slice(0, inner) + lost.slice(inner + 5, -3) + ');')
+		expect(reading).toEqual(fixture.pairs)
+		expect(createHash('sha256').update(compiled).digest('hex')).toBe(fixture.digest)
+		expect(reading).toHaveLength(16)
+		expect(reading.filter(({ before }) => before.includes('calc('))).toHaveLength(12)
+		expect(reading.filter(({ before }) => before.endsWith(' ;'))).toHaveLength(4)
+		for (const { before, after } of reading.filter((pair) => pair.before.includes('calc('))) {
+			const inner = before.lastIndexOf('calc(')
+			expect(inner).toBeGreaterThan(before.indexOf('calc('))
+			expect(before.match(/calc\(/gu)).toHaveLength(2)
+			expect(before.endsWith('));')).toBe(true)
+			expect(after).toBe(before.slice(0, inner) + before.slice(inner + 5, -3) + ');')
 		}
-		for (const { lost, gained } of pairs.filter((pair) => pair.lost.endsWith(' ;'))) {
-			expect(gained).toBe(lost.slice(0, -2) + ';')
+		for (const { before, after } of reading.filter((pair) => pair.before.endsWith(' ;'))) {
+			expect(after).toBe(before.slice(0, -2) + ';')
 		}
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
@@ -126,11 +254,14 @@ describe('Bootstrap artifact conformance', () => {
 			const control = diffStatements(changed, passed)
 			expect(collectStatements(changed)).toHaveLength(8214)
 			expect(collectStatements(passed)).toHaveLength(8214)
-			expect(control.lost).toHaveLength(17)
-			expect(control.gained).toHaveLength(17)
-			expect(control).not.toEqual(fixture)
-			expect(control.lost).toEqual(['box-sizing: border-box ;', ...reading.lost])
-			expect(control.gained).toEqual(['box-sizing: border-box;', ...reading.gained])
+			expect(control).toHaveLength(17)
+			expect(control).not.toEqual(fixture.pairs)
+			expect(control.slice(1)).toEqual(reading)
+			expect(control[0]).toEqual({
+				index: collectStatements(changed).indexOf('box-sizing: border-box ;'),
+				before: 'box-sizing: border-box ;',
+				after: 'box-sizing: border-box;',
+			})
 		} finally {
 			scratch.destroy()
 		}

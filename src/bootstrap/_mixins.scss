@@ -72,7 +72,7 @@ $layered: true !default;
 // Ordered (property value) pairs preserve fallbacks; parenthesize comma-list values.
 @mixin unlayer($declarations) {
 	@if $layered {
-		// Keep selectors and conditions at source position while releasing layer precedence.
+		// Keep important declarations outside every layer in their priority order; Sass moves a lifted media rule after its enclosing media block.
 		@at-root (without: layer) {
 			@each $property, $value in $declarations {
 				@if $value == '' and string.slice('#{$property}', 1, 2) == '--' {
