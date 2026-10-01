@@ -1,4 +1,9 @@
-import type { BootstrapDeparture } from './setup.js'
+import type {
+	BootstrapDeparture,
+	ClassReading,
+	ClassRelationship,
+	IncompatibleRow,
+} from './setup.js'
 import { requireValue } from '@orkestrel/test'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
@@ -646,4 +651,197 @@ export function mountPreflightElement(target: Document, name: string): Element {
 			: target.createElement(name)
 	target.body.append(element)
 	return element
+}
+
+/**
+ * Reads batched class carriers and bare baselines under adopted sheets at each requested width.
+ * @param names - The class names to mount on bare div elements.
+ * @param widths - Nonnegative integer viewport widths.
+ * @param sheets - CSS texts in adoption order.
+ * @returns Detached non-custom computed readings in width and name order.
+ * @remarks Separate flow roots prevent neighboring floats and margins from changing a carrier's layout.
+ * @throws Thrown when a width is invalid or Chromium does not apply it.
+ * @example
+ * ```ts
+ * readClassLonghands(['sample'], [640], ['.sample { opacity: .5 }'])
+ * ```
+ */
+export function readClassLonghands(
+	names: readonly string[],
+	widths: readonly number[],
+	sheets: readonly string[],
+): readonly ClassReading[] {
+	const readings: ClassReading[] = []
+	for (const width of widths) {
+		if (!Number.isInteger(width) || width < 0) throw new Error('Invalid class reading width')
+		const frame = createPreflightFrame('')
+		try {
+			const view = requireValue(frame.document.defaultView)
+			const element = requireValue(view.frameElement)
+			element.setAttribute('scrolling', 'no')
+			element.setAttribute(
+				'style',
+				`width: ${width}px; height: 720px; position: fixed; left: -2000px; border: 0`,
+			)
+			frame.document.adoptedStyleSheets = sheets.map((text) => {
+				const sheet = new view.CSSStyleSheet()
+				sheet.replaceSync(text)
+				return sheet
+			})
+			if (!view.matchMedia(`(width: ${width}px)`).matches)
+				throw new Error('Class reading viewport does not match')
+			const carriers = names.map((name) => {
+				const pair = [false, true].map((styled) => {
+					const slot = frame.document.createElement('div')
+					slot.style.display = 'flow-root'
+					const carrier = frame.document.createElement('div')
+					if (styled) carrier.className = name
+					slot.append(carrier)
+					frame.document.body.append(slot)
+					return carrier
+				})
+				return { name, bare: requireValue(pair[0]), styled: requireValue(pair[1]) }
+			})
+			for (const carrier of carriers)
+				readings.push({
+					name: carrier.name,
+					width,
+					baseline: readLonghands(carrier.bare),
+					values: readLonghands(carrier.styled),
+				})
+		} finally {
+			frame.release()
+		}
+	}
+	return readings
+}
+
+/**
+ * Derives value equality and longhand overlap from matching class and width populations.
+ * @param alone - Bootstrap-alone computed readings.
+ * @param tailwind - Tailwind-only computed readings.
+ * @returns The repeated or drift relationship and independent overlap reading.
+ * @throws Thrown when either address population is duplicated or differs.
+ * @example
+ * ```ts
+ * deriveClassRelationship([], []) // { relationship: 'repeated', overlap: [] }
+ * ```
+ */
+export function deriveClassRelationship(
+	alone: readonly ClassReading[],
+	tailwind: readonly ClassReading[],
+): ClassRelationship {
+	const counterparts = new Map(tailwind.map((row) => [`${row.name}\0${row.width}`, row]))
+	if (counterparts.size !== tailwind.length || alone.length !== tailwind.length)
+		throw new Error('Class reading populations differ')
+	let repeated = true
+	const overlap = new Set<string>()
+	for (const row of alone) {
+		const key = `${row.name}\0${row.width}`
+		const other = counterparts.get(key)
+		if (other === undefined) throw new Error('Class reading populations differ')
+		counterparts.delete(key)
+		const before = deriveClassDelta(row)
+		const after = deriveClassDelta(other)
+		if (before.size !== after.size) repeated = false
+		for (const [longhand, value] of before) {
+			if (after.has(longhand)) overlap.add(longhand)
+			if (after.get(longhand) !== value) repeated = false
+		}
+	}
+	return { relationship: repeated ? 'repeated' : 'drift', overlap: [...overlap].sort() }
+}
+
+/**
+ * Derives the class's own effect by removing values equal to its bare baseline.
+ * @param reading - The paired computed reading.
+ * @returns The changed non-custom longhands and their computed values.
+ * @throws Thrown when the computed longhand populations differ.
+ * @example
+ * ```ts
+ * deriveClassDelta({ name: 'sample', width: 0, values: new Map(), baseline: new Map() }) // Map(0)
+ * ```
+ */
+export function deriveClassDelta(reading: ClassReading): ReadonlyMap<string, string> {
+	if (
+		reading.values.size !== reading.baseline.size ||
+		[...reading.values.keys()].some((name) => !reading.baseline.has(name))
+	)
+		throw new Error('Computed longhand populations differ')
+	return new Map(
+		[...reading.values].filter(([name, value]) => reading.baseline.get(name) !== value),
+	)
+}
+
+/**
+ * Derives sorted moved longhands under the unexcluded recipe.
+ * @param alone - Bootstrap-alone computed readings.
+ * @param unexcluded - Computed readings under Bootstrap and the unexcluded recipe.
+ * @returns Rows sorted by name, longhand, and numeric viewport width.
+ * @throws Thrown when the address or longhand populations differ.
+ * @example
+ * ```ts
+ * deriveIncompatibleRows([], []) // []
+ * ```
+ */
+export function deriveIncompatibleRows(
+	alone: readonly ClassReading[],
+	unexcluded: readonly ClassReading[],
+): readonly IncompatibleRow[] {
+	deriveClassRelationship(alone, unexcluded)
+	const counterparts = new Map(unexcluded.map((row) => [`${row.name}\0${row.width}`, row]))
+	const rows: IncompatibleRow[] = []
+	for (const row of alone) {
+		const other = requireValue(counterparts.get(`${row.name}\0${row.width}`))
+		const before = deriveClassDelta(row)
+		const after = deriveClassDelta(other)
+		for (const longhand of new Set([...before.keys(), ...after.keys()])) {
+			const value = requireValue(row.values.get(longhand))
+			const changed = requireValue(other.values.get(longhand))
+			if (before.get(longhand) !== after.get(longhand))
+				rows.push({ name: row.name, longhand, width: row.width, alone: value, unexcluded: changed })
+		}
+	}
+	return rows.sort((left, right) => {
+		const a = `${left.name}\0${left.longhand}`
+		const b = `${right.name}\0${right.longhand}`
+		return a < b ? -1 : a > b ? 1 : left.width - right.width
+	})
+}
+
+/**
+ * Collects selector class names by their qualified cascade layer.
+ * @param sheet - The parsed export sheet.
+ * @returns Sorted unique class names per layer; undefined denotes unlayered rules.
+ * @example
+ * ```ts
+ * collectLayerClasses(new CSSStyleSheet()) // Map(0)
+ * ```
+ */
+export function collectLayerClasses(
+	sheet: CSSStyleSheet,
+): ReadonlyMap<string | undefined, readonly string[]> {
+	const layers = new Map<string | undefined, Set<string>>()
+	const pending: Array<{ rule: CSSRule; layer: string | undefined }> = Array.from(
+		sheet.cssRules,
+		(rule) => ({ rule, layer: undefined }),
+	)
+	while (pending.length > 0) {
+		const { rule, layer } = requireValue(pending.pop())
+		if (rule instanceof CSSStyleRule) {
+			const names = layers.get(layer) ?? new Set<string>()
+			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
+			layers.set(layer, names)
+		}
+		if (rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule) {
+			const nested =
+				rule instanceof CSSLayerBlockRule
+					? layer === undefined
+						? rule.name
+						: `${layer}.${rule.name}`
+					: layer
+			pending.push(...Array.from(rule.cssRules, (child) => ({ rule: child, layer: nested })))
+		}
+	}
+	return new Map([...layers].map(([layer, names]) => [layer, [...names].sort()]))
 }

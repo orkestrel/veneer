@@ -1822,6 +1822,86 @@ export interface MirrorFrame {
 	readonly closing: boolean
 }
 
+/** Carries every non-custom computed longhand for one class at one viewport width. */
+export interface ClassReading {
+	readonly name: string
+	readonly width: number
+	readonly values: ReadonlyMap<string, string>
+	readonly baseline: ReadonlyMap<string, string>
+}
+
+/** Describes value equality and longhand membership across the measured widths. */
+export interface ClassRelationship {
+	readonly relationship: 'repeated' | 'drift'
+	readonly overlap: readonly string[]
+}
+
+/** Carries a computed longhand changed by an unexcluded shared class. */
+export interface IncompatibleRow {
+	readonly name: string
+	readonly longhand: string
+	readonly width: number
+	readonly alone: string
+	readonly unexcluded: string
+}
+
+/** Binds sorted incompatible readings and viewport widths to both package inventories. */
+export interface IncompatibleRecord extends PreflightBinding {
+	readonly widths: readonly number[]
+	readonly rows: readonly IncompatibleRow[]
+}
+
+/** Lists both frameworks' breakpoints and the pixel before each positive breakpoint. */
+export const RELATION_WIDTHS: readonly number[] = Object.freeze([
+	0, 575, 576, 639, 640, 767, 768, 991, 992, 1023, 1024, 1199, 1200, 1279, 1280, 1399, 1400, 1535,
+	1536,
+])
+
+/**
+ * Checks package bindings, sorted widths, and uniquely addressed incompatible rows.
+ * @param value - The parsed untrusted record.
+ * @returns True if the record has the required shape and ordering; false otherwise.
+ * @example
+ * ```ts
+ * isIncompatibleRecord({}) // false
+ * ```
+ */
+export const isIncompatibleRecord: Guard<IncompatibleRecord> = whereOf(
+	recordOf({
+		bootstrap: recordOf({
+			version: isString,
+			digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		}),
+		tailwindcss: recordOf({
+			version: isString,
+			integrity: whereOf(isString, (value) => value.startsWith('sha512-')),
+			digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		}),
+		widths: arrayOf(whereOf(isNumber, (value) => Number.isSafeInteger(value) && value >= 0)),
+		rows: arrayOf(
+			recordOf({
+				name: whereOf(isString, (value) => value.length > 0),
+				longhand: whereOf(isString, (value) => /^-?[a-z][a-z-]*$/u.test(value)),
+				width: isNumber,
+				alone: isString,
+				unexcluded: isString,
+			}),
+		),
+	}),
+	(value) =>
+		value.widths.every(
+			(width, index) => index === 0 || requireValue(value.widths[index - 1]) < width,
+		) &&
+		value.rows.every((row, index) => {
+			if (!value.widths.includes(row.width)) return false
+			const previous = value.rows[index - 1]
+			if (previous === undefined) return true
+			const before = `${previous.name}\0${previous.longhand}`
+			const after = `${row.name}\0${row.longhand}`
+			return before < after || (before === after && previous.width < row.width)
+		}),
+)
+
 /**
  * Reads the preflight exemption table independently of the guide's other tables.
  * @param markdown - The complete guide.

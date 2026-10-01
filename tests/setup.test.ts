@@ -969,3 +969,57 @@ describe('compatibility recipe guards and exemptions', () => {
 		)
 	})
 })
+import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
+import comparisonBinding from './fixtures/tailwindcss/comparison.json'
+import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
+
+describe('incompatible record guard', () => {
+	it('accepts ordered bound rows and rejects malformed, duplicated, and out-of-population addresses', () => {
+		const row = { name: 'sample', longhand: 'opacity', width: 0, alone: '1', unexcluded: '0.5' }
+		const record = {
+			bootstrap: comparisonBinding.bootstrap,
+			tailwindcss: comparisonBinding.tailwindcss,
+			widths: RELATION_WIDTHS,
+			rows: [row],
+		}
+		expect(isIncompatibleRecord(record)).toBe(true)
+		expect(isIncompatibleRecord(incompatibleRecord)).toBe(true)
+		expect(isIncompatibleRecord({ ...record, rows: [] })).toBe(true)
+		expect(
+			isIncompatibleRecord({
+				...record,
+				rows: [row, { ...row, width: 575 }, { ...row, name: 'zebra' }],
+			}),
+		).toBe(true)
+		for (const value of [
+			null,
+			{},
+			{ ...record, bootstrap: { ...record.bootstrap, digest: 'changed' } },
+			{ ...record, tailwindcss: { ...record.tailwindcss, integrity: 'changed' } },
+			{ ...record, widths: [640, 0] },
+			{ ...record, widths: [0, 0] },
+			{ ...record, widths: [NaN] },
+			{ ...record, widths: [-1] },
+			{ ...record, rows: [row, row] },
+			{ ...record, rows: [{ ...row, width: 1 }] },
+			{ ...record, rows: [{ ...row, alone: 1 }] },
+			{ ...record, rows: [{ ...row, longhand: '--custom' }] },
+			{ ...record, widths: [Infinity] },
+			{ ...record, widths: [0.5] },
+			{ ...record, rows: [{ ...row, name: '' }] },
+			{ ...record, rows: [{ ...row, width: 575 }, row] },
+			{ ...record, rows: [{ ...row, name: 'zebra' }, row] },
+			{ ...record, rows: [{ ...row, longhand: 'width' }, row] },
+			{
+				...record,
+				get rows() {
+					throw new Error('hostile getter')
+				},
+			},
+		])
+			expect(isIncompatibleRecord(value)).toBe(false)
+		expect(() =>
+			expect(isIncompatibleRecord({ ...record, rows: [{ ...row, width: 1 }] })).toBe(true),
+		).toThrow('to be')
+	})
+})

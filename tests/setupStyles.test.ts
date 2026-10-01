@@ -466,3 +466,107 @@ describe('preflight instruments', () => {
 		])
 	})
 })
+import {
+	deriveClassDelta,
+	collectLayerClasses,
+	deriveClassRelationship,
+	deriveIncompatibleRows,
+	readClassLonghands,
+} from './setupStyles.js'
+
+describe('class relationship instruments', () => {
+	it('collects classes within qualified layers through nested selectors and conditions', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'.bare { opacity: .5 } @layer base { .sample { &.nested { opacity: .5 } } @media (min-width: 1px) { .sample { opacity: .5 } } @layer inner { .child { opacity: .5 } } } @layer utilities { .sample { opacity: .5 } } @keyframes sample { to { opacity: .5 } }',
+		)
+		expect(collectLayerClasses(sheet)).toEqual(
+			new Map([
+				[undefined, ['bare']],
+				['base', ['nested', 'sample']],
+				['base.inner', ['child']],
+				['utilities', ['sample']],
+			]),
+		)
+		sheet.insertRule('@layer base { .planted { opacity: .5 } }')
+		expect(collectLayerClasses(sheet).get('base')).toEqual(['nested', 'planted', 'sample'])
+		expect(collectLayerClasses(new CSSStyleSheet())).toEqual(new Map())
+	})
+	it('isolates class deltas from sheet-wide changes and neighboring floats', () => {
+		const sheets = [
+			'body { color: red } .sample { text-align: center } .floating { float: left; width: 40px; height: 50px }',
+		]
+		const batch = readClassLonghands(['floating', 'sample'], [640], sheets)
+		const single = readClassLonghands(['sample'], [640], sheets)
+		expect(batch.filter((row) => row.name === 'sample')).toEqual(single)
+		expect(deriveClassDelta(requireValue(single[0]))).toEqual(new Map([['text-align', 'center']]))
+		const changed = readClassLonghands(
+			['sample'],
+			[640],
+			['body { color: blue } .sample { text-align: center }'],
+		)
+		expect(deriveClassRelationship(single, changed)).toEqual({
+			relationship: 'repeated',
+			overlap: ['text-align'],
+		})
+		const disjoint = readClassLonghands(['sample'], [640], ['.sample { opacity: .5 }'])
+		expect(deriveClassRelationship(single, disjoint)).toEqual({
+			relationship: 'drift',
+			overlap: [],
+		})
+		expect(() =>
+			expect(deriveClassRelationship(single, disjoint).relationship).toBe('repeated'),
+		).toThrow('to be')
+		expect(deriveIncompatibleRows(single, disjoint)).toEqual([
+			{ name: 'sample', longhand: 'opacity', width: 640, alone: '1', unexcluded: '0.5' },
+			{ name: 'sample', longhand: 'text-align', width: 640, alone: 'center', unexcluded: 'start' },
+		])
+		expect(() => deriveClassRelationship([...single, ...single], [...changed, ...changed])).toThrow(
+			'Class reading populations differ',
+		)
+		expect(deriveClassRelationship([], [])).toEqual({ relationship: 'repeated', overlap: [] })
+	})
+	it('reads adopted sheets at exact widths and derives repeated, drift, and overlap', () => {
+		const before = document.querySelectorAll('iframe').length
+		const alone = readClassLonghands(
+			['sample'],
+			[0, 639, 640],
+			['.sample { opacity: .5 } @media (min-width: 640px) { .sample { opacity: .75 } }'],
+		)
+		expect(alone.map((row) => row.values.get('opacity'))).toEqual(['0.5', '0.5', '0.75'])
+		expect(document.querySelectorAll('iframe')).toHaveLength(before)
+		expect(deriveClassRelationship(alone, alone)).toEqual({
+			relationship: 'repeated',
+			overlap: ['opacity'],
+		})
+		const changed = readClassLonghands(
+			['sample'],
+			[0, 639, 640],
+			['.sample { opacity: .5 }', '.sample { opacity: .25 }'],
+		)
+		expect(deriveClassRelationship(alone, changed)).toEqual({
+			relationship: 'drift',
+			overlap: ['opacity'],
+		})
+		expect(() =>
+			expect(deriveClassRelationship(alone, changed).relationship).toBe('repeated'),
+		).toThrow('to be')
+		expect(deriveIncompatibleRows(alone, changed)).toEqual([
+			{ name: 'sample', longhand: 'opacity', width: 0, alone: '0.5', unexcluded: '0.25' },
+			{ name: 'sample', longhand: 'opacity', width: 639, alone: '0.5', unexcluded: '0.25' },
+			{ name: 'sample', longhand: 'opacity', width: 640, alone: '0.75', unexcluded: '0.25' },
+		])
+		expect(deriveIncompatibleRows(alone, alone)).toEqual([])
+		expect(() => readClassLonghands(['sample'], [-1], [])).toThrow('Invalid class reading width')
+		expect(() => deriveClassRelationship(alone, changed.slice(1))).toThrow(
+			'Class reading populations differ',
+		)
+		const missing = changed.map((row) => ({ ...row, values: new Map([['opacity', '0.25']]) }))
+		expect(() => deriveClassRelationship(alone, missing)).toThrow(
+			'Computed longhand populations differ',
+		)
+		expect(() => deriveIncompatibleRows(alone, missing)).toThrow(
+			'Computed longhand populations differ',
+		)
+	})
+})

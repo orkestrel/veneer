@@ -434,3 +434,195 @@ describe('compiled Tailwind compatibility recipe', () => {
 		expect(readings[2]).not.toEqual(readings[0])
 	})
 })
+
+import comparisonRecord from './fixtures/tailwindcss/comparison.json'
+import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
+import builtStyles from '/dist/src/styles/index.css?raw'
+import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
+import {
+	collectLayerClasses,
+	deriveClassDelta,
+	deriveClassRelationship,
+	deriveIncompatibleRows,
+	readClassLonghands,
+} from './setupStyles.js'
+
+describe('computed Tailwind class relationships', () => {
+	it('partitions every shared name, pins incompatible rows both ways, and restores every carrier under the recipe', () => {
+		const started = performance.now()
+		const names = comparisonRecord.shared
+		expect(names).toContain('text-center')
+		expect(isIncompatibleRecord(incompatibleRecord)).toBe(true)
+		expect(incompatibleRecord.bootstrap).toEqual(comparisonRecord.bootstrap)
+		expect(incompatibleRecord.tailwindcss).toEqual(comparisonRecord.tailwindcss)
+		expect(incompatibleRecord.widths).toEqual(RELATION_WIDTHS)
+		const alone = readClassLonghands(names, RELATION_WIDTHS, [built])
+		const tailwind = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded])
+		const exposed = readClassLonghands(names, RELATION_WIDTHS, [
+			built,
+			recipeRecord.unexcluded,
+			compatibility,
+		])
+		const restored = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.recipe])
+		expect(alone).toHaveLength(names.length * RELATION_WIDTHS.length)
+		const relationships = names.map((name) => ({
+			name,
+			...deriveClassRelationship(
+				alone.filter((row) => row.name === name),
+				tailwind.filter((row) => row.name === name),
+			),
+		}))
+		const repeated = relationships
+			.filter((row) => row.relationship === 'repeated')
+			.map((row) => row.name)
+		const drift = relationships.filter((row) => row.relationship === 'drift').map((row) => row.name)
+		expect([...repeated, ...drift].sort()).toEqual(names)
+		expect(repeated.filter((name) => drift.includes(name))).toEqual([])
+		expect(() => expect([...repeated, ...drift, 'text-center'].sort()).toEqual(names)).toThrow(
+			'to deeply equal',
+		)
+		expect(relationships.find((row) => row.name === 'text-center')).toEqual({
+			name: 'text-center',
+			relationship: 'repeated',
+			overlap: ['text-align'],
+		})
+		expect(relationships.find((row) => row.name === 'mt-3')).toMatchObject({
+			name: 'mt-3',
+			relationship: 'drift',
+			overlap: expect.arrayContaining(['margin-top']),
+		})
+		expect(relationships.find((row) => row.name === 'border')).toMatchObject({
+			relationship: 'drift',
+			overlap: expect.arrayContaining([
+				'border-top-width',
+				'border-right-width',
+				'border-bottom-width',
+				'border-left-width',
+			]),
+		})
+		expect(relationships.find((row) => row.name === 'container')?.relationship).toBe('drift')
+		expect(relationships.find((row) => row.name === 'collapse')).toEqual({
+			name: 'collapse',
+			relationship: 'drift',
+			overlap: [],
+		})
+		for (const [readings, margin] of [
+			[alone, '16px'],
+			[tailwind, '12px'],
+		] as const) {
+			expect(
+				deriveClassDelta(
+					requireValue(readings.find((row) => row.name === 'mt-3' && row.width === 640)),
+				).get('margin-top'),
+			).toBe(margin)
+		}
+		const bootstrapBorder = deriveClassDelta(
+			requireValue(alone.find((row) => row.name === 'border' && row.width === 640)),
+		)
+		const tailwindBorder = deriveClassDelta(
+			requireValue(tailwind.find((row) => row.name === 'border' && row.width === 640)),
+		)
+		for (const side of ['top', 'right', 'bottom', 'left']) {
+			expect(bootstrapBorder.has(`border-${side}-style`)).toBe(true)
+			expect(bootstrapBorder.has(`border-${side}-color`)).toBe(true)
+			expect(tailwindBorder.has(`border-${side}-style`)).toBe(false)
+			expect(tailwindBorder.has(`border-${side}-color`)).toBe(false)
+		}
+		const live = deriveIncompatibleRows(alone, exposed)
+		expect(live).toEqual(incompatibleRecord.rows)
+		const incompatible = [...new Set(live.map((row) => row.name))]
+		expect(incompatible.length).toBeGreaterThan(0)
+		expect(incompatible.filter((name) => !drift.includes(name))).toEqual([])
+		expect(() =>
+			expect([...incompatible, 'text-center'].filter((name) => !drift.includes(name))).toEqual([]),
+		).toThrow('to deeply equal')
+		expect(() =>
+			expect([
+				...incompatibleRecord.rows,
+				{ name: 'text-center', longhand: 'opacity', width: 0, alone: '1', unexcluded: '0.5' },
+			]).toEqual(live),
+		).toThrow('to deeply equal')
+		expect(() => expect(incompatibleRecord.rows.slice(1)).toEqual(live)).toThrow('to deeply equal')
+		const controlAlone = readClassLonghands(['text-center'], [640], [built])
+		const controlExposed = readClassLonghands(
+			['text-center'],
+			[640],
+			[built, recipeRecord.unexcluded, compatibility, '.text-center { opacity: .5 }'],
+		)
+		const added = deriveIncompatibleRows(controlAlone, controlExposed)
+		expect(added).toContainEqual({
+			name: 'text-center',
+			longhand: 'opacity',
+			width: 640,
+			alone: '1',
+			unexcluded: '0.5',
+		})
+		expect(() =>
+			expect(added).toEqual(live.filter((row) => row.name === 'text-center' && row.width === 640)),
+		).toThrow('to deeply equal')
+		expect(restored).toEqual(alone)
+		expect(() => expect(exposed).toEqual(alone)).toThrow('to deeply equal')
+		expect(performance.now() - started).toBeLessThan(60000)
+	}, 60000)
+
+	it('restores every preflight row under the compiled recipe and exposes the row when its mirror is stripped', () => {
+		const alone = preflightRecord.rows.map((row) => row.alone)
+		const restored = readPreflightValues(preflightRecord.rows, built + '\n' + recipeRecord.recipe)
+		expect(restored).toEqual(alone)
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(recipeRecord.recipe)
+		const mirrors = Array.from(sheet.cssRules).flatMap((rule, index) =>
+			rule instanceof CSSLayerBlockRule && rule.name === 'base' ? [index] : [],
+		)
+		expect(mirrors).toHaveLength(2)
+		sheet.deleteRule(requireValue(mirrors.at(-1)))
+		const stripped = readPreflightValues(
+			preflightRecord.rows,
+			built + '\n' + Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'),
+		)
+		expect(stripped).toEqual(preflightRecord.rows.map((row) => row.preflight))
+		expect(() => expect(stripped).toEqual(alone)).toThrow('to deeply equal')
+	})
+
+	it('keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed', () => {
+		const alone = readClassLonghands(['collapse show'], RELATION_WIDTHS, [built])
+		const restored = readClassLonghands(['collapse show'], RELATION_WIDTHS, [
+			built,
+			recipeRecord.recipe,
+		])
+		const exposed = readClassLonghands(['collapse show'], RELATION_WIDTHS, [
+			built,
+			recipeRecord.unexcluded,
+			compatibility,
+		])
+		expect(restored).toEqual(alone)
+		expect(
+			restored.every(
+				(row) =>
+					row.values.get('display') === 'block' && row.values.get('visibility') === 'visible',
+			),
+		).toBe(true)
+		expect(exposed.every((row) => row.values.get('visibility') === 'collapse')).toBe(true)
+		expect(() => expect(exposed).toEqual(alone)).toThrow('to deeply equal')
+	})
+
+	it('keeps the built Tailwind and styles selector populations disjoint in every shared layer', () => {
+		const intersections = [false, true].map((planted) => {
+			const sheets = [compatibility, builtStyles].map((text) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(
+					text + (planted ? '\n@layer base { .relations-control { opacity: .5 } }' : ''),
+				)
+				return collectLayerClasses(sheet)
+			})
+			const left = requireValue(sheets[0])
+			const right = requireValue(sheets[1])
+			return [...left].flatMap(([layer, names]) =>
+				names.filter((name) => right.get(layer)?.includes(name)).map((name) => ({ layer, name })),
+			)
+		})
+		expect(intersections[0]).toEqual([])
+		expect(intersections[1]).toEqual([{ layer: 'base', name: 'relations-control' }])
+		expect(() => expect(intersections[1]).toEqual([])).toThrow('to deeply equal')
+	})
+})
