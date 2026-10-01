@@ -1058,8 +1058,7 @@ describe('Tailwind similar-pair conformance', () => {
 		}
 	})
 })
-import { CLASS_NAMES } from '../src/core/constants.js'
-import { collectLeaves, readExemptions } from './setup.js'
+import { readExemptions } from './setup.js'
 import {
 	collectMirror,
 	collectRecipeClasses,

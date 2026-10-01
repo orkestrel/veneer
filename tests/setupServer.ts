@@ -952,7 +952,7 @@ export async function readSimilar(
 }
 
 import type { BootstrapDeparture, MirrorFrame, RecipeRecord } from './setup.js'
-import { collectSelectorClasses, isRecipeRecord, LAYER_STATEMENT } from './setup.js'
+import { isRecipeRecord, LAYER_STATEMENT } from './setup.js'
 
 /** Names the consumer entry whose import order preserves the compatibility mirror. */
 export const RECIPE_INPUT = `${LAYER_STATEMENT}\n@import 'tailwindcss';\n@import '@orkestrel/veneer/tailwindcss';`

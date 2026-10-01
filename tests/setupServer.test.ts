@@ -901,7 +901,7 @@ describe('Tailwind comparison loaders', () => {
 	})
 	it('reads both committed tables and refuses malformed scratch tables', async () => {
 		expect(readComparison().shared).toContain('collapse')
-		expect(await readSimilar()).toEqual({ rows: [] })
+		expect((await readSimilar()).rows.length).toBeGreaterThan(0)
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
 			const path = scratch.write('malformed.json', '{}')
