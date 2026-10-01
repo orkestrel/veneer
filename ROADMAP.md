@@ -90,7 +90,7 @@ The Sass round trip is `compileString(text, { syntax: 'css', style: 'compressed'
 
 ### Style centralization
 
-Style centralization comes first. Any styles surface uses the full kind-file and folder set. A package adds a folder only when that surface has that job. `src/styles` is the canonical full set. Bootstrap and Tailwind are narrower applications: kind files plus `components/`, `elements/`, and `utilities/` only.
+Style centralization comes first. Any styles surface uses the full kind-file and folder set. A package adds a folder only when that surface has that job. `src/styles` is the canonical full set. Bootstrap and Tailwind are narrower applications: Tailwind keeps kind files plus `components/`, `elements/`, and `utilities/`; Bootstrap keeps kind files plus `components/` and `elements/`, and generates its utilities from the map in its `_utilities.scss` kind file, so it has no `utilities/` folder.
 
 Kind files:
 
@@ -104,7 +104,7 @@ Folders. Each of `elements/`, `components/`, `utilities/`, `surfaces/`, `composa
 
 - `elements/` — styles one element alone, for that element's own sake.
 - `components/` — a static class skin. The skin applies with the class present and no script running.
-- `utilities/` — a class that sets one property on the carrier.
+- `utilities/` — a class that sets one property on the carrier. A face that generates its utilities from a map keeps the map and its emission schedule in the `_utilities.scss` kind file instead, and the one emitter the schedule calls lives in `_mixins.scss`; a face never keeps both forms.
 - `modifiers/` — a class that sets a token other rules read. If it sets the property itself, it is a utility.
 - `surfaces/` — pseudo-elements, attribute APIs, and user-agent pieces.
 - `composables/` — chrome that applies only after the engine or a composable sets state. If the look exists with only the class in the markup, it is a component.
@@ -112,7 +112,7 @@ Folders. Each of `elements/`, `components/`, `utilities/`, `surfaces/`, `composa
 
 Every face wraps its partials in the layer § Cascade contract assigns it; `src/bootstrap` does so through `layer`. Bootstrap and Tailwind never write a block in a styles-only layer.
 
-The Bootstrap partials mirror Bootstrap's source files in the import order of `scss/bootstrap.scss`: `_tokens.scss` holds `_root.scss`, `_reset.scss` holds `_reboot.scss`, `elements/` keeps an empty barrel, `components/` holds `_type.scss` through `_placeholders.scss` and then the helper partials, and `utilities/` holds the utilities map and its one emitter. A partial per element cannot keep reboot's interleaved `button` and `select` rules, and a partial per utility group reorders `.m-sm-0` against `.mt-3`, so the barrels follow Bootstrap's file order rather than the alphabet. The foundation's per-element and per-utility placeholder partials are empty, and the cascade chunk replaces them with that map.
+The Bootstrap partials mirror Bootstrap's source files in the import order of `scss/bootstrap.scss`: `_tokens.scss` holds `_root.scss`, `_reset.scss` holds `_reboot.scss`, `elements/` keeps an empty barrel, `components/` holds `_type.scss` through `_placeholders.scss` and then the helper partials, and `_utilities.scss` holds the utilities map and its emission schedule, calling the one `utility` emitter in `_mixins.scss`. A partial per element cannot keep reboot's interleaved `button` and `select` rules, and a partial per utility group reorders `.m-sm-0` against `.mt-3`, so the barrels follow Bootstrap's file order rather than the alphabet. The foundation's per-element and per-utility placeholder partials are empty, and the cascade chunk replaces them with that map.
 
 Official framework packages are imported only from tests and setup that read the exported CSS. Published face sheets do not import those packages.
 
@@ -132,6 +132,7 @@ Official framework packages are imported only from tests and setup that read the
 | `themes/index.scss`    | `themes/sheet.ts` — the build entry of `./styles/themes`                                                      |
 | `themes/` pack         | No twin per pack — the default pack loads from the themes barrel; other packs are optional imports            |
 | `utilities/` partial   | No twin — core holds token names only, not class maps                                                         |
+| `_utilities.scss`      | No twin — the map and its schedule are cascade only; core holds token names, not class maps                   |
 
 Folder barrels (`_index.scss`) have no TypeScript twin. The `themes/` barrel is `themes/index.scss`, not `_index.scss`.
 
