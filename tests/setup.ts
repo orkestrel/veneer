@@ -1459,3 +1459,134 @@ export function collectFallbackGroups(
 		}),
 	)
 }
+
+/** Carries one independently exposed computed-style departure. */
+export interface PreflightRow {
+	readonly element: string
+	readonly pseudo?: string
+	readonly longhand: string
+	readonly alone: string
+	readonly preflight: string
+}
+
+/** Binds the reset reading to the installed framework inventories. */
+export interface PreflightBinding {
+	readonly tailwindcss: {
+		readonly version: string
+		readonly integrity: string
+		readonly digest: string
+	}
+	readonly bootstrap: {
+		readonly version: string
+		readonly digest: string
+	}
+}
+
+/** Carries the selector census and sorted computed-style departures. */
+export interface PreflightRecord extends PreflightBinding {
+	readonly elements: readonly string[]
+	readonly pseudos: readonly string[]
+	readonly rows: readonly PreflightRow[]
+}
+
+/**
+ * Checks the pinned reset census, bindings, and moved rows.
+ * @param value - The untrusted parsed record.
+ * @returns True if the record has valid sorted populations and differing values; false otherwise.
+ * @example
+ * ```ts
+ * isPreflightRecord({}) // false
+ * ```
+ */
+export function isPreflightRecord(value: unknown): value is PreflightRecord {
+	try {
+		if (!isRecord(value) || !isRecord(value.tailwindcss) || !isRecord(value.bootstrap)) return false
+		for (const binding of [value.tailwindcss, value.bootstrap]) {
+			if (
+				!isString(binding.version) ||
+				!/^\d+\.\d+\.\d+$/u.test(binding.version) ||
+				!isString(binding.digest) ||
+				!/^[a-f0-9]{64}$/u.test(binding.digest)
+			)
+				return false
+		}
+		if (
+			!isString(value.tailwindcss.integrity) ||
+			!value.tailwindcss.integrity.startsWith('sha512-')
+		)
+			return false
+		if (
+			!arrayOf(isString)(value.elements) ||
+			!arrayOf(isString)(value.pseudos) ||
+			!isArray(value.rows)
+		)
+			return false
+		for (const names of [value.elements, value.pseudos]) {
+			if (names.some((name, index) => index > 0 && requireValue(names[index - 1]) >= name))
+				return false
+		}
+		if (
+			value.elements.some((name) => !/^[a-z][a-z0-9-]*$/u.test(name)) ||
+			value.pseudos.some((name) => !/^::[a-z-]+$/u.test(name))
+		)
+			return false
+		let previous: string | undefined
+		for (const row of value.rows) {
+			if (
+				!isRecord(row) ||
+				!isString(row.element) ||
+				!value.elements.includes(row.element) ||
+				(row.pseudo !== undefined &&
+					(!isString(row.pseudo) || !value.pseudos.includes(row.pseudo))) ||
+				!isString(row.longhand) ||
+				!/^-?[a-z][a-z-]*$/u.test(row.longhand) ||
+				!isString(row.alone) ||
+				!isString(row.preflight) ||
+				row.alone === row.preflight
+			)
+				return false
+			const key = `${row.element}\0${row.pseudo ?? ''}\0${row.longhand}`
+			if (previous !== undefined && previous >= key) return false
+			previous = key
+		}
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Reads a guarded reset record against independently verified package bindings.
+ * @param value - The parsed record.
+ * @param binding - The installed Tailwind tree and Bootstrap source inventory bindings.
+ * @returns The validated reset record.
+ * @throws Thrown when the shape or either package binding differs.
+ * @example
+ * ```ts
+ * readPreflight(record, binding).rows
+ * ```
+ */
+export function readPreflight(value: unknown, binding: PreflightBinding): PreflightRecord {
+	if (!isPreflightRecord(value)) throw new Error('The preflight record is malformed')
+	if (
+		value.tailwindcss.version !== binding.tailwindcss.version ||
+		value.tailwindcss.integrity !== binding.tailwindcss.integrity ||
+		value.tailwindcss.digest !== binding.tailwindcss.digest ||
+		value.bootstrap.version !== binding.bootstrap.version ||
+		value.bootstrap.digest !== binding.bootstrap.digest
+	)
+		throw new Error('The preflight package binding does not match')
+	return value
+}
+
+/** Supplies a handwritten reset record for shape and binding controls. */
+export const PREFLIGHT_SAMPLE: PreflightRecord = Object.freeze({
+	tailwindcss: { version: '4.3.3', integrity: 'sha512-control', digest: 'a'.repeat(64) },
+	bootstrap: { version: '5.3.8', digest: 'b'.repeat(64) },
+	elements: ['div'],
+	pseudos: ['::before'],
+	rows: [
+		{ element: 'div', longhand: 'opacity', alone: '1', preflight: '0.5' },
+		{ element: 'div', pseudo: '::before', longhand: 'opacity', alone: '1', preflight: '0.25' },
+	],
+})

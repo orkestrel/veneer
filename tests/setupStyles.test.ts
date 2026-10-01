@@ -350,3 +350,119 @@ describe('CSSOM instruments', () => {
 		expect(() => collectSheetRootNames(adopted.sheet)).toThrow('no top-level')
 	})
 })
+
+import {
+	collectElementNames,
+	collectPreflightPseudos,
+	collectPreflightRows,
+	createPreflightFrame,
+	isExposed,
+	readLonghands,
+	readPreflightValues,
+	mountPreflightElement,
+} from './setupStyles.js'
+
+describe('preflight instruments', () => {
+	it('mounts SVG in its namespace and distinguishes an HTML unknown-element control', () => {
+		const frame = createPreflightFrame('')
+		try {
+			const svg = mountPreflightElement(frame.document, 'svg')
+			expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg')
+			expect(svg.isConnected).toBe(true)
+			expect(frame.document.createElement('svg').namespaceURI).not.toBe(svg.namespaceURI)
+			expect(mountPreflightElement(frame.document, 'div').namespaceURI).toBe(
+				'http://www.w3.org/1999/xhtml',
+			)
+		} finally {
+			frame.release()
+		}
+	})
+	it('reads addressed values in row order under the supplied cascade', () => {
+		const rows = [
+			{ element: 'div', longhand: 'opacity', alone: '1', preflight: '0.5' },
+			{ element: 'div', pseudo: '::before', longhand: 'opacity', alone: '1', preflight: '0.25' },
+		]
+		expect(readPreflightValues(rows, 'div { opacity: .5 } div::before { opacity: .25 }')).toEqual([
+			'0.5',
+			'0.25',
+		])
+		expect(readPreflightValues(rows, '')).toEqual(['1', '1'])
+		expect(readPreflightValues([], '')).toEqual([])
+	})
+	it('collects selector element names without declaration, attribute, or pseudo names', () => {
+		expect(
+			collectElementNames(
+				'/* article {} */ *, input[type="button"]:disabled, :where(select:is([multiple], [size])) optgroup > option, h2 + p::before { font-family: fantasy }',
+			),
+		).toEqual(['div', 'h2', 'input', 'optgroup', 'option', 'p', 'select', 'span'])
+		expect(collectElementNames('.control, #control, [control] { color: red }')).toEqual([])
+		expect(collectElementNames('section { opacity: .5 }')).toEqual(['section'])
+		expect(collectElementNames('@media print { article { color: red } }')).toEqual(['article'])
+	})
+	it('collects pseudo names while refusing comment and pseudo-class controls', () => {
+		expect(
+			collectPreflightPseudos('/* ::absent */ input:focus::placeholder, ::before, ::before {}'),
+		).toEqual(['::before', '::placeholder'])
+		expect(collectPreflightPseudos(':hover {}')).toEqual([])
+		expect(
+			collectPreflightPseudos(
+				'div { content: "::absent" } @supports (display: grid) { ::after { content: none } }',
+			),
+		).toEqual(['::after'])
+	})
+	it('isolates styles and releases the frame idempotently', () => {
+		const frame = createPreflightFrame('body { opacity: .25 }')
+		const body = frame.document.body
+		expect(readLonghands(body).get('opacity')).toBe('0.25')
+		expect(readLonghands(document.body).get('opacity')).not.toBe('0.25')
+		frame.release()
+		frame.release()
+		expect(frame.document.defaultView).toBeNull()
+	})
+	it('snapshots longhands, excludes custom properties, and detects a planted change', () => {
+		const frame = createPreflightFrame('div { margin: 1px 2px; --control: 1; opacity: .25 }')
+		try {
+			const element = frame.document.createElement('div')
+			expect(() => readLonghands(element)).toThrow('detached')
+			frame.document.body.append(element)
+			const before = readLonghands(element)
+			expect(before.get('margin-top')).toBe('1px')
+			expect(before.get('margin-right')).toBe('2px')
+			expect(before.has('margin')).toBe(false)
+			expect(before.has('--control')).toBe(false)
+			element.style.opacity = '.5'
+			expect(before.get('opacity')).toBe('0.25')
+			expect(readLonghands(element).get('opacity')).toBe('0.5')
+		} finally {
+			frame.release()
+		}
+	})
+	it('requires an independent pseudo reading and restores the probe state', () => {
+		const frame = createPreflightFrame('div { color: rgb(1, 2, 3) }')
+		try {
+			const element = frame.document.createElement('div')
+			frame.document.body.append(element)
+			const before = readLonghands(element)
+			expect(isExposed(element, '::before')).toBe(true)
+			expect(isExposed(element, '::after')).toBe(true)
+			expect(isExposed(element, '::backdrop')).toBe(true)
+			expect(isExposed(element, '::placeholder')).toBe(false)
+			expect(isExposed(element, '::-webkit-datetime-edit')).toBe(false)
+			expect(isExposed(element, ':hover')).toBe(false)
+			expect(readLonghands(element)).toEqual(before)
+			expect(element.hasAttribute('data-preflight-exposure')).toBe(false)
+		} finally {
+			frame.release()
+		}
+	})
+	it('derives one planted longhand and refuses non-moving and unexposed controls', () => {
+		expect(collectPreflightRows('', 'div { opacity: .5 }')).toEqual([
+			{ element: 'div', longhand: 'opacity', alone: '1', preflight: '0.5' },
+		])
+		expect(collectPreflightRows('', 'div { opacity: 1 }')).toEqual([])
+		expect(collectPreflightRows('', 'div::placeholder { opacity: .5 }')).toEqual([])
+		expect(collectPreflightRows('', 'div::before { opacity: .5 }')).toEqual([
+			{ element: 'div', pseudo: '::before', longhand: 'opacity', alone: '1', preflight: '0.5' },
+		])
+	})
+})

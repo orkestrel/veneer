@@ -306,3 +306,74 @@ describe('cross-face composition', () => {
 		},
 	)
 })
+
+import preflight from '/node_modules/tailwindcss/preflight.css?raw'
+import reboot from '/node_modules/bootstrap/dist/css/bootstrap-reboot.css?raw'
+import preflightRecord from './fixtures/tailwindcss/preflight.json'
+import { isPreflightRecord, LAYER_STATEMENT } from './setup.js'
+import {
+	collectElementNames,
+	collectPreflightPseudos,
+	collectPreflightRows,
+	createPreflightFrame,
+	readLonghands,
+	readPreflightValues,
+} from './setupStyles.js'
+
+describe('preflight reset drift', () => {
+	it('pins the live moved rows in both directions with planted and removed controls', () => {
+		expect(isPreflightRecord(preflightRecord)).toBe(true)
+		expect(preflightRecord.elements).toEqual(collectElementNames(reboot + '\n' + preflight))
+		expect(preflightRecord.pseudos).toEqual(collectPreflightPseudos(preflight))
+		const live = collectPreflightRows(built, preflight, reboot)
+		expect(live).toEqual(preflightRecord.rows)
+		expect(() =>
+			expect([
+				...preflightRecord.rows,
+				{ element: 'div', longhand: 'opacity', alone: '1', preflight: '.5' },
+			]).toEqual(live),
+		).toThrow('to deeply equal')
+		expect(() => expect(preflightRecord.rows.slice(1)).toEqual(live)).toThrow('to deeply equal')
+		expect(live.every((row) => row.alone !== row.preflight)).toBe(true)
+	})
+	it('restores every recorded longhand with base revert counters and fails with counters stripped', () => {
+		const cascade = `${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} }`
+		const counters = preflightRecord.rows
+			.map(
+				(row) => `${row.element}${'pseudo' in row ? row.pseudo : ''} { ${row.longhand}: revert }`,
+			)
+			.join('\n')
+		const restored = readPreflightValues(
+			preflightRecord.rows,
+			`${cascade}\n@layer base { ${counters} }`,
+		)
+		const alone = preflightRecord.rows.map((row) => row.alone)
+		expect(restored).toEqual(alone)
+		const stripped = readPreflightValues(preflightRecord.rows, cascade)
+		expect(stripped).toEqual(preflightRecord.rows.map((row) => row.preflight))
+		expect(stripped.every((value, index) => value !== alone[index])).toBe(true)
+		expect(() => expect(stripped).toEqual(alone)).toThrow('to deeply equal')
+	})
+	it('keeps the thumbnail max-width beside a counter and lets an unlayered consumer win', () => {
+		const frame = createPreflightFrame(
+			`${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} img { max-width: revert } }`,
+		)
+		try {
+			const img = frame.document.createElement('img')
+			frame.document.body.append(img)
+			expect(readLonghands(img).get('max-width')).toBe('none')
+			img.className = 'img-thumbnail'
+			expect(readLonghands(img).get('max-width')).toBe('100%')
+			const override = new (requireValue(frame.document.defaultView).CSSStyleSheet)()
+			override.replaceSync('img { max-width: 50% }')
+			frame.document.adoptedStyleSheets = [...frame.document.adoptedStyleSheets, override]
+			expect(readLonghands(img).get('max-width')).toBe('50%')
+			frame.document.adoptedStyleSheets = frame.document.adoptedStyleSheets.filter(
+				(sheet) => sheet !== override,
+			)
+			expect(readLonghands(img).get('max-width')).toBe('100%')
+		} finally {
+			frame.release()
+		}
+	})
+})

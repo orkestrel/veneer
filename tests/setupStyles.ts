@@ -395,3 +395,255 @@ export function readLayerExceptions(
 			: [],
 	)
 }
+
+import type { PreflightRow } from './setup.js'
+import { LAYER_STATEMENT } from './setup.js'
+
+/**
+ * Collects element names from the bounded framework selector text, including functional selectors.
+ * @param css - Framework CSS text, including rules Chromium might discard.
+ * @returns Sorted unique element names; universal selectors contribute div and span.
+ * @example
+ * ```ts
+ * collectElementNames('*, input:disabled { margin: 0 }') // ['div', 'input', 'span']
+ * ```
+ */
+export function collectElementNames(css: string): readonly string[] {
+	const names = new Set<string>()
+	const text = css.replace(/\/\*[\s\S]*?\*\//gu, '')
+	for (const match of text.matchAll(/(?<=^|[{}])\s*([^{}]+)\{/gu)) {
+		const selector = requireValue(match[1]).trim()
+		if (selector.startsWith('@')) continue
+		const stripped = selector.replace(/\[[^\]]*\]/gu, '').replace(/::?[\w-]+/gu, '')
+		for (const part of stripped.split(/[,\s>+~()]+/u)) {
+			if (part === '*') {
+				names.add('div')
+				names.add('span')
+			}
+			const name = /^[a-z][a-z0-9-]*/u.exec(part)?.[0]
+			if (name !== undefined) names.add(name)
+		}
+	}
+	return [...names].sort()
+}
+
+/**
+ * Collects pseudo-element names from framework text without requiring CSSOM support.
+ * @param css - Framework stylesheet text.
+ * @returns Sorted unique pseudo names.
+ * @example
+ * ```ts
+ * collectPreflightPseudos('::before { content: none }') // ['::before']
+ * ```
+ */
+export function collectPreflightPseudos(css: string): readonly string[] {
+	const names = new Set<string>()
+	for (const match of css
+		.replace(/\/\*[\s\S]*?\*\//gu, '')
+		.matchAll(/(?<=^|[{}])\s*([^{}]+)\{/gu)) {
+		const selector = requireValue(match[1]).trim()
+		if (!selector.startsWith('@'))
+			for (const pseudo of selector.matchAll(/::[\w-]+/gu)) names.add(pseudo[0])
+	}
+	return [...names].sort()
+}
+
+/**
+ * Reads the browser's enumerable non-custom computed longhands from a mounted element.
+ * @param element - The mounted bare element.
+ * @param pseudo - The optional pseudo-element selector.
+ * @returns A detached snapshot of computed names and values.
+ * @throws Thrown when the element has no browsing context or is detached.
+ * @example
+ * ```ts
+ * readLonghands(document.body).get('display') // 'block'
+ * ```
+ */
+export function readLonghands(element: Element, pseudo?: string): ReadonlyMap<string, string> {
+	if (!element.isConnected) throw new Error('The computed-style element is detached')
+	const view = requireValue(element.ownerDocument.defaultView)
+	const style = view.getComputedStyle(element, pseudo)
+	return new Map(
+		Array.from(style)
+			.filter((name) => !name.startsWith('--'))
+			.map((name) => [name, style.getPropertyValue(name)]),
+	)
+}
+
+/**
+ * Checks whether a pseudo-specific color reaches the pseudo independently of its host.
+ * @param element - A mounted bare element.
+ * @param pseudo - The pseudo-element selector to probe.
+ * @returns True if the planted reading changes and the host reading does not; false otherwise.
+ * @example
+ * ```ts
+ * isExposed(document.body, '::before') // true
+ * ```
+ */
+export function isExposed(element: Element, pseudo: string): boolean {
+	if (!/^::[\w-]+$/u.test(pseudo)) return false
+	const host = readLonghands(element).get('color')
+	const before = readLonghands(element, pseudo).get('color')
+	const color = before === 'rgb(1, 2, 3)' ? 'rgb(4, 5, 6)' : 'rgb(1, 2, 3)'
+	const attribute = element.getAttribute('data-preflight-exposure')
+	const target = element.ownerDocument
+	const style = new (requireValue(target.defaultView).CSSStyleSheet)()
+	element.setAttribute('data-preflight-exposure', '')
+	style.replaceSync(`[data-preflight-exposure]${pseudo} { color: ${color} !important }`)
+	target.adoptedStyleSheets = [...target.adoptedStyleSheets, style]
+	try {
+		return (
+			readLonghands(element, pseudo).get('color') === color &&
+			before !== color &&
+			readLonghands(element).get('color') === host
+		)
+	} finally {
+		target.adoptedStyleSheets = target.adoptedStyleSheets.filter((sheet) => sheet !== style)
+		if (attribute === null) element.removeAttribute('data-preflight-exposure')
+		else element.setAttribute('data-preflight-exposure', attribute)
+	}
+}
+
+/**
+ * Creates an isolated fixed-size browsing context for bare-element reset readings.
+ * @param css - The stylesheets in cascade order.
+ * @returns The frame document and its release operation.
+ * @remarks Elements are mounted individually in the body, including body and html probes. No attributes, content, states, or shadow host are supplied.
+ * @example
+ * ```ts
+ * const frame = createPreflightFrame('div { opacity: .5 }')
+ * frame.release()
+ * ```
+ */
+export function createPreflightFrame(css: string): {
+	readonly document: Document
+	release(): void
+} {
+	const frame = document.createElement('iframe')
+	frame.style.cssText = 'width: 1280px; height: 720px; position: fixed; left: -2000px; border: 0'
+	document.body.append(frame)
+	const target = requireValue(frame.contentDocument)
+	const sheet = new (requireValue(target.defaultView).CSSStyleSheet)()
+	sheet.replaceSync(css)
+	target.adoptedStyleSheets = [sheet]
+	return {
+		document: target,
+		release() {
+			frame.remove()
+		},
+	}
+}
+
+/**
+ * Derives every moved longhand across the element census and independently exposed pseudos.
+ * @param lifted - The lifted Bootstrap text with its order statement.
+ * @param preflight - Raw reset text to load inside base.
+ * @param census - Selector source for the element population. Default: the lifted sheet.
+ * @returns Sorted moved rows under isolated, individually mounted bare elements.
+ * @example
+ * ```ts
+ * collectPreflightRows('', 'div { opacity: .5 }')[0]?.longhand // 'opacity'
+ * ```
+ */
+export function collectPreflightRows(
+	lifted: string,
+	preflight: string,
+	census = lifted,
+): readonly PreflightRow[] {
+	const names = collectElementNames(`${census}\n${preflight}`)
+	const pseudos = collectPreflightPseudos(preflight)
+	const frame = createPreflightFrame(`${LAYER_STATEMENT}\n${lifted}`)
+	const reset = new (requireValue(frame.document.defaultView).CSSStyleSheet)()
+	reset.replaceSync(`@layer base { ${preflight} }`)
+	if (
+		reset.cssRules.length !== 1 ||
+		reset.cssRules[0]?.cssText.startsWith('@layer base {') !== true
+	)
+		throw new Error('Preflight could not be adopted inside base')
+	const rows: PreflightRow[] = []
+	try {
+		for (const name of names) {
+			const element = mountPreflightElement(frame.document, name)
+			const exposed = pseudos.filter((pseudo) => isExposed(element, pseudo))
+			const subjects: Array<string | undefined> = [undefined, ...exposed]
+			const alone = subjects.map((pseudo) => readLonghands(element, pseudo))
+			frame.document.adoptedStyleSheets = [...frame.document.adoptedStyleSheets, reset]
+			for (const [index, pseudo] of subjects.entries()) {
+				const before = requireValue(alone[index])
+				for (const [longhand, value] of readLonghands(element, pseudo)) {
+					const original = requireValue(before.get(longhand))
+					if (value !== original)
+						rows.push({
+							element: name,
+							...(pseudo === undefined ? {} : { pseudo }),
+							longhand,
+							alone: original,
+							preflight: value,
+						})
+				}
+			}
+			frame.document.adoptedStyleSheets = frame.document.adoptedStyleSheets.filter(
+				(sheet) => sheet !== reset,
+			)
+			element.remove()
+		}
+	} finally {
+		frame.release()
+	}
+	return rows.sort((left, right) => {
+		const a = `${left.element}\0${left.pseudo ?? ''}\0${left.longhand}`
+		const b = `${right.element}\0${right.pseudo ?? ''}\0${right.longhand}`
+		return a < b ? -1 : a > b ? 1 : 0
+	})
+}
+
+/**
+ * Reads a row population under a supplied cascade in an isolated frame.
+ * @param rows - The element, pseudo, and longhand addresses to read.
+ * @param css - The complete cascade, including the order statement.
+ * @returns Computed values aligned with the supplied rows.
+ * @example
+ * ```ts
+ * readPreflightValues([], '') // []
+ * ```
+ */
+export function readPreflightValues(rows: readonly PreflightRow[], css: string): readonly string[] {
+	const frame = createPreflightFrame(css)
+	try {
+		const readings = new Map<string, ReadonlyMap<string, string>>()
+		for (const name of new Set(rows.map((row) => row.element))) {
+			const element = mountPreflightElement(frame.document, name)
+			for (const pseudo of new Set(
+				rows.filter((row) => row.element === name).map((row) => row.pseudo),
+			))
+				readings.set(`${name}\0${pseudo ?? ''}`, readLonghands(element, pseudo))
+			element.remove()
+		}
+		return rows.map((row) =>
+			requireValue(
+				requireValue(readings.get(`${row.element}\0${row.pseudo ?? ''}`)).get(row.longhand),
+			),
+		)
+	} finally {
+		frame.release()
+	}
+}
+
+/**
+ * Mounts a bare census element with the namespace an HTML parser assigns it.
+ * @param target - The isolated frame document.
+ * @param name - An element name from the framework census.
+ * @returns The mounted HTML element or SVG root.
+ * @example
+ * ```ts
+ * mountPreflightElement(document, 'svg').namespaceURI // 'http://www.w3.org/2000/svg'
+ * ```
+ */
+export function mountPreflightElement(target: Document, name: string): Element {
+	const element =
+		name === 'svg'
+			? target.createElementNS('http://www.w3.org/2000/svg', name)
+			: target.createElement(name)
+	target.body.append(element)
+	return element
+}

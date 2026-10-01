@@ -771,3 +771,90 @@ describe('pure CSS text helpers', () => {
 		expect(() => collectLeaves(['--bs-primary'])).toThrow('not a token or group')
 	})
 })
+
+import preflightRecord from './fixtures/tailwindcss/preflight.json'
+import { PREFLIGHT_SAMPLE, isPreflightRecord, readPreflight } from './setup.js'
+import { readTailwindInventory } from './setupServer.js'
+
+describe('preflight record binding', () => {
+	it('accepts a handwritten record and refuses malformed populations and rows', () => {
+		expect(isPreflightRecord(PREFLIGHT_SAMPLE)).toBe(true)
+		for (const key of Object.keys(PREFLIGHT_SAMPLE)) {
+			expect(
+				isPreflightRecord(
+					Object.fromEntries(Object.entries(PREFLIGHT_SAMPLE).filter(([name]) => name !== key)),
+				),
+			).toBe(false)
+			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, [key]: 1 })).toBe(false)
+		}
+		expect(isPreflightRecord(null)).toBe(false)
+		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['div', 'div'] })).toBe(false)
+		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['span', 'div'] })).toBe(false)
+		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['.div'] })).toBe(false)
+		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, pseudos: [':hover'] })).toBe(false)
+		expect(
+			isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [...PREFLIGHT_SAMPLE.rows].reverse() }),
+		).toBe(false)
+		for (const row of PREFLIGHT_SAMPLE.rows) {
+			expect(
+				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, preflight: row.alone }] }),
+			).toBe(false)
+			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, element: 'span' }] })).toBe(
+				false,
+			)
+			expect(
+				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, pseudo: '::after' }] }),
+			).toBe(false)
+			expect(
+				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, longhand: '--custom' }] }),
+			).toBe(false)
+			for (const key of ['element', 'longhand', 'alone', 'preflight'])
+				expect(
+					isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, [key]: undefined }] }),
+				).toBe(false)
+		}
+		expect(
+			isPreflightRecord({
+				...PREFLIGHT_SAMPLE,
+				tailwindcss: { ...PREFLIGHT_SAMPLE.tailwindcss, integrity: 'invalid' },
+			}),
+		).toBe(false)
+		expect(
+			isPreflightRecord({ ...PREFLIGHT_SAMPLE, bootstrap: { version: 'invalid', digest: 'bad' } }),
+		).toBe(false)
+		expect(
+			isPreflightRecord({
+				get tailwindcss() {
+					throw new Error('getter control')
+				},
+			}),
+		).toBe(false)
+	})
+	it('binds every package field and rejects each changed field independently', () => {
+		expect(readPreflight(PREFLIGHT_SAMPLE, PREFLIGHT_SAMPLE)).toBe(PREFLIGHT_SAMPLE)
+		expect(() => readPreflight({}, PREFLIGHT_SAMPLE)).toThrow('malformed')
+		for (const field of ['version', 'integrity', 'digest'])
+			expect(() =>
+				readPreflight(PREFLIGHT_SAMPLE, {
+					...PREFLIGHT_SAMPLE,
+					tailwindcss: { ...PREFLIGHT_SAMPLE.tailwindcss, [field]: 'changed' },
+				}),
+			).toThrow('binding')
+		for (const field of ['version', 'digest'])
+			expect(() =>
+				readPreflight(PREFLIGHT_SAMPLE, {
+					...PREFLIGHT_SAMPLE,
+					bootstrap: { ...PREFLIGHT_SAMPLE.bootstrap, [field]: 'changed' },
+				}),
+			).toThrow('binding')
+	})
+	it('binds the committed record to both independently validated installed inventories', () => {
+		const record = readPreflight(preflightRecord, {
+			tailwindcss: readTailwindInventory(),
+			bootstrap: readBootstrapInventory(),
+		})
+		expect(record.tailwindcss.version).toBe('4.3.3')
+		expect(record.bootstrap.version).toBe('5.3.8')
+		expect(record.rows.length).toBeGreaterThan(0)
+	})
+})
