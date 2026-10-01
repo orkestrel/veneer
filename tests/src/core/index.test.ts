@@ -8,6 +8,43 @@ import { collectInventoryClasses, collectInventoryNames, collectLeaves } from '.
 import { readBootstrapEngine, readBootstrapInventory } from '../../setupServer.js'
 
 describe('src core entry', () => {
+	it('pins the components leaf count independently', () => {
+		expect(collectLeaves(CLASS_NAMES.bootstrap.components)).toHaveLength(608)
+	})
+	it('pins the utilities leaf count independently', () => {
+		expect(collectLeaves(CLASS_NAMES.bootstrap.utilities)).toHaveLength(1265)
+	})
+	it('pins the modifiers leaf count independently', () => {
+		expect(collectLeaves(CLASS_NAMES.bootstrap.modifiers)).toHaveLength(144)
+	})
+	it('pins the composables leaf count independently', () => {
+		expect(collectLeaves(CLASS_NAMES.bootstrap.composables)).toHaveLength(8)
+	})
+	it('pins the total class leaf count independently', () => {
+		expect(collectLeaves(CLASS_NAMES.bootstrap)).toHaveLength(2025)
+	})
+	it('pins the complete composables group independently', () => {
+		expect(CLASS_NAMES.bootstrap.composables).toStrictEqual({
+			active: 'active',
+			collapsed: 'collapsed',
+			collapsing: 'collapsing',
+			fade: 'fade',
+			hiding: 'hiding',
+			pointer: { event: 'pointer-event' },
+			show: 'show',
+			showing: 'showing',
+		})
+	})
+	it('excludes number leaves from the registry union', () => {
+		expectTypeOf<
+			RegistryLeaf<{ readonly good: 'btn'; readonly bad: number }>
+		>().toEqualTypeOf<'btn'>()
+	})
+	it('excludes boolean leaves from the registry union', () => {
+		expectTypeOf<
+			RegistryLeaf<{ readonly good: 'btn'; readonly bad: boolean }>
+		>().toEqualTypeOf<'btn'>()
+	})
 	it('exports only the Bootstrap registries with names keyed by their segments', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(['CLASS_NAMES', 'TOKEN_NAMES'])
 		expectTypeOf<ClassMap>().toEqualTypeOf<typeof CLASS_NAMES>()
@@ -40,7 +77,9 @@ describe('src core entry', () => {
 		expect(CLASS_NAMES.bootstrap.composables.collapsed).toBe('collapsed')
 		expect(CLASS_NAMES.bootstrap.components.modal.static).toBe('modal-static')
 		expect(CLASS_NAMES.bootstrap.components.modal.backdrop).toBe('modal-backdrop')
-		expect(CLASS_NAMES.bootstrap.composables.bs.tooltip.auto).toBe('bs-tooltip-auto')
+		expect(CLASS_NAMES.bootstrap.components.bs.tooltip.auto).toBe('bs-tooltip-auto')
+		expect(CLASS_NAMES.bootstrap.components.bs.popover.auto).toBe('bs-popover-auto')
+		expect(CLASS_NAMES.bootstrap.components.accordion.base).toBe('accordion')
 	})
 
 	it('freezes every group and matches the declared inventory population', () => {

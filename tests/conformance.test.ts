@@ -42,6 +42,26 @@ import {
 } from './setupServer.js'
 
 describe('Bootstrap artifact conformance', () => {
+	it.each([
+		['bs-tooltip-auto', 'tooltip.js'],
+		['bs-popover-auto', 'tooltip.js'],
+		['modal-backdrop', 'util/backdrop.js'],
+		['offcanvas-backdrop', 'offcanvas.js'],
+	])('detects a missing fixed engine name %s', (name, file) => {
+		const record = readBootstrapEngine()
+		const sources = Object.fromEntries(
+			globSync('node_modules/bootstrap/js/src/**/*.js', { cwd: WORKSPACE_ROOT }).map((path) => [
+				path.replaceAll('\\', '/'),
+				readFileSync(resolve(WORKSPACE_ROOT, path), 'utf8'),
+			]),
+		)
+		expect(
+			scanEngineEvidence(
+				{ ...record, writes: record.writes.filter((write) => write.name !== name) },
+				sources,
+			),
+		).toEqual([`Written literal missing: ${name} in node_modules/bootstrap/js/src/${file}`])
+	})
 	it('cites a class write at every engine fixture site and finds no written literal the fixture lacks', () => {
 		const record = readBootstrapEngine()
 		const sources = Object.fromEntries(

@@ -11,7 +11,9 @@ import type { CLASS_NAMES, TOKEN_NAMES } from './constants.js'
  */
 export type RegistryLeaf<TNode> = TNode extends string
 	? TNode
-	: { readonly [TKey in keyof TNode]: RegistryLeaf<TNode[TKey]> }[keyof TNode]
+	: TNode extends object
+		? { readonly [TKey in keyof TNode]: RegistryLeaf<TNode[TKey]> }[keyof TNode]
+		: never
 
 /**
  * Describes the grouped tree of custom-property names the registry pins.

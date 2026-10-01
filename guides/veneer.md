@@ -86,24 +86,7 @@ The `bootstrap` face of `CLASS_NAMES` holds every class name a style-rule select
 `accordion-flush`: 2025 names, as the `reads the committed class census under the category law`
 case pins; see the [setup proofs](../tests/setup.test.ts). A keyframe frame is not a selector, and
 a name the engine writes that no rule declares, such as `modal-open` or the toast `hide`, is not a
-member. Keys run face, then category, then the hyphen segments of the name. A numeric or digit-led
-segment is a quoted key. A name that is the proper prefix of another name in its category subtree
-sits under a terminal `base` key, which adds nothing, so `components.btn.base` is `btn`; a name
-whose own last segment is `base` writes it twice, so `utilities.lh.base.base` is `lh-base`. The
-category law keeps a component together: a modifier specific to a component is a variant and stays
-with the component, because modifiers are broad and general while variants are modifiers specific
-to something like a component. `bg-blue` and `btn-primary` are both modifiers in that broad sense,
-but `bg-blue` is general to any background and `btn-primary` is specialised for a button. The same
-rule by specificity sorts engine states: a general engine-set name such as `show`, `active`, or
-`fade` is a composable, and a name specific to a modal or a carousel, especially in its name,
-belongs with that component as a variant. The first matching rule decides the category. A root is a
-name declared outside the utilities API by a rule that sets a non-custom property and that is the
-proper prefix of another name; a root is a component even when the engine writes it, as `collapse`
-is, and each of its variants, such as `btn-primary` or `modal-static`, is a component beneath it. A
-name whose every rule declares custom properties only, such as `bg-opacity-50`, is a modifier. A
-name the engine adds, removes, toggles, or assigns, such as `show` or `collapsing`, is a composable.
-A name whose every site is in the utilities API, such as `d-md-none`, is a utility. Every other
-name, such as `h1`, is a component. The
+member. Keys run face, then category, then the hyphen segments of the name. A numeric or digit-led segment is a quoted key. A name that another name in its category subtree extends by a hyphen segment sits under a terminal `base` key, which adds nothing, so `components.btn.base` is `btn`; a name whose own last segment is `base` writes it twice, so `utilities.lh.base.base` is `lh-base`. The category law files a name by its specificity: a modifier specific to a component is a variant and stays with the component, while a general one does not, so `btn-primary` is a component beneath `btn` and `bg-primary`, general to any background, is a utility; an engine state specific to a component, especially in its name, stays with that component, so `bs-tooltip-auto` is a component beneath `bs.tooltip`, while a general engine-set name such as `show`, `active`, `fade`, or `collapsing` is a composable. The first matching rule decides the category. A root is a name declared outside the utilities API that another declared name extends by a hyphen segment, such as `btn` or `accordion`; a root is a component even when the engine writes it, as `collapse` is, and a name that a root prefixes, or that the engine writes and that carries a root as a hyphen segment, such as `btn-primary`, `modal-static`, or `bs-popover-auto`, is a component beneath it; a utility that carries a root's name in a later segment, such as `d-table`, stays a utility. A name whose every rule declares custom properties only, such as `bg-opacity-50`, is a modifier. A name the engine adds, removes, toggles, or assigns, such as `show` or `collapsing`, is a composable. A name whose every site is in the utilities API, such as `d-md-none`, is a utility. Every other name, such as `h1`, is a component. A name with sites inside and outside the utilities API is refused, and Bootstrap 5.3.8 has none. The
 `freezes every group and matches the declared inventory population` case pins every group of both
 registries frozen and each registry's leaf count to the inventory; see the
 [core proofs](../tests/src/core/index.test.ts). The
@@ -115,9 +98,8 @@ category, and its key path to the committed inventory, and the
 the inventory to the selectors of both sheets; see the
 [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
 `cites a class write at every engine fixture site and finds no written literal the fixture lacks`
-case pins every committed engine write to the line of Bootstrap's JavaScript source that writes the
-name and finds no written class literal the record lacks; see the
-[conformance proofs](../tests/conformance.test.ts).
+case pins every committed engine write to the line of Bootstrap's JavaScript source that writes the name, one cited write per name, and finds no written `CLASS_NAME_*` literal, `className` default, or `bs-NAME-auto` template name the record lacks; see the
+[conformance proofs](../tests/conformance.test.ts). A bundler that reads the ES entry drops the registry a consumer does not import, as the `drops the registry a packed consumer does not import` case pins; see the [distribution proofs](../tests/distribution.test.ts). A CommonJS consumer loads both registries.
 
 ## Browser entry
 

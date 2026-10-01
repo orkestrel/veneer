@@ -1045,6 +1045,53 @@ export function scanEngineEvidence(
 	}
 	const members = new Set(record.writes.map(({ name }) => name))
 	for (const [file, source] of Object.entries(sources)) {
+		if (
+			/\bclassList\.(?:add|remove|toggle)\(`bs-\$\{this\.constructor\.NAME\}-auto`\)/u.test(source)
+		) {
+			const owner = /\bclass (\w+) extends /u.exec(source)?.[1]
+			const pending = owner === undefined ? [] : [owner]
+			const seen = new Set<string>()
+			while (pending.length > 0) {
+				const parent = requireValue(pending.pop())
+				if (seen.has(parent)) continue
+				seen.add(parent)
+				for (const plugin of Object.values(sources)) {
+					const declaration = /\bclass (\w+) extends (\w+)/u.exec(plugin)
+					if (declaration?.[1] !== parent) continue
+					const name = /^const NAME = '([\w-]+)'/mu.exec(plugin)?.[1]
+					if (
+						name !== undefined &&
+						/static get NAME\(\)\s*\{\s*return NAME\s*\}/u.test(plugin) &&
+						!members.has(`bs-${name}-auto`)
+					)
+						issues.push(`Written literal missing: bs-${name}-auto in ${file}`)
+				}
+				for (const plugin of Object.values(sources)) {
+					const declaration = /\bclass (\w+) extends (\w+)/u.exec(plugin)
+					if (declaration?.[2] === parent && declaration[1] !== undefined)
+						pending.push(declaration[1])
+				}
+			}
+		}
+		if (/\.className\s*=\s*this\._config\.className\b/u.test(source)) {
+			const defaults = /\bconst Default = \{([\s\S]*?)\n\}/u.exec(source)?.[1] ?? ''
+			const expression = /\bclassName:\s*([^,\r\n}]+)/u.exec(defaults)?.[1] ?? ''
+			for (const name of collectEngineLiterals(expression, source))
+				if (!members.has(name)) issues.push(`Written literal missing: ${name} in ${file}`)
+			const owner = /\bclass (\w+) extends /u.exec(source)?.[1]
+			if (owner === undefined) continue
+			for (const [caller, text] of Object.entries(sources)) {
+				for (const config of text.matchAll(
+					new RegExp(`\\bnew ${owner}\\(\\{([\\s\\S]*?)\\}\\)`, 'gu'),
+				)) {
+					const value = /\bclassName:\s*([^,\r\n}]+)/u.exec(config[1] ?? '')?.[1] ?? ''
+					for (const name of collectEngineLiterals(value, text))
+						if (!members.has(name)) issues.push(`Written literal missing: ${name} in ${caller}`)
+				}
+			}
+		}
+	}
+	for (const [file, source] of Object.entries(sources)) {
 		const constants = new Set(
 			[...source.matchAll(/\bCLASS_NAME_\w+ = '([\w-]+)'/gu)].map((match) =>
 				requireValue(match[1]),
@@ -1099,29 +1146,31 @@ export function collectInventoryClasses(
 		const entry = requireValue(entries.get(name))
 		return (
 			names.some((other) => other.startsWith(`${name}-`)) &&
-			entry.rules.some(
-				(rule, index) =>
-					entry.sites[index]?.region !== 'scss/utilities/_api.scss' &&
-					rule.declarations.some(({ property }) => !property.startsWith('--')),
-			)
+			entry.sites.some(({ region }) => region !== 'scss/utilities/_api.scss')
 		)
 	})
 	const writes = new Set(engine.writes.map(({ name }) => name))
 	return names.map((name) => {
 		const { sites, rules } = requireValue(entries.get(name))
+		const utility = sites.some(({ region }) => region === 'scss/utilities/_api.scss')
+		if (utility && sites.some(({ region }) => region !== 'scss/utilities/_api.scss'))
+			throw new Error(`Mixed class regions: ${name}`)
 		let category: InventoryClass['category']
-		if (roots.includes(name) || roots.some((root) => name.startsWith(`${root}-`)))
+		if (
+			roots.includes(name) ||
+			roots.some(
+				(root) =>
+					name.startsWith(`${root}-`) || (writes.has(name) && name.split('-').includes(root)),
+			)
+		)
 			category = 'components'
 		else if (
 			rules.every((rule) => rule.declarations.every(({ property }) => property.startsWith('--')))
 		)
 			category = 'modifiers'
 		else if (writes.has(name)) category = 'composables'
-		else if (sites.every(({ region }) => region === 'scss/utilities/_api.scss'))
-			category = 'utilities'
-		else if (sites.every(({ region }) => region !== 'scss/utilities/_api.scss'))
-			category = 'components'
-		else throw new Error(`Mixed class regions: ${name}`)
+		else if (utility) category = 'utilities'
+		else category = 'components'
 		return { name, category, sites }
 	})
 }

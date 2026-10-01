@@ -1051,9 +1051,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
  * Names classes by face, category, and hyphen segments, omitting a terminal `base` key.
  *
  * @remarks
- * A name that is the proper prefix of another name in its category subtree sits under a terminal `base` key. A name whose own last segment is `base` writes it twice. Numeric and digit-led segments are quoted keys. Every group is frozen.
+ * A name that another name in its category subtree extends by a hyphen segment sits under a terminal `base` key. A name whose own last segment is `base` writes it twice. Numeric and digit-led segments are quoted keys. Every group is frozen.
  *
- * A modifier specific to a component is a variant and stays with the component; a general token-only class is a modifier; a general engine-set state is a composable; the utilities API's names are utilities; every other name is a component. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
+ * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a general token-only class is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
  *
  * @example
  * ```ts
@@ -1069,6 +1069,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	bootstrap: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
 			accordion: /* @__PURE__ */ Object.freeze({
+				base: 'accordion' as const,
 				body: 'accordion-body' as const,
 				button: 'accordion-button' as const,
 				collapse: 'accordion-collapse' as const,
@@ -1102,12 +1103,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			bs: /* @__PURE__ */ Object.freeze({
 				popover: /* @__PURE__ */ Object.freeze({
+					auto: 'bs-popover-auto' as const,
 					bottom: 'bs-popover-bottom' as const,
 					end: 'bs-popover-end' as const,
 					start: 'bs-popover-start' as const,
 					top: 'bs-popover-top' as const,
 				}),
 				tooltip: /* @__PURE__ */ Object.freeze({
+					auto: 'bs-tooltip-auto' as const,
 					bottom: 'bs-tooltip-bottom' as const,
 					end: 'bs-tooltip-end' as const,
 					start: 'bs-tooltip-start' as const,
@@ -1930,14 +1933,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		composables: /* @__PURE__ */ Object.freeze({
 			active: 'active' as const,
-			bs: /* @__PURE__ */ Object.freeze({
-				popover: /* @__PURE__ */ Object.freeze({
-					auto: 'bs-popover-auto' as const,
-				}),
-				tooltip: /* @__PURE__ */ Object.freeze({
-					auto: 'bs-tooltip-auto' as const,
-				}),
-			}),
 			collapsed: 'collapsed' as const,
 			collapsing: 'collapsing' as const,
 			fade: 'fade' as const,
@@ -1949,7 +1944,6 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			showing: 'showing' as const,
 		}),
 		modifiers: /* @__PURE__ */ Object.freeze({
-			accordion: 'accordion' as const,
 			bg: /* @__PURE__ */ Object.freeze({
 				opacity: /* @__PURE__ */ Object.freeze({
 					'10': 'bg-opacity-10' as const,

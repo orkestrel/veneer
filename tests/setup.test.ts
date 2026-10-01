@@ -30,6 +30,155 @@ import {
 import { readBootstrapEngine, readBootstrapInventory } from './setupServer.js'
 
 describe('class projections', () => {
+	it('excludes event and selector className literals that do not reach a class write', () => {
+		expect(
+			scanEngineEvidence(
+				{ ...ENGINE_SAMPLE, writes: [] },
+				{
+					'node_modules/bootstrap/js/src/sample.js':
+						"const Default = { className: 'event-name' }\nconst selector = { className: '.selector' }\nEventHandler.trigger(element, Default.className)\nelement.querySelector(selector.className)",
+				},
+			),
+		).toEqual([])
+	})
+	it.each(['root', 'root-variant', 'tint', 'state'])(
+		'refuses mixed API regions before classifying %s',
+		(name) => {
+			const record = {
+				...CLASS_SAMPLE,
+				nodes: [
+					...CLASS_SAMPLE.nodes,
+					{
+						kind: 'rule' as const,
+						line: 25,
+						selector: `.${name}`,
+						declarations: [{ property: '--tone', value: 'red', important: false }],
+					},
+				],
+			}
+			expect(() => collectInventoryClasses(record, ENGINE_SAMPLE)).toThrow(
+				new Error(`Mixed class regions: ${name}`),
+			)
+		},
+	)
+	it('admits container across distinct non-API regions', () => {
+		const member = collectInventoryClasses(readBootstrapInventory(), readBootstrapEngine()).find(
+			({ name }) => name === 'container',
+		)
+		expect(member?.category).toBe('components')
+		expect([...new Set(member?.sites.map(({ region }) => region))].sort()).toEqual([
+			'scss/_containers.scss',
+			'scss/_navbar.scss',
+		])
+	})
+	it.each([
+		{ names: ['x', 'x'], message: 'Registry path collision: duplicate name' },
+		{ names: ['x', 'x-base'], message: 'Registry leaf/group conflict: x' },
+		{
+			names: ['x', 'x-base-tone'],
+			message: 'Registry path collision or leaf/group conflict: x-base-tone',
+		},
+		{ names: ['x-base', 'x-base-base'], message: 'Registry leaf/group conflict: x-base' },
+		{ names: [''], message: 'Empty registry segment: ' },
+		{ names: ['-x'], message: 'Empty registry segment: -x' },
+		{ names: ['x-'], message: 'Empty registry segment: x-' },
+		{ names: ['x--y'], message: 'Empty registry segment: x--y' },
+	])('pins the exact path refusal %#', ({ names, message }) => {
+		expect(() => collectPaths(names)).toThrow(new Error(message))
+	})
+	it('files a namespaced root segment as a component on its own path', () => {
+		const classes = collectInventoryClasses(
+			{
+				...CLASS_SAMPLE,
+				nodes: [
+					...CLASS_SAMPLE.nodes,
+					{
+						kind: 'rule',
+						line: 7,
+						selector: '.ns-root-auto',
+						declarations: [{ property: '--tone', value: 'red', important: false }],
+					},
+				],
+			},
+			{
+				...ENGINE_SAMPLE,
+				writes: [...ENGINE_SAMPLE.writes, { name: 'ns-root-auto', operation: 'add', sites: [] }],
+			},
+		)
+		expect(classes.find(({ name }) => name === 'ns-root-auto')?.category).toBe('components')
+		expect(collectPaths(['ns-root-auto'])).toEqual([[['ns', 'root', 'auto'], 'ns-root-auto']])
+	})
+	it('keeps a non-engine namespaced root segment in the utilities API a utility', () => {
+		const classes = collectInventoryClasses(
+			{
+				...CLASS_SAMPLE,
+				nodes: [
+					...CLASS_SAMPLE.nodes,
+					{
+						kind: 'rule',
+						line: 25,
+						selector: '.ns-root-auto',
+						declarations: [{ property: 'color', value: 'red', important: false }],
+					},
+				],
+			},
+			ENGINE_SAMPLE,
+		)
+		expect(classes.find(({ name }) => name === 'ns-root-auto')?.category).toBe('utilities')
+	})
+	it('keeps an engine-written inflection without a root segment composable', () => {
+		const classes = collectInventoryClasses(
+			{
+				...CLASS_SAMPLE,
+				nodes: [
+					...CLASS_SAMPLE.nodes,
+					{
+						kind: 'rule',
+						line: 7,
+						selector: '.rooting',
+						declarations: [{ property: 'color', value: 'red', important: false }],
+					},
+				],
+			},
+			{
+				...ENGINE_SAMPLE,
+				writes: [...ENGINE_SAMPLE.writes, { name: 'rooting', operation: 'add', sites: [] }],
+			},
+		)
+		expect(classes.find(({ name }) => name === 'rooting')?.category).toBe('composables')
+	})
+	it('keeps a custom-property-only root with its parts under a terminal base', () => {
+		const record = {
+			...CLASS_SAMPLE,
+			nodes: [
+				{
+					kind: 'rule' as const,
+					line: 2,
+					selector: '.root',
+					declarations: [{ property: '--tone', value: 'red', important: false }],
+				},
+				{
+					kind: 'rule' as const,
+					line: 3,
+					selector: '.root-part',
+					declarations: [{ property: 'color', value: 'red', important: false }],
+				},
+			],
+		}
+		const classes = collectInventoryClasses(record, ENGINE_SAMPLE)
+		expect(classes.map(({ name, category }) => [name, category])).toEqual([
+			['root', 'components'],
+			['root-part', 'components'],
+		])
+		expect(
+			collectPaths(
+				classes.filter(({ category }) => category === 'components').map(({ name }) => name),
+			),
+		).toEqual([
+			[['root', 'base'], 'root'],
+			[['root', 'part'], 'root-part'],
+		])
+	})
 	it('binds direct and aliased engine literals and refuses unrelated writes', () => {
 		expect(
 			collectEngineLiterals(
@@ -117,17 +266,6 @@ describe('class projections', () => {
 		expect(joinKeys(['btn', 'base'])).toBe('btn')
 		expect(joinKeys([])).toBe('')
 		expect(collectPaths([])).toEqual([])
-		for (const names of [
-			['x', 'x'],
-			['x', 'x-base'],
-			['x', 'x-base-tone'],
-			['x-base', 'x-base-base'],
-			[''],
-			['-x'],
-			['x-'],
-			['x--y'],
-		])
-			expect(() => collectPaths(names)).toThrow(/collision|conflict|Empty/u)
 	})
 
 	it('classifies handwritten rules in precedence order and uses each nested rule line', () => {
