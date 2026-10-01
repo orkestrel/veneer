@@ -1,3 +1,730 @@
 {
-	"rows": []
+	"rows": [
+		{
+			"bootstrap": "--bs-black",
+			"tailwindcss": "--color-black",
+			"reason": "Same role (black). Values: `#000` and `#000`.",
+			"digest": "b4e906d50aa58a748c2201081b8115fbe98c85099d57c89d428649f7b1c068f0"
+		},
+		{
+			"bootstrap": "--bs-blue",
+			"tailwindcss": "--color-blue-500",
+			"reason": "Same role (blue). Values: `#0d6efd` and `oklch(62.3% 0.214 259.815)`.",
+			"digest": "54e229094442b9b539f6005629fe629a290861e3d79bc64d9016362a5f5a3676"
+		},
+		{
+			"bootstrap": "--bs-body-bg",
+			"tailwindcss": "--color-white",
+			"reason": "Same role (page background). Values: `#fff` and `#fff`.",
+			"digest": "a4d49bdddff5478f7e3116288e9596eb3ce659a55119816ddc6a4c229285340f"
+		},
+		{
+			"bootstrap": "--bs-body-color",
+			"tailwindcss": "--color-gray-900",
+			"reason": "Same role (body text). Values: `#212529` and `oklch(21% 0.034 264.665)`.",
+			"digest": "9ba4fafff71428af78ef96e0aba09ba8d76f74bfc19a2e3333a8b1455ea1f9aa"
+		},
+		{
+			"bootstrap": "--bs-body-font-family",
+			"tailwindcss": "--font-sans",
+			"reason": "Same role (body family). Values: `var(--bs-font-sans-serif)` and the `--font-sans` stack that starts `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto`.",
+			"digest": "5c590f8c36bdd93a41993d9afe48afc03474e8f4e26bf2ca014296e528b8e42a"
+		},
+		{
+			"bootstrap": "--bs-body-font-size",
+			"tailwindcss": "--text-base",
+			"reason": "Same role (body size). Values: `1rem` and `1rem`.",
+			"digest": "f4f32e0319d86fc8df88c893063163bf77f7ba8ce1a5dd25fc4417af39057ad0"
+		},
+		{
+			"bootstrap": "--bs-body-font-weight",
+			"tailwindcss": "--font-weight-normal",
+			"reason": "Same role (body weight). Values: `400` and `400`.",
+			"digest": "f7aa63d7b774e10b6bb762a1aabac369fda1e76e3df488d26a4320db275fec83"
+		},
+		{
+			"bootstrap": "--bs-body-line-height",
+			"tailwindcss": "--leading-normal",
+			"reason": "Same role (body leading). Values: `1.5` and `1.5`.",
+			"digest": "3512a173601f5cb65ed1f287653edba0ddc8db054bcce6081245f6b21527d1a8"
+		},
+		{
+			"bootstrap": "--bs-border-color",
+			"tailwindcss": "--color-gray-300",
+			"reason": "Same role (default border color). Values: `#dee2e6` and `oklch(87.2% 0.01 258.338)`.",
+			"digest": "f0a9949782f565f2992a5d3710f1788c45a688c0f33a9fe7e524ef464113bc35"
+		},
+		{
+			"bootstrap": "--bs-border-radius",
+			"tailwindcss": "--radius-md",
+			"reason": "Same role (default radius). Values: `0.375rem` and `0.375rem`.",
+			"digest": "8177c02add9820cf5d5ef850d1012a91b911e2e97928c14c8984dc7d2f1a5ef1"
+		},
+		{
+			"bootstrap": "--bs-border-radius-2xl",
+			"tailwindcss": "--radius-4xl",
+			"reason": "Same role (2rem radius). Values: `var(--bs-border-radius-xxl)` and `2rem`.",
+			"digest": "de426e230972bda1e68a714030569678b119a8c47abe25eae5369c1e95c12260"
+		},
+		{
+			"bootstrap": "--bs-border-radius-lg",
+			"tailwindcss": "--radius-lg",
+			"reason": "Same role (large radius). Values: `0.5rem` and `0.5rem`.",
+			"digest": "e0e4cebe7dd8e54699c7580468a1ca5bbbe105d216c81d626fc53280b84a5e13"
+		},
+		{
+			"bootstrap": "--bs-border-radius-sm",
+			"tailwindcss": "--radius-sm",
+			"reason": "Same role (small radius). Values: `0.25rem` and `0.25rem`.",
+			"digest": "0a74324f627fd2f114f2989f546b4a0f71175535f47f9b6ff25171cc8cf217ee"
+		},
+		{
+			"bootstrap": "--bs-border-radius-xl",
+			"tailwindcss": "--radius-2xl",
+			"reason": "Same role (1rem radius). Values: `1rem` and `1rem`.",
+			"digest": "e5a6c7ae9344c7c897d7678620e679996d7bf396300c2922c9b49e102ce99bfa"
+		},
+		{
+			"bootstrap": "--bs-border-radius-xxl",
+			"tailwindcss": "--radius-4xl",
+			"reason": "Same role (2rem radius). Values: `2rem` and `2rem`.",
+			"digest": "de426e230972bda1e68a714030569678b119a8c47abe25eae5369c1e95c12260"
+		},
+		{
+			"bootstrap": "--bs-box-shadow",
+			"tailwindcss": "--shadow-lg",
+			"reason": "Same role (default raised shadow). Values: `0 0.5rem 1rem rgba(0, 0, 0, 0.15)` and `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`.",
+			"digest": "78fa9b209bb78a9d4391c7bb90a4a420dc444915287bc116b04d2d8bc83ec6b3"
+		},
+		{
+			"bootstrap": "--bs-box-shadow-inset",
+			"tailwindcss": "--inset-shadow-sm",
+			"reason": "Same role (inset shadow). Values: `inset 0 1px 2px rgba(0, 0, 0, 0.075)` and `inset 0 2px 4px rgb(0 0 0 / 0.05)`.",
+			"digest": "f1630124998b5d7b3d4abd43c58f110584481004629b7b90a5cb93307a76a7b4"
+		},
+		{
+			"bootstrap": "--bs-box-shadow-lg",
+			"tailwindcss": "--shadow-2xl",
+			"reason": "Same role (large shadow). Values: `0 1rem 3rem rgba(0, 0, 0, 0.175)` and `0 25px 50px -12px rgb(0 0 0 / 0.25)`.",
+			"digest": "0be329f8ce840fb69fde56e52624b6d8fe6588dc362b48dbe4d83cce13c40f43"
+		},
+		{
+			"bootstrap": "--bs-box-shadow-sm",
+			"tailwindcss": "--shadow-sm",
+			"reason": "Same role (small shadow). Values: `0 0.125rem 0.25rem rgba(0, 0, 0, 0.075)` and `0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`.",
+			"digest": "2cd7bd8d5e8d926a132bdb6e8c9b9b8a4edd3e608298a73f19c82cee3a9a7d3a"
+		},
+		{
+			"bootstrap": "--bs-breakpoint-lg",
+			"tailwindcss": "--breakpoint-lg",
+			"reason": "Same role (large breakpoint). Values: `992px` and `64rem`.",
+			"digest": "e670bda7057c94ef3cfbee3df4316889a14df6d7b0f41f4768fc8279e5c2d1be"
+		},
+		{
+			"bootstrap": "--bs-breakpoint-md",
+			"tailwindcss": "--breakpoint-md",
+			"reason": "Same role (medium breakpoint). Values: `768px` and `48rem`.",
+			"digest": "81e46ab3f68e1b0c10bc4115a780643a16bcd6127f19f35fbd58669c094aed6d"
+		},
+		{
+			"bootstrap": "--bs-breakpoint-sm",
+			"tailwindcss": "--breakpoint-sm",
+			"reason": "Same role (small breakpoint). Values: `576px` and `40rem`.",
+			"digest": "fc676ff24753034f0dd115696f6dcb27c71442ab9b18f4bcc5feb35e66c06219"
+		},
+		{
+			"bootstrap": "--bs-breakpoint-xl",
+			"tailwindcss": "--breakpoint-xl",
+			"reason": "Same role (extra-large breakpoint). Values: `1200px` and `80rem`.",
+			"digest": "fce69f8f70a86251b27faf094397855b989d8aed6fc4e3fe1cf0b11ff2de27b2"
+		},
+		{
+			"bootstrap": "--bs-breakpoint-xxl",
+			"tailwindcss": "--breakpoint-2xl",
+			"reason": "Same role (largest breakpoint). Values: `1400px` and `96rem`.",
+			"digest": "35dd5454455d2b6321e38ea643dedf6b3b4a0f98a5f88d62c505fc8efa43fce6"
+		},
+		{
+			"bootstrap": "--bs-cyan",
+			"tailwindcss": "--color-cyan-500",
+			"reason": "Same role (cyan). Values: `#0dcaf0` and `oklch(71.5% 0.143 215.221)`.",
+			"digest": "3b906636be7d1f0ca6c89e742580801f711da6f4954f42d669d69ecc647d39e0"
+		},
+		{
+			"bootstrap": "--bs-danger",
+			"tailwindcss": "--color-red-500",
+			"reason": "Same role (danger red). Values: `#dc3545` and `oklch(63.7% 0.237 25.331)`.",
+			"digest": "8628c3858f82995f21149489f61cfb73e23bcac5dd539528caf5e15e0fb0f5eb"
+		},
+		{
+			"bootstrap": "--bs-dark",
+			"tailwindcss": "--color-gray-900",
+			"reason": "Same role (dark neutral). Values: `#212529` and `oklch(21% 0.034 264.665)`.",
+			"digest": "b804ffaf4f24aa234fe4af17b80ea2dbc150f4550c90974caf239e7d7c45bc3d"
+		},
+		{
+			"bootstrap": "--bs-emphasis-color",
+			"tailwindcss": "--color-black",
+			"reason": "Same role (emphasis text). Values: `#000` and `#000`.",
+			"digest": "177343db49058d4f47954b2d97613a8a27c0b099d974517414b2f3742e927256"
+		},
+		{
+			"bootstrap": "--bs-font-monospace",
+			"tailwindcss": "--font-mono",
+			"reason": "Same role (monospace stack). Values: `SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace` and a stack that starts `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas`.",
+			"digest": "af162185cc994664e2d33928b3926ee5307e6fc001a215b404cc9ca043c35b7d"
+		},
+		{
+			"bootstrap": "--bs-font-sans-serif",
+			"tailwindcss": "--font-sans",
+			"reason": "Same role (sans stack). Values: `system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", \"Liberation Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"` and `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'`.",
+			"digest": "5c590f8c36bdd93a41993d9afe48afc03474e8f4e26bf2ca014296e528b8e42a"
+		},
+		{
+			"bootstrap": "--bs-gray",
+			"tailwindcss": "--color-gray-500",
+			"reason": "Same role (middle gray). Values: `#6c757d` and `oklch(55.1% 0.027 264.364)`.",
+			"digest": "dbf95d17cc966b3b33ced02cbc2ec84926764d965ad0f4a7d48d83e29be7cfd7"
+		},
+		{
+			"bootstrap": "--bs-green",
+			"tailwindcss": "--color-green-500",
+			"reason": "Same role (green). Values: `#198754` and `oklch(72.3% 0.219 149.579)`.",
+			"digest": "2d1d511beb3290d9c5ded01f57211e287a89e6c771f7fe2d527198320be6d7f1"
+		},
+		{
+			"bootstrap": "--bs-indigo",
+			"tailwindcss": "--color-indigo-500",
+			"reason": "Same role (indigo). Values: `#6610f2` and `oklch(58.5% 0.233 277.117)`.",
+			"digest": "c4ba425cc04f35b791d8ba99eaea26224ddb2d9090ac1f133f79f47790a5e1fe"
+		},
+		{
+			"bootstrap": "--bs-info",
+			"tailwindcss": "--color-cyan-500",
+			"reason": "Same role (info cyan). Values: `#0dcaf0` and `oklch(71.5% 0.143 215.221)`.",
+			"digest": "3b906636be7d1f0ca6c89e742580801f711da6f4954f42d669d69ecc647d39e0"
+		},
+		{
+			"bootstrap": "--bs-light",
+			"tailwindcss": "--color-gray-100",
+			"reason": "Same role (light neutral). Values: `#f8f9fa` and `oklch(96.7% 0.003 264.542)`.",
+			"digest": "a1bafc65b68736b07df548bf5006827fdc3975a2de5a54157fe2c92724fbc622"
+		},
+		{
+			"bootstrap": "--bs-orange",
+			"tailwindcss": "--color-orange-500",
+			"reason": "Same role (orange). Values: `#fd7e14` and `oklch(70.5% 0.213 47.604)`.",
+			"digest": "00440b78a963f696f340385afadd915ad7399f6404d477c6eca3594a8405d5f1"
+		},
+		{
+			"bootstrap": "--bs-pink",
+			"tailwindcss": "--color-pink-500",
+			"reason": "Same role (pink). Values: `#d63384` and `oklch(65.6% 0.241 354.308)`.",
+			"digest": "d438059838860373e27c00e1963d10b9f138cd12aecf9fb83f29d47c349db739"
+		},
+		{
+			"bootstrap": "--bs-primary",
+			"tailwindcss": "--color-blue-500",
+			"reason": "Same role (brand color). Values: `#0d6efd` and `oklch(62.3% 0.214 259.815)`.",
+			"digest": "54e229094442b9b539f6005629fe629a290861e3d79bc64d9016362a5f5a3676"
+		},
+		{
+			"bootstrap": "--bs-purple",
+			"tailwindcss": "--color-purple-500",
+			"reason": "Same role (purple). Values: `#6f42c1` and `oklch(62.7% 0.265 303.9)`.",
+			"digest": "6634e8ae8fc0df6addb1e9bf247fad79de5f342c9fda00d04ace5359fa13b822"
+		},
+		{
+			"bootstrap": "--bs-red",
+			"tailwindcss": "--color-red-500",
+			"reason": "Same role (red). Values: `#dc3545` and `oklch(63.7% 0.237 25.331)`.",
+			"digest": "8628c3858f82995f21149489f61cfb73e23bcac5dd539528caf5e15e0fb0f5eb"
+		},
+		{
+			"bootstrap": "--bs-secondary",
+			"tailwindcss": "--color-gray-500",
+			"reason": "Same role (secondary gray). Values: `#6c757d` and `oklch(55.1% 0.027 264.364)`.",
+			"digest": "dbf95d17cc966b3b33ced02cbc2ec84926764d965ad0f4a7d48d83e29be7cfd7"
+		},
+		{
+			"bootstrap": "--bs-success",
+			"tailwindcss": "--color-green-500",
+			"reason": "Same role (success green). Values: `#198754` and `oklch(72.3% 0.219 149.579)`.",
+			"digest": "2d1d511beb3290d9c5ded01f57211e287a89e6c771f7fe2d527198320be6d7f1"
+		},
+		{
+			"bootstrap": "--bs-teal",
+			"tailwindcss": "--color-teal-500",
+			"reason": "Same role (teal). Values: `#20c997` and `oklch(70.4% 0.14 182.503)`.",
+			"digest": "cd8eda3297bca59ee92a2072744ea7cec9270cac80a6429b58aa0b2a77d24c88"
+		},
+		{
+			"bootstrap": "--bs-warning",
+			"tailwindcss": "--color-yellow-500",
+			"reason": "Same role (warning yellow). Values: `#ffc107` and `oklch(79.5% 0.184 86.047)`.",
+			"digest": "85c5fa13710a2c47a0368362c3b30e0978981e782fca6389fde4ee4e41d1ef0b"
+		},
+		{
+			"bootstrap": "--bs-white",
+			"tailwindcss": "--color-white",
+			"reason": "Same role (white). Values: `#fff` and `#fff`.",
+			"digest": "27901c909b13e01feb80ea7d4bf2966bb4c5013e8a597df17f4f0396527062e7"
+		},
+		{
+			"bootstrap": "--bs-yellow",
+			"tailwindcss": "--color-yellow-500",
+			"reason": "Same role (yellow). Values: `#ffc107` and `oklch(79.5% 0.184 86.047)`.",
+			"digest": "85c5fa13710a2c47a0368362c3b30e0978981e782fca6389fde4ee4e41d1ef0b"
+		},
+		{
+			"bootstrap": "bg-danger",
+			"tailwindcss": "bg-red-500",
+			"reason": "Same role (danger red fill), different value: `rgba(var(--bs-danger-rgb), var(--bs-bg-opacity))` is `#dc3545`; `background-color: var(--color-red-500)` is `oklch(63.7% 0.237 25.331)`.",
+			"digest": "8c86438d6063b86e7f8243c904be7b409d6df58a38ae7506258146f4e7f5316d"
+		},
+		{
+			"bootstrap": "bg-dark",
+			"tailwindcss": "bg-gray-900",
+			"reason": "Same role (dark fill), different value: `#212529` versus `oklch(21% 0.034 264.665)`.",
+			"digest": "4db9b6674adb70509d37c9d91dc0f696c91cfd10dfa4184a65b355814d607868"
+		},
+		{
+			"bootstrap": "bg-info",
+			"tailwindcss": "bg-cyan-500",
+			"reason": "Same role (info cyan fill), different value: `#0dcaf0` versus `oklch(71.5% 0.143 215.221)`.",
+			"digest": "194d15a373fb30aec100f76f39679d8c523ef8309b57ec085c0e1cd33706111d"
+		},
+		{
+			"bootstrap": "bg-light",
+			"tailwindcss": "bg-gray-100",
+			"reason": "Same role (light fill), different value: `#f8f9fa` versus `oklch(96.7% 0.003 264.542)`.",
+			"digest": "eb1fae0b632267c660a59f36fb330b9549c9953e5f0f20a6dbbadf2171732d97"
+		},
+		{
+			"bootstrap": "bg-primary",
+			"tailwindcss": "bg-blue-500",
+			"reason": "Same role (brand blue fill), different value: `#0d6efd` versus `oklch(62.3% 0.214 259.815)`.",
+			"digest": "a09a19b471b391e022a4621662de3ec11cbd4584b53b46b2cc5e21f9af8497f0"
+		},
+		{
+			"bootstrap": "bg-secondary",
+			"tailwindcss": "bg-gray-500",
+			"reason": "Same role (secondary gray fill), different value: `#6c757d` versus `oklch(55.1% 0.027 264.364)`.",
+			"digest": "829fab0956f29a4e1a8c15b95ec0c3c6f50c8b7a747e71891a89d20052757fb1"
+		},
+		{
+			"bootstrap": "bg-success",
+			"tailwindcss": "bg-green-500",
+			"reason": "Same role (success green fill), different value: `#198754` versus `oklch(72.3% 0.219 149.579)`.",
+			"digest": "0675d80d32e9726f959ec28d93d11c285d8ed501ec3fa386ce9ef5f7a813c249"
+		},
+		{
+			"bootstrap": "bg-warning",
+			"tailwindcss": "bg-yellow-500",
+			"reason": "Same role (warning yellow fill), different value: `#ffc107` versus `oklch(79.5% 0.184 86.047)`.",
+			"digest": "f126438410a617183c1d78606729c46696d56c22ca7cb94b91100a0fe4666bd4"
+		},
+		{
+			"bootstrap": "border-bottom",
+			"tailwindcss": "border-b",
+			"reason": "Same purpose (bottom border), wider shorthand: `border-bottom` sets width, style, and color from `--bs-border-*`; `border-b` sets `border-bottom-style: var(--tw-border-style)` and `border-bottom-width: 1px`.",
+			"digest": "1ac09f00c64d2b804b9a00f22453a49227dd54873d9120dcd516eb1e4db85424"
+		},
+		{
+			"bootstrap": "border-danger",
+			"tailwindcss": "border-red-500",
+			"reason": "Same role (danger border color), different value: `#dc3545` versus `oklch(63.7% 0.237 25.331)`.",
+			"digest": "bcfdab3d28d431f8cab8dc1aec7f1fd45065797c072a1bf8f2013c588b54ffd0"
+		},
+		{
+			"bootstrap": "border-dark",
+			"tailwindcss": "border-gray-900",
+			"reason": "Same role (dark border color), different value: `#212529` versus `oklch(21% 0.034 264.665)`.",
+			"digest": "31e870afebb75282cceb7a869d48942dc1043cd31a4be6bf308fa1c6e3bc59e4"
+		},
+		{
+			"bootstrap": "border-end",
+			"tailwindcss": "border-r",
+			"reason": "Same purpose (end border), wider shorthand: `border-right` sets width, style, and color; `border-r` sets `border-right-style` and `border-right-width: 1px`.",
+			"digest": "ad45aa54b87f963c5bbcaa8b6a3c99e68f023fd41ade3e6ad9b78d8c684bb2fb"
+		},
+		{
+			"bootstrap": "border-info",
+			"tailwindcss": "border-cyan-500",
+			"reason": "Same role (info border color), different value: `#0dcaf0` versus `oklch(71.5% 0.143 215.221)`.",
+			"digest": "2a2ca7b74ebd78ef97542343a03097ec5ce15b46d1df51ca73e9cbc5712a4829"
+		},
+		{
+			"bootstrap": "border-light",
+			"tailwindcss": "border-gray-100",
+			"reason": "Same role (light border color), different value: `#f8f9fa` versus `oklch(96.7% 0.003 264.542)`.",
+			"digest": "74892de72b32e051537f3ed92247193f643c28485009a1ea433a782a1ea31904"
+		},
+		{
+			"bootstrap": "border-primary",
+			"tailwindcss": "border-blue-500",
+			"reason": "Same role (brand border color), different value: `#0d6efd` versus `oklch(62.3% 0.214 259.815)`.",
+			"digest": "bc236fe90cdc6fdf31b70c82562ff1b8347247b9ea05d470f2b29464b82ae5c4"
+		},
+		{
+			"bootstrap": "border-secondary",
+			"tailwindcss": "border-gray-500",
+			"reason": "Same role (secondary border color), different value: `#6c757d` versus `oklch(55.1% 0.027 264.364)`.",
+			"digest": "a7c7a21299187ac5a5a2f4e1ab84ecdb309542ac274be64277e107ed8ab04ddc"
+		},
+		{
+			"bootstrap": "border-start",
+			"tailwindcss": "border-l",
+			"reason": "Same purpose (start border), wider shorthand: `border-left` sets width, style, and color; `border-l` sets `border-left-style` and `border-left-width: 1px`.",
+			"digest": "dec3eba31125e993b75830111e2badd3c45c40add2c70cc64029d67d00c33a4d"
+		},
+		{
+			"bootstrap": "border-success",
+			"tailwindcss": "border-green-500",
+			"reason": "Same role (success border color), different value: `#198754` versus `oklch(72.3% 0.219 149.579)`.",
+			"digest": "9b4e43750e4fdb72b89e2b13134247b503e32d31c688a914c65d22282748a488"
+		},
+		{
+			"bootstrap": "border-top",
+			"tailwindcss": "border-t",
+			"reason": "Same purpose (top border), wider shorthand: `border-top` sets width, style, and color; `border-t` sets `border-top-style: var(--tw-border-style)` and `border-top-width: 1px`.",
+			"digest": "d17c9679d02a3adbc6adbc68380a8ac427df8eb2a9d06a8e6d3ff3d94fc3347a"
+		},
+		{
+			"bootstrap": "border-warning",
+			"tailwindcss": "border-yellow-500",
+			"reason": "Same role (warning border color), different value: `#ffc107` versus `oklch(79.5% 0.184 86.047)`.",
+			"digest": "5b552848727b2f59ce09508679bc6f65fc8b4ceaa0e27a7abc9b7dc372719309"
+		},
+		{
+			"bootstrap": "clearfix",
+			"tailwindcss": "flow-root",
+			"reason": "Same purpose (contain floats), different mechanism: `clearfix::after` is `display: block; clear: both; content: \"\"`; `flow-root` is `display: flow-root`.",
+			"digest": "dbb74e6d90f03e5a959607e87f81075ba5db879e151649f1ac3f9130e6e692fc"
+		},
+		{
+			"bootstrap": "col",
+			"tailwindcss": "flex-1",
+			"reason": "Same purpose (a column that grows), different value: `flex: 1 0 0` versus `flex: 1`.",
+			"digest": "31b4068ecd6d4a08abb317e3263c5a48728e89f0fdfef361d9948aeec0da47df"
+		},
+		{
+			"bootstrap": "col-12",
+			"tailwindcss": "w-full",
+			"reason": "Same purpose (full width), wider longhand set: `flex: 0 0 auto` and `width: 100%`, where `w-full` is only the width.",
+			"digest": "83c29f2bafd35cfdf13ad74a016185b82b58404f0c8d64bbe17cf0f842efebcb"
+		},
+		{
+			"bootstrap": "col-3",
+			"tailwindcss": "w-1/4",
+			"reason": "Same purpose (quarter width), wider longhand set: `flex: 0 0 auto` and `width: 25%`.",
+			"digest": "cad21ae45a3c0d0c83e568730bf0f3c05fa1cad36e14d96a369b64371a28885a"
+		},
+		{
+			"bootstrap": "col-4",
+			"tailwindcss": "w-1/3",
+			"reason": "Same purpose (third width), wider longhand set: `flex: 0 0 auto` and `width: 33.33333333%`.",
+			"digest": "8516aca729634dec1be54fe579256d4a92eaf6d488be69a6b6924bf6b65ab2cc"
+		},
+		{
+			"bootstrap": "col-6",
+			"tailwindcss": "w-1/2",
+			"reason": "Same purpose (half width), wider longhand set: `flex: 0 0 auto` and `width: 50%`.",
+			"digest": "d06226b2bb832eb1dc72127e4374dfc617dbaa88bea15cde153d65c5d3895fd2"
+		},
+		{
+			"bootstrap": "display-1",
+			"tailwindcss": "text-7xl",
+			"reason": "Same purpose (largest display type), different mechanism: fluid `calc(1.625rem + 4.5vw)` with `font-weight: 300` and `line-height: 1.2`, capping at `5rem`; `text-7xl` is `font-size: var(--text-7xl)` (`4.5rem`) plus its line-height.",
+			"digest": "2ed7e97659e642a22d425baea0604cbfec1548b16e69d49652926e39b1658fdf"
+		},
+		{
+			"bootstrap": "display-2",
+			"tailwindcss": "text-7xl",
+			"reason": "Same purpose (display type), different mechanism: fluid size, weight 300, and line-height 1.2, with a `4.5rem` cap that matches `--text-7xl` only inside the 1200px rule.",
+			"digest": "5b8032da043686c8bc7d84fd50a2c96a9a91d8f6a0fd70634ed85cb326ff29ec"
+		},
+		{
+			"bootstrap": "display-3",
+			"tailwindcss": "text-6xl",
+			"reason": "Same purpose (display type), different scale: cap `4rem` versus `--text-6xl` `3.75rem`, plus weight 300, line-height 1.2, and a fluid size.",
+			"digest": "963020df7cb229801e8b7f5de20845fae435d01277bae164b854c22f1df19fce"
+		},
+		{
+			"bootstrap": "display-4",
+			"tailwindcss": "text-6xl",
+			"reason": "Same purpose (display type), different scale: cap `3.5rem` versus `--text-6xl` `3.75rem`, plus weight 300 and line-height 1.2.",
+			"digest": "893d7321615d5a1fb4f3e798a23247c54797cff533ee3adad5d10eb1d554d85a"
+		},
+		{
+			"bootstrap": "display-5",
+			"tailwindcss": "text-5xl",
+			"reason": "Same purpose (display type), different mechanism: the 1200px cap `3rem` matches `--text-5xl`, and the base rule also sets weight 300, line-height 1.2, and a fluid size.",
+			"digest": "01e856b90e2c13956d5f88a348de88665b899115ef03a3af67c5a6821c438f68"
+		},
+		{
+			"bootstrap": "display-6",
+			"tailwindcss": "text-4xl",
+			"reason": "Same purpose (display type), different scale: cap `2.5rem` versus `--text-4xl` `2.25rem`, plus weight 300 and line-height 1.2.",
+			"digest": "02a8920328045fa2cf720366b523ec46ecf72b623f4db03ce11e36a7f0856a5e"
+		},
+		{
+			"bootstrap": "flex-fill",
+			"tailwindcss": "flex-1",
+			"reason": "Same purpose (flex item that fills), different value: `flex: 1 1 auto` versus `flex: 1`.",
+			"digest": "6689168a74faea10fb376479b796eda2b089211ccf996a9b0011e542ca5c9ed7"
+		},
+		{
+			"bootstrap": "focus-ring",
+			"tailwindcss": "ring",
+			"reason": "Same purpose (a focus ring), different mechanism: `.focus-ring:focus` clears the outline and paints `box-shadow` from `--bs-focus-ring-*`; `ring` sets a standing `--tw-ring-shadow`.",
+			"digest": "373b825132b542459af01573cf2551b16922791e3e930067b116ef9e7d52c218"
+		},
+		{
+			"bootstrap": "font-monospace",
+			"tailwindcss": "font-mono",
+			"reason": "Same purpose (monospace stack), different value: `var(--bs-font-monospace)` starts at `SFMono-Regular`; `font-family: var(--font-mono)` starts at `ui-monospace`.",
+			"digest": "36e26c90a3311153b476022aeda9e431630887afdd90276135e4c1455426f605"
+		},
+		{
+			"bootstrap": "fs-1",
+			"tailwindcss": "text-4xl",
+			"reason": "Same purpose (largest body type step), different mechanism: fluid `calc(1.375rem + 1.5vw)` versus `font-size: var(--text-4xl)` (`2.25rem`) and a line-height.",
+			"digest": "3d0cbe108a464fb5e9dc8994b05583e597ca7a67b7f26a73c816e2a185cdac63"
+		},
+		{
+			"bootstrap": "fs-2",
+			"tailwindcss": "text-3xl",
+			"reason": "Same purpose (type step), different mechanism: fluid `calc(1.325rem + 0.9vw)` versus `--text-3xl` `1.875rem` plus a line-height.",
+			"digest": "e7d5f3e790f785e29b324842a8c200484a3d47cc5e4ac06684de4736cf3f5846"
+		},
+		{
+			"bootstrap": "fs-3",
+			"tailwindcss": "text-2xl",
+			"reason": "Same purpose (type step), different mechanism: fluid `calc(1.3rem + 0.6vw)` versus `--text-2xl` `1.5rem` plus a line-height.",
+			"digest": "ef4e45193bd2b25068760d14bbd7836e9efba5256a73abc76e9e939cd5d427ea"
+		},
+		{
+			"bootstrap": "fs-4",
+			"tailwindcss": "text-xl",
+			"reason": "Same purpose (type step), different mechanism: fluid `calc(1.275rem + 0.3vw)` versus `--text-xl` `1.25rem` plus a line-height.",
+			"digest": "7fc753aad4435a7204807aabca87d4d51c7f182ecd73a53536f75b18f2f2dfe5"
+		},
+		{
+			"bootstrap": "fs-5",
+			"tailwindcss": "text-xl",
+			"reason": "Same purpose (1.25rem type), narrower longhand set: `font-size: 1.25rem` only; `text-xl` also sets `line-height: var(--tw-leading, var(--text-xl--line-height))`.",
+			"digest": "0a6fe8d8a3048ee8ae3e678166c87fe76ddf0684aa53de81a7ea3c1a67d961be"
+		},
+		{
+			"bootstrap": "fs-6",
+			"tailwindcss": "text-base",
+			"reason": "Same purpose (1rem type), narrower longhand set: `font-size: 1rem` only; `text-base` also sets a line-height.",
+			"digest": "7839dd357afc07bef682f4fff754e84bacec30ebd599d034788b91a50187dacb"
+		},
+		{
+			"bootstrap": "fw-bolder",
+			"tailwindcss": "font-bold",
+			"reason": "Same purpose (heavier type), different mechanism: keyword `bolder` versus `--tw-font-weight` and `font-weight: var(--font-weight-bold)` (`700`).",
+			"digest": "2020087d59af6def7dc2b00b9c16df5f2bcd4b1691cfff2546c70db33549ac17"
+		},
+		{
+			"bootstrap": "fw-lighter",
+			"tailwindcss": "font-light",
+			"reason": "Same purpose (lighter type), different mechanism: keyword `lighter` versus `font-weight: var(--font-weight-light)` (`300`).",
+			"digest": "3f551ee996c1ea12ad0cd318b52a3798a7d284ac444bda95e77943a54805f402"
+		},
+		{
+			"bootstrap": "gx-3",
+			"tailwindcss": "gap-4",
+			"reason": "Same purpose (1rem of horizontal separation), different mechanism: `--bs-gutter-x: 1rem` versus `gap: calc(var(--spacing) * 4)`.",
+			"digest": "3967ac42a7ce2c3c180c1c4b223b1d956699a3dcf5553b0710e83ab59a9d1435"
+		},
+		{
+			"bootstrap": "gy-3",
+			"tailwindcss": "gap-4",
+			"reason": "Same purpose (1rem of vertical separation), different mechanism: `--bs-gutter-y: 1rem` versus `gap: calc(var(--spacing) * 4)`.",
+			"digest": "a24f8f824ff56965c292024f2bc425bfc221de9fce1ab568d30f7bed97e32999"
+		},
+		{
+			"bootstrap": "lead",
+			"tailwindcss": "text-xl",
+			"reason": "Same purpose (a larger intro line), wider longhand set: `font-size: 1.25rem` and `font-weight: 300`; `text-xl` sets size and line-height.",
+			"digest": "e127af6336f7fbde91e3128657547a355b1709528d05ebc31f7e19c4d3cec148"
+		},
+		{
+			"bootstrap": "link-primary",
+			"tailwindcss": "text-blue-500",
+			"reason": "Same purpose (brand-blue link text), wider longhand set and a different value: color and underline color from `--bs-primary-rgb` (`#0d6efd`), with a hover of `#0a58ca`, versus `color: var(--color-blue-500)`.",
+			"digest": "5c4b0e1642e76aa68a30bda03b77a952cb2a58b3e6a79e0530a24f42fc31e818"
+		},
+		{
+			"bootstrap": "list-unstyled",
+			"tailwindcss": "list-none",
+			"reason": "Same purpose (remove list markers), wider longhand set: `padding-left: 0` and `list-style: none`; `list-none` is `list-style-type: none`.",
+			"digest": "73048e43e0bd5c10de73c267be782103db583ed88f08c3e007b8428145d5eb68"
+		},
+		{
+			"bootstrap": "placeholder-glow",
+			"tailwindcss": "animate-pulse",
+			"reason": "Same purpose (a loading pulse), different mechanism: `@keyframes placeholder-glow` fades opacity to `0.2`; `animate-pulse` is `animation: var(--animate-pulse)`.",
+			"digest": "1f2c36e9e22dcb954487550c7eb785e686589f583124fb3cd1fda7706f34a78d"
+		},
+		{
+			"bootstrap": "ratio-16x9",
+			"tailwindcss": "aspect-video",
+			"reason": "Same purpose (a 16:9 box), different mechanism: `--bs-aspect-ratio: 56.25%` on the padding-top ratio helper versus `aspect-ratio: var(--aspect-video)` (`16 / 9`).",
+			"digest": "45a1acba418857829823db2cd52671e6a46942ad0f31b9db11f3db4efcee396c"
+		},
+		{
+			"bootstrap": "ratio-1x1",
+			"tailwindcss": "aspect-square",
+			"reason": "Same purpose (a square box), different mechanism: `--bs-aspect-ratio: 100%` versus `aspect-ratio: 1 / 1`.",
+			"digest": "4f2b6cbfd385f4ee6474d1d7b54790a1d19d068ad99e4ff16c76ddff475d361d"
+		},
+		{
+			"bootstrap": "rounded-circle",
+			"tailwindcss": "rounded-full",
+			"reason": "Same purpose (round an element fully), different mechanism: `border-radius: 50%` versus `border-radius: calc(infinity * 1px)`.",
+			"digest": "a69d37f2713254c91e4d30357c89c1b1c02ca537a9c26d32b5843ec50647b379"
+		},
+		{
+			"bootstrap": "rounded-pill",
+			"tailwindcss": "rounded-full",
+			"reason": "Same purpose (fully round a pill), different value: `var(--bs-border-radius-pill)` is `50rem`; `rounded-full` is `calc(infinity * 1px)`.",
+			"digest": "6ee2d9436f0a26f47401acb951978d90604d08298598ce83ab02c240f7190856"
+		},
+		{
+			"bootstrap": "row",
+			"tailwindcss": "flex",
+			"reason": "Same purpose (a wrapping row), wider longhand set: `display: flex`, `flex-wrap: wrap`, and negative gutter margins.",
+			"digest": "b8e2c236ffba127ebad78e5bf1913ae9f5a6481b1f4795774224a4b4c4415b10"
+		},
+		{
+			"bootstrap": "small",
+			"tailwindcss": "text-sm",
+			"reason": "Same purpose (small type), different value and a narrower set: `font-size: 0.875em` versus `font-size: var(--text-sm)` (`0.875rem`) plus a line-height.",
+			"digest": "4e2e5f5c4b32541667ae2434c0660ed16def080c1002e16c022fbe5a09810e2a"
+		},
+		{
+			"bootstrap": "text-bg-primary",
+			"tailwindcss": "bg-blue-500",
+			"reason": "Same purpose (a primary-colored chip), wider longhand set: `color: #fff` and a primary background (`#0d6efd`) versus `background-color: var(--color-blue-500)`.",
+			"digest": "b644db85153875168460421e8bed70464c07fb8ec56657d3e83ffc5fdcc1ca4e"
+		},
+		{
+			"bootstrap": "text-body",
+			"tailwindcss": "text-gray-900",
+			"reason": "Same purpose (default body text), different value: `rgba(var(--bs-body-color-rgb), 1)` is `#212529`; `text-gray-900` is `oklch(21% 0.034 264.665)`.",
+			"digest": "6a5ef93be93a6888338bf2b07b70212a17b60c8abb965c987ee5fabe05c68aea"
+		},
+		{
+			"bootstrap": "text-break",
+			"tailwindcss": "wrap-break-word",
+			"reason": "Same purpose (break long words), wider longhand set: `word-wrap: break-word` and `word-break: break-word` versus `overflow-wrap: break-word`.",
+			"digest": "2a3926b9a915df7df15d894a39cf8a33edb6695834384a50ddd86a62b436f8ea"
+		},
+		{
+			"bootstrap": "text-danger",
+			"tailwindcss": "text-red-500",
+			"reason": "Same role (danger text), different value: `#dc3545` versus `oklch(63.7% 0.237 25.331)`.",
+			"digest": "1b01da191c340703ca816aaee72c46dd655b09ea9331bcd725880e5524ccbe64"
+		},
+		{
+			"bootstrap": "text-dark",
+			"tailwindcss": "text-gray-900",
+			"reason": "Same role (dark text), different value: `#212529` versus `oklch(21% 0.034 264.665)`.",
+			"digest": "dcad26a29037aa8e59d17386e96f6f665b2bcdc772e7e4a43d70ba52c2f480e8"
+		},
+		{
+			"bootstrap": "text-decoration-line-through",
+			"tailwindcss": "line-through",
+			"reason": "Same purpose (strike text), different property: shorthand `text-decoration: line-through` versus `text-decoration-line: line-through`.",
+			"digest": "833df37865fe23da24010ac03a8ab2af9c609279e709f42d21ba39f76ba630d8"
+		},
+		{
+			"bootstrap": "text-decoration-none",
+			"tailwindcss": "no-underline",
+			"reason": "Same purpose (remove decoration), different property: shorthand `text-decoration: none` versus `text-decoration-line: none`.",
+			"digest": "a41799931b8e41f13ce8b1e36c61c26e1aa3129233e2787bddad39ad48b5b162"
+		},
+		{
+			"bootstrap": "text-decoration-underline",
+			"tailwindcss": "underline",
+			"reason": "Same purpose (underline text), different property: shorthand `text-decoration: underline` versus `text-decoration-line: underline`.",
+			"digest": "615133d358f8ed7e1c40ba1e189413042eabfb49f7ca1b4b25566f216d9c2be6"
+		},
+		{
+			"bootstrap": "text-info",
+			"tailwindcss": "text-cyan-500",
+			"reason": "Same role (info text), different value: `#0dcaf0` versus `oklch(71.5% 0.143 215.221)`.",
+			"digest": "db242723d0ed76021b80454c3102d8bb19a1846a7303aafc126f1e79e87664fc"
+		},
+		{
+			"bootstrap": "text-light",
+			"tailwindcss": "text-gray-100",
+			"reason": "Same role (light text), different value: `#f8f9fa` versus `oklch(96.7% 0.003 264.542)`.",
+			"digest": "d744c1a85462e3a181de95a4ebfcfd807af993fcfc987ff2dc8eaa483a4d99b3"
+		},
+		{
+			"bootstrap": "text-muted",
+			"tailwindcss": "text-gray-500",
+			"reason": "Same purpose (de-emphasized text), different value: `var(--bs-secondary-color)` is `rgba(33, 37, 41, 0.75)`; `text-gray-500` is `oklch(55.1% 0.027 264.364)`.",
+			"digest": "2e3b530a0205e85bae581899b3eaa2264be3f03191f61aa84ecf15f8d5de49d3"
+		},
+		{
+			"bootstrap": "text-primary",
+			"tailwindcss": "text-blue-500",
+			"reason": "Same role (brand text), different value: `#0d6efd` versus `oklch(62.3% 0.214 259.815)`.",
+			"digest": "e7ed0024a954c122103877fc8070b4e60a4cc187ed3eff9423aface1399f8fec"
+		},
+		{
+			"bootstrap": "text-secondary",
+			"tailwindcss": "text-gray-500",
+			"reason": "Same role (secondary text), different value: `#6c757d` versus `oklch(55.1% 0.027 264.364)`.",
+			"digest": "4c699933259fe778aa349b8300e01584c4d7d84f3a0f3c4036dc60076c77c9e5"
+		},
+		{
+			"bootstrap": "text-success",
+			"tailwindcss": "text-green-500",
+			"reason": "Same role (success text), different value: `#198754` versus `oklch(72.3% 0.219 149.579)`.",
+			"digest": "8f664a772e0be75a7bdf1b34c86c24a34bb7ecd142d130aa287376068949b7ad"
+		},
+		{
+			"bootstrap": "text-warning",
+			"tailwindcss": "text-yellow-500",
+			"reason": "Same role (warning text), different value: `#ffc107` versus `oklch(79.5% 0.184 86.047)`.",
+			"digest": "ba6237a6e0494b062188ade52f27524130e887b81f7d669bee2629d26a7e3ce4"
+		},
+		{
+			"bootstrap": "translate-middle-x",
+			"tailwindcss": "-translate-x-1/2",
+			"reason": "Same purpose (shift left by half), different mechanism: `transform: translateX(-50%)` versus the `translate` property on `-translate-x-1/2`.",
+			"digest": "acff643db3ace8ac085dd951da27fbaff894f6a2222dc64fda8e2197bb334b94"
+		},
+		{
+			"bootstrap": "translate-middle-y",
+			"tailwindcss": "-translate-y-1/2",
+			"reason": "Same purpose (shift up by half), different mechanism: `transform: translateY(-50%)` versus the `translate` property on `-translate-y-1/2`.",
+			"digest": "390fca5de3e33b8ea0f5daa3bbe3f3a86f95dd9fef2fa5b65b8ead843340deb4"
+		},
+		{
+			"bootstrap": "visually-hidden",
+			"tailwindcss": "sr-only",
+			"reason": "Same purpose (hide visually, keep the text available), different mechanism: `clip: rect(0, 0, 0, 0)` and `border: 0`, with `position: absolute` on a second rule, versus `clip-path: inset(50%)` and `border-width: 0`.",
+			"digest": "c5e58daf01957c8f3649a57d96c59c17e2189185797c55b0c4e153057393adf0"
+		},
+		{
+			"bootstrap": "vstack",
+			"tailwindcss": "flex-col",
+			"reason": "Same purpose (a vertical stack), wider longhand set: `display: flex`, `flex: 1 1 auto`, `flex-direction: column`, and `align-self: stretch`.",
+			"digest": "3749eb3dd29f1d337e1700b89c3d96c9bf1cd9ab46fdbf2d2488293a6b916d66"
+		},
+		{
+			"bootstrap": "z-n1",
+			"tailwindcss": "-z-10",
+			"reason": "Same purpose (paint behind), different scale: `z-index: -1` versus `z-index: calc(10 * -1)`.",
+			"digest": "48a996db86aa6fb0d140f8c5c5a19b7156bc1a2fdfaaeb1fd00de7a544ae2755"
+		}
+	]
 }

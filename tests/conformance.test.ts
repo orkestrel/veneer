@@ -965,8 +965,11 @@ describe('Tailwind comparison conformance', () => {
 })
 
 describe('Tailwind similar-pair conformance', () => {
-	it('pins the committed empty table and accepts a current nonmechanical class pair', async () => {
-		expect(await readSimilar()).toEqual({ rows: [] })
+	it('pins the committed similar table and accepts a current nonmechanical class pair', async () => {
+		const similar = await readSimilar()
+		expect(similar.rows).toHaveLength(121)
+		expect(similar.rows.filter(({ bootstrap }) => !bootstrap.startsWith('--bs-'))).toHaveLength(75)
+		expect(similar.rows.filter(({ bootstrap }) => bootstrap.startsWith('--bs-'))).toHaveLength(46)
 		const record = readTailwindInventory()
 		const text = requireValue(record.classes.find(({ name }) => name === 'block')?.css)
 		const row = {
