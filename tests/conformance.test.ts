@@ -845,3 +845,213 @@ describe('src vue entry', () => {
 		expect(/from\s*['"]vue(?:\/[^'"]*)?['"]/.test(source)).toBe(false)
 	})
 })
+
+import { CLASS_NAMES } from '../src/core/constants.js'
+import {
+	collectLeaves,
+	collectSelectorClasses,
+	CORRESPONDENCE_SAMPLES,
+	SIMILAR_CONTROLS,
+} from './setup.js'
+import {
+	collectSharedNames,
+	collectCorrespondences,
+	readComparison,
+	readSimilar,
+} from './setupServer.js'
+
+describe('Tailwind comparison conformance', () => {
+	it('agrees on the shared set through record acceptance, projection intersection, and fresh build selectors', async () => {
+		const record = readTailwindInventory()
+		const names = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		const shared = collectSharedNames(record, names)
+		const projection = collectTailwindNames(record).filter((name) => names.includes(name))
+		const all = await compileTailwind(record.input, names)
+		const built = [
+			...new Set(
+				[...all.matchAll(/^\s*(\.[^{}\r\n]+)\s*\{/gmu)].flatMap((match) =>
+					collectSelectorClasses(requireValue(match[1])),
+				),
+			),
+		].sort()
+		expect(shared).toEqual(projection)
+		expect(shared).toEqual(built)
+		expect(readComparison().shared).toEqual(shared)
+		expect(await compileTailwind(record.input, shared)).toBe(all)
+	}, 20000)
+
+	it('detects a planted record acceptance', () => {
+		const record = readTailwindInventory()
+		const names = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		const altered = {
+			...record,
+			bootstrap: [...record.bootstrap, { name: 'd-flex', css: '.d-flex {\n display: flex;\n}\n' }],
+		}
+		expect(collectSharedNames(altered, names)).not.toEqual(readComparison().shared)
+	})
+
+	it('detects a dropped member in the second fresh build', async () => {
+		const record = readTailwindInventory()
+		const names = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		const all = await compileTailwind(record.input, names)
+		const dropped = await compileTailwind(
+			record.input,
+			readComparison().shared.filter((name) => name !== 'collapse'),
+		)
+		expect(dropped).not.toBe(all)
+	})
+
+	it('refuses acceptance when generated selectors declare another name', () => {
+		const record = readTailwindInventory()
+		const names = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		const altered = {
+			...record,
+			bootstrap: record.bootstrap.map((row) =>
+				row.name === 'collapse'
+					? { ...row, css: '.different {\n visibility: collapse;\n}\n' }
+					: row,
+			),
+		}
+		expect(collectSharedNames(altered, names)).not.toEqual(readComparison().shared)
+		expect(collectSharedNames(altered, names)).not.toContain('collapse')
+	})
+
+	it('pins the correspondence rows to the live canonicalizer', async () => {
+		expect(collectCorrespondences(readBootstrapInventory(), await loadTailwindSystem())).toEqual(
+			readComparison().correspondences,
+		)
+	}, 20000)
+
+	it('detects a changed correspondence candidate', async () => {
+		const record = readComparison()
+		const altered = record.correspondences.map((row) =>
+			row.bootstrap === 'd-flex' ? { ...row, candidates: ['block'] } : row,
+		)
+		expect(
+			collectCorrespondences(readBootstrapInventory(), await loadTailwindSystem()),
+		).not.toEqual(altered)
+	}, 20000)
+
+	it('joins ten correspondence witnesses by their independently declared longhand names', () => {
+		const inventory = readBootstrapInventory()
+		const record = readTailwindInventory()
+		const comparison = readComparison()
+		for (const bootstrap of CORRESPONDENCE_SAMPLES) {
+			const witness = requireValue(
+				collectInventoryRules(inventory).find(
+					({ rule, context }) => context.length === 0 && rule.selector === `.${bootstrap}`,
+				),
+			).rule
+			const correspondence = requireValue(
+				comparison.correspondences.find((row) => row.bootstrap === bootstrap),
+			)
+			const expected = [...new Set(witness.declarations.map(({ property }) => property))].sort()
+			const actual = [
+				...new Set(
+					correspondence.candidates.flatMap((name) => {
+						const css = requireValue(
+							[...record.classes, ...record.bootstrap].find((row) => row.name === name)?.css,
+						)
+						return [...css.matchAll(/^\s+([a-z][a-z-]*):/gmu)].map((match) =>
+							requireValue(match[1]),
+						)
+					}),
+				),
+			].sort()
+			expect(actual).toEqual(expected)
+			expect(actual).not.toEqual([...expected, 'comparison-longhand'])
+		}
+	})
+})
+
+describe('Tailwind similar-pair conformance', () => {
+	it('pins the committed empty table and accepts a current nonmechanical class pair', async () => {
+		expect(await readSimilar()).toEqual({ rows: [] })
+		const record = readTailwindInventory()
+		const text = requireValue(record.classes.find(({ name }) => name === 'block')?.css)
+		const row = {
+			bootstrap: 'd-flex',
+			tailwindcss: 'block',
+			reason: 'Control pair comparing display modes',
+			digest: createHash('sha256')
+				.update(`.d-flex { display: flex !important; }\n${text}`)
+				.digest('hex'),
+		}
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(
+				await readSimilar(scratch.write('valid.json', JSON.stringify({ rows: [row] }))),
+			).toEqual({ rows: [row] })
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('accepts token pairs pinned to declaring rules and the exact theme value', async () => {
+		const inventory = readBootstrapInventory()
+		const record = readTailwindInventory()
+		const sites = collectInventoryRules(inventory)
+			.filter(({ rule }) => rule.declarations.some(({ property }) => property === '--bs-blue'))
+			.map(
+				({ rule }) =>
+					`${rule.selector} { ${rule.declarations.map(({ property, value, important }) => `${property}: ${value}${important ? ' !important' : ''};`).join(' ')} }`,
+			)
+		const theme = requireValue(record.theme.entries.find(({ name }) => name === '--color-blue-500'))
+		const row = {
+			bootstrap: '--bs-blue',
+			tailwindcss: theme.name,
+			reason: 'Blue palette tokens',
+			digest: createHash('sha256')
+				.update(`${sites.join('\n')}\n${theme.name}: ${theme.value}`)
+				.digest('hex'),
+		}
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(
+				await readSimilar(scratch.write('tokens.json', JSON.stringify({ rows: [row] }))),
+			).toEqual({ rows: [row] })
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it.each(SIMILAR_CONTROLS)('refuses $label in isolation', async (control) => {
+		const record = readTailwindInventory()
+		const valid = {
+			bootstrap: 'd-flex',
+			tailwindcss: 'block',
+			reason: 'Control pair comparing display modes',
+			digest: createHash('sha256')
+				.update(
+					`.d-flex { display: flex !important; }\n${requireValue(record.classes.find(({ name }) => name === 'block')?.css)}`,
+				)
+				.digest('hex'),
+		}
+		const text = record.classes.find(({ name }) => name === control.tailwindcss)?.css ?? ''
+		const site =
+			control.bootstrap === 'mt-3'
+				? '.mt-3 { margin-top: 1rem !important; }'
+				: `.${control.bootstrap} { display: ${control.bootstrap === 'd-grid' ? 'grid' : 'flex'} !important; }`
+		const planted = {
+			bootstrap: control.bootstrap,
+			tailwindcss: control.tailwindcss,
+			reason: 'Isolated control',
+			digest:
+				control.label === 'stale digest'
+					? '0'.repeat(64)
+					: createHash('sha256').update(`${site}\n${text}`).digest('hex'),
+		}
+		const rows = control.label.startsWith('unsorted')
+			? [planted, valid]
+			: control.label === 'duplicate row'
+				? [valid, valid]
+				: [planted]
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('control.json', JSON.stringify({ rows }))
+			await expect(readSimilar(path)).rejects.toThrow(control.error)
+		} finally {
+			scratch.destroy()
+		}
+	})
+})

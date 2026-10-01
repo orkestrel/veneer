@@ -788,3 +788,147 @@ if (import.meta.env.MODE === 'benchmark') {
 		loadSheet(fullSheet, 'npm ci')
 	})
 }
+
+import { TAILWIND_SAMPLE, COMPARISON_BINDINGS } from './setup.js'
+import {
+	collectSharedNames,
+	collectCorrespondences,
+	readComparison,
+	readSimilar,
+} from './setupServer.js'
+
+describe('Tailwind comparison loaders', () => {
+	it('requires census membership and selector identity for shared names', () => {
+		expect(collectSharedNames(TAILWIND_SAMPLE, ['collapse', 'flex', 'missing'])).toEqual([
+			'collapse',
+			'flex',
+		])
+		expect(collectSharedNames(TAILWIND_SAMPLE, [])).toEqual([])
+		const altered = {
+			...TAILWIND_SAMPLE,
+			bootstrap: [{ name: 'flex', css: '.different {\n display: flex;\n}\n' }],
+		}
+		expect(collectSharedNames(altered, ['flex'])).toEqual([])
+	})
+	it('canonicalizes eligible declarations and rejects unsupported rule contexts', async () => {
+		const system = await loadTailwindSystem()
+		const rule = {
+			kind: 'rule',
+			line: 1,
+			selector: '.d-flex',
+			declarations: [{ property: 'display', value: 'flex', important: true }],
+		} as const
+		expect(collectCorrespondences({ ...INVENTORY_SAMPLE, nodes: [rule] }, system)).toEqual([
+			{ bootstrap: 'd-flex', candidates: ['flex'] },
+		])
+		expect(collectCorrespondences({ ...INVENTORY_SAMPLE, nodes: [] }, system)).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						{ ...rule, declarations: [{ property: '--control', value: 'flex', important: false }] },
+					],
+				},
+				system,
+			),
+		).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						{
+							...rule,
+							declarations: [{ property: 'display', value: 'var(--display)', important: false }],
+						},
+					],
+				},
+				system,
+			),
+		).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						{
+							...rule,
+							declarations: [
+								{ property: 'display', value: 'comparison-unknown', important: false },
+							],
+						},
+					],
+				},
+				system,
+			),
+		).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						{ kind: 'group', line: 1, name: 'media', params: '(min-width: 768px)', nodes: [rule] },
+					],
+				},
+				system,
+			),
+		).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						{ kind: 'group', line: 1, name: 'supports', params: '(display: grid)', nodes: [rule] },
+					],
+				},
+				system,
+			),
+		).toEqual([])
+		expect(
+			collectCorrespondences(
+				{
+					...INVENTORY_SAMPLE,
+					nodes: [
+						rule,
+						rule,
+						{ ...rule, declarations: [{ property: 'display', value: 'block', important: false }] },
+					],
+				},
+				system,
+			),
+		).toEqual([{ bootstrap: 'd-flex', candidates: ['block', 'flex'] }])
+	})
+	it('reads both committed tables and refuses malformed scratch tables', async () => {
+		expect(readComparison().shared).toContain('collapse')
+		expect(await readSimilar()).toEqual({ rows: [] })
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('malformed.json', '{}')
+			expect(() => readComparison(path)).toThrow('The comparison is malformed')
+			await expect(readSimilar(path)).rejects.toThrow('The similar table is malformed')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it.each(COMPARISON_BINDINGS)('refuses changed $package $field independently', (binding) => {
+		const record = readComparison()
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const source = binding.package === 'bootstrap' ? record.bootstrap : record.tailwindcss
+			const path = scratch.write(
+				'binding.json',
+				JSON.stringify({
+					...record,
+					[binding.package]: {
+						...source,
+						[binding.field]: binding.field === 'digest' ? '0'.repeat(64) : 'changed',
+					},
+				}),
+			)
+			expect(() => readComparison(path)).toThrow(binding.error)
+		} finally {
+			scratch.destroy()
+		}
+	})
+})

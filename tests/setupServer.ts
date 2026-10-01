@@ -760,3 +760,193 @@ export function roundTrip(css: string): string {
 export function compileSass(entry: string): string {
 	return compile(resolve(WORKSPACE_ROOT, entry), { style: 'expanded' }).css
 }
+
+import type { ComparisonRecord, SimilarRecord } from './setup.js'
+import { TOKEN_NAMES } from '../src/core/constants.js'
+import {
+	collectInventoryRules,
+	collectSelectorClasses,
+	collectTailwindNames,
+	digestSimilar,
+	isComparisonRecord,
+	isSimilarRecord,
+} from './setup.js'
+
+/**
+ * Collects accepted Bootstrap candidates whose generated selectors retain their identity.
+ * @param record - The Tailwind inventory.
+ * @param names - The Bootstrap registry leaves.
+ * @returns Unique accepted names sorted by code unit.
+ * @example
+ * ```ts
+ * collectSharedNames(readTailwindInventory(), ['collapse']) // ['collapse']
+ * ```
+ */
+export function collectSharedNames(
+	record: TailwindRecord,
+	names: readonly string[],
+): readonly string[] {
+	const census = new Set(names)
+	const shared = new Set<string>()
+	for (const { name, css } of record.bootstrap) {
+		if (!census.has(name) || css === null || css.trim() === '') continue
+		const declared = new Set<string>()
+		for (const header of css.matchAll(/^\s*([^@{}\r\n][^{}\r\n]*)\{\s*$/gmu)) {
+			const selector = requireValue(header[1]).trim()
+			if (selector.startsWith('@')) continue
+			for (const candidate of collectSelectorClasses(selector)) declared.add(candidate)
+		}
+		if (declared.size === 1 && declared.has(name)) shared.add(name)
+	}
+	return [...shared].sort()
+}
+
+/**
+ * Derives mechanical candidates from eligible Bootstrap rules through Tailwind's canonicalizer.
+ * @param inventory - The Bootstrap rule inventory.
+ * @param system - The loaded Tailwind design system.
+ * @returns Rows sorted by Bootstrap name with flat, sorted, distinct candidate unions.
+ * @remarks Drops importance and variable-valued declarations. Refuses custom declarations, unsupported contexts, empty results, and any result retaining an arbitrary bracket.
+ * @example
+ * ```ts
+ * collectCorrespondences(readBootstrapInventory(), await loadTailwindSystem()).find((row) => row.bootstrap === 'd-flex')
+ * ```
+ */
+export function collectCorrespondences(
+	inventory: InventoryRecord,
+	system: TailwindSystem,
+): ComparisonRecord['correspondences'] {
+	const names = new Set(collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name))
+	const rows = new Map<string, Set<string>>()
+	for (const { rule, context } of collectInventoryRules(inventory)) {
+		if (context.length > 1 || rule.declarations.some(({ property }) => property.startsWith('--')))
+			continue
+		const media =
+			context.length === 1
+				? /^@media \(min-width:\s*(\d+(?:\.\d+)?)px\)$/u.exec(requireValue(context[0]))
+				: undefined
+		if (context.length === 1 && !media) continue
+		const prefix = media ? `min-[${media[1]}px]:` : ''
+		const candidates = rule.declarations
+			.filter(({ value }) => !value.includes('var('))
+			.map(({ property, value }) => `${prefix}[${property}:${value}]`)
+		if (candidates.length === 0) continue
+		const canonical = system.canonicalizeCandidates(candidates, {
+			rem: 16,
+			collapse: true,
+			logicalToPhysical: false,
+		})
+		if (canonical.length === 0 || canonical.some((name) => name.includes('['))) continue
+		for (const name of collectSelectorClasses(rule.selector)) {
+			if (!names.has(name)) continue
+			const union = rows.get(name) ?? new Set<string>()
+			for (const candidate of canonical) union.add(candidate)
+			rows.set(name, union)
+		}
+	}
+	return [...rows.keys()]
+		.sort()
+		.map((bootstrap) => ({ bootstrap, candidates: [...requireValue(rows.get(bootstrap))].sort() }))
+}
+
+/**
+ * Reads a comparison and refuses a binding that differs from either installed package.
+ * @param path - The comparison path relative to the workspace or absolute. Default: the committed comparison.
+ * @returns The validated comparison.
+ * @throws Thrown when the shape or either package binding differs.
+ * @example
+ * ```ts
+ * readComparison().shared.includes('collapse') // true
+ * ```
+ */
+export function readComparison(
+	path = 'tests/fixtures/tailwindcss/comparison.json',
+): ComparisonRecord {
+	const record: unknown = JSON.parse(readFileSync(resolve(WORKSPACE_ROOT, path), 'utf8'))
+	if (!isComparisonRecord(record)) throw new Error('The comparison is malformed')
+	const bootstrap = readBootstrapInventory()
+	const tailwind = readTailwindInventory()
+	for (const field of ['version', 'digest'] as const) {
+		if (record.bootstrap[field] !== bootstrap[field])
+			throw new Error(`Comparison Bootstrap ${field} does not match`)
+	}
+	for (const field of ['version', 'integrity', 'digest'] as const) {
+		if (record.tailwindcss[field] !== tailwind[field])
+			throw new Error(`Comparison Tailwind ${field} does not match`)
+	}
+	return record
+}
+
+/**
+ * Reads similar pairs and enforces membership, exclusions, ordering, uniqueness, and site digests.
+ * @param path - The pair-table path relative to the workspace or absolute. Default: the committed table.
+ * @returns The validated similar-pair table.
+ * @throws Thrown when a pair is malformed, unresolved, mechanical, self-paired, unordered, duplicated, or stale.
+ * @remarks Class sites retain complete declaring rules in inventory order. Token sites retain complete rules declaring the token. Context is not part of the specified site statement projection.
+ * @example
+ * ```ts
+ * (await readSimilar()).rows // []
+ * ```
+ */
+export async function readSimilar(
+	path = 'tests/fixtures/tailwindcss/similar.json',
+): Promise<SimilarRecord> {
+	const record: unknown = JSON.parse(readFileSync(resolve(WORKSPACE_ROOT, path), 'utf8'))
+	if (!isSimilarRecord(record)) throw new Error('The similar table is malformed')
+	const comparison = readComparison()
+	const inventory = readBootstrapInventory()
+	const tailwind = readTailwindInventory()
+	const bootstrapNames = new Set(
+		[...collectLeaves(CLASS_NAMES.bootstrap), ...collectLeaves(TOKEN_NAMES.bootstrap)].map(
+			([, name]) => name,
+		),
+	)
+	const tailwindNames = new Set([
+		...collectTailwindNames(tailwind),
+		...tailwind.theme.entries.map(({ name }) => name),
+	])
+	const rules = collectInventoryRules(inventory).filter(
+		({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
+	)
+	let previous: SimilarRecord['rows'][number] | undefined
+	for (const row of record.rows) {
+		if (!bootstrapNames.has(row.bootstrap) || !tailwindNames.has(row.tailwindcss))
+			throw new Error('Similar names do not resolve')
+		if (
+			comparison.correspondences.some(
+				({ bootstrap, candidates }) =>
+					bootstrap === row.bootstrap && candidates.includes(row.tailwindcss),
+			)
+		)
+			throw new Error('Similar pair is mechanical')
+		if (row.bootstrap === row.tailwindcss && comparison.shared.includes(row.bootstrap))
+			throw new Error('Similar pair is shared with itself')
+		if (
+			previous &&
+			(previous.bootstrap > row.bootstrap ||
+				(previous.bootstrap === row.bootstrap && previous.tailwindcss >= row.tailwindcss))
+		)
+			throw new Error('Similar rows are not sorted and unique')
+		const sites = rules
+			.filter(({ rule }) =>
+				row.bootstrap.startsWith('--bs-')
+					? rule.declarations.some(({ property }) => property === row.bootstrap)
+					: collectSelectorClasses(rule.selector).includes(row.bootstrap),
+			)
+			.map(
+				({ rule }) =>
+					`${rule.selector} { ${rule.declarations.map(({ property, value, important }) => `${property}: ${value}${important ? ' !important' : ''};`).join(' ')} }`,
+			)
+		const theme = tailwind.theme.entries.find(({ name }) => name === row.tailwindcss)
+		const text = theme
+			? `${theme.name}: ${theme.value}`
+			: [...tailwind.classes, ...tailwind.bootstrap].find(
+					({ name, css }) => name === row.tailwindcss && css,
+				)?.css
+		if (sites.length === 0 || !text) throw new Error('Similar sites do not resolve')
+		if (row.digest !== (await digestSimilar(sites, text)))
+			throw new Error('Similar digest does not match')
+		previous = row
+	}
+	return record
+}

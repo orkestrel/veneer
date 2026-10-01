@@ -858,3 +858,60 @@ describe('preflight record binding', () => {
 		expect(record.rows.length).toBeGreaterThan(0)
 	})
 })
+
+import { createHash } from 'node:crypto'
+import { createHostileValues } from '@orkestrel/test'
+import { COMPARISON_SAMPLE, digestSimilar, isComparisonRecord, isSimilarRecord } from './setup.js'
+
+describe('Tailwind comparison shapes', () => {
+	it('accepts the handwritten comparison and refuses malformed bindings and rows', () => {
+		expect(isComparisonRecord(COMPARISON_SAMPLE)).toBe(true)
+		expect(
+			isComparisonRecord({ ...COMPARISON_SAMPLE, bootstrap: { version: 'sample', digest: 'bad' } }),
+		).toBe(false)
+		expect(isComparisonRecord({ ...COMPARISON_SAMPLE, shared: ['mt-3', 'collapse'] })).toBe(false)
+		expect(isComparisonRecord({ ...COMPARISON_SAMPLE, shared: ['collapse', 'collapse'] })).toBe(
+			false,
+		)
+		expect(
+			isComparisonRecord({
+				...COMPARISON_SAMPLE,
+				correspondences: [{ bootstrap: 'd-flex', candidates: [] }],
+			}),
+		).toBe(false)
+		expect(
+			isComparisonRecord({
+				...COMPARISON_SAMPLE,
+				correspondences: [{ bootstrap: 'd-flex', candidates: ['[display:flex]'] }],
+			}),
+		).toBe(false)
+		for (const value of createHostileValues()) expect(isComparisonRecord(value)).toBe(false)
+	})
+	it('accepts similar shapes and refuses missing reasons and invalid digests', () => {
+		const row = {
+			bootstrap: 'd-flex',
+			tailwindcss: 'block',
+			reason: 'Control pair',
+			digest: '0'.repeat(64),
+		}
+		expect(isSimilarRecord({ rows: [] })).toBe(true)
+		expect(isSimilarRecord({ rows: [row] })).toBe(true)
+		expect(isSimilarRecord({ rows: [{ ...row, reason: ' ' }] })).toBe(false)
+		expect(isSimilarRecord({ rows: [{ ...row, digest: 'stale' }] })).toBe(false)
+		expect(isSimilarRecord({ rows: [{ ...row, tailwindcss: 3 }] })).toBe(false)
+		for (const value of createHostileValues()) expect(isSimilarRecord(value)).toBe(false)
+	})
+	it('hashes both site projections against the independent Node digest', async () => {
+		const sites = ['.d-flex { display: flex !important; }', '.d-grid { display: grid; }']
+		const text = '.block {\n  display: block;\n}\n'
+		const expected = createHash('sha256')
+			.update(
+				'.d-flex { display: flex !important; }\n.d-grid { display: grid; }\n.block {\n  display: block;\n}\n',
+			)
+			.digest('hex')
+		expect(await digestSimilar(sites, text)).toBe(expected)
+		expect(await digestSimilar([...sites].reverse(), text)).not.toBe(expected)
+		expect(await digestSimilar(sites, `${text} `)).not.toBe(expected)
+		expect(await digestSimilar([], '')).toBe(createHash('sha256').update('\n').digest('hex'))
+	})
+})

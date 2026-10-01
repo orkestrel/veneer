@@ -1590,3 +1590,191 @@ export const PREFLIGHT_SAMPLE: PreflightRecord = Object.freeze({
 		{ element: 'div', pseudo: '::before', longhand: 'opacity', alone: '1', preflight: '0.25' },
 	],
 })
+
+/** Binds shared names and mechanical candidates to both installed stylesheet packages. */
+export interface ComparisonRecord {
+	readonly bootstrap: { readonly version: string; readonly digest: string }
+	readonly tailwindcss: {
+		readonly version: string
+		readonly integrity: string
+		readonly digest: string
+	}
+	readonly shared: readonly string[]
+	readonly correspondences: ReadonlyArray<{
+		readonly bootstrap: string
+		readonly candidates: readonly string[]
+	}>
+}
+
+/** Carries purpose-based pairs pinned to both sides' declaring sites. */
+export interface SimilarRecord {
+	readonly rows: ReadonlyArray<{
+		readonly bootstrap: string
+		readonly tailwindcss: string
+		readonly reason: string
+		readonly digest: string
+	}>
+}
+
+/**
+ * Checks the serialized comparison shape and its ordered, unique name collections.
+ * @param value - The parsed comparison.
+ * @returns True if both bindings and all rows have the required shape; false otherwise.
+ * @example
+ * ```ts
+ * isComparisonRecord({}) // false
+ * ```
+ */
+export const isComparisonRecord: Guard<ComparisonRecord> = whereOf(
+	recordOf({
+		bootstrap: recordOf({
+			version: isString,
+			digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		}),
+		tailwindcss: recordOf({
+			version: isString,
+			integrity: isString,
+			digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		}),
+		shared: arrayOf(isString),
+		correspondences: arrayOf(recordOf({ bootstrap: isString, candidates: arrayOf(isString) })),
+	}),
+	(record) =>
+		record.shared.every(
+			(name, index) => index === 0 || requireValue(record.shared[index - 1]) < name,
+		) &&
+		record.correspondences.every(
+			(row, index) =>
+				(index === 0 ||
+					requireValue(record.correspondences[index - 1]).bootstrap < row.bootstrap) &&
+				row.candidates.length > 0 &&
+				row.candidates.every(
+					(name, position) =>
+						!name.includes('[') &&
+						(position === 0 || requireValue(row.candidates[position - 1]) < name),
+				),
+		),
+)
+
+/**
+ * Checks the serialized similar-pair shape before its semantic pins run.
+ * @param value - The parsed pair table.
+ * @returns True if every row has names, a reason, and a SHA-256 digest; false otherwise.
+ * @example
+ * ```ts
+ * isSimilarRecord({ rows: [] }) // true
+ * ```
+ */
+export const isSimilarRecord: Guard<SimilarRecord> = recordOf({
+	rows: arrayOf(
+		recordOf({
+			bootstrap: whereOf(isString, (value) => value.length > 0),
+			tailwindcss: whereOf(isString, (value) => value.length > 0),
+			reason: whereOf(isString, (value) => value.trim().length > 0),
+			digest: whereOf(isString, (value) => /^[a-f0-9]{64}$/u.test(value)),
+		}),
+	),
+})
+
+/**
+ * Hashes ordered Bootstrap site statements and the Tailwind text with one separating newline.
+ * @param sites - Bootstrap statements in inventory order, retaining importance.
+ * @param text - Exact Tailwind class CSS or a theme entry's `name: value` text.
+ * @returns The lowercase SHA-256 digest, independent of either host's line endings.
+ * @example
+ * ```ts
+ * (await digestSimilar(['.d-flex { display: flex !important; }'], '.flex {}')).length // 64
+ * ```
+ */
+export async function digestSimilar(sites: readonly string[], text: string): Promise<string> {
+	const bytes = new TextEncoder().encode(`${sites.join('\n')}\n${text}`)
+	const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
+	return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('')
+}
+
+/** Supplies a handwritten comparison independent of package projection. */
+export const COMPARISON_SAMPLE: ComparisonRecord = Object.freeze<ComparisonRecord>({
+	bootstrap: { version: 'sample', digest: '0'.repeat(64) },
+	tailwindcss: { version: 'sample', integrity: 'sample', digest: '1'.repeat(64) },
+	shared: ['collapse', 'mt-3'],
+	correspondences: [{ bootstrap: 'd-flex', candidates: ['flex'] }],
+})
+
+/** Names single-longhand correspondence witnesses for an independent declaration join. */
+export const CORRESPONDENCE_SAMPLES: readonly string[] = Object.freeze([
+	'd-block',
+	'd-flex',
+	'd-grid',
+	'd-none',
+	'float-end',
+	'float-start',
+	'mt-0',
+	'mt-3',
+	'position-absolute',
+	'position-relative',
+])
+
+/** Names independent similar-pair violations planted in scratch tables. */
+export const SIMILAR_CONTROLS = Object.freeze([
+	{
+		label: 'stale digest',
+		bootstrap: 'd-flex',
+		tailwindcss: 'block',
+		error: 'Similar digest does not match',
+	},
+	{
+		label: 'mechanical pair',
+		bootstrap: 'd-flex',
+		tailwindcss: 'flex',
+		error: 'Similar pair is mechanical',
+	},
+	{
+		label: 'self pair',
+		bootstrap: 'mt-3',
+		tailwindcss: 'mt-3',
+		error: 'Similar pair is shared with itself',
+	},
+	{
+		label: 'unknown Bootstrap name',
+		bootstrap: 'comparison-unknown',
+		tailwindcss: 'block',
+		error: 'Similar names do not resolve',
+	},
+	{
+		label: 'unknown Tailwind name',
+		bootstrap: 'd-flex',
+		tailwindcss: 'comparison-unknown',
+		error: 'Similar names do not resolve',
+	},
+	{
+		label: 'unsorted rows',
+		bootstrap: 'd-grid',
+		tailwindcss: 'block',
+		error: 'Similar rows are not sorted and unique',
+	},
+	{
+		label: 'duplicate row',
+		bootstrap: 'd-flex',
+		tailwindcss: 'block',
+		error: 'Similar rows are not sorted and unique',
+	},
+	{
+		label: 'unsorted Tailwind names',
+		bootstrap: 'd-flex',
+		tailwindcss: 'grid',
+		error: 'Similar rows are not sorted and unique',
+	},
+])
+
+/** Names each package binding whose reader refusal is proved independently. */
+export const COMPARISON_BINDINGS = Object.freeze([
+	{ package: 'bootstrap', field: 'version', error: 'Comparison Bootstrap version does not match' },
+	{ package: 'bootstrap', field: 'digest', error: 'Comparison Bootstrap digest does not match' },
+	{ package: 'tailwindcss', field: 'version', error: 'Comparison Tailwind version does not match' },
+	{
+		package: 'tailwindcss',
+		field: 'integrity',
+		error: 'Comparison Tailwind integrity does not match',
+	},
+	{ package: 'tailwindcss', field: 'digest', error: 'Comparison Tailwind digest does not match' },
+])
