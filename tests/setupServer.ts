@@ -167,6 +167,60 @@ export function readInventoryRegion(record: InventoryRecord, partial: string): s
 }
 
 /**
+ * Projects the utility region into its base pass and ordered top-level groups.
+ * @param record - The bundled inventory supplying boundaries and ordered nodes.
+ * @returns Passes with source bounds, rendered nodes, and occurrence-qualified names.
+ * @throws Thrown when the utility region or its base pass is absent.
+ * @example
+ * ```ts
+ * collectUtilityPasses(readBootstrapInventory())[0]?.name // 'base'
+ * ```
+ */
+export function collectUtilityPasses(record: InventoryRecord): ReadonlyArray<{
+	readonly name: string
+	readonly first: number
+	readonly last: number
+	readonly nodes: readonly InventoryNode[]
+}> {
+	const region = requireValue(
+		record.regions.find((entry) => entry.partial === 'scss/utilities/_api.scss'),
+		'The utilities region is missing',
+	)
+	const nodes = record.nodes.filter(
+		(node) => node.line >= region.firstLine && node.line <= region.lastLine,
+	)
+	const boundary = nodes.findIndex((node) => node.kind === 'group')
+	const base = boundary < 0 ? nodes : nodes.slice(0, boundary)
+	const first = requireValue(
+		base.find((node) => node.kind === 'rule'),
+		'The utilities base pass is missing',
+	)
+	const occurrences = new Map<string, number>()
+	return Object.freeze([
+		Object.freeze({
+			name: 'base',
+			first: first.line,
+			last: (nodes[boundary]?.line ?? region.lastLine + 1) - 1,
+			nodes: Object.freeze(base),
+		}),
+		...nodes.flatMap((node, index) => {
+			if (node.kind !== 'group') return []
+			const header = `@${node.name} ${node.params}`
+			const occurrence = (occurrences.get(header) ?? 0) + 1
+			occurrences.set(header, occurrence)
+			return [
+				Object.freeze({
+					name: header + (occurrence === 1 ? '' : ` #${occurrence}`),
+					first: node.line,
+					last: (nodes[index + 1]?.line ?? region.lastLine + 1) - 1,
+					nodes: Object.freeze([node]),
+				}),
+			]
+		}),
+	])
+}
+
+/**
  * Compiles a scratch Sass entry string with workspace-relative module resolution.
  * @param text - The Sass entry text.
  * @returns Expanded CSS emitted by the installed compiler.

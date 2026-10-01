@@ -1,6 +1,6 @@
 import sheet from '/dist/src/bootstrap/index.css?raw'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
-import official from 'bootstrap/dist/css/bootstrap.css?raw'
+import inventory from '../../fixtures/bootstrap/oracle.json?raw'
 import { requireValue } from '@orkestrel/test'
 import { TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -9,11 +9,16 @@ import {
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	collectLeaves,
-	collectRootNames,
+	collectInventoryNames,
+	collectInventoryRootNames,
+	collectInventoryRules,
+	isInventoryRecord,
 	scanBootstrapSources,
 } from '../../setup.js'
 import {
 	adoptSheet,
+	collectSheetNames,
+	collectSheetRootNames,
 	flattenRules,
 	readLayerNames,
 	readPlacement,
@@ -216,9 +221,10 @@ describe('bootstrap entry', () => {
 		).toEqual([tokens])
 	})
 
-	it('pins every Bootstrap registry leaf to every official root declaration', () => {
-		const css = official
-		const declared = collectRootNames(css)
+	it('pins every Bootstrap registry leaf to the inventory both ways', () => {
+		const parsed: unknown = JSON.parse(inventory)
+		const record = requireValue(isInventoryRecord(parsed) ? parsed : undefined)
+		const declared = collectInventoryNames(record).map(({ name }) => name)
 		const renamed = {
 			...TOKEN_NAMES.bootstrap,
 			blue: '--bs-renamed-control',
@@ -230,29 +236,115 @@ describe('bootstrap entry', () => {
 		)
 		const original = requireValue(populations[0])
 		const control = requireValue(populations[1])
-		expect(original).toHaveLength(117)
+		expect(original).toHaveLength(449)
 		expect(original).toEqual(
 			expect.arrayContaining(['--bs-primary', '--bs-body-bg', '--bs-border-radius-2xl']),
 		)
 		expect(original).toEqual(declared)
 		expect(control).not.toEqual(declared)
-		const appended = css.replace(
-			/(:root\s*,\s*\[data-bs-theme=light\]\s*\{[^}]*)(\})/u,
-			'$1--bs-appended-control: 1;$2',
-		)
-		expect(collectRootNames(appended)).toContain('--bs-appended-control')
-		expect(original).not.toEqual(collectRootNames(appended))
-	})
-
-	it('derives every Bootstrap leaf from its key path and rejects a mis-keyed control', () => {
-		const control = { primary: { subtle: '--bs-primary-bg-subtle' } }
-		const mismatches = [TOKEN_NAMES.bootstrap, control].map((registry) =>
+		const appended = collectInventoryNames({
+			...record,
+			nodes: [
+				...record.nodes,
+				{
+					kind: 'rule',
+					line: record.lines + 1,
+					selector: '.appended-control',
+					declarations: [{ property: '--bs-appended-control', value: '1', important: false }],
+				},
+			],
+		}).map(({ name }) => name)
+		expect(appended).toContain('--bs-appended-control')
+		expect(original).not.toEqual(appended)
+		const miskeyed = {
+			...TOKEN_NAMES.bootstrap,
+			primary: {
+				...TOKEN_NAMES.bootstrap.primary,
+				bg: { misplaced: TOKEN_NAMES.bootstrap.primary.bg.subtle },
+			},
+		}
+		expect(
+			collectLeaves(miskeyed)
+				.map(([, name]) => name)
+				.sort(),
+		).toEqual(declared)
+		const mismatches = [TOKEN_NAMES.bootstrap, miskeyed].map((registry) =>
 			collectLeaves(registry).filter(
 				([path, value]) => value !== `--bs-${path.filter((key) => key !== 'base').join('-')}`,
 			),
 		)
 		expect(requireValue(mismatches[0])).toEqual([])
-		expect(requireValue(mismatches[1])).toEqual([[['primary', 'subtle'], '--bs-primary-bg-subtle']])
+		expect(requireValue(mismatches[1])).toEqual([
+			[['primary', 'bg', 'misplaced'], '--bs-primary-bg-subtle'],
+		])
+	})
+
+	it('pins every Bootstrap registry leaf to the built sheet both ways', () => {
+		const adopted = adoptSheet(sheet)
+		try {
+			const declared = collectSheetNames(adopted.sheet).map(({ name }) => name)
+			const names = collectLeaves(TOKEN_NAMES.bootstrap)
+				.map(([, name]) => name)
+				.sort()
+			expect(
+				declared,
+				`Missing declarations: ${names.filter((name) => !declared.includes(name)).join(', ')}; unexpected declarations: ${declared.filter((name) => !names.includes(name)).join(', ')}`,
+			).toEqual(names)
+			expect(declared).toHaveLength(449)
+		} finally {
+			adopted.release()
+		}
+	})
+
+	it('pins the root subset separately', () => {
+		const parsed: unknown = JSON.parse(inventory)
+		const record = requireValue(isInventoryRecord(parsed) ? parsed : undefined)
+		const roots = collectInventoryRootNames(record)
+		const adopted = adoptSheet(sheet)
+		try {
+			expect(roots).toHaveLength(127)
+			expect(collectSheetRootNames(adopted.sheet)).toEqual(roots)
+			expect(
+				collectLeaves(TOKEN_NAMES.bootstrap)
+					.map(([, name]) => name)
+					.filter((name) => roots.includes(name))
+					.sort(),
+			).toEqual(roots)
+			const declaration = requireValue(
+				collectInventoryRules(record)
+					.flatMap(({ rule }) => rule.declarations)
+					.find(({ property }) => property === '--bs-blue'),
+			)
+			const moved = {
+				...record,
+				nodes: [
+					...record.nodes.map((node) =>
+						node.kind === 'rule'
+							? {
+									...node,
+									declarations: node.declarations.filter(
+										({ property }) => property !== declaration.property,
+									),
+								}
+							: node,
+					),
+					{
+						kind: 'rule' as const,
+						line: record.lines + 1,
+						selector: '.moved-control',
+						declarations: [declaration],
+					},
+				],
+			}
+			expect(collectInventoryNames(moved).map(({ name }) => name)).toEqual(
+				collectInventoryNames(record).map(({ name }) => name),
+			)
+			expect(collectInventoryRootNames(moved)).toHaveLength(126)
+			expect(collectInventoryRootNames(moved)).not.toContain('--bs-blue')
+			expect(collectInventoryRootNames(moved)).not.toEqual(collectSheetRootNames(adopted.sheet))
+		} finally {
+			adopted.release()
+		}
 	})
 
 	it.todo('recreates Bootstrap 5.3.8 in the Bootstrap cascade chunk of ROADMAP.md § Sequence')

@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import {
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	collectLeaves,
-	collectRootNames,
 	scanBootstrapSources,
 	INVENTORY_SAMPLE,
 	collectInventoryRules,
@@ -15,7 +13,7 @@ import {
 	matchesBootstrapRoot,
 	stripCharset,
 } from './setup.js'
-import { readBootstrapInventory, readSheet } from './setupServer.js'
+import { readBootstrapInventory } from './setupServer.js'
 
 describe('inventory projections', () => {
 	it('validates every inventory variant and refuses malformed metadata, nodes, cycles, and hostile access', () => {
@@ -165,11 +163,6 @@ describe('inventory projections', () => {
 
 	it('pins the bundled census, all declared names, and roots beyond the legacy light block', () => {
 		const record = readBootstrapInventory()
-		const css = readSheet(
-			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
-			'npm ci',
-		)
-		const legacy = collectRootNames(css)
 		const roots = collectInventoryRootNames(record)
 		expect(collectInventoryImportant(record)).toHaveLength(1716)
 		expect(collectInventoryNames(record)).toHaveLength(449)
@@ -178,21 +171,21 @@ describe('inventory projections', () => {
 				({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
 			),
 		).toHaveLength(record.census.rules)
-		expect(legacy).toHaveLength(117)
 		expect(roots).toHaveLength(127)
-		expect(roots.filter((name) => legacy.includes(name))).toEqual(legacy)
-		expect(roots.filter((name) => !legacy.includes(name))).toEqual([
-			'--bs-breakpoint-lg',
-			'--bs-breakpoint-md',
-			'--bs-breakpoint-sm',
-			'--bs-breakpoint-xl',
-			'--bs-breakpoint-xs',
-			'--bs-breakpoint-xxl',
-			'--bs-btn-close-filter',
-			'--bs-carousel-caption-color',
-			'--bs-carousel-control-icon-filter',
-			'--bs-carousel-indicator-active-bg',
-		])
+		expect(roots).toEqual(
+			expect.arrayContaining([
+				'--bs-breakpoint-lg',
+				'--bs-breakpoint-md',
+				'--bs-breakpoint-sm',
+				'--bs-breakpoint-xl',
+				'--bs-breakpoint-xs',
+				'--bs-breakpoint-xxl',
+				'--bs-btn-close-filter',
+				'--bs-carousel-caption-color',
+				'--bs-carousel-control-icon-filter',
+				'--bs-carousel-indicator-active-bg',
+			]),
+		)
 	})
 })
 
@@ -269,24 +262,5 @@ describe('pure CSS text helpers', () => {
 		expect(collectLeaves('--bs-primary')).toEqual([[[], '--bs-primary']])
 		expect(() => collectLeaves({ primary: 1 })).toThrow('not a token or group')
 		expect(() => collectLeaves(['--bs-primary'])).toThrow('not a token or group')
-	})
-
-	it('collects only the unique root declarations and detects an added name', () => {
-		const css = `:root, [data-bs-theme=light] {
-			--bs-zeta: 1; --bs-alpha: 2; --bs-zeta: 3; --vn-control: 4;
-		}
-		[data-bs-theme=dark] { --bs-dark-only: 1; }
-		.button { --bs-later: 1; }`
-		expect(collectRootNames(css)).toEqual(['--bs-alpha', '--bs-zeta'])
-		const changed = css.replace('--bs-alpha: 2;', '--bs-alpha: 2; --bs-added: 1;')
-		expect(collectRootNames(changed)).toEqual(['--bs-added', '--bs-alpha', '--bs-zeta'])
-		expect(collectRootNames(changed)).not.toEqual(collectRootNames(css))
-		expect(() => collectRootNames('.button { --bs-only: 1; }')).toThrow(
-			'The Bootstrap root and light-theme block is missing',
-		)
-	})
-	it('rejects absent root text and returns no names for an ordinary declaration', () => {
-		expect(() => collectRootNames('')).toThrow('block is missing')
-		expect(collectRootNames(':root, [data-bs-theme=light] { color: red; }')).toEqual([])
 	})
 })

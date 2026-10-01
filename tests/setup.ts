@@ -432,31 +432,6 @@ export function scanBootstrapSources(sources: Readonly<Record<string, string>>):
 }
 
 /**
- * Collects sorted unique Bootstrap token names from the pinned root and light-theme block.
- *
- * @param css - The expanded Bootstrap CSS text.
- * @returns The declared `--bs-*` names in the combined root and light-theme block.
- * @throws Thrown when the combined block is absent.
- * @remarks This text extraction targets Bootstrap 5.3.8's exported block, not arbitrary CSS.
- * @example
- * ```ts
- * collectRootNames(':root, [data-bs-theme=light] { --bs-body-color: black; }')
- * // ['--bs-body-color']
- * ```
- */
-export function collectRootNames(css: string): readonly string[] {
-	const block = requireValue(
-		/:root\s*,\s*\[data-bs-theme=(?:light|"light"|'light')\]\s*\{([^}]*)\}/u.exec(css)?.[1],
-		'The Bootstrap root and light-theme block is missing',
-	)
-	const names = new Set<string>()
-	for (const match of block.matchAll(/(?:^|;)\s*(--bs-[\w-]+)\s*:/gu)) {
-		names.add(requireValue(match[1]))
-	}
-	return [...names].sort()
-}
-
-/**
  * Collects each string leaf and its complete key path from a finite registry tree.
  *
  * @param tree - A string or an acyclic tree of plain groups and strings.

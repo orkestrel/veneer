@@ -43,17 +43,22 @@ import { TOKEN_NAMES } from '@orkestrel/veneer'
 
 TOKEN_NAMES.bootstrap.primary.base // '--bs-primary'
 TOKEN_NAMES.bootstrap.primary.bg.subtle // '--bs-primary-bg-subtle'
+TOKEN_NAMES.bootstrap.btn.padding.x // '--bs-btn-padding-x'
 ```
 
 ## Core entry
 
 The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` registry with its
 `TokenMap`, `TokenName`, and `TokenLeaf` types, as the preceding Surface table and Examples fence
-show. It holds names, not CSS values, so it ships no sheet, writes no cascade layer, and has no
+show. The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS
+declares in root, theme, and component rules, excluding names read only through a `var()` fallback.
+It holds names, not CSS values, so it ships no sheet, writes no cascade layer, and has no
 override path. The `exports only the Bootstrap token registry with names keyed by their segments`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
-`pins every Bootstrap registry leaf to every official root declaration` case pins every registry
-leaf to Bootstrap's exported `bootstrap.css` file; see the
+`pins every Bootstrap registry leaf to the inventory both ways` and
+`pins every Bootstrap registry leaf to the built sheet both ways` cases pin every registry leaf
+to the committed inventory and the built sheet, and `pins the root subset separately` checks
+root membership independently; see the
 [Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
 
 ## Browser entry

@@ -1,3 +1,7 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:string';
+
 // _tokens.scss configures this switch for the whole face.
 $layered: true !default;
 
@@ -8,6 +12,60 @@ $layered: true !default;
 		}
 	} @else {
 		@content;
+	}
+}
+
+@mixin utility($utility, $infix: '') {
+	$stem: '';
+	@if map.has-key($utility, class) {
+		$stem: map.get($utility, class);
+	} @else {
+		$stem: list.nth(map.get($utility, property), 1);
+	}
+	@if $stem == null {
+		$stem: '';
+		@if string.slice($infix, 1, 1) == '-' {
+			$infix: string.slice($infix, 2);
+		}
+	}
+	@each $key, $value in map.get($utility, values) {
+		$modifier: '';
+		@if $key != null {
+			$modifier: '-#{$key}';
+			@if $stem == '' and $infix == '' {
+				$modifier: '#{$key}';
+			}
+		}
+		$selector: '.#{$stem}#{$infix}#{$modifier}';
+		$selectors: ($selector,);
+		@if map.has-key($utility, state) {
+			@each $pseudo in map.get($utility, state) {
+				$selectors: list.append($selectors, '#{$selector}-#{$pseudo}:#{$pseudo}', comma);
+			}
+		}
+		@each $selector in $selectors {
+			#{$selector} {
+				@if map.get($utility, css-var) {
+					$name: map.get($utility, css-variable-name) or $stem;
+					--bs-#{$name}: #{$value};
+				} @else {
+					@each $name, $local in (map.get($utility, local-vars) or ()) {
+						--bs-#{$name}: #{$local};
+					}
+					$pairs: ();
+					@each $property in map.get($utility, property) {
+						@if list.is-bracketed($value) {
+							@each $fallback in $value {
+								$pairs: list.append($pairs, ($property $fallback), comma);
+							}
+						} @else {
+							$pairs: list.append($pairs, ($property $value), comma);
+						}
+					}
+					@include unlayer($pairs);
+				}
+			}
+		}
 	}
 }
 

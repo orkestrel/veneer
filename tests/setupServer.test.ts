@@ -22,9 +22,38 @@ import {
 	readInventoryRegion,
 	renderNodes,
 	compileEntry,
+	collectUtilityPasses,
 } from './setupServer.js'
 
 describe('inventory oracle', () => {
+	it('projects utilities passes from inventory groups and keeps repeated media headers distinct', () => {
+		const record = readBootstrapInventory()
+		const passes = collectUtilityPasses(record)
+		expect(passes.map(({ name, first, last }) => [name, first, last])).toEqual([
+			['base', 7194, 9192],
+			['@media (min-width: 576px)', 9193, 9753],
+			['@media (min-width: 768px)', 9754, 10314],
+			['@media (min-width: 992px)', 10315, 10875],
+			['@media (min-width: 1200px)', 10876, 11436],
+			['@media (min-width: 1400px)', 11437, 11997],
+			['@media (min-width: 1200px) #2', 11998, 12011],
+			['@media print', 12012, 12047],
+		])
+		expect(roundTrip(passes.map((pass) => renderNodes(pass.nodes)).join('\n'))).toBe(
+			roundTrip(readInventoryRegion(record, 'scss/utilities/_api.scss')),
+		)
+		expect(() => collectUtilityPasses({ ...record, regions: [] })).toThrow('missing')
+		expect(() => collectUtilityPasses({ ...record, nodes: [] })).toThrow('missing')
+		const group = requireValue(record.nodes.find((node) => node.line === 9193))
+		const changed = collectUtilityPasses({
+			...record,
+			nodes: record.nodes.map((node) => (node === group ? { ...node, line: node.line + 1 } : node)),
+		})
+		expect(changed[0]?.last).toBe(9193)
+		expect(changed[1]?.first).toBe(9194)
+		expect(changed).not.toEqual(passes)
+	})
+
 	it('loads the committed pin once and refuses malformed or mismatched scratch inventories', () => {
 		const record = readBootstrapInventory()
 		expect(record).toBe(readBootstrapInventory())

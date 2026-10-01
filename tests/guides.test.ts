@@ -82,6 +82,7 @@ await new GuideCommand({
 		it('reads the registry names claimed by the flagship fence', () => {
 			expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
 			expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')
+			expect(TOKEN_NAMES.bootstrap.btn.padding.x).toBe('--bs-btn-padding-x')
 		})
 	})
 })

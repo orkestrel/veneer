@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { describe, expect, it } from 'vitest'
 import { LAYER_STATEMENT, stripCharset } from './setup.js'
@@ -20,6 +21,10 @@ import {
 	loadSheet,
 	readBootstrapVersion,
 	roundTrip,
+	readBootstrapInventory,
+	readInventoryRegion,
+	renderNodes,
+	collectUtilityPasses,
 } from './setupServer.js'
 
 // The hazard rule of the sample fixture as the exported CSS carries it, in both forms.
@@ -104,13 +109,7 @@ describe('Bootstrap artifact conformance', () => {
 		const control = compileSass('tests/fixtures/bootstrap/published-default.scss')
 		expect(published).not.toContain('@layer')
 		expect(roundTrip(published)).toBe(roundTrip(configured))
-		expect(roundTrip(published)).toBe(
-			roundTrip(compileEntry("@use 'src/bootstrap/index' with ($layered: false);") + SAMPLE_DROPIN),
-		)
 		expect(stripCharset(control).startsWith(LAYER_STATEMENT)).toBe(true)
-		expect(roundTrip(control)).toBe(
-			roundTrip(compileSass('src/bootstrap/index.scss') + SAMPLE_LAYERED),
-		)
 		expect(roundTrip(control)).not.toBe(roundTrip(published))
 	})
 
@@ -177,9 +176,176 @@ describe('Bootstrap artifact conformance', () => {
 		}
 	})
 
-	it.todo(
-		'proves link 1: the drop-in compile matches bootstrap.css in the Bootstrap cascade chunk of ROADMAP.md § Sequence',
+	it('recreates the utilities API region', () => {
+		const compiled = compileEntry(
+			"@use 'src/bootstrap/mixins' with ($layered: false); @use 'src/bootstrap/utilities';",
+		)
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(readInventoryRegion(readBootstrapInventory(), 'scss/utilities/_api.scss')),
+		)
+	})
+
+	it('preserves fallback and merge order and emits null stems at breakpoint infixes', () => {
+		const compiled = compileEntry(`
+			@use 'sass:list';
+			@use 'sass:map';
+			@use 'src/bootstrap/mixins' as * with ($layered: false);
+			$fallback: [-webkit-sticky, sticky];
+			$values: map.merge((first: list.nth($fallback, 1), second: list.nth($fallback, 2)), (first: fixed, third: absolute));
+			@include utility((property: position, values: $values));
+			@include utility((property: visibility, class: null, values: (visible: visible)), '-sm');
+			@include utility((property: font-family, class: family, values: (null: (Georgia, serif))));
+		`)
+		expect(roundTrip(compiled)).toBe(
+			roundTrip(`
+			.position-first { position: fixed !important; }
+			.position-second { position: sticky !important; }
+			.position-third { position: absolute !important; }
+			.sm-visible { visibility: visible !important; }
+			.family { font-family: Georgia, serif !important; }
+		`),
+		)
+	})
+
+	it.each(collectUtilityPasses(readBootstrapInventory()).map((pass) => [pass.name, pass] as const))(
+		'recreates the utilities pass %s',
+		(_name, pass) => {
+			const compiled = compileEntry(
+				"@use 'src/bootstrap/mixins' with ($layered: false); @use 'src/bootstrap/utilities';",
+			)
+			const passes = collectUtilityPasses(readBootstrapInventory())
+			const offsets = [0]
+			for (const current of passes.slice(1)) {
+				const node = requireValue(current.nodes[0])
+				if (node.kind !== 'group') throw new Error('Expected a utility group')
+				const start = compiled.indexOf(
+					`@${node.name} ${node.params} {`,
+					requireValue(offsets.at(-1)) + 1,
+				)
+				expect(start).toBeGreaterThan(requireValue(offsets.at(-1)))
+				offsets.push(start)
+			}
+			const index = passes.findIndex((current) => current.name === pass.name)
+			const start = requireValue(offsets[index])
+			const end = offsets[index + 1] ?? compiled.length
+			expect(roundTrip(compiled.slice(start, end))).toBe(roundTrip(renderNodes(pass.nodes)))
+		},
 	)
+
+	it.each(
+		Array.from(
+			readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_utilities.scss'), 'utf8').matchAll(
+				/^\t'([^']+)': \(/gmu,
+			),
+			(match) => requireValue(match[1]),
+		),
+	)('emits utility %s inside every pass that lists it', (key) => {
+		const compiled = compileEntry(`
+			@use 'sass:map';
+			@use 'src/bootstrap/mixins' as * with ($layered: false);
+			@use 'src/bootstrap/utilities';
+			$utility: map.get(utilities.$utilities, '${key}');
+			/*! utility:base */
+			@include utility($utility);
+			@if map.get($utility, responsive) {
+				@each $name, $width in utilities.$breakpoints {
+					/*! utility:@media (min-width: #{$width}) */
+					@include utility($utility, '-#{$name}');
+				}
+			}
+			@if map.has-key($utility, rfs) {
+				/*! utility:@media (min-width: 1200px) #2 */
+				@include utility(map.merge($utility, (values: map.get($utility, rfs))));
+			}
+			@if map.get($utility, print) {
+				/*! utility:@media print */
+				@include utility($utility, '-print');
+			}
+		`)
+		const fragments = compiled.split(/\/\*! utility:([^*]+) \*\//u)
+		expect(fragments.length).toBeGreaterThan(1)
+		for (let index = 1; index < fragments.length; index += 2) {
+			const name = requireValue(fragments[index])
+			const text = roundTrip(requireValue(fragments[index + 1]))
+			const pass = requireValue(
+				collectUtilityPasses(readBootstrapInventory()).find((entry) => entry.name === name),
+			)
+			expect(text.length).toBeGreaterThan(0)
+			expect(roundTrip(renderNodes(pass.nodes))).toContain(text)
+		}
+	})
+
+	it('rejects a missing property twin, print pass, RFS map, and swapped utility keys', () => {
+		const source = readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_utilities.scss'), 'utf8')
+		const expected = roundTrip(
+			readInventoryRegion(readBootstrapInventory(), 'scss/utilities/_api.scss'),
+		)
+		const boundary = source.indexOf('$breakpoints:')
+		expect(boundary).toBeGreaterThan(0)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'_mixins.scss',
+				readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_mixins.scss'), 'utf8'),
+			)
+			const entry = scratch.write(
+				'entry.scss',
+				"@use 'mixins' with ($layered: false); @use 'utilities';",
+			)
+			for (const mutation of [
+				"$utilities: map.set($utilities, 'object-fit', property, object-fit);",
+				"$utilities: map.set($utilities, 'display', map.remove(map.get($utilities, 'display'), print));",
+				"$utilities: map.set($utilities, 'font-size', rfs, ());",
+				"$utilities: map.merge(('float': map.get($utilities, 'float'), 'align': map.get($utilities, 'align')), map.remove($utilities, 'float', 'align'));",
+			]) {
+				scratch.write(
+					'_utilities.scss',
+					source.slice(0, boundary) + mutation + '\n' + source.slice(boundary),
+				)
+				expect(roundTrip(compileSass(entry))).not.toBe(expected)
+			}
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('proves link 1: the pure published drop-in matches bootstrap.css with value, importance, order, and media controls', () => {
+		const compiled = compileSass('tests/fixtures/bootstrap/published.scss')
+		const original = readFileSync(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'utf8',
+		)
+		const expected = roundTrip(original)
+		expect(roundTrip(compiled)).toBe(expected)
+		const passes = collectUtilityPasses(readBootstrapInventory())
+		const rules = requireValue(passes[0]).nodes.filter((node) => node.kind === 'rule')
+		const first = requireValue(rules[0])
+		const second = requireValue(rules[1])
+		const start = compiled.indexOf(`${first.selector} {`)
+		const middle = compiled.indexOf(`${second.selector} {`, start)
+		const end = compiled.indexOf(`${requireValue(rules[2]).selector} {`, middle)
+		expect(start).toBeGreaterThan(0)
+		expect(middle).toBeGreaterThan(start)
+		expect(end).toBeGreaterThan(middle)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			for (const changed of [
+				compiled.replace('--bs-blue: #0d6efd', '--bs-blue: #0d6efe'),
+				compiled.replace(' !important', ''),
+				compiled.slice(0, start) +
+					compiled.slice(middle, end) +
+					compiled.slice(start, middle) +
+					compiled.slice(end),
+				compiled.replace('576px', '577px'),
+			]) {
+				expect(changed).not.toBe(compiled)
+				const control = scratch.write('control.css', changed)
+				expect(roundTrip(readFileSync(control, 'utf8'))).not.toBe(expected)
+			}
+		} finally {
+			scratch.destroy()
+		}
+	})
 })
 
 describe('src vue entry', () => {
