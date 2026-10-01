@@ -34,6 +34,7 @@ import {
 	renderNodes,
 	collectUtilityPasses,
 	collectBootstrapPartials,
+	readBootstrapSamples,
 	collectStatements,
 	diffStatements,
 } from './setupServer.js'
@@ -357,10 +358,7 @@ describe('Bootstrap artifact conformance', () => {
 		expect(roundTrip(compiled)).toBe(
 			roundTrip(
 				compileEntry("@use 'src/bootstrap/tokens' with ($layered: false);") +
-					readFileSync(
-						resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-dropin.css'),
-						'utf8',
-					),
+					readBootstrapSamples().dropin,
 			),
 		)
 	})
@@ -369,25 +367,13 @@ describe('Bootstrap artifact conformance', () => {
 		const compiled = compileSass('tests/fixtures/bootstrap/layered.scss')
 		const tokens = compileEntry("@use 'src/bootstrap/tokens';")
 		expect(stripCharset(tokens).startsWith(LAYER_STATEMENT)).toBe(true)
-		expect(roundTrip(compiled)).toBe(
-			roundTrip(
-				tokens +
-					readFileSync(
-						resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-layered.css'),
-						'utf8',
-					),
-			),
-		)
+		expect(roundTrip(compiled)).toBe(roundTrip(tokens + readBootstrapSamples().layered))
 	})
 
 	it('compiles an isolated partial with only the mixins switch configured', () => {
 		const compiled = compileSass('tests/fixtures/bootstrap/alone.scss')
 		expect(compiled).not.toContain('@layer')
-		expect(roundTrip(compiled)).toBe(
-			roundTrip(
-				readFileSync(resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/sample-dropin.css'), 'utf8'),
-			),
-		)
+		expect(roundTrip(compiled)).toBe(roundTrip(readBootstrapSamples().dropin))
 		expect(compileSass('src/bootstrap/_mixins.scss')).toBe('')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
@@ -418,13 +404,7 @@ describe('Bootstrap artifact conformance', () => {
 			for (const layered of [false, true]) {
 				scratch.write('alone.scss', `@use 'mixins' with ($layered: ${layered}); @use 'sample';`)
 				const changed = compileSass(entry)
-				const expected = readFileSync(
-					resolve(
-						WORKSPACE_ROOT,
-						`tests/fixtures/bootstrap/sample-${layered ? 'layered' : 'dropin'}.css`,
-					),
-					'utf8',
-				)
+				const expected = readBootstrapSamples()[layered ? 'layered' : 'dropin']
 				expect(changed).toContain('--quoted: a !important;')
 				expect(changed).not.toContain('--quoted: "a" !important;')
 				expect(changed).toContain('content: !important;')

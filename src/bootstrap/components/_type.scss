@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.lead {
 		font-size: 1.25rem;
@@ -98,6 +97,6 @@
 		color: #6c757d;
 	}
 	.blockquote-footer::before {
-		content: "— ";
+		content: '— ';
 	}
 }

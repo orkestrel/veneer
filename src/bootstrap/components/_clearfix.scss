@@ -1,10 +1,9 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.clearfix::after {
 		display: block;
 		clear: both;
-		content: "";
+		content: '';
 	}
 }

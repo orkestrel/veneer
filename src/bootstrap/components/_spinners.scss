@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.spinner-grow,
 	.spinner-border {
@@ -18,19 +17,19 @@
 		}
 	}
 	.spinner-border {
-		--bs-spinner-width: 2rem;
-		--bs-spinner-height: 2rem;
-		--bs-spinner-vertical-align: -0.125em;
-		--bs-spinner-border-width: 0.25em;
-		--bs-spinner-animation-speed: 0.75s;
-		--bs-spinner-animation-name: spinner-border;
+		--bs-spinner-width: #{'2rem'};
+		--bs-spinner-height: #{'2rem'};
+		--bs-spinner-vertical-align: #{'-0.125em'};
+		--bs-spinner-border-width: #{'0.25em'};
+		--bs-spinner-animation-speed: #{'0.75s'};
+		--bs-spinner-animation-name: #{'spinner-border'};
 		border: var(--bs-spinner-border-width) solid currentcolor;
 		border-right-color: transparent;
 	}
 	.spinner-border-sm {
-		--bs-spinner-width: 1rem;
-		--bs-spinner-height: 1rem;
-		--bs-spinner-border-width: 0.2em;
+		--bs-spinner-width: #{'1rem'};
+		--bs-spinner-height: #{'1rem'};
+		--bs-spinner-border-width: #{'0.2em'};
 	}
 	@keyframes spinner-grow {
 		0% {
@@ -42,22 +41,22 @@
 		}
 	}
 	.spinner-grow {
-		--bs-spinner-width: 2rem;
-		--bs-spinner-height: 2rem;
-		--bs-spinner-vertical-align: -0.125em;
-		--bs-spinner-animation-speed: 0.75s;
-		--bs-spinner-animation-name: spinner-grow;
+		--bs-spinner-width: #{'2rem'};
+		--bs-spinner-height: #{'2rem'};
+		--bs-spinner-vertical-align: #{'-0.125em'};
+		--bs-spinner-animation-speed: #{'0.75s'};
+		--bs-spinner-animation-name: #{'spinner-grow'};
 		background-color: currentcolor;
 		opacity: 0;
 	}
 	.spinner-grow-sm {
-		--bs-spinner-width: 1rem;
-		--bs-spinner-height: 1rem;
+		--bs-spinner-width: #{'1rem'};
+		--bs-spinner-height: #{'1rem'};
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.spinner-border,
 		.spinner-grow {
-			--bs-spinner-animation-speed: 1.5s;
+			--bs-spinner-animation-speed: #{'1.5s'};
 		}
 	}
 }

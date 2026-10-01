@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.img-fluid {
 		max-width: 100%;

@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.offcanvas,
 	.offcanvas-xxl,
@@ -8,18 +7,18 @@
 	.offcanvas-lg,
 	.offcanvas-md,
 	.offcanvas-sm {
-		--bs-offcanvas-zindex: 1045;
-		--bs-offcanvas-width: 400px;
-		--bs-offcanvas-height: 30vh;
-		--bs-offcanvas-padding-x: 1rem;
-		--bs-offcanvas-padding-y: 1rem;
-		--bs-offcanvas-color: var(--bs-body-color);
-		--bs-offcanvas-bg: var(--bs-body-bg);
-		--bs-offcanvas-border-width: var(--bs-border-width);
-		--bs-offcanvas-border-color: var(--bs-border-color-translucent);
-		--bs-offcanvas-box-shadow: var(--bs-box-shadow-sm);
-		--bs-offcanvas-transition: transform 0.3s ease-in-out;
-		--bs-offcanvas-title-line-height: 1.5;
+		--bs-offcanvas-zindex: #{'1045'};
+		--bs-offcanvas-width: #{'400px'};
+		--bs-offcanvas-height: #{'30vh'};
+		--bs-offcanvas-padding-x: #{'1rem'};
+		--bs-offcanvas-padding-y: #{'1rem'};
+		--bs-offcanvas-color: #{'var(--bs-body-color)'};
+		--bs-offcanvas-bg: #{'var(--bs-body-bg)'};
+		--bs-offcanvas-border-width: #{'var(--bs-border-width)'};
+		--bs-offcanvas-border-color: #{'var(--bs-border-color-translucent)'};
+		--bs-offcanvas-box-shadow: #{'var(--bs-box-shadow-sm)'};
+		--bs-offcanvas-transition: #{'transform 0.3s ease-in-out'};
+		--bs-offcanvas-title-line-height: #{'1.5'};
 	}
 	@media (max-width: 575.98px) {
 		.offcanvas-sm {
@@ -86,8 +85,8 @@
 	}
 	@media (min-width: 576px) {
 		.offcanvas-sm {
-			--bs-offcanvas-height: auto;
-			--bs-offcanvas-border-width: 0;
+			--bs-offcanvas-height: #{'auto'};
+			--bs-offcanvas-border-width: #{'0'};
 			@include unlayer((background-color transparent,));
 		}
 		.offcanvas-sm .offcanvas-header {
@@ -166,8 +165,8 @@
 	}
 	@media (min-width: 768px) {
 		.offcanvas-md {
-			--bs-offcanvas-height: auto;
-			--bs-offcanvas-border-width: 0;
+			--bs-offcanvas-height: #{'auto'};
+			--bs-offcanvas-border-width: #{'0'};
 			@include unlayer((background-color transparent,));
 		}
 		.offcanvas-md .offcanvas-header {
@@ -246,8 +245,8 @@
 	}
 	@media (min-width: 992px) {
 		.offcanvas-lg {
-			--bs-offcanvas-height: auto;
-			--bs-offcanvas-border-width: 0;
+			--bs-offcanvas-height: #{'auto'};
+			--bs-offcanvas-border-width: #{'0'};
 			@include unlayer((background-color transparent,));
 		}
 		.offcanvas-lg .offcanvas-header {
@@ -326,8 +325,8 @@
 	}
 	@media (min-width: 1200px) {
 		.offcanvas-xl {
-			--bs-offcanvas-height: auto;
-			--bs-offcanvas-border-width: 0;
+			--bs-offcanvas-height: #{'auto'};
+			--bs-offcanvas-border-width: #{'0'};
 			@include unlayer((background-color transparent,));
 		}
 		.offcanvas-xl .offcanvas-header {
@@ -406,8 +405,8 @@
 	}
 	@media (min-width: 1400px) {
 		.offcanvas-xxl {
-			--bs-offcanvas-height: auto;
-			--bs-offcanvas-border-width: 0;
+			--bs-offcanvas-height: #{'auto'};
+			--bs-offcanvas-border-width: #{'0'};
 			@include unlayer((background-color transparent,));
 		}
 		.offcanvas-xxl .offcanvas-header {

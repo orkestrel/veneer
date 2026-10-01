@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.hstack {
 		display: flex;

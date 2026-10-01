@@ -1040,7 +1040,6 @@ $breakpoints: (
 	xxl: 1400px,
 );
 
-// prettier-ignore
 @include layer {
 	@each $key, $utility in $utilities {
 		@include utility($utility);
@@ -1057,7 +1056,14 @@ $breakpoints: (
 	@media (min-width: 1200px) {
 		@each $key, $utility in $utilities {
 			@if map.has-key($utility, rfs) {
-				@include utility(map.merge($utility, (values: map.get($utility, rfs))));
+				@include utility(
+					map.merge(
+						$utility,
+						(
+							values: map.get($utility, rfs),
+						)
+					)
+				);
 			}
 		}
 	}

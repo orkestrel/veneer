@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.placeholder {
 		display: inline-block;
@@ -12,7 +11,7 @@
 	}
 	.placeholder.btn::before {
 		display: inline-block;
-		content: "";
+		content: '';
 	}
 	.placeholder-xs {
 		min-height: 0.6em;

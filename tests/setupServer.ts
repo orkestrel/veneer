@@ -40,6 +40,25 @@ const INVENTORY_CACHE = new Map<string, InventoryRecord>()
 export const BOOTSTRAP_DIGEST = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
 
 /**
+ * Reads the sample partial's expected drop-in and layered outputs from their JSON fixture.
+ * @param path - The fixture path. Default: the committed samples fixture.
+ * @returns The two expected CSS texts, held in JSON so the formatter never canonicalises them.
+ * @throws Thrown when the fixture is malformed.
+ * @example
+ * ```ts
+ * readBootstrapSamples().dropin.includes('.hazards') // true
+ * ```
+ */
+export function readBootstrapSamples(
+	path = resolve(WORKSPACE_ROOT, 'tests/fixtures/bootstrap/samples.json'),
+): { readonly dropin: string; readonly layered: string } {
+	const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
+	if (!isRecord(parsed) || !isString(parsed.dropin) || !isString(parsed.layered))
+		throw new Error('The Bootstrap samples fixture is malformed')
+	return { dropin: parsed.dropin, layered: parsed.layered }
+}
+
+/**
  * Projects CSS text into statement tokens without parsing its grammar.
  * @param css - The CSS text, including comments and repeated statements.
  * @returns Tokens in encounter order, with comments removed, whitespace collapsed, and lone closing braces omitted.

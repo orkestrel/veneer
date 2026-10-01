@@ -16,6 +16,7 @@ import {
 	compileSass,
 	loadSheet,
 	readBootstrapVersion,
+	readBootstrapSamples,
 	readModuleKeys,
 	readSheet,
 	roundTrip,
@@ -468,6 +469,22 @@ describe('server loaders', () => {
 		expect(roundTrip('.sample { color: red; color: blue; -unsupported-probe: 1 }')).not.toBe(
 			roundTrip('.sample { color: blue }'),
 		)
+	})
+
+	it('reads the sample outputs from their JSON fixture and refuses a malformed one', () => {
+		const samples = readBootstrapSamples()
+		expect(samples.dropin).toContain('.hazards {')
+		expect(samples.dropin).not.toContain('@layer')
+		expect(samples.layered).toContain('@layer bootstrap {')
+		expect(samples.layered).toContain('content: "" !important;')
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() => readBootstrapSamples(scratch.write('samples.json', '{"dropin":"a"}'))).toThrow(
+				'malformed',
+			)
+		} finally {
+			scratch.destroy()
+		}
 	})
 
 	it('compares Bootstrap with one pass per side and records the second-pass banner difference as a limit', () => {

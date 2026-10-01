@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.form-range {
 		width: 100%;
@@ -15,10 +14,14 @@
 		outline: 0;
 	}
 	.form-range:focus::-webkit-slider-thumb {
-		box-shadow: 0 0 0 1px #fff, 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+		box-shadow:
+			0 0 0 1px #fff,
+			0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 	}
 	.form-range:focus::-moz-range-thumb {
-		box-shadow: 0 0 0 1px #fff, 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+		box-shadow:
+			0 0 0 1px #fff,
+			0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 	}
 	.form-range::-moz-focus-outer {
 		border: 0;
@@ -32,8 +35,14 @@
 		background-color: #0d6efd;
 		border: 0;
 		border-radius: 1rem;
-		-webkit-transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-		transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+		-webkit-transition:
+			background-color 0.15s ease-in-out,
+			border-color 0.15s ease-in-out,
+			box-shadow 0.15s ease-in-out;
+		transition:
+			background-color 0.15s ease-in-out,
+			border-color 0.15s ease-in-out,
+			box-shadow 0.15s ease-in-out;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.form-range::-webkit-slider-thumb {
@@ -61,8 +70,14 @@
 		background-color: #0d6efd;
 		border: 0;
 		border-radius: 1rem;
-		-moz-transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-		transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+		-moz-transition:
+			background-color 0.15s ease-in-out,
+			border-color 0.15s ease-in-out,
+			box-shadow 0.15s ease-in-out;
+		transition:
+			background-color 0.15s ease-in-out,
+			border-color 0.15s ease-in-out,
+			box-shadow 0.15s ease-in-out;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.form-range::-moz-range-thumb {

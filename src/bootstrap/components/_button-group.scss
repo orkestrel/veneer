@@ -1,6 +1,5 @@
 @use '../mixins' as *;
 
-// prettier-ignore
 @include layer {
 	.btn-group,
 	.btn-group-vertical {
@@ -48,7 +47,7 @@
 		border-top-right-radius: 0;
 		border-bottom-right-radius: 0;
 	}
-	.btn-group > .btn:nth-child(n+3),
+	.btn-group > .btn:nth-child(n + 3),
 	.btn-group > :not(.btn-check) + .btn,
 	.btn-group > .btn-group:not(:first-child) > .btn {
 		border-top-left-radius: 0;
@@ -94,7 +93,7 @@
 		border-bottom-right-radius: 0;
 		border-bottom-left-radius: 0;
 	}
-	.btn-group-vertical > .btn:nth-child(n+3),
+	.btn-group-vertical > .btn:nth-child(n + 3),
 	.btn-group-vertical > :not(.btn-check) + .btn,
 	.btn-group-vertical > .btn-group:not(:first-child) > .btn {
 		border-top-left-radius: 0;
