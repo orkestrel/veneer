@@ -1,5 +1,5 @@
 import sheet from '/dist/src/bootstrap/index.css?raw'
-import layered from '../../fixtures/bootstrap/layered.scss?inline'
+import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
 import official from 'bootstrap/dist/css/bootstrap.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { TOKEN_NAMES } from '@src/core'
@@ -89,6 +89,28 @@ describe('bootstrap entry', () => {
 				layer: undefined,
 			},
 			{
+				selector: '.hazards',
+				property: 'position',
+				important: true,
+				layered: false,
+				layer: undefined,
+			},
+			...[
+				'font-family',
+				'aspect-ratio',
+				'color',
+				'--empty',
+				'content',
+				'background-image',
+				'margin-left',
+			].map((property) => ({
+				selector: '.hazards',
+				property,
+				important: true,
+				layered: false,
+				layer: undefined,
+			})),
+			{
 				selector: '.after',
 				property: 'width',
 				important: false,
@@ -132,6 +154,24 @@ describe('bootstrap entry', () => {
 					],
 				},
 				{
+					selector: '.hazards',
+					context: '',
+					declarations: [
+						{ property: 'position', value: 'sticky', important: true },
+						{ property: 'font-family', value: 'Georgia, serif', important: true },
+						{ property: 'aspect-ratio', value: '16 / 9', important: true },
+						{ property: 'color', value: 'RGBA(var(--x-rgb), 0.5)', important: true },
+						{ property: '--empty', value: '', important: true },
+						{ property: 'content', value: '"—\u00a0"', important: true },
+						{
+							property: 'background-image',
+							value: 'url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\"/>")',
+							important: true,
+						},
+						{ property: 'margin-left', value: 'calc(-1 * var(--border-width))', important: true },
+					],
+				},
+				{
 					selector: '.after',
 					context: '',
 					declarations: [{ property: 'width', value: '1px', important: false }],
@@ -154,9 +194,10 @@ describe('bootstrap entry', () => {
 				'../../../src/bootstrap/_mixins.scss',
 				'../../../src/bootstrap/_reset.scss',
 				'../../../src/bootstrap/index.scss',
-				'../../../src/bootstrap/elements/_a.scss',
-				'../../../src/bootstrap/components/_button.scss',
-				'../../../src/bootstrap/utilities/_display.scss',
+				'../../../src/bootstrap/_utilities.scss',
+				'../../../src/bootstrap/elements/_index.scss',
+				'../../../src/bootstrap/components/_buttons.scss',
+				'../../../src/bootstrap/components/_navbar.scss',
 			]),
 		)
 		expect(scanBootstrapSources(sources)).toEqual([])

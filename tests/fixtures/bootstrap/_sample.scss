@@ -7,20 +7,27 @@
 
 	@media (min-width: 40rem) {
 		.responsive {
-			@include unlayer(
-				(
-					display: none,
-					visibility: hidden,
-				)
-			);
+			@include unlayer(((display none), (visibility hidden)));
 		}
 	}
 
 	.mixed {
 		color: red;
+		@include unlayer(((opacity 0.5),));
+	}
+
+	.hazards {
 		@include unlayer(
 			(
-				opacity: 0.5,
+				(position -webkit-sticky),
+				(position sticky),
+				(font-family (Georgia, serif)),
+				(aspect-ratio #{'16/9'}),
+				(color RGBA(var(--x-rgb), 0.5)),
+				(--empty ''),
+				(content '"\\2014\\00A0"'),
+				(background-image url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>')),
+				(margin-left calc(-1 * var(--border-width)))
 			)
 		);
 	}

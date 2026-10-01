@@ -1,4 +1,157 @@
 import { requireValue } from '@orkestrel/test'
+import { matchesBootstrapRoot } from './setup.js'
+
+/** Carries a merged rule's stable normal and important declaration subsequences. */
+export interface SheetSequence {
+	readonly selector: string
+	readonly context: string
+	readonly normal: readonly SheetDeclaration[]
+	readonly important: readonly SheetDeclaration[]
+}
+
+/** Carries an animation's CSSOM name, layer, conditions, and ordered steps. */
+export interface SheetKeyframes {
+	readonly name: string
+	readonly layer: string | undefined
+	readonly context: string
+	readonly frames: ReadonlyArray<{
+		readonly keyText: string
+		readonly declarations: readonly SheetDeclaration[]
+	}>
+}
+
+/** Carries a custom property's CSSOM selector, conditions, and layer. */
+export interface SheetSite {
+	readonly selector: string
+	readonly context: string
+	readonly layer: string | undefined
+}
+
+/** Carries a declared custom-property name and its ordered CSSOM sites. */
+export interface SheetName {
+	readonly name: string
+	readonly sites: readonly SheetSite[]
+}
+
+/**
+ * Reads the stable priority subsequences of each merged CSSOM style rule.
+ * @param sheet - The parsed sheet.
+ * @returns Rules in encounter order, with no sorting of either declaration subsequence.
+ * @remarks Chromium retains an empty custom property as an empty string and discards the unsupported `-webkit-sticky` fallback. CSSOM also collapses overridden duplicate declarations; the Node text oracle covers those losses.
+ * @example
+ * ```ts
+ * readSequences(new CSSStyleSheet()) // []
+ * ```
+ */
+export function readSequences(sheet: CSSStyleSheet): readonly SheetSequence[] {
+	return flattenRules(sheet).map(({ selector, context, declarations }) => ({
+		selector,
+		context,
+		normal: declarations.filter((declaration) => !declaration.important),
+		important: declarations.filter((declaration) => declaration.important),
+	}))
+}
+
+/**
+ * Reads every CSSOM animation with its frame declarations and enclosing placement.
+ * @param sheet - The parsed sheet.
+ * @returns Animations and frames in encounter order, including repeated names.
+ * @example
+ * ```ts
+ * readKeyframes(new CSSStyleSheet()) // []
+ * ```
+ */
+export function readKeyframes(sheet: CSSStyleSheet): readonly SheetKeyframes[] {
+	const animations: SheetKeyframes[] = []
+	for (const { rule, context, layer } of scanSheetRules(sheet)) {
+		if (!(rule instanceof CSSKeyframesRule)) continue
+		animations.push({
+			name: rule.name,
+			context,
+			layer,
+			frames: Array.from(rule.cssRules)
+				.filter((frame): frame is CSSKeyframeRule => frame instanceof CSSKeyframeRule)
+				.map((frame) => ({
+					keyText: frame.keyText,
+					declarations: Array.from(frame.style, (property) => ({
+						property,
+						value: frame.style.getPropertyValue(property),
+						important: frame.style.getPropertyPriority(property) === 'important',
+					})),
+				})),
+		})
+	}
+	return animations
+}
+
+/**
+ * Collects custom-property declarations from style rules and animation frames.
+ * @param sheet - The parsed sheet.
+ * @returns Sorted names with sites in CSSOM encounter order; frames include their animation in the context.
+ * @remarks Chromium retains empty custom properties, while its declaration block discards unsupported values and overridden duplicates.
+ * @example
+ * ```ts
+ * collectSheetNames(new CSSStyleSheet()) // []
+ * ```
+ */
+export function collectSheetNames(sheet: CSSStyleSheet): readonly SheetName[] {
+	const names = new Map<string, SheetSite[]>()
+	for (const { rule, context, layer } of scanSheetRules(sheet)) {
+		const rules =
+			rule instanceof CSSStyleRule
+				? [rule]
+				: rule instanceof CSSKeyframesRule
+					? Array.from(rule.cssRules)
+					: []
+		for (const child of rules) {
+			if (!(child instanceof CSSStyleRule) && !(child instanceof CSSKeyframeRule)) continue
+			for (const property of child.style) {
+				if (!property.startsWith('--')) continue
+				const sites = names.get(property) ?? []
+				sites.push({
+					selector: child instanceof CSSStyleRule ? child.selectorText : child.keyText,
+					context:
+						rule instanceof CSSKeyframesRule
+							? [context, `@keyframes ${rule.name}`].filter(Boolean).join(' and ')
+							: context,
+					layer,
+				})
+				names.set(property, sites)
+			}
+		}
+	}
+	return [...names.keys()].sort().map((name) => ({ name, sites: requireValue(names.get(name)) }))
+}
+
+/**
+ * Collects custom-property names from unconditional root rules, ignoring the Bootstrap layer wrapper.
+ * @param sheet - The parsed sheet.
+ * @returns Sorted unique names declared by qualifying root or theme rules.
+ * @throws Thrown when no qualifying root rule exists.
+ * @remarks Other grouping ancestors, including other or nested layers, exclude a root rule.
+ * @example
+ * ```ts
+ * collectSheetRootNames(sheet)
+ * ```
+ */
+export function collectSheetRootNames(sheet: CSSStyleSheet): readonly string[] {
+	const pending: CSSRule[] = Array.from(sheet.cssRules).reverse()
+	const names = new Set<string>()
+	let found = false
+	while (pending.length > 0) {
+		const rule = requireValue(pending.pop())
+		if (rule instanceof CSSLayerBlockRule && rule.name === 'bootstrap') {
+			for (const child of Array.from(rule.cssRules).reverse()) {
+				if (child instanceof CSSStyleRule) pending.push(child)
+			}
+		} else if (rule instanceof CSSStyleRule && matchesBootstrapRoot(rule.selectorText)) {
+			found = true
+			for (const property of rule.style) if (property.startsWith('--')) names.add(property)
+		}
+	}
+	if (!found) throw new Error('The sheet has no top-level Bootstrap root rule')
+	return [...names].sort()
+}
 
 /** Carries one CSSOM rule with the layer and the condition text of its ancestors. */
 export interface SheetEntry {

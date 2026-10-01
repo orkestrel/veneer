@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import {
 	LAYER_ORDER,
@@ -5,7 +6,195 @@ import {
 	collectLeaves,
 	collectRootNames,
 	scanBootstrapSources,
+	INVENTORY_SAMPLE,
+	collectInventoryRules,
+	collectInventoryImportant,
+	collectInventoryNames,
+	collectInventoryRootNames,
+	isInventoryRecord,
+	matchesBootstrapRoot,
+	stripCharset,
 } from './setup.js'
+import { readBootstrapInventory, readSheet } from './setupServer.js'
+
+describe('inventory projections', () => {
+	it('validates every inventory variant and refuses malformed metadata, nodes, cycles, and hostile access', () => {
+		expect(isInventoryRecord(INVENTORY_SAMPLE)).toBe(true)
+		expect(isInventoryRecord(readBootstrapInventory())).toBe(true)
+		for (const value of [
+			undefined,
+			null,
+			[],
+			{},
+			{ ...INVENTORY_SAMPLE, lines: NaN },
+			{ ...INVENTORY_SAMPLE, bytes: Infinity },
+			{ ...INVENTORY_SAMPLE, census: { rules: -1, important: 0 } },
+			{
+				...INVENTORY_SAMPLE,
+				regions: [{ partial: 'bad', firstLine: 2, lastLine: 1, important: 0 }],
+			},
+			{ ...INVENTORY_SAMPLE, nodes: [{ kind: 'unknown', line: 1 }] },
+			{
+				...INVENTORY_SAMPLE,
+				nodes: [
+					{
+						kind: 'rule',
+						line: 1,
+						selector: '.x',
+						declarations: [{ property: 'color', value: 'red', important: 'yes' }],
+					},
+				],
+			},
+			{
+				...INVENTORY_SAMPLE,
+				nodes: [
+					{
+						kind: 'keyframes',
+						line: 1,
+						name: 'bad',
+						frames: [{ kind: 'comment', line: 2, text: '' }],
+					},
+				],
+			},
+			{ ...INVENTORY_SAMPLE, nodes: Array(1) },
+		])
+			expect(isInventoryRecord(value)).toBe(false)
+		const cyclic: unknown[] = []
+		cyclic.push({ kind: 'group', line: 1, name: 'media', params: 'print', nodes: cyclic })
+		expect(isInventoryRecord({ ...INVENTORY_SAMPLE, nodes: cyclic })).toBe(false)
+		expect(
+			isInventoryRecord({
+				get source() {
+					throw new Error('hostile')
+				},
+			}),
+		).toBe(false)
+	})
+
+	it('retains declaration occurrences, nested contexts, and frame sites in source order', () => {
+		expect(
+			collectInventoryRules(INVENTORY_SAMPLE).map(({ rule, context }) => [rule.selector, context]),
+		).toEqual([
+			[':root, [data-bs-theme="light"]', []],
+			["[data-bs-theme='dark']", []],
+			['[data-bs-theme=dark] .child', []],
+			[':root', ['@media (min-width: 10px)']],
+			['from', ['@media (min-width: 10px)', '@keyframes pulse']],
+		])
+		expect(collectInventoryImportant(INVENTORY_SAMPLE)).toEqual([
+			{
+				selector: ':root, [data-bs-theme="light"]',
+				context: [],
+				line: 3,
+				property: '--bs-alpha',
+				value: 'red',
+			},
+			{
+				selector: ':root, [data-bs-theme="light"]',
+				context: [],
+				line: 3,
+				property: '--bs-alpha',
+				value: 'blue',
+			},
+			{
+				selector: 'from',
+				context: ['@media (min-width: 10px)', '@keyframes pulse'],
+				line: 20,
+				property: 'opacity',
+				value: '0',
+			},
+		])
+		expect(collectInventoryRules({ ...INVENTORY_SAMPLE, nodes: [] })).toEqual([])
+		expect(collectInventoryImportant({ ...INVENTORY_SAMPLE, nodes: [] })).toEqual([])
+	})
+
+	it('sorts declared names, preserves every site, and excludes conditional and descendant roots', () => {
+		expect(collectInventoryNames(INVENTORY_SAMPLE)).toEqual([
+			{
+				name: '--bs-alpha',
+				sites: [
+					{ selector: ':root, [data-bs-theme="light"]', context: [], line: 3 },
+					{ selector: ':root, [data-bs-theme="light"]', context: [], line: 3 },
+				],
+			},
+			{
+				name: '--bs-child',
+				sites: [{ selector: '[data-bs-theme=dark] .child', context: [], line: 12 }],
+			},
+			{
+				name: '--bs-conditional',
+				sites: [{ selector: ':root', context: ['@media (min-width: 10px)'], line: 16 }],
+			},
+			{ name: '--bs-dark', sites: [{ selector: "[data-bs-theme='dark']", context: [], line: 9 }] },
+			{
+				name: '--bs-zeta',
+				sites: [{ selector: ':root, [data-bs-theme="light"]', context: [], line: 3 }],
+			},
+		])
+		expect(collectInventoryRootNames(INVENTORY_SAMPLE)).toEqual([
+			'--bs-alpha',
+			'--bs-dark',
+			'--bs-zeta',
+		])
+		expect(collectInventoryNames({ ...INVENTORY_SAMPLE, nodes: [] })).toEqual([])
+		expect(() => collectInventoryRootNames({ ...INVENTORY_SAMPLE, nodes: [] })).toThrow(
+			'no top-level',
+		)
+		expect(
+			collectInventoryRootNames({
+				...INVENTORY_SAMPLE,
+				nodes: [{ kind: 'rule', line: 1, selector: ':root', declarations: [] }],
+			}),
+		).toEqual([])
+		for (const selector of [
+			':root',
+			':root, [data-bs-theme=light]',
+			"[data-bs-theme='dark']",
+			'[data-bs-theme="dark"]',
+		])
+			expect(matchesBootstrapRoot(selector)).toBe(true)
+		for (const selector of [
+			'',
+			':root, .child',
+			'[data-bs-theme=dark] .child',
+			':root:hover',
+			'[data-bs-theme]',
+		])
+			expect(matchesBootstrapRoot(selector)).toBe(false)
+	})
+
+	it('pins the bundled census, all declared names, and roots beyond the legacy light block', () => {
+		const record = readBootstrapInventory()
+		const css = readSheet(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'npm ci',
+		)
+		const legacy = collectRootNames(css)
+		const roots = collectInventoryRootNames(record)
+		expect(collectInventoryImportant(record)).toHaveLength(1716)
+		expect(collectInventoryNames(record)).toHaveLength(449)
+		expect(
+			collectInventoryRules(record).filter(
+				({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
+			),
+		).toHaveLength(record.census.rules)
+		expect(legacy).toHaveLength(117)
+		expect(roots).toHaveLength(127)
+		expect(roots.filter((name) => legacy.includes(name))).toEqual(legacy)
+		expect(roots.filter((name) => !legacy.includes(name))).toEqual([
+			'--bs-breakpoint-lg',
+			'--bs-breakpoint-md',
+			'--bs-breakpoint-sm',
+			'--bs-breakpoint-xl',
+			'--bs-breakpoint-xs',
+			'--bs-breakpoint-xxl',
+			'--bs-btn-close-filter',
+			'--bs-carousel-caption-color',
+			'--bs-carousel-control-icon-filter',
+			'--bs-carousel-indicator-active-bg',
+		])
+	})
+})
 
 describe('pure CSS text helpers', () => {
 	it('pins the frozen layer tuple and its order statement', () => {
@@ -25,6 +214,16 @@ describe('pure CSS text helpers', () => {
 		expect(LAYER_STATEMENT).toBe(
 			'@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;',
 		)
+	})
+
+	it('strips one leading charset line and leaves every other text alone', () => {
+		expect(stripCharset(`@charset "UTF-8";\n${LAYER_STATEMENT}`)).toBe(LAYER_STATEMENT)
+		expect(stripCharset(`@charset "UTF-8";\r\n${LAYER_STATEMENT}`)).toBe(LAYER_STATEMENT)
+		expect(stripCharset(LAYER_STATEMENT)).toBe(LAYER_STATEMENT)
+		expect(stripCharset(`/*! banner */\n@charset "UTF-8";\n`)).toBe(
+			`/*! banner */\n@charset "UTF-8";\n`,
+		)
+		expect(stripCharset('@charset "UTF-8";\n@charset "UTF-8";\n')).toBe('@charset "UTF-8";\n')
 	})
 
 	it('exempts only mixins and the conditional shared token order from the source guard', () => {

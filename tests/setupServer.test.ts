@@ -3,7 +3,12 @@ import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { bench, describe, expect, it } from 'vitest'
-import { BOOTSTRAP_LAYER_CONTROL, scanBootstrapSources } from './setup.js'
+import {
+	BOOTSTRAP_LAYER_CONTROL,
+	INVENTORY_SAMPLE,
+	collectInventoryImportant,
+	scanBootstrapSources,
+} from './setup.js'
 import {
 	WORKSPACE_ROOT,
 	compileSass,
@@ -12,7 +17,197 @@ import {
 	readModuleKeys,
 	readSheet,
 	roundTrip,
+	BOOTSTRAP_DIGEST,
+	readBootstrapInventory,
+	readInventoryRegion,
+	renderNodes,
+	compileEntry,
 } from './setupServer.js'
+
+describe('inventory oracle', () => {
+	it('loads the committed pin once and refuses malformed or mismatched scratch inventories', () => {
+		const record = readBootstrapInventory()
+		expect(record).toBe(readBootstrapInventory())
+		expect(record.digest).toBe(BOOTSTRAP_DIGEST)
+		expect(Object.isFrozen(record.nodes)).toBe(true)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const wrong = scratch.write(
+				'wrong.json',
+				JSON.stringify({ ...record, digest: '0'.repeat(64) }),
+			)
+			const malformed = scratch.write(
+				'malformed.json',
+				JSON.stringify({
+					...record,
+					nodes: [{ kind: 'rule', line: 1, selector: '.bad', declarations: [{}] }],
+				}),
+			)
+			expect(() => readBootstrapInventory(wrong)).toThrow('bundled source pin')
+			expect(() => readBootstrapInventory(malformed)).toThrow('malformed')
+			scratch.write('malformed.json', JSON.stringify(record))
+			const loaded = readBootstrapInventory(malformed)
+			expect(loaded).toEqual(record)
+			scratch.write('malformed.json', '{}')
+			expect(readBootstrapInventory(malformed)).toBe(loaded)
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('serializes all node kinds, duplicate declarations, empty values, and nesting without parsing', () => {
+		expect(renderNodes(INVENTORY_SAMPLE.nodes)).toBe(
+			[
+				'@charset "UTF-8";',
+				'/*! sample */',
+				':root, [data-bs-theme="light"] {',
+				'  --bs-zeta: ;',
+				'  --bs-alpha: red !important;',
+				'  --bs-alpha: blue !important;',
+				'  --other: 1;',
+				'}',
+				'',
+				"[data-bs-theme='dark'] {",
+				'  --bs-dark: 1;',
+				'}',
+				'',
+				'[data-bs-theme=dark] .child {',
+				'  --bs-child: 1;',
+				'}',
+				'',
+				'@media (min-width: 10px) {',
+				'  :root {',
+				'    --bs-conditional: 1;',
+				'  }',
+				'  @keyframes pulse {',
+				'    from {',
+				'      opacity: 0 !important;',
+				'    }',
+				'  }',
+				'}',
+			].join('\n'),
+		)
+		expect(renderNodes([])).toBe('')
+		expect(renderNodes([{ kind: 'group', line: 1, name: 'layer', params: '', nodes: [] }])).toBe(
+			'@layer {\n}',
+		)
+	})
+
+	it.each(readBootstrapInventory().regions)(
+		'renders $partial equal after one round trip per side',
+		(region) => {
+			const record = readBootstrapInventory()
+			const nodes = record.nodes.filter(
+				(node) => node.line >= region.firstLine && node.line <= region.lastLine,
+			)
+			const rendered = renderNodes(nodes)
+			const raw = readInventoryRegion(record, region.partial)
+			expect(roundTrip(rendered)).toBe(roundTrip(raw))
+			expect(collectInventoryImportant({ ...record, nodes })).toHaveLength(region.important)
+		},
+	)
+
+	it('covers contiguous spans, region census, exact renderings, and whole-sheet equality', () => {
+		const record = readBootstrapInventory()
+		const original = readSheet(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'npm ci',
+		)
+		const exact: string[] = []
+		let next = 1
+		for (const region of record.regions) {
+			expect(region.firstLine).toBe(next)
+			next = region.lastLine + 1
+			const rendered = renderNodes(
+				record.nodes.filter(
+					(node) => node.line >= region.firstLine && node.line <= region.lastLine,
+				),
+			)
+			const raw = readInventoryRegion(record, region.partial)
+			if (rendered === raw) exact.push(region.partial)
+		}
+		expect(next).toBe(12049)
+		expect(record.regions).toHaveLength(53)
+		expect(record.regions.reduce((sum, region) => sum + region.important, 0)).toBe(
+			record.census.important,
+		)
+		expect(
+			record.regions.map((region) => readInventoryRegion(record, region.partial)).join('\n'),
+		).toBe(original.replace(/\n$/u, ''))
+		// The fixture collapses selector whitespace and omits inter-region blank lines from its nodes.
+		expect(exact).toEqual([
+			'scss/mixins/_banner.scss',
+			'scss/forms/_labels.scss',
+			'scss/helpers/_clearfix.scss',
+			'scss/helpers/_stacks.scss',
+		])
+		expect(roundTrip(renderNodes(record.nodes))).toBe(roundTrip(original))
+	})
+
+	it('refuses a missing region, invalid span, and changed bundled digest', () => {
+		const record = readBootstrapInventory()
+		expect(() => readInventoryRegion(record, 'absent')).toThrow('missing')
+		expect(() =>
+			readInventoryRegion({ ...record, digest: '0'.repeat(64) }, 'scss/_root.scss'),
+		).toThrow('bundled digest')
+		expect(() =>
+			readInventoryRegion(
+				{ ...record, regions: [{ partial: 'bad', firstLine: 0, lastLine: 1, important: 0 }] },
+				'bad',
+			),
+		).toThrow('bounds')
+	})
+
+	it('detects a changed value, removed importance, moved rule, and changed media parameter in inventory copies', () => {
+		const record = readBootstrapInventory()
+		const original = roundTrip(renderNodes(record.nodes))
+		const rule = requireValue(
+			record.nodes.find(
+				(node) =>
+					node.kind === 'rule' && node.declarations.some((declaration) => declaration.important),
+			),
+		)
+		if (rule.kind !== 'rule') throw new Error('Expected an important style rule')
+		const group = requireValue(record.nodes.find((node) => node.kind === 'group'))
+		if (group.kind !== 'group') throw new Error('Expected a media group')
+		const first = requireValue(record.nodes.find((node) => node.kind === 'rule'))
+		for (const nodes of [
+			record.nodes.map((node) =>
+				node === rule
+					? {
+							...rule,
+							declarations: rule.declarations.map((declaration, index) =>
+								index === 0 ? { ...declaration, value: 'initial' } : declaration,
+							),
+						}
+					: node,
+			),
+			record.nodes.map((node) =>
+				node === rule
+					? {
+							...rule,
+							declarations: rule.declarations.map((declaration) => ({
+								...declaration,
+								important: false,
+							})),
+						}
+					: node,
+			),
+			[...record.nodes.filter((node) => node !== first), first],
+			record.nodes.map((node) =>
+				node === group ? { ...group, params: '(min-width: 123px)' } : node,
+			),
+		])
+			expect(roundTrip(renderNodes(nodes))).not.toBe(original)
+	})
+
+	it('compiles a two-line scratch entry with workspace load paths and refuses a missing module', () => {
+		expect(
+			roundTrip(compileEntry('@use "tests/fixtures/styles/compiled";\n.sample { opacity: 0.5; }')),
+		).toBe('@layer fixture{.sample{color:red}}.sample{opacity:.5}')
+		expect(() => compileEntry('@use "tests/fixtures/missing";')).toThrow("Can't find stylesheet")
+	})
+})
 
 describe('server loaders', () => {
 	it('certifies the Sass round trip on comments, an empty property, and duplicate declarations', () => {
@@ -65,6 +260,7 @@ describe('server loaders', () => {
 		const original = readSheet('src/bootstrap/_tokens.scss', 'source')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
+			scratch.write('_mixins.scss', readSheet('src/bootstrap/_mixins.scss', 'source'))
 			const path = scratch.write('_tokens.scss', original + BOOTSTRAP_LAYER_CONTROL)
 			expect(compileSass(path)).toBe(compileSass('src/bootstrap/_tokens.scss'))
 			expect(scanBootstrapSources({ '_tokens.scss': original })).toEqual([])

@@ -1,7 +1,8 @@
-@use 'tokens';
+// _tokens.scss configures this switch for the whole face.
+$layered: true !default;
 
 @mixin layer {
-	@if tokens.$layered {
+	@if $layered {
 		@layer bootstrap {
 			@content;
 		}
@@ -10,17 +11,18 @@
 	}
 }
 
+// Ordered (property value) pairs preserve fallbacks; parenthesize comma-list values.
 @mixin unlayer($declarations) {
-	@if tokens.$layered {
+	@if $layered {
 		// Keep selectors and conditions at source position while releasing layer precedence.
 		@at-root (without: layer) {
 			@each $property, $value in $declarations {
-				#{$property}: $value !important;
+				#{$property}: #{$value} !important;
 			}
 		}
 	} @else {
 		@each $property, $value in $declarations {
-			#{$property}: $value !important;
+			#{$property}: #{$value} !important;
 		}
 	}
 }

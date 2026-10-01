@@ -1,12 +1,15 @@
+import type { InventoryNode, InventoryRecord } from './setup.js'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
-import { resolveRoot } from '@orkestrel/test'
+import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
+import { isInventoryRecord } from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
@@ -31,6 +34,151 @@ export const BROWSER_BUILD_SCRIPT = 'npm run build:src:browser'
 
 const SHEET_CACHE = new Map<string, string>()
 const KEYS_CACHE = new Map<string, readonly string[]>()
+const INVENTORY_CACHE = new Map<string, InventoryRecord>()
+
+/** Pins the bundled Bootstrap 5.3.8 SHA-256 used by the conformance proof. */
+export const BOOTSTRAP_DIGEST = '4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b'
+
+/**
+ * Loads and validates an inventory against the installed, digest-pinned Bootstrap bundle.
+ * @param path - The inventory path relative to the workspace or absolute. Default: the committed oracle.
+ * @returns The validated record, cached by absolute path after a successful read.
+ * @throws Thrown when the record is malformed or its source identity differs from the bundled pin.
+ * @remarks The optional path lets proofs exercise refusal through real scratch files without changing the committed fixture.
+ * @example
+ * ```ts
+ * readBootstrapInventory().version // '5.3.8'
+ * ```
+ */
+export function readBootstrapInventory(
+	path = 'tests/fixtures/bootstrap/oracle.json',
+): InventoryRecord {
+	const target = resolve(WORKSPACE_ROOT, path)
+	const cached = INVENTORY_CACHE.get(target)
+	if (cached !== undefined) return cached
+	const record: unknown = JSON.parse(readFileSync(target, 'utf8'))
+	if (!isInventoryRecord(record)) throw new Error('The Bootstrap inventory is malformed')
+	const bytes = readFileSync(
+		createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+	)
+	if (
+		record.digest !== BOOTSTRAP_DIGEST ||
+		createHash('sha256').update(bytes).digest('hex') !== BOOTSTRAP_DIGEST ||
+		record.source !== 'node_modules/bootstrap/dist/css/bootstrap.css' ||
+		record.version !== readBootstrapVersion() ||
+		record.bytes !== bytes.length ||
+		record.lines !==
+			bytes
+				.toString('utf8')
+				.replace(/\n$/u, '')
+				.split(/\r\n|\n/u).length
+	) {
+		throw new Error('The Bootstrap inventory does not match the bundled source pin')
+	}
+	const pending: unknown[] = [record]
+	while (pending.length > 0) {
+		const value = pending.pop()
+		if (isArray(value) || isRecord(value)) {
+			for (const child of Object.values(value)) pending.push(child)
+			Object.freeze(value)
+		}
+	}
+	INVENTORY_CACHE.set(target, record)
+	return record
+}
+
+/**
+ * Serializes inventory nodes as expanded CSS without reading or parsing CSS text.
+ * @param nodes - Ordered records, retaining declaration occurrences and verbatim comments.
+ * @param depth - The nesting depth used for two-space indentation. Default: 0.
+ * @returns Expanded CSS with no trailing newline.
+ * @remarks Selector fields retain the inventory's whitespace normalization; blank lines separate top-level blocks. Exact byte layout is not retained by the inventory.
+ * @example
+ * ```ts
+ * renderNodes([{ kind: 'statement', line: 1, text: '@charset "UTF-8";' }])
+ * ```
+ */
+export function renderNodes(nodes: readonly InventoryNode[], depth = 0): string {
+	const indent = '  '.repeat(depth)
+	return nodes
+		.map((node, index) => {
+			const previous = nodes[index - 1]
+			const separator =
+				index === 0
+					? ''
+					: depth === 0 && previous?.kind !== 'comment' && previous?.kind !== 'statement'
+						? '\n\n'
+						: '\n'
+			if (node.kind === 'comment' || node.kind === 'statement')
+				return `${separator}${indent}${node.text}`
+			if (node.kind === 'rule') {
+				const declarations = node.declarations
+					.map(
+						({ property, value, important }) =>
+							`${indent}  ${property}: ${value}${important ? ' !important' : ''};`,
+					)
+					.join('\n')
+				return `${separator}${indent}${node.selector} {\n${declarations}${declarations.length > 0 ? '\n' : ''}${indent}}`
+			}
+			const header =
+				node.kind === 'group'
+					? `@${node.name}${node.params.length > 0 ? ` ${node.params}` : ''}`
+					: `@keyframes ${node.name}`
+			const children = renderNodes(node.kind === 'group' ? node.nodes : node.frames, depth + 1)
+			return `${separator}${indent}${header} {\n${children}${children.length > 0 ? '\n' : ''}${indent}}`
+		})
+		.join('')
+}
+
+/**
+ * Reads a recorded region's raw lines from the digest-pinned bundled stylesheet.
+ * @param record - The inventory carrying the bundled digest and region boundaries.
+ * @param partial - The exact partial name in the region table.
+ * @returns Inclusive region lines joined with newline characters.
+ * @throws Thrown when the digest differs, the region is missing, or its bounds are invalid.
+ * @example
+ * ```ts
+ * readInventoryRegion(readBootstrapInventory(), 'scss/_root.scss')
+ * ```
+ */
+export function readInventoryRegion(record: InventoryRecord, partial: string): string {
+	const bytes = readFileSync(
+		createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+	)
+	if (
+		record.digest !== BOOTSTRAP_DIGEST ||
+		createHash('sha256').update(bytes).digest('hex') !== BOOTSTRAP_DIGEST
+	)
+		throw new Error('The Bootstrap region source does not match the bundled digest')
+	const region = requireValue(
+		record.regions.find((entry) => entry.partial === partial),
+		`The inventory region ${partial} is missing`,
+	)
+	const lines = bytes.toString('utf8').split(/\r\n|\n/u)
+	if (
+		!Number.isSafeInteger(region.firstLine) ||
+		!Number.isSafeInteger(region.lastLine) ||
+		region.firstLine < 1 ||
+		region.lastLine < region.firstLine ||
+		region.lastLine > record.lines
+	)
+		throw new Error('The inventory region bounds are invalid')
+	return lines.slice(region.firstLine - 1, region.lastLine).join('\n')
+}
+
+/**
+ * Compiles a scratch Sass entry string with workspace-relative module resolution.
+ * @param text - The Sass entry text.
+ * @returns Expanded CSS emitted by the installed compiler.
+ * @throws Thrown when compilation fails, including an unresolved module.
+ * @example
+ * ```ts
+ * compileEntry('$color: red;\n.sample { color: $color; }')
+ * ```
+ */
+export function compileEntry(text: string): string {
+	return compileString(text, { loadPaths: [WORKSPACE_ROOT], style: 'expanded' }).css
+}
 
 /** Names the driver a child Node process runs to print a built module's export names. */
 export const MODULE_DRIVER_SOURCE = `const entry = await import(process.argv[2])
