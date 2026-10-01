@@ -426,6 +426,16 @@ describe('pure CSS text helpers', () => {
 
 	it('exempts only mixins and the conditional shared token order from the source guard', () => {
 		expect(scanBootstrapSources({ 'quoted.scss': '.x { content: "Hello!"; }' })).toEqual([])
+		expect(scanBootstrapSources({ 'content.scss': '.x { content: "Layer (1)"; }' })).toEqual([])
+		expect(
+			scanBootstrapSources({ 'comment.scss': '// the bootstrap layer (see _mixins)' }),
+		).toEqual([])
+		expect(scanBootstrapSources({ 'unlayer.scss': '@include unlayer((display none,));' })).toEqual(
+			[],
+		)
+		expect(
+			scanBootstrapSources({ 'flag.scss': '.x { color: red ! /* note */ important; }' }),
+		).toEqual(['flag.scss'])
 		expect(scanBootstrapSources({ 'space.scss': '.x { color: red ! important; }' })).toEqual([
 			'space.scss',
 		])

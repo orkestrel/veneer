@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
+import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
 import { LAYER_STATEMENT, stripCharset } from './setup.js'
 import {
@@ -25,28 +26,51 @@ import {
 	readInventoryRegion,
 	renderNodes,
 	collectUtilityPasses,
-	BOOTSTRAP_PARTIALS,
+	collectBootstrapPartials,
 } from './setupServer.js'
 
 describe('Bootstrap artifact conformance', () => {
-	it.each(BOOTSTRAP_PARTIALS.map(({ partial, module }) => [partial, module] as const))(
-		'recreates the literal region %s',
-		(partial, module) => {
-			const record = readBootstrapInventory()
-			const tokens = module === 'src/bootstrap/tokens'
-			const compiled = compileEntry(
-				tokens
-					? `@use '${module}' with ($layered: false);`
-					: `@use 'src/bootstrap/mixins' with ($layered: false); @use '${module}';`,
+	it.each(
+		collectBootstrapPartials(readBootstrapInventory()).map(
+			({ module, partials }) => [module, partials] as const,
+		),
+	)('recreates the literal regions of %s', (module, partials) => {
+		const record = readBootstrapInventory()
+		const tokens = module === 'src/bootstrap/_tokens.scss'
+		const compiled = compileEntry(
+			tokens
+				? `@use '${module}' with ($layered: false);`
+				: `@use 'src/bootstrap/mixins' with ($layered: false); @use '${module}';`,
+		)
+		const expected = partials.map((partial) => readInventoryRegion(record, partial)).join('\n')
+		expect(roundTrip(compiled)).toBe(roundTrip(expected))
+	})
+
+	it('pins the bundled fixture to one Sass pass and detects a changed bundled value', () => {
+		const bundled = readFileSync(
+			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
+			'utf8',
+		)
+		const compiled = compileSass('tests/fixtures/bootstrap/bundled.scss')
+		expect(compiled).toBe(compileString(bundled, { syntax: 'css' }).css)
+		expect(roundTrip(compiled)).toBe(roundTrip(bundled))
+		const fixture = readSheet('tests/fixtures/bootstrap/bundled.scss', 'fixture')
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const entry = scratch.write(
+				'bundled.scss',
+				fixture.replace('../../../node_modules/bootstrap/dist/css/bootstrap', './bootstrap.css'),
 			)
-			const expected = tokens
-				? readInventoryRegion(record, 'scss/mixins/_banner.scss') +
-					'\n' +
-					readInventoryRegion(record, 'scss/_root.scss')
-				: readInventoryRegion(record, partial)
-			expect(roundTrip(compiled)).toBe(roundTrip(expected))
-		},
-	)
+			scratch.write('bootstrap.css', bundled)
+			expect(compileSass(entry)).toBe(compiled)
+			scratch.write('bootstrap.css', bundled.replace('--bs-blue: #0d6efd', '--bs-blue: #0d6efe'))
+			const changed = compileSass(entry)
+			expect(changed).not.toBe(compiled)
+			expect(roundTrip(changed)).not.toBe(roundTrip(bundled))
+		} finally {
+			scratch.destroy()
+		}
+	})
 
 	it('detects a rule moved across adjacent partials while link 1 stays equal', () => {
 		const record = readBootstrapInventory()
@@ -208,6 +232,8 @@ describe('Bootstrap artifact conformance', () => {
 				)
 				expect(changed).toContain('--quoted: a !important;')
 				expect(changed).not.toContain('--quoted: "a" !important;')
+				expect(changed).toContain('content: !important;')
+				expect(changed).not.toContain('content: "" !important;')
 				expect(roundTrip(changed)).not.toBe(roundTrip(expected))
 			}
 		} finally {

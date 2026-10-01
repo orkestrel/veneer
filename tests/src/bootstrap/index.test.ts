@@ -129,8 +129,8 @@ describe('bootstrap entry', () => {
 				'aspect-ratio',
 				'color',
 				'--empty',
-				'content',
 				'--quoted',
+				'content',
 				'background-image',
 				'margin-left',
 			].map((property) => ({
@@ -192,8 +192,8 @@ describe('bootstrap entry', () => {
 						{ property: 'aspect-ratio', value: '16 / 9', important: true },
 						{ property: 'color', value: 'RGBA(var(--x-rgb), 0.5)', important: true },
 						{ property: '--empty', value: '', important: true },
-						{ property: 'content', value: '"—\u00a0"', important: true },
 						{ property: '--quoted', value: '"a"', important: true },
+						{ property: 'content', value: '"—\u00a0"', important: true },
 						{
 							property: 'background-image',
 							value: 'url("data:image/svg+xml,<svg xmlns=\\"http://www.w3.org/2000/svg\\"/>")',
@@ -419,15 +419,6 @@ describe('bootstrap entry', () => {
 				({ selector, property }) => selector === '.form-control-sm' && property === 'min-height',
 			)?.value,
 		).toBe('calc(1.5em + 0.5rem + var(--bs-border-width) * 2)')
-		console.info(
-			'link 3 lengths',
-			JSON.stringify(
-				sequences.map(({ normal, important }) => ({
-					normal: normal.length,
-					important: important.length,
-				})),
-			),
-		)
 		const moved = requireValue(/\.lead\s*\{[^}]*\}/u.exec(sheet)?.[0])
 		const anchor = requireValue(/\.display-1\s*\{[^}]*\}/u.exec(sheet)?.[0])
 		for (const [text, priorities] of [
@@ -463,7 +454,6 @@ describe('bootstrap entry', () => {
 			expect(animations.map(({ name, context, frames }) => ({ name, context, frames }))).toEqual(
 				expected,
 			)
-			console.info('keyframes', JSON.stringify(expected))
 			const step = requireValue(/to\s*\{\s*transform: rotate\(360deg\);\s*\}/u.exec(sheet)?.[0])
 			const control = adoptSheet(sheet.replace(step, ''))
 			try {

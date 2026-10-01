@@ -1,7 +1,7 @@
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from '@vitest/browser/context'
+import { page } from 'vitest/browser'
 import built from '/dist/src/bootstrap/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
@@ -50,16 +50,6 @@ describe('cross-face composition', () => {
 							adopted.release()
 						}
 					}
-					console.info(
-						'collision witness',
-						JSON.stringify({
-							selector,
-							width,
-							height: 800,
-							built: readings[0],
-							bundled: readings[1],
-						}),
-					)
 					expect(readings[0]).toEqual(readings[1])
 					expect(readings[2]).not.toEqual(readings[1])
 				}

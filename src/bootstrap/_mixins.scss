@@ -75,7 +75,7 @@ $layered: true !default;
 		// Keep selectors and conditions at source position while releasing layer precedence.
 		@at-root (without: layer) {
 			@each $property, $value in $declarations {
-				@if $value == '' {
+				@if $value == '' and string.slice('#{$property}', 1, 2) == '--' {
 					#{$property}: #{$value} !important;
 				} @else {
 					#{$property}: $value !important;
@@ -84,7 +84,7 @@ $layered: true !default;
 		}
 	} @else {
 		@each $property, $value in $declarations {
-			@if $value == '' {
+			@if $value == '' and string.slice('#{$property}', 1, 2) == '--' {
 				#{$property}: #{$value} !important;
 			} @else {
 				#{$property}: $value !important;

@@ -1,9 +1,9 @@
 // The artifact a consumer installs, measured rather than described. This workspace
 // is packed and installed into a throwaway consumer, and every following claim is read
 // off that installed tree: the exports map it publishes, the declarations it ships,
-// and the module objects a real runtime hands a consumer. Nothing here names this
-// package, one of its exports, or how many there are, so the proof stays true as
-// the published surface moves.
+// and the module objects a real runtime hands a consumer. Export cases derive their
+// names from the installed manifest, except the Bootstrap Sass case that proves
+// the /bootstrap/scss export.
 import type { PlaywrightProviderOptions } from '@vitest/browser-playwright'
 import type { Browser } from 'playwright'
 import type { SpawnSyncReturns } from 'node:child_process'
@@ -809,10 +809,10 @@ const STAGED = STAGE !== undefined
 describe('packed Bootstrap Sass', () => {
 	it('compiles the drop-in export through a package importer [requires the registry]', (context) => {
 		const stage = requireStage(context)
-		const compiled = compileString(
-			"@use 'pkg:@orkestrel/veneer/bootstrap/scss' with ($layered: false);",
-			{ importers: [new NodePackageImporter(stage.consumer)] },
-		).css
+		const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/bootstrap/scss`
+		const compiled = compileString(`@use 'pkg:${specifier}' with ($layered: false);`, {
+			importers: [new NodePackageImporter(stage.consumer)],
+		}).css
 		expect(compiled).not.toContain('@layer')
 		const bundled = readFileSync(
 			createRequire(import.meta.url).resolve('bootstrap/dist/css/bootstrap.css'),
@@ -820,7 +820,7 @@ describe('packed Bootstrap Sass', () => {
 		)
 		expect(roundTrip(compiled)).toBe(roundTrip(bundled))
 		expect(() =>
-			compileString("@use '@orkestrel/veneer/bootstrap/scss' with ($layered: false);", {
+			compileString(`@use '${specifier}' with ($layered: false);`, {
 				loadPaths: [join(stage.consumer, 'node_modules')],
 			}),
 		).toThrow("Can't find stylesheet")

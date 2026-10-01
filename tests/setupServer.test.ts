@@ -25,44 +25,47 @@ import {
 	renderNodes,
 	compileEntry,
 	collectUtilityPasses,
-	BOOTSTRAP_PARTIALS,
+	collectBootstrapPartials,
 } from './setupServer.js'
 
 describe('inventory oracle', () => {
-	it('maps every literal region to its authored partial', () => {
+	it('projects literal regions by authored module and excludes the utilities API', () => {
+		const synthetic = collectBootstrapPartials({
+			...INVENTORY_SAMPLE,
+			regions: [
+				{ partial: 'scss/mixins/_banner.scss', firstLine: 1, lastLine: 2, important: 0 },
+				{ partial: 'scss/_root.scss', firstLine: 3, lastLine: 4, important: 0 },
+				{ partial: 'scss/_reboot.scss', firstLine: 5, lastLine: 6, important: 0 },
+				{ partial: 'scss/_type.scss', firstLine: 7, lastLine: 8, important: 0 },
+				{ partial: 'scss/forms/_labels.scss', firstLine: 9, lastLine: 10, important: 0 },
+				{ partial: 'scss/utilities/_api.scss', firstLine: 11, lastLine: 12, important: 1 },
+			],
+		})
+		expect(synthetic).toEqual([
+			{
+				module: 'src/bootstrap/_tokens.scss',
+				partials: ['scss/mixins/_banner.scss', 'scss/_root.scss'],
+			},
+			{ module: 'src/bootstrap/_reset.scss', partials: ['scss/_reboot.scss'] },
+			{ module: 'src/bootstrap/components/_type.scss', partials: ['scss/_type.scss'] },
+			{ module: 'src/bootstrap/components/_labels.scss', partials: ['scss/forms/_labels.scss'] },
+		])
+		expect(synthetic.flatMap(({ partials }) => partials)).not.toContain('scss/utilities/_api.scss')
+		expect(collectBootstrapPartials({ ...INVENTORY_SAMPLE, regions: [] })).toEqual([])
 		const record = readBootstrapInventory()
-		expect(BOOTSTRAP_PARTIALS.map(({ partial }) => partial)).toEqual(
+		const modules = collectBootstrapPartials(record)
+		expect(modules).toHaveLength(51)
+		expect(modules.flatMap(({ partials }) => partials)).toEqual(
 			record.regions
 				.filter(({ partial }) => partial !== 'scss/utilities/_api.scss')
 				.map(({ partial }) => partial),
 		)
-		expect(
-			BOOTSTRAP_PARTIALS.filter(({ module }) => module === 'src/bootstrap/tokens').map(
-				({ partial }) => partial,
-			),
-		).toEqual(['scss/mixins/_banner.scss', 'scss/_root.scss'])
-		expect(BOOTSTRAP_PARTIALS.find(({ partial }) => partial === 'scss/_reboot.scss')?.module).toBe(
-			'src/bootstrap/reset',
-		)
-		for (const { module } of BOOTSTRAP_PARTIALS) {
-			const slash = module.lastIndexOf('/')
-			expect(
-				existsSync(
-					resolve(
-						WORKSPACE_ROOT,
-						module.slice(0, slash + 1) + '_' + module.slice(slash + 1) + '.scss',
-					),
-				),
-			).toBe(true)
+		for (const entry of modules) {
+			expect(existsSync(resolve(WORKSPACE_ROOT, entry.module))).toBe(true)
+			expect(Object.isFrozen(entry)).toBe(true)
+			expect(Object.isFrozen(entry.partials)).toBe(true)
 		}
-		for (const { partial, module } of BOOTSTRAP_PARTIALS.filter((entry) =>
-			entry.module.startsWith('src/bootstrap/components/'),
-		)) {
-			expect(module.slice(module.lastIndexOf('/') + 1)).toBe(
-				partial.slice(partial.lastIndexOf('/') + 2, -5),
-			)
-		}
-		expect(Object.isFrozen(BOOTSTRAP_PARTIALS)).toBe(true)
+		expect(Object.isFrozen(modules)).toBe(true)
 	})
 
 	it('binds every node line and every comment record to bundled text without a parser', () => {
@@ -75,6 +78,20 @@ describe('inventory oracle', () => {
 			record.nodes.find((node) => node.kind === 'comment' && node.text.startsWith('/* rtl:')),
 		)
 		const shifted = requireValue(record.nodes.find((node) => node.kind === 'rule'))
+		const print = requireValue(
+			record.nodes.find((node) => node.kind === 'group' && node.params === 'print'),
+		)
+		if (print.kind !== 'group') throw new Error('Expected the print group')
+		const inline = requireValue(
+			print.nodes.find((node) => node.kind === 'rule' && node.selector === '.d-print-inline'),
+		)
+		const block = requireValue(
+			print.nodes.find((node) => node.kind === 'rule' && node.selector === '.d-print-inline-block'),
+		)
+		const multiline = requireValue(
+			record.nodes.find((node) => node.kind === 'comment' && /\r\n|\n/u.test(node.text)),
+		)
+		if (multiline.kind !== 'comment') throw new Error('Expected a multiline comment')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
 			const readings = [
@@ -86,13 +103,44 @@ describe('inventory oracle', () => {
 					),
 				},
 				{ ...record, nodes: record.nodes.filter((node) => node !== comment) },
+				{
+					...record,
+					nodes: record.nodes.map((node) =>
+						node === print
+							? {
+									...print,
+									nodes: print.nodes.map((child) =>
+										child === inline ? { ...child, line: block.line } : child,
+									),
+								}
+							: node,
+					),
+				},
+				{
+					...record,
+					nodes: record.nodes.map((node) =>
+						node === multiline
+							? { ...multiline, text: requireValue(multiline.text.split(/\r\n|\n/u)[0]) }
+							: node,
+					),
+				},
 			].map((copy, index) => {
 				const path = scratch.write(`record-${index}.json`, JSON.stringify(copy))
-				const pending: InventoryNode[] = [...readBootstrapInventory(path).nodes]
+				const pending: Array<{ readonly node: InventoryNode; readonly parent: number }> =
+					readBootstrapInventory(path)
+						.nodes.map((node) => ({ node, parent: 0 }))
+						.reverse()
 				const mismatches: number[] = []
+				const order: number[] = []
+				const parents: number[] = []
+				const text: number[] = []
+				let previous = 0
 				let comments = 0
 				while (pending.length > 0) {
-					const node = requireValue(pending.pop())
+					const { node, parent } = requireValue(pending.pop())
+					if (node.line <= previous) order.push(node.line)
+					if (node.line <= parent) parents.push(node.line)
+					previous = node.line
 					const opening =
 						node.kind === 'comment' || node.kind === 'statement'
 							? requireValue(node.text.split(/\r\n|\n/u)[0])
@@ -108,14 +156,49 @@ describe('inventory oracle', () => {
 					)
 						mismatches.push(node.line)
 					if (node.kind === 'comment') comments += 1
-					if (node.kind === 'group') pending.push(...node.nodes)
-					if (node.kind === 'keyframes') pending.push(...node.frames)
+					if (node.kind === 'comment' || node.kind === 'statement') {
+						const end = lines.findIndex(
+							(line, position) =>
+								position >= node.line - 1 &&
+								(node.kind === 'comment' ? line.includes('*/') : line.trim().endsWith(';')),
+						)
+						const expected = lines
+							.slice(node.line - 1, end + 1)
+							.map((line) => line.trim())
+							.join('\n')
+						if (
+							end < node.line - 1 ||
+							node.text
+								.split(/\r\n|\n/u)
+								.map((line) => line.trim())
+								.join('\n') !== expected
+						)
+							text.push(node.line)
+					}
+					const children =
+						node.kind === 'group' ? node.nodes : node.kind === 'keyframes' ? node.frames : []
+					pending.push(...children.map((child) => ({ node: child, parent: node.line })).reverse())
 				}
-				return { mismatches, comments }
+				return { mismatches, comments, order, parents, text }
 			})
-			expect(readings.map(({ mismatches }) => mismatches)).toEqual([[], [shifted.line + 1], []])
+			expect(readings.map(({ mismatches }) => mismatches)).toEqual([
+				[],
+				[shifted.line + 1],
+				[],
+				[],
+				[],
+			])
 			const count = lines.filter((line) => line.trim().startsWith('/*')).length
-			expect(readings.map(({ comments }) => comments)).toEqual([count, count, count - 1])
+			expect(readings.map(({ comments }) => comments)).toEqual([
+				count,
+				count,
+				count - 1,
+				count,
+				count,
+			])
+			expect(readings.map(({ order }) => order)).toEqual([[], [], [], [block.line], []])
+			expect(readings.map(({ parents }) => parents)).toEqual([[], [], [], [], []])
+			expect(readings.map(({ text }) => text)).toEqual([[], [], [], [], [multiline.line]])
 		} finally {
 			scratch.destroy()
 		}
