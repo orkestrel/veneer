@@ -1,27 +1,55 @@
-import inventory from '../../fixtures/bootstrap/oracle.json?raw'
+import type { ClassMap, ClassName, RegistryLeaf, TokenMap, TokenName } from '@src/core'
 import { isRecord } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
-import { TOKEN_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import * as entry from '@src/core'
-import { describe, expect, it } from 'vitest'
-import { collectInventoryNames, collectLeaves, isInventoryRecord } from '../../setup.js'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import { collectInventoryClasses, collectInventoryNames, collectLeaves } from '../../setup.js'
+import { readBootstrapEngine, readBootstrapInventory } from '../../setupServer.js'
 
 describe('src core entry', () => {
-	it('exports only the Bootstrap token registry with names keyed by their segments', () => {
-		expect(Object.keys(entry).sort()).toStrictEqual(['TOKEN_NAMES'])
+	it('exports only the Bootstrap registries with names keyed by their segments', () => {
+		expect(Object.keys(entry).sort()).toStrictEqual(['CLASS_NAMES', 'TOKEN_NAMES'])
+		expectTypeOf<ClassMap>().toEqualTypeOf<typeof CLASS_NAMES>()
+		expectTypeOf<ClassName>().toEqualTypeOf<RegistryLeaf<ClassMap>>()
+		expectTypeOf<TokenMap>().toEqualTypeOf<typeof TOKEN_NAMES>()
+		expectTypeOf<TokenName>().toEqualTypeOf<RegistryLeaf<TokenMap>>()
 		expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
 		expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')
 		expect(TOKEN_NAMES.bootstrap.breakpoint.md).toBe('--bs-breakpoint-md')
 		expect(TOKEN_NAMES.bootstrap.btn.padding.x).toBe('--bs-btn-padding-x')
 		expect(TOKEN_NAMES.bootstrap.carousel.caption.color).toBe('--bs-carousel-caption-color')
 		expect(Object.keys(TOKEN_NAMES)).toStrictEqual(['bootstrap'])
+		expect(Object.keys(CLASS_NAMES)).toStrictEqual(['bootstrap'])
+		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
+			'components',
+			'composables',
+			'modifiers',
+			'utilities',
+		])
+		expect(CLASS_NAMES.bootstrap.components.btn.base).toBe('btn')
+		expect(CLASS_NAMES.bootstrap.components.btn.primary).toBe('btn-primary')
+		expect(CLASS_NAMES.bootstrap.components.h1).toBe('h1')
+		expect(CLASS_NAMES.bootstrap.utilities.d.md.none).toBe('d-md-none')
+		expect(CLASS_NAMES.bootstrap.utilities.lh.base.base).toBe('lh-base')
+		expect(CLASS_NAMES.bootstrap.modifiers.bg.opacity['50']).toBe('bg-opacity-50')
+		expect(CLASS_NAMES.bootstrap.composables.show).toBe('show')
+		expect(CLASS_NAMES.bootstrap.composables.active).toBe('active')
+		expect(CLASS_NAMES.bootstrap.components.collapse.base).toBe('collapse')
+		expect(CLASS_NAMES.bootstrap.composables.collapsing).toBe('collapsing')
+		expect(CLASS_NAMES.bootstrap.composables.collapsed).toBe('collapsed')
+		expect(CLASS_NAMES.bootstrap.components.modal.static).toBe('modal-static')
+		expect(CLASS_NAMES.bootstrap.components.modal.backdrop).toBe('modal-backdrop')
+		expect(CLASS_NAMES.bootstrap.composables.bs.tooltip.auto).toBe('bs-tooltip-auto')
 	})
 
 	it('freezes every group and matches the declared inventory population', () => {
-		const parsed: unknown = JSON.parse(inventory)
-		const record = requireValue(isInventoryRecord(parsed) ? parsed : undefined)
+		const record = readBootstrapInventory()
 		expect(collectLeaves(TOKEN_NAMES.bootstrap)).toHaveLength(collectInventoryNames(record).length)
-		const pending: unknown[] = [TOKEN_NAMES]
+		expect(collectLeaves(CLASS_NAMES.bootstrap)).toHaveLength(
+			collectInventoryClasses(record, readBootstrapEngine()).length,
+		)
+		const pending: unknown[] = [TOKEN_NAMES, CLASS_NAMES]
 		while (pending.length > 0) {
 			const group = requireValue(pending.pop())
 			expect(Object.isFrozen(group)).toBe(true)

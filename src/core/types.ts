@@ -1,16 +1,50 @@
-import type { TOKEN_NAMES } from './constants.js'
+import type { CLASS_NAMES, TOKEN_NAMES } from './constants.js'
 
 /**
- * Reduces a registry group to the union of custom-property names at its leaves.
+ * Reduces a registry group to the union of names at its leaves.
  *
- * @typeParam TNode - A custom-property name, or a group whose members are names or groups.
+ * @typeParam TNode - A name, or a group whose members are names or groups.
+ * @example
+ * ```ts
+ * type Utilities = RegistryLeaf<ClassMap['bootstrap']['utilities']>
+ * ```
  */
-export type TokenLeaf<TNode> = TNode extends string
+export type RegistryLeaf<TNode> = TNode extends string
 	? TNode
-	: { readonly [TKey in keyof TNode]: TokenLeaf<TNode[TKey]> }[keyof TNode]
+	: { readonly [TKey in keyof TNode]: RegistryLeaf<TNode[TKey]> }[keyof TNode]
 
-/** Describes the grouped tree of custom-property names the registry pins. */
+/**
+ * Describes the grouped tree of custom-property names the registry pins.
+ * @example
+ * ```ts
+ * type BootstrapTokens = TokenMap['bootstrap']
+ * ```
+ */
 export type TokenMap = typeof TOKEN_NAMES
 
-/** Names one custom property the registry pins. */
-export type TokenName = TokenLeaf<TokenMap>
+/**
+ * Names one custom property the registry pins.
+ * @example
+ * ```ts
+ * const name: TokenName = '--bs-primary'
+ * ```
+ */
+export type TokenName = RegistryLeaf<TokenMap>
+
+/**
+ * Describes the frozen tree of class names keyed by face, category, and hyphen segments.
+ * @example
+ * ```ts
+ * type Categories = keyof ClassMap['bootstrap']
+ * ```
+ */
+export type ClassMap = typeof CLASS_NAMES
+
+/**
+ * Names one class declared in a style-rule selector, including compound-only names.
+ * @example
+ * ```ts
+ * const name: ClassName = 'btn'
+ * ```
+ */
+export type ClassName = RegistryLeaf<ClassMap>

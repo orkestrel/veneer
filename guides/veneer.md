@@ -21,19 +21,22 @@ section in this guide, and the Composition section states how the sheets combine
 
 Import the registry and its types from `@orkestrel/veneer`:
 
-| Name          | Kind  | Summary                                                                                                     |
-| ------------- | ----- | ----------------------------------------------------------------------------------------------------------- |
-| `TOKEN_NAMES` | const | Names custom properties by joining each key path with hyphens after its group prefix, omitting `base` keys. |
-| `TokenMap`    | type  | Describes the grouped tree of custom-property names the registry pins.                                      |
-| `TokenName`   | type  | Names one custom property the registry pins.                                                                |
-| `TokenLeaf`   | type  | Reduces a registry group to the union of custom-property names at its leaves.                               |
+| Name           | Kind  | Summary                                                                                                               |
+| -------------- | ----- | --------------------------------------------------------------------------------------------------------------------- |
+| `TOKEN_NAMES`  | const | Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key. |
+| `TokenMap`     | type  | Describes the grouped tree of custom-property names the registry pins.                                                |
+| `TokenName`    | type  | Names one custom property the registry pins.                                                                          |
+| `RegistryLeaf` | type  | Reduces a registry group to the union of names at its leaves.                                                         |
+| `CLASS_NAMES`  | const | Names classes by face, category, and hyphen segments, omitting a terminal `base` key.                                 |
+| `ClassMap`     | type  | Describes the frozen tree of class names keyed by face, category, and hyphen segments.                                |
+| `ClassName`    | type  | Names one class declared in a style-rule selector, including compound-only names.                                     |
 
 The registry holds names, not CSS values. The browser and Vue entry points export no symbols.
 
 ## Methods
 
 The core entry exposes the token registry without public methods, as the
-`exports only the Bootstrap token registry with names keyed by their segments` case pins; see the
+`exports only the Bootstrap registries with names keyed by their segments` case pins; see the
 [core proofs](../tests/src/core/index.test.ts).
 
 ## Examples
@@ -50,12 +53,12 @@ TOKEN_NAMES.bootstrap.btn.padding.x // '--bs-btn-padding-x'
 
 ## Core entry
 
-The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` registry with its
-`TokenMap`, `TokenName`, and `TokenLeaf` types, as the preceding Surface table and Examples fence
-show. The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS
+The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` and `CLASS_NAMES` registries with their
+`TokenMap`, `TokenName`, `ClassMap`, `ClassName`, and `RegistryLeaf` types, as the preceding Surface table
+shows. The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS
 declares in root, theme, and component rules, excluding names read only through a `var()` fallback.
 It holds names, not CSS values, so it ships no sheet, writes no cascade layer, and has no
-override path. The `exports only the Bootstrap token registry with names keyed by their segments`
+override path. The `exports only the Bootstrap registries with names keyed by their segments`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
 `pins every Bootstrap registry leaf to the inventory both ways` and
 `pins every Bootstrap registry leaf to the built sheet both ways` cases pin every registry leaf

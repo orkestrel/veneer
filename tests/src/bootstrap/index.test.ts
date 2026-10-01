@@ -6,13 +6,15 @@ import engine from '../../fixtures/bootstrap/engine.json?raw'
 import pass from '../../fixtures/bootstrap/pass.json?raw'
 import guide from '../../../guides/veneer.md?raw'
 import { requireValue } from '@orkestrel/test'
-import { TOKEN_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	collectLeaves,
+	collectPaths,
+	joinKeys,
 	collectInventoryNames,
 	collectInventoryRootNames,
 	collectInventoryRules,
@@ -38,6 +40,112 @@ import {
 } from '../../setupStyles.js'
 
 describe('bootstrap entry', () => {
+	it('pins every Bootstrap class leaf to the inventory both ways', () => {
+		const parsed: unknown = JSON.parse(inventory)
+		const writes: unknown = JSON.parse(engine)
+		const record = requireValue(isInventoryRecord(parsed) ? parsed : undefined)
+		const evidence = requireValue(isEngineRecord(writes) ? writes : undefined)
+		const declared = collectInventoryClasses(record, evidence).map(({ name }) => name)
+		const names = collectLeaves(CLASS_NAMES.bootstrap)
+			.map(([, name]) => name)
+			.sort()
+		expect(names).toEqual(declared)
+		const renamed = {
+			...CLASS_NAMES.bootstrap,
+			components: { ...CLASS_NAMES.bootstrap.components, h1: 'renamed-control' },
+		}
+		const control = collectLeaves(renamed)
+			.map(([, name]) => name)
+			.sort()
+		expect(control).not.toEqual(declared)
+		const appended = collectInventoryClasses(
+			{
+				...record,
+				nodes: [
+					...record.nodes,
+					{
+						kind: 'rule',
+						line: requireValue(record.regions.find(({ partial }) => partial === 'scss/_type.scss'))
+							.firstLine,
+						selector: '.appended-control',
+						declarations: [{ property: 'color', value: 'red', important: false }],
+					},
+				],
+			},
+			evidence,
+		).map(({ name }) => name)
+		expect(appended).toContain('appended-control')
+		expect(names).not.toEqual(appended)
+	})
+
+	it('derives every Bootstrap class category and key path from the inventory', () => {
+		const parsed: unknown = JSON.parse(inventory)
+		const writes: unknown = JSON.parse(engine)
+		const record = requireValue(isInventoryRecord(parsed) ? parsed : undefined)
+		const evidence = requireValue(isEngineRecord(writes) ? writes : undefined)
+		const declared = collectInventoryClasses(record, evidence)
+		const categories = new Map(declared.map(({ name, category }) => [name, category]))
+		const paths = new Map(
+			Object.keys(CLASS_NAMES.bootstrap).flatMap((category) =>
+				collectPaths(
+					declared.filter((entry) => entry.category === category).map(({ name }) => name),
+				).map(([path, name]) => [name, path] as const),
+			),
+		)
+		const { show, ...composables } = CLASS_NAMES.bootstrap.composables
+		const { h1, ...components } = CLASS_NAMES.bootstrap.components
+		const { primary, ...btn } = components.btn
+		const registries = [
+			CLASS_NAMES.bootstrap,
+			{ ...CLASS_NAMES.bootstrap, components: { ...components, misplaced: h1 } },
+			{ ...CLASS_NAMES.bootstrap, components: { ...components, h1: { base: h1 } } },
+			{
+				...CLASS_NAMES.bootstrap,
+				composables,
+				components: { ...CLASS_NAMES.bootstrap.components, show },
+			},
+			{
+				...CLASS_NAMES.bootstrap,
+				components: { ...CLASS_NAMES.bootstrap.components, btn, 'btn-primary': primary },
+			},
+			{ ...CLASS_NAMES.bootstrap, components: { ...components, '': h1 } },
+		]
+		const results = registries.map((registry) => {
+			const leaves = collectLeaves(registry)
+			expect(leaves.map(([, name]) => name).sort()).toEqual(declared.map(({ name }) => name))
+			return leaves.filter(
+				([path, name]) =>
+					path[0] !== categories.get(name) ||
+					name !== joinKeys(path.slice(1)) ||
+					JSON.stringify(path.slice(1)) !== JSON.stringify(paths.get(name)) ||
+					path.some((key) => key.length === 0 || key.includes('-')),
+			)
+		})
+		expect(requireValue(results[0])).toEqual([])
+		for (const result of results.slice(1)) expect(result).not.toEqual([])
+		const leaves = collectLeaves(CLASS_NAMES.bootstrap)
+		expect(new Set(leaves.map(([, name]) => name)).size).toBe(leaves.length)
+		const conflict = [
+			...declared.filter(({ category }) => category === 'utilities').map(({ name }) => name),
+			'lh',
+		]
+		expect(() => collectPaths(conflict)).toThrow('Registry leaf/group conflict: lh')
+	})
+
+	it('pins every Bootstrap class leaf to the built sheet and the bundled sheet both ways', () => {
+		const names = collectLeaves(CLASS_NAMES.bootstrap)
+			.map(([, name]) => name)
+			.sort()
+		for (const text of [sheet, bundled]) {
+			const parsed = new CSSStyleSheet()
+			parsed.replaceSync(text)
+			expect(collectSheetClasses(parsed)).toEqual(names)
+			parsed.insertRule('.appended-control { color: red }', parsed.cssRules.length)
+			expect(collectSheetClasses(parsed)).not.toEqual(names)
+			expect(collectSheetClasses(parsed)).toContain('appended-control')
+		}
+	})
+
 	it('reads every inventory class name from the built and the bundled sheets', () => {
 		const record: unknown = JSON.parse(inventory)
 		const writes: unknown = JSON.parse(engine)
@@ -341,9 +449,7 @@ describe('bootstrap entry', () => {
 				.sort(),
 		).toEqual(declared)
 		const mismatches = [TOKEN_NAMES.bootstrap, miskeyed].map((registry) =>
-			collectLeaves(registry).filter(
-				([path, value]) => value !== `--bs-${path.filter((key) => key !== 'base').join('-')}`,
-			),
+			collectLeaves(registry).filter(([path, value]) => value !== `--bs-${joinKeys(path)}`),
 		)
 		expect(requireValue(mismatches[0])).toEqual([])
 		expect(requireValue(mismatches[1])).toEqual([
