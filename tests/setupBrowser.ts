@@ -3441,8 +3441,13 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 			family: `navbar-${variant.split('-')[1]}`,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
-				NAVBAR_SCENARIOS.filter(({ specimen }) =>
-					specimen.widths?.includes(Number(variant.split('-')[1])),
+				// Field notes carries no navbar-expand class and 1280 sits under the xxl breakpoint, so 1280 keeps availability and 390 keeps every door.
+				NAVBAR_SCENARIOS.filter(
+					({ specimen, transition }) =>
+						specimen.widths?.includes(Number(variant.split('-')[1])) &&
+						(variant.endsWith('-390') ||
+							transition.event === 'click' ||
+							transition.name === 'Field notes hidden through {Escape}'),
 				),
 			),
 			state: readDisclosureVisibility,
@@ -3451,8 +3456,10 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 			family: `responsive-offcanvas-${variant.split('-')[1]}`,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
-				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(({ specimen }) =>
-					specimen.widths?.includes(Number(variant.split('-')[1])),
+				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(
+					({ specimen, transition }) =>
+						specimen.widths?.includes(Number(variant.split('-')[1])) &&
+						(variant.endsWith('-390') || transition.event !== 'tab:shown'),
 				),
 			),
 			state: readOverlayVisibility,

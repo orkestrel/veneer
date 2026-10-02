@@ -398,6 +398,24 @@ describe('component statechart setup', () => {
 			expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(true)
 		}
 	})
+	it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
+		expect(
+			requireValue(COMPONENT_TABLES.find(({ family }) => family === 'navbar-1280'))
+				.scenarios.map(({ transition }) => transition.name)
+				.sort(),
+		).toEqual([
+			'Expands from xxl hidden through click',
+			'Expands from xxl shown through click',
+			'Field notes hidden through click',
+			'Field notes hidden through {Escape}',
+			'Field notes shown through click',
+		])
+		expect(
+			requireValue(COMPONENT_TABLES.find(({ family }) => family === 'responsive-offcanvas-1280'))
+				.scenarios.map(({ transition }) => transition.event)
+				.sort(),
+		).toEqual(['0:click', 'escape:hidden', 'open:click'])
+	})
 
 	it('restores a dismissed toast only when the requested specimen has no show door', async () => {
 		const variant = { name: 'light-1280', width: 1280, height: 800 }
