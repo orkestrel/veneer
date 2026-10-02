@@ -329,6 +329,30 @@ describe('Bootstrap oracle', () => {
 		}
 	})
 
+	it('subscribes the completion on a named host that leaves the root before it fires', async () => {
+		const anchor = '<a href="#alert" data-bs-dismiss="alert">Dismiss</a>'
+		const oracle = await createOracle({ plugin: 'Alert', markup: buildAlert().markup + anchor })
+		try {
+			const transcript = await runSteps(oracle, [
+				{ action: 'click', selector: 'a', host: '#alert', until: 'closed.bs.alert' },
+			])
+			expect(transcript).toHaveLength(1)
+			expect(transcript[0]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'events[1].name',
+				value: 'closed.bs.alert',
+			})
+			expect(oracle.root.querySelector('#alert')).toBeNull()
+			await expect(
+				runSteps(oracle, [
+					{ action: 'click', selector: 'a', host: '.absent', until: 'closed.bs.alert' },
+				]),
+			).rejects.toThrow('Missing step host')
+		} finally {
+			oracle.destroy()
+		}
+	})
+
 	it('resizes the oracle frame through the resize step and refuses a bad dimension', async () => {
 		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
 		try {

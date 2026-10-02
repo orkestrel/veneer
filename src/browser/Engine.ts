@@ -159,6 +159,18 @@ export class Engine implements EngineInterface {
 		return Engine.#scopes.get(element.ownerDocument)
 	}
 
+	// The composed path is fixed at dispatch, so an earlier listener that removes the target cannot move ownership.
+	#owner(path: readonly EventTarget[], start: Element): Engine | undefined {
+		const index = path.indexOf(start)
+		if (index === -1) return this.#nearest(start)
+		for (const node of path.slice(index)) {
+			if (!isBrowserElement(node)) continue
+			const scope = Engine.#scopes.get(node)
+			if (scope && !scope.destroyed) return scope
+		}
+		return Engine.#scopes.get(start.ownerDocument)
+	}
+
 	#route(event: Event): void {
 		const realm = this.#document.defaultView ?? window
 		const target =
@@ -167,13 +179,14 @@ export class Engine implements EngineInterface {
 				: event.target instanceof realm.Node
 					? event.target.parentElement
 					: null
-		if (!target || this.#nearest(target) !== this || this.destroyed) return
+		const path = event.composedPath()
+		if (!target || this.#owner(path, target) !== this || this.destroyed) return
 		if (event.type === 'click' || event.type === 'keyup')
 			Engine.#adapters.get('dropdown')?.clear?.(event, this.#context)
 		for (const route of ENGINE_ROUTES) {
 			if (route.event !== event.type) continue
 			const trigger = target.closest(route.selector)
-			if (!isBrowserElement(trigger) || this.#nearest(trigger) !== this) continue
+			if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
 			const adapter = Engine.#adapters.get(route.plugin)
 			if (!adapter) continue
 			if (

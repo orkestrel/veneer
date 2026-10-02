@@ -105,6 +105,8 @@ export interface StepTarget {
 export interface OracleStep {
 	readonly action: 'click' | 'key' | 'hover' | 'focus' | 'tab' | 'scroll' | 'call' | 'resize'
 	readonly selector?: string
+	/** Names the element that receives the completion when it is dispatched on a node removed from the root. */
+	readonly host?: string
 	readonly key?: string
 	readonly method?: string
 	readonly arguments?: readonly unknown[]
@@ -545,8 +547,13 @@ export async function runSteps(
 						(listener) => {
 							const name = requireValue(step.until)
 							target.root.addEventListener(name, listener, true)
-							// Alert completion fires after removal; its host no longer bubbles to root.
-							const host = element.closest('.alert')
+							// A completion dispatched on a removed host no longer bubbles to root.
+							const host = step.host
+								? requireValue(
+										target.root.querySelector<HTMLElement>(step.host),
+										`Missing step host ${step.host}`,
+									)
+								: element.closest('.alert')
 							host?.addEventListener(name, listener, true)
 							return () => {
 								target.root.removeEventListener(name, listener, true)

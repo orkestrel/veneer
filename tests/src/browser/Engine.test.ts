@@ -3,6 +3,7 @@ import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { Engine } from '../../../src/browser/Engine.js'
 import { ENGINE_ROUTES } from '../../../src/browser/constants.js'
 import {
+	buildAlert,
 	buildComponentLifetime,
 	buildEngineAdapter,
 	createKeyboardEvent,
@@ -72,6 +73,35 @@ describe('engine registry and routing', () => {
 			root.remove()
 		}
 	})
+	it('routes a click once when the owning dispatch removes the target synchronously', () => {
+		const root = build('section')
+		const fixture = buildAlert()
+		root.append(fixture.element)
+		document.body.append(root)
+		const inner = Engine.resolve(root)
+		const outer = Engine.resolve(document)
+		const recorder = buildEngineAdapter()
+		const remove = Engine.install('alert', {
+			...recorder.adapter,
+			dispatch(component, interaction) {
+				recorder.adapter.dispatch(component, interaction)
+				component.element.remove()
+			},
+		})
+		try {
+			const button = requireValue(fixture.element.querySelector('button'))
+			button.dispatchEvent(createPointerEvent('click'))
+			expect(recorder.dispatches.count).toBe(1)
+			expect(recorder.creations.calls[0]?.[1]).toBe(inner)
+			expect(fixture.element.isConnected).toBe(false)
+		} finally {
+			remove()
+			inner.destroy()
+			outer.destroy()
+			root.remove()
+		}
+	})
+
 	it('routes targets, dismiss ancestors, keys, and dropdown clear before toggling', () => {
 		const root = build('section')
 		const modal = build('div', { classes: 'modal', attributes: { id: 'engine-modal' } })
