@@ -2078,3 +2078,151 @@ export interface PopoverInput extends TooltipInput {
 	 */
 	readonly content?: string | number | null
 }
+
+/** Describes a Bootstrap data API route delivered to a plugin adapter. */
+export interface EngineRoute {
+	/** Names the plugin receiving the route. */
+	readonly plugin: BrowserPlugin
+	/** Names the native event, or load for boot initialization. */
+	readonly event: 'click' | 'keydown' | 'keyup' | 'load'
+	/** Selects matching triggers. */
+	readonly selector: string
+	/** Names the Bootstrap operation the adapter performs. */
+	readonly action: 'toggle' | 'dismiss' | 'slide' | 'key' | 'load'
+	/** Selects the trigger, its selector targets, or a dismiss ancestor as the plugin host. */
+	readonly target: 'self' | 'selector' | 'dismiss' | 'dropdown'
+}
+
+/** Carries a routed interaction and its originating trigger to a plugin adapter. */
+export interface EngineInteraction {
+	/** Names the resolved route. */
+	readonly route: EngineRoute
+	/** Names the originating trigger or boot host. */
+	readonly trigger: HTMLElement
+	/** Carries native input; absent for boot initialization. */
+	readonly event?: Event
+}
+
+/** Describes the registry operations a plugin factory uses within its owning boot scope. */
+export interface EngineScopeInterface extends EngineInterface {
+	/** Looks up a live component by element and plugin, across scopes of this document. */
+	component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined
+	/** Registers a component owned by this scope, returning an existing live instance when present. */
+	own(plugin: BrowserPlugin, component: ComponentInterface): ComponentInterface
+	/** Releases a component only when it is still the registered instance. */
+	release(plugin: BrowserPlugin, component: ComponentInterface): void
+}
+
+/** Describes a plugin family's factory and data API dispatch boundary. */
+export interface EngineAdapter {
+	/** Creates a real component; the engine performs lookup and ownership around this call. */
+	create(element: HTMLElement, owner: EngineScopeInterface): ComponentInterface
+	/** Performs the plugin-specific behavior for a routed interaction. */
+	dispatch(component: ComponentInterface, interaction: EngineInteraction): void
+	/** Handles dropdown document clicks and key releases in the responsible scope. */
+	clear?(event: Event, owner: EngineScopeInterface): void
+}
+
+/** Configures a backdrop node and its mousedown callback. */
+export interface BackdropOptions {
+	/** Names the append root. Default: document.body. */
+	readonly root?: HTMLElement
+	/** Names the backdrop class. Default: Bootstrap's modal-backdrop class. */
+	readonly class?: string
+	/** If true, applies fade and waits for transitions; if false, completes immediately. Default: false. */
+	readonly animation?: boolean
+	/** If true, creates a backdrop; if false, show and hide perform no DOM work. Default: true. */
+	readonly visible?: boolean
+	/** Receives native mousedown on the backdrop. */
+	readonly click?: (event: MouseEvent) => void
+}
+
+/** Describes a backdrop lifetime with abortable show and hide transitions. */
+export interface BackdropInterface {
+	/** Names the created backdrop node; absent before the first show. */
+	readonly element: HTMLElement | undefined
+	/** If true, teardown ran and future operations do nothing; if false, the lifetime is live. */
+	readonly destroyed: boolean
+	/** Appends and shows the backdrop, resolving after its transition or an abort. */
+	show(): Promise<void>
+	/** Hides and removes the backdrop, resolving after its transition or an abort. */
+	hide(): Promise<void>
+	/** Aborts pending work and removes the backdrop and its listener. */
+	destroy(): void
+}
+
+/** Configures the initial focus of a Bootstrap focus trap. */
+export interface TrapOptions {
+	/** If true, focuses the container on activation; if false, leaves initial focus alone. Default: true. */
+	readonly autofocus?: boolean
+}
+
+/** Describes the active document focus trap and its owned listeners. */
+export interface TrapInterface extends ComponentInterface {
+	/** If true, this trap owns the document's focus wrapping; if false, it does not. */
+	readonly active: boolean
+	/** Activates wrapping and replaces the document's previous active trap. */
+	activate(): void
+	/** Removes this trap's wrapping without destroying its lifetime. */
+	deactivate(): void
+}
+
+/** Describes a reference-counted body scroll lock for one document. */
+export interface LockInterface {
+	/** If true, this lifetime holds a document lock; if false, it holds none. */
+	readonly active: boolean
+	/** Reports the shared measured scrollbar width while locked, or the current width while unlocked. */
+	readonly width: number
+	/** If true, teardown ran and future acquisitions do nothing; if false, the lifetime is live. */
+	readonly destroyed: boolean
+	/** Acquires the shared lock, measuring and compensating only on the first acquisition. */
+	acquire(): void
+	/** Releases this acquisition, restoring original writes after the last release. */
+	release(): void
+	/** Releases this acquisition and ends the lifetime. */
+	destroy(): void
+}
+
+/** Carries an inline style and saved-attribute snapshot owned by a scroll lock. */
+export interface LockSnapshot {
+	/** Names the compensated node. */
+	readonly element: HTMLElement
+	/** Names the CSS property. */
+	readonly property: string
+	/** Carries the original inline value. */
+	readonly value: string
+	/** Carries the original inline priority. */
+	readonly priority: string
+	/** Carries a pre-existing Bootstrap save attribute, or null when absent. */
+	readonly attribute: string | null
+}
+
+/** Carries the shared document compensation and the lifetimes holding it. */
+export interface LockContext {
+	/** Reports the scrollbar width measured by the first owner. */
+	readonly width: number
+	/** Lists the lifetimes holding the lock. */
+	readonly owners: ReadonlySet<LockInterface>
+	/** Lists the writes restored after the last release. */
+	readonly snapshots: readonly LockSnapshot[]
+}
+
+/** Configures sanitized template markup and selector-addressed content slots. */
+export interface TipRendererOptions {
+	/** Supplies the root markup. Default: a div element. */
+	readonly template?: string
+	/** Maps selectors to text, elements, or empty values that remove their slots. */
+	readonly content?: Readonly<Record<string, string | HTMLElement | null | undefined>>
+	/** If true, inserts strings as HTML and moves elements; if false, inserts text. Default: false. */
+	readonly html?: boolean
+	/** Lists space-separated classes appended to the rendered root. Default: empty. */
+	readonly class?: string
+	/** Configures the allowlist or the typed transform that replaces the built-in sanitizer. */
+	readonly sanitize?: TipSanitizeOptions
+}
+
+/** Describes a renderer producing a detached Bootstrap tip from a template and content map. */
+export interface TipRendererInterface {
+	/** Renders a fresh detached root, or undefined when sanitizing removes the entire template. */
+	render(): HTMLElement | undefined
+}

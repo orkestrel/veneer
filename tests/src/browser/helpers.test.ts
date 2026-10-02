@@ -1,0 +1,390 @@
+import { createRecorder } from '@orkestrel/test'
+import { build } from '@orkestrel/test/browser'
+import {
+	readInput,
+	resolveCarouselOptions,
+	resolveCollapseOptions,
+	resolveDropdownOptions,
+	resolveElement,
+	resolveModalOptions,
+	resolveOffcanvasOptions,
+	resolveOffset,
+	resolvePopper,
+	resolveScalar,
+	resolveScrollspyOptions,
+	resolveSerializable,
+	resolveTipOptions,
+	resolveToastOptions,
+	resolveTargets,
+	findNext,
+	findFocusable,
+	bindEventMap,
+	emitEvent,
+	reflow,
+	awaitTransition,
+} from '../../../src/browser/helpers.js'
+import { describe, expect, it } from 'vitest'
+import { WIRE_EVENTS } from '../../../src/browser/constants.js'
+import { buildAlert, buildModal, createOracle, recordTranscript } from '../../setupBrowser.js'
+import { cdp } from 'vitest/browser'
+import 'bootstrap/dist/css/bootstrap.css'
+
+describe('Bootstrap input projection', () => {
+	it('matches the Bootstrap modal merge over identical markup', async () => {
+		const fixture = buildModal()
+		fixture.element.dataset.bsConfig = '{"backdrop":"static","keyboard":false}'
+		fixture.element.dataset.bsKeyboard = 'true'
+		fixture.element.dataset.bsFocus = 'false'
+		const oracle = await createOracle({ plugin: 'Modal', markup: fixture.element.outerHTML })
+		try {
+			const host = oracle.root.querySelector('.modal')
+			if (!host) throw new Error('Missing oracle modal')
+			const bootstrap = oracle.call(host, '_getConfig', [{}])
+			expect(bootstrap).toMatchObject({ backdrop: 'static', keyboard: true, focus: false })
+			expect(resolveModalOptions(readInput(fixture.element, 'modal'))).toMatchObject({
+				dismiss: { backdrop: 'static', escape: true },
+				focus: false,
+			})
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('merges config before attributes and strips protected tip data', () => {
+		const host = build('div', {
+			attributes: {
+				'data-bs-config': '{"keyboard":false,"backdrop":"static","delay":99}',
+				'data-bs-keyboard': 'true',
+				'data-bs-sanitize': 'false',
+				'data-bs-allow-list': '{}',
+				'data-bs-sanitize-fn': 'callback',
+				'data-bs-config-extra': 'ignored',
+			},
+		})
+		expect(readInput(host, 'modal')).toMatchObject({ keyboard: true, backdrop: 'static' })
+		expect(readInput(host, 'tooltip')).toEqual({ keyboard: true })
+		expect(readInput(host, 'popover')).toEqual({ keyboard: true })
+		host.dataset.bsConfig = 'false'
+		expect(readInput(host, 'modal')).not.toHaveProperty('delay')
+	})
+	it('projects defaults and explicit leaves independently', () => {
+		expect(resolveScalar('false', true)).toBe(true)
+		expect(resolveScalar(3, 1)).toBe(3)
+		expect(resolveScalar(false, 'hover')).toBe('hover')
+		expect(
+			resolveCarouselOptions(
+				{ interval: false, ride: 'carousel', pause: false, keyboard: 'bad' },
+				{ autoplay: { hover: true } },
+			),
+		).toMatchObject({
+			autoplay: { interval: 0, ride: 'load', hover: true },
+			keyboard: true,
+			touch: true,
+			wrap: true,
+		})
+		expect(resolveCarouselOptions({ ride: 'other' }).autoplay?.ride).toBe('interaction')
+		expect(
+			resolveModalOptions(
+				{ backdrop: 'static', focus: false, keyboard: false },
+				{ dismiss: { escape: true } },
+			),
+		).toMatchObject({ focus: false, dismiss: { backdrop: 'static', escape: true } })
+		expect(resolveOffcanvasOptions({ scroll: true, backdrop: false })).toMatchObject({
+			scroll: true,
+			dismiss: { backdrop: false, escape: true },
+		})
+		expect(resolveToastOptions({ delay: 'wrong', animation: false })).toMatchObject({
+			animation: false,
+			dismiss: { delay: 5000, automatic: true },
+		})
+		expect(
+			resolveDropdownOptions({
+				autoClose: 'inside',
+				display: 'static',
+				reference: 'parent',
+				offset: '2,8',
+			}),
+		).toMatchObject({
+			dismiss: { inside: true, outside: false },
+			position: { reference: 'parent', display: 'static', offset: { skid: 2, distance: 8 } },
+		})
+		expect(resolveOffset(() => [1, 9], 2)).toEqual({ skid: 0, distance: 2 })
+		expect(resolveOffset([3, 'bad'], 6)).toEqual({ skid: 3, distance: 6 })
+	})
+	it('resolves element options and observer inputs without widening selectors', () => {
+		const parent = build('div', { attributes: { id: 'mechanics-parent' } })
+		document.body.append(parent)
+		try {
+			expect(resolveElement('#mechanics-parent')).toBe(parent)
+			expect(resolveElement('[')).toBeUndefined()
+			expect(resolveElement('#absent')).toBeUndefined()
+			expect(resolveCollapseOptions({ parent: '#mechanics-parent', toggle: false })).toEqual({
+				parent,
+				toggle: false,
+			})
+			expect(
+				resolveScrollspyOptions({
+					target: '#mechanics-parent',
+					threshold: '0.2,0.8',
+					offset: 8,
+					smoothScroll: true,
+				}),
+			).toMatchObject({
+				target: parent,
+				intersection: { threshold: [0.2, 0.8], offset: 8 },
+				scroll: { smooth: true },
+			})
+			expect(resolveScrollspyOptions({ threshold: [() => 1] }).intersection?.threshold).toEqual([
+				0.1, 0.5, 1,
+			])
+		} finally {
+			parent.remove()
+		}
+	})
+	it('refuses input functions while preserving typed functions and grouped leaves', () => {
+		const hook = createRecorder<readonly [Event]>()
+		const options = resolveTipOptions(
+			{
+				title: () => 'dynamic',
+				placement: () => 'bottom',
+				offset: () => [0, 9],
+				customClass: () => 'dynamic',
+				content: () => 'dynamic',
+				popperConfig: () => ({}),
+			},
+			{
+				sanitize: { transform: (html) => html },
+				on: { show: hook.handler },
+				trigger: { click: true },
+			},
+		)
+		expect(options.content).toMatchObject({ title: '', body: '', class: '', html: false })
+		expect(options.position).toMatchObject({ side: 'top', offset: { skid: 0, distance: 6 } })
+		expect(options.sanitize?.transform?.('<b>kept</b>')).toBe('<b>kept</b>')
+		expect(options.on?.show).toBe(hook.handler)
+		expect(
+			resolveTipOptions({ sanitize: false, allowList: { strong: [] } }).sanitize,
+		).toMatchObject({ enabled: false, allowlist: { strong: [] } })
+		expect(options.trigger).toEqual({ click: true, hover: true, focus: true })
+		expect(resolveTipOptions({ title: 7, content: 9, delay: 30 }, {}, 'popover')).toMatchObject({
+			delay: { show: 30, hide: 30 },
+			content: { title: '7', body: '9' },
+			position: { side: 'right', offset: { distance: 8 } },
+		})
+	})
+	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', () => {
+		const input = {
+			placement: 'bottom-end',
+			onFirstUpdate: () => undefined,
+			modifiers: [
+				{
+					name: 'offset',
+					fn: () => undefined,
+					effect: () => undefined,
+					options: { offset: [0, 12], callback: () => undefined },
+				},
+			],
+		}
+		expect(resolvePopper(input)).toEqual({
+			placement: 'bottom-end',
+			modifiers: [{ name: 'offset', options: { offset: [0, 12] } }],
+		})
+		expect(resolvePopper(() => input)).toBeUndefined()
+		const cyclic: Record<string, unknown> = {}
+		cyclic.self = cyclic
+		expect(resolveSerializable(cyclic)).toEqual({})
+		expect(
+			resolveSerializable({
+				get offset() {
+					throw new Error('accessor')
+				},
+			}),
+		).toBeUndefined()
+		expect(input.modifiers[0]?.options).toHaveProperty('callback')
+	})
+})
+
+describe('targets and focusable selection', () => {
+	it('resolves escaped IDs, comma lists, URL fragments, and unmatched controls', () => {
+		const first = build('div', { attributes: { id: '42:panel' } })
+		const second = build('div', { classes: 'target-panel' })
+		const anchor = build('a', { attributes: { 'data-bs-target': '#42:panel, .target-panel' } })
+		document.body.append(first, second, anchor)
+		try {
+			expect(resolveTargets(anchor)).toEqual([first, second])
+			anchor.dataset.bsTarget = '#'
+			anchor.href = 'https://example.test/page#42:panel'
+			expect(resolveTargets(anchor)).toEqual([first])
+			anchor.dataset.bsTarget = '#missing-panel'
+			expect(resolveTargets(anchor)).toEqual([])
+			anchor.dataset.bsTarget = '['
+			expect(resolveTargets(anchor)).toEqual([])
+			anchor.removeAttribute('data-bs-target')
+			anchor.setAttribute('href', ' # ')
+			expect(resolveTargets(anchor)).toEqual([])
+		} finally {
+			first.remove()
+			second.remove()
+			anchor.remove()
+		}
+	})
+	it('selects direction, absent members, ends, and an empty list', () => {
+		expect(findNext([1, 2], 2, true, true)).toBe(1)
+		expect(findNext([1, 2], 2, true, false)).toBe(2)
+		expect(findNext([1, 2], 1, false, true)).toBe(2)
+		expect(findNext([1, 2], 9, false, true)).toBe(2)
+		expect(findNext([1, 2], 9, false, false)).toBe(1)
+		expect(findNext([], 1, true, true)).toBeUndefined()
+	})
+	it('excludes hidden, disabled, and negative-tabindex descendants', () => {
+		const host = build('div')
+		const enabled = build('button', { text: 'Enabled' })
+		host.append(
+			enabled,
+			build('button', { attributes: { disabled: '' } }),
+			build('input', { attributes: { tabindex: '-1' } }),
+			build('button', { attributes: { hidden: '' } }),
+		)
+		document.body.append(host)
+		try {
+			expect(findFocusable(host)).toEqual([enabled])
+		} finally {
+			host.remove()
+		}
+	})
+})
+
+describe('component events', () => {
+	it('hydrates legacy properties, bubbles, and carries cancellation', async () => {
+		const { element } = buildAlert()
+		const root = build('div')
+		root.append(element)
+		const observed = createRecorder<readonly [Event]>()
+		root.addEventListener('close.bs.alert', observed.handler)
+		const unbind = bindEventMap(element, WIRE_EVENTS.alert, {
+			close: (event: Event) => event.preventDefault(),
+		})
+		const transcript = await recordTranscript(root, (checkpoint) => {
+			const event = emitEvent(element, 'close.bs.alert', { related: root, from: 0, to: 1 })
+			expect(event.defaultPrevented).toBe(true)
+			expect(event.relatedTarget).toBe(root)
+			expect(Object.hasOwn(event, 'relatedTarget')).toBe(true)
+			expect(event.detail).toEqual({ related: root, from: 0, to: 1 })
+			checkpoint('event')
+		})
+		expect(observed.count).toBe(1)
+		expect(transcript[0]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'events[0].defaultPrevented',
+			value: 'true',
+		})
+		unbind()
+		unbind()
+		expect(emitEvent(element, 'close.bs.alert').defaultPrevented).toBe(false)
+	})
+	it('uses a getter for readonly hydration and ignores hooks outside the wire map', () => {
+		const host = build('div')
+		const recorder = createRecorder<readonly [Event]>()
+		const unbind = bindEventMap(host, WIRE_EVENTS.modal, { unknown: recorder.handler })
+		try {
+			expect(emitEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe('legacy')
+			emitEvent(host, 'unknown')
+			expect(recorder.count).toBe(0)
+		} finally {
+			unbind()
+		}
+	})
+})
+
+describe('transition completion', () => {
+	it('resolves immediately under the browser reduced-motion preference', async () => {
+		const host = build('div', { classes: 'fade', text: 'Reduced motion' })
+		document.body.append(host)
+		try {
+			await cdp().send('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+			})
+			reflow(host)
+			host.classList.add('show')
+			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
+			expect(host.getAnimations()).toEqual([])
+			await awaitTransition(host, true, new AbortController().signal)
+		} finally {
+			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+			host.remove()
+		}
+	})
+	it('observes CSS transitions synchronously after the write and bounds completion', async () => {
+		const host = build('div', { classes: 'fade', text: 'Transition' })
+		document.body.append(host)
+		const events = createRecorder<readonly [Event]>()
+		host.addEventListener('transitionend', events.handler)
+		try {
+			expect(reflow(host)).toBeGreaterThan(0)
+			host.classList.add('show')
+			const transitions = host
+				.getAnimations()
+				.filter((animation) => animation instanceof CSSTransition)
+			expect(transitions).toHaveLength(1)
+			const start = performance.now()
+			await awaitTransition(host, true, new AbortController().signal)
+			const elapsed = performance.now() - start
+			console.log(
+				JSON.stringify({
+					measurement: 'getAnimations-synchrony',
+					synchronous: transitions.length,
+					elapsed,
+					duration: getComputedStyle(host).transitionDuration,
+					synthetic: events.calls.filter(([event]) => !event.isTrusted).length,
+				}),
+			)
+			expect(elapsed).toBeGreaterThan(100)
+			expect(elapsed).toBeLessThan(250)
+			expect(events.calls.filter(([event]) => !event.isTrusted)).toEqual([])
+		} finally {
+			host.remove()
+		}
+	})
+	it('resolves the transition-none control and aborts before and during a wait', async () => {
+		const host = build('div', { classes: 'fade', text: 'Control' })
+		host.style.transition = 'none'
+		document.body.append(host)
+		try {
+			reflow(host)
+			host.classList.add('show')
+			expect(host.getAnimations()).toEqual([])
+			await awaitTransition(host, true, new AbortController().signal)
+			host.classList.remove('show')
+			host.style.transition = 'opacity 1s linear'
+			reflow(host)
+			host.classList.add('show')
+			const controller = new AbortController()
+			const start = performance.now()
+			const pending = awaitTransition(host, true, controller.signal)
+			controller.abort()
+			await pending
+			await awaitTransition(host, true, controller.signal)
+			await awaitTransition(host, false, new AbortController().signal)
+			expect(performance.now() - start).toBeLessThan(100)
+		} finally {
+			host.remove()
+		}
+	})
+	it('ignores descendant transitions and resolves cancellation without rejection', async () => {
+		const root = build('div')
+		const host = build('div', { classes: 'fade', text: 'Child' })
+		root.append(host)
+		document.body.append(root)
+		try {
+			reflow(host)
+			host.classList.add('show')
+			const start = performance.now()
+			await awaitTransition(root, true, new AbortController().signal)
+			expect(performance.now() - start).toBeLessThan(80)
+			const pending = awaitTransition(host, true, new AbortController().signal)
+			for (const animation of host.getAnimations()) animation.cancel()
+			await pending
+		} finally {
+			root.remove()
+		}
+	})
+})

@@ -1,0 +1,711 @@
+import type {
+	BrowserPlugin,
+	CarouselOptions,
+	CollapseOptions,
+	ComponentEvent,
+	DropdownOptions,
+	FloatingOffset,
+	ModalOptions,
+	OffcanvasOptions,
+	PopoverOptions,
+	PopperInput,
+	PopperModifierInput,
+	ScrollspyOptions,
+	TipSanitizeOptions,
+	ToastOptions,
+	TooltipOptions,
+} from './types.js'
+import {
+	BROWSER_DEFAULTS,
+	HTML_ALLOWLIST,
+	HTML_URI_ATTRIBUTES,
+	HTML_URI_PATTERN,
+	TIP_TEMPLATES,
+} from './constants.js'
+import { parseDatum } from './parsers.js'
+import {
+	isBrowserElement,
+	isBrowserRecord,
+	isDisabled,
+	isFloatingPlacement,
+	isFloatingSide,
+	isInputAllowlist,
+	isVisible,
+} from './validators.js'
+
+/**
+ * Reads Bootstrap config followed by individual attributes, with the tip security exclusions.
+ * @param element - Host carrying the attributes.
+ * @param plugin - Plugin selecting the tooltip and popover exception.
+ * @returns The merged untrusted input record; projection validates each consumed leaf.
+ * @example
+ * readInput(document.body, 'modal')
+ */
+export function readInput(
+	element: HTMLElement,
+	plugin: BrowserPlugin,
+): Readonly<Record<string, unknown>> {
+	const tip = plugin === 'tooltip' || plugin === 'popover'
+	const config = tip ? undefined : parseDatum(element.getAttribute('data-bs-config'))
+	const input: Record<string, unknown> = isBrowserRecord(config) ? { ...config } : {}
+	for (const key of Object.keys(element.dataset)) {
+		if (!key.startsWith('bs') || key.startsWith('bsConfig')) continue
+		const stripped = key.slice(2)
+		const name = stripped.charAt(0).toLowerCase() + stripped.slice(1)
+		if (tip && ['allowList', 'sanitize', 'sanitizeFn'].includes(name)) continue
+		Object.defineProperty(input, name, {
+			value: parseDatum(element.dataset[key]),
+			enumerable: true,
+			configurable: true,
+			writable: true,
+		})
+	}
+	return input
+}
+
+/**
+ * Resolves a scalar against a default of the same primitive type.
+ * @param value - Untrusted input leaf.
+ * @param fallback - Default primitive.
+ * @returns The input when its type matches, otherwise the default.
+ * @example
+ * resolveScalar('false', true) // true
+ */
+export function resolveScalar<T extends string | number | boolean>(
+	value: unknown,
+	fallback: T,
+): T | (T extends boolean ? boolean : T extends number ? number : string)
+export function resolveScalar(
+	value: unknown,
+	fallback: string | number | boolean,
+): string | number | boolean {
+	if (typeof value === 'boolean' && typeof fallback === 'boolean') return value
+	if (typeof value === 'number' && typeof fallback === 'number') return value
+	if (typeof value === 'string' && typeof fallback === 'string') return value
+	return fallback
+}
+
+/**
+ * Resolves a Bootstrap selector input to an HTML element in its document.
+ * @param value - Selector or element.
+ * @param root - Document to query. Default: document.
+ * @returns The matching HTML element, or undefined for absent and invalid selectors.
+ * @example
+ * resolveElement('body')
+ */
+export function resolveElement(value: unknown, root: Document = document): HTMLElement | undefined {
+	if (isBrowserElement(value)) return value
+	if (typeof value !== 'string' || value.length === 0) return undefined
+	try {
+		const element = root.querySelector(
+			value.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`),
+		)
+		return isBrowserElement(element) ? element : undefined
+	} catch {
+		return undefined
+	}
+}
+
+/**
+ * Projects Bootstrap carousel keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @returns Carousel options with defaults and preserved hooks.
+ * @example
+ * resolveCarouselOptions({ ride: 'carousel' })
+ */
+export function resolveCarouselOptions(
+	input: unknown,
+	options: CarouselOptions = {},
+): CarouselOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS.carousel
+	const ride =
+		typeof record.ride === 'string' || typeof record.ride === 'boolean' ? record.ride : false
+	return {
+		...options,
+		keyboard: options.keyboard ?? resolveScalar(record.keyboard, defaults.keyboard),
+		touch: options.touch ?? resolveScalar(record.touch, defaults.touch),
+		wrap: options.wrap ?? resolveScalar(record.wrap, defaults.wrap),
+		autoplay: {
+			interval:
+				options.autoplay?.interval ??
+				(typeof record.interval === 'boolean'
+					? Number(record.interval)
+					: resolveScalar(record.interval, defaults.interval)),
+			ride: options.autoplay?.ride ?? (ride === 'carousel' ? 'load' : ride ? 'interaction' : false),
+			hover:
+				options.autoplay?.hover ??
+				(typeof record.pause === 'string' || typeof record.pause === 'boolean'
+					? record.pause
+					: defaults.pause) === 'hover',
+		},
+	}
+}
+
+/**
+ * Projects Bootstrap collapse keys into typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document for parent resolution. Default: document.
+ * @returns Collapse options with the resolved parent when present.
+ * @example
+ * resolveCollapseOptions({ toggle: false })
+ */
+export function resolveCollapseOptions(
+	input: unknown,
+	options: CollapseOptions = {},
+	root: Document = document,
+): CollapseOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const parent = options.parent ?? resolveElement(record.parent, root)
+	return {
+		...options,
+		toggle: options.toggle ?? resolveScalar(record.toggle, BROWSER_DEFAULTS.collapse.toggle),
+		...(parent ? { parent } : {}),
+	}
+}
+
+/**
+ * Projects Bootstrap modal keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @returns Modal options with default dismissal and focus behavior.
+ * @example
+ * resolveModalOptions({ backdrop: 'static' })
+ */
+export function resolveModalOptions(input: unknown, options: ModalOptions = {}): ModalOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS.modal
+	return {
+		...options,
+		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
+		dismiss: {
+			backdrop:
+				options.dismiss?.backdrop ??
+				(record.backdrop === 'static'
+					? 'static'
+					: typeof record.backdrop === 'string'
+						? Boolean(record.backdrop)
+						: resolveScalar(record.backdrop, true)),
+			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
+		},
+	}
+}
+
+/**
+ * Projects Bootstrap offcanvas keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @returns Offcanvas options with default scrolling and dismissal behavior.
+ * @example
+ * resolveOffcanvasOptions({ scroll: true })
+ */
+export function resolveOffcanvasOptions(
+	input: unknown,
+	options: OffcanvasOptions = {},
+): OffcanvasOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS.offcanvas
+	return {
+		...options,
+		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
+		dismiss: {
+			backdrop:
+				options.dismiss?.backdrop ??
+				(record.backdrop === 'static'
+					? 'static'
+					: typeof record.backdrop === 'string'
+						? Boolean(record.backdrop)
+						: resolveScalar(record.backdrop, true)),
+			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
+		},
+	}
+}
+
+/**
+ * Projects Bootstrap toast keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @returns Toast options with default animation and automatic dismissal.
+ * @example
+ * resolveToastOptions({ autohide: false })
+ */
+export function resolveToastOptions(input: unknown, options: ToastOptions = {}): ToastOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS.toast
+	return {
+		...options,
+		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
+		dismiss: {
+			automatic: options.dismiss?.automatic ?? resolveScalar(record.autohide, defaults.autohide),
+			delay: options.dismiss?.delay ?? resolveScalar(record.delay, defaults.delay),
+		},
+	}
+}
+
+/**
+ * Resolves Bootstrap offset arrays and comma-separated integer strings.
+ * @param value - Untrusted offset input.
+ * @param distance - Default distance in CSS pixels.
+ * @returns A skidding and distance pair, defaulted when either leaf is mistyped.
+ * @example
+ * resolveOffset('0,8', 2)
+ */
+export function resolveOffset(value: unknown, distance: number): FloatingOffset {
+	const values: readonly unknown[] =
+		typeof value === 'string'
+			? value.split(',').map((part) => Number.parseInt(part, 10))
+			: Array.isArray(value)
+				? value
+				: []
+	const [skid, gap] = values
+	return {
+		skid: typeof skid === 'number' && Number.isFinite(skid) ? skid : 0,
+		distance: typeof gap === 'number' && Number.isFinite(gap) ? gap : distance,
+	}
+}
+
+/**
+ * Copies serializable Popper configuration while dropping callback leaves.
+ * @param value - Untrusted Popper configuration.
+ * @returns A callback-free configuration, or undefined for a non-record.
+ * @example
+ * resolvePopper({ placement: 'bottom-end' })
+ */
+export function resolvePopper(value: unknown): PopperInput | undefined {
+	if (!isBrowserRecord(value)) return undefined
+	const modifiers: PopperModifierInput[] = []
+	if (Array.isArray(value.modifiers)) {
+		for (const modifier of value.modifiers) {
+			if (!isBrowserRecord(modifier) || typeof modifier.name !== 'string') continue
+			const options = resolveSerializable(modifier.options)
+			modifiers.push({
+				name: modifier.name,
+				...(typeof modifier.enabled === 'boolean' ? { enabled: modifier.enabled } : {}),
+				...(isBrowserRecord(options) ? { options } : {}),
+			})
+		}
+	}
+	return {
+		...(isFloatingPlacement(value.placement) ? { placement: value.placement } : {}),
+		...(value.strategy === 'absolute' || value.strategy === 'fixed'
+			? { strategy: value.strategy }
+			: {}),
+		...(Array.isArray(value.modifiers) ? { modifiers } : {}),
+	}
+}
+
+/**
+ * Copies JSON-shaped Popper leaves without functions, accessors, or cyclic descendants.
+ * @param value - Untrusted configuration leaf.
+ * @param ancestors - Ancestors used to refuse cycles. Default: empty.
+ * @returns An owned serializable value, or undefined for a refused leaf.
+ * @example
+ * resolveSerializable({ offset: [0, 8] })
+ */
+export function resolveSerializable(value: unknown, ancestors: readonly unknown[] = []): unknown {
+	if (value === null || typeof value === 'string' || typeof value === 'boolean') return value
+	if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
+	if (ancestors.length >= 32 || ancestors.includes(value)) return undefined
+	try {
+		if (Array.isArray(value)) {
+			const entries = value.map((entry: unknown) =>
+				resolveSerializable(entry, [...ancestors, value]),
+			)
+			return entries.includes(undefined) ? undefined : entries
+		}
+		if (!isBrowserRecord(value)) return undefined
+		return Object.fromEntries(
+			Object.entries(value)
+				.map(([key, entry]) => [key, resolveSerializable(entry, [...ancestors, value])])
+				.filter(([, entry]) => entry !== undefined),
+		)
+	} catch {
+		return undefined
+	}
+}
+
+/**
+ * Projects Bootstrap dropdown keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document for boundary resolution. Default: document.
+ * @returns Dropdown options with serializable positioning configuration.
+ * @example
+ * resolveDropdownOptions({ autoClose: 'outside' })
+ */
+export function resolveDropdownOptions(
+	input: unknown,
+	options: DropdownOptions = {},
+	root: Document = document,
+): DropdownOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const close = record.autoClose
+	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
+	const config = resolvePopper(options.position?.config ?? record.popperConfig)
+	return {
+		...options,
+		dismiss: {
+			inside: options.dismiss?.inside ?? (close !== false && close !== 'outside'),
+			outside: options.dismiss?.outside ?? (close !== false && close !== 'inside'),
+		},
+		position: {
+			reference:
+				options.position?.reference ?? (record.reference === 'parent' ? 'parent' : 'toggle'),
+			display: options.position?.display ?? (record.display === 'static' ? 'static' : 'dynamic'),
+			offset: {
+				...resolveOffset(record.offset, BROWSER_DEFAULTS.dropdown.distance),
+				...options.position?.offset,
+			},
+			...(boundary ? { boundary } : {}),
+			...(config ? { config } : {}),
+		},
+	}
+}
+
+/**
+ * Projects Bootstrap scrollspy keys into grouped typed options.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @param root - Document for navigation resolution. Default: document.
+ * @returns Scrollspy options with observer defaults.
+ * @example
+ * resolveScrollspyOptions({ smoothScroll: true })
+ */
+export function resolveScrollspyOptions(
+	input: unknown,
+	options: ScrollspyOptions = {},
+	root: Document = document,
+): ScrollspyOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS.scrollspy
+	const threshold: readonly unknown[] =
+		typeof record.threshold === 'string'
+			? record.threshold.split(',').map((part) => Number.parseFloat(part))
+			: Array.isArray(record.threshold)
+				? record.threshold
+				: defaults.threshold
+	const offset =
+		options.intersection?.offset ?? (typeof record.offset === 'number' ? record.offset : undefined)
+	return {
+		...options,
+		target: options.target ?? resolveElement(record.target, root) ?? root.body,
+		scroll: {
+			smooth: options.scroll?.smooth ?? resolveScalar(record.smoothScroll, defaults.smooth),
+		},
+		intersection: {
+			margin: options.intersection?.margin ?? resolveScalar(record.rootMargin, defaults.margin),
+			threshold:
+				options.intersection?.threshold ??
+				(threshold.every(
+					(entry): entry is number => typeof entry === 'number' && Number.isFinite(entry),
+				)
+					? threshold
+					: defaults.threshold),
+			...(offset === undefined ? {} : { offset }),
+		},
+	}
+}
+
+/**
+ * Projects Bootstrap tooltip and popover keys while preserving typed sanitizer callbacks and hooks.
+ * @param input - Untrusted Bootstrap record.
+ * @param options - Explicit typed leaves overriding markup.
+ * @param plugin - Tip profile. Default: tooltip.
+ * @param root - Document for container and boundary resolution. Default: document.
+ * @returns Grouped options with each absent leaf resolved from the selected profile.
+ * @example
+ * resolveTipOptions({ title: 'Saved' })
+ */
+export function resolveTipOptions(
+	input: unknown,
+	options: TooltipOptions | PopoverOptions = {},
+	plugin: 'tooltip' | 'popover' = 'tooltip',
+	root: Document = document,
+): PopoverOptions {
+	const record = isBrowserRecord(input) ? input : {}
+	const defaults = BROWSER_DEFAULTS[plugin]
+	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
+	const delay =
+		typeof record.delay === 'number'
+			? { show: record.delay, hide: record.delay }
+			: isBrowserRecord(record.delay)
+				? record.delay
+				: {}
+	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
+	const config = resolvePopper(options.position?.config ?? record.popperConfig)
+	const selector =
+		options.selector ?? (typeof record.selector === 'string' ? record.selector : undefined)
+	const title =
+		typeof record.title === 'number' ? String(record.title) : resolveScalar(record.title, '')
+	const body =
+		typeof record.content === 'number' ? String(record.content) : resolveScalar(record.content, '')
+	const fallback =
+		Array.isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
+			? record.fallbackPlacements
+			: BROWSER_DEFAULTS.fallback
+	return {
+		...options,
+		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
+		container: options.container ?? resolveElement(record.container, root) ?? root.body,
+		...(selector === undefined ? {} : { selector }),
+		position: {
+			side:
+				options.position?.side ??
+				(isFloatingSide(record.placement) ? record.placement : defaults.placement),
+			fallback: options.position?.fallback ?? fallback,
+			offset: { ...resolveOffset(record.offset, defaults.distance), ...options.position?.offset },
+			...(boundary ? { boundary } : {}),
+			...(config ? { config } : {}),
+		},
+		trigger: {
+			click: options.trigger?.click ?? trigger.includes('click'),
+			hover: options.trigger?.hover ?? trigger.includes('hover'),
+			focus: options.trigger?.focus ?? trigger.includes('focus'),
+		},
+		delay: {
+			show: options.delay?.show ?? resolveScalar(delay.show, 0),
+			hide: options.delay?.hide ?? resolveScalar(delay.hide, 0),
+		},
+		content: {
+			title,
+			body,
+			html: resolveScalar(record.html, false),
+			class: resolveScalar(record.customClass, ''),
+			template: resolveScalar(record.template, TIP_TEMPLATES[plugin]),
+			...options.content,
+		},
+		sanitize: {
+			enabled: resolveScalar(record.sanitize, true),
+			allowlist: isInputAllowlist(record.allowList) ? record.allowList : HTML_ALLOWLIST,
+			...options.sanitize,
+		},
+	}
+}
+
+/**
+ * Resolves Bootstrap target and href selectors, escaping IDs in comma-separated selectors.
+ * @param element - Trigger whose attributes select targets.
+ * @returns Matching elements in document order; an invalid or unmatched selector returns an empty list.
+ * @example
+ * resolveTargets(document.querySelector('a') ?? document.body)
+ */
+export function resolveTargets(element: Element): readonly HTMLElement[] {
+	let selector = element.getAttribute('data-bs-target')
+	if (!selector || selector === '#') {
+		let href = element.getAttribute('href')
+		if (!href || (!href.includes('#') && !href.startsWith('.'))) return []
+		if (href.includes('#') && !href.startsWith('#')) href = `#${href.split('#')[1]}`
+		selector = href.trim()
+	}
+	if (!selector || selector.trim() === '#') return []
+	try {
+		const escaped = selector
+			.split(',')
+			.map((part) => part.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`))
+			.join(',')
+		return Array.from(element.ownerDocument.querySelectorAll(escaped)).filter(isBrowserElement)
+	} catch {
+		return []
+	}
+}
+
+/**
+ * Selects the next or previous member with Bootstrap's absent-member and wrapping rules.
+ * @typeParam T - Member type.
+ * @param list - Ordered candidates.
+ * @param current - Active candidate, possibly absent from the list.
+ * @param forward - If true, advances; if false, retreats.
+ * @param cycle - If true, wraps at an end; if false, stops at that end.
+ * @returns The selected member, or undefined for an empty list.
+ * @example
+ * findNext([1, 2], 2, true, true) // 1
+ */
+export function findNext<T>(
+	list: readonly T[],
+	current: T,
+	forward: boolean,
+	cycle: boolean,
+): T | undefined {
+	let index = list.indexOf(current)
+	if (index === -1) return !forward && cycle ? list.at(-1) : list[0]
+	index += forward ? 1 : -1
+	if (cycle) index = (index + list.length) % list.length
+	return list[Math.max(0, Math.min(index, list.length - 1))]
+}
+
+/**
+ * Finds Bootstrap focusable descendants that are visible and enabled.
+ * @param element - Container to search.
+ * @returns Descendants in document order, excluding negative tabindex values.
+ * @example
+ * findFocusable(document.body)
+ */
+export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
+	const selector = [
+		'a',
+		'button',
+		'input',
+		'textarea',
+		'select',
+		'details',
+		'[tabindex]',
+		'[contenteditable="true"]',
+	]
+		.map((part) => `${part}:not([tabindex^="-"])`)
+		.join(',')
+	return Array.from(element.querySelectorAll(selector))
+		.filter(isVisible)
+		.filter((candidate) => !isDisabled(candidate))
+}
+
+/**
+ * Dispatches a cancelable bubbling component event with typed detail and legacy own properties.
+ * @typeParam T - Detail payload type.
+ * @param element - Event host.
+ * @param name - Full wire name.
+ * @param detail - Detail record; related and click also hydrate relatedTarget and clickEvent.
+ * @returns The dispatched event, including its final defaultPrevented value.
+ * @example
+ * emitEvent(document.body, 'show.bs.modal', { related: document.body })
+ */
+export function emitEvent(element: Element, name: string): ComponentEvent
+export function emitEvent<T>(element: Element, name: string, detail: T): ComponentEvent<T>
+export function emitEvent(
+	element: Element,
+	name: string,
+	detail: unknown = null,
+): ComponentEvent<unknown> {
+	const event = new CustomEvent(name, { bubbles: true, cancelable: true, detail })
+	if (typeof detail === 'object' && detail !== null) {
+		for (const [key, value] of Object.entries(detail)) {
+			const property = key === 'related' ? 'relatedTarget' : key === 'click' ? 'clickEvent' : key
+			try {
+				if (!Reflect.set(event, property, value)) throw new TypeError('Readonly event property')
+			} catch {
+				Object.defineProperty(event, property, { configurable: true, get: () => value })
+			}
+		}
+	}
+	element.dispatchEvent(event)
+	return event
+}
+
+/**
+ * Binds known hook keys to wire events with one idempotent teardown.
+ * @param element - Event host.
+ * @param map - Hook-to-wire-name map.
+ * @param hooks - Typed component hook object; unknown keys bind nothing.
+ * @returns A function that removes all bindings made by this call.
+ * @example
+ * bindEventMap(document.body, { show: 'show.bs.modal' }, { show: (event: Event) => event.preventDefault() })
+ */
+export function bindEventMap(
+	element: Element,
+	map: Readonly<Record<string, string>>,
+	hooks: object | undefined,
+): () => void {
+	const controller = new AbortController()
+	if (hooks) {
+		for (const [key, hook] of Object.entries(hooks)) {
+			const name = Object.hasOwn(map, key) ? map[key] : undefined
+			if (name && typeof hook === 'function')
+				element.addEventListener(
+					name,
+					(event) => {
+						Reflect.apply(hook, undefined, [event])
+					},
+					{ signal: controller.signal },
+				)
+		}
+	}
+	return () => controller.abort()
+}
+
+/**
+ * Flushes layout at the point Bootstrap separates its transition writes.
+ * @param element - Element whose box must be resolved.
+ * @returns The measured offset height.
+ * @example
+ * reflow(document.body)
+ */
+export function reflow(element: HTMLElement): number {
+	return element.offsetHeight
+}
+
+/**
+ * Waits for an element's own CSS transitions, bounded by the first computed duration and delay plus 5 ms.
+ * @param element - Element immediately after the transition write.
+ * @param animated - If true, observes CSS transitions; if false, resolves immediately.
+ * @param signal - Aborting before or during the wait resolves immediately and never rejects.
+ * @returns Completion without synthetic transitionend events. The caller must read signal.aborted after awaiting and write nothing when it is true.
+ * @example
+ * await awaitTransition(document.body, true, new AbortController().signal)
+ */
+export function awaitTransition(
+	element: HTMLElement,
+	animated: boolean,
+	signal: AbortSignal,
+): Promise<void> {
+	if (!animated || signal.aborted) return Promise.resolve()
+	const realm = element.ownerDocument.defaultView ?? window
+	const transitions = element
+		.getAnimations()
+		.filter(
+			(animation) =>
+				animation instanceof realm.CSSTransition &&
+				animation.effect instanceof realm.KeyframeEffect &&
+				animation.effect.target === element &&
+				!animation.effect.pseudoElement,
+		)
+	if (transitions.length === 0) return Promise.resolve()
+	const style = getComputedStyle(element)
+	const duration =
+		(Number.parseFloat(style.transitionDuration) + Number.parseFloat(style.transitionDelay)) *
+			1000 +
+		5
+	const cleanup = new AbortController()
+	let timer: number | undefined
+	return new Promise<void>((resolve) => {
+		signal.addEventListener('abort', () => resolve(), { once: true, signal: cleanup.signal })
+		timer = window.setTimeout(resolve, Math.max(0, duration))
+		void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() =>
+			resolve(),
+		)
+	}).finally(() => {
+		window.clearTimeout(timer)
+		cleanup.abort()
+	})
+}
+
+/**
+ * Sanitizes HTML with Bootstrap's tag, attribute, and URI rules or the explicit typed replacement.
+ * @param html - Markup to sanitize.
+ * @param options - Enabled flag, allowlist, and optional transform replacing the built-in walk.
+ * @returns Markup safe under the selected policy; a transform's result is returned unchanged.
+ * @example
+ * sanitizeMarkup('<b onclick="bad()">Text</b>') // '<b>Text</b>'
+ */
+export function sanitizeMarkup(html: string, options: TipSanitizeOptions = {}): string {
+	if (!html.length || options.enabled === false) return html
+	if (options.transform) return options.transform(html)
+	const allowlist = options.allowlist ?? HTML_ALLOWLIST
+	const parsed = new DOMParser().parseFromString(html, 'text/html')
+	for (const element of parsed.body.querySelectorAll('*')) {
+		const tag = element.nodeName.toLowerCase()
+		if (!Object.hasOwn(allowlist, tag)) {
+			element.remove()
+			continue
+		}
+		const allowed = [...(allowlist['*'] ?? []), ...(allowlist[tag] ?? [])]
+		for (const attribute of Array.from(element.attributes)) {
+			const name = attribute.nodeName.toLowerCase()
+			const keep = allowed.includes(name)
+				? !HTML_URI_ATTRIBUTES.includes(name) || HTML_URI_PATTERN.test(attribute.nodeValue ?? '')
+				: allowed.some((rule) => rule instanceof RegExp && rule.test(name))
+			if (!keep) element.removeAttribute(attribute.nodeName)
+		}
+	}
+	return parsed.body.innerHTML
+}

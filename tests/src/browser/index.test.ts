@@ -6,8 +6,57 @@ import { describe, expect, it } from 'vitest'
 import { collectLeaves, isEngineRecord, joinKeys } from '../../setup.js'
 
 describe('src browser entry', () => {
-	it('exports the undeclared class names as its only runtime value', () => {
-		expect(Object.keys(entry)).toStrictEqual(['UNDECLARED_CLASS_NAMES'])
+	it('exports the shared browser mechanics and their contracts at runtime', () => {
+		expect(Object.keys(entry).sort()).toStrictEqual(
+			[
+				'BROWSER_DEFAULTS',
+				'Backdrop',
+				'ENGINE_ROUTES',
+				'Engine',
+				'HTML_ALLOWLIST',
+				'HTML_URI_ATTRIBUTES',
+				'HTML_URI_PATTERN',
+				'LOCK_SELECTORS',
+				'Lock',
+				'TIP_TEMPLATES',
+				'TipRenderer',
+				'Trap',
+				'UNDECLARED_CLASS_NAMES',
+				'WIRE_EVENTS',
+				'awaitTransition',
+				'bindEventMap',
+				'createEngine',
+				'emitEvent',
+				'findFocusable',
+				'findNext',
+				'isBrowserElement',
+				'isBrowserRecord',
+				'isDisabled',
+				'isFloatingPlacement',
+				'isFloatingSide',
+				'isInputAllowlist',
+				'isTrigger',
+				'isVisible',
+				'parseDatum',
+				'readInput',
+				'reflow',
+				'resolveCarouselOptions',
+				'resolveCollapseOptions',
+				'resolveDropdownOptions',
+				'resolveElement',
+				'resolveModalOptions',
+				'resolveOffcanvasOptions',
+				'resolveOffset',
+				'resolvePopper',
+				'resolveScalar',
+				'resolveScrollspyOptions',
+				'resolveSerializable',
+				'resolveTargets',
+				'resolveTipOptions',
+				'resolveToastOptions',
+				'sanitizeMarkup',
+			].sort(),
+		)
 	})
 
 	it('names exactly the engine writes no sheet rule declares, keyed by their segments', () => {
