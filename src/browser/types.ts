@@ -168,7 +168,7 @@ export interface MenuDetail {
  * Carries the item, direction, and indexes of a carousel slide.
  *
  * @remarks
- * Bootstrap passes the same four properties on `slide.bs.carousel` and `slid.bs.carousel` (`node_modules/bootstrap/js/src/carousel.js:315-322`).
+ * Bootstrap passes the same four properties on `slide.bs.carousel` and `slid.bs.carousel` (`node_modules/bootstrap/js/src/carousel.js:315-322`); on a carousel with no items it dispatches `slide.bs.carousel` with no related item and `-1` for both indexes before it returns (`node_modules/bootstrap/js/src/carousel.js:324-333`).
  *
  * @example
  * ```ts
@@ -176,8 +176,8 @@ export interface MenuDetail {
  * ```
  */
 export interface SlideDetail {
-	/** Names the item becoming active. */
-	readonly related: HTMLElement
+	/** Names the item becoming active; absent on the slide attempt of a carousel with no items. */
+	readonly related?: HTMLElement
 	/** Names the direction the items move. */
 	readonly direction: SlideDirection
 	/** Reports the index of the item that was active. */
@@ -1307,7 +1307,7 @@ export interface ScrollspyIntersectionOptions {
 	 */
 	readonly threshold?: readonly number[]
 	/**
-	 * Sets a top offset in CSS pixels; when present, the root margin becomes `<offset>px 0px -30%` and `margin` is ignored. Projects Bootstrap's deprecated `offset` key.
+	 * Sets a top offset in CSS pixels; when truthy, the root margin becomes `<offset>px 0px -30%` and `margin` is ignored, as Bootstrap applies the override only for a truthy offset (`node_modules/bootstrap/js/src/scrollspy.js:118`); zero leaves `margin` unchanged. Projects Bootstrap's deprecated `offset` key.
 	 *
 	 * Default: absent.
 	 */
