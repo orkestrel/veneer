@@ -10,6 +10,7 @@ import {
 	isDisabled,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
+import { Hold } from './Hold.js'
 
 /** Owns a tab selection, its pane, and keyboard navigation within an engine scope. */
 export class Tab implements TabInterface {
@@ -18,7 +19,7 @@ export class Tab implements TabInterface {
 	#parent: Element | null
 	#controller = new AbortController()
 	#unbind: () => void
-	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
+	#hold = new Hold()
 
 	/** Initializes tab roles and binds the host's keyboard and hook listeners.
 	 * @param element - Tab, pill, or list toggle.
@@ -34,6 +35,19 @@ export class Tab implements TabInterface {
 		context.own(this)
 		this.#unbind = bindEventMap(element, TAB_EVENTS, options.on)
 		if (!isBrowserElement(this.#parent)) return
+		this.#hold.attributes.acquire(this.#parent, 'role')
+		for (const child of this.#children()) {
+			this.#acquire(child)
+			const outer = child.closest(
+				`.${CLASS_NAMES.bootstrap.components.nav.item}, .${CLASS_NAMES.bootstrap.components.list.group.item.base}`,
+			)
+			if (isBrowserElement(outer) && outer !== child) this.#hold.attributes.acquire(outer, 'role')
+			const panel = resolveTargets(child)[0]
+			if (panel) {
+				this.#acquire(panel)
+				if (child.id) this.#hold.attributes.acquire(panel, 'aria-labelledby')
+			}
+		}
 		this.#attribute(this.#parent, 'role', 'tablist', true)
 		for (const child of this.#children()) {
 			const active = child.classList.contains(CLASS_NAMES.bootstrap.composables.active)
@@ -94,11 +108,7 @@ export class Tab implements TabInterface {
 		if (this.destroyed) return
 		this.#controller.abort()
 		this.#unbind()
-		for (const [element, attributes] of this.#snapshots)
-			for (const [name, value] of attributes)
-				if (value === undefined) element.removeAttribute(name)
-				else element.setAttribute(name, value)
-		this.#snapshots.clear()
+		this.#hold.release()
 		this.#context.release(this)
 	}
 
@@ -107,19 +117,20 @@ export class Tab implements TabInterface {
 		const selector = `.${classes.nav.link}:not(.${classes.dropdown.toggle.base}), .${classes.list.group.item.base}:not(.${classes.dropdown.toggle.base}), [role="tab"]:not(.${classes.dropdown.toggle.base}), [data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]`
 		return Array.from(this.#parent?.querySelectorAll(selector) ?? []).filter(isBrowserElement)
 	}
-	#remember(element: HTMLElement, name: string): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
-		if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
-		this.#snapshots.set(element, attributes)
+	#acquire(element: HTMLElement): void {
+		this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.active)
+		this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.show)
+		for (const name of ['role', 'aria-selected', 'tabindex'])
+			this.#hold.attributes.acquire(element, name)
 	}
 	#attribute(element: HTMLElement, name: string, value: string, absent = false): void {
+		this.#hold.attributes.acquire(element, name)
 		if (absent && element.hasAttribute(name)) return
-		this.#remember(element, name)
 		element.setAttribute(name, value)
 	}
 	#activate(element: HTMLElement | undefined, related?: HTMLElement | null): void {
 		if (!element || this.destroyed) return
-		this.#remember(element, 'class')
+		this.#acquire(element)
 		element.classList.add(CLASS_NAMES.bootstrap.composables.active)
 		this.#activate(resolveTargets(element)[0])
 		if (element.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
@@ -128,7 +139,7 @@ export class Tab implements TabInterface {
 	}
 	#deactivate(element: HTMLElement | undefined, related?: HTMLElement): void {
 		if (!element || this.destroyed) return
-		this.#remember(element, 'class')
+		this.#acquire(element)
 		element.classList.remove(CLASS_NAMES.bootstrap.composables.active)
 		element.blur()
 		this.#deactivate(resolveTargets(element)[0])
@@ -149,7 +160,7 @@ export class Tab implements TabInterface {
 			element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 			return
 		}
-		this.#remember(element, 'tabindex')
+		this.#hold.attributes.acquire(element, 'tabindex')
 		element.removeAttribute('tabindex')
 		this.#attribute(element, 'aria-selected', 'true')
 		this.#dropdown(element, true)
@@ -179,11 +190,10 @@ export class Tab implements TabInterface {
 		]) {
 			const target = outer.querySelector(`.${selector}`)
 			if (isBrowserElement(target) && name) {
-				this.#remember(target, 'class')
 				target.classList.toggle(name, open)
 			}
 		}
-		this.#attribute(outer, 'aria-expanded', String(open))
+		outer.setAttribute('aria-expanded', String(open))
 	}
 	#keydown(event: KeyboardEvent): void {
 		if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key))

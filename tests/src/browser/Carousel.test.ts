@@ -89,6 +89,22 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 }
 
 describe('Carousel oracle', () => {
+	it('restores counted carousel tokens while preserving author changes', () => {
+		const fixture = buildCarousel(false)
+		document.body.append(fixture.element)
+		const carousel = createCarousel(fixture.host)
+		try {
+			carousel.next()
+			const slide = requireValue(fixture.host.querySelector('.carousel-item'))
+			slide.classList.add('author')
+			carousel.destroy()
+			expect(slide.classList.contains('active')).toBe(true)
+			expect(slide.classList.contains('author')).toBe(true)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
 	it('matches load-time ride initialization through createEngine', async () => {
 		const fixture = buildCarousel()
 		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
@@ -293,7 +309,7 @@ describe('Carousel oracle', () => {
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter((row) => row.scenario.startsWith('carousel'))
-			expect(rows).toHaveLength(37)
+			expect(rows).toHaveLength(39)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(

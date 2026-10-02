@@ -2,7 +2,12 @@ import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
 import { Registry, createButtonPlugin } from '@src/browser'
-import { buildEnginePlugin, buildConflict } from './setupBrowser.js'
+import {
+	buildEnginePlugin,
+	buildConflict,
+	buildOverlayHolds,
+	readOverlayHolds,
+} from './setupBrowser.js'
 import {
 	createRecorder,
 	createTeardown,
@@ -549,6 +554,48 @@ describe('statechart tables', () => {
 })
 
 describe('Bootstrap oracle', () => {
+	it('records overlay fixture focus and lock writes through real method drivers', async () => {
+		const fixture = buildOverlayHolds()
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup: fixture.markup })
+		try {
+			const offcanvas = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-offcanvas')),
+				'Offcanvas',
+			)
+			const modal = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-modal')),
+				'Modal',
+			)
+			const transcript = await readOverlayHolds(
+				requireValue(oracle.root.querySelector<HTMLElement>('#hold-overlays')),
+				(family, method) => (family === 'modal' ? modal : offcanvas).call(method),
+				true,
+			)
+			expect(transcript.map((checkpoint) => checkpoint.label)).toEqual([
+				'trap-owner:modal-first:offcanvas:show',
+				'trap-owner:modal-first:modal:show',
+				'trap-owner:modal-first:modal:hide',
+				'trap-owner:modal-first:offcanvas:hide',
+			])
+			expect(transcript[0]?.readings).toContainEqual({
+				path: '$',
+				property: 'trap',
+				value: 'hold-opener',
+			})
+			expect(transcript[1]?.readings).toContainEqual({
+				path: 'body',
+				property: 'saved',
+				value: 'hidden',
+			})
+			expect(transcript[3]?.readings).toContainEqual({
+				path: 'body',
+				property: 'overflow',
+				value: '',
+			})
+		} finally {
+			oracle.destroy()
+		}
+	})
 	it('keeps raw placement order, normalizes each panel, and drops only placement writes', () => {
 		const raw = readTipTranscript(TIP_TRANSCRIPT_SAMPLE, 'raw')
 		expect(raw[0]?.readings.map((reading) => reading.value)).toEqual([

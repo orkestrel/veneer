@@ -16,6 +16,7 @@ import {
 	resolveTargets,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
+import { Hold } from './Hold.js'
 
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
 export class Collapse implements CollapseInterface {
@@ -25,7 +26,7 @@ export class Collapse implements CollapseInterface {
 	#triggers: readonly HTMLElement[]
 	#controller = new AbortController()
 	#unbind: () => void
-	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
+	#hold = new Hold()
 
 	/** Initializes trigger attributes and optionally toggles the panel.
 	 * @param element - Panel driven by this lifetime.
@@ -43,12 +44,23 @@ export class Collapse implements CollapseInterface {
 		this.#options = options
 		context.own(this)
 		this.#unbind = bindEventMap(element, COLLAPSE_EVENTS, options.on)
-		this.#remember(element, ['class', 'style'])
+		for (const name of [
+			CLASS_NAMES.bootstrap.components.collapse.base,
+			CLASS_NAMES.bootstrap.composables.collapsing,
+			CLASS_NAMES.bootstrap.composables.show,
+		])
+			this.#hold.classes.acquire(element, name)
+		this.#hold.styles.acquire(element, 'height')
+		this.#hold.styles.acquire(element, 'width')
 		this.#triggers = Array.from(
 			element.ownerDocument.querySelectorAll('[data-bs-toggle="collapse"]'),
 		)
 			.filter(isBrowserElement)
 			.filter((trigger) => resolveTargets(trigger).includes(element))
+		for (const trigger of [...this.#triggers, ...this.#children('[data-bs-toggle="collapse"]')]) {
+			this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
+			this.#hold.attributes.acquire(trigger, 'aria-expanded')
+		}
 		if (options.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
 				const target = resolveTargets(trigger)[0]
@@ -105,6 +117,7 @@ export class Collapse implements CollapseInterface {
 			return
 		if (emitEvent(this.#element, COLLAPSE_EVENTS.show).defaultPrevented || this.destroyed) return
 		for (const sibling of siblings) sibling.hide()
+		if (this.destroyed) return
 		const dimension = this.#dimension()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.components.collapse.base)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.collapsing)
@@ -152,14 +165,7 @@ export class Collapse implements CollapseInterface {
 		if (this.destroyed) return
 		this.#controller.abort()
 		this.#unbind()
-		for (const [element, attributes] of this.#snapshots)
-			for (const [name, value] of attributes)
-				if (value === undefined) {
-					// Materialize pending CSSOM serialization before removing the attribute.
-					element.getAttribute(name)
-					element.removeAttribute(name)
-				} else element.setAttribute(name, value)
-		this.#snapshots.clear()
+		this.#hold.release()
 		this.#context.release(this)
 	}
 
@@ -180,15 +186,10 @@ export class Collapse implements CollapseInterface {
 			.filter(isBrowserElement)
 			.filter((element) => !nested.includes(element))
 	}
-	#remember(element: HTMLElement, names: readonly string[]): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
-		for (const name of names)
-			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
-		this.#snapshots.set(element, attributes)
-	}
 	#writeTriggers(triggers: readonly HTMLElement[], expanded: boolean): void {
 		for (const trigger of triggers) {
-			this.#remember(trigger, ['class', 'aria-expanded'])
+			this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
+			this.#hold.attributes.acquire(trigger, 'aria-expanded')
 			trigger.classList.toggle(CLASS_NAMES.bootstrap.composables.collapsed, !expanded)
 			trigger.setAttribute('aria-expanded', String(expanded))
 		}

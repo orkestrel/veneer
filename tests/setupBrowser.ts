@@ -1146,6 +1146,79 @@ export function buildPairScenarios(
 	)
 }
 
+/** Builds an offcanvas opener, a body-level modal, and an outside focus target.
+ * @returns Detached overlay fixture and identical oracle markup.
+ */
+export function buildOverlayHolds() {
+	const element = render(
+		'<section id="hold-overlays"><button id="hold-outside">Outside</button><div id="hold-offcanvas" class="offcanvas offcanvas-start" tabindex="-1"><button id="hold-opener">Open modal</button></div><div id="hold-modal" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button id="hold-inside">Inside modal</button></div></div><style>.offcanvas,.modal,.modal-dialog,.offcanvas-backdrop,.modal-backdrop { transition: none !important }</style></section>',
+	)
+	return { element, markup: element.outerHTML }
+}
+
+/** Reads settled focus, live trapping, and body lock writes while overlays overlap.
+ * @param root - Connected overlay fixture.
+ * @param execute - Real overlay method driver.
+ * @param reverse - If true, closes the modal first; if false, closes the offcanvas first.
+ * @returns Checkpoints for the openings and both releases.
+ */
+export async function readOverlayHolds(
+	root: HTMLElement,
+	execute: (family: 'offcanvas' | 'modal', method: 'show' | 'hide') => void,
+	reverse: boolean,
+): Promise<readonly TranscriptCheckpoint[]> {
+	const document = root.ownerDocument
+	const checkpoints: TranscriptCheckpoint[] = []
+	for (const [family, method] of [
+		['offcanvas', 'show'],
+		['modal', 'show'],
+		[reverse ? 'modal' : 'offcanvas', 'hide'],
+		[reverse ? 'offcanvas' : 'modal', 'hide'],
+	] as const) {
+		const host = requireValue(root.querySelector<HTMLElement>(`#hold-${family}`))
+		const event = `${method === 'show' ? 'shown' : 'hidden'}.bs.${family}`
+		const records: MutationRecord[] = []
+		const recorder = new MutationObserver((writes) => records.push(...writes))
+		recorder.observe(document.body, {
+			attributes: true,
+			attributeFilter: ['style', 'data-bs-overflow', 'data-bs-padding-right'],
+		})
+		try {
+			if (family === 'modal' && method === 'show')
+				requireValue(root.querySelector<HTMLElement>('#hold-opener')).focus()
+			await waitForEvent<readonly [Event]>((listener) => {
+				host.addEventListener(event, listener, { once: true })
+				execute(family, method)
+				return () => host.removeEventListener(event, listener)
+			}, event)
+			records.push(...recorder.takeRecords())
+			const focus = document.activeElement?.id ?? ''
+			requireValue(root.querySelector<HTMLElement>('#hold-outside')).focus()
+			checkpoints.push({
+				label: `trap-owner:${reverse ? 'modal-first' : 'offcanvas-first'}:${family}:${method}`,
+				readings: [
+					{ path: '$', property: 'focus', value: focus },
+					{ path: '$', property: 'trap', value: document.activeElement?.id ?? '' },
+					{ path: 'body', property: 'overflow', value: document.body.style.overflow },
+					{
+						path: 'body',
+						property: 'saved',
+						value: document.body.getAttribute('data-bs-overflow') ?? undefined,
+					},
+					{
+						path: 'body',
+						property: 'writes',
+						value: JSON.stringify(records.map((record) => record.attributeName)),
+					},
+				],
+			})
+		} finally {
+			recorder.disconnect()
+		}
+	}
+	return checkpoints
+}
+
 /** Configures an isolated Bootstrap realm and its plugin driver. */
 export interface OracleOptions {
 	readonly markup: string

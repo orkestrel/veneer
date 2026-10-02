@@ -2206,18 +2206,78 @@ export interface LockInterface {
 	destroy(): void
 }
 
-/** Carries an inline style and saved-attribute snapshot owned by a scroll lock. */
-export interface LockSnapshot {
+/** Acquires counted holds on one shape of single-valued DOM slot. */
+export interface HoldSlotInterface {
+	/**
+	 * Retains a slot without changing its live value.
+	 * @param element - Element carrying the slot.
+	 * @param name - Attribute, class token, or CSS property selected by this group.
+	 * @remarks
+	 * Acquire the owner's whole known footprint before its first write, including
+	 * absent-only writes. Repeated acquisition by the same owner does nothing.
+	 */
+	acquire(element: HTMLElement, name: string): void
+}
+
+/** Retains single-valued DOM slots until their last owner releases them. */
+export interface HoldInterface {
+	/** Retains attribute values, distinguishing an absent attribute from an empty one. */
+	readonly attributes: HoldSlotInterface
+	/** Retains individual class tokens without retaining the whole class attribute. */
+	readonly classes: HoldSlotInterface
+	/** Retains inline properties together with their priorities. */
+	readonly styles: HoldSlotInterface
+	/**
+	 * Releases this owner's holds in acquisition order, restoring only slots with no remaining owner.
+	 * @remarks
+	 * A repeated release does nothing. Acquisition after release records again.
+	 * List slots such as aria-describedby and anchor-name stay outside this store.
+	 */
+	release(): void
+}
+
+/** Carries a slot's recorded value and its live owners. */
+export interface HoldEntry<V> {
+	/** Carries the value preceding the first acquisition. */
+	readonly original: V
+	/** Lists the owners retaining the slot. */
+	readonly owners: ReadonlySet<HoldInterface>
+}
+
+/** Carries an inline property's recorded value and priority. */
+export interface HoldStyle {
+	/** Carries the inline value, empty when absent. */
+	readonly value: string
+	/** Carries the inline priority. */
+	readonly priority: string
+}
+
+/** Groups the held slots on one element by their shape. */
+export interface HoldSlots {
+	/** Maps attribute names to their held values. */
+	readonly attributes: ReadonlyMap<string, HoldEntry<string | undefined>>
+	/** Maps class tokens to their held membership. */
+	readonly classes: ReadonlyMap<string, HoldEntry<boolean>>
+	/** Maps inline property names to their held declarations. */
+	readonly styles: ReadonlyMap<string, HoldEntry<HoldStyle>>
+}
+
+/** Names an owner's acquisition for ordered release. */
+export interface HoldRecord {
+	/** Names the element carrying the slot. */
+	readonly element: HTMLElement
+	/** Selects the slot map. */
+	readonly shape: keyof HoldSlots
+	/** Names the slot within its map. */
+	readonly name: string
+}
+
+/** Names a compensated scroll-lock property without retaining its original value. */
+export interface LockTarget {
 	/** Names the compensated node. */
 	readonly element: HTMLElement
 	/** Names the CSS property. */
 	readonly property: string
-	/** Carries the original inline value. */
-	readonly value: string
-	/** Carries the original inline priority. */
-	readonly priority: string
-	/** Carries a pre-existing Bootstrap save attribute, or undefined when absent. */
-	readonly attribute: string | undefined
 }
 
 /** Carries the shared document compensation and the lifetimes holding it. */
@@ -2226,8 +2286,8 @@ export interface LockContext {
 	readonly width: number
 	/** Lists the lifetimes holding the lock. */
 	readonly owners: ReadonlySet<LockInterface>
-	/** Lists the writes restored after the last release. */
-	readonly snapshots: readonly LockSnapshot[]
+	/** Lists the first owner's compensation footprint in write order. */
+	readonly targets: readonly LockTarget[]
 }
 
 /** Configures the markup a tip renders. */
