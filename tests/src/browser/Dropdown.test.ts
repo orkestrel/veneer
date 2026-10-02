@@ -1,6 +1,6 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { waitForFrame } from '@orkestrel/test/browser'
+import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { createDropdown, createEngine } from '../../../src/browser/factories.js'
@@ -16,6 +16,35 @@ import {
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('projects typed options over markup after data API creation and keeps the configured lifetime', () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('data-bs-auto-close', 'false')
+		fixture.toggle.setAttribute('data-bs-display', 'dynamic')
+		document.body.append(fixture.element)
+		const engine = createEngine(document)
+		try {
+			fixture.toggle.dispatchEvent(createPointerEvent('click'))
+			const previous = createDropdown(fixture.toggle)
+			previous.hide()
+			const component = createDropdown(fixture.toggle, {
+				position: { display: 'static' },
+				dismiss: { outside: true },
+			})
+			expect(previous.destroyed).toBe(true)
+			expect(createDropdown(fixture.toggle, { dismiss: { inside: true } })).toBe(component)
+			component.show()
+			expect(fixture.menu.getAttribute('data-bs-popper')).toBe('static')
+			requireValue(fixture.menu.querySelector('.dropdown-item')).dispatchEvent(
+				createPointerEvent('click'),
+			)
+			expect(component.visible).toBe(true)
+			document.body.dispatchEvent(createPointerEvent('click'))
+			expect(component.visible).toBe(false)
+		} finally {
+			engine.destroy()
+			fixture.element.remove()
+		}
+	})
 	it('proves placement and typed detail departures in both directions', async () => {
 		const fixture = buildDropdown()
 		fixture.element.style.cssText = 'position:fixed;left:100px;top:100px'
@@ -269,6 +298,7 @@ describe('Dropdown oracle', () => {
 				{ action: 'click', selector: '#outside' },
 				{ action: 'click', selector: '#toggle' },
 			)
+		if (scenario === 'inside') steps.splice(2, 0, { action: 'click', selector: '#toggle' })
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
 		const engine = createEngine(document)

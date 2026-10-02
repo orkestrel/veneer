@@ -1,5 +1,5 @@
 import type { PopoverInterface } from '../../../src/browser/types.js'
-import type { TranscriptCheckpoint } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -10,7 +10,10 @@ import {
 	compareTranscripts,
 	createOracle,
 	recordTranscript,
+	runSteps,
 } from '../../setupBrowser.js'
+import { readDepartures } from '../../setup.js'
+import departures from './Popover.departures.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Popover oracle', () => {
@@ -26,6 +29,8 @@ describe('Popover oracle', () => {
 		'write',
 		'flip',
 		'destroy',
+		'show veto',
+		'hide veto',
 	])('matches slots, triggers, placement, and disposal: %s', async (scenario) => {
 		const fixture = buildPopover()
 		const root = document.createElement('section')
@@ -57,6 +62,10 @@ describe('Popover oracle', () => {
 				const native = host === root
 				if (native) component = createPopover(trigger)
 				else oracle.call(trigger, 'enable')
+				if (scenario.endsWith('veto'))
+					trigger.addEventListener(`${scenario.split(' ')[0]}.bs.popover`, (event) =>
+						event.preventDefault(),
+					)
 				transcripts.push(
 					await recordTranscript(host, async (checkpoint) => {
 						const observations = new Map<string, unknown>()
@@ -70,14 +79,16 @@ describe('Popover oracle', () => {
 						await waitForDelay(10)
 						await waitForFrame()
 						const panel = host.querySelector('.popover')
-						expect(Boolean(panel)).toBe(scenario !== 'empty')
+						expect(Boolean(panel)).toBe(!['empty', 'show veto'].includes(scenario))
 						expect(Boolean(panel?.querySelector('.popover-header'))).toBe(
-							!['absent header', 'empty'].includes(scenario),
+							!['absent header', 'empty', 'show veto'].includes(scenario),
 						)
 						expect(Boolean(panel?.querySelector('.popover-body'))).toBe(
-							!['absent body', 'empty'].includes(scenario),
+							!['absent body', 'empty', 'show veto'].includes(scenario),
 						)
-						expect(Boolean(panel?.querySelector('.popover-arrow'))).toBe(scenario !== 'empty')
+						expect(Boolean(panel?.querySelector('.popover-arrow'))).toBe(
+							!['empty', 'show veto'].includes(scenario),
+						)
 						expect(panel?.querySelector('b')?.textContent).toBe(
 							scenario === 'HTML' ? 'Title' : undefined,
 						)
@@ -113,6 +124,9 @@ describe('Popover oracle', () => {
 							else oracle.call(trigger, 'hide')
 						}
 						await waitForDelay(10)
+						expect(Boolean(host.querySelector('.popover.show'))).toBe(
+							['destroy', 'hide veto'].includes(scenario),
+						)
 						checkpoint('closed')
 						if (native) component?.destroy()
 						else oracle.call(trigger, 'dispose')
@@ -202,6 +216,95 @@ describe('Popover oracle', () => {
 		} finally {
 			engine.destroy()
 			fixture.element.remove()
+		}
+	})
+	it('matches manual insertion, generated relationships, and removal', async () => {
+		const fixture = buildPopover()
+		const root = document.createElement('section')
+		root.id = 'fixture'
+		root.style.cssText = 'position:fixed;left:100px;top:100px'
+		fixture.element.setAttribute('data-bs-container', '#fixture')
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
+		document.body.append(root)
+		const engine = createEngine(root)
+		const component = createPopover(fixture.element)
+		const steps: readonly OracleStep[] = [
+			{ action: 'call', selector: '#popover', method: 'show' },
+			{ action: 'call', selector: '#popover', method: 'hide' },
+		]
+		try {
+			const expectedRoot = requireValue(oracle.document.getElementById('fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root,
+					call(_element, method) {
+						if (method === 'show') component.show()
+						else component.hide()
+					},
+				},
+				steps,
+			)
+			const [before, after] = [expected, actual].map((transcript) =>
+				transcript.map((checkpoint) => {
+					const indices = new Map<string, number>()
+					return {
+						...checkpoint,
+						label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
+						readings: checkpoint.readings
+							.filter(
+								(reading) =>
+									reading.property !== 'style' &&
+									!/^writes\[\d+\]\.style\./u.test(reading.property),
+							)
+							.map((reading) => ({
+								...reading,
+								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+									if (!indices.has(index)) indices.set(index, indices.size)
+									return `writes[${indices.get(index)}]`
+								}),
+							})),
+					}
+				}),
+			)
+			const rows = readDepartures(departures, 'Engine departures')
+			expect(rows).toHaveLength(10)
+			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
+				differences: [],
+				unused: [],
+			})
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						requireValue(before),
+						requireValue(after),
+						rows.filter((candidate) => candidate !== row),
+					).differences,
+				).toHaveLength(1)
+				for (const property of ['bootstrap', 'engine'] as const)
+					expect(
+						compareTranscripts(
+							requireValue(before),
+							requireValue(after),
+							rows.map((candidate) =>
+								candidate === row ? { ...row, [property]: 'wrong' } : candidate,
+							),
+						).differences.length,
+					).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(requireValue(before), requireValue(after), [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+		} finally {
+			component.destroy()
+			engine.destroy()
+			createEngine(document).destroy()
+			root.remove()
+			oracle.destroy()
 		}
 	})
 })
