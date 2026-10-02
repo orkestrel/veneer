@@ -1053,6 +1053,8 @@ export interface ComponentSpecimen {
 	readonly text?: string
 	readonly siblings?: readonly string[]
 	readonly buttons?: ReadonlyMap<string, HTMLElement>
+	readonly tabs?: ReadonlyMap<string, HTMLElement>
+	readonly content?: Readonly<Record<string, string>>
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1109,6 +1111,14 @@ export async function buildComponent(
 			page
 				.getByRole('region', { name: scenario.specimen.region, exact: true })
 				.getByRole('button', { includeHidden: true })
+				.elements()
+				.filter((element): element is HTMLElement => element instanceof HTMLElement)
+				.map((element) => [readName(element), element]),
+		),
+		tabs: new Map(
+			page
+				.getByRole('region', { name: scenario.specimen.region, exact: true })
+				.getByRole('tab', { includeHidden: true })
 				.elements()
 				.filter((element): element is HTMLElement => element instanceof HTMLElement)
 				.map((element) => [readName(element), element]),
@@ -1447,6 +1457,142 @@ export const ACCORDION_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
 	),
 )
 
+/**
+ * Reads the selected tab within one tab, pill, or list specimen.
+ * @param context - The specimen's tab names and rendered controls.
+ * @returns The selected tab's accessible name.
+ * @throws Thrown when the specimen announces no selected tab or several.
+ */
+export function readTabSelection(context: ComponentSpecimen): string {
+	const selected = requireValue(context.siblings).filter((name) =>
+		readStates(requireValue(context.tabs?.get(name))).includes('selected=true'),
+	)
+	if (selected.length !== 1) throw new Error(`Tabs announce ${selected.length} selected controls`)
+	return requireValue(selected[0])
+}
+
+async function assertTabSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(`Tabs select ${state}`, () => readTabSelection(context) === state)
+	for (const name of requireValue(context.siblings)) {
+		const tab = requireValue(context.tabs?.get(name))
+		const panel = requireValue(
+			document.getElementById(requireValue(tab.getAttribute('aria-controls'))),
+		)
+		await waitForAnimations(panel)
+		await waitForCondition(
+			`${name} panel and selection agree`,
+			() =>
+				isRendered(panel) === (name === state) &&
+				readStates(tab).includes(`selected=${name === state}`),
+		)
+	}
+	const sentence = requireValue(context.content?.[state])
+	if (!readPerception(state).includes(sentence))
+		throw new Error(`${state} does not paint ${sentence}`)
+}
+
+async function arrangeTabSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const selected = readTabSelection(context)
+	await clickAccessibleWithin(context.region, 'tab', selected)
+	const siblings = requireValue(context.siblings)
+	const steps =
+		(siblings.indexOf(state) - siblings.indexOf(selected) + siblings.length) % siblings.length
+	for (let step = 0; step < steps; step++) await pressKeys('{ArrowRight}')
+	await assertTabSelection(context, state)
+}
+
+async function actOnTabSelection(context: ComponentSpecimen, event: string): Promise<void> {
+	const selected = readTabSelection(context)
+	const host = requireValue(requireValue(context.tabs?.get(selected)).closest('[role="tablist"]'))
+	const names = ['hide.bs.tab', 'show.bs.tab', 'hidden.bs.tab', 'shown.bs.tab']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'click') await clickAccessibleWithin(context.region, 'tab', selected)
+		else await pressKeys(event)
+		await waitForFrame()
+		const expected = readTabSelection(context) === selected ? [] : names
+		await waitForCondition('tab transition completes', () => recorder.count === expected.length)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error('Tab events depart from hide, show, hidden, shown order')
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists arrow, boundary, selected-click, and Escape doors for tab, pill, list, and live-example panes. */
+export const TAB_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[
+		{
+			region: 'Navs and tabs',
+			content: {
+				Shipment: 'Order 7731 ships from Rotterdam on 2026-10-06 in two parcels.',
+				History: 'Created on 2026-09-29 and paid on 2026-09-30.',
+			},
+		},
+		{
+			region: 'Navs and tabs',
+			content: {
+				Route: 'Rotterdam to Lisbon by sea, then by road to the Évora depot.',
+				Customs: 'Cleared at Rotterdam on 2026-10-04 under declaration CD-55120.',
+			},
+		},
+		{
+			region: 'List group',
+			content: {
+				Stock: '1,240 pallets on hand across aisles A to F.',
+				Inbound: 'Three trucks arrive at Gate 3 before noon.',
+				Outbound: 'Order 7731 leaves on the Tuesday sailing.',
+			},
+		},
+		{
+			region: 'Live examples',
+			content: {
+				Details: 'Expand details',
+				Notes: 'Tab selection keeps the panel and its accessible state together.',
+			},
+		},
+	].flatMap(({ region, content }) =>
+		Object.keys(content).flatMap((from, index, siblings) =>
+			[
+				'click',
+				'{ArrowLeft}',
+				'{ArrowRight}',
+				'{ArrowUp}',
+				'{ArrowDown}',
+				'{Home}',
+				'{End}',
+				'{Escape}',
+			].map((event) => ({
+				specimen: { region, control: from, siblings, content },
+				transition: {
+					name: `${region} ${from} through ${event}`,
+					from,
+					event,
+					to:
+						event === 'click' || event === '{Escape}'
+							? from
+							: requireValue(
+									siblings[
+										event === '{Home}'
+											? 0
+											: event === '{End}'
+												? siblings.length - 1
+												: (index +
+														(event === '{ArrowLeft}' || event === '{ArrowUp}' ? -1 : 1) +
+														siblings.length) %
+													siblings.length
+									],
+								),
+				},
+				arrange: arrangeTabSelection,
+				act: actOnTabSelection,
+				assert: assertTabSelection,
+			})),
+		),
+	),
+)
+
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
@@ -1457,6 +1603,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readButtonSelection,
 	},
 	{ family: 'alert', variant: 'dark-390', scenarios: ALERT_SCENARIOS, state: readAlertVisibility },
+	{ family: 'tab', variant: 'light-1280', scenarios: TAB_SCENARIOS, state: readTabSelection },
 	{
 		family: 'collapse',
 		variant: 'light-1280',
