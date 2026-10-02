@@ -14,6 +14,8 @@ import type {
 	ModalOptions,
 	OffcanvasInterface,
 	OffcanvasOptions,
+	PopoverInterface,
+	PopoverOptions,
 	ScrollspyInterface,
 	ScrollspyOptions,
 	TabInterface,
@@ -31,16 +33,17 @@ import { Engine } from './Engine.js'
 import { Dropdown } from './Dropdown.js'
 import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
+import { Popover } from './Popover.js'
 import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
-import { Tip } from './Tip.js'
 import { Tooltip } from './Tooltip.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
 import { parseDatum } from './parsers.js'
 import {
 	activateOverlay,
+	configureComponent,
 	readInput,
 	resolveCarouselOptions,
 	resolveCollapseOptions,
@@ -64,6 +67,31 @@ Engine.install('tooltip', {
 	dispatch: () => {},
 })
 
+Engine.install('popover', {
+	create: (element, owner) => new Popover(element, owner),
+	dispatch: () => {},
+})
+
+/** Creates or returns the registered popover with resolved markup and typed options.
+ * @param element - Popover trigger.
+ * @param options - Explicit leaves and hooks applied on creation.
+ * @returns The trigger's live popover.
+ * @example
+ * createPopover(trigger).show()
+ */
+export function createPopover(
+	element: HTMLElement,
+	options: PopoverOptions = {},
+): PopoverInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'popover')
+	return configureComponent(
+		existing instanceof Popover ? existing : undefined,
+		options,
+		() => new Popover(element, owner, options),
+	)
+}
+
 /** Creates or returns the registered tooltip with resolved markup and typed options.
  * @param element - Tooltip trigger.
  * @param options - Explicit leaves and hooks applied on creation.
@@ -77,7 +105,11 @@ export function createTooltip(
 ): TooltipInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'tooltip')
-	return existing instanceof Tip ? existing : new Tooltip(element, owner, options)
+	return configureComponent(
+		existing instanceof Tooltip ? existing : undefined,
+		options,
+		() => new Tooltip(element, owner, options),
+	)
 }
 
 /**
@@ -170,7 +202,11 @@ export function createDropdown(
 ): DropdownInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'dropdown')
-	return existing instanceof Dropdown ? existing : new Dropdown(element, owner, options)
+	return configureComponent(
+		existing instanceof Dropdown ? existing : undefined,
+		options,
+		() => new Dropdown(element, owner, options),
+	)
 }
 
 Engine.install('offcanvas', {
