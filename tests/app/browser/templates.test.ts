@@ -1,0 +1,69 @@
+import { requireValue } from '@orkestrel/test'
+import { describe, expect, it } from 'vitest'
+import { ICONS } from '../../../app/browser/templates.js'
+
+const PACKAGE = '../../../node_modules/bootstrap-icons/icons/'
+const SOURCES = import.meta.glob<string>('../../../node_modules/bootstrap-icons/icons/*.svg', {
+	query: '?raw',
+	import: 'default',
+})
+const INSTALLED: ReadonlySet<string> = new Set(
+	Object.keys(SOURCES).map((path) => path.slice(PACKAGE.length, -'.svg'.length)),
+)
+
+describe('ICONS', () => {
+	it('ships the icons the showcase places, in name order', () => {
+		expect(Object.keys(ICONS)).toStrictEqual([
+			'arrow-right',
+			'bell',
+			'box-seam',
+			'calendar-event',
+			'check-circle-fill',
+			'download',
+			'envelope',
+			'exclamation-triangle-fill',
+			'gear',
+			'house',
+			'inbox',
+			'info-circle-fill',
+			'plus-lg',
+			'search',
+			'star-fill',
+		])
+		expect(Object.isFrozen(ICONS)).toBe(true)
+	})
+
+	it('maps only names the installed package ships as icons/NAME.svg', () => {
+		expect(INSTALLED).toContain('info-circle')
+		expect(Object.keys(ICONS).filter((name) => !INSTALLED.has(name))).toStrictEqual([])
+		expect(
+			['veneer-absent', ...Object.keys(ICONS)].filter((name) => !INSTALLED.has(name)),
+		).toStrictEqual(['veneer-absent'])
+	})
+
+	it.each(Object.entries(ICONS))(
+		'renders %s as one inert svg.bi sized to the text',
+		async (name, markup) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			expect(template.content.childNodes).toHaveLength(1)
+			const icon = requireValue(template.content.firstElementChild)
+			expect(icon).toBeInstanceOf(SVGSVGElement)
+			expect([...icon.classList]).toStrictEqual(['bi', `bi-${name}`])
+			expect(icon.getAttribute('aria-hidden')).toBe('true')
+			expect(icon.getAttribute('focusable')).toBe('false')
+			expect(icon.getAttribute('width')).toBe('1em')
+			expect(icon.getAttribute('height')).toBe('1em')
+			expect(icon.getAttribute('fill')).toBe('currentColor')
+			expect(icon.getAttribute('viewBox')).toBe('0 0 16 16')
+
+			const load = requireValue(SOURCES[`${PACKAGE}${name}.svg`])
+			const source = document.createElement('template')
+			source.innerHTML = await load()
+			const original = requireValue(source.content.firstElementChild)
+			expect(original.getAttribute('class')).toBe(`bi bi-${name}`)
+			expect(original.getAttribute('width')).toBe('16')
+			expect(icon.innerHTML).toBe(original.innerHTML)
+		},
+	)
+})
