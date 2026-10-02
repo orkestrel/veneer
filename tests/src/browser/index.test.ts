@@ -25,6 +25,7 @@ describe('src browser entry', () => {
 				'WIRE_EVENTS',
 				'awaitTransition',
 				'bindEventMap',
+				'createCollapse',
 				'createEngine',
 				'emitEvent',
 				'findFocusable',
