@@ -64,6 +64,14 @@ export async function createOracle(options: OracleOptions) {
 			destroy() {
 				frame.remove()
 			},
+			async resize(width: number, height: number): Promise<void> {
+				frame.width = String(width)
+				frame.height = String(height)
+				await waitForCondition(
+					'Oracle frame resize',
+					() => realm.innerWidth === width && realm.innerHeight === height,
+				)
+			},
 			call(element: Element, method: string, args: readonly unknown[] = []): unknown {
 				const bootstrap: unknown = Reflect.get(realm, 'bootstrap')
 				if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
@@ -89,11 +97,13 @@ export async function createOracle(options: OracleOptions) {
 export interface StepTarget {
 	readonly root: HTMLElement
 	call(element: Element, method: string, args: readonly unknown[]): unknown
+	/** Changes the driver's own viewport; a resize step requires it. */
+	resize?(width: number, height: number): Promise<void>
 }
 
-/** Describes an input or driver call and its completion event. */
+/** Describes an input, a viewport change, or a driver call and its completion event. */
 export interface OracleStep {
-	readonly action: 'click' | 'key' | 'hover' | 'focus' | 'tab' | 'scroll' | 'call'
+	readonly action: 'click' | 'key' | 'hover' | 'focus' | 'tab' | 'scroll' | 'call' | 'resize'
 	readonly selector?: string
 	readonly key?: string
 	readonly method?: string
@@ -504,7 +514,15 @@ export async function recordTranscript(
 	}
 }
 
-/** Drives matching synthetic input, real Tab traversal, and calls against either implementation.
+/** Checks whether a value is a positive integer viewport dimension.
+ * @param value - Candidate step argument.
+ * @returns `true` for a positive integer.
+ */
+export function isDimension(value: unknown): value is number {
+	return typeof value === 'number' && Number.isInteger(value) && value > 0
+}
+
+/** Drives matching synthetic input, real Tab traversal, viewport changes, and calls against either implementation.
  * @param target - Observed root and family method driver.
  * @param steps - Actions; until subscribes before input and names the completion wire event.
  * @returns Transcript labeled by one-based step index and action.
@@ -575,6 +593,14 @@ export async function runSteps(
 					case 'call':
 						await target.call(element, requireValue(step.method), step.arguments ?? [])
 						break
+					case 'resize': {
+						const [width, height] = step.arguments ?? []
+						if (!isDimension(width) || !isDimension(height))
+							throw new Error('Resize arguments must be positive integer dimensions')
+						if (!target.resize) throw new Error('Missing viewport resize driver')
+						await target.resize(width, height)
+						break
+					}
 				}
 				if (completion) await completion
 				else await waitForDelay(0)

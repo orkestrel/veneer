@@ -8,6 +8,7 @@ import {
 	compareTranscripts,
 	createKeyboardEvent,
 	createOracle,
+	isDimension,
 	ORACLE_EVENTS,
 	recordTranscript,
 	runSteps,
@@ -323,6 +324,28 @@ describe('Bootstrap oracle', () => {
 			await expect(runSteps(oracle, [{ action: 'focus', selector: '.absent' }])).rejects.toThrow(
 				'Missing step target',
 			)
+		} finally {
+			oracle.destroy()
+		}
+	})
+
+	it('resizes the oracle frame through the resize step and refuses a bad dimension', async () => {
+		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
+		try {
+			const transcript = await runSteps(oracle, [{ action: 'resize', arguments: [1000, 700] }])
+			expect(transcript).toHaveLength(1)
+			expect(transcript[0]?.label).toBe('1:resize')
+			expect([oracle.window.innerWidth, oracle.window.innerHeight]).toEqual([1000, 700])
+			expect(isDimension(1000)).toBe(true)
+			expect([isDimension(0), isDimension(1.5), isDimension('800')]).toEqual([false, false, false])
+			await expect(runSteps(oracle, [{ action: 'resize', arguments: [0, 700] }])).rejects.toThrow(
+				'Resize arguments must be positive integer dimensions',
+			)
+			await expect(
+				runSteps({ root: oracle.root, call: oracle.call }, [
+					{ action: 'resize', arguments: [900, 700] },
+				]),
+			).rejects.toThrow('Missing viewport resize driver')
 		} finally {
 			oracle.destroy()
 		}
