@@ -461,7 +461,7 @@ export interface ComponentInterface {
  * Describes the boot scope that serves Bootstrap's data API over a document or a subtree and owns the components it creates.
  *
  * @remarks
- * `createEngine` returns one. The scope listens for Bootstrap's delegated clicks and keys in the capture phase, runs Bootstrap's load-time initialization (carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, active tab toggles), and starts the `[data-bs-toggle="tooltip"]` and `[data-bs-toggle="popover"]` triggers present at boot. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created.
+ * `createEngine` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
  *
  * @example
  * ```ts
@@ -1957,6 +1957,8 @@ export interface EngineInteraction {
 	readonly event?: Event
 	/** Supplies document lookup and creator ownership for this interaction. */
 	readonly registry: RegistryInterface
+	/** Cancels work belonging to the dispatching scope; absent for dispatch without a scope. */
+	readonly signal?: AbortSignal
 }
 
 /** Carries a component's view of its own kind in the document registry. */
@@ -1971,13 +1973,15 @@ export interface ComponentContext<T extends ComponentInterface> {
 	 * Registers a live component on its host.
 	 * @param component - Component to register.
 	 * @throws Thrown when a different live component holds the entry: VeneerError with code REGISTRY_CONFLICT.
+	 * @throws Thrown when the plugin guard rejects the component: VeneerError with code REGISTRY_COMPONENT.
+	 * @throws Thrown when the owning scope is destroyed: VeneerError with code ENGINE_DESTROYED. Plain registry contexts remain usable.
 	 */
-	own(component: T): void
+	readonly own: (component: T) => void
 	/**
 	 * Releases a component only while it holds the entry.
 	 * @param component - Component to release.
 	 */
-	release(component: T): void
+	readonly release: (component: T) => void
 }
 
 /** Carries a routed trigger, its native event, and the plugin's context to a typed handler. */
@@ -2006,10 +2010,18 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	readonly selector: string
 	/** Selects an accepted host; a route with no matching host leaves the event alone. */
 	readonly gate?: string
-	/** If true, serves disabled triggers; if false, skips them. Default: true. */
-	readonly disabled?: boolean
-	/** If true, prevents every click's default; if false, prevents only anchor and area clicks. Default: false. */
-	readonly prevent?: boolean
+	/** If true, skips disabled triggers after prevention; if false, serves them. Default: false. */
+	readonly restricted?: boolean
+	/**
+	 * Decides whether to prevent a click after host resolution and the gate, before disabled filtering.
+	 * @remarks
+	 * An explicit predicate replaces the fallback. When absent, clicks on A and AREA triggers are prevented.
+	 * Non-click events never invoke the predicate. An empty host list still reaches prevention.
+	 * @param trigger - Matched trigger.
+	 * @param event - Native click with its original target.
+	 * @returns True if the default is prevented; false otherwise.
+	 */
+	readonly prevent?: (trigger: HTMLElement, event: Event) => boolean
 	/** Resolves component hosts from the trigger. Default: the trigger itself. */
 	readonly hosts?: (trigger: HTMLElement) => readonly HTMLElement[]
 	/** Performs work on each resolved component. Default: creation only. */
@@ -2028,15 +2040,19 @@ export interface PluginBootInput<T extends ComponentInterface> {
 export interface PluginClearInterface {
 	/** Lists the native events that request clearing. */
 	readonly events: readonly string[]
-	/** Clears components through a registry filtered to the nearest live scope; must remain throw-free. */
+	/** Clears components through a registry filtered to the nearest live scope; the engine reports failures and continues. */
 	readonly execute: (event: Event, registry: RegistryInterface) => void
 }
 
 /** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
 export interface PluginInput<T extends ComponentInterface> {
-	/** Names the registry key and Bootstrap event namespace. */
+	/** Names the registry key. */
 	readonly name: string
-	/** Checks whether a registered component belongs to this implementation. */
+	/**
+	 * Checks component identity at registration and lookup.
+	 * @remarks
+	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
+	 */
 	readonly is: Guard<T>
 	/** Creates a component that registers with the supplied context. */
 	readonly create: (element: HTMLElement, context: ComponentContext<T>) => T
@@ -2044,7 +2060,7 @@ export interface PluginInput<T extends ComponentInterface> {
 	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInput<T>
-	/** Describes clearing before this plugin's routes. Default: absent. */
+	/** Describes bubble-phase clearing after capture routes. Default: absent. */
 	readonly clear?: PluginClearInput<T>
 }
 
@@ -2068,9 +2084,13 @@ export interface PluginBootInterface {
 
 /** Describes a built plugin that a scope routes and a registry keys. */
 export interface PluginInterface<T extends ComponentInterface = ComponentInterface> {
-	/** Names the registry key and Bootstrap event namespace. */
+	/** Names the registry key. */
 	readonly name: string
-	/** Checks whether a registered component belongs to this implementation. */
+	/**
+	 * Checks component identity at registration and lookup.
+	 * @remarks
+	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
+	 */
 	readonly is: Guard<T>
 	/** Creates a component that registers with the supplied registry. */
 	readonly create: (element: HTMLElement, registry: RegistryInterface) => T
@@ -2078,7 +2098,7 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 	readonly routes: readonly PluginRouteInterface[]
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInterface
-	/** Describes clearing before this plugin's routes. Default: absent. */
+	/** Describes bubble-phase clearing after capture routes. Default: absent. */
 	readonly clear?: PluginClearInterface
 }
 

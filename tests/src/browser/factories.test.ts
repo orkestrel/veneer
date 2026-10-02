@@ -29,7 +29,7 @@ describe('engine boot factory', () => {
 				{
 					event: 'click',
 					selector: '[data-bs-toggle="button"]',
-					prevent: true,
+					prevent: () => true,
 					execute: (component) => {
 						component.toggle()
 						component.element.dispatchEvent(new Event('selection-change'))

@@ -1,5 +1,5 @@
 import type { ComponentContext, ComponentInterface } from '@src/browser'
-import { isObject } from '@orkestrel/contract'
+import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
 	requireValue,
@@ -10,9 +10,14 @@ import {
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
 	Engine,
+	Button,
+	buildPlugin,
+	createButton,
 	Registry,
 	createEngine,
 	createButtonPlugin,
+	createDropdown,
+	createModalPlugin,
 	createAlertPlugin,
 	createToastPlugin,
 	createCollapse,
@@ -48,6 +53,178 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it.each([false, true])(
+		'G2 destroys a failed boot and preserves its conflict, deferred=%s',
+		async (deferred) => {
+			const frame = build('iframe')
+			document.body.append(frame)
+			const frameDocument = requireValue(frame.contentDocument)
+			if (deferred) frameDocument.open()
+			if (!frameDocument.body) frameDocument.write('<html><body></body></html>')
+			frameDocument.body.innerHTML =
+				'<button data-notice>First</button><button data-notice>Second</button>'
+			const root = frameDocument.body
+			const realm = requireValue(frameDocument.defaultView)
+			const hosts = root.querySelectorAll<HTMLElement>('button')
+			const first = requireValue(hosts[0])
+			const second = requireValue(hosts[1])
+			const holder = buildEnginePlugin({ name: 'button' })
+			const registry = new Registry(frameDocument)
+			const incumbent = holder.plugin.create(second, registry)
+			const failures = createRecorder<readonly [unknown]>()
+			const observed = createRecorder<readonly [unknown]>()
+			const scopes = createRecorder<readonly [ReturnType<typeof createEngine>]>()
+			const plugin = buildPlugin({
+				name: 'button',
+				is: createButtonPlugin().is,
+				create: (element, context) => {
+					scopes.handler(createEngine(root))
+					const result = attempt(() => new Button(element, context))
+					if (result.success) return result.value
+					failures.handler(result.error)
+					throw result.error
+				},
+				boot: { selector: '[data-notice]' },
+			})
+			const controller = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					observed.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ capture: true, signal: controller.signal },
+			)
+			try {
+				const result = attempt(() => createEngine(root, { plugins: [plugin] }))
+				expect(result.success).toBe(deferred)
+				if (deferred) {
+					realm.dispatchEvent(new Event('load'))
+				} else {
+					if (!result.success) observed.handler(result.error)
+				}
+				expect(failures.count).toBe(1)
+				expect(observed.calls[0]?.[0]).toBe(failures.calls[0]?.[0])
+				expect(observed.calls[0]?.[0]).toHaveProperty('code', 'REGISTRY_CONFLICT')
+				const scope = requireValue(scopes.calls[0]?.[0])
+				expect(scope.destroyed).toBe(true)
+				expect(registry.component(plugin, first)).toBeUndefined()
+				expect(incumbent.destroyed).toBe(false)
+				const fresh = createEngine(root, { plugins: [] })
+				expect(fresh).not.toBe(scope)
+				fresh.destroy()
+			} finally {
+				for (const [scope] of scopes.calls) scope.destroy()
+				controller.abort()
+				incumbent.destroy()
+				frame.remove()
+			}
+		},
+	)
+	it('G2 stops a two-target collapse when its first show destroys the scope', () => {
+		const root = render(
+			'<button data-bs-toggle="collapse" data-bs-target=".multi">Open</button><div class="collapse multi"></div><div class="collapse multi"></div>',
+		)
+		const scope = createEngine(root, { plugins: [createCollapsePlugin()] })
+		const panels = root.querySelectorAll<HTMLElement>('.multi')
+		const second = requireValue(panels[1])
+		const shows = createRecorder<readonly [Event]>()
+		requireValue(panels[0]).addEventListener('show.bs.collapse', () => scope.destroy())
+		second.addEventListener('show.bs.collapse', shows.handler)
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			expect(shows.count).toBe(0)
+			expect(second.className).toBe('collapse multi')
+			expect(new Registry(document).component(createCollapsePlugin(), second)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('G2 refuses a retained dead context before writes and leaves plain factories usable', () => {
+		const root = render('<button data-notice>First</button><button>Second</button>')
+		const rejected = createRecorder<readonly [Event]>()
+		const contexts = createRecorder<readonly [ComponentContext<Button>]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create: (element, context) => {
+				contexts.handler(context)
+				return new Button(element, context)
+			},
+			boot: { selector: '[data-notice]' },
+		})
+		const scope = createEngine(root, { plugins: [plugin] })
+		const second = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
+		try {
+			scope.destroy()
+			const context = requireValue(contexts.calls[0]?.[0])
+			expect(() => new Button(second, context, { on: { toggle: rejected.handler } })).toThrow(
+				expect.objectContaining({ code: 'ENGINE_DESTROYED' }),
+			)
+			expect(second.getAttribute('aria-pressed')).toBeNull()
+			expect(context.component(second)).toBeUndefined()
+			const independent = createButton(second)
+			independent.toggle()
+			expect(second.getAttribute('aria-pressed')).toBe('true')
+			expect(rejected.count).toBe(0)
+			independent.destroy()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('G1 reports a throwing route and clear and continues to the next plugin', () => {
+		const host = build('button', { attributes: { 'data-notice': '' } })
+		document.body.append(host)
+		const errors = createRecorder<readonly [unknown]>()
+		const controller = new AbortController()
+		window.addEventListener(
+			'error',
+			(event) => {
+				errors.handler(event.error)
+				event.preventDefault()
+				event.stopImmediatePropagation()
+			},
+			{ capture: true, signal: controller.signal },
+		)
+		const failure = new Error('Dispatch refused')
+		const first = buildEnginePlugin({
+			routes: [
+				{
+					event: 'custom',
+					selector: '[data-notice]',
+					execute: () => {
+						throw failure
+					},
+				},
+			],
+			clear: {
+				events: ['custom'],
+				execute: () => {
+					throw failure
+				},
+			},
+		})
+		const next = buildEnginePlugin({
+			name: 'next',
+			routes: [{ event: 'custom', selector: '[data-notice]' }],
+			clear: { events: ['custom'], execute: () => calls.handler('clear') },
+		})
+		const calls = createRecorder<readonly [string]>()
+		const scope = createEngine(host, { plugins: [first.plugin, next.plugin] })
+		try {
+			host.dispatchEvent(new Event('custom', { bubbles: true }))
+			expect(next.creations.count).toBe(1)
+			expect(calls.calls).toEqual([['clear']])
+			expect(errors.calls).toEqual([[failure], [failure]])
+		} finally {
+			scope.destroy()
+			controller.abort()
+			host.remove()
+		}
+	})
 	it.each(createBootstrapPlugins().map((plugin) => plugin.name))(
 		'S10 rejects a duplicate %s before hooks or host writes',
 		async (name) => {
@@ -176,7 +353,7 @@ describe('engine contexts and routing', () => {
 			host.remove()
 		}
 	})
-	it('derives listeners from plugins and interleaves clearing before routes in list order', () => {
+	it('derives listeners from plugins and clears after all capture routes in list order', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
 		const calls = createRecorder<readonly [string]>()
@@ -204,10 +381,10 @@ describe('engine contexts and routing', () => {
 			expect(calls.count).toBe(0)
 			host.dispatchEvent(new Event('custom', { bubbles: true }))
 			expect(calls.calls.map(([call]) => call)).toEqual([
-				'first clear',
 				'first route',
-				'second clear',
 				'second route',
+				'first clear',
+				'second clear',
 			])
 			engine.destroy()
 			host.dispatchEvent(new Event('custom', { bubbles: true }))
@@ -450,6 +627,158 @@ describe('engine contexts and routing', () => {
 })
 
 describe('engine oracle departures', () => {
+	it.each(['open', 'closed', 'chosen'] as const)(
+		'G1 pins Escape from a %s dropdown inside a modal',
+		async (state) => {
+			const root = render(
+				'<button id="opener" data-bs-toggle="modal" data-bs-target="#escape-dialog">Open</button><div id="escape-dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="dropdown"><button id="menu-toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button id="menu-item" class="dropdown-item">Choose</button></div></div></div></div></div>',
+			)
+			const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
+			const scope = createEngine(root)
+			const readings: unknown[] = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const dialog = requireValue(container.querySelector<HTMLElement>('#escape-dialog'))
+					const toggle = requireValue(container.querySelector<HTMLElement>('#menu-toggle'))
+					const item = requireValue(container.querySelector<HTMLElement>('#menu-item'))
+					requireValue(container.querySelector<HTMLElement>('#opener')).click()
+					toggle.focus()
+					if (state !== 'closed') toggle.click()
+					if (state === 'chosen') {
+						item.focus()
+						item.click()
+						await waitForDelay(30)
+					}
+					const target = requireValue(container.ownerDocument.activeElement)
+					target.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+					const first = [
+						dialog.classList.contains('show'),
+						toggle.classList.contains('show'),
+						target.id || target.tagName,
+					]
+					toggle.focus()
+					toggle.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+					readings.push([first, dialog.classList.contains('show')])
+				}
+				expect(readings[1]).toEqual(readings[0])
+				expect(readings[0]).toEqual([
+					[state !== 'closed', false, state === 'chosen' ? 'BODY' : 'menu-toggle'],
+					false,
+				])
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('G12 pins the nested plugin list as the whole subtree data API', () => {
+		const root = render(
+			'<section><div class="dropdown"><button id="limited-menu" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"></div></div><button data-bs-toggle="modal" data-bs-target="#limited-dialog">Modal</button><button data-bs-toggle="button">Button</button></section><div id="limited-dialog" class="modal"><div class="modal-dialog"></div></div>',
+		)
+		const outer = createEngine(root)
+		const inner = createEngine(requireValue(root.querySelector<HTMLElement>('section')), {
+			plugins: [createButtonPlugin()],
+		})
+		const menu = createDropdown(requireValue(root.querySelector<HTMLElement>('#limited-menu')))
+		try {
+			menu.show()
+			document.body.click()
+			expect(menu.visible).toBe(true)
+			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="modal"]')).click()
+			expect(
+				new Registry(document).component(
+					createModalPlugin(),
+					requireValue(root.querySelector<HTMLElement>('#limited-dialog')),
+				),
+			).toBeUndefined()
+			const button = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="button"]'))
+			button.click()
+			expect(button.classList.contains('active')).toBe(true)
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			menu.destroy()
+			root.remove()
+		}
+	})
+	it('G12 pins creator ownership for a body modal opened by a subtree', () => {
+		const root = render(
+			'<section><button data-bs-toggle="modal" data-bs-target="#owned-dialog">Open</button></section><div id="owned-dialog" class="modal" tabindex="-1"><div class="modal-dialog"></div></div>',
+		)
+		const subtree = requireValue(root.querySelector<HTMLElement>('section'))
+		const host = requireValue(root.querySelector<HTMLElement>('#owned-dialog'))
+		document.body.append(host)
+		const outer = createEngine(document)
+		const inner = createEngine(subtree)
+		try {
+			requireValue(subtree.querySelector<HTMLElement>('button')).click()
+			const modal = requireValue(new Registry(document).component(createModalPlugin(), host))
+			expect(modal.visible).toBe(true)
+			outer.destroy()
+			expect(modal.destroyed).toBe(false)
+			inner.destroy()
+			expect(modal.destroyed).toBe(true)
+			expect(new Registry(document).component(createModalPlugin(), host)).toBeUndefined()
+		} finally {
+			inner.destroy()
+			outer.destroy()
+			host.remove()
+			root.remove()
+		}
+	})
+	it.each(['second', 'tab', 'modal', 'stop'] as const)(
+		'G1 matches Bootstrap clearing after a %s action inside an open menu',
+		async (action) => {
+			const root = render(
+				'<section><div class="nav"><div class="dropdown"><button id="first" data-bs-toggle="dropdown">First</button><div class="dropdown-menu"><button id="tab" class="dropdown-item" data-bs-toggle="tab" data-bs-target="#pane">Tab</button><button id="modal" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#dialog">Modal</button><button id="stop" class="dropdown-item">Stop</button></div></div></div><div class="dropdown"><button id="second" data-bs-toggle="dropdown">Second</button><div class="dropdown-menu"></div></div><div id="pane" class="tab-pane"></div><div id="dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div></section>',
+			)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+			const scope = createEngine(root)
+			const readings: string[][] = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const calls = createRecorder<readonly [string]>()
+					const first = requireValue(container.querySelector<HTMLElement>('#first'))
+					first.click()
+					for (const name of [
+						'hide.bs.dropdown',
+						'show.bs.dropdown',
+						'show.bs.tab',
+						'show.bs.modal',
+					])
+						container.addEventListener(name, () => calls.handler(name))
+					const target = requireValue(container.querySelector<HTMLElement>(`#${action}`))
+					if (action === 'stop')
+						target.addEventListener('click', (event) => event.stopPropagation())
+					target.click()
+					readings.push([
+						...calls.calls.map(([name]) => name),
+						String(first.classList.contains('show')),
+					])
+				}
+				expect(readings[1]).toEqual(readings[0])
+				expect(readings[0]?.at(-1)).toBe(String(action === 'stop'))
+				expect(readings[0]).toEqual(
+					action === 'stop'
+						? ['true']
+						: [
+								action === 'second'
+									? 'show.bs.dropdown'
+									: action === 'modal'
+										? 'show.bs.modal'
+										: 'show.bs.tab',
+								'hide.bs.dropdown',
+								'false',
+							],
+				)
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('keys by host and plugin across scopes and destroys only owned instances', async () => {
 		const outer = build('section')
 		const inner = build('section')

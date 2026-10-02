@@ -22,6 +22,41 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it.each(['anchor-child', 'area', 'span-child', 'empty-anchor'] as const)(
+		'G4 pins collapse prevention for %s',
+		async (shape) => {
+			const root = render(
+				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><div id="prevent-panel" class="collapse"></div>',
+			)
+			const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
+			const scope = createEngine(root, { plugins: [createCollapsePlugin()] })
+			const readings: boolean[] = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const target = requireValue(
+						container.querySelector<HTMLElement>(
+							shape === 'anchor-child'
+								? '#toggle a'
+								: shape === 'area'
+									? 'area'
+									: shape === 'span-child'
+										? 'span'
+										: '#empty',
+						),
+					)
+					const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+					target.dispatchEvent(event)
+					readings.push(event.defaultPrevented)
+				}
+				expect(readings[1]).toBe(readings[0])
+				expect(readings[0]).toBe(shape === 'anchor-child' || shape === 'empty-anchor')
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('matches creation with toggle false before any method changes the panel', async () => {
 		const fixture = buildCollapse()
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
