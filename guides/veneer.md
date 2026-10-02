@@ -1632,7 +1632,7 @@ variant.
 
 ### Engine states
 
-Every interactive component is a static skin. The class that Bootstrap's JavaScript would write,
+Outside the Live components section, every interactive component is a static skin. The class that Bootstrap's JavaScript would write,
 such as `show` on an open dropdown menu or `active` on a selected tab, is written into the markup,
 and every specimen preview carries the `inert` attribute, so tab order and the role engine reach
 only the page's own controls. The `withholds every specimen control inside an inert preview` case
@@ -1657,6 +1657,25 @@ row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 The What the engine adds column states each module's behavior for the browser engine chunk of the
 roadmap. When that chunk lands a module, the frames of its family drop the `inert` attribute, and
 its row becomes a component statechart in the journeys.
+
+### Live components
+
+The Live components section of the Interactions group runs on the engine. The `app/browser/main.ts`
+entry starts the `Showcase` entity and then boots `createEngine` over the same document; a
+`pagehide` event destroys the engine scope and the mount. The section's fragment,
+`app/browser/sections/live-components.html`, carries Bootstrap's markup and `data-bs-*` attributes
+for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal holding a dropdown and
+a tooltip, an offcanvas, a popover, and a carousel. The examples sit in a scrolling frame that a
+scrollspy observes, so the Examples navigation above the frame marks the example in view. The
+`Showcase` entity shows the toast from the Show notification button and writes the dialog status
+sentence when the dialog opens or closes.
+
+The section owns no `OWNERSHIP` row, because each class it shows belongs to a static specimen, and
+the section census reads every class it carries as a registry name. The
+`boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure`
+case drives each plugin through the section's controls by role and name, then reads every component
+destroyed after the page departs and the controls unanswered; see the
+[entry proof](../tests/app/browser/main.test.ts).
 
 ### Serve the page for browse
 
