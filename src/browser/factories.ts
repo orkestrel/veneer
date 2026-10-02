@@ -7,6 +7,8 @@ import type {
 	CarouselOptions,
 	CollapseInterface,
 	CollapseOptions,
+	DropdownInterface,
+	DropdownOptions,
 	EngineInterface,
 	ModalInterface,
 	ModalOptions,
@@ -24,13 +26,14 @@ import { Button } from './Button.js'
 import { Carousel } from './Carousel.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
+import { Dropdown } from './Dropdown.js'
 import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
 import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { WIRE_EVENTS } from './constants.js'
+import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
 import { parseDatum } from './parsers.js'
 import {
 	activateOverlay,
@@ -109,6 +112,40 @@ export function createCarousel(
 		owner,
 		resolveCarouselOptions(readInput(element, 'carousel'), options),
 	)
+}
+
+Engine.install('dropdown', {
+	create: (element, owner) => new Dropdown(element, owner),
+	dispatch(component, interaction) {
+		if (!(component instanceof Dropdown)) return
+		if (interaction.route.action === 'key' && interaction.event)
+			DROPDOWN_ROUTES.get(component)?.(interaction.event)
+		else component.toggle()
+	},
+	clear(event, owner) {
+		for (const element of owner.root.querySelectorAll<HTMLElement>(
+			'[data-bs-toggle="dropdown"].show',
+		)) {
+			const component = owner.component(element, 'dropdown')
+			if (component instanceof Dropdown) DROPDOWN_ROUTES.get(component)?.(event)
+		}
+	},
+})
+
+/** Creates or returns the registered dropdown with resolved markup and typed options.
+ * @param element - Dropdown toggle.
+ * @param options - Explicit leaves and hooks applied on creation.
+ * @returns The toggle's live dropdown.
+ * @example
+ * createDropdown(toggle).show()
+ */
+export function createDropdown(
+	element: HTMLElement,
+	options: DropdownOptions = {},
+): DropdownInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'dropdown')
+	return existing instanceof Dropdown ? existing : new Dropdown(element, owner, options)
 }
 
 Engine.install('offcanvas', {

@@ -1,5 +1,10 @@
-import type { ComponentInterface, EngineRoute } from './types.js'
+import type { ComponentInterface, DropdownInterface, EngineRoute } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
+
+/** Connects dropdown lifetimes to document routing without expanding their public methods. */
+export const DROPDOWN_ROUTES = Object.freeze(
+	new WeakMap<DropdownInterface, (event: Event) => void>(),
+)
 
 /**
  * Names the classes the engine writes that no rule of Bootstrap's bundled sheet declares, keyed by hyphen segments.
