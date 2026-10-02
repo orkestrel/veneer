@@ -1639,17 +1639,54 @@ the page's class tokens to that constant. The Color mode buttons switch Bootstra
 alone. See [dark mode](https://tailwindcss.com/docs/dark-mode) in Tailwind's documentation for the
 variant.
 
+### Interaction
+
+Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
+floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges
+change, links and buttons show their hover, active, and focus states, scrolling frames scroll, and
+text selects, with no script involved. The
+`J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine` case drives
+those controls through the interface, and the
+`J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard`
+case reaches a specimen field by Tab; see the
+[browser journeys](../tests/app/browser/integration.test.ts).
+
+The `Showcase` entity guards the main region the way Bootstrap's documentation pages do: a click on
+a link whose `href` is exactly `#` and the submission of a form do not navigate. Every specimen link
+without a real destination carries `href="#"`, and the Contents links and the in-page anchors keep
+their default. The entity adds both listeners when it starts and removes them when it is destroyed,
+as the `keeps the page in place for a placeholder link and a specimen form, and follows an in-page anchor`
+and `releases the main-region guard on destroy` cases pin; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). A button whose `aria-controls` names a
+toast shows that toast, because Bootstrap's data API has no route that shows a toast.
+
+The page refuses what the markup refuses: a `disabled` button, the controls of a
+`fieldset[disabled]`, and a link carrying `aria-disabled="true"`. The
+`refuses disabled and aria-disabled controls and the fieldset-disabled form` case reads each one as
+`Interactive target "NAME" is not visible and focus-reachable`.
+
 ### Engine states
 
-Outside the Live components section, every interactive component is a static skin. The class that Bootstrap's JavaScript would write,
-such as `show` on an open dropdown menu or `active` on a selected tab, is written into the markup,
-and every specimen preview carries the `inert` attribute, so tab order and the role engine reach
-only the page's own controls. The `withholds every specimen control inside an inert preview` case
-reads each listed specimen control as `Interactive target "NAME" is not visible and focus-reachable`
-and the Bootstrap with Tailwind button as reachable; see the
-[browser journeys](../tests/app/browser/integration.test.ts). A hover or focus state, such as the
-focus ring or the `icon-link-hover` arrow, cannot show inside an inert preview, and its caption
-says so.
+The component sections carry Bootstrap's `data-bs-*` attributes, and the `app/browser/main.ts` entry
+boots `createEngine` over the whole document, so the alerts dismiss, the toggle buttons press, the
+carousels slide, the collapses and accordions open, every dropdown opens and closes, the modal and
+offcanvas triggers open real dialogs and panels, the tooltips and popovers show, the tabs, pills,
+and list group tabs switch, and the toast buttons show their toasts. The
+`J8 drives the engine through the component sections and opens nothing on arrival` case drives each
+family through the interface and reads that no window-wide backdrop and no dialog exists on
+arrival. Every id on the page is unique, and every `aria-controls`, `data-bs-target`, and
+`data-bs-parent` reference resolves, as the
+`carries only registry, icon, and Tailwind class tokens, no style attribute, and unique ids` case
+pins; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+A specimen that shows a frozen engine state stays static: a dialog drawn open in flow, a panel drawn
+open in its frame, the `showing`, `hiding`, and `collapsing` transition states, the slide
+transition classes, and the positioned tooltips and popovers, `bs-tooltip-auto` and
+`bs-popover-auto` included. Its controls carry no `data-bs-*` attribute, a frozen panel carries
+`showing` rather than `show` because the engine opens every `.offcanvas.show` on load, and its
+caption says it shows a frozen state while the specimen above or beside it is live. The
+`leaves every frozen-state specimen where it was drawn when the engine runs` case presses the frozen
+buttons with the engine running and reads their announced states unchanged.
 
 The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
 in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,
@@ -1663,21 +1700,17 @@ pins the lead.
 The fixture cites one witness site per name, so the case pins the union and never a module's own
 row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
-The What the engine adds column states each module's behavior for the browser engine chunk of the
-roadmap. When that chunk lands a module, the frames of its family drop the `inert` attribute, and
-its row becomes a component statechart in the journeys.
-
 ### Live components
 
-The Live components section of the Interactions group runs on the engine. The `app/browser/main.ts`
-entry starts the `Showcase` entity and then boots `createEngine` over the same document; a
-`pagehide` event destroys the engine scope and the mount. The section's fragment,
-`app/browser/sections/live-components.html`, carries Bootstrap's markup and `data-bs-*` attributes
-for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal holding a dropdown and
-a tooltip, an offcanvas, a popover, and a carousel. The examples sit in a scrolling frame that a
-scrollspy observes, so the Examples navigation above the frame marks the example in view. The
-`Showcase` entity shows the toast from the Show notification button and writes the dialog status
-sentence when the dialog opens or closes.
+The Live components section of the Interactions group gathers one example of each plugin in a
+scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity and then boots
+`createEngine` over the same document; a `pagehide` event destroys the engine scope and the mount.
+The section's fragment, `app/browser/sections/live-components.html`, carries Bootstrap's markup and
+`data-bs-*` attributes for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal
+holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. A scrollspy observes the
+frame, so the Examples navigation above the frame marks the example in view. The `Showcase` entity
+shows the toast from the Show notification button and writes the dialog status sentence when the
+dialog opens or closes.
 
 The section owns no `OWNERSHIP` row, because each class it shows belongs to a static specimen, and
 the section census reads every class it carries as a registry name. The

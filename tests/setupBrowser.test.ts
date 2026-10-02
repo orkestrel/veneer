@@ -32,8 +32,10 @@ import {
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
+	collectOverlays,
 	collectPseudos,
 	compareTranscripts,
+	countDialogs,
 	createKeyboardEvent,
 	createOracle,
 	createPlacementFixture,
@@ -218,6 +220,18 @@ describe('population readings', () => {
 			'span',
 			'a',
 		])
+	})
+
+	it('counts rendered dialogs and collects only the window-wide backdrops', () => {
+		expect([countDialogs(), collectOverlays()]).toEqual([0, []])
+		const container = render(
+			'<div role="dialog" aria-label="Customs hold"></div><div role="dialog" aria-label="Berth plan" hidden></div><div class="modal-backdrop position-absolute"></div><div class="offcanvas-backdrop"></div>',
+		)
+		teardown.add(() => container.remove())
+		expect([countDialogs(), countDialogs('Customs hold'), countDialogs('Berth plan')]).toEqual([
+			1, 1, 0,
+		])
+		expect(collectOverlays()).toEqual([container.querySelector('.offcanvas-backdrop')])
 	})
 
 	it('collects only the pseudo-elements that generate a box', () => {

@@ -1,7 +1,51 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12">
+		<figure class="card mb-0" aria-labelledby="popovers-live-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="top"
+					data-bs-title="Held at customs"
+					data-bs-content="Upload a commercial invoice before 2026-10-09 to release the parcel."
+				>
+					Customs status
+				</button>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="right"
+					data-bs-title="Out for delivery"
+					data-bs-content="The courier expects to arrive between 14:00 and 16:00."
+				>
+					Delivery status
+				</button>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					data-bs-toggle="popover"
+					data-bs-placement="bottom"
+					data-bs-title="Invoice paid"
+					data-bs-content="Payment for invoice INV-2048 cleared on 2026-09-30."
+				>
+					Billing status
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="popovers-live-title" class="d-block fw-semibold">Live popovers</span>
+				<code class="text-body-secondary">popover popover-header popover-body popover-arrow</code>
+				<span class="d-block mt-1"
+					>A click on a button opens its popover on the side it names; a second click closes
+					it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="popovers-top-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<div class="popover fade show bs-popover-top position-relative" role="tooltip">
 						<div class="popover-arrow position-absolute start-50 translate-middle-x"></div>
@@ -19,14 +63,15 @@
 					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
 				>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes.</span
+					>A frozen state: position-relative and the arrow utilities hold the placement the engine
+					computes, and the Live popovers specimen above opens real popovers.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="popovers-bottom-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
 					<div class="popover fade show bs-popover-bottom position-relative" role="tooltip">
@@ -42,14 +87,15 @@
 				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-bottom</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes.</span
+					>A frozen state: position-relative and the arrow utilities hold the placement the engine
+					computes, and the Live popovers specimen above opens real popovers.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="popovers-end-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="d-flex align-items-center justify-content-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
 					<div class="popover fade show bs-popover-end position-relative" role="tooltip">
@@ -65,14 +111,15 @@
 				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-end</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes.</span
+					>A frozen state: position-relative and the arrow utilities hold the placement the engine
+					computes, and the Live popovers specimen above opens real popovers.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="popovers-start-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="d-flex align-items-center justify-content-center gap-2 w-100">
 					<div class="popover fade show bs-popover-start position-relative" role="tooltip">
 						<div class="popover-arrow position-absolute top-50 translate-middle-y"></div>
@@ -88,14 +135,15 @@
 				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-start</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes.</span
+					>A frozen state: position-relative and the arrow utilities hold the placement the engine
+					computes, and the Live popovers specimen above opens real popovers.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="popovers-auto-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
 					<div
@@ -117,7 +165,8 @@
 				>
 				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes.</span
+					>A frozen state: position-relative and the arrow utilities hold the placement the engine
+					computes, and the Live popovers specimen above opens real popovers.</span
 				>
 			</figcaption>
 		</figure>

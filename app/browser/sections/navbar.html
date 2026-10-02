@@ -1,10 +1,10 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
 		<figure class="card mb-0" aria-labelledby="navbar-full-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<nav class="navbar navbar-expand-lg bg-body-tertiary rounded w-100" aria-label="Harborline">
 					<div class="container-fluid">
-						<a class="navbar-brand d-flex align-items-center gap-2" href="#content"
+						<a class="navbar-brand d-flex align-items-center gap-2" href="#"
 							><svg
 								xmlns="http://www.w3.org/2000/svg"
 								width="1em"
@@ -23,6 +23,8 @@
 						<button
 							class="navbar-toggler"
 							type="button"
+							data-bs-toggle="collapse"
+							data-bs-target="#navbar-full-menu"
 							aria-controls="navbar-full-menu"
 							aria-expanded="false"
 							aria-label="Toggle navigation"
@@ -32,10 +34,10 @@
 						<div class="collapse navbar-collapse" id="navbar-full-menu">
 							<ul class="navbar-nav me-auto mb-2 mb-lg-0">
 								<li class="nav-item">
-									<a class="nav-link active" aria-current="page" href="#content">Shipments</a>
+									<a class="nav-link active" aria-current="page" href="#">Shipments</a>
 								</li>
-								<li class="nav-item"><a class="nav-link" href="#content">Warehouses</a></li>
-								<li class="nav-item"><a class="nav-link" href="#content">Reports</a></li>
+								<li class="nav-item"><a class="nav-link" href="#">Warehouses</a></li>
+								<li class="nav-item"><a class="nav-link" href="#">Reports</a></li>
 								<li class="nav-item">
 									<a class="nav-link disabled" aria-disabled="true">Billing</a>
 								</li>
@@ -67,13 +69,15 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="navbar-open-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<nav class="navbar bg-body-tertiary rounded w-100" aria-label="Field notes">
 					<div class="container-fluid">
-						<a class="navbar-brand" href="#content">Field notes</a>
+						<a class="navbar-brand" href="#">Field notes</a>
 						<button
 							class="navbar-toggler"
 							type="button"
+							data-bs-toggle="collapse"
+							data-bs-target="#navbar-open-menu"
 							aria-controls="navbar-open-menu"
 							aria-expanded="true"
 							aria-label="Toggle navigation"
@@ -83,20 +87,21 @@
 						<div class="collapse navbar-collapse show" id="navbar-open-menu">
 							<ul class="navbar-nav navbar-nav-scroll">
 								<li class="nav-item">
-									<a class="nav-link active" aria-current="page" href="#content">Today</a>
+									<a class="nav-link active" aria-current="page" href="#">Today</a>
 								</li>
-								<li class="nav-item"><a class="nav-link" href="#content">This week</a></li>
+								<li class="nav-item"><a class="nav-link" href="#">This week</a></li>
 								<li class="nav-item dropdown">
 									<a
-										class="nav-link dropdown-toggle show"
-										href="#content"
+										class="nav-link dropdown-toggle"
+										href="#"
 										role="button"
-										aria-expanded="true"
+										data-bs-toggle="dropdown"
+										aria-expanded="false"
 										>Notebooks</a
 									>
-									<ul class="dropdown-menu show">
-										<li><a class="dropdown-item" href="#content">Birds</a></li>
-										<li><a class="dropdown-item" href="#content">Wildflowers</a></li>
+									<ul class="dropdown-menu">
+										<li><a class="dropdown-item" href="#">Birds</a></li>
+										<li><a class="dropdown-item" href="#">Wildflowers</a></li>
 									</ul>
 								</li>
 							</ul>
@@ -110,21 +115,24 @@
 					>Open menu with a dropdown and text</span
 				>
 				<code class="text-body-secondary"
-					>navbar-collapse collapse show navbar-nav-scroll dropdown-menu show navbar-text</code
+					>navbar-collapse collapse show navbar-nav-scroll dropdown dropdown-menu navbar-text</code
 				>
-				<span class="d-block mt-1">navbar-nav-scroll caps the menu height and scrolls it.</span>
+				<span class="d-block mt-1"
+					>navbar-nav-scroll caps the menu height and scrolls it. The toggler folds the menu, and
+					Notebooks opens its dropdown inside the bar.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="navbar-dark-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<nav
 					class="navbar navbar-dark bg-dark rounded w-100"
 					aria-label="Dark navbar with navbar-dark"
 				>
 					<div class="container-fluid">
-						<a class="navbar-brand" href="#content">Northwind</a>
+						<a class="navbar-brand" href="#">Northwind</a>
 						<button
 							class="navbar-toggler"
 							type="button"
@@ -141,7 +149,7 @@
 					aria-label="Dark navbar with a theme scope"
 				>
 					<div class="container-fluid">
-						<a class="navbar-brand" href="#content">Northwind</a>
+						<a class="navbar-brand" href="#">Northwind</a>
 						<button
 							class="navbar-toggler"
 							type="button"
@@ -165,7 +173,7 @@
 	</div>
 	<div class="col-xl-12">
 		<figure class="card mb-0" aria-labelledby="navbar-expand-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="vstack gap-2 w-100">
 					<nav
 						class="navbar navbar-expand bg-body-tertiary rounded"
@@ -176,6 +184,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-all-menu"
 								aria-controls="navbar-expand-all-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -185,9 +195,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-all-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>
@@ -201,6 +211,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-sm-menu"
 								aria-controls="navbar-expand-sm-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -210,9 +222,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-sm-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>
@@ -226,6 +238,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-md-menu"
 								aria-controls="navbar-expand-md-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -235,9 +249,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-md-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>
@@ -251,6 +265,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-lg-menu"
 								aria-controls="navbar-expand-lg-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -260,9 +276,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-lg-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>
@@ -276,6 +292,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-xl-menu"
 								aria-controls="navbar-expand-xl-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -285,9 +303,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-xl-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>
@@ -301,6 +319,8 @@
 							<button
 								class="navbar-toggler"
 								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#navbar-expand-xxl-menu"
 								aria-controls="navbar-expand-xxl-menu"
 								aria-expanded="false"
 								aria-label="Toggle navigation"
@@ -310,9 +330,9 @@
 							<div class="collapse navbar-collapse" id="navbar-expand-xxl-menu">
 								<ul class="navbar-nav">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Orders</a>
+										<a class="nav-link active" aria-current="page" href="#">Orders</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Stock</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Stock</a></li>
 								</ul>
 							</div>
 						</div>

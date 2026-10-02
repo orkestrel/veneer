@@ -1,5 +1,6 @@
 import sheet from '../../dist/src/bootstrap/index.css?raw'
 import { WIRE_EVENTS, createToast } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
 import { describeState } from './helpers.js'
@@ -12,9 +13,12 @@ import { recipe } from './recipe.json'
  * The Bootstrap face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
  * Tailwind face adds the committed Tailwind compile of the three-line recipe, as
  * `style#veneer-tailwindcss`, directly before that sheet. The Stylesheets and Color mode buttons
- * select the face and the `data-bs-theme` value of the root element. In the Live components section,
- * the Show notification button shows the example toast through the engine, and the dialog status
- * sentence follows the example dialog as it opens and closes.
+ * select the face and the `data-bs-theme` value of the root element. Inside the main region, a
+ * click on a link whose `href` is exactly `#` and the submission of a form do not navigate, as on
+ * Bootstrap's documentation pages; every other link keeps its default. A button whose
+ * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
+ * has no route that shows a toast. The dialog status sentence of the Live components section follows
+ * the example dialog as it opens and closes.
  *
  * @example
  * ```ts
@@ -53,10 +57,10 @@ export class Showcase {
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
-	 * appends the page to the body, and listens to the header's buttons, the Show notification button,
-	 * and the example dialog's open and close events. A `pagehide` event on the document's window
-	 * destroys the mount. The title and the root element's `data-bs-theme` value in place before
-	 * the first start are what `destroy` restores.
+	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
+	 * the main region, and to the example dialog's open and close events. A `pagehide` event on the
+	 * document's window destroys the mount. The title and the root element's `data-bs-theme` value
+	 * in place before the first start are what `destroy` restores.
 	 *
 	 * @example
 	 * ```ts
@@ -78,7 +82,10 @@ export class Showcase {
 		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
 			signal,
 		})
-		page.addEventListener('click', (event) => this.#notify(event.target), { signal })
+		const main = page.querySelector('main')
+		main?.addEventListener('click', (event) => this.#guard(event), { signal })
+		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
+		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
 		for (const name of [WIRE_EVENTS.modal.open, WIRE_EVENTS.modal.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		document.defaultView?.addEventListener('pagehide', () => this.destroy(), { once: true, signal })
@@ -116,11 +123,24 @@ export class Showcase {
 		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
 	}
 
-	// Shows the example toast when the Show notification button is clicked.
+	// A placeholder href would jump to the top and rewrite the URL; Bootstrap's docs stop both.
+	#guard(event: Event): void {
+		const target = event.target
+		if (target instanceof Element && target.closest('a')?.getAttribute('href') === '#')
+			event.preventDefault()
+	}
+
+	// Bootstrap's data API has no route that shows a toast, so the button that controls one does.
 	#notify(target: EventTarget | null): void {
-		if (!(target instanceof Element) || target.closest('#show-notification') === null) return
-		const toast = this.#page?.querySelector('#example-toast')
-		if (toast instanceof HTMLElement) createToast(toast).show()
+		if (!(target instanceof Element)) return
+		const controls = target.closest('button[aria-controls]')?.getAttribute('aria-controls')
+		if (controls === undefined || controls === null) return
+		const toast = this.#page?.querySelector(`#${CSS.escape(controls)}`)
+		if (
+			toast instanceof HTMLElement &&
+			toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
+		)
+			createToast(toast).show()
 	}
 
 	// Writes the dialog status sentence after the example dialog opens or closes.

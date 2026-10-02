@@ -124,7 +124,7 @@ export function createSpecimen(document: Document, template: Template, name: str
 		}
 		case 'link': {
 			const link = buildElement(document, 'a', `link-underline ${name}`, name)
-			link.href = '#content'
+			link.href = '#'
 			return link
 		}
 		case 'image': {
@@ -241,14 +241,14 @@ export function createSpecimen(document: Document, template: Template, name: str
 }
 
 /**
- * Creates the scrollable, inert table that shows one family's matrix.
+ * Creates the scrollable table that shows one family's matrix.
  *
  * @param document - The document that owns the table.
  * @param template - The specimen shape every cell renders.
  * @param matrix - The family's value rows and infix columns.
  * @param label - The id of the element that names the table's scroll region.
- * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding an
- * inert `table` whose header row names each column and whose header cells name each value.
+ * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding a
+ * `table` whose header row names each column and whose header cells name each value.
  *
  * @example
  * ```ts
@@ -267,7 +267,6 @@ export function createMatrix(
 	scroller.setAttribute('aria-labelledby', label)
 	scroller.tabIndex = 0
 	const table = buildElement(document, 'table', 'table table-sm align-middle text-nowrap mb-0')
-	table.inert = true
 	const heading = buildElement(document, 'tr')
 	heading.append(buildElement(document, 'th', '', 'Value'))
 	for (const column of matrix.columns) {

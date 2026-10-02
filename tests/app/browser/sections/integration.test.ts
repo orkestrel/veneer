@@ -25,6 +25,12 @@ const ICON_TOKENS: ReadonlySet<string> = new Set(
 	}),
 )
 const ADMITTED: ReadonlySet<string> = new Set([...REGISTRY, ...ICON_TOKENS])
+// A specimen drawn in an engine state the engine would otherwise move, close, or open on load.
+const FROZEN_STATES =
+	'.modal.show, .offcanvas.showing, .offcanvas.hiding, .collapsing, .carousel-item-next, .carousel-item-prev, .tooltip.show, .popover.show'
+// The attributes the engine's click, key, and load routes select.
+const ROUTES =
+	'[data-bs-toggle], [data-bs-dismiss], [data-bs-target], [data-bs-slide], [data-bs-slide-to]'
 
 describe('section census', () => {
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
@@ -80,6 +86,24 @@ describe('section census', () => {
 		])
 		expect(element.querySelectorAll('[style]')).toHaveLength(1)
 		expect(element.querySelectorAll('[hidden]')).toHaveLength(1)
+	})
+
+	it('keeps every frozen-state specimen off the engine routes, and reports a planted route', () => {
+		const frozen = SECTIONS.flatMap((section) => [
+			...createSection(document, section, FAMILIES).querySelectorAll(FROZEN_STATES),
+		])
+		expect(frozen.length).toBeGreaterThan(0)
+		expect(
+			frozen.filter((element) => element.matches('.offcanvas, .modal')).length,
+		).toBeGreaterThan(0)
+		expect(
+			frozen.filter(
+				(element) => element.matches('.offcanvas.show') || element.querySelector(ROUTES) !== null,
+			),
+		).toStrictEqual([])
+		const planted = requireValue(frozen.find((element) => element.matches('.modal')))
+		requireValue(planted.querySelector('button')).setAttribute('data-bs-dismiss', 'modal')
+		expect(planted.querySelector(ROUTES)).not.toBeNull()
 	})
 
 	it('admits the icon tokens the icon templates name, and no other bi- token', () => {
