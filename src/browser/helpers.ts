@@ -3,6 +3,7 @@ import type {
 	CarouselOptions,
 	CollapseOptions,
 	ComponentEvent,
+	ComponentInterface,
 	DropdownOptions,
 	FloatingOffset,
 	ModalInterface,
@@ -26,6 +27,7 @@ import type {
 } from './types.js'
 import {
 	BROWSER_DEFAULTS,
+	CONFIGURED,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
@@ -636,6 +638,29 @@ export function activateOverlay(
 	else restoreFocus(component.element, names.close, trigger)
 	previous?.hide()
 	component.toggle(trigger)
+}
+
+/**
+ * Settles a factory call against the registry: keeps an existing component unless the call carries options and the component was built from markup alone, in which case the component is destroyed and rebuilt from the options.
+ * @typeParam T - Component type the factory returns.
+ * @param existing - Registered component for the host and plugin, when one exists.
+ * @param options - Options the factory call carries; an empty record keeps any existing component.
+ * @param build - Builds the configured component; called only when a component is created.
+ * @returns The component the host ends up with.
+ * @example
+ * configureComponent(existing, options, () => new Alert(element, owner, options))
+ */
+export function configureComponent<T extends ComponentInterface>(
+	existing: T | undefined,
+	options: object,
+	build: () => T,
+): T {
+	const explicit = Object.keys(options).length > 0
+	if (existing && (CONFIGURED.has(existing) || !explicit)) return existing
+	existing?.destroy()
+	const component = build()
+	if (explicit) CONFIGURED.add(component)
+	return component
 }
 
 /**

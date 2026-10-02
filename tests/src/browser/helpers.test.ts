@@ -23,6 +23,7 @@ import {
 	reflow,
 	awaitTransition,
 	activateOverlay,
+	configureComponent,
 	restoreFocus,
 	computeArrow,
 	computePlacementArea,
@@ -696,5 +697,30 @@ describe('overlay activation', () => {
 			host.remove()
 			other.remove()
 		}
+	})
+})
+
+describe('factory settlement', () => {
+	it('keeps an existing component unless options arrive for one built from markup alone', () => {
+		const host = build('div')
+		const builds = createRecorder<readonly []>()
+		const implicit = { element: host, destroyed: false, destroy: () => undefined }
+		const first = configureComponent(implicit, {}, () => {
+			builds.handler()
+			return implicit
+		})
+		expect(first).toBe(implicit)
+		expect(builds.count).toBe(0)
+		const destroyed = createRecorder<readonly []>()
+		const replaced = { element: host, destroyed: false, destroy: destroyed.handler }
+		const configured = { element: host, destroyed: false, destroy: () => undefined }
+		const second = configureComponent(replaced, { on: {} }, () => configured)
+		expect(second).toBe(configured)
+		expect(destroyed.count).toBe(1)
+		const third = configureComponent(configured, { on: {} }, () => implicit)
+		expect(third).toBe(configured)
+		const fourth = configureComponent(undefined, {}, () => implicit)
+		expect(fourth).toBe(implicit)
+		expect(configureComponent(implicit, { on: {} }, () => configured)).toBe(configured)
 	})
 })
