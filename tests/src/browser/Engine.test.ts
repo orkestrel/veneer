@@ -102,6 +102,34 @@ describe('engine registry and routing', () => {
 		}
 	})
 
+	it('resolves a menu key to the enabled toggle by sibling order, never a disabled one', () => {
+		const root = build('section')
+		const parent = build('div', { classes: 'dropdown' })
+		const disabled = build('button', {
+			classes: 'disabled',
+			attributes: { 'data-bs-toggle': 'dropdown', id: 'off' },
+		})
+		const menu = build('div', { classes: 'dropdown-menu' })
+		const toggle = build('button', { attributes: { 'data-bs-toggle': 'dropdown', id: 'on' } })
+		parent.append(disabled, menu, toggle)
+		root.append(parent)
+		document.body.append(root)
+		const scope = Engine.resolve(root)
+		const recorder = buildEngineAdapter()
+		const remove = Engine.install('dropdown', recorder.adapter)
+		try {
+			menu.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(recorder.creations.calls.map(([element]) => element)).toEqual([toggle])
+			toggle.remove()
+			menu.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(recorder.creations.count).toBe(1)
+		} finally {
+			remove()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('clears every scope on a document click and resolves only the clearing scope', () => {
 		const root = build('section')
 		const inner = build('section')

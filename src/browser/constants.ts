@@ -80,6 +80,9 @@ export const WIRE_EVENTS = Object.freeze({
 	}),
 })
 
+/** Selects an enabled dropdown toggle, as Bootstrap's data API and keyboard handler do (`node_modules/bootstrap/js/src/dropdown.js:55`). */
+export const DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
+
 /** Lists capture-phase routes and boot selectors whose plugin adapters the families install. */
 export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 	Object.freeze({
@@ -131,7 +134,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 	Object.freeze({
 		plugin: 'dropdown',
 		event: 'click',
-		selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)',
+		selector: DROPDOWN_TOGGLE,
 		action: 'toggle',
 		target: 'self',
 	}),
@@ -183,7 +186,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 	Object.freeze({
 		plugin: 'dropdown',
 		event: 'keydown',
-		selector: `[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled), .${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`,
+		selector: `${DROPDOWN_TOGGLE}, .${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`,
 		action: 'key',
 		target: 'dropdown',
 	}),

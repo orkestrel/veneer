@@ -6,7 +6,7 @@ import type {
 	EngineRoute,
 	EngineScopeInterface,
 } from './types.js'
-import { ENGINE_ROUTES } from './constants.js'
+import { DROPDOWN_TOGGLE, ENGINE_ROUTES } from './constants.js'
 import { Alert } from './Alert.js'
 import { Button } from './Button.js'
 import { Toast } from './Toast.js'
@@ -251,8 +251,12 @@ export class Engine implements EngineInterface {
 	#targets(trigger: HTMLElement, route: EngineRoute): readonly HTMLElement[] {
 		if (route.target === 'self') return [trigger]
 		if (route.target === 'dropdown') {
-			if (trigger.matches('[data-bs-toggle="dropdown"]')) return [trigger]
-			const toggle = trigger.parentElement?.querySelector('[data-bs-toggle="dropdown"]')
+			// Bootstrap takes the enabled toggle by previous sibling, next sibling, then the parent (dropdown.js:413-417).
+			if (trigger.matches(DROPDOWN_TOGGLE)) return [trigger]
+			for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
+				for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
+					if (isBrowserElement(sibling) && sibling.matches(DROPDOWN_TOGGLE)) return [sibling]
+			const toggle = trigger.parentElement?.querySelector(DROPDOWN_TOGGLE)
 			return isBrowserElement(toggle) ? [toggle] : []
 		}
 		const targets = resolveTargets(trigger)

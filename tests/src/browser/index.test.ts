@@ -15,6 +15,7 @@ describe('src browser entry', () => {
 				'Button',
 				'Carousel',
 				'Collapse',
+				'DROPDOWN_TOGGLE',
 				'ENGINE_ROUTES',
 				'Engine',
 				'HTML_ALLOWLIST',
