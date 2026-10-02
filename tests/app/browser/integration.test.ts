@@ -39,7 +39,6 @@ import {
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
-import { createEngine } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
@@ -49,6 +48,7 @@ import { unexcluded } from '../../../app/browser/recipe.json'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
+	COMPONENT_TABLES,
 	FACE_SCENARIOS,
 	FROZEN_CONTROLS,
 	LEAKED_VALUES,
@@ -58,6 +58,7 @@ import {
 	THEME_SCENARIOS,
 	applyFace,
 	buildJourney,
+	buildComponent,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -70,6 +71,7 @@ import {
 	readTailwind,
 	readTheme,
 	resolveExpectation,
+	startJourneyEngine,
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
@@ -326,7 +328,7 @@ describe('showcase journeys', () => {
 
 describe('showcase live components', () => {
 	it('J8 drives the engine through the component sections and opens nothing on arrival', async () => {
-		const engine = createEngine(document)
+		const engine = startJourneyEngine()
 		try {
 			expect(collectOverlays()).toEqual([])
 			expect(countDialogs()).toBe(0)
@@ -485,7 +487,7 @@ describe('showcase refusals', () => {
 	})
 
 	it('leaves every frozen-state specimen where it was drawn when the engine runs', async () => {
-		const engine = createEngine(document)
+		const engine = startJourneyEngine()
 		try {
 			for (const [region, name, states] of FROZEN_CONTROLS) {
 				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
@@ -672,6 +674,40 @@ describe('showcase statechart', () => {
 		}
 		proven.add('Statechart')
 	}, 120_000)
+})
+
+describe('component statecharts', () => {
+	it.each(COMPONENT_TABLES)(
+		'drives the $family table through its controls',
+		async (table) => {
+			if (VARIANT !== table.variant) return
+			const harness = createHarness({
+				scenarios: table.scenarios,
+				build: (scenario) =>
+					buildComponent(requireValue(table.scenarios.find((row) => row === scenario)), OWN),
+				state: table.state,
+			})
+			try {
+				expect(table.scenarios.length).toBeGreaterThan(0)
+				expect(harness.total).toBe(table.scenarios.length)
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe(
+					String(table.scenarios.length),
+				)
+				expect(harness.status).toBe('idle')
+				await harness.execute()
+				expect(harness.failures).toEqual([])
+				expect(harness.status).toBe('passed')
+				expect(harness.failed).toBe(0)
+				expect(harness.passed).toBe(harness.total)
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.status)).toBe('passed')
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.passed)).toBe(String(harness.total))
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.failed)).toBe('0')
+			} finally {
+				harness.destroy()
+			}
+		},
+		120_000,
+	)
 })
 
 describe('showcase portfolio', () => {

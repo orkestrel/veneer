@@ -1,4 +1,7 @@
 import type {
+	ButtonInterface,
+	AlertInterface,
+	EngineInterface,
 	ComponentInterface,
 	PluginInput,
 	PluginInteraction,
@@ -22,6 +25,7 @@ import {
 	FOCUSABLE_SELECTOR,
 	build,
 	clickAccessible,
+	clickAccessibleWithin,
 	createPointerEvent,
 	isReachable,
 	isRendered,
@@ -33,11 +37,14 @@ import {
 	readStates,
 	readStyle,
 	resolveRendered,
+	resolveAccessibleWithin,
+	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
+import { createEngine } from '@src/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
@@ -390,7 +397,7 @@ let mounted: Showcase | undefined
  */
 export async function buildShowcase(): Promise<Showcase> {
 	const { Showcase } = await import('@app/browser')
-	mounted?.destroy()
+	destroyShowcase()
 	const showcase = new Showcase(document)
 	showcase.start()
 	mounted = showcase
@@ -456,6 +463,8 @@ export async function traverseFocus(role: string, name: string): Promise<HTMLEle
  * ```
  */
 export function destroyShowcase(): void {
+	journeyEngine?.destroy()
+	journeyEngine = undefined
 	mounted?.destroy()
 	mounted = undefined
 }
@@ -1034,6 +1043,219 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
 		act: actOnTheme,
 		assert: assertTheme,
 	}),
+])
+
+/** Describes the named control and rendered reading a component row drives. */
+export interface ComponentSpecimen {
+	readonly region: string
+	readonly control: string
+	readonly text?: string
+}
+
+/** Carries a component's specimen alongside its shared statechart phases. */
+export interface ComponentScenario<S extends string = string> extends StateScenario<
+	S,
+	string,
+	ComponentSpecimen
+> {
+	readonly specimen: ComponentSpecimen
+}
+
+/** Describes a component table and the variant that owns its interface readings. */
+export interface ComponentTable {
+	readonly family: string
+	readonly variant: string
+	readonly scenarios: readonly ComponentScenario[]
+	readonly state: (context: ComponentSpecimen) => string
+}
+
+let journeyEngine: EngineInterface | undefined
+
+/**
+ * Boots the page's engine and releases the preceding journey scope.
+ * @returns The engine owned by showcase cleanup.
+ */
+export function startJourneyEngine(): EngineInterface {
+	journeyEngine?.destroy()
+	journeyEngine = createEngine(document)
+	return journeyEngine
+}
+
+/**
+ * Reuses the mounted showcase, restoring a specimen removed by alert dismissal.
+ * @param scenario - The table row whose specimen is required.
+ * @param variant - The journey project's theme and viewport.
+ * @returns The specimen shared by the row's phases.
+ */
+export async function buildComponent(
+	scenario: ComponentScenario,
+	variant: JourneyVariant,
+): Promise<ComponentSpecimen> {
+	if (
+		mounted === undefined ||
+		(scenario.specimen.text !== undefined &&
+			!readPerception(scenario.specimen.region).includes(scenario.specimen.text))
+	) {
+		await buildJourney(variant)
+	}
+	if (journeyEngine === undefined) startJourneyEngine()
+	return scenario.specimen
+}
+
+/**
+ * Reads a toggle button's announced pressed state inside its named section.
+ * @param context - The specimen's region and accessible control name.
+ * @returns The state announced by aria-pressed.
+ */
+export function readButtonSelection(
+	context: ComponentSpecimen,
+): `pressed=${ButtonInterface['active']}` {
+	return readStates(resolveAccessibleWithin(context.region, 'button', context.control)).includes(
+		'pressed=true',
+	)
+		? 'pressed=true'
+		: 'pressed=false'
+}
+
+async function arrangeButtonSelection(
+	context: ComponentSpecimen,
+	state: `pressed=${ButtonInterface['active']}`,
+): Promise<void> {
+	await clickAccessibleWithin(context.region, 'button', context.control)
+	if (readButtonSelection(context) !== state)
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertButtonSelection(context, state)
+}
+
+async function actOnComponentButton(context: ComponentSpecimen, event: string): Promise<void> {
+	if (event === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
+	else await pressKeys(event)
+}
+
+async function assertButtonSelection(
+	context: ComponentSpecimen,
+	state: `pressed=${ButtonInterface['active']}`,
+): Promise<void> {
+	await waitForCondition(
+		`${context.region} ${context.control} announces ${state}`,
+		() => readButtonSelection(context) === state,
+	)
+}
+
+/** Lists click, keyboard activation, and unchanged Escape doors on every live toggle button. */
+export const BUTTON_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`pressed=${ButtonInterface['active']}`>
+> = Object.freeze(
+	[
+		{ region: 'Buttons', control: 'Email updates' },
+		{ region: 'Buttons', control: 'Desktop alerts' },
+		{ region: 'Live examples', control: 'Toggle selection' },
+	].flatMap((specimen) =>
+		[false, true].flatMap((pressed) =>
+			['click', '{Enter}', ' ', '{Escape}'].map(
+				(event): ComponentScenario<`pressed=${ButtonInterface['active']}`> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} ${pressed} through ${event}`,
+						from: `pressed=${pressed}`,
+						event,
+						to: `pressed=${event === '{Escape}' ? pressed : !pressed}`,
+					},
+					arrange: arrangeButtonSelection,
+					act: actOnComponentButton,
+					assert: assertButtonSelection,
+				}),
+			),
+		),
+	),
+)
+
+/**
+ * Reads alert visibility from the sentence painted in its containing region.
+ * @param context - The specimen and its alert sentence.
+ * @returns The settled alert state.
+ */
+export function readAlertVisibility(
+	context: ComponentSpecimen,
+): Extract<AlertInterface['phase'], 'shown' | 'hidden'> {
+	return readPerception(context.region).includes(requireValue(context.text)) ? 'shown' : 'hidden'
+}
+
+async function arrangeAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await clickAccessibleWithin(
+		'Contents',
+		'link',
+		context.region === 'Alerts' ? 'Alerts' : 'Live components',
+	)
+	await traverseAccessibleWithin(context.region, 'button', context.control)
+	await assertAlertVisibility(context, state)
+}
+
+async function assertAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.region} alert reads ${state}`,
+		() => readAlertVisibility(context) === state,
+	)
+}
+
+async function actOnAlertDismissal(context: ComponentSpecimen, event: string): Promise<void> {
+	// The section alert has no role; its dismiss control identifies the Bootstrap event host.
+	const host = requireValue(
+		resolveAccessibleWithin(context.region, 'button', context.control).closest('.alert'),
+	)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of ['close.bs.alert', 'closed.bs.alert'])
+		host.addEventListener(name, recorder.handler)
+	try {
+		await actOnComponentButton(context, event)
+		if (event !== '{Escape}')
+			await waitForCondition('the dismissed alert is detached', () => !host.isConnected)
+		await waitForFrame()
+		const expected = event === '{Escape}' ? '' : 'close.bs.alert,closed.bs.alert'
+		const actual = recorder.calls.map(([recorded]) => recorded.type).join(',')
+		if (actual !== expected)
+			throw new Error(`Alert events: expected ${expected}; received ${actual}`)
+	} finally {
+		for (const name of ['close.bs.alert', 'closed.bs.alert'])
+			host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists the dismiss and unchanged Escape doors on both live alerts. */
+export const ALERT_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ region: 'Alerts', control: 'Close', text: 'Unsaved changes.' },
+		{ region: 'Live examples', control: 'Dismiss notice', text: 'This is an example notice.' },
+	].flatMap((specimen) =>
+		['click', '{Enter}', ' ', '{Escape}'].map(
+			(event): ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} through ${event}`,
+					from: 'shown',
+					event,
+					to: event === '{Escape}' ? 'shown' : 'hidden',
+				},
+				arrange: arrangeAlertVisibility,
+				act: actOnAlertDismissal,
+				assert: assertAlertVisibility,
+			}),
+		),
+	),
+)
+
+/** Distributes invariant component tables over the journey projects on the Bootstrap face. */
+export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
+	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
+	{
+		family: 'button',
+		variant: 'light-390',
+		scenarios: BUTTON_SCENARIOS,
+		state: readButtonSelection,
+	},
+	{ family: 'alert', variant: 'dark-390', scenarios: ALERT_SCENARIOS, state: readAlertVisibility },
 ])
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */

@@ -6,14 +6,17 @@ import {
 	createTeardown,
 	executeScenarios,
 	requireValue,
+	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
 import {
 	build,
 	clickAccessible,
+	clickAccessibleWithin,
 	createPointerEvent,
 	matchesColor,
 	readName,
+	readPerception,
 	readRole,
 	readStyle,
 	render,
@@ -45,6 +48,9 @@ describe('consumer plugin recorder', () => {
 })
 import {
 	BODY_BACKGROUNDS,
+	BUTTON_SCENARIOS,
+	ALERT_SCENARIOS,
+	COMPONENT_TABLES,
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
@@ -55,6 +61,7 @@ import {
 	applyTheme,
 	buildAlert,
 	buildJourney,
+	buildComponent,
 	buildModal,
 	buildShowcase,
 	collectBootstrapGroups,
@@ -127,6 +134,39 @@ describe('showcase mount', () => {
 		expect(document.querySelectorAll('main')).toHaveLength(0)
 		destroyShowcase()
 		expect(document.querySelectorAll('main')).toHaveLength(0)
+	})
+})
+
+describe('component statechart setup', () => {
+	it('reuses one engine mount and restores a dismissed specimen before the next row', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const button = requireValue(BUTTON_SCENARIOS[0])
+		const alert = requireValue(ALERT_SCENARIOS[0])
+		await buildComponent(button, variant)
+		const original = page.getByRole('main').element()
+		await buildComponent(alert, variant)
+		expect(page.getByRole('main').element()).toBe(original)
+		await clickAccessibleWithin('Alerts', 'button', 'Close')
+		await waitForCondition(
+			'alert leaves the page',
+			() => !readPerception('Alerts').includes('Unsaved changes.'),
+		)
+		await buildComponent(alert, variant)
+		expect(page.getByRole('main').element()).not.toBe(original)
+		expect(readPerception('Alerts')).toContain('Unsaved changes.')
+		destroyShowcase()
+		expect(original.isConnected).toBe(false)
+		expect(page.getByRole('main').elements()).toHaveLength(0)
+	}, 30_000)
+
+	it('declares distinct doors and an unchanged state in every component table', () => {
+		expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual(['button', 'alert'])
+		for (const table of COMPONENT_TABLES) {
+			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
+				table.scenarios.length,
+			)
+			expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(true)
+		}
 	})
 })
 
