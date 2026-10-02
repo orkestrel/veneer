@@ -33,13 +33,256 @@ Import the registries and their types from `@orkestrel/veneer`:
 
 Both registries hold names, not CSS values: a `TOKEN_NAMES` member states that Bootstrap 5.3.8's
 bundled CSS declares the custom property, and a `CLASS_NAMES` member states that a style-rule
-selector in that CSS reacts to the class name. The browser and Vue entry points export no symbols.
+selector in that CSS reacts to the class name. The Vue entry point exports no symbol.
+
+### Browser
+
+Import the engine's contract and the names it writes that no sheet rule declares from `@orkestrel/veneer/browser`:
+
+| Name                           | Kind      | Summary                                                                                                                                                            |
+| ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `UNDECLARED_CLASS_NAMES`       | const     | Names the classes the engine writes that no rule of Bootstrap's bundled sheet declares, keyed by hyphen segments.                                                  |
+| `BrowserPlugin`                | type      | Names the Bootstrap plugin a host element runs, the axis the `.bs.<plugin>` wire-name namespace varies on.                                                         |
+| `VisibilityPhase`              | type      | Names the transition phase of a component that shows and hides.                                                                                                    |
+| `SlideDirection`               | type      | Names the direction a carousel slide moves its items, as Bootstrap's carousel events report it.                                                                    |
+| `CarouselRide`                 | type      | Selects when a carousel starts cycling on its own.                                                                                                                 |
+| `FloatingSide`                 | type      | Names the physical side of its anchor a floating part sits on, as Popper 2 names it.                                                                               |
+| `FloatingPlacement`            | type      | Names a requested or resolved floating placement as Popper 2 spells it.                                                                                            |
+| `DropdownDisplay`              | type      | Selects how a dropdown positions its menu, as Bootstrap's `display` config value names it.                                                                         |
+| `DropdownReference`            | type      | Names the element a dropdown places its menu against, as Bootstrap's `reference` config values name it.                                                            |
+| `FloatingOffset`               | interface | Describes the gap between a floating part and its anchor, as Popper's `offset` modifier reads `[skidding, distance]`.                                              |
+| `RelatedDetail`                | interface | Carries the element a modal, offcanvas, tab, or scrollspy event relates to its host.                                                                               |
+| `MenuDetail`                   | interface | Carries the toggle and the closing click of a dropdown event.                                                                                                      |
+| `SlideDetail`                  | interface | Carries the item, direction, and indexes of a carousel slide.                                                                                                      |
+| `ToggleDetail`                 | interface | Carries the pressed state a button toggle wrote.                                                                                                                   |
+| `ComponentEvent`               | interface | Describes a lifecycle event the engine dispatches under its wire name, with a typed `detail` beside Bootstrap's legacy own properties.                             |
+| `ComponentHooks`               | type      | Maps each hook name of an event map to an optional listener the factory binds to the matching wire event.                                                          |
+| `AlertEventMap`                | interface | Maps each alert hook to the event its wire name dispatches.                                                                                                        |
+| `ButtonEventMap`               | interface | Maps each button hook to the event its wire name dispatches.                                                                                                       |
+| `CarouselEventMap`             | interface | Maps each carousel hook to the event its wire name dispatches.                                                                                                     |
+| `CollapseEventMap`             | interface | Maps each collapse hook to the event its wire name dispatches.                                                                                                     |
+| `DropdownEventMap`             | interface | Maps each dropdown hook to the event its wire name dispatches.                                                                                                     |
+| `ModalEventMap`                | interface | Maps each modal hook to the event its wire name dispatches.                                                                                                        |
+| `OffcanvasEventMap`            | interface | Maps each offcanvas hook to the event its wire name dispatches.                                                                                                    |
+| `PopoverEventMap`              | interface | Maps each popover hook to the event its wire name dispatches.                                                                                                      |
+| `ScrollspyEventMap`            | interface | Maps each scrollspy hook to the event its wire name dispatches.                                                                                                    |
+| `TabEventMap`                  | interface | Maps each tab hook to the event its wire name dispatches.                                                                                                          |
+| `ToastEventMap`                | interface | Maps each toast hook to the event its wire name dispatches.                                                                                                        |
+| `TooltipEventMap`              | interface | Maps each tooltip hook to the event its wire name dispatches.                                                                                                      |
+| `AlertHooks`                   | type      | Lists the optional alert listeners a factory binds to the alert's wire events.                                                                                     |
+| `ButtonHooks`                  | type      | Lists the optional button listeners a factory binds to the button's wire event.                                                                                    |
+| `CarouselHooks`                | type      | Lists the optional carousel listeners a factory binds to the carousel's wire events.                                                                               |
+| `CollapseHooks`                | type      | Lists the optional collapse listeners a factory binds to the panel's wire events.                                                                                  |
+| `DropdownHooks`                | type      | Lists the optional dropdown listeners a factory binds to the toggle's wire events.                                                                                 |
+| `ModalHooks`                   | type      | Lists the optional modal listeners a factory binds to the modal's wire events.                                                                                     |
+| `OffcanvasHooks`               | type      | Lists the optional offcanvas listeners a factory binds to the panel's wire events.                                                                                 |
+| `PopoverHooks`                 | type      | Lists the optional popover listeners a factory binds to the trigger's wire events.                                                                                 |
+| `ScrollspyHooks`               | type      | Lists the optional scrollspy listeners a factory binds to the spied element's wire event.                                                                          |
+| `TabHooks`                     | type      | Lists the optional tab listeners a factory binds to the tab's wire events.                                                                                         |
+| `ToastHooks`                   | type      | Lists the optional toast listeners a factory binds to the toast's wire events.                                                                                     |
+| `TooltipHooks`                 | type      | Lists the optional tooltip listeners a factory binds to the trigger's wire events.                                                                                 |
+| `ComponentInterface`           | interface | Describes the members every component shares: its host element and its teardown.                                                                                   |
+| `EngineInterface`              | interface | Describes the boot scope that serves Bootstrap's data API over a document or a subtree and owns the components it creates.                                         |
+| `AlertInterface`               | interface | Describes a dismissible alert, which leaves the document when it closes.                                                                                           |
+| `ButtonInterface`              | interface | Describes a toggle button that carries its pressed state in class `active` and `aria-pressed`.                                                                     |
+| `CarouselInterface`            | interface | Describes a carousel that slides between its `.carousel-item` children and cycles on an interval.                                                                  |
+| `CollapseInterface`            | interface | Describes a collapsible panel that expands and collapses with Bootstrap's measured transition.                                                                     |
+| `DropdownInterface`            | interface | Describes a dropdown toggle and the menu it opens.                                                                                                                 |
+| `ModalInterface`               | interface | Describes a modal dialog with its backdrop, focus trap, and scroll lock.                                                                                           |
+| `OffcanvasInterface`           | interface | Describes an offcanvas panel with its backdrop, conditional focus trap, and scroll lock.                                                                           |
+| `TipInterface`                 | interface | Describes the trigger and generated tip a tooltip and a popover share.                                                                                             |
+| `TooltipContent`               | interface | Describes the content a tooltip shows.                                                                                                                             |
+| `PopoverContent`               | interface | Describes the content a popover shows in its header and body.                                                                                                      |
+| `TooltipInterface`             | interface | Describes a tooltip on its trigger.                                                                                                                                |
+| `PopoverInterface`             | interface | Describes a popover on its trigger.                                                                                                                                |
+| `ScrollspyInterface`           | interface | Describes a scrollspy that marks the navigation link of the section in view.                                                                                       |
+| `TabInterface`                 | interface | Describes a tab, pill, or list-group toggle and the pane it shows.                                                                                                 |
+| `ToastInterface`               | interface | Describes a toast that shows, hides, and hides itself after a delay.                                                                                               |
+| `OverlayDismissOptions`        | interface | Configures how a modal or an offcanvas panel dismisses.                                                                                                            |
+| `DropdownDismissOptions`       | interface | Configures which clicks close an open dropdown menu.                                                                                                               |
+| `ToastDismissOptions`          | interface | Configures how a toast hides itself.                                                                                                                               |
+| `DropdownPositionOptions`      | interface | Configures where a dropdown places its menu.                                                                                                                       |
+| `TipPositionOptions`           | interface | Configures where a tooltip or a popover places its tip.                                                                                                            |
+| `TipTriggerOptions`            | interface | Configures which interactions with the trigger open and close a tip.                                                                                               |
+| `TipDelayOptions`              | interface | Configures the waits before a triggered tip shows and hides.                                                                                                       |
+| `TooltipContentOptions`        | interface | Configures the content and markup of a tooltip's tip.                                                                                                              |
+| `PopoverContentOptions`        | interface | Configures the content and markup of a popover's tip.                                                                                                              |
+| `TipSanitizeOptions`           | interface | Configures how a tip sanitizes the HTML it inserts.                                                                                                                |
+| `CarouselAutoplayOptions`      | interface | Configures when and how fast a carousel cycles.                                                                                                                    |
+| `ScrollspyIntersectionOptions` | interface | Configures the intersection observer a scrollspy reads its sections with.                                                                                          |
+| `ScrollspyScrollOptions`       | interface | Configures how a scrollspy scrolls to a section when its link is clicked.                                                                                          |
+| `AlertOptions`                 | interface | Configures an alert at creation.                                                                                                                                   |
+| `ButtonOptions`                | interface | Configures a toggle button at creation.                                                                                                                            |
+| `CarouselOptions`              | interface | Configures a carousel at creation.                                                                                                                                 |
+| `CollapseOptions`              | interface | Configures a collapsible panel at creation.                                                                                                                        |
+| `DropdownOptions`              | interface | Configures a dropdown at creation.                                                                                                                                 |
+| `ModalOptions`                 | interface | Configures a modal at creation.                                                                                                                                    |
+| `OffcanvasOptions`             | interface | Configures an offcanvas panel at creation.                                                                                                                         |
+| `PopoverOptions`               | interface | Configures a popover at creation.                                                                                                                                  |
+| `ScrollspyOptions`             | interface | Configures a scrollspy at creation.                                                                                                                                |
+| `TabOptions`                   | interface | Configures a tab at creation.                                                                                                                                      |
+| `ToastOptions`                 | interface | Configures a toast at creation.                                                                                                                                    |
+| `TooltipOptions`               | interface | Configures a tooltip at creation.                                                                                                                                  |
+| `PopperInput`                  | interface | Transliterates the serializable subset of Popper 2's options object, as Bootstrap's `popperConfig` key carries it in markup.                                       |
+| `PopperModifierInput`          | interface | Transliterates the serializable fields of one Popper 2 modifier entry.                                                                                             |
+| `CarouselInput`                | interface | Transliterates Bootstrap's carousel config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the carousel options.   |
+| `CollapseInput`                | interface | Transliterates Bootstrap's collapse config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the collapse options.   |
+| `DropdownInput`                | interface | Transliterates Bootstrap's dropdown config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the dropdown options.   |
+| `ModalInput`                   | interface | Transliterates Bootstrap's modal config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the modal options.         |
+| `OffcanvasInput`               | interface | Transliterates Bootstrap's offcanvas config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the offcanvas options. |
+| `ScrollspyInput`               | interface | Transliterates Bootstrap's scrollspy config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the scrollspy options. |
+| `ToastInput`                   | interface | Transliterates Bootstrap's toast config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the toast options.         |
+| `TooltipInput`                 | interface | Transliterates Bootstrap's tooltip config, the record the parser reads from `data-bs-*` attributes before projecting the tooltip options.                          |
+| `PopoverInput`                 | interface | Transliterates Bootstrap's popover config, the tooltip record with the popover's `content` key and defaults.                                                       |
+
+The contract is the engine's shape before its first plugin lands: every entity exposes plain
+readonly state and the fixed-vocabulary methods its table under Methods lists, every options
+record groups one-word keys, and every `*Input` record transliterates the Bootstrap config keys the
+engine reads from `data-bs-*` attributes and `data-bs-config`, each key cited to its Bootstrap source
+line in its doc block.
 
 ## Methods
 
 The core entry exposes the token and class registries without public methods, as the
 `exports only the Bootstrap registries with names keyed by their segments` case pins; see the
-[core proofs](../tests/src/core/index.test.ts).
+[core proofs](../tests/src/core/index.test.ts). The browser entry's behavioral interfaces follow,
+one table per interface, each row carrying the method's doc-block description.
+
+#### `ComponentInterface`
+
+| Method    | Returns | Summary                                                       |
+| --------- | ------- | ------------------------------------------------------------- |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+
+#### `EngineInterface`
+
+| Method    | Returns | Summary                                                                                 |
+| --------- | ------- | --------------------------------------------------------------------------------------- |
+| `destroy` | `void`  | Removes the scope's delegated listeners and destroys every component the scope created. |
+
+#### `AlertInterface`
+
+| Method    | Returns | Summary                                                                                                                                                        |
+| --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `close`   | `void`  | Dispatches `close.bs.alert` and, unless a listener prevents it, removes class `show`, waits for the fade, removes the alert, and dispatches `closed.bs.alert`. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                                                                                                  |
+
+#### `ButtonInterface`
+
+| Method    | Returns | Summary                                                                                    |
+| --------- | ------- | ------------------------------------------------------------------------------------------ |
+| `toggle`  | `void`  | Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                              |
+
+#### `CarouselInterface`
+
+| Method     | Returns | Summary                                                                                                 |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `next`     | `void`  | Slides to the following item, wrapping to the first when `wrap` allows.                                 |
+| `previous` | `void`  | Slides to the preceding item, wrapping to the last when `wrap` allows.                                  |
+| `select`   | `void`  | Slides to the item at an index, after any slide in flight completes.                                    |
+| `start`    | `void`  | Begins or restarts cycling at the active item's interval.                                               |
+| `pause`    | `void`  | Suspends cycling and completes a slide in flight.                                                       |
+| `resume`   | `void`  | Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. |
+| `destroy`  | `void`  | Tears the component down and releases every resource it owns.                                           |
+
+#### `CollapseInterface`
+
+| Method    | Returns | Summary                                                                        |
+| --------- | ------- | ------------------------------------------------------------------------------ |
+| `show`    | `void`  | Expands the panel and collapses its open siblings under the configured parent. |
+| `hide`    | `void`  | Collapses the panel.                                                           |
+| `toggle`  | `void`  | Collapses an expanded panel and expands a collapsed one.                       |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                  |
+
+#### `DropdownInterface`
+
+| Method    | Returns | Summary                                                       |
+| --------- | ------- | ------------------------------------------------------------- |
+| `show`    | `void`  | Opens the menu.                                               |
+| `hide`    | `void`  | Closes the menu.                                              |
+| `toggle`  | `void`  | Closes an open menu and opens a closed one.                   |
+| `update`  | `void`  | Recomputes the open menu's placement.                         |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+
+#### `ModalInterface`
+
+| Method    | Returns | Summary                                                                         |
+| --------- | ------- | ------------------------------------------------------------------------------- |
+| `show`    | `void`  | Opens the modal.                                                                |
+| `hide`    | `void`  | Closes the modal.                                                               |
+| `toggle`  | `void`  | Closes an open modal and opens a closed one.                                    |
+| `update`  | `void`  | Recomputes the dialog's overflow compensation after its content changes height. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                   |
+
+#### `OffcanvasInterface`
+
+| Method    | Returns | Summary                                                       |
+| --------- | ------- | ------------------------------------------------------------- |
+| `show`    | `void`  | Opens the panel.                                              |
+| `hide`    | `void`  | Closes the panel.                                             |
+| `toggle`  | `void`  | Closes an open panel and opens a closed one.                  |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+
+#### `TipInterface`
+
+| Method    | Returns | Summary                                                       |
+| --------- | ------- | ------------------------------------------------------------- |
+| `show`    | `void`  | Shows the tip.                                                |
+| `hide`    | `void`  | Hides the tip.                                                |
+| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                     |
+| `enable`  | `void`  | Lets triggers and `show` open the tip.                        |
+| `disable` | `void`  | Stops triggers and `show` from opening the tip.               |
+| `update`  | `void`  | Recomputes the shown tip's placement.                         |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+
+#### `TooltipInterface`
+
+| Method    | Returns | Summary                                                            |
+| --------- | ------- | ------------------------------------------------------------------ |
+| `write`   | `void`  | Replaces the tooltip's content; a shown tip renders again with it. |
+| `show`    | `void`  | Shows the tip.                                                     |
+| `hide`    | `void`  | Hides the tip.                                                     |
+| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                          |
+| `enable`  | `void`  | Lets triggers and `show` open the tip.                             |
+| `disable` | `void`  | Stops triggers and `show` from opening the tip.                    |
+| `update`  | `void`  | Recomputes the shown tip's placement.                              |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.      |
+
+#### `PopoverInterface`
+
+| Method    | Returns | Summary                                                            |
+| --------- | ------- | ------------------------------------------------------------------ |
+| `write`   | `void`  | Replaces the popover's content; a shown tip renders again with it. |
+| `show`    | `void`  | Shows the tip.                                                     |
+| `hide`    | `void`  | Hides the tip.                                                     |
+| `toggle`  | `void`  | Hides a shown tip and shows a hidden one.                          |
+| `enable`  | `void`  | Lets triggers and `show` open the tip.                             |
+| `disable` | `void`  | Stops triggers and `show` from opening the tip.                    |
+| `update`  | `void`  | Recomputes the shown tip's placement.                              |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.      |
+
+#### `ScrollspyInterface`
+
+| Method    | Returns | Summary                                                          |
+| --------- | ------- | ---------------------------------------------------------------- |
+| `refresh` | `void`  | Rereads the target's links and sections and observes them again. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.    |
+
+#### `TabInterface`
+
+| Method    | Returns | Summary                                                                         |
+| --------- | ------- | ------------------------------------------------------------------------------- |
+| `show`    | `void`  | Activates the tab and its pane and deactivates the active sibling and its pane. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                   |
+
+#### `ToastInterface`
+
+| Method    | Returns | Summary                                                                                  |
+| --------- | ------- | ---------------------------------------------------------------------------------------- |
+| `show`    | `void`  | Shows the toast and, when `dismiss.automatic` allows, schedules its hide after it shows. |
+| `hide`    | `void`  | Hides the toast.                                                                         |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.                            |
 
 ## Examples
 
@@ -103,9 +346,13 @@ case pins every committed engine write to the line of Bootstrap's JavaScript sou
 
 ## Browser entry
 
-The `./browser` entry, imported as `@orkestrel/veneer/browser`, exports no symbol, as the
-`has no starter exports` case pins; see the [browser proofs](../tests/src/browser/index.test.ts).
-The browser engine chunk of the roadmap fills it without Bootstrap JavaScript. It ships no sheet,
+The `./browser` entry, imported as `@orkestrel/veneer/browser`, exports the browser engine's
+contract types and one runtime value, `UNDECLARED_CLASS_NAMES`, as the
+`exports the undeclared class names as its only runtime value` case pins; the
+`names exactly the engine writes no sheet rule declares, keyed by their segments` case pins that
+constant to the engine fixture and disjoint from `CLASS_NAMES.bootstrap`; see the
+[browser proofs](../tests/src/browser/index.test.ts). The browser engine chunk of the roadmap
+fills the entry without Bootstrap JavaScript, unit by unit against that contract. It ships no sheet,
 writes no cascade layer, and has no override path.
 
 ## Vue entry
