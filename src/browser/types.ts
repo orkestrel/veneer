@@ -2238,9 +2238,9 @@ export interface TipRendererInterface {
 export interface PlacementInterface {
 	/** Reports the resolved physical placement after layout; absent before resolution and after destruction. */
 	readonly placement: FloatingPlacement | undefined
-	/** Requests one coalesced layout correction on the next animation frame. */
+	/** Requests one coalesced correction after the next frame resolves anchor scroll snapshots. */
 	update(): void
-	/** Restores owned styles and attributes and releases pending frames, listeners, and observers. */
+	/** Restores owned styles and attributes and releases pending frames, tasks, listeners, and observers. */
 	destroy(): void
 }
 

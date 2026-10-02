@@ -24,12 +24,265 @@ import {
 	awaitTransition,
 	activateOverlay,
 	restoreFocus,
+	computeArrow,
+	computePlacementArea,
+	computePlacementBox,
+	computePlacementMargin,
+	readPlacement,
+	resolvePlacementFallbacks,
+	resolvePlacementInsets,
+	resolvePlacementOptions,
+	resolvePlacementOverflow,
 } from '../../../src/browser/helpers.js'
 import { describe, expect, it } from 'vitest'
 import { WIRE_EVENTS } from '../../../src/browser/constants.js'
 import { buildAlert, buildModal, createOracle, recordTranscript } from '../../setupBrowser.js'
 import { cdp } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
+
+describe('placement helpers', () => {
+	it('round trips physical sides and alignments through resolved logical areas in both directions', () => {
+		const element = document.createElement('div')
+		document.body.append(element)
+		try {
+			expect(readPlacement(element)).toBeUndefined()
+			for (const direction of ['ltr', 'rtl']) {
+				element.style.direction = direction
+				for (const side of ['top', 'right', 'bottom', 'left'] as const)
+					for (const suffix of ['', '-start', '-end'] as const) {
+						const placement = `${side}${suffix}` as const
+						element.style.setProperty(
+							'position-area',
+							computePlacementArea(placement, direction === 'rtl'),
+						)
+						expect(readPlacement(element)).toBe(placement)
+					}
+			}
+			expect(computePlacementArea('auto', false)).toBe('block-end')
+			expect(computePlacementArea('bottom-start', false)).toBe('block-end span-inline-end')
+			expect(computePlacementArea('bottom-start', true)).toBe('block-end span-inline-start')
+		} finally {
+			element.remove()
+		}
+	})
+	it('keeps same-axis keyword order and emits dimension-preserving perpendicular rules', () => {
+		const offset = { skid: 2, distance: 6 }
+		expect(
+			resolvePlacementFallbacks(
+				'bottom-start',
+				['bottom-start', 'auto', 'bottom-end', 'top-start', 'top-end'],
+				offset,
+				false,
+				'--case',
+			),
+		).toEqual({ value: 'flip-inline, flip-block, flip-block flip-inline', rules: [] })
+		expect(resolvePlacementFallbacks('left-start', ['right-end'], offset, false, '--case')).toEqual(
+			{ value: 'flip-inline flip-block', rules: [] },
+		)
+		expect(resolvePlacementFallbacks('top', [], offset, false, '--case')).toEqual({
+			value: 'none',
+			rules: [],
+		})
+		expect(
+			resolvePlacementFallbacks('top', ['left', 'bottom-start', 'right'], offset, true, '--case'),
+		).toEqual({
+			value: '--case-0, --case-1, --case-2',
+			rules: [
+				'@position-try --case-0 { position-area: inline-end; margin: 2px 6px -2px 0px; }',
+				'@position-try --case-1 { position-area: block-end span-inline-start; margin: 6px -2px 0px 2px; }',
+				'@position-try --case-2 { position-area: inline-start; margin: 2px 0px -2px 6px; }',
+			],
+		})
+	})
+	it('maps offsets to margins and physical candidate boxes', () => {
+		const reference = new DOMRect(100, 100, 40, 20)
+		const offset = { skid: 3, distance: 6 }
+		expect(computePlacementMargin('top', offset)).toEqual({ top: 0, right: -3, bottom: 6, left: 3 })
+		expect(computePlacementMargin('bottom', offset)).toEqual({
+			top: 6,
+			right: -3,
+			bottom: 0,
+			left: 3,
+		})
+		expect(computePlacementMargin('left', offset)).toEqual({
+			top: 3,
+			right: 6,
+			bottom: -3,
+			left: 0,
+		})
+		expect(computePlacementMargin('right', offset)).toEqual({
+			top: 3,
+			right: 0,
+			bottom: -3,
+			left: 6,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'top', offset).toJSON()).toMatchObject({
+			x: 83,
+			y: 64,
+			width: 80,
+			height: 30,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'bottom-start', offset).toJSON()).toMatchObject({
+			x: 103,
+			y: 126,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'bottom-end', offset).toJSON()).toMatchObject({
+			x: 63,
+			y: 126,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'left-start', offset).toJSON()).toMatchObject({
+			x: 14,
+			y: 103,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'right-end', offset).toJSON()).toMatchObject({
+			x: 146,
+			y: 93,
+		})
+		expect(computePlacementBox(reference, 80, 30, 'auto', offset).toJSON()).toMatchObject({
+			x: 83,
+			y: 126,
+		})
+	})
+	it('narrows padding and overflow leaves without mutating input', () => {
+		expect(resolvePlacementInsets(4)).toEqual({ top: 4, right: 4, bottom: 4, left: 4 })
+		expect(resolvePlacementInsets({ top: 3, right: Infinity, bottom: -2, left: '4' })).toEqual({
+			top: 3,
+			right: 0,
+			bottom: -2,
+			left: 0,
+		})
+		expect(resolvePlacementInsets(undefined)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
+		const boundary = document.createElement('div')
+		expect(resolvePlacementOverflow(undefined, true, boundary)).toMatchObject({
+			enabled: true,
+			main: true,
+			alternate: true,
+			boundary,
+			root: 'viewport',
+			reference: false,
+		})
+		expect(
+			resolvePlacementOverflow(
+				{
+					name: 'flip',
+					enabled: false,
+					options: {
+						mainAxis: false,
+						altAxis: false,
+						boundary: 'viewport',
+						rootBoundary: 'document',
+						altBoundary: true,
+						padding: 5,
+					},
+				},
+				true,
+			),
+		).toEqual({
+			enabled: false,
+			main: false,
+			alternate: false,
+			boundary: 'viewport',
+			root: 'document',
+			reference: true,
+			padding: { top: 5, right: 5, bottom: 5, left: 5 },
+		})
+		expect(
+			resolvePlacementOverflow(
+				{ name: 'preventOverflow', options: { boundary: 'document' } },
+				false,
+			).boundary,
+		).toBe('document')
+	})
+	it('merges duplicate modifiers and replaces Bootstrap defaults only when a list is supplied', () => {
+		const reference = document.createElement('button')
+		const element = document.createElement('div')
+		const arrow = document.createElement('div')
+		const options = {
+			reference,
+			element,
+			arrow,
+			placement: 'top-start',
+			offset: { skid: 3, distance: 6 },
+			fallback: ['left'],
+			boundary: element,
+		} as const
+		expect(resolvePlacementOptions(options)).toMatchObject({
+			placement: 'top-start',
+			fallback: ['left'],
+			offset: { skid: 3, distance: 6 },
+			arrow: true,
+			overflow: { boundary: element },
+		})
+		expect(resolvePlacementOptions({ ...options, config: { modifiers: [] } })).toMatchObject({
+			fallback: ['top-end', 'bottom-start', 'bottom-end'],
+			offset: { skid: 0, distance: 0 },
+			arrow: false,
+			overflow: { boundary: 'clippingParents' },
+		})
+		const config = {
+			placement: 'bottom',
+			modifiers: [
+				{
+					name: 'flip',
+					options: {
+						mainAxis: false,
+						fallbackPlacements: ['right'],
+						allowedAutoPlacements: ['right'],
+						flipVariations: false,
+					},
+				},
+				{ name: 'flip', enabled: false, options: { altAxis: false } },
+				{ name: 'offset', options: { offset: [10, 20] } },
+				{
+					name: 'preventOverflow',
+					options: { tether: false, tetherOffset: { mainAxis: 4, altAxis: 7 } },
+				},
+				{ name: 'arrow', enabled: true },
+			],
+		} as const
+		const before = JSON.stringify(config)
+		expect(resolvePlacementOptions({ ...options, config })).toMatchObject({
+			placement: 'bottom',
+			fallback: ['right'],
+			allowed: ['right'],
+			variations: false,
+			offset: { skid: 10, distance: 20 },
+			flip: { enabled: false, main: false, alternate: false },
+			tether: false,
+			shift: { main: 4, alternate: 7 },
+			arrow: true,
+		})
+		expect(JSON.stringify(config)).toBe(before)
+		expect(
+			resolvePlacementOptions({
+				reference,
+				element,
+				config: {
+					modifiers: [
+						{ name: 'offset', enabled: false },
+						{ name: 'preventOverflow', options: { tetherOffset: 8 } },
+					],
+				},
+			}),
+		).toMatchObject({
+			placement: 'bottom',
+			offset: { skid: 0, distance: 0 },
+			shift: { main: 8, alternate: 8 },
+		})
+	})
+	it('clamps the arrow at both edges and accounts for floating borders', () => {
+		expect(computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8)).toBe(
+			36,
+		)
+		expect(computeArrow({ start: 0, length: 10 }, { start: 80, length: 80, client: 78 }, 8)).toBe(0)
+		expect(computeArrow({ start: 200, length: 10 }, { start: 80, length: 80, client: 78 }, 8)).toBe(
+			70,
+		)
+		expect(computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 78 }, 8)).toBe(
+			35,
+		)
+	})
+})
 
 describe('Bootstrap input projection', () => {
 	it('matches the Bootstrap modal merge over identical markup', async () => {

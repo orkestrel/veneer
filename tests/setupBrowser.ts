@@ -21,6 +21,18 @@ import { userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import { readInput, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
+import { Placement } from '../src/browser/Placement.js'
+
+/** Records update requests while executing the real placement lifetime. */
+export class PlacementRecorder extends Placement {
+	readonly requests = createRecorder<readonly []>()
+	/** Records each trigger, including callbacks reaching an already destroyed lifetime. */
+	override update(): void {
+		// The base constructor requests its first frame before this recorder initializes.
+		this.requests?.handler()
+		super.update()
+	}
+}
 
 declare module 'vitest' {
 	interface ProvidedContext {
@@ -463,6 +475,7 @@ export interface PlacementScenario {
 	readonly reference?: 'parent' | 'element'
 	readonly boundary?: boolean
 	readonly scroll?: boolean
+	readonly transformed?: boolean
 }
 
 /** Builds matched native and Bootstrap floating fixtures with explicit owner-side placement.
@@ -490,6 +503,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 	wrapper.id = 'placement-boundary'
 	wrapper.style.cssText = 'position:fixed;left:20px;top:100px;width:360px;height:600px'
 	if (scenario.scroll) wrapper.style.overflow = 'auto'
+	if (scenario.transformed) wrapper.style.transform = 'translate(12px, 18px)'
 	host.style.cssText = 'position:fixed;left:150px;top:300px'
 	if (scenario.edge === 'top') host.style.top = '2px'
 	if (scenario.edge === 'bottom') host.style.top = `${innerHeight - 40}px`
@@ -587,7 +601,15 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			...(position?.config ? { config: position.config } : {}),
 			...(scenario.boundary ? { boundary: wrapper } : {}),
 		}
+		const initial = readPlacementGeometry(expected, expectedArrow)
+		if (options.config?.modifiers) {
+			oracle.call(oracleToggle, 'update')
+			await waitForFrame()
+			await waitForFrame()
+		}
 		return {
+			initial,
+			oracleToggle,
 			oracle,
 			host,
 			toggle,

@@ -1,10 +1,18 @@
 import type { PlacementScenario } from '../../setupBrowser.js'
-import { requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import { waitForFrame } from '@orkestrel/test/browser'
 import { page } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { Placement } from '../../../src/browser/Placement.js'
-import { createPlacementFixture, readPlacementGeometry } from '../../setupBrowser.js'
+import { PLACEMENT_PROPERTIES } from '../../../src/browser/constants.js'
+import {
+	createOracle,
+	createPlacementFixture,
+	PlacementRecorder,
+	readPlacementGeometry,
+	runSteps,
+} from '../../setupBrowser.js'
+import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Placement population', () => {
@@ -208,6 +216,7 @@ describe('Placement population', () => {
 			console.log(
 				JSON.stringify({
 					name: scenario.name,
+					initial: fixture.initial,
 					expected,
 					actual,
 					area: getComputedStyle(fixture.panel).getPropertyValue('position-area'),
@@ -223,6 +232,410 @@ describe('Placement population', () => {
 					: []),
 			]
 			for (const [native, oracle] of boxes)
+				for (const coordinate of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
+					expect(
+						Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),
+					).toBeLessThanOrEqual(1)
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+			await page.viewport(414, 896)
+		}
+	})
+})
+
+describe('Placement controls', () => {
+	it('records the config-popover-flip transient departure and compares the settled box', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'config-popover-flip',
+			plugin: 'Popover',
+			placement: 'right',
+			edge: 'right',
+			attributes: { 'data-bs-popper-config': '{"modifiers":[{"name":"flip","enabled":false}]}' },
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			const settled = readPlacementGeometry(fixture.expected, fixture.expectedArrow)
+			const actual = readPlacementGeometry(fixture.panel, fixture.arrow)
+			expect(Math.abs(fixture.initial.box.y - settled.box.y)).toBeGreaterThan(1)
+			expect(Math.abs(actual.box.y - settled.box.y)).toBeLessThanOrEqual(1)
+			expect(Math.abs(actual.box.y - fixture.initial.box.y)).toBeGreaterThan(1)
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('proves the anchor-placement and inline-arrow style departures in both implementations', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'styles',
+			plugin: 'Tooltip',
+			placement: 'top',
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			expect(fixture.expected.style.position).toBe('absolute')
+			expect(fixture.expected.style.transform).toMatch(/^translate/u)
+			expect(fixture.expected.style.getPropertyValue('position-anchor')).toBe('')
+			expect(fixture.panel.style.position).toBe('fixed')
+			expect(fixture.panel.style.getPropertyValue('position-anchor')).toMatch(/^--vn-placement-/u)
+			expect(fixture.panel.style.getPropertyValue('position-area')).not.toBe('')
+			expect(fixture.panel.style.translate).not.toBe('')
+			expect(fixture.panel.style.transform).toBe('')
+			const oracleArrow = requireValue(fixture.expectedArrow)
+			const arrow = requireValue(fixture.arrow)
+			expect(oracleArrow.style.transform).toMatch(/^translate/u)
+			expect(oracleArrow.style.left).toBe('0px')
+			expect(arrow.style.transform).toBe('')
+			expect(Number.parseFloat(arrow.style.left)).toBeGreaterThan(0)
+			expect(arrow.style.position).toBe('absolute')
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('proves placement-restore preserves declarations that Popper clears', async () => {
+		const oracle = await createOracle({
+			plugin: 'Dropdown',
+			markup:
+				'<div class="dropdown"><button id="restore-toggle" data-bs-toggle="dropdown">Open</button><div class="dropdown-menu" style="position:relative;top:11px" data-popper-placement="original">Menu</div></div>',
+		})
+		const fixture = await createPlacementFixture({
+			name: 'restore-departure',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+		})
+		fixture.panel.style.position = 'relative'
+		fixture.panel.style.top = '11px'
+		fixture.panel.setAttribute('data-popper-placement', 'original')
+		const placement = new Placement(fixture.options)
+		try {
+			const toggle = requireValue(oracle.document.getElementById('restore-toggle'))
+			const menu = requireValue(oracle.document.querySelector<HTMLElement>('.dropdown-menu'))
+			expect(menu.style.position).toBe('relative')
+			expect(menu.style.top).toBe('11px')
+			expect(menu.getAttribute('data-popper-placement')).toBe('original')
+			oracle.call(toggle, 'show')
+			await waitForFrame()
+			await waitForFrame()
+			oracle.call(toggle, 'dispose')
+			placement.destroy()
+			expect(menu.style.position).toBe('')
+			expect(menu.style.top).toBe('')
+			expect(menu.getAttribute('data-popper-placement')).toBeNull()
+			expect(fixture.panel.style.position).toBe('relative')
+			expect(fixture.panel.style.top).toBe('11px')
+			expect(fixture.panel.getAttribute('data-popper-placement')).toBe('original')
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+			oracle.destroy()
+		}
+	})
+
+	it('measures the perpendicular keyword dimension swap warrant for constructed rules', () => {
+		const reference = document.createElement('button')
+		const panel = document.createElement('div')
+		reference.style.cssText =
+			'position:fixed;left:180px;top:0;width:40px;height:30px;anchor-name:--dimension-control'
+		panel.style.cssText =
+			'position:fixed;position-anchor:--dimension-control;position-area:block-start;width:120px;height:80px;margin:0;inset:auto'
+		document.body.append(reference, panel)
+		try {
+			expect(panel.getBoundingClientRect().width).toBe(120)
+			expect(panel.getBoundingClientRect().height).toBe(80)
+			panel.style.setProperty('position-try-fallbacks', 'flip-start')
+			expect(panel.getBoundingClientRect().width).toBe(80)
+			expect(panel.getBoundingClientRect().height).toBe(120)
+			panel.style.setProperty('position-try-fallbacks', 'none')
+			panel.style.setProperty('position-area', 'inline-start')
+			expect(panel.getBoundingClientRect().width).toBe(120)
+			expect(panel.getBoundingClientRect().height).toBe(80)
+		} finally {
+			reference.remove()
+			panel.remove()
+		}
+	})
+	it('rejects a planted 2 px offset with the population comparison', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'offset-control',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			const expected = readPlacementGeometry(fixture.expected)
+			expect(
+				Math.abs(fixture.panel.getBoundingClientRect().x - expected.box.x),
+			).toBeLessThanOrEqual(1)
+			fixture.panel.style.translate = '2px 0px'
+			expect(() =>
+				expect(
+					Math.abs(fixture.panel.getBoundingClientRect().x - expected.box.x),
+				).toBeLessThanOrEqual(1),
+			).toThrow('less than or equal to 1')
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('allocates distinct anchor names and releases only its own fallback rules', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'anchors',
+			plugin: 'Tooltip',
+			placement: 'top',
+		})
+		const reference = fixture.toggle.cloneNode(true)
+		const panel = fixture.panel.cloneNode(true)
+		if (!(reference instanceof HTMLElement) || !(panel instanceof HTMLElement))
+			throw new Error('Missing cloned nodes')
+		document.body.append(reference, panel)
+		const sheets = document.adoptedStyleSheets.length
+		const first = new Placement(fixture.options)
+		const second = new Placement({
+			reference,
+			element: panel,
+			placement: 'top',
+			fallback: ['left', 'bottom', 'right'],
+		})
+		try {
+			const name = fixture.toggle.style.getPropertyValue('anchor-name')
+			const other = reference.style.getPropertyValue('anchor-name')
+			expect(name).toMatch(/^--vn-placement-/u)
+			expect(other).not.toBe(name)
+			expect(fixture.panel.style.getPropertyValue('position-anchor')).toBe(name)
+			expect(panel.style.getPropertyValue('position-anchor')).toBe(other)
+			expect(document.adoptedStyleSheets.length).toBe(sheets + 1)
+			first.destroy()
+			expect(document.adoptedStyleSheets.length).toBe(sheets + 1)
+			expect(
+				document.adoptedStyleSheets
+					.flatMap((entry) => [...entry.cssRules].map((rule) => rule.cssText))
+					.join(''),
+			).toContain(other)
+			second.destroy()
+			expect(document.adoptedStyleSheets.length).toBe(sheets)
+		} finally {
+			first.destroy()
+			second.destroy()
+			reference.remove()
+			panel.remove()
+			fixture.destroy()
+		}
+	})
+
+	it.each([false, true])(
+		'restores every owned property and placement attribute, populated=%s',
+		async (populated) => {
+			const fixture = await createPlacementFixture({
+				name: 'restore',
+				plugin: 'Tooltip',
+				placement: 'top',
+			})
+			const arrow = requireValue(fixture.arrow)
+			const groups = [
+				[fixture.toggle, PLACEMENT_PROPERTIES.reference],
+				[fixture.panel, PLACEMENT_PROPERTIES.element],
+				[arrow, PLACEMENT_PROPERTIES.arrow],
+			] as const
+			if (populated) {
+				for (const [element, properties] of groups)
+					for (const property of properties)
+						element.style.setProperty(property, 'initial', 'important')
+				fixture.panel.setAttribute('data-popper-placement', 'original')
+			}
+			const snapshots = groups.flatMap(([element, properties]) =>
+				properties.map((property) => ({
+					element,
+					property,
+					value: element.style.getPropertyValue(property),
+					priority: element.style.getPropertyPriority(property),
+				})),
+			)
+			const attribute = fixture.panel.getAttribute('data-popper-placement')
+			const placement = new Placement(fixture.options)
+			try {
+				expect(fixture.panel.getAttribute('data-popper-placement')).not.toBe(attribute)
+				placement.update()
+				placement.destroy()
+				placement.destroy()
+				await waitForFrame()
+				await waitForFrame()
+				await waitForFrame()
+				for (const snapshot of snapshots) {
+					expect(snapshot.element.style.getPropertyValue(snapshot.property)).toBe(snapshot.value)
+					expect(snapshot.element.style.getPropertyPriority(snapshot.property)).toBe(
+						snapshot.priority,
+					)
+				}
+				expect(fixture.panel.getAttribute('data-popper-placement')).toBe(attribute)
+				expect(placement.placement).toBeUndefined()
+			} finally {
+				placement.destroy()
+				fixture.destroy()
+			}
+		},
+	)
+
+	it('coalesces a scroll burst into one correction and stays idle after destroy', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'burst',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+		})
+		const placement = new PlacementRecorder(fixture.options)
+		const recorder = createRecorder<readonly [readonly MutationRecord[], MutationObserver]>()
+		const observer = new MutationObserver(recorder.handler)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			observer.observe(fixture.panel, {
+				attributes: true,
+				attributeFilter: ['data-popper-placement'],
+			})
+			placement.requests.clear()
+			for (let index = 0; index < 20; index++)
+				fixture.toggle.dispatchEvent(new Event('scroll', { bubbles: true }))
+			await waitForFrame()
+			await waitForFrame()
+			expect(recorder.calls.flatMap(([records]) => records)).toHaveLength(2)
+			expect(placement.requests.count).toBe(20)
+			recorder.clear()
+			await waitForFrame()
+			await waitForFrame()
+			expect(recorder.count).toBe(0)
+			placement.requests.clear()
+			fixture.toggle.style.width = '130px'
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			expect(placement.requests.count).toBeGreaterThan(0)
+			placement.update()
+			placement.destroy()
+			await waitForFrame()
+			recorder.clear()
+			placement.requests.clear()
+			fixture.toggle.style.width = '150px'
+			fixture.panel.style.height = '140px'
+			fixture.toggle.dispatchEvent(new Event('scroll', { bubbles: true }))
+			window.dispatchEvent(new Event('resize'))
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			expect(recorder.count).toBe(0)
+			expect(placement.requests.count).toBe(0)
+		} finally {
+			observer.disconnect()
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('cancels the correction task after its requested frame when destroyed', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'task',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			placement.update()
+			await waitForFrame()
+			placement.destroy()
+			const style = fixture.panel.style.cssText
+			await waitForFrame()
+			await waitForFrame()
+			expect(fixture.panel.style.cssText).toBe(style)
+			expect(fixture.panel.getAttribute('data-popper-placement')).toBeNull()
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('proves Popper visibility metadata is absent from the Bootstrap sheet and engine', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'visibility',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+			scroll: true,
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			fixture.wrapper.scrollTop = 1000
+			requireValue(fixture.oracle.document.getElementById('placement-boundary')).scrollTop = 1000
+			fixture.oracle.call(fixture.oracleToggle, 'update')
+			await waitForFrame()
+			await waitForFrame()
+			for (const name of ['data-popper-reference-hidden', 'data-popper-escaped']) {
+				expect(sheet).not.toContain(name)
+				expect(fixture.expected.hasAttribute(name)).toBe(true)
+				expect(fixture.panel.hasAttribute(name)).toBe(false)
+			}
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+})
+
+describe('Placement moving geometry', () => {
+	it.each(
+		(['Dropdown', 'Tooltip', 'Popover'] as const).flatMap((plugin) =>
+			(['scroll', 'resize', 'transform'] as const).map((motion) => ({ plugin, motion })),
+		),
+	)('$plugin-$motion', async ({ plugin, motion }) => {
+		const fixture = await createPlacementFixture({
+			name: `${plugin}-${motion}`,
+			plugin,
+			placement: plugin === 'Dropdown' ? 'bottom-start' : 'bottom',
+			scroll: motion === 'scroll',
+			transformed: motion === 'transform',
+		})
+		const placement = new Placement(fixture.options)
+		try {
+			if (motion === 'scroll') {
+				await runSteps(fixture.oracle, [
+					{ action: 'scroll', selector: '#placement-boundary', arguments: [300, 0] },
+				])
+				await runSteps({ root: document.body, call() {} }, [
+					{ action: 'scroll', selector: '#placement-boundary', arguments: [300, 0] },
+				])
+			}
+			if (motion === 'resize') {
+				await runSteps(fixture.oracle, [{ action: 'resize', arguments: [300, 500] }])
+				await runSteps(
+					{
+						root: document.body,
+						call() {},
+						resize: (width, height) => page.viewport(width, height),
+					},
+					[{ action: 'resize', arguments: [300, 500] }],
+				)
+			}
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			const expected = readPlacementGeometry(fixture.expected, fixture.expectedArrow)
+			const actual = readPlacementGeometry(fixture.panel, fixture.arrow)
+			console.log(JSON.stringify({ name: `${plugin}-${motion}`, expected, actual }))
+			expect(actual.placement).toBe(expected.placement)
+			for (const [native, oracle] of [
+				[actual.box, expected.box],
+				...(actual.arrow && expected.arrow ? [[actual.arrow, expected.arrow]] : []),
+			])
 				for (const coordinate of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
 					expect(
 						Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),

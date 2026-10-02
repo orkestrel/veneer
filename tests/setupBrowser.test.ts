@@ -8,6 +8,8 @@ import {
 	compareTranscripts,
 	createKeyboardEvent,
 	createOracle,
+	createPlacementFixture,
+	readPlacementGeometry,
 	isDimension,
 	ORACLE_EVENTS,
 	recordTranscript,
@@ -15,6 +17,40 @@ import {
 } from './setupBrowser.js'
 
 describe('Bootstrap oracle', () => {
+	it.each(['Dropdown', 'Tooltip', 'Popover'] as const)(
+		'builds matched %s placement fixtures and releases their document state',
+		async (plugin) => {
+			const direction = document.documentElement.getAttribute('dir')
+			const fixture = await createPlacementFixture({
+				name: 'harness',
+				plugin,
+				placement: 'bottom',
+				direction: 'rtl',
+				transformed: true,
+			})
+			try {
+				expect(fixture.oracle.window.innerWidth).toBe(innerWidth)
+				expect(fixture.oracle.window.innerHeight).toBe(innerHeight)
+				expect(fixture.oracle.document.documentElement.dir).toBe('rtl')
+				expect(document.documentElement.dir).toBe('rtl')
+				expect(fixture.wrapper.style.transform).toBe('translate(12px, 18px)')
+				expect(fixture.expected.ownerDocument).toBe(fixture.oracle.document)
+				expect(fixture.options.reference).toBe(fixture.toggle)
+				expect(fixture.options.element).toBe(fixture.panel)
+				const geometry = readPlacementGeometry(fixture.expected, fixture.expectedArrow)
+				expect(geometry.box.width).toBeGreaterThan(0)
+				expect(geometry.box.height).toBeGreaterThan(0)
+				expect(geometry.placement).toBe(plugin === 'Dropdown' ? 'bottom-end' : 'bottom')
+				expect(Boolean(geometry.arrow)).toBe(plugin !== 'Dropdown')
+			} finally {
+				fixture.destroy()
+			}
+			expect(document.documentElement.getAttribute('dir')).toBe(direction)
+			expect(fixture.wrapper.isConnected).toBe(false)
+			expect(fixture.panel.isConnected).toBe(false)
+			expect(fixture.oracle.frame.isConnected).toBe(false)
+		},
+	)
 	it('loads a distinct realm and measures userEvent reach with an outside control', async () => {
 		const oracle = await createOracle({
 			plugin: 'Alert',

@@ -37,6 +37,7 @@ export class Placement implements PlacementInterface {
 	#controller = new AbortController()
 	#observer: ResizeObserver
 	#frame: number | undefined
+	#task: number | undefined
 	#name: string
 	#snapshots: PlacementSnapshot[] = []
 	#attribute: string | null
@@ -115,22 +116,29 @@ export class Placement implements PlacementInterface {
 		return resolved
 	}
 
-	/** Coalesces trigger bursts into one requested animation frame without an idle loop. */
+	/** Coalesces trigger bursts into one requested frame and its correction task without an idle loop. */
 	update(): void {
-		if (this.#controller.signal.aborted || this.#frame !== undefined) return
+		if (this.#controller.signal.aborted || this.#frame !== undefined || this.#task !== undefined)
+			return
 		this.#frame = this.#window.requestAnimationFrame(() => {
 			this.#frame = undefined
-			this.#apply()
+			// Anchor scroll snapshots advance after animation callbacks, before the next task.
+			this.#task = this.#window.setTimeout(() => {
+				this.#task = undefined
+				this.#apply()
+			}, 0)
 		})
 	}
 
-	/** Restores original declarations and attributes and releases the frame, observers, and listeners. */
+	/** Restores original declarations and attributes and releases the frame, task, observers, and listeners. */
 	destroy(): void {
 		if (this.#controller.signal.aborted) return
 		this.#controller.abort()
 		this.#observer.disconnect()
 		if (this.#frame !== undefined) this.#window.cancelAnimationFrame(this.#frame)
+		if (this.#task !== undefined) this.#window.clearTimeout(this.#task)
 		this.#frame = undefined
+		this.#task = undefined
 		for (const snapshot of this.#snapshots) {
 			if (snapshot.value)
 				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
