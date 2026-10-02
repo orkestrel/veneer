@@ -31,6 +31,36 @@ describe('body scrollbar lock', () => {
 			oracle.destroy()
 		}
 	})
+	it('restores a saved inline overflow in the order Bootstrap writes it', async () => {
+		const { markup } = buildModal()
+		const oracle = await createOracle({ plugin: 'Modal', markup })
+		const lock = new Lock(oracle.document)
+		const observer = new MutationObserver(() => undefined)
+		observer.observe(oracle.root, {
+			attributes: true,
+			attributeFilter: ['style', 'data-bs-overflow', 'data-bs-padding-right'],
+		})
+		try {
+			oracle.root.style.overflow = 'auto'
+			observer.takeRecords()
+			lock.acquire()
+			observer.takeRecords()
+			lock.release()
+			const engine = observer.takeRecords().map((record) => record.attributeName)
+			const modal = requireValue(oracle.root.querySelector('.modal'))
+			oracle.call(modal, 'show')
+			observer.takeRecords()
+			oracle.call(modal, 'hide')
+			const bootstrap = observer.takeRecords().map((record) => record.attributeName)
+			expect(engine).toEqual(bootstrap)
+			expect(engine.indexOf('data-bs-overflow')).toBeLessThan(engine.indexOf('style'))
+			expect(oracle.root.style.overflow).toBe('auto')
+		} finally {
+			observer.disconnect()
+			lock.destroy()
+			oracle.destroy()
+		}
+	})
 	it('shares measurement across owners and restores only on final release', () => {
 		const before = document.body.style.cssText
 		const fixed = build('div', { classes: 'fixed-top' })
