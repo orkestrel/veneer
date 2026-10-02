@@ -319,3 +319,31 @@ export const BROWSER_DEFAULTS = Object.freeze({
 	popover: Object.freeze({ animation: true, placement: 'right', distance: 8, trigger: 'click' }),
 	fallback: Object.freeze(['top', 'right', 'bottom', 'left'] as const),
 })
+
+/** Names the placement attribute and the physical sides used in fallback ranking. */
+export const PLACEMENT_NAMES = Object.freeze({
+	attribute: 'data-popper-placement',
+	sides: Object.freeze(['top', 'bottom', 'right', 'left'] as const),
+})
+
+/** Lists inline properties restored after a floating lifetime ends. */
+export const PLACEMENT_PROPERTIES = Object.freeze({
+	reference: Object.freeze(['anchor-name']),
+	element: Object.freeze([
+		'position',
+		'position-anchor',
+		'position-area',
+		'position-try-fallbacks',
+		'top',
+		'right',
+		'bottom',
+		'left',
+		'margin-top',
+		'margin-right',
+		'margin-bottom',
+		'margin-left',
+		'translate',
+		'width',
+	]),
+	arrow: Object.freeze(['position', 'top', 'left', 'translate']),
+})

@@ -6,6 +6,13 @@ import type {
 	DropdownOptions,
 	FloatingOffset,
 	ModalInterface,
+	FloatingPlacement,
+	FloatingSide,
+	PlacementFallback,
+	PlacementInsets,
+	PlacementOptions,
+	PlacementOverflowOptions,
+	PlacementSettings,
 	ModalOptions,
 	OffcanvasInterface,
 	OffcanvasOptions,
@@ -22,6 +29,7 @@ import {
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
+	PLACEMENT_NAMES,
 	TIP_TEMPLATES,
 } from './constants.js'
 import { parseDatum } from './parsers.js'
@@ -764,4 +772,323 @@ export function sanitizeMarkup(html: string, options: TipSanitizeOptions = {}): 
 		}
 	}
 	return parsed.body.innerHTML
+}
+
+/**
+ * Converts a physical Popper placement into logical anchor area keywords.
+ * @param placement - Resolved physical side and alignment.
+ * @param rtl - If true, reverses the horizontal logical axis; if false, keeps it.
+ * @returns The position-area declaration; auto starts on the bottom side.
+ * @example
+ * computePlacementArea('bottom-start', false) // 'block-end span-inline-end'
+ */
+export function computePlacementArea(placement: FloatingPlacement, rtl: boolean): string {
+	const [side, alignment] = placement.split('-')
+	const vertical = side !== 'left' && side !== 'right'
+	const area = vertical
+		? side === 'top'
+			? 'block-start'
+			: 'block-end'
+		: (side === 'left') !== rtl
+			? 'inline-start'
+			: 'inline-end'
+	if (!alignment) return area
+	const end = (alignment === 'start') !== (vertical && rtl)
+	return `${area} span-${vertical ? 'inline' : 'block'}-${end ? 'end' : 'start'}`
+}
+
+/**
+ * Converts a resolved anchor area back to a physical Popper placement.
+ * @param element - Anchored element whose style forces layout.
+ * @returns The resolved physical placement, or undefined when no area is applied.
+ * @example
+ * readPlacement(document.body)
+ */
+export function readPlacement(element: HTMLElement): FloatingPlacement | undefined {
+	const style = getComputedStyle(element)
+	const tokens = style
+		.getPropertyValue('position-area')
+		.split(' ')
+		.map((token, index) => {
+			const axis = index === 0 ? 'block' : 'inline'
+			if (token === 'start' || token === 'end') return `${axis}-${token}`
+			if (token === 'span-start' || token === 'span-end') return `span-${axis}-${token.slice(5)}`
+			return token
+		})
+	const rtl = style.direction === 'rtl'
+	let side: FloatingSide | undefined
+	if (tokens.includes('block-start') || tokens.includes('top')) side = 'top'
+	else if (tokens.includes('block-end') || tokens.includes('bottom')) side = 'bottom'
+	else if (tokens.includes('inline-start')) side = rtl ? 'right' : 'left'
+	else if (tokens.includes('inline-end')) side = rtl ? 'left' : 'right'
+	else if (tokens.includes('left')) side = 'left'
+	else if (tokens.includes('right')) side = 'right'
+	if (!side) return undefined
+	const vertical = side === 'top' || side === 'bottom'
+	const axis = vertical ? 'inline' : 'block'
+	const span = tokens.find((token) => token.startsWith(`span-${axis}-`))
+	if (!span) return side
+	const start = span.endsWith('end') !== (vertical && rtl)
+	return `${side}-${start ? 'start' : 'end'}`
+}
+
+/**
+ * Builds keyword flips for same-axis fallbacks and named rules for perpendicular fallbacks.
+ * @param placement - Requested physical placement.
+ * @param fallback - Ordered fallback placements.
+ * @param offset - Margin separation and cross-axis skidding.
+ * @param rtl - If true, reverses the inline axis; if false, keeps it.
+ * @param name - Unique CSS identifier prefix for the lifetime.
+ * @returns The fallback declaration and rules needed to avoid flip-start dimension swapping.
+ * @example
+ * resolvePlacementFallbacks('bottom', ['top'], { skid: 0, distance: 6 }, false, '--tip')
+ */
+export function resolvePlacementFallbacks(
+	placement: FloatingPlacement,
+	fallback: readonly FloatingPlacement[],
+	offset: FloatingOffset,
+	rtl: boolean,
+	name: string,
+): PlacementFallback {
+	const [side, alignment] = placement.split('-')
+	const vertical = side === 'top' || side === 'bottom'
+	const values: string[] = []
+	const rules: string[] = []
+	for (const [index, candidate] of fallback.entries()) {
+		if (candidate === placement || candidate === 'auto') continue
+		const [next, variation] = candidate.split('-')
+		const aligned = Boolean(alignment) === Boolean(variation)
+		if (vertical === (next === 'top' || next === 'bottom') && aligned) {
+			const flips: string[] = []
+			if (side !== next) flips.push(vertical ? 'flip-block' : 'flip-inline')
+			if (alignment !== variation) flips.push(vertical ? 'flip-inline' : 'flip-block')
+			if (flips.length) values.push(flips.join(' '))
+		} else {
+			const identifier = `${name}-${index}`
+			values.push(identifier)
+			const margin = computePlacementMargin(candidate, offset)
+			rules.push(
+				`@position-try ${identifier} { position-area: ${computePlacementArea(candidate, rtl)}; margin: ${margin.top}px ${margin.right}px ${margin.bottom}px ${margin.left}px; }`,
+			)
+		}
+	}
+	return { value: values.join(', ') || 'none', rules }
+}
+
+/**
+ * Maps physical separation and skidding to margins without changing the anchor box.
+ * @param placement - Physical placement.
+ * @param offset - Skidding and separation in CSS pixels.
+ * @returns Physical margins; opposite signed cross-axis margins preserve intrinsic size.
+ * @example
+ * computePlacementMargin('top', { skid: 0, distance: 6 })
+ */
+export function computePlacementMargin(
+	placement: FloatingPlacement,
+	offset: FloatingOffset,
+): PlacementInsets {
+	const side = placement.split('-')[0]
+	const vertical = side !== 'left' && side !== 'right'
+	return {
+		top: vertical ? (side === 'bottom' || side === 'auto' ? offset.distance : 0) : offset.skid,
+		right: vertical ? -offset.skid : side === 'left' ? offset.distance : 0,
+		bottom: vertical ? (side === 'top' ? offset.distance : 0) : -offset.skid,
+		left: vertical ? offset.skid : side === 'right' ? offset.distance : 0,
+	}
+}
+
+/**
+ * Narrows Popper padding into physical inset values.
+ * @param value - Serializable padding input.
+ * @returns Finite inset values with absent leaves defaulted to zero.
+ * @example
+ * resolvePlacementInsets(4) // { top: 4, right: 4, bottom: 4, left: 4 }
+ */
+export function resolvePlacementInsets(value: unknown): PlacementInsets {
+	const record = isBrowserRecord(value)
+		? value
+		: { top: value, right: value, bottom: value, left: value }
+	return {
+		top: typeof record.top === 'number' && Number.isFinite(record.top) ? record.top : 0,
+		right: typeof record.right === 'number' && Number.isFinite(record.right) ? record.right : 0,
+		bottom: typeof record.bottom === 'number' && Number.isFinite(record.bottom) ? record.bottom : 0,
+		left: typeof record.left === 'number' && Number.isFinite(record.left) ? record.left : 0,
+	}
+}
+
+/**
+ * Narrows the flip and overflow modifier leaves into the correction contract.
+ * @param modifier - Popper modifier after same-name option merging.
+ * @param alternate - If true, checks the alternate axis by default; if false, leaves it free.
+ * @param boundary - Default overflow boundary from the owner.
+ * @returns Normalized physical overflow settings.
+ * @example
+ * resolvePlacementOverflow(undefined, true)
+ */
+export function resolvePlacementOverflow(
+	modifier: PopperModifierInput | undefined,
+	alternate: boolean,
+	boundary?: HTMLElement,
+): PlacementOverflowOptions {
+	const options = modifier?.options ?? {}
+	const candidate = options.boundary
+	return {
+		enabled: modifier?.enabled !== false,
+		main: options.mainAxis !== false,
+		alternate: typeof options.altAxis === 'boolean' ? options.altAxis : alternate,
+		boundary: isBrowserElement(candidate)
+			? candidate
+			: candidate === 'viewport'
+				? 'viewport'
+				: typeof candidate === 'string' && candidate !== 'clippingParents'
+					? 'document'
+					: (boundary ?? 'clippingParents'),
+		root: options.rootBoundary === 'document' ? 'document' : 'viewport',
+		reference: options.altBoundary === true,
+		padding: resolvePlacementInsets(options.padding),
+	}
+}
+
+/**
+ * Narrows the serializable Popper subset with Bootstrap's modifier-list replacement semantics.
+ * @param options - Owner defaults and serializable overrides.
+ * @returns The configuration consumed by placement and its correction pass.
+ * @example
+ * resolvePlacementOptions({ reference: trigger, element: menu, placement: 'bottom-start' })
+ */
+export function resolvePlacementOptions(options: PlacementOptions): PlacementSettings {
+	const modifiers = new Map<string, PopperModifierInput>()
+	for (const modifier of options.config?.modifiers ?? []) {
+		const previous = modifiers.get(modifier.name)
+		modifiers.set(modifier.name, {
+			...previous,
+			...modifier,
+			options: { ...previous?.options, ...modifier.options },
+		})
+	}
+	const replaced = options.config?.modifiers !== undefined
+	const placement = isFloatingPlacement(options.config?.placement)
+		? options.config.placement
+		: (options.placement ?? 'bottom')
+	const flip = modifiers.get('flip')
+	const overflow = modifiers.get('preventOverflow')
+	const offset = modifiers.get('offset')
+	const opposite = placement.replace(/top|bottom|left|right/u, (side) =>
+		side === 'top' ? 'bottom' : side === 'bottom' ? 'top' : side === 'left' ? 'right' : 'left',
+	)
+	const variation = placement.endsWith('-start') || placement.endsWith('-end')
+	const swapped = placement.replace(/start|end/u, (edge) => (edge === 'start' ? 'end' : 'start'))
+	const oppositeSwapped = opposite.replace(/start|end/u, (edge) =>
+		edge === 'start' ? 'end' : 'start',
+	)
+	const fallback: readonly FloatingPlacement[] =
+		Array.isArray(flip?.options?.fallbackPlacements) &&
+		flip.options.fallbackPlacements.every(isFloatingPlacement)
+			? flip.options.fallbackPlacements
+			: !replaced && options.fallback
+				? options.fallback
+				: (variation && flip?.options?.flipVariations !== false
+						? [swapped, opposite, oppositeSwapped]
+						: [opposite]
+					).filter(isFloatingPlacement)
+	const tetherOffset = overflow?.options?.tetherOffset
+	return {
+		placement,
+		fallback,
+		offset:
+			offset?.enabled === false
+				? { skid: 0, distance: 0 }
+				: offset?.options && 'offset' in offset.options
+					? resolveOffset(offset.options.offset, 0)
+					: replaced
+						? { skid: 0, distance: 0 }
+						: (options.offset ?? { skid: 0, distance: 0 }),
+		flip: resolvePlacementOverflow(flip, true),
+		overflow: resolvePlacementOverflow(overflow, false, replaced ? undefined : options.boundary),
+		variations: flip?.options?.flipVariations !== false,
+		allowed:
+			Array.isArray(flip?.options?.allowedAutoPlacements) &&
+			flip.options.allowedAutoPlacements.every(isFloatingPlacement)
+				? flip.options.allowedAutoPlacements
+				: PLACEMENT_NAMES.sides,
+		tether: overflow?.options?.tether !== false,
+		shift:
+			typeof tetherOffset === 'number'
+				? { main: tetherOffset, alternate: tetherOffset }
+				: {
+						main:
+							isBrowserRecord(tetherOffset) && typeof tetherOffset.mainAxis === 'number'
+								? tetherOffset.mainAxis
+								: 0,
+						alternate:
+							isBrowserRecord(tetherOffset) && typeof tetherOffset.altAxis === 'number'
+								? tetherOffset.altAxis
+								: 0,
+					},
+		arrow:
+			Boolean(options.arrow) &&
+			(!replaced || modifiers.has('arrow')) &&
+			modifiers.get('arrow')?.enabled !== false,
+	}
+}
+
+/**
+ * Computes the unconstrained physical box Popper uses to test overflow.
+ * @param reference - Reference border box in its viewport.
+ * @param width - Floating border-box width.
+ * @param height - Floating border-box height.
+ * @param placement - Physical side and alignment.
+ * @param offset - Physical skid and separation.
+ * @returns The candidate border box before clipping and tether correction.
+ * @example
+ * computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, 'bottom', { skid: 0, distance: 6 })
+ */
+export function computePlacementBox(
+	reference: DOMRectReadOnly,
+	width: number,
+	height: number,
+	placement: FloatingPlacement,
+	offset: FloatingOffset,
+): DOMRect {
+	const [side, variation] = placement.split('-')
+	let x = reference.x + (reference.width - width) / 2
+	let y = reference.y + (reference.height - height) / 2
+	if (side === 'top') y = reference.top - height - offset.distance
+	else if (side === 'bottom' || side === 'auto') y = reference.bottom + offset.distance
+	else if (side === 'left') x = reference.left - width - offset.distance
+	else x = reference.right + offset.distance
+	if (side === 'top' || side === 'bottom' || side === 'auto') {
+		if (variation === 'start') x = reference.left
+		else if (variation === 'end') x = reference.right - width
+		x += offset.skid
+	} else {
+		if (variation === 'start') y = reference.top
+		else if (variation === 'end') y = reference.bottom - height
+		y += offset.skid
+	}
+	return new DOMRect(x, y, width, height)
+}
+
+/**
+ * Computes Popper's anchor-relative arrow coordinate with edge clamping.
+ * @param reference - Reference start and length on the cross axis.
+ * @param floating - Floating start, border-box length, and client length.
+ * @param arrow - Arrow length on the cross axis.
+ * @returns The inline coordinate before device-pixel rounding.
+ * @example
+ * computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8) // 36
+ */
+export function computeArrow(
+	reference: { readonly start: number; readonly length: number },
+	floating: { readonly start: number; readonly length: number; readonly client: number },
+	arrow: number,
+): number {
+	const center =
+		floating.client / 2 -
+		arrow / 2 +
+		reference.start +
+		reference.length / 2 -
+		floating.start -
+		floating.length / 2
+	return Math.max(0, Math.min(center, floating.client - arrow))
 }

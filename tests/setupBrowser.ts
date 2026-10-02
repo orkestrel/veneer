@@ -3,6 +3,8 @@ import type {
 	EngineAdapter,
 	EngineInteraction,
 	EngineScopeInterface,
+	FloatingPlacement,
+	PlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant } from '@orkestrel/test'
 import type { EngineDeparture } from './setup.js'
@@ -14,10 +16,11 @@ import {
 	waitForDelay,
 	waitForEvent,
 } from '@orkestrel/test'
-import { build, createPointerEvent } from '@orkestrel/test/browser'
+import { build, createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
 import { userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
+import { readInput, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 
 declare module 'vitest' {
 	interface ProvidedContext {
@@ -31,6 +34,12 @@ declare module 'vitest' {
 export interface OracleOptions {
 	readonly markup: string
 	readonly plugin: string
+	/** Sets the child viewport; omitted dimensions use the test viewport. Default: 800 by 600. */
+	readonly frame?: {
+		readonly width?: number
+		readonly height?: number
+		readonly direction?: 'ltr' | 'rtl'
+	}
 }
 
 /** Creates a same-origin Bootstrap document with a private registry and listeners.
@@ -39,9 +48,9 @@ export interface OracleOptions {
  */
 export async function createOracle(options: OracleOptions) {
 	const frame = document.createElement('iframe')
-	frame.width = '800'
-	frame.height = '600'
-	frame.srcdoc = `<!doctype html><html><head><link rel="stylesheet" href="${new URL(sheetURL, location.href).href}"><script defer src="${new URL(bundleURL, location.href).href}"></script></head><body>${options.markup}</body></html>`
+	frame.width = String(options.frame ? (options.frame.width ?? innerWidth) : 800)
+	frame.height = String(options.frame ? (options.frame.height ?? innerHeight) : 600)
+	frame.srcdoc = `<!doctype html><html dir="${options.frame?.direction ?? 'ltr'}"><head><link rel="stylesheet" href="${new URL(sheetURL, location.href).href}"><script defer src="${new URL(bundleURL, location.href).href}"></script></head><body>${options.markup}</body></html>`
 	document.body.append(frame)
 	try {
 		await waitForCondition(
@@ -344,6 +353,266 @@ export function buildTabs(active = false, fade = false, dropdown = false) {
 	element.style.width = '600px'
 	element.innerHTML = `<ul class="nav"><li class="nav-item"><a id="first" class="nav-link${active ? ' active' : ''}" href="#first-pane" data-bs-toggle="tab">First</a></li><li class="nav-item"><button id="disabled" class="nav-link" data-bs-toggle="tab" data-bs-target="#disabled-pane" disabled>Unavailable</button></li><li class="nav-item${dropdown ? ' dropdown' : ''}">${dropdown ? '<button class="nav-link dropdown-toggle">More</button><div class="dropdown-menu">' : ''}<button id="last" class="${dropdown ? 'dropdown-item' : 'nav-link'}" data-bs-toggle="tab" data-bs-target="#last-pane">Last</button>${dropdown ? '</div>' : ''}</li></ul><div class="tab-content"><div id="first-pane" class="tab-pane${fade ? ' fade' : ''}${active ? ' active show' : ''}">First pane</div><div id="disabled-pane" class="tab-pane${fade ? ' fade' : ''}">Unavailable pane</div><div id="last-pane" class="tab-pane${fade ? ' fade' : ''}">Last pane</div></div>`
 	return { element, markup: element.outerHTML }
+}
+
+/** Builds dropdown markup shared by the native placement and Bootstrap oracle.
+ * @param options - Identity and menu text.
+ * @returns Detached parent, toggle, menu, and serialized markup.
+ */
+export function buildDropdown(options: BootstrapFixtureOptions = {}) {
+	const element = build('div', {
+		classes: 'dropdown',
+		attributes: { id: options.id ?? 'dropdown' },
+	})
+	const toggle = build('button', {
+		classes: 'btn btn-secondary dropdown-toggle',
+		attributes: { type: 'button', 'data-bs-toggle': 'dropdown' },
+		text: 'Actions',
+	})
+	const menu = build('ul', { classes: 'dropdown-menu' })
+	const row = build('li')
+	row.append(build('button', { classes: 'dropdown-item', text: options.text ?? 'First action' }))
+	menu.append(row)
+	element.append(toggle, menu)
+	return { element, toggle, menu, markup: element.outerHTML }
+}
+
+/** Builds a tooltip trigger carrying Bootstrap's declarative content and animation switch.
+ * @param options - Identity and content; fade defaults to false.
+ * @returns The detached trigger and identical serialized markup.
+ */
+export function buildTooltip(options: BootstrapFixtureOptions = {}) {
+	const element = build('button', {
+		classes: 'btn btn-secondary',
+		attributes: {
+			id: options.id ?? 'tooltip',
+			type: 'button',
+			'data-bs-toggle': 'tooltip',
+			'data-bs-title': options.text ?? 'Placement message',
+			'data-bs-animation': String(options.fade ?? false),
+			'data-bs-trigger': 'manual',
+		},
+		text: 'Anchor',
+	})
+	return { element, markup: element.outerHTML }
+}
+
+/** Builds a popover trigger carrying Bootstrap's title and body content.
+ * @param options - Identity and body content; fade defaults to false.
+ * @returns The detached trigger and identical serialized markup.
+ */
+export function buildPopover(options: BootstrapFixtureOptions = {}) {
+	const element = build('button', {
+		classes: 'btn btn-secondary',
+		attributes: {
+			id: options.id ?? 'popover',
+			type: 'button',
+			'data-bs-toggle': 'popover',
+			'data-bs-title': 'Placement',
+			'data-bs-content': options.text ?? 'Placement message',
+			'data-bs-animation': String(options.fade ?? false),
+			'data-bs-trigger': 'manual',
+		},
+		text: 'Anchor',
+	})
+	return { element, markup: element.outerHTML }
+}
+
+/** Reads a floating border box and arrow in their own document's viewport coordinates.
+ * @param element - The visible floating element.
+ * @param arrow - Its optional arrow.
+ * @returns Physical boxes and the placement attribute.
+ */
+export function readPlacementGeometry(element: HTMLElement, arrow?: HTMLElement) {
+	const box = element.getBoundingClientRect()
+	const pointer = arrow?.getBoundingClientRect()
+	return {
+		box: {
+			x: box.x,
+			y: box.y,
+			width: box.width,
+			height: box.height,
+			right: box.right,
+			bottom: box.bottom,
+		},
+		arrow: pointer
+			? {
+					x: pointer.x,
+					y: pointer.y,
+					width: pointer.width,
+					height: pointer.height,
+					right: pointer.right,
+					bottom: pointer.bottom,
+				}
+			: undefined,
+		placement: element.getAttribute('data-popper-placement'),
+	}
+}
+
+/** Describes one Bootstrap-expressible geometry scenario. */
+export interface PlacementScenario {
+	readonly name: string
+	readonly plugin: 'Dropdown' | 'Tooltip' | 'Popover'
+	readonly placement: FloatingPlacement
+	readonly parent?: string
+	readonly alignment?: string
+	readonly direction?: 'ltr' | 'rtl'
+	readonly width?: number
+	readonly edge?: 'top' | 'right' | 'bottom' | 'left'
+	readonly attributes?: Readonly<Record<string, string>>
+	readonly reference?: 'parent' | 'element'
+	readonly boundary?: boolean
+	readonly scroll?: boolean
+}
+
+/** Builds matched native and Bootstrap floating fixtures with explicit owner-side placement.
+ * @param scenario - Geometry, Bootstrap markup, and the requested physical placement.
+ * @returns The oracle, connected native nodes, placement options, and teardown.
+ */
+export async function createPlacementFixture(scenario: PlacementScenario) {
+	const dropdown = scenario.plugin === 'Dropdown'
+	const fixture = dropdown
+		? buildDropdown()
+		: scenario.plugin === 'Tooltip'
+			? buildTooltip()
+			: buildPopover()
+	const host = fixture.element
+	const toggle = dropdown ? requireValue(host.querySelector<HTMLElement>('button')) : host
+	if (dropdown) {
+		host.className = scenario.parent ?? 'dropdown'
+		if (scenario.alignment)
+			requireValue(host.querySelector('.dropdown-menu')).classList.add(scenario.alignment)
+	} else toggle.setAttribute('data-bs-placement', scenario.placement)
+	for (const [key, value] of Object.entries(scenario.attributes ?? {}))
+		toggle.setAttribute(key, value)
+	if (scenario.reference === 'parent') toggle.setAttribute('data-bs-reference', 'parent')
+	const wrapper = document.createElement('div')
+	wrapper.id = 'placement-boundary'
+	wrapper.style.cssText = 'position:fixed;left:20px;top:100px;width:360px;height:600px'
+	if (scenario.scroll) wrapper.style.overflow = 'auto'
+	host.style.cssText = 'position:fixed;left:150px;top:300px'
+	if (scenario.edge === 'top') host.style.top = '2px'
+	if (scenario.edge === 'bottom') host.style.top = `${innerHeight - 40}px`
+	if (scenario.edge === 'left') host.style.left = '2px'
+	if (scenario.edge === 'right') host.style.left = `${innerWidth - 90}px`
+	if (scenario.scroll) {
+		host.style.position = 'absolute'
+		host.style.top = '500px'
+		const spacer = document.createElement('div')
+		spacer.style.height = '1200px'
+		wrapper.append(spacer)
+	}
+	wrapper.append(host)
+	const oracle = await createOracle({
+		plugin: scenario.plugin,
+		markup: wrapper.outerHTML,
+		frame: { direction: scenario.direction ?? 'ltr' },
+	})
+	// Keep the oracle frame out of native document overflow calculations.
+	oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
+	document.body.append(wrapper)
+	const originalDirection = document.documentElement.getAttribute('dir')
+	document.documentElement.setAttribute('dir', scenario.direction ?? 'ltr')
+	let panel: HTMLElement | undefined
+	try {
+		const oracleHost = requireValue(oracle.document.getElementById(host.id))
+		const oracleToggle = dropdown
+			? requireValue(oracleHost.querySelector<HTMLElement>('button'))
+			: oracleHost
+		const boundary = requireValue(oracle.document.getElementById('placement-boundary'))
+		if (scenario.boundary || scenario.reference === 'element') {
+			const registry: unknown = Reflect.get(oracle.window, 'bootstrap')
+			if (!isObject(registry)) throw new Error('Missing Bootstrap registry')
+			const constructor: unknown = Reflect.get(registry, scenario.plugin)
+			if (typeof constructor !== 'function') throw new Error('Missing Bootstrap constructor')
+			Reflect.construct(constructor, [
+				oracleToggle,
+				{
+					...(scenario.boundary ? { boundary } : {}),
+					...(scenario.reference === 'element' ? { reference: boundary } : {}),
+				},
+			])
+		}
+		oracle.call(oracleToggle, 'show')
+		await waitForFrame()
+		await waitForFrame()
+		const expected = requireValue(
+			oracle.document.querySelector<HTMLElement>(
+				dropdown ? '.dropdown-menu' : `.${scenario.plugin.toLowerCase()}`,
+			),
+		)
+		const input = readInput(
+			toggle,
+			dropdown ? 'dropdown' : scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover',
+		)
+		const position = dropdown
+			? resolveDropdownOptions(input).position
+			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
+		if (dropdown) {
+			panel = requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
+			panel.classList.add('show')
+		} else {
+			panel = document.createElement('div')
+			panel.className = `${scenario.plugin.toLowerCase()} bs-${scenario.plugin.toLowerCase()}-auto show`
+			panel.innerHTML =
+				scenario.plugin === 'Tooltip'
+					? '<div class="tooltip-arrow"></div><div class="tooltip-inner">Placement message</div>'
+					: '<div class="popover-arrow"></div><h3 class="popover-header">Placement</h3><div class="popover-body">Placement message</div>'
+			document.body.append(panel)
+		}
+		const arrow =
+			panel.querySelector<HTMLElement>(`.${scenario.plugin.toLowerCase()}-arrow`) ?? undefined
+		const expectedArrow =
+			expected.querySelector<HTMLElement>(`.${scenario.plugin.toLowerCase()}-arrow`) ?? undefined
+		const requested =
+			!dropdown && scenario.direction === 'rtl'
+				? scenario.placement === 'left'
+					? 'right'
+					: scenario.placement === 'right'
+						? 'left'
+						: scenario.placement
+				: scenario.placement
+		const options: PlacementOptions = {
+			reference:
+				scenario.reference === 'parent'
+					? host
+					: scenario.reference === 'element'
+						? wrapper
+						: toggle,
+			element: panel,
+			placement: requested,
+			...(arrow ? { arrow } : {}),
+			...(!dropdown ? { fallback: resolveTipOptions(input).position?.fallback } : {}),
+			...(position?.offset ? { offset: position.offset } : {}),
+			...(position?.config ? { config: position.config } : {}),
+			...(scenario.boundary ? { boundary: wrapper } : {}),
+		}
+		return {
+			oracle,
+			host,
+			toggle,
+			panel,
+			arrow,
+			expected,
+			expectedArrow,
+			options,
+			wrapper,
+			destroy() {
+				panel?.remove()
+				wrapper.remove()
+				oracle.destroy()
+				if (originalDirection === null) document.documentElement.removeAttribute('dir')
+				else document.documentElement.setAttribute('dir', originalDirection)
+			},
+		}
+	} catch (error) {
+		panel?.remove()
+		wrapper.remove()
+		oracle.destroy()
+		if (originalDirection === null) document.documentElement.removeAttribute('dir')
+		else document.documentElement.setAttribute('dir', originalDirection)
+		throw error
+	}
 }
 
 /** Creates a bubbling cancelable keyboard event for synthetic boundary proofs.

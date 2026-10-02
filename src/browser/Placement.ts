@@ -1,0 +1,458 @@
+import type {
+	FloatingPlacement,
+	PlacementInterface,
+	PlacementOptions,
+	PlacementOverflowOptions,
+	PlacementSettings,
+	PlacementSnapshot,
+} from './types.js'
+import { PLACEMENT_NAMES, PLACEMENT_PROPERTIES } from './constants.js'
+import {
+	computeArrow,
+	computePlacementArea,
+	computePlacementBox,
+	computePlacementMargin,
+	readPlacement,
+	resolvePlacementFallbacks,
+	resolvePlacementOptions,
+} from './helpers.js'
+import { isBrowserElement } from './validators.js'
+
+/**
+ * Positions an ordinary-layer floating element through anchors and bounded overflow correction.
+ * @example
+ * const placement = new Placement({ reference: trigger, element: menu, placement: 'bottom-start' })
+ * placement.update()
+ * placement.destroy()
+ */
+export class Placement implements PlacementInterface {
+	static #sequence = 0
+	static #sheets = new WeakMap<
+		Document,
+		{ readonly sheet: CSSStyleSheet; readonly owners: Map<Placement, readonly string[]> }
+	>()
+	#options: PlacementOptions
+	#settings: PlacementSettings
+	#window: Window
+	#controller = new AbortController()
+	#observer: ResizeObserver
+	#frame: number | undefined
+	#name: string
+	#snapshots: PlacementSnapshot[] = []
+	#attribute: string | null
+	#clippers: HTMLElement[] = []
+
+	/**
+	 * Opens an anchor lifetime and schedules its first correction.
+	 * @param options - Connected reference, visible floating element, arrow, and positioning options.
+	 */
+	constructor(options: PlacementOptions) {
+		this.#options = {
+			...options,
+			...(options.offset ? { offset: { ...options.offset } } : {}),
+			...(options.fallback ? { fallback: [...options.fallback] } : {}),
+		}
+		this.#settings = resolvePlacementOptions(options)
+		this.#window = options.element.ownerDocument.defaultView ?? window
+		this.#name = `--vn-placement-${++Placement.#sequence}`
+		this.#attribute = options.element.getAttribute(PLACEMENT_NAMES.attribute)
+		for (const [element, properties] of [
+			[options.reference, PLACEMENT_PROPERTIES.reference],
+			[options.element, PLACEMENT_PROPERTIES.element],
+			[options.arrow, PLACEMENT_PROPERTIES.arrow],
+		] as const) {
+			if (!element) continue
+			for (const property of properties)
+				this.#snapshots.push({
+					element,
+					property,
+					value: element.style.getPropertyValue(property),
+					priority: element.style.getPropertyPriority(property),
+				})
+		}
+		// Capture clipping ancestry before fixed anchoring changes the offset parent.
+		const parent = options.element.offsetParent
+		for (
+			let ancestor = options.element.parentElement;
+			ancestor && ancestor !== options.element.ownerDocument.body;
+			ancestor = ancestor.parentElement
+		) {
+			const style = getComputedStyle(ancestor)
+			if (
+				parent &&
+				ancestor.contains(parent) &&
+				/auto|scroll|overlay|hidden/u.test(style.overflow + style.overflowX + style.overflowY)
+			)
+				this.#clippers.push(ancestor)
+		}
+		options.element.ownerDocument.addEventListener('scroll', () => this.update(), {
+			capture: true,
+			passive: true,
+			signal: this.#controller.signal,
+		})
+		this.#window.addEventListener('resize', () => this.update(), {
+			passive: true,
+			signal: this.#controller.signal,
+		})
+		this.#observer = new ResizeObserver(() => this.update())
+		for (const element of new Set([
+			options.reference,
+			options.element,
+			options.arrow,
+			options.boundary,
+			...this.#clippers,
+		]))
+			if (element) this.#observer.observe(element)
+		this.#apply()
+		this.update()
+	}
+
+	/** Returns the resolved physical side after forced layout, or absence after teardown. */
+	get placement(): FloatingPlacement | undefined {
+		if (this.#controller.signal.aborted) return undefined
+		const resolved = readPlacement(this.#options.element)
+		if (resolved) this.#options.element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
+		return resolved
+	}
+
+	/** Coalesces trigger bursts into one requested animation frame without an idle loop. */
+	update(): void {
+		if (this.#controller.signal.aborted || this.#frame !== undefined) return
+		this.#frame = this.#window.requestAnimationFrame(() => {
+			this.#frame = undefined
+			this.#apply()
+		})
+	}
+
+	/** Restores original declarations and attributes and releases the frame, observers, and listeners. */
+	destroy(): void {
+		if (this.#controller.signal.aborted) return
+		this.#controller.abort()
+		this.#observer.disconnect()
+		if (this.#frame !== undefined) this.#window.cancelAnimationFrame(this.#frame)
+		this.#frame = undefined
+		for (const snapshot of this.#snapshots) {
+			if (snapshot.value)
+				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
+			else snapshot.element.style.removeProperty(snapshot.property)
+		}
+		if (this.#attribute === null) this.#options.element.removeAttribute(PLACEMENT_NAMES.attribute)
+		else this.#options.element.setAttribute(PLACEMENT_NAMES.attribute, this.#attribute)
+		const root = this.#options.element.ownerDocument
+		const context = Placement.#sheets.get(root)
+		if (context) {
+			context.owners.delete(this)
+			if (context.owners.size)
+				context.sheet.replaceSync([...context.owners.values()].flat().join('\n'))
+			else {
+				root.adoptedStyleSheets = root.adoptedStyleSheets.filter((sheet) => sheet !== context.sheet)
+				Placement.#sheets.delete(root)
+			}
+		}
+	}
+
+	#apply(): void {
+		const { reference, element } = this.#options
+		if (!reference.isConnected || !element.isConnected) return
+		const settings = this.#settings
+		const rtl = getComputedStyle(element).direction === 'rtl'
+		reference.style.setProperty('anchor-name', this.#name)
+		element.style.setProperty('position-anchor', this.#name)
+		element.style.position = 'fixed'
+		element.style.translate = 'none'
+		// Measure the ordinary containing block before an anchor area can shrink-wrap its content.
+		element.style.setProperty('position-area', 'none')
+		element.style.setProperty('position-try-fallbacks', 'none')
+		element.style.inset = '0px auto auto 0px'
+		const width = this.#snapshots.find(
+			(snapshot) => snapshot.element === element && snapshot.property === 'width',
+		)
+		if (width?.value) element.style.setProperty('width', width.value, width.priority)
+		else element.style.removeProperty('width')
+		element.style.width = getComputedStyle(element).width
+		element.style.inset = 'auto'
+		const requested =
+			settings.placement === 'auto' ? (this.#automatic()[0] ?? 'bottom') : settings.placement
+		const candidates = settings.fallback.flatMap((candidate) =>
+			candidate === 'auto' ? this.#automatic() : [candidate],
+		)
+		const fallback = resolvePlacementFallbacks(
+			requested,
+			settings.flip.enabled ? candidates : [],
+			settings.offset,
+			rtl,
+			this.#name,
+		)
+		this.#rules(fallback.rules)
+		element.style.setProperty('position-area', computePlacementArea(requested, rtl))
+		element.style.setProperty('position-try-fallbacks', fallback.value)
+		this.#margin(requested)
+		const initial = readPlacement(element)
+		if (initial) element.setAttribute(PLACEMENT_NAMES.attribute, initial)
+		// CSS fallback fitting cannot rank partially fitting candidates by Popper's axis checks.
+		const selected = settings.flip.enabled ? this.#select([requested, ...candidates]) : requested
+		if (selected !== initial) {
+			element.style.setProperty('position-area', computePlacementArea(selected, rtl))
+			element.style.setProperty('position-try-fallbacks', 'none')
+			this.#margin(selected)
+		}
+		const resolved = readPlacement(element)
+		if (!resolved) return
+		element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
+		const box = element.getBoundingClientRect()
+		const target = computePlacementBox(
+			reference.getBoundingClientRect(),
+			box.width,
+			box.height,
+			resolved,
+			settings.offset,
+		)
+		this.#correct(target, resolved)
+		const ratio = this.#window.devicePixelRatio || 1
+		element.style.translate = `${Math.round((target.x - box.x) * ratio) / ratio}px ${Math.round((target.y - box.y) * ratio) / ratio}px`
+		this.#arrow(resolved)
+	}
+
+	#margin(placement: FloatingPlacement): void {
+		const margins = computePlacementMargin(placement, this.#settings.offset)
+		for (const side of PLACEMENT_NAMES.sides)
+			this.#options.element.style.setProperty(`margin-${side}`, `${margins[side]}px`)
+	}
+
+	#rules(rules: readonly string[]): void {
+		const root = this.#options.element.ownerDocument
+		let context = Placement.#sheets.get(root)
+		if (!context && rules.length) {
+			const realm = root.defaultView ?? window
+			context = { sheet: new realm.CSSStyleSheet(), owners: new Map() }
+			Placement.#sheets.set(root, context)
+			root.adoptedStyleSheets = [...root.adoptedStyleSheets, context.sheet]
+		}
+		if (!context) return
+		context.owners.set(this, rules)
+		context.sheet.replaceSync([...context.owners.values()].flat().join('\n'))
+	}
+
+	#boundary(options: PlacementOverflowOptions): DOMRect {
+		const root = this.#options.element.ownerDocument
+		const html = root.documentElement
+		const documentBoundary = options.root === 'document' || options.boundary === 'document'
+		let left = documentBoundary ? -this.#window.scrollX : 0
+		let top = documentBoundary ? -this.#window.scrollY : 0
+		let right =
+			left +
+			(documentBoundary
+				? Math.max(html.scrollWidth, root.body.scrollWidth, html.clientWidth)
+				: html.clientWidth)
+		let bottom =
+			top +
+			(documentBoundary
+				? Math.max(html.scrollHeight, root.body.scrollHeight, html.clientHeight)
+				: html.clientHeight)
+		const clippers = isBrowserElement(options.boundary)
+			? [options.boundary]
+			: options.boundary === 'clippingParents'
+				? [...this.#clippers]
+				: []
+		if (options.reference) {
+			for (
+				let ancestor = this.#options.reference.parentElement;
+				ancestor && ancestor !== root.body;
+				ancestor = ancestor.parentElement
+			) {
+				const style = getComputedStyle(ancestor)
+				if (/auto|scroll|overlay|hidden/u.test(style.overflow + style.overflowX + style.overflowY))
+					clippers.push(ancestor)
+			}
+		}
+		for (const clipper of clippers) {
+			const box = clipper.getBoundingClientRect()
+			left = Math.max(left, box.left + clipper.clientLeft)
+			top = Math.max(top, box.top + clipper.clientTop)
+			right = Math.min(right, box.left + clipper.clientLeft + clipper.clientWidth)
+			bottom = Math.min(bottom, box.top + clipper.clientTop + clipper.clientHeight)
+		}
+		left += options.padding.left
+		top += options.padding.top
+		right -= options.padding.right
+		bottom -= options.padding.bottom
+		return new DOMRect(left, top, right - left, bottom - top)
+	}
+
+	#automatic(): readonly FloatingPlacement[] {
+		const reference = this.#options.reference.getBoundingClientRect()
+		const box = this.#options.element.getBoundingClientRect()
+		const boundary = this.#boundary(this.#settings.flip)
+		const ranked = PLACEMENT_NAMES.sides
+			.filter((side) => this.#settings.allowed.includes(side))
+			.map((side) => {
+				const candidate = computePlacementBox(
+					reference,
+					box.width,
+					box.height,
+					side,
+					this.#settings.offset,
+				)
+				return {
+					side,
+					overflow:
+						side === 'top'
+							? boundary.top - candidate.top
+							: side === 'bottom'
+								? candidate.bottom - boundary.bottom
+								: side === 'left'
+									? boundary.left - candidate.left
+									: candidate.right - boundary.right,
+				}
+			})
+		return ranked.sort((left, right) => left.overflow - right.overflow).map((entry) => entry.side)
+	}
+
+	#select(candidates: readonly FloatingPlacement[]): FloatingPlacement {
+		const reference = this.#options.reference.getBoundingClientRect()
+		const box = this.#options.element.getBoundingClientRect()
+		const boundary = this.#boundary(this.#settings.flip)
+		const checks = candidates.map((placement) => {
+			const candidate = computePlacementBox(
+				reference,
+				box.width,
+				box.height,
+				placement,
+				this.#settings.offset,
+			)
+			const overflow = {
+				top: boundary.top - candidate.top,
+				bottom: candidate.bottom - boundary.bottom,
+				left: boundary.left - candidate.left,
+				right: candidate.right - boundary.right,
+			}
+			const vertical = placement.startsWith('top') || placement.startsWith('bottom')
+			const start = placement.endsWith('-start')
+			const reverse = vertical ? reference.width > box.width : reference.height > box.height
+			const cross = vertical
+				? start !== reverse
+					? 'right'
+					: 'left'
+				: start !== reverse
+					? 'bottom'
+					: 'top'
+			const other =
+				cross === 'right'
+					? 'left'
+					: cross === 'left'
+						? 'right'
+						: cross === 'bottom'
+							? 'top'
+							: 'bottom'
+			const side = PLACEMENT_NAMES.sides.find((entry) => placement.startsWith(entry)) ?? 'bottom'
+			return {
+				placement,
+				values: [
+					...(this.#settings.flip.main ? [overflow[side] <= 0] : []),
+					...(this.#settings.flip.alternate ? [overflow[cross] <= 0, overflow[other] <= 0] : []),
+				],
+			}
+		})
+		const fitting = checks.find((entry) => entry.values.every(Boolean))
+		if (fitting) return fitting.placement
+		for (let length = this.#settings.variations ? 3 : 1; length > 0; length--) {
+			const partial = checks.find((entry) => entry.values.slice(0, length).every(Boolean))
+			if (partial) return partial.placement
+		}
+		return candidates[0] ?? 'bottom'
+	}
+
+	#correct(target: DOMRect, placement: FloatingPlacement): void {
+		const settings = this.#settings
+		if (!settings.overflow.enabled) return
+		const boundary = this.#boundary(settings.overflow)
+		const reference = this.#options.reference.getBoundingClientRect()
+		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
+		const axis = vertical ? 'x' : 'y'
+		const alternate = vertical ? 'y' : 'x'
+		const length = vertical ? 'width' : 'height'
+		const otherLength = vertical ? 'height' : 'width'
+		if (settings.overflow.main) {
+			const min = boundary[axis]
+			const max = boundary[axis] + boundary[length] - target[length]
+			const arrow = settings.arrow ? this.#options.arrow : undefined
+			const arrowLength = Math.max(
+				0,
+				Math.min(reference[length], arrow?.getBoundingClientRect()[length] ?? 0),
+			)
+			const variation = placement.includes('-')
+			const start = placement.endsWith('-start')
+			const additive = settings.tether ? -target[length] / 2 : 0
+			const minimum = variation
+				? (start ? reference[length] : target[length]) - arrowLength - settings.shift.main
+				: reference[length] / 2 - additive - arrowLength - settings.shift.main
+			const maximum = variation
+				? (start ? -target[length] : -reference[length]) + arrowLength + settings.shift.main
+				: -reference[length] / 2 + additive + arrowLength + settings.shift.main
+			const border = arrow
+				? vertical
+					? this.#options.element.clientLeft
+					: this.#options.element.clientTop
+				: 0
+			const tetherMin = target[axis] + minimum - settings.offset.skid - border
+			const tetherMax = target[axis] + maximum - settings.offset.skid
+			target[axis] = Math.max(
+				settings.tether ? Math.min(min, tetherMin) : min,
+				Math.min(target[axis], settings.tether ? Math.max(max, tetherMax) : max),
+			)
+		}
+		if (settings.overflow.alternate) {
+			const origin = placement.startsWith('top') || placement.startsWith('left')
+			const min = boundary[alternate]
+			const max = boundary[alternate] + boundary[otherLength] - target[otherLength]
+			const distance = settings.offset.distance * (origin ? -1 : 1)
+			const tetherMin = origin
+				? min
+				: target[alternate] -
+					reference[otherLength] -
+					target[otherLength] -
+					distance +
+					settings.shift.alternate
+			const tetherMax = origin
+				? target[alternate] +
+					reference[otherLength] +
+					target[otherLength] -
+					distance -
+					settings.shift.alternate
+				: max
+			const corrected = Math.max(
+				settings.tether ? tetherMin : min,
+				Math.min(target[alternate], settings.tether ? tetherMax : max),
+			)
+			target[alternate] = settings.tether && origin ? Math.min(corrected, tetherMax) : corrected
+		}
+	}
+
+	#arrow(placement: FloatingPlacement): void {
+		const arrow = this.#options.arrow
+		if (!arrow || !this.#settings.arrow) return
+		const element = this.#options.element
+		const box = element.getBoundingClientRect()
+		const reference = this.#options.reference.getBoundingClientRect()
+		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
+		const coordinate = computeArrow(
+			{
+				start: vertical ? reference.x : reference.y,
+				length: vertical ? reference.width : reference.height,
+			},
+			{
+				start: vertical ? box.x : box.y,
+				length: vertical ? box.width : box.height,
+				client: vertical ? element.clientWidth : element.clientHeight,
+			},
+			vertical ? arrow.offsetWidth : arrow.offsetHeight,
+		)
+		const ratio = this.#window.devicePixelRatio || 1
+		arrow.style.position = 'absolute'
+		arrow.style.setProperty(
+			vertical ? 'left' : 'top',
+			`${Math.round(coordinate * ratio) / ratio}px`,
+		)
+		arrow.style.removeProperty(vertical ? 'top' : 'left')
+	}
+}

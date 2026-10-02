@@ -2228,3 +2228,93 @@ export interface TipRendererInterface {
 	/** Renders a fresh detached root, or undefined when sanitizing removes the entire template. */
 	render(): HTMLElement | undefined
 }
+
+/**
+ * Exposes the resolved placement and the lifetime of an anchored floating element.
+ * @example
+ * placement.update()
+ * placement.destroy()
+ */
+export interface PlacementInterface {
+	/** Reports the resolved physical placement after layout; absent before resolution and after destruction. */
+	readonly placement: FloatingPlacement | undefined
+	/** Requests one coalesced layout correction on the next animation frame. */
+	update(): void
+	/** Restores owned styles and attributes and releases pending frames, listeners, and observers. */
+	destroy(): void
+}
+
+/**
+ * Configures ordinary-layer anchor positioning for a visible floating element.
+ * @remarks
+ * The reference and floating element must be connected to the same document. Construction opens
+ * the placement lifetime; update requests another measurement. The owner supplies the requested
+ * physical placement after projecting Bootstrap's parent classes, responsive alignment, and RTL.
+ * @example
+ * const options: PlacementOptions = { reference: trigger, element: menu, placement: 'bottom-start' }
+ */
+export interface PlacementOptions {
+	/** Names the connected reference whose border box anchors the floating element. */
+	readonly reference: HTMLElement
+	/** Names the connected, visible floating element. */
+	readonly element: HTMLElement
+	/** Names the floating element's arrow, when present. Default: absent. */
+	readonly arrow?: HTMLElement
+	/** Requests a physical side and optional alignment. Default: bottom. */
+	readonly placement?: FloatingPlacement
+	/** Lists fallback placements in precedence order. Default: the opposite placement and its alignment alternatives. */
+	readonly fallback?: readonly FloatingPlacement[]
+	/** Names the overflow boundary. Default: the floating element's clipping parents. */
+	readonly boundary?: HTMLElement
+	/** Sets skidding and separation in CSS pixels. Default: zero on both axes. */
+	readonly offset?: FloatingOffset
+	/** Supplies the serializable placement, offset, flip, and preventOverflow overrides. Default: absent. */
+	readonly config?: PopperInput
+}
+
+/** Describes physical inset values in CSS pixels. */
+export interface PlacementInsets {
+	readonly top: number
+	readonly right: number
+	readonly bottom: number
+	readonly left: number
+}
+
+/** Describes narrowed overflow checks shared by flip and tether correction. */
+export interface PlacementOverflowOptions {
+	readonly enabled: boolean
+	readonly main: boolean
+	readonly alternate: boolean
+	readonly boundary: HTMLElement | 'clippingParents' | 'viewport' | 'document'
+	readonly root: 'viewport' | 'document'
+	readonly reference: boolean
+	readonly padding: PlacementInsets
+}
+
+/** Carries the narrowed serializable Popper subset consumed by the anchor mechanism. */
+export interface PlacementSettings {
+	readonly placement: FloatingPlacement
+	readonly fallback: readonly FloatingPlacement[]
+	readonly offset: FloatingOffset
+	readonly flip: PlacementOverflowOptions
+	readonly overflow: PlacementOverflowOptions
+	readonly variations: boolean
+	readonly allowed: readonly FloatingPlacement[]
+	readonly tether: boolean
+	readonly shift: { readonly main: number; readonly alternate: number }
+	readonly arrow: boolean
+}
+
+/** Describes a fallback value and the constructed rules it references. */
+export interface PlacementFallback {
+	readonly value: string
+	readonly rules: readonly string[]
+}
+
+/** Carries one inline declaration restored when an anchor lifetime ends. */
+export interface PlacementSnapshot {
+	readonly element: HTMLElement
+	readonly property: string
+	readonly value: string
+	readonly priority: string
+}
