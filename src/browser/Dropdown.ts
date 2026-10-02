@@ -4,6 +4,7 @@ import type {
 	EngineScopeInterface,
 	FloatingPlacement,
 	MenuDetail,
+	PlacementOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
@@ -88,6 +89,7 @@ export class Dropdown implements DropdownInterface {
 		const menu = this.menu
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
+		let placement: PlacementOptions | undefined
 		if (
 			this.#element.closest(`.${classes.navbar.base}`) ||
 			this.#options.position?.display === 'static'
@@ -111,7 +113,7 @@ export class Dropdown implements DropdownInterface {
 							: `${parent?.classList.contains(classes.dropup.base) ? 'top' : 'bottom'}-${end !== rtl ? 'end' : 'start'}`
 			const reference = this.#options.position?.reference
 			const { reference: _reference, display: _display, ...position } = this.#options.position ?? {}
-			this.#position = new Placement({
+			placement = {
 				reference: isBrowserElement(reference)
 					? reference
 					: reference === 'parent' && parent
@@ -120,7 +122,7 @@ export class Dropdown implements DropdownInterface {
 				element: menu,
 				placement: requested,
 				...position,
-			})
+			}
 		}
 		if (
 			'ontouchstart' in this.#element.ownerDocument.documentElement &&
@@ -134,6 +136,7 @@ export class Dropdown implements DropdownInterface {
 		this.#element.setAttribute('aria-expanded', 'true')
 		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		if (placement) this.#position = new Placement(placement)
 		emitEvent(this.#element, WIRE_EVENTS.dropdown.open, detail)
 	}
 	/** Closes an enabled open menu after the hide veto. */
