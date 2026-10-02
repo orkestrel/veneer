@@ -9,6 +9,7 @@ import type {
 import type { JourneyVariant, StateScenario } from '@orkestrel/test'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
+import { createDepartureFamilies } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -32,12 +33,13 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	render,
 	resolveRendered,
 	waitForAnimations,
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
-import { page, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
@@ -69,6 +71,7 @@ import {
 	createToastPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createEngine,
 } from '../src/browser/index.js'
 import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
 
@@ -2186,6 +2189,278 @@ export async function runSteps(
 	})
 }
 
+/** Reads native mouseover listeners on body children marked by the touch proof.
+ * @returns Listener counts keyed by the realm marker and child identity.
+ */
+export async function readTouchListeners(): Promise<Readonly<Record<string, number>>> {
+	const response = await cdp().send('Runtime.evaluate', {
+		expression: `(() => {
+			const documents = [document];
+			const readings = {};
+			for (const current of documents) {
+				for (const frame of current.querySelectorAll('iframe')) if (frame.contentDocument) documents.push(frame.contentDocument);
+				const realm = current.body?.getAttribute('data-touch-realm');
+				if (realm) for (const child of current.body.children) {
+					const identity = child.getAttribute('data-touch-child');
+					if (identity) readings[realm + ':' + identity] = (getEventListeners(child).mouseover || []).length;
+				}
+			}
+			return readings;
+		})()`,
+		includeCommandLineAPI: true,
+		returnByValue: true,
+	})
+	const result: unknown = response.result.value
+	if (!isObject(result) || Object.values(result).some((value) => typeof value !== 'number'))
+		throw new Error('CDP returned no listener counts')
+	return Object.fromEntries(
+		Object.entries(result).map(([key, value]) => {
+			if (typeof value !== 'number') throw new Error('Invalid listener count')
+			return [key, value]
+		}),
+	)
+}
+
+/** Checks every floating tip against the anchor tokens on its own described host.
+ * @param root - Container holding disjoint tip hosts and their panels.
+ * @returns True if every panel has its own host's anchor; false for an empty or mismatched population.
+ */
+export function matchesTipAnchors(root: ParentNode): boolean {
+	const panels = [...root.querySelectorAll<HTMLElement>('.tooltip, .popover')]
+	return (
+		panels.length > 0 &&
+		panels.every((panel) => {
+			const host = [...root.querySelectorAll<HTMLElement>('[aria-describedby]')].find((candidate) =>
+				candidate.getAttribute('aria-describedby')?.split(/\s+/u).includes(panel.id),
+			)
+			if (!host) return false
+			const anchor = getComputedStyle(panel).getPropertyValue('position-anchor').trim()
+			return (
+				anchor.startsWith('--') &&
+				getComputedStyle(host)
+					.getPropertyValue('anchor-name')
+					.split(',')
+					.map((token) => token.trim())
+					.includes(anchor)
+			)
+		})
+	)
+}
+
+/** Reads data-API event counts when one class selector matches several hosts.
+ * @param family - Component family whose target resolution is exercised.
+ * @returns Counts recorded by the Bootstrap bundle and the engine.
+ */
+export async function readTargetEvents(family: 'modal' | 'offcanvas' | 'carousel') {
+	const panel =
+		family === 'carousel'
+			? '<div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Next</div></div>'
+			: '<div class="modal-dialog"><div class="modal-content">Panel</div></div>'
+	const root = render(
+		`<button data-bs-target=".targets" ${family === 'carousel' ? 'data-bs-slide="next"' : `data-bs-toggle="${family}"`}>Open</button><div id="first" class="targets ${family}" tabindex="-1">${panel}</div><div id="second" class="targets ${family}" tabindex="-1">${panel}</div>`,
+	)
+	const oracle = await createOracle({
+		plugin: family === 'modal' ? 'Modal' : family === 'offcanvas' ? 'Offcanvas' : 'Carousel',
+		markup: root.innerHTML,
+	})
+	const scope = createEngine(root)
+	const counts: number[] = []
+	try {
+		for (const container of [oracle.root, root]) {
+			const events = createRecorder<readonly [Event]>()
+			const event = `${family === 'carousel' ? 'slide' : 'show'}.bs.${family}`
+			container.addEventListener(event, events.handler)
+			requireValue(container.querySelector<HTMLElement>('button')).click()
+			counts.push(events.count)
+			container.removeEventListener(event, events.handler)
+		}
+		return { bootstrap: counts[0], engine: counts[1] }
+	} finally {
+		scope.destroy()
+		oracle.destroy()
+		root.remove()
+	}
+}
+
+/** Lists the exact family selectors used by every departure ledger. */
+export const DEPARTURE_FAMILIES = createDepartureFamilies()
+
+/** Pins Bootstrap 5.3.8 data-API creation sites; method and jQuery calls are not engine routes.
+ * @remarks Citations resolve under node_modules/bootstrap/js/src. Tip boot is the guide's exception;
+ * tooltip.js:362 creates delegated children only after a manually constructed parent exists.
+ */
+export const BOOTSTRAP_PLUGIN_SITES = [
+	{
+		name: 'alert',
+		routes: [{ event: 'click', selector: '[data-bs-dismiss="alert"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['alert.js:79', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'button',
+		routes: [{ event: 'click', selector: '[data-bs-toggle="button"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['button.js:57-61'],
+	},
+	{
+		name: 'carousel',
+		routes: [{ event: 'click', selector: '[data-bs-slide], [data-bs-slide-to]' }],
+		boot: '[data-bs-ride="carousel"]',
+		exception: undefined,
+		sites: ['carousel.js:432-441', 'carousel.js:460-464'],
+	},
+	{
+		name: 'collapse',
+		routes: [{ event: 'click', selector: '[data-bs-toggle="collapse"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['collapse.js:280-287'],
+	},
+	{
+		name: 'dropdown',
+		routes: [
+			{
+				event: 'keydown',
+				selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled), .dropdown-menu',
+			},
+			{ event: 'click', selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)' },
+		],
+		boot: undefined,
+		exception: undefined,
+		sites: ['dropdown.js:419', 'dropdown.js:440-446'],
+	},
+	{
+		name: 'modal',
+		routes: [
+			{ event: 'click', selector: '[data-bs-toggle="modal"]' },
+			{ event: 'click', selector: '[data-bs-dismiss="modal"]' },
+		],
+		boot: undefined,
+		exception: undefined,
+		sites: ['modal.js:339-365', 'modal.js:370', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'offcanvas',
+		routes: [
+			{ event: 'click', selector: '[data-bs-toggle="offcanvas"]' },
+			{ event: 'click', selector: '[data-bs-dismiss="offcanvas"]' },
+		],
+		boot: '.offcanvas.show',
+		exception: undefined,
+		sites: [
+			'offcanvas.js:232-256',
+			'offcanvas.js:259-262',
+			'offcanvas.js:274',
+			'util/component-functions.js:26',
+		],
+	},
+	{
+		name: 'popover',
+		routes: [],
+		boot: '[data-bs-toggle="popover"]',
+		exception: 'tip-boot',
+		sites: ['popover.js:70-89', 'tooltip.js:362'],
+	},
+	{
+		name: 'scrollspy',
+		routes: [],
+		boot: '[data-bs-spy="scroll"]',
+		exception: undefined,
+		sites: ['scrollspy.js:284-286'],
+	},
+	{
+		name: 'tab',
+		routes: [
+			{
+				event: 'click',
+				selector: '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
+			},
+		],
+		boot: '[data-bs-toggle="tab"].active, [data-bs-toggle="pill"].active, [data-bs-toggle="list"].active',
+		exception: undefined,
+		sites: ['tab.js:289-298', 'tab.js:304-306'],
+	},
+	{
+		name: 'toast',
+		routes: [{ event: 'click', selector: '[data-bs-dismiss="toast"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['toast.js:216', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'tooltip',
+		routes: [],
+		boot: '[data-bs-toggle="tooltip"]',
+		exception: 'tip-boot',
+		sites: ['tooltip.js:606-632', 'tooltip.js:362'],
+	},
+] as const
+
+/** Records interleaved panel writes with a repeated side and a changed final side. */
+export const TIP_TRANSCRIPT_SAMPLE: readonly TranscriptCheckpoint[] = [
+	{
+		label: 'both',
+		readings: [
+			{ path: 'hint', property: 'writes[3].style.after', value: 'position: absolute' },
+			{ path: 'hint', property: 'writes[4].class.after', value: '["tooltip","show"]' },
+			{ path: 'hint', property: 'writes[5].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'writes[6].data-popper-placement.after', value: 'top' },
+			{ path: 'detail', property: 'writes[7].class.after', value: '["popover","show"]' },
+			{ path: 'detail', property: 'writes[8].data-popper-placement.after', value: 'right' },
+			{ path: 'hint', property: 'writes[9].data-popper-placement.after', value: 'bottom' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'bottom' },
+			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
+		],
+	},
+]
+
+/** Tracks successful comparisons within one proof file without cross-file state. */
+export class DepartureLedger {
+	readonly #rows: readonly EngineDeparture[]
+	readonly #consumed = new Set<EngineDeparture>()
+	/** Selects the guide rows owned by one family.
+	 * @param rows - Parsed guide table.
+	 * @param family - Family key in the shared predicate map.
+	 */
+	constructor(rows: readonly EngineDeparture[], family: string) {
+		this.#rows = rows.filter(requireValue(DEPARTURE_FAMILIES[family]))
+	}
+	/** Returns the family's selected rows. */
+	get rows(): readonly EngineDeparture[] {
+		return this.#rows
+	}
+	/** Returns selected rows with no successful comparison. */
+	get unused(): readonly EngineDeparture[] {
+		return this.#rows.filter((row) => !this.#consumed.has(row))
+	}
+	/** Compares transcripts and records only fully satisfied departure comparisons.
+	 * @param expected - Oracle readings.
+	 * @param actual - Engine readings.
+	 * @param rows - Rows selected for this comparison.
+	 * @returns The comparator's differences and unused rows.
+	 */
+	compare(
+		expected: readonly TranscriptCheckpoint[],
+		actual: readonly TranscriptCheckpoint[],
+		rows: readonly EngineDeparture[],
+	) {
+		const result = compareTranscripts(expected, actual, rows)
+		if (result.differences.length === 0 && result.unused.length === 0)
+			for (const row of rows) if (this.#rows.includes(row)) this.#consumed.add(row)
+		return result
+	}
+}
+
+/** Renders presence separately from a recorded reading with no value.
+ * @param reading - Observation, or undefined when the transcript omitted it.
+ * @returns The recorded value, `<unset>` for a valueless observation, or `<absent>` for omission.
+ */
+export function renderTranscriptReading(reading: TranscriptReading | undefined): string {
+	return reading ? (reading.value ?? '<unset>') : '<absent>'
+}
+
 /** Compares observations and requires every departure to witness both declared values.
  * @param expected - Bootstrap checkpoints.
  * @param actual - Engine checkpoints.
@@ -2230,8 +2505,8 @@ export function compareTranscripts(
 					!matched.has(departure) &&
 					departure.scenario === checkpoint &&
 					departure.path === `${reading.path}::${reading.property}` &&
-					departure.bootstrap === (before?.value ?? '<absent>') &&
-					departure.engine === (after?.value ?? '<absent>'),
+					departure.bootstrap === renderTranscriptReading(before) &&
+					departure.engine === renderTranscriptReading(after),
 			)
 			if (row) matched.add(row)
 			else
@@ -2258,27 +2533,81 @@ export function compareTranscripts(
 
 /** Separates placement styles from tip transcripts while retaining ordered attribute and event readings.
  * @param transcript - Recorded checkpoints for a floating scenario.
+ * @param placement - Raw order, normalized placement timing, or omitted placement writes. Default: raw.
  * @returns Checkpoints with style readings removed and remaining write indices compacted.
  */
 export function readTipTranscript(
 	transcript: readonly TranscriptCheckpoint[],
+	placement: 'raw' | 'normalize' | 'drop' = 'raw',
 ): readonly TranscriptCheckpoint[] {
 	return transcript.map((checkpoint) => {
 		const indices = new Map<string, number>()
+		let readings = checkpoint.readings.filter(
+			(reading) =>
+				reading.property !== 'style' &&
+				!/^writes\[\d+\]\.style\./u.test(reading.property) &&
+				(placement !== 'drop' ||
+					!/^writes\[\d+\]\.data-popper-placement\./u.test(reading.property)),
+		)
+		if (placement === 'normalize') {
+			const writes = new Map<string, TranscriptReading[]>()
+			for (const reading of readings) {
+				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
+				if (index === undefined) continue
+				const group = writes.get(index)
+				if (group) group.push(reading)
+				else writes.set(index, [reading])
+			}
+			const groups = [...writes.values()]
+			for (let index = groups.length - 1; index > 0; index--) {
+				const current = requireValue(groups[index]).find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				const previous = requireValue(groups[index - 1]).find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				if (
+					current &&
+					previous &&
+					current.path === previous.path &&
+					current.value === previous.value
+				)
+					groups.splice(index, 1)
+			}
+			const paths = new Set<string>()
+			for (const group of [...groups]) {
+				const side = group.find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				if (!side || paths.has(side.path)) continue
+				paths.add(side.path)
+				const show = groups.find((candidate) =>
+					candidate.some(
+						(reading) =>
+							reading.path === side.path &&
+							reading.property.endsWith('.class.after') &&
+							reading.value?.includes('"show"'),
+					),
+				)
+				if (show && groups.indexOf(group) > groups.indexOf(show)) {
+					groups.splice(groups.indexOf(group), 1)
+					groups.splice(groups.indexOf(show), 0, group)
+				}
+			}
+			readings = [
+				...groups.flat(),
+				...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
+			]
+		}
 		return {
 			...checkpoint,
-			readings: checkpoint.readings
-				.filter(
-					(reading) =>
-						reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
-				)
-				.map((reading) => ({
-					...reading,
-					property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-						if (!indices.has(index)) indices.set(index, indices.size)
-						return `writes[${indices.get(index)}]`
-					}),
-				})),
+			readings: readings.map((reading) => ({
+				...reading,
+				property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+					if (!indices.has(index)) indices.set(index, indices.size)
+					return `writes[${indices.get(index)}]`
+				}),
+			})),
 		}
 	})
 }

@@ -1,4 +1,26 @@
 import { describe, expect, it } from 'vitest'
+import guide from '../guides/veneer.md?raw'
+import { createDepartureFamilies } from './setup.js'
+
+it('assigns every Engine departure to exactly one proof family', () => {
+	const families = createDepartureFamilies()
+	const rows = readDepartures(guide, 'Engine departures')
+	expect(rows.length).toBeGreaterThan(0)
+	for (const row of rows)
+		expect(
+			Object.values(families).filter((select) => select(row)),
+			`${row.scenario} ${row.path}`,
+		).toHaveLength(1)
+	const planted = {
+		scenario: 'unclaimed',
+		path: '$::title',
+		bootstrap: '<unset>',
+		engine: 'Title',
+		reason: 'Control',
+		proof: 'unknown.test.ts: no family',
+	}
+	expect(Object.values(families).filter((select) => select(planted))).toHaveLength(0)
+})
 import {
 	TAILWIND_SAMPLE,
 	isTailwindRecord,

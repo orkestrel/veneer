@@ -1,7 +1,7 @@
 import type { PlacementScenario } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import {
-	compareTranscripts,
+	DepartureLedger,
 	createOracle,
 	createPlacementFixture,
 	PlacementRecorder,
@@ -280,7 +280,7 @@ describe('Placement controls', () => {
 				[box.x, box.y, box.width, box.height, box.right, box.bottom].join(','),
 			)
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'config-popover-flip',
@@ -299,9 +299,7 @@ describe('Placement controls', () => {
 							readings: [{ path: 'floating', property: 'box', value: `Settled (${boxes[2]})` }],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'config-popover-flip',
-					),
+					ledger.rows.filter((row) => row.scenario === 'config-popover-flip'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -342,7 +340,7 @@ describe('Placement controls', () => {
 		// The preceding assertions measure each declaration before teardown.
 
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'anchor-placement',
@@ -368,14 +366,12 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'anchor-placement',
-				),
+				ledger.rows.filter((row) => row.scenario === 'anchor-placement'),
 			),
 		).toEqual({ differences: [], unused: [] })
 
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'inline-arrow',
@@ -400,7 +396,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter((row) => row.scenario === 'inline-arrow'),
+				ledger.rows.filter((row) => row.scenario === 'inline-arrow'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -443,7 +439,7 @@ describe('Placement controls', () => {
 			oracle.destroy()
 		}
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'placement-restore',
@@ -468,9 +464,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'placement-restore',
-				),
+				ledger.rows.filter((row) => row.scenario === 'placement-restore'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -727,7 +721,7 @@ describe('Placement controls', () => {
 			fixture.destroy()
 		}
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'popper-visibility-attributes',
@@ -753,9 +747,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'popper-visibility-attributes',
-				),
+				ledger.rows.filter((row) => row.scenario === 'popper-visibility-attributes'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -816,4 +808,9 @@ describe('Placement moving geometry', () => {
 			await page.viewport(414, 896)
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Placement')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

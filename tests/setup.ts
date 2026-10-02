@@ -402,6 +402,38 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
 	},
 ])
 
+/** Creates the family predicates shared by the Node coverage proof and browser ledgers.
+ * @returns Predicates keyed by the proof file that owns each departure.
+ */
+export function createDepartureFamilies(): Readonly<
+	Record<string, (row: EngineDeparture) => boolean>
+> {
+	return Object.freeze(
+		Object.fromEntries(
+			[
+				'Alert',
+				'Button',
+				'Carousel',
+				'Collapse',
+				'Dropdown',
+				'Engine',
+				'helpers',
+				'Lock',
+				'Offcanvas',
+				'Modal',
+				'Placement',
+				'Scrollspy',
+				'Tab',
+				'Tip',
+				'Toast',
+			].map((family) => [
+				family,
+				(row: EngineDeparture) => row.proof.startsWith(`${family}.test.ts:`),
+			]),
+		),
+	)
+}
+
 /** Carries a proven browser transcript departure and its evidence. */
 export interface EngineDeparture {
 	readonly scenario: string

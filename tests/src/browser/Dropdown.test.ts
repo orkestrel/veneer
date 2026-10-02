@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
+	DepartureLedger,
 	buildDropdown,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -75,7 +75,7 @@ describe('Dropdown oracle', () => {
 			).toBe('left-start')
 			expect(dropdown.placement).toBe('right-start')
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'floating-direction:dropdown',
@@ -97,9 +97,7 @@ describe('Dropdown oracle', () => {
 							readings: [{ path: 'panel', property: 'placement', value: dropdown.placement }],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'floating-direction:dropdown',
-					),
+					ledger.rows.filter((row) => row.scenario === 'floating-direction:dropdown'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -241,9 +239,7 @@ describe('Dropdown oracle', () => {
 				expanded: null,
 				visible: false,
 			})
-			const rows = readDepartures(guide, 'Engine departures').filter(
-				(row) => row.scenario === 'dropdown:focus-destroy',
-			)
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:focus-destroy')
 			const expected = [
 				{
 					label: 'dropdown:focus-destroy',
@@ -265,9 +261,9 @@ describe('Dropdown oracle', () => {
 					],
 				},
 			]
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
-			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
 			lifetime.abort()
 			component.destroy()
@@ -509,14 +505,14 @@ describe('Dropdown oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(guide, 'Engine departures').filter(
+			const rows = ledger.rows.filter(
 				(row) => row.scenario.startsWith('dropdown') && row.scenario !== 'dropdown:focus-destroy',
 			)
 			expect(rows).toHaveLength(8)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
@@ -524,7 +520,7 @@ describe('Dropdown oracle', () => {
 				).toHaveLength(1)
 				for (const property of ['bootstrap', 'engine'] as const)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							rows.map((candidate) =>
@@ -534,13 +530,13 @@ describe('Dropdown oracle', () => {
 					).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
 			).toHaveLength(1)
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					expected,
 					actual.map((checkpoint) => ({
 						...checkpoint,
@@ -610,7 +606,7 @@ describe('Dropdown oracle', () => {
 							})),
 					})),
 				)
-				expect(compareTranscripts(requireValue(expected), requireValue(actual), [])).toEqual({
+				expect(ledger.compare(requireValue(expected), requireValue(actual), [])).toEqual({
 					differences: [],
 					unused: [],
 				})
@@ -718,7 +714,7 @@ describe('Dropdown oracle', () => {
 				},
 				steps,
 			)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			controller.abort()
 			engine.destroy()
@@ -750,7 +746,7 @@ describe('Dropdown oracle', () => {
 			)
 			oracle.destroy()
 			const actual = await runSteps({ root, call() {} }, steps)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
@@ -793,7 +789,7 @@ describe('Dropdown oracle', () => {
 				).toEqual(['hide.bs.dropdown', 'hidden.bs.dropdown'])
 				oracle.destroy()
 				const actual = await runSteps({ root: fixture.element, call() {} }, steps)
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			} finally {
 				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
@@ -852,12 +848,12 @@ describe('Dropdown oracle', () => {
 				{ action: 'click', selector: 'button' },
 				{ action: 'click', selector: 'button' },
 			])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const planted = actual.map((checkpoint) => ({
 				...checkpoint,
 				readings: [...checkpoint.readings, { path: '$', property: 'data-planted', value: 'wrong' }],
 			}))
-			expect(compareTranscripts(expected, planted, []).differences.length).toBeGreaterThan(0)
+			expect(ledger.compare(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {
 			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
@@ -986,4 +982,9 @@ describe('Dropdown oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Dropdown')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

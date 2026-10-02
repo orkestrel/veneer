@@ -4,7 +4,13 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
-import { buildModal, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import {
+	readTargetEvents,
+	DepartureLedger,
+	buildModal,
+	createOracle,
+	runSteps,
+} from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -149,7 +155,7 @@ describe('modal', () => {
 				},
 				steps,
 			)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			for (const instrument of [
 				'class',
 				'style',
@@ -171,7 +177,7 @@ describe('modal', () => {
 					},
 					...actual.slice(1),
 				]
-				expect(compareTranscripts(expected, control, []).differences.length).toBeGreaterThan(0)
+				expect(ledger.compare(expected, control, []).differences.length).toBeGreaterThan(0)
 			}
 		} finally {
 			new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
@@ -387,23 +393,23 @@ describe('modal', () => {
 					})),
 				)
 
-				const departures = readDepartures(guide, 'Engine departures')
+				const departures = ledger.rows
 					.filter((row) => row.scenario.startsWith('modal'))
 					.filter((row) => row.scenario.startsWith(`modal:${scenario}:`))
-				expect(compareTranscripts(expected, actual, departures)).toEqual({
+				expect(ledger.compare(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
 				})
 				for (const row of departures) {
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.filter((candidate) => candidate !== row),
 						).differences.length,
 					).toBeGreaterThan(0)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.map((candidate) =>
@@ -413,7 +419,7 @@ describe('modal', () => {
 					).toBeGreaterThan(0)
 				}
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						actual,
 						expected,
 						departures.map((row) => ({ ...row, bootstrap: row.engine, engine: row.bootstrap })),
@@ -488,4 +494,13 @@ describe('modal', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Modal')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+})
+
+it('routes a class-selector target to only the first host', async () => {
+	expect(await readTargetEvents('modal')).toEqual({ bootstrap: 1, engine: 1 })
 })

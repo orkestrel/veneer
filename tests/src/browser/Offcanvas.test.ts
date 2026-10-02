@@ -11,7 +11,7 @@ import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import { readTargetEvents, DepartureLedger, createOracle, runSteps } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -216,15 +216,15 @@ describe('offcanvas', () => {
 					})),
 				)
 
-				const departures = readDepartures(guide, 'Engine departures')
+				const departures = ledger.rows
 					.filter((row) => row.scenario.startsWith('offcanvas'))
 					.filter((row) => row.scenario.startsWith(`offcanvas:${scenario}:`))
-				expect(compareTranscripts(expected, actual, departures)).toEqual({
+				expect(ledger.compare(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
 				})
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						actual,
 						expected,
 						departures.map((row) => ({ ...row, bootstrap: row.engine, engine: row.bootstrap })),
@@ -232,14 +232,14 @@ describe('offcanvas', () => {
 				).toEqual({ differences: [], unused: [] })
 				for (const row of departures) {
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.filter((candidate) => candidate !== row),
 						).differences.length,
 					).toBeGreaterThan(0)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.map((candidate) =>
@@ -253,7 +253,7 @@ describe('offcanvas', () => {
 					checkpoint.readings.find((candidate) => candidate.property === 'events[0].name'),
 				)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						[
 							{
@@ -397,4 +397,13 @@ describe('offcanvas', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Offcanvas')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+})
+
+it('routes a class-selector target to only the first host', async () => {
+	expect(await readTargetEvents('offcanvas')).toEqual({ bootstrap: 1, engine: 1 })
 })

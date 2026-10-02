@@ -8,8 +8,26 @@ import {
 } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
+import { requireValue } from '@orkestrel/test'
+import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
+	it('matches every route and boot to the cited Bootstrap creation sites with tip-boot as the exception', () => {
+		const plugins = createBootstrapPlugins()
+		expect(plugins.map((plugin) => plugin.name)).toEqual(
+			BOOTSTRAP_PLUGIN_SITES.map((site) => site.name),
+		)
+		for (const site of BOOTSTRAP_PLUGIN_SITES) {
+			const plugin = requireValue(plugins.find((candidate) => candidate.name === site.name))
+			expect(plugin.routes.map(({ event, selector }) => ({ event, selector }))).toEqual(site.routes)
+			expect(plugin.boot?.selector).toBe(site.boot)
+		}
+		expect(
+			BOOTSTRAP_PLUGIN_SITES.filter((site) => site.exception === 'tip-boot').map(
+				(site) => site.name,
+			),
+		).toEqual(['popover', 'tooltip'])
+	})
 	it('returns named frozen plugins whose guards accept their class and refuse another', () => {
 		const registry = new Registry(document)
 		const other = new Button(build('button'), registry.context(createButtonPlugin()))

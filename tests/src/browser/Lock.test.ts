@@ -1,7 +1,7 @@
 import { Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { buildModal, createOracle, compareTranscripts } from '../../setupBrowser.js'
+import { DepartureLedger, buildModal, createOracle } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
@@ -20,7 +20,7 @@ describe('body scrollbar lock', () => {
 			lock.acquire()
 			lock.release()
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'lock-priority',
@@ -45,9 +45,7 @@ describe('body scrollbar lock', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'lock-priority',
-					),
+					ledger.rows.filter((row) => row.scenario === 'lock-priority'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -157,7 +155,7 @@ describe('body scrollbar lock', () => {
 				oracle.call(host, 'show')
 				oracle.call(requireValue(oracle.document.getElementById('second')), 'show')
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						[
 							{
 								label: 'overlapping-locks',
@@ -188,9 +186,7 @@ describe('body scrollbar lock', () => {
 								],
 							},
 						],
-						readDepartures(guide, 'Engine departures').filter(
-							(row) => row.scenario === 'overlapping-locks',
-						),
+						ledger.rows.filter((row) => row.scenario === 'overlapping-locks'),
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
@@ -235,7 +231,7 @@ describe('body scrollbar lock', () => {
 				oracle.call(host, 'show')
 				oracle.call(host, 'hide')
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						[
 							{
 								label: 'saved-attributes',
@@ -265,9 +261,7 @@ describe('body scrollbar lock', () => {
 								],
 							},
 						],
-						readDepartures(guide, 'Engine departures').filter(
-							(row) => row.scenario === 'saved-attributes',
-						),
+						ledger.rows.filter((row) => row.scenario === 'saved-attributes'),
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
@@ -277,4 +271,9 @@ describe('body scrollbar lock', () => {
 			lock.destroy()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Lock')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

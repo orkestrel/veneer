@@ -5,8 +5,8 @@ import { render } from '@orkestrel/test/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readDepartures } from '../../setup.js'
 import {
+	DepartureLedger,
 	buildTabs,
-	compareTranscripts,
 	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
@@ -45,7 +45,7 @@ describe('Tab oracle', () => {
 						checkpoint(selector)
 					}
 				})
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(cancellations).toEqual([true, true, true, true])
 				expect(fixture.element.querySelector('#disabled')?.classList.contains('active')).toBe(false)
 			} finally {
@@ -83,21 +83,19 @@ describe('Tab oracle', () => {
 				await waitForDelay(200)
 				checkpoint('tab-destroyed')
 			})
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('tab'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('tab'))
 			expect(rows).toHaveLength(18)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
 					).differences.length,
 				).toBeGreaterThan(0)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.map((candidate) =>
@@ -107,7 +105,7 @@ describe('Tab oracle', () => {
 				).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -131,7 +129,7 @@ describe('Tab oracle', () => {
 			const actual = await runSteps({ ...oracle, root: fixture.element }, [
 				{ action: 'click', selector: '#first' },
 			])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(fixture.element.querySelector('ul')?.getAttribute('role')).toBe('tablist')
 			expect(actual[0]?.readings).toContainEqual({
 				path: '$/ul[1]/li[1]/a[1]',
@@ -163,7 +161,7 @@ describe('Tab oracle', () => {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
 			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(document.activeElement?.id).toBe('last')
 			expect(fixture.element.querySelector('#disabled')?.classList.contains('active')).toBe(false)
 		} finally {
@@ -195,7 +193,7 @@ describe('Tab oracle', () => {
 				},
 				steps,
 			)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(
 				actual[0]?.readings.some(
 					(reading) =>
@@ -231,7 +229,7 @@ describe('Tab oracle', () => {
 			const actual = await runSteps({ ...oracle, root: fixture.element }, [
 				{ action: 'click', selector: '#last' },
 			])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(fixture.element.querySelector('#first')?.classList.contains('active')).toBe(true)
 			expect(
 				actual[0]?.readings
@@ -254,7 +252,7 @@ describe('Tab oracle', () => {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await recordTranscript(expectedRoot, (checkpoint) => checkpoint('boot'))
 			const actual = await recordTranscript(fixture.element, (checkpoint) => checkpoint('boot'))
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
 			expect(new Registry(document).component(createTabPlugin(), host)?.element).toBe(host)
 		} finally {
@@ -291,7 +289,7 @@ describe('Tab oracle', () => {
 				)
 				checkpoint('tab-fade-settled')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(
 				actual[0]?.readings
 					.filter((reading) => reading.property.endsWith('.name'))
@@ -393,4 +391,9 @@ describe('Tab oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Tab')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

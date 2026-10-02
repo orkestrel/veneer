@@ -10,9 +10,9 @@ import {
 } from '@orkestrel/test'
 import { readDepartures } from '../../setup.js'
 import {
+	DepartureLedger,
 	buildAccordion,
 	buildCollapse,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -37,7 +37,7 @@ describe('Collapse oracle', () => {
 				createCollapse(host, { toggle: false })
 				checkpoint('collapse-create')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(host.className).toBe('collapse')
 		} finally {
 			createCollapse(host, { toggle: false }).destroy()
@@ -76,21 +76,19 @@ describe('Collapse oracle', () => {
 				await waitForDelay(400)
 				checkpoint('collapse-destroyed')
 			})
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('collapse'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('collapse'))
 			expect(rows).toHaveLength(16)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
 					).differences.length,
 				).toBeGreaterThan(0)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.map((candidate) => (candidate === row ? { ...row, engine: 'wrong' } : candidate)),
@@ -98,7 +96,7 @@ describe('Collapse oracle', () => {
 				).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -131,7 +129,7 @@ describe('Collapse oracle', () => {
 				const actual = await runSteps({ ...oracle, root: fixture.element }, [
 					{ action: 'click', selector: '[data-bs-target="#second"]', until: 'shown.bs.collapse' },
 				])
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(fixture.element.querySelector('#nested')?.className).toBe('collapse show')
 				expect(fixture.element.querySelector('#first')?.classList.contains('show')).toBe(veto)
 			} finally {
@@ -161,7 +159,7 @@ describe('Collapse oracle', () => {
 				const actual = await runSteps({ ...oracle, root: fixture.element }, [
 					{ action: 'click', selector: 'a' },
 				])
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(actual[0]?.readings).toContainEqual({
 					path: '$/div[1]/div[1]',
 					property: 'events[0].defaultPrevented',
@@ -212,7 +210,7 @@ describe('Collapse oracle', () => {
 				)
 				checkpoint('settled')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			engine.destroy()
 			oracle.destroy()
@@ -259,7 +257,7 @@ describe('Collapse oracle', () => {
 					},
 					steps,
 				)
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(
 					expected[0]?.readings.some(
 						(reading) =>
@@ -354,7 +352,7 @@ describe('Collapse oracle', () => {
 			host.removeAttribute('style')
 			checkpoint('control')
 		})
-		expect(compareTranscripts(expected, actual, []).differences.length).toBeGreaterThan(0)
+		expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
 	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
@@ -382,4 +380,9 @@ describe('Collapse oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Collapse')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

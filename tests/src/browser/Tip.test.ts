@@ -13,20 +13,24 @@ import {
 	createEngine,
 	createTooltip,
 	createPopover,
+	createDropdown,
 	createBootstrapPlugins,
 	buildPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { cdp } from 'vitest/browser'
 import {
+	DepartureLedger,
 	buildTooltip,
 	buildPopover,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
 	readTipTranscript,
+	matchesTipAnchors,
+	readTouchListeners,
 } from '../../setupBrowser.js'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
@@ -34,6 +38,105 @@ import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tip profile contracts', () => {
+	it('compares per-owner touch listener readings with Bootstrap under CDP emulation', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		await cdp().send('Emulation.setEmitTouchEventsForMouse', {
+			enabled: true,
+			configuration: 'mobile',
+		})
+		const native = await createOracle({
+			plugin: 'Tooltip',
+			markup:
+				'<section><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div><button id="touch-tip" title="Hint">Hint</button></section>',
+		})
+		const root = requireValue(native.root.querySelector<HTMLElement>('section'))
+		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML })
+		const dropdown = createDropdown(
+			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]')),
+		)
+		const tooltip = createTooltip(requireValue(root.querySelector<HTMLElement>('#touch-tip')), {
+			animation: false,
+		})
+		const expectedDropdown = oracle.construct(
+			requireValue(oracle.root.querySelector('[data-bs-toggle]')),
+			'Dropdown',
+		)
+		const expectedTooltip = oracle.construct(
+			requireValue(oracle.root.querySelector('#touch-tip')),
+			'Tooltip',
+			{ animation: false },
+		)
+		const bodies = [oracle.document.body, native.document.body]
+		try {
+			for (const [index, body] of bodies.entries()) {
+				body.setAttribute('data-touch-realm', index === 0 ? 'bootstrap' : 'engine')
+				for (const [position, child] of [...body.children].entries())
+					child.setAttribute('data-touch-child', String(position))
+			}
+			expect('ontouchstart' in native.document.documentElement).toBe(true)
+			expect('ontouchstart' in oracle.document.documentElement).toBe(true)
+			const baseline = await readTouchListeners()
+			expectedDropdown.call('show')
+			expectedTooltip.call('show')
+			dropdown.show()
+			tooltip.show()
+			const together = await readTouchListeners()
+			expectedDropdown.call('hide')
+			dropdown.hide()
+			const remaining = await readTouchListeners()
+			const transcripts = ['bootstrap', 'engine'].map((realm) => [
+				{
+					label: 'touch-shim',
+					readings: Object.entries(baseline)
+						.filter(([key]) => key.startsWith(realm + ':'))
+						.map(([key, count]) => ({
+							path: key.slice(key.indexOf(':') + 1),
+							property: 'mouseover',
+							value: JSON.stringify([
+								requireValue(together[key]) - count,
+								requireValue(remaining[key]) - count,
+							]),
+						})),
+				},
+			])
+			for (const transcript of transcripts) {
+				expect(requireValue(transcript[0]).readings.length).toBeGreaterThan(0)
+			}
+			// CDP reads zero in both realms here, despite the touch branches' listener writes.
+			// Keep the measured equality; these readings justify no departure row.
+			expect(transcripts[1]).toEqual(transcripts[0])
+			const [expected, actual] = transcripts.map((transcript) => [
+				{
+					label: 'touch-shim',
+					readings: [
+						{
+							path: 'body-child',
+							property: 'mouseover',
+							value: requireValue(requireValue(transcript[0]).readings[0]).value,
+						},
+					],
+				},
+			])
+			expect(
+				ledger.compare(
+					requireValue(expected),
+					requireValue(actual),
+					ledger.rows.filter((row) => row.scenario === 'touch-shim'),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			dropdown.destroy()
+			tooltip.destroy()
+			for (const body of bodies) {
+				body.removeAttribute('data-touch-realm')
+				for (const child of body.children) child.removeAttribute('data-touch-child')
+			}
+			oracle.destroy()
+			native.destroy()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false })
+		}
+	})
 	it.each(['tooltip', 'popover'] as const)(
 		'S7 measures booted %s children alongside delegation',
 		async (profile) => {
@@ -888,7 +991,7 @@ describe('Tip coexistence oracle', () => {
 			handle.call('hide')
 			tip.hide()
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'tip-description',
@@ -915,9 +1018,7 @@ describe('Tip coexistence oracle', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'tip-description',
-					),
+					ledger.rows.filter((row) => row.scenario === 'tip-description'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -979,7 +1080,7 @@ describe('Tip coexistence oracle', () => {
 			tip.show()
 			await waitForDelay(20)
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'floating-direction:tooltip',
@@ -1000,9 +1101,7 @@ describe('Tip coexistence oracle', () => {
 							readings: [{ path: 'panel', property: 'placement', value: tip.placement }],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'floating-direction:tooltip',
-					),
+					ledger.rows.filter((row) => row.scenario === 'floating-direction:tooltip'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -1036,6 +1135,7 @@ describe('Tip coexistence oracle', () => {
 			document.body.append(root)
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			const components: Array<TooltipInterface | PopoverInterface> = []
+			const anchors: boolean[] = []
 			const scope = createEngine(root)
 			try {
 				for (const container of [requireValue(oracle.document.getElementById(root.id)), root]) {
@@ -1056,6 +1156,7 @@ describe('Tip coexistence oracle', () => {
 								more.click()
 								await waitForDelay(20)
 								checkpoint(`coexist:${scenario}:both`)
+								if (native) anchors.push(matchesTipAnchors(container))
 								const panels = [...container.querySelectorAll<HTMLElement>('.tooltip, .popover')]
 								expect(
 									panels.map((panel) =>
@@ -1101,14 +1202,17 @@ describe('Tip coexistence oracle', () => {
 									),
 								).toBe(true)
 								checkpoint(`coexist:${scenario}:fresh`)
+								if (native) anchors.push(matchesTipAnchors(container))
 							}),
+							'normalize',
 						),
 					)
 				}
-				const comparison = compareTranscripts(
+				expect(anchors).toEqual([true, true])
+				const comparison = ledger.compare(
 					requireValue(transcripts[0]),
 					requireValue(transcripts[1]),
-					readDepartures(guide, 'Engine departures').filter(
+					ledger.rows.filter(
 						(row) =>
 							row.scenario.startsWith('coexist:') &&
 							row.scenario.startsWith(`coexist:${scenario}:`),
@@ -1158,7 +1262,7 @@ describe('Tip coexistence oracle', () => {
 				[...oracle.root.querySelectorAll('.popover-body')].map((panel) => panel.textContent),
 			).toEqual(['Body', 'Body', 'Body'])
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'registry-plugins:tips',
@@ -1181,9 +1285,7 @@ describe('Tip coexistence oracle', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'registry-plugins:tips',
-					),
+					ledger.rows.filter((row) => row.scenario === 'registry-plugins:tips'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -1208,6 +1310,7 @@ describe('Tip coexistence oracle', () => {
 			})
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			const parents: Array<TooltipInterface | PopoverInterface> = []
+			const anchors: boolean[] = []
 			try {
 				for (const realm of [oracle.document, document]) {
 					const native = realm === document
@@ -1244,16 +1347,19 @@ describe('Tip coexistence oracle', () => {
 								)
 								await waitForDelay(20)
 								checkpoint(`coexist:delegate-${overrides}:both`)
+								if (native) anchors.push(matchesTipAnchors(container))
 								expect(container.querySelector('.tooltip-inner')?.textContent).toBe('Child')
 								expect(container.querySelector('.popover-body')?.textContent).toBe('Body')
 							}),
+							'normalize',
 						),
 					)
 				}
-				const comparison = compareTranscripts(
+				expect(anchors).toEqual([true])
+				const comparison = ledger.compare(
 					requireValue(transcripts[0]),
 					requireValue(transcripts[1]),
-					readDepartures(guide, 'Engine departures').filter(
+					ledger.rows.filter(
 						(row) =>
 							row.scenario.startsWith('coexist:delegate-') &&
 							row.scenario.startsWith(`coexist:delegate-${overrides}:`),
@@ -1557,38 +1663,18 @@ describe('Tooltip oracle', () => {
 				}
 			}
 			// Placement styles and its ordered attribute writes have their own departure proof.
-			const [before, after] = transcripts.map((transcript) =>
-				transcript.map((checkpoint) => {
-					const indices = new Map<string, number>()
-					return {
-						...checkpoint,
-						readings: checkpoint.readings
-							.filter(
-								(reading) =>
-									reading.property !== 'style' &&
-									!/^writes\[\d+\]\.(?:style|data-popper-placement)\./u.test(reading.property),
-							)
-							.map((reading) => ({
-								...reading,
-								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-									if (!indices.has(index)) indices.set(index, indices.size)
-									return `writes[${indices.get(index)}]`
-								}),
-							})),
-					}
-				}),
-			)
-			const disposalRows = readDepartures(guide, 'Engine departures').filter(
+			const [before, after] = transcripts.map((transcript) => readTipTranscript(transcript, 'drop'))
+			const disposalRows = ledger.rows.filter(
 				(row) =>
 					row.scenario.startsWith('tip-disposal:tooltip:') &&
 					row.scenario === `tip-disposal:tooltip:${scenario}`,
 			)
-			expect(compareTranscripts(requireValue(before), requireValue(after), disposalRows)).toEqual({
+			expect(ledger.compare(requireValue(before), requireValue(after), disposalRows)).toEqual({
 				differences: [],
 				unused: [],
 			})
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					requireValue(before),
 					requireValue(after).map((checkpoint) => ({
 						...checkpoint,
@@ -1636,38 +1722,20 @@ describe('Tooltip oracle', () => {
 				steps,
 			)
 			const [before, after] = [expected, actual].map((transcript) =>
-				transcript.map((checkpoint) => {
-					const indices = new Map<string, number>()
-					return {
-						...checkpoint,
-						label: checkpoint.label === '1:call' ? 'tooltip:show' : 'tooltip:hide',
-						readings: checkpoint.readings
-							.filter(
-								(reading) =>
-									reading.property !== 'style' &&
-									!/^writes\[\d+\]\.style\./u.test(reading.property),
-							)
-							.map((reading) => ({
-								...reading,
-								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-									if (!indices.has(index)) indices.set(index, indices.size)
-									return `writes[${indices.get(index)}]`
-								}),
-							})),
-					}
-				}),
+				readTipTranscript(transcript, 'raw').map((checkpoint) => ({
+					...checkpoint,
+					label: checkpoint.label === '1:call' ? 'tooltip:show' : 'tooltip:hide',
+				})),
 			)
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('tooltip'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('tooltip'))
 			expect(rows).toHaveLength(10)
-			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
+			expect(ledger.compare(requireValue(before), requireValue(after), rows)).toEqual({
 				differences: [],
 				unused: [],
 			})
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						requireValue(before),
 						requireValue(after),
 						rows.filter((candidate) => candidate !== row),
@@ -1675,7 +1743,7 @@ describe('Tooltip oracle', () => {
 				).toHaveLength(1)
 				for (const property of ['bootstrap', 'engine'] as const)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							requireValue(before),
 							requireValue(after),
 							rows.map((candidate) =>
@@ -1685,7 +1753,7 @@ describe('Tooltip oracle', () => {
 					).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(requireValue(before), requireValue(after), [
+				ledger.compare(requireValue(before), requireValue(after), [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -1896,42 +1964,19 @@ describe('Popover oracle', () => {
 					)
 				}
 				const [before, after] = transcripts.map((transcript) =>
-					transcript.map((checkpoint) => {
-						const indices = new Map<string, number>()
-						return {
-							...checkpoint,
-							readings: checkpoint.readings
-								.filter(
-									(reading) =>
-										reading.property !== 'style' &&
-										!/^writes\[\d+\]\.(?:style|data-popper-placement)\./u.test(reading.property),
-								)
-								.map((reading) => ({
-									...reading,
-									property: reading.property.replace(
-										/^writes\[(\d+)\]/u,
-										(_match, index: string) => {
-											if (!indices.has(index)) indices.set(index, indices.size)
-											return `writes[${indices.get(index)}]`
-										},
-									),
-								})),
-						}
-					}),
+					readTipTranscript(transcript, 'drop'),
 				)
-				const disposalRows = readDepartures(guide, 'Engine departures').filter(
+				const disposalRows = ledger.rows.filter(
 					(row) =>
 						row.scenario.startsWith('tip-disposal:popover:') &&
 						row.scenario === `tip-disposal:popover:${scenario}`,
 				)
-				expect(compareTranscripts(requireValue(before), requireValue(after), disposalRows)).toEqual(
-					{
-						differences: [],
-						unused: [],
-					},
-				)
+				expect(ledger.compare(requireValue(before), requireValue(after), disposalRows)).toEqual({
+					differences: [],
+					unused: [],
+				})
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						requireValue(before),
 						requireValue(after).map((checkpoint) => ({
 							...checkpoint,
@@ -2011,38 +2056,20 @@ describe('Popover oracle', () => {
 				steps,
 			)
 			const [before, after] = [expected, actual].map((transcript) =>
-				transcript.map((checkpoint) => {
-					const indices = new Map<string, number>()
-					return {
-						...checkpoint,
-						label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
-						readings: checkpoint.readings
-							.filter(
-								(reading) =>
-									reading.property !== 'style' &&
-									!/^writes\[\d+\]\.style\./u.test(reading.property),
-							)
-							.map((reading) => ({
-								...reading,
-								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-									if (!indices.has(index)) indices.set(index, indices.size)
-									return `writes[${indices.get(index)}]`
-								}),
-							})),
-					}
-				}),
+				readTipTranscript(transcript, 'raw').map((checkpoint) => ({
+					...checkpoint,
+					label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
+				})),
 			)
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('popover'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('popover'))
 			expect(rows).toHaveLength(10)
-			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
+			expect(ledger.compare(requireValue(before), requireValue(after), rows)).toEqual({
 				differences: [],
 				unused: [],
 			})
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						requireValue(before),
 						requireValue(after),
 						rows.filter((candidate) => candidate !== row),
@@ -2050,7 +2077,7 @@ describe('Popover oracle', () => {
 				).toHaveLength(1)
 				for (const property of ['bootstrap', 'engine'] as const)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							requireValue(before),
 							requireValue(after),
 							rows.map((candidate) =>
@@ -2060,7 +2087,7 @@ describe('Popover oracle', () => {
 					).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(requireValue(before), requireValue(after), [
+				ledger.compare(requireValue(before), requireValue(after), [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -2098,4 +2125,9 @@ describe('Popover oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Tip')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

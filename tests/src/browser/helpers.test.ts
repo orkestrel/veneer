@@ -2,7 +2,7 @@ import type { ModalEventMap } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
 import { readDepartures } from '../../setup.js'
 import {
-	compareTranscripts,
+	DepartureLedger,
 	buildAlert,
 	buildModal,
 	createOracle,
@@ -538,7 +538,7 @@ describe('Bootstrap input projection', () => {
 			}
 
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'mistyped-input',
@@ -557,9 +557,7 @@ describe('Bootstrap input projection', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'mistyped-input',
-					),
+					ledger.rows.filter((row) => row.scenario === 'mistyped-input'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -638,7 +636,7 @@ describe('Bootstrap input projection', () => {
 			])
 
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'input-functions',
@@ -664,9 +662,7 @@ describe('Bootstrap input projection', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'input-functions',
-					),
+					ledger.rows.filter((row) => row.scenario === 'input-functions'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -718,7 +714,7 @@ describe('Bootstrap input projection', () => {
 				config.popperConfig.onFirstUpdate === input.onFirstUpdate
 
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'popper-callbacks',
@@ -745,9 +741,7 @@ describe('Bootstrap input projection', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'popper-callbacks',
-					),
+					ledger.rows.filter((row) => row.scenario === 'popper-callbacks'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -844,7 +838,7 @@ describe('component events', () => {
 			oracle.call(host, 'close')
 
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'event-detail',
@@ -874,9 +868,7 @@ describe('component events', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'event-detail',
-					),
+					ledger.rows.filter((row) => row.scenario === 'event-detail'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -964,7 +956,7 @@ describe('transition completion', () => {
 			await waitForCondition('Bootstrap synthetic completion', () => fallback.count > 0)
 
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'transition-wait',
@@ -993,9 +985,7 @@ describe('transition completion', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'transition-wait',
-					),
+					ledger.rows.filter((row) => row.scenario === 'transition-wait'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -1027,7 +1017,7 @@ describe('transition completion', () => {
 			host.remove()
 		}
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'transition-abort',
@@ -1048,9 +1038,7 @@ describe('transition completion', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'transition-abort',
-				),
+				ledger.rows.filter((row) => row.scenario === 'transition-abort'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -1212,4 +1200,9 @@ describe('tip template rendering', () => {
 			sanitizeMarkup('<div title="removed"><b>Gone</b></div>', { allowlist: { div: [] } }),
 		).toBe('<div></div>')
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'helpers')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

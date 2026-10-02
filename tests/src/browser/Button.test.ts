@@ -5,7 +5,7 @@ import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
-import { buildButton, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import { DepartureLedger, buildButton, createOracle, runSteps } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -25,7 +25,7 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 		fixture.element.addEventListener('toggle.vn.button', () =>
 			fixture.element.classList.add('planted'),
 		)
-	const rows = readDepartures(guide, 'Engine departures').filter(
+	const rows = ledger.rows.filter(
 		(row) =>
 			row.scenario.startsWith('button') && row.path.startsWith(anchor ? '$/a[1]' : '$/button[1]'),
 	)
@@ -43,23 +43,23 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 		return {
 			events: events.count,
 			comparisons: expected.map((checkpoint, index) =>
-				compareTranscripts(
+				ledger.compare(
 					[{ ...checkpoint, label: 'button-toggle' }],
 					[{ ...requireValue(actual[index]), label: 'button-toggle' }],
 					rows,
 				),
 			),
-			missing: compareTranscripts(
+			missing: ledger.compare(
 				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
 				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
 				rows.slice(1),
 			),
-			orphan: compareTranscripts(
+			orphan: ledger.compare(
 				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
 				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
 				rows,
 			),
-			wrong: compareTranscripts(
+			wrong: ledger.compare(
 				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
 				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
 				rows.map((row, index) => (index === 0 ? { ...row, engine: 'wrong.vn.button' } : row)),
@@ -75,6 +75,31 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 }
 
 describe('Button', () => {
+	it.each(['a', 'button'])('toggles a CSS-disabled %s through the data API', async (tag) => {
+		const root = render(
+			`<${tag} class="btn disabled" data-bs-toggle="button" aria-pressed="false"><span>Toggle</span></${tag}>`,
+		)
+		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
+		const scope = createEngine(root, { plugins: [createButtonPlugin()] })
+		try {
+			const readings = [oracle.root, root].map((container) => {
+				requireValue(container.querySelector<HTMLElement>('span')).click()
+				const host = requireValue(container.querySelector('.btn'))
+				return {
+					active: host.classList.contains('active'),
+					pressed: host.getAttribute('aria-pressed'),
+				}
+			})
+			expect(readings).toEqual([
+				{ active: true, pressed: 'true' },
+				{ active: true, pressed: 'true' },
+			])
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
 	it.each(['button', 'span', 'a', 'repeat', 'method'])(
 		'matches button, nested child, anchor, repeat, and method toggles: %s',
 		async (scenario) => {
@@ -169,4 +194,9 @@ describe('Button', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Button')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })

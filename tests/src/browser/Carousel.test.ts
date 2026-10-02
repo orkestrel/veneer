@@ -6,8 +6,9 @@ import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
 import {
+	readTargetEvents,
+	DepartureLedger,
 	buildCarousel,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -75,7 +76,7 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 			actual,
 			index: carousel.index,
 			events: events.calls,
-			comparison: compareTranscripts(expected, actual, []),
+			comparison: ledger.compare(expected, actual, []),
 		}
 	} finally {
 		carousel.destroy()
@@ -121,7 +122,7 @@ describe('Carousel oracle', () => {
 				await waitForCondition('engine load cycling', () => changes.count === 1)
 				checkpoint('carousel-load')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(createCarousel(fixture.host).index).toBe(1)
 		} finally {
 			createEngine(fixture.element).destroy()
@@ -291,21 +292,19 @@ describe('Carousel oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('carousel'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('carousel'))
 			expect(rows).toHaveLength(37)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
 					).differences.length,
 				).toBeGreaterThan(0)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.map((candidate) =>
@@ -314,9 +313,9 @@ describe('Carousel oracle', () => {
 					).differences.length,
 				).toBeGreaterThan(0)
 			}
-			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(rows.length)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(rows.length)
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -364,9 +363,7 @@ describe('Carousel oracle', () => {
 					},
 					...result.actual.slice(1),
 				]
-				expect(compareTranscripts(result.expected, control, []).differences.length).toBeGreaterThan(
-					0,
-				)
+				expect(ledger.compare(result.expected, control, []).differences.length).toBeGreaterThan(0)
 			}
 		},
 	)
@@ -563,7 +560,7 @@ describe('Carousel oracle', () => {
 				target.call('pause')
 			}
 			expect(
-				compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
 			).toEqual({ differences: [], unused: [] })
 			expect(holds).toEqual(
 				['hidden', 'hover'].includes(scenario)
@@ -610,4 +607,13 @@ describe('Carousel oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Carousel')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+})
+
+it('routes a class-selector target to only the first host', async () => {
+	expect(await readTargetEvents('carousel')).toEqual({ bootstrap: 1, engine: 1 })
 })

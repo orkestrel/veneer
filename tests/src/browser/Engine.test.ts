@@ -19,10 +19,12 @@ import {
 	createCollapsePlugin,
 	createTabPlugin,
 	createTooltipPlugin,
+	createPopoverPlugin,
 	createBootstrapPlugins,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import {
+	DepartureLedger,
 	buildComponentLifetime,
 	buildConflict,
 	buildAlert,
@@ -39,7 +41,6 @@ import {
 	buildEnginePlugin,
 	createKeyboardEvent,
 	createOracle,
-	compareTranscripts,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
@@ -475,7 +476,7 @@ describe('engine oracle departures', () => {
 				if (typeof getter !== 'function') throw new Error('Missing Bootstrap getInstance')
 				const refused: unknown = Reflect.apply(getter, registry.Toast, [host])
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						[
 							{
 								label: 'registry-plugins',
@@ -504,9 +505,7 @@ describe('engine oracle departures', () => {
 								],
 							},
 						],
-						readDepartures(guide, 'Engine departures').filter(
-							(row) => row.scenario === 'registry-plugins',
-						),
+						ledger.rows.filter((row) => row.scenario === 'registry-plugins'),
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
@@ -527,62 +526,50 @@ describe('engine oracle departures', () => {
 		expect(toast.destroyed).toBe(true)
 	})
 	it('boots configured hosts and releases stale registrations safely', async () => {
-		const root = build('section')
-		const tooltip = build('button', { attributes: { 'data-bs-toggle': 'tooltip' } })
-		root.append(tooltip)
-		document.body.append(root)
-		const fixture = buildEnginePlugin({
-			name: 'tooltip',
-			boot: { selector: '[data-bs-toggle="tooltip"]' },
-		})
-		const scope = createEngine(root, { plugins: [fixture.plugin] })
+		const root = render(
+			'<button data-bs-toggle="tooltip" title="Hint">Hint</button><button data-bs-toggle="popover" title="Details" data-bs-content="Body">Details</button>',
+		)
+		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
+		const scope = createEngine(root, { plugins: [createTooltipPlugin(), createPopoverPlugin()] })
 		try {
-			expect(fixture.creations.count).toBe(1)
-			const original = requireValue(new Registry(document).component(fixture.plugin, tooltip))
-			const oracle = await createOracle({
-				plugin: 'Tooltip',
-				markup: '<button data-bs-toggle="tooltip" title="Boot">Boot</button>',
-			})
-			try {
-				const host = requireValue(oracle.root.querySelector('button'))
-				expect(
-					compareTranscripts(
-						[
-							{
-								label: 'tip-boot',
-								readings: [
-									{
-										path: 'scope',
-										property: 'tip-initialization',
-										value:
-											host.getAttribute('title') === 'Boot' ? 'Page script required' : 'Boot only',
-									},
-								],
-							},
-						],
-						[
-							{
-								label: 'tip-boot',
-								readings: [
-									{
-										path: 'scope',
-										property: 'tip-initialization',
-										value: original.element === tooltip ? 'Boot only' : 'Page script required',
-									},
-								],
-							},
-						],
-						readDepartures(guide, 'Engine departures').filter((row) => row.scenario === 'tip-boot'),
+			const [expected, actual] = [oracle.root, root].map((container) => [
+				{
+					label: 'tip-boot',
+					readings: [...container.querySelectorAll('button')].flatMap((host) =>
+						['title', 'data-bs-original-title'].map((property) => ({
+							path: requireValue(host.getAttribute('data-bs-toggle')),
+							property,
+							value: host.getAttribute(property) ?? undefined,
+						})),
 					),
-				).toEqual({ differences: [], unused: [] })
-			} finally {
-				oracle.destroy()
+				},
+			])
+			expect(
+				ledger.compare(
+					requireValue(expected),
+					requireValue(actual),
+					ledger.rows.filter((row) => row.scenario === 'tip-boot'),
+				),
+			).toEqual({ differences: [], unused: [] })
+			for (const plugin of createBootstrapPlugins().filter((candidate) =>
+				['tooltip', 'popover'].includes(candidate.name),
+			)) {
+				const host = requireValue(
+					root.querySelector<HTMLElement>('[data-bs-toggle="' + plugin.name + '"]'),
+				)
+				const original = requireValue(new Registry(document).component(plugin, host))
+				original.destroy()
+				expect(new Registry(document).component(plugin, host)).toBeUndefined()
 			}
-			original.destroy()
-			expect(new Registry(document).component(fixture.plugin, tooltip)).toBeUndefined()
 		} finally {
 			scope.destroy()
+			oracle.destroy()
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Engine')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
 })
