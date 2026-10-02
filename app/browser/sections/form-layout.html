@@ -1,0 +1,116 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure
+			id="form-layout-horizontal"
+			class="card mb-0"
+			aria-labelledby="form-layout-horizontal-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<form class="w-100">
+					<div class="row mb-3">
+						<label for="form-layout-consignee" class="col-sm-4 col-form-label">Consignee</label>
+						<div class="col-sm-8">
+							<input
+								type="text"
+								class="form-control"
+								id="form-layout-consignee"
+								value="Ines Duarte"
+							/>
+						</div>
+					</div>
+					<div class="row mb-3">
+						<label for="form-layout-port" class="col-sm-4 col-form-label">Port</label>
+						<div class="col-sm-8">
+							<select class="form-select" id="form-layout-port">
+								<option selected>Rotterdam</option>
+								<option>Lisbon</option>
+							</select>
+						</div>
+					</div>
+					<fieldset class="row mb-3">
+						<legend class="col-form-label col-sm-4 pt-0">Service</legend>
+						<div class="col-sm-8">
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="radio"
+									name="form-layout-service"
+									id="form-layout-standard"
+									checked
+								/>
+								<label class="form-check-label" for="form-layout-standard">Standard</label>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="radio"
+									name="form-layout-service"
+									id="form-layout-express"
+								/>
+								<label class="form-check-label" for="form-layout-express">Express</label>
+							</div>
+						</div>
+					</fieldset>
+					<div class="row">
+						<div class="col-sm-8 offset-sm-4">
+							<button type="submit" class="btn btn-primary">Book shipment</button>
+						</div>
+					</div>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-horizontal-title" class="d-block fw-semibold">Horizontal form</span>
+				<code class="text-body-secondary">row col-sm-4 col-sm-8 offset-sm-4 col-form-label</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="form-layout-sizes" class="card mb-0" aria-labelledby="form-layout-sizes-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="w-100">
+					<div class="row mb-3">
+						<label for="form-layout-small" class="col-sm-4 col-form-label col-form-label-sm"
+							>Small</label
+						>
+						<div class="col-sm-8">
+							<input
+								type="text"
+								class="form-control form-control-sm"
+								id="form-layout-small"
+								placeholder="Seal number"
+							/>
+						</div>
+					</div>
+					<div class="row mb-3">
+						<label for="form-layout-default" class="col-sm-4 col-form-label">Default</label>
+						<div class="col-sm-8">
+							<input
+								type="text"
+								class="form-control"
+								id="form-layout-default"
+								placeholder="Seal number"
+							/>
+						</div>
+					</div>
+					<div class="row">
+						<label for="form-layout-large" class="col-sm-4 col-form-label col-form-label-lg"
+							>Large</label
+						>
+						<div class="col-sm-8">
+							<input
+								type="text"
+								class="form-control form-control-lg"
+								id="form-layout-large"
+								placeholder="Seal number"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="form-layout-sizes-title" class="d-block fw-semibold">Label sizes</span>
+				<code class="text-body-secondary">col-form-label-sm col-form-label col-form-label-lg</code>
+			</figcaption>
+		</figure>
+	</div>
+</div>

@@ -1,4 +1,4 @@
-import sheet from '/dist/src/bootstrap/index.css?raw'
+import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import bundled from '../../fixtures/bootstrap/bundled.scss?inline'
 import layered from '../../fixtures/bootstrap/alone-layered.scss?inline'
 import inventory from '../../fixtures/bootstrap/oracle.json?raw'

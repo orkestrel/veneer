@@ -1,0 +1,208 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure
+			id="position-helpers-fixed"
+			class="card mb-0"
+			aria-labelledby="position-helpers-fixed-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-16x9 w-100 border rounded overflow-hidden bg-body-tertiary">
+					<div class="top-50 start-50 translate-middle">
+						<div class="fixed-top bg-body border-bottom px-3 py-2 small fw-semibold">
+							Dispatch board
+						</div>
+						<div class="h-100 d-flex align-items-center justify-content-center small">
+							Gate 3 is clear for loading.
+						</div>
+						<div class="fixed-bottom bg-body border-top px-3 py-2 small">
+							3 trucks wait at the gate
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-helpers-fixed-title" class="d-block fw-semibold"
+					>Fixed top and bottom</span
+				>
+				<code class="text-body-secondary">fixed-top fixed-bottom</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The frame's translate-middle transform makes it the containing block, so the bars pin to
+					the frame instead of the window.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-helpers-sticky"
+			class="card mb-0"
+			aria-labelledby="position-helpers-sticky-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-16x9 w-100 border rounded">
+					<div class="overflow-y-auto">
+						<div class="sticky-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold">
+							Gate log
+						</div>
+						<ul class="list-unstyled px-3 py-2 mb-0 small">
+							<li class="py-1">06:10 Truck 14 checked in at Gate 3</li>
+							<li class="py-1">06:25 Truck 22 checked in at Gate 4</li>
+							<li class="py-1">06:40 Truck 11 left Gate 1</li>
+							<li class="py-1">07:05 Truck 9 checked in at Gate 2</li>
+							<li class="py-1">07:20 Truck 14 left Gate 3</li>
+							<li class="py-1">07:45 Truck 31 checked in at Gate 1</li>
+							<li class="py-1">08:00 Truck 22 left Gate 4</li>
+						</ul>
+						<div class="sticky-bottom bg-body-tertiary border-top px-3 py-2 small">
+							7 of 31 entries
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-helpers-sticky-title" class="d-block fw-semibold"
+					>Sticky top and bottom</span
+				>
+				<code class="text-body-secondary">sticky-top sticky-bottom</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The footer comes last in the log and sticks to the bottom of the scrolling frame.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12">
+		<figure
+			id="position-helpers-responsive"
+			class="card mb-0"
+			aria-labelledby="position-helpers-responsive-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 w-100">
+					<div class="col">
+						<div class="ratio ratio-4x3 border rounded">
+							<div class="overflow-y-auto">
+								<div
+									class="sticky-sm-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+								>
+									Sticks from sm
+								</div>
+								<ul class="list-unstyled px-3 py-2 mb-0 small">
+									<li class="py-1">Dock 1 open</li>
+									<li class="py-1">Dock 2 open</li>
+									<li class="py-1">Dock 3 closed</li>
+									<li class="py-1">Dock 4 open</li>
+									<li class="py-1">Dock 5 open</li>
+									<li class="py-1">Dock 6 closed</li>
+								</ul>
+								<div class="sticky-sm-bottom bg-body-tertiary border-top px-3 py-2 small">
+									6 docks
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-4x3 border rounded">
+							<div class="overflow-y-auto">
+								<div
+									class="sticky-md-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+								>
+									Sticks from md
+								</div>
+								<ul class="list-unstyled px-3 py-2 mb-0 small">
+									<li class="py-1">Dock 1 open</li>
+									<li class="py-1">Dock 2 open</li>
+									<li class="py-1">Dock 3 closed</li>
+									<li class="py-1">Dock 4 open</li>
+									<li class="py-1">Dock 5 open</li>
+									<li class="py-1">Dock 6 closed</li>
+								</ul>
+								<div class="sticky-md-bottom bg-body-tertiary border-top px-3 py-2 small">
+									6 docks
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-4x3 border rounded">
+							<div class="overflow-y-auto">
+								<div
+									class="sticky-lg-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+								>
+									Sticks from lg
+								</div>
+								<ul class="list-unstyled px-3 py-2 mb-0 small">
+									<li class="py-1">Dock 1 open</li>
+									<li class="py-1">Dock 2 open</li>
+									<li class="py-1">Dock 3 closed</li>
+									<li class="py-1">Dock 4 open</li>
+									<li class="py-1">Dock 5 open</li>
+									<li class="py-1">Dock 6 closed</li>
+								</ul>
+								<div class="sticky-lg-bottom bg-body-tertiary border-top px-3 py-2 small">
+									6 docks
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-4x3 border rounded">
+							<div class="overflow-y-auto">
+								<div
+									class="sticky-xl-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+								>
+									Sticks from xl
+								</div>
+								<ul class="list-unstyled px-3 py-2 mb-0 small">
+									<li class="py-1">Dock 1 open</li>
+									<li class="py-1">Dock 2 open</li>
+									<li class="py-1">Dock 3 closed</li>
+									<li class="py-1">Dock 4 open</li>
+									<li class="py-1">Dock 5 open</li>
+									<li class="py-1">Dock 6 closed</li>
+								</ul>
+								<div class="sticky-xl-bottom bg-body-tertiary border-top px-3 py-2 small">
+									6 docks
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="ratio ratio-4x3 border rounded">
+							<div class="overflow-y-auto">
+								<div
+									class="sticky-xxl-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+								>
+									Sticks from xxl
+								</div>
+								<ul class="list-unstyled px-3 py-2 mb-0 small">
+									<li class="py-1">Dock 1 open</li>
+									<li class="py-1">Dock 2 open</li>
+									<li class="py-1">Dock 3 closed</li>
+									<li class="py-1">Dock 4 open</li>
+									<li class="py-1">Dock 5 open</li>
+									<li class="py-1">Dock 6 closed</li>
+								</ul>
+								<div class="sticky-xxl-bottom bg-body-tertiary border-top px-3 py-2 small">
+									6 docks
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-helpers-responsive-title" class="d-block fw-semibold"
+					>Sticky from a breakpoint</span
+				>
+				<code class="text-body-secondary"
+					>sticky-sm-top sticky-sm-bottom sticky-md-top sticky-md-bottom sticky-lg-top
+					sticky-lg-bottom sticky-xl-top sticky-xl-bottom sticky-xxl-top sticky-xxl-bottom</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Each footer sticks inside its frame from the breakpoint its header names; below that
+					breakpoint the footer sits past the bottom edge.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

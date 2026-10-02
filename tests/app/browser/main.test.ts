@@ -1,4 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
+import { isRendered } from '@orkestrel/test/browser'
 import {
 	createButton,
 	createCarousel,
@@ -15,15 +16,25 @@ import {
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 
-describe('application browser demonstration', () => {
-	it('boots, drives every plugin, binds typed hooks, and tears down on page departure', async () => {
+describe('application browser entry', () => {
+	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		await import('../../../app/browser/main.js')
 		const root = requireValue(document.getElementById('engine-demo'))
 		try {
-			expect(page.getByRole('heading', { level: 1 }).element().textContent).toBe(
-				'Try the interactions.',
-			)
+			expect(document.title).toBe(TITLE)
+			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 })
+			expect(isRendered(heading.element())).toBe(true)
+			expect(document.getElementById('veneer-bootstrap')?.parentElement).toBe(document.head)
+			// A static specimen keeps its backdrop inside its frame; a page-wide backdrop on arrival shows
+			// the engine opened a static specimen.
+			expect(
+				document.querySelectorAll(
+					'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
+				),
+			).toHaveLength(0)
+			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 			const spy = createScrollspy(root)
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
@@ -44,8 +55,8 @@ describe('application browser demonstration', () => {
 			await page.getByRole('button', { name: 'Open dialog', exact: true }).click()
 			const modal = createModal(requireValue(document.getElementById('example-modal')))
 			await waitForCondition(
-				'dialog hook notified',
-				() => document.getElementById('dialog-status')?.textContent === 'Dialog is open.',
+				'dialog status reports the open dialog',
+				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.open,
 			)
 			await page.getByRole('button', { name: 'Example menu', exact: true }).click()
 			const dropdown = createDropdown(requireValue(document.getElementById('example-dropdown')))
@@ -57,8 +68,8 @@ describe('application browser demonstration', () => {
 			await waitForCondition('hint shown', () => tooltip.visible)
 			await page.getByRole('button', { name: 'Done', exact: true }).click()
 			await waitForCondition(
-				'dialog hook closed',
-				() => document.getElementById('dialog-status')?.textContent === 'Dialog is closed.',
+				'dialog status reports the closed dialog',
+				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.close,
 			)
 			expect(tooltip.visible).toBe(false)
 			await page.getByRole('button', { name: 'Open side panel', exact: true }).click()
@@ -91,6 +102,11 @@ describe('application browser demonstration', () => {
 				spy,
 			])
 				expect(component.destroyed).toBe(true)
+			expect(root.isConnected).toBe(false)
+			expect(document.getElementById('veneer-bootstrap')).toBeNull()
+			// The departed showcase removes its page, so the controls are mounted again to prove that
+			// neither the engine nor the showcase still answers them.
+			document.body.append(root)
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
 			expect(button.active).toBe(true)
 			await page.getByRole('button', { name: 'Show notification', exact: true }).click()

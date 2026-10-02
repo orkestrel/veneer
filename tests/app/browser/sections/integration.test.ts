@@ -1,0 +1,92 @@
+import { requireValue } from '@orkestrel/test'
+import { readClasses } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { describe, expect, it } from 'vitest'
+import {
+	FRAGMENTS,
+	OWNERSHIP,
+	SECTIONS,
+	TAILWIND_CLASSES,
+} from '../../../../app/browser/constants.js'
+import { createSection } from '../../../../app/browser/factories.js'
+import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
+import { ICONS } from '../../../../app/browser/templates.js'
+
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
+const TAILWIND_SECTION = 'tailwindcss'
+// A live section shows registry classes its static specimens own, so it owns no row itself.
+const LIVE_GROUP = 'interactions'
+const ICON_TOKENS: ReadonlySet<string> = new Set(
+	Object.values(ICONS).flatMap((markup) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		return [...readClasses(template.content)]
+	}),
+)
+const ADMITTED: ReadonlySet<string> = new Set([...REGISTRY, ...ICON_TOKENS])
+
+describe('section census', () => {
+	it.each(SECTIONS.map((section) => [section.title, section] as const))(
+		'%s shows every class it owns and only admitted classes',
+		(_title, section) => {
+			const owned = [...FAMILIES]
+				.filter(([owner]) => owner.section === section.id)
+				.flatMap(([, names]) => names)
+			const required = section.id === TAILWIND_SECTION ? [...owned, ...TAILWIND_CLASSES] : owned
+			expect(required.length > 0).toBe(section.group !== LIVE_GROUP)
+			const matrix = OWNERSHIP.some(
+				(owner) => owner.section === section.id && owner.template !== undefined,
+			)
+			expect(
+				matrix || Object.hasOwn(FRAGMENTS, section.id),
+				`app/browser/sections/${section.id}.html is absent`,
+			).toBe(true)
+			const element = createSection(document, section, FAMILIES)
+			const tokens = readClasses(element)
+			expect(required.filter((name) => !tokens.has(name))).toStrictEqual([])
+			const admitted = new Set([
+				...ADMITTED,
+				...(section.id === TAILWIND_SECTION ? TAILWIND_CLASSES : []),
+			])
+			expect([...tokens].filter((token) => !admitted.has(token))).toStrictEqual([])
+			expect(element.querySelectorAll('[style]')).toHaveLength(0)
+			expect(
+				[...element.querySelectorAll('figure.card')].filter(
+					(figure) => figure.className !== 'card mb-0',
+				),
+			).toStrictEqual([])
+			expect(
+				section.id === TAILWIND_SECTION ? 0 : element.querySelectorAll('[hidden]').length,
+			).toBe(0)
+		},
+	)
+
+	it('reports a removed owned class, a planted class, a style attribute, and a hidden element', () => {
+		const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
+		const element = createSection(document, display, FAMILIES)
+		const owned = FAMILIES.get(requireValue(OWNERSHIP.find((owner) => owner.prefix === 'd'))) ?? []
+		expect(owned.length).toBeGreaterThan(0)
+		requireValue(element.querySelector('.d-md-none')).classList.remove('d-md-none')
+		const planted = element.appendChild(document.createElement('div'))
+		planted.className = 'veneer-planted px-8'
+		planted.setAttribute('style', 'color: red')
+		planted.hidden = true
+		const tokens = readClasses(element)
+		expect(owned.filter((name) => !tokens.has(name))).toStrictEqual(['d-md-none'])
+		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([
+			'veneer-planted',
+			'px-8',
+		])
+		expect(element.querySelectorAll('[style]')).toHaveLength(1)
+		expect(element.querySelectorAll('[hidden]')).toHaveLength(1)
+	})
+
+	it('admits the icon tokens the icon templates name, and no other bi- token', () => {
+		expect([...ICON_TOKENS].sort()).toStrictEqual(
+			['bi', ...Object.keys(ICONS).map((name) => `bi-${name}`)].sort(),
+		)
+		expect(ADMITTED.has('bi-house')).toBe(true)
+		expect(ADMITTED.has('bi-veneer-absent')).toBe(false)
+	})
+})

@@ -1,0 +1,298 @@
+<nav id="example-navigation" class="nav nav-pills gap-2 mb-3" aria-label="Examples">
+	<a class="nav-link" href="#feedback">Feedback</a>
+	<a class="nav-link" href="#disclosure">Disclosure</a>
+	<a class="nav-link" href="#overlays">Overlays</a>
+	<a class="nav-link" href="#motion">Motion</a>
+</nav>
+<div class="ratio ratio-4x3 border rounded">
+	<div
+		id="engine-demo"
+		class="overflow-y-auto p-3"
+		role="region"
+		aria-label="Live examples"
+		tabindex="0"
+		data-bs-spy="scroll"
+		data-bs-target="#example-navigation"
+		data-bs-smooth-scroll="true"
+	>
+		<div class="vstack gap-4">
+			<figure id="feedback" class="card mb-0" aria-labelledby="feedback-title">
+				<div class="card-body">
+					<div id="example-alert" class="alert alert-info alert-dismissible show" role="alert">
+						This is an example notice.
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="alert"
+							aria-label="Dismiss notice"
+						></button>
+					</div>
+					<div class="d-flex flex-wrap gap-2 mb-3">
+						<button
+							id="example-button"
+							type="button"
+							class="btn btn-secondary"
+							data-bs-toggle="button"
+							aria-pressed="false"
+						>
+							Toggle selection
+						</button>
+						<button id="show-notification" type="button" class="btn btn-primary">
+							Show notification
+						</button>
+					</div>
+					<div
+						id="example-toast"
+						class="toast mw-100"
+						role="status"
+						aria-live="polite"
+						aria-atomic="true"
+						data-bs-autohide="false"
+						data-bs-animation="false"
+					>
+						<div class="toast-header">
+							<strong class="me-auto">Example notification</strong>
+							<button
+								type="button"
+								class="btn-close"
+								data-bs-dismiss="toast"
+								aria-label="Dismiss notification"
+							></button>
+						</div>
+						<div class="toast-body">The notification stays until you dismiss it.</div>
+					</div>
+				</div>
+				<figcaption class="card-footer bg-transparent small">
+					<span id="feedback-title" class="d-block fw-semibold">Feedback</span>
+					<code class="text-body-secondary">alert alert-dismissible btn toast</code>
+					<span class="d-block mt-1"
+						>Dismiss a notice, toggle a button, or show a notification.</span
+					>
+				</figcaption>
+			</figure>
+			<figure id="disclosure" class="card mb-0" aria-labelledby="disclosure-title">
+				<div class="card-body">
+					<div class="nav nav-tabs" role="tablist" aria-label="Disclosure examples">
+						<button
+							id="details-tab"
+							class="nav-link active"
+							type="button"
+							role="tab"
+							aria-selected="true"
+							aria-controls="details-pane"
+							data-bs-toggle="tab"
+							data-bs-target="#details-pane"
+						>
+							Details
+						</button>
+						<button
+							id="notes-tab"
+							class="nav-link"
+							type="button"
+							role="tab"
+							aria-selected="false"
+							aria-controls="notes-pane"
+							data-bs-toggle="tab"
+							data-bs-target="#notes-pane"
+						>
+							Notes
+						</button>
+					</div>
+					<div class="tab-content pt-3">
+						<div
+							id="details-pane"
+							class="tab-pane active show"
+							role="tabpanel"
+							aria-labelledby="details-tab"
+							tabindex="0"
+						>
+							<button
+								class="btn btn-secondary"
+								type="button"
+								data-bs-toggle="collapse"
+								data-bs-target="#example-collapse"
+								aria-expanded="false"
+								aria-controls="example-collapse"
+							>
+								Expand details
+							</button>
+							<div id="example-collapse" class="collapse">
+								<p class="p-3 bg-body-tertiary rounded mt-3 mb-0">
+									This panel opens and closes without replacing its content.
+								</p>
+							</div>
+						</div>
+						<div
+							id="notes-pane"
+							class="tab-pane"
+							role="tabpanel"
+							aria-labelledby="notes-tab"
+							tabindex="0"
+						>
+							<p class="mb-0">Tab selection keeps the panel and its accessible state together.</p>
+						</div>
+					</div>
+				</div>
+				<figcaption class="card-footer bg-transparent small">
+					<span id="disclosure-title" class="d-block fw-semibold">Disclosure</span>
+					<code class="text-body-secondary">nav-tabs tab-content tab-pane collapse</code>
+					<span class="d-block mt-1">Switch panels and expand the details.</span>
+				</figcaption>
+			</figure>
+			<figure id="overlays" class="card mb-0" aria-labelledby="overlays-title">
+				<div class="card-body">
+					<div class="d-flex flex-wrap gap-2">
+						<button
+							type="button"
+							class="btn btn-primary"
+							data-bs-toggle="modal"
+							data-bs-target="#example-modal"
+						>
+							Open dialog
+						</button>
+						<button
+							type="button"
+							class="btn btn-secondary"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#example-offcanvas"
+							aria-controls="example-offcanvas"
+						>
+							Open side panel
+						</button>
+						<button
+							id="example-popover"
+							type="button"
+							class="btn btn-secondary"
+							data-bs-toggle="popover"
+							data-bs-title="More context"
+							data-bs-content="Click this button again to close the example."
+							data-bs-animation="false"
+						>
+							More context
+						</button>
+					</div>
+					<p id="dialog-status" class="mt-3 mb-0" role="status">Dialog is closed.</p>
+				</div>
+				<figcaption class="card-footer bg-transparent small">
+					<span id="overlays-title" class="d-block fw-semibold">Overlays</span>
+					<code class="text-body-secondary">modal dropdown tooltip offcanvas popover</code>
+					<span class="d-block mt-1"
+						>Open a dialog with a menu and a hint, or explore a side panel.</span
+					>
+				</figcaption>
+			</figure>
+			<figure id="motion" class="card mb-0" aria-labelledby="motion-title">
+				<div class="card-body">
+					<div id="example-carousel" class="carousel" aria-label="Example slides">
+						<div class="carousel-inner bg-body-tertiary rounded">
+							<div class="carousel-item active p-5">
+								<h4 class="h5">First slide</h4>
+								<p class="mb-0">Navigation starts with a clear next step.</p>
+							</div>
+							<div class="carousel-item p-5">
+								<h4 class="h5">Second slide</h4>
+								<p class="mb-0">Go back whenever you need to.</p>
+							</div>
+						</div>
+						<div class="d-flex gap-2 mt-3">
+							<button
+								type="button"
+								class="btn btn-secondary"
+								data-bs-target="#example-carousel"
+								data-bs-slide="prev"
+							>
+								Previous slide
+							</button>
+							<button
+								type="button"
+								class="btn btn-primary"
+								data-bs-target="#example-carousel"
+								data-bs-slide="next"
+							>
+								Next slide
+							</button>
+						</div>
+					</div>
+				</div>
+				<figcaption class="card-footer bg-transparent small">
+					<span id="motion-title" class="d-block fw-semibold">Motion</span>
+					<code class="text-body-secondary">carousel carousel-inner carousel-item</code>
+					<span class="d-block mt-1">Move between slides at your own pace.</span>
+				</figcaption>
+			</figure>
+		</div>
+		<div
+			id="example-modal"
+			class="modal"
+			tabindex="-1"
+			aria-labelledby="dialog-title"
+			aria-hidden="true"
+		>
+			<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h4 id="dialog-title" class="modal-title fs-5">Dialog example</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="modal"
+							aria-label="Close dialog"
+						></button>
+					</div>
+					<div class="modal-body">
+						<p>The menu and hint share this dialog.</p>
+						<div class="d-flex flex-wrap gap-2">
+							<div class="dropdown">
+								<button
+									id="example-dropdown"
+									class="btn btn-secondary dropdown-toggle"
+									type="button"
+									data-bs-toggle="dropdown"
+									aria-expanded="false"
+								>
+									Example menu
+								</button>
+								<ul class="dropdown-menu">
+									<li><button class="dropdown-item" type="button">Close menu</button></li>
+								</ul>
+							</div>
+							<button
+								id="example-tooltip"
+								class="btn btn-secondary"
+								type="button"
+								data-bs-toggle="tooltip"
+								data-bs-trigger="hover focus click"
+								data-bs-title="A short example hint"
+								data-bs-animation="false"
+							>
+								Show hint
+							</button>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Done</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div
+			id="example-offcanvas"
+			class="offcanvas offcanvas-end"
+			tabindex="-1"
+			aria-labelledby="panel-title"
+		>
+			<div class="offcanvas-header">
+				<h4 id="panel-title" class="offcanvas-title h5">Side panel example</h4>
+				<button
+					type="button"
+					class="btn-close"
+					data-bs-dismiss="offcanvas"
+					aria-label="Close side panel"
+				></button>
+			</div>
+			<div class="offcanvas-body">
+				<p>Supporting information stays within reach.</p>
+			</div>
+		</div>
+	</div>
+</div>

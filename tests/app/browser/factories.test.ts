@@ -1,0 +1,506 @@
+import type { Template } from '../../../app/browser/types.js'
+import { requireValue } from '@orkestrel/test'
+import { mount, readClasses, readName, readRole } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { describe, expect, it } from 'vitest'
+import {
+	ENGINE_ROWS,
+	ENGINE_SECTION,
+	GROUPS,
+	OWNERSHIP,
+	SECTIONS,
+	SPECIMEN_IMAGE,
+	TAILWIND_CLASSES,
+	THEMES,
+} from '../../../app/browser/constants.js'
+import {
+	createChoices,
+	createContents,
+	createEngineTable,
+	createFigure,
+	createIcon,
+	createMatrix,
+	createSection,
+	createShell,
+	createSpecimen,
+} from '../../../app/browser/factories.js'
+import {
+	collectFamilies,
+	collectMatrix,
+	collectNames,
+	describeState,
+} from '../../../app/browser/helpers.js'
+import { ICONS } from '../../../app/browser/templates.js'
+
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
+const TEMPLATES: readonly Template[] = Object.freeze([
+	'swatch',
+	'tint',
+	'edge',
+	'stroke',
+	'corner',
+	'raise',
+	'display',
+	'container',
+	'item',
+	'float',
+	'link',
+	'image',
+	'scroll',
+	'size',
+	'margin',
+	'padding',
+	'text',
+	'tone',
+	'inline',
+	'row',
+	'column',
+	'offset',
+	'gutter',
+])
+const INNER: readonly Template[] = Object.freeze([
+	'item',
+	'float',
+	'scroll',
+	'size',
+	'margin',
+	'inline',
+	'column',
+	'offset',
+	'gutter',
+])
+const TEXTLESS: readonly Template[] = Object.freeze([
+	'swatch',
+	'tint',
+	'image',
+	'container',
+	'row',
+	'gutter',
+])
+const ICON_TOKENS: ReadonlySet<string> = new Set(
+	Object.values(ICONS).flatMap((markup) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		return [...readClasses(template.content)]
+	}),
+)
+
+describe('createIcon', () => {
+	it.each(Object.keys(ICONS))(
+		'creates the inline %s glyph hidden from assistive technology',
+		(name) => {
+			const icon = createIcon(document, name)
+			expect(icon).toBeInstanceOf(SVGSVGElement)
+			expect([...icon.classList]).toStrictEqual(['bi', `bi-${name}`])
+			expect(icon.getAttribute('aria-hidden')).toBe('true')
+			expect(icon.isConnected).toBe(false)
+		},
+	)
+
+	it('refuses a name the icon templates do not ship', () => {
+		expect(() => createIcon(document, 'veneer-absent')).toThrow(
+			'The showcase ships no icon named veneer-absent',
+		)
+	})
+})
+
+describe('createSpecimen', () => {
+	const cases = TEMPLATES.map((template) => {
+		const owner = requireValue(OWNERSHIP.find((row) => row.template === template))
+		return [template, requireValue(FAMILIES.get(owner)?.[0])] as const
+	})
+
+	it('declares a template set that the ownership table uses in full', () => {
+		expect([...new Set(OWNERSHIP.flatMap((owner) => owner.template ?? []))].sort()).toStrictEqual(
+			[...TEMPLATES].sort(),
+		)
+	})
+
+	it.each(cases)('renders a %s specimen carrying %s exactly once', (template, name) => {
+		const specimen = createSpecimen(document, template, name)
+		expect(specimen.isConnected).toBe(false)
+		const carriers = [specimen, ...specimen.querySelectorAll('*')].filter((element) =>
+			element.classList.contains(name),
+		)
+		expect(carriers).toHaveLength(1)
+		expect(carriers[0] === specimen).toBe(!INNER.includes(template))
+		expect(specimen.textContent.includes(name)).toBe(!TEXTLESS.includes(template))
+		expect([...readClasses(specimen)].filter((token) => !REGISTRY.includes(token))).toStrictEqual(
+			[],
+		)
+	})
+
+	it('draws textless fills and labels a box with its class', () => {
+		expect(createSpecimen(document, 'swatch', 'bg-primary').textContent).toBe('')
+		expect(createSpecimen(document, 'tint', 'opacity-50').textContent).toBe('')
+		expect(createSpecimen(document, 'edge', 'border-0').textContent).toBe('border-0')
+		expect(createSpecimen(document, 'row', 'row-cols-2').textContent).toBe('1234')
+	})
+
+	it('fits each numbered row chip inside its column with a narrow gutter', () => {
+		const row = createSpecimen(document, 'row', 'row-cols-6')
+		expect(row.className).toBe('row g-1 row-cols-6')
+		expect([...row.querySelectorAll('.col > div')].map((chip) => chip.className)).toStrictEqual(
+			Array.from({ length: 4 }, () => 'border rounded bg-body-tertiary text-center small'),
+		)
+	})
+
+	it('places the shown class on the element the shape names', () => {
+		const link = createSpecimen(document, 'link', 'link-offset-2')
+		expect(link).toBeInstanceOf(HTMLAnchorElement)
+		expect(link.getAttribute('href')).toBe('#content')
+		const image = createSpecimen(document, 'image', 'object-fit-cover')
+		expect(image).toBeInstanceOf(HTMLImageElement)
+		expect(image.getAttribute('src')).toBe(SPECIMEN_IMAGE)
+		expect(image.getAttribute('alt')).toBe('')
+		expect([image.getAttribute('width'), image.getAttribute('height')]).toStrictEqual(['64', '64'])
+		const item = createSpecimen(document, 'item', 'order-last')
+		expect([...item.children].map((child) => child.classList.contains('order-last'))).toStrictEqual(
+			[false, true, false],
+		)
+		const container = createSpecimen(document, 'container', 'justify-content-end')
+		expect(container.classList.contains('d-flex')).toBe(true)
+		expect(container.children).toHaveLength(3)
+		expect(createSpecimen(document, 'row', 'row').outerHTML.match(/\brow\b/gu)).toHaveLength(1)
+	})
+})
+
+describe('createMatrix', () => {
+	const owner = requireValue(OWNERSHIP.find((row) => row.prefix === 'd'))
+	const names = requireValue(FAMILIES.get(owner))
+	const scroller = createMatrix(document, 'display', collectMatrix(names, 'd'), 'display-d-title')
+	const table = requireValue(scroller.querySelector('table'))
+
+	it('wraps an inert table in a named, keyboard-scrollable region', () => {
+		expect(scroller.classList.contains('table-responsive')).toBe(true)
+		expect(scroller.getAttribute('role')).toBe('region')
+		expect(scroller.getAttribute('aria-labelledby')).toBe('display-d-title')
+		expect(scroller.tabIndex).toBe(0)
+		expect(scroller.inert).toBe(false)
+		expect(table.inert).toBe(true)
+		expect([...table.classList]).toStrictEqual([
+			'table',
+			'table-sm',
+			'align-middle',
+			'text-nowrap',
+			'mb-0',
+		])
+	})
+
+	it('heads the value column and every infix column, and heads each row with its value', () => {
+		const headings = [...table.querySelectorAll('thead th')]
+		expect(headings.map((cell) => cell.textContent)).toStrictEqual([
+			'Value',
+			'Base',
+			'sm',
+			'md',
+			'lg',
+			'xl',
+			'xxl',
+			'print',
+		])
+		expect(headings.every((cell) => cell.getAttribute('scope') === 'col')).toBe(true)
+		const rows = [...table.querySelectorAll('tbody th')]
+		expect(rows.every((cell) => cell.getAttribute('scope') === 'row')).toBe(true)
+		expect(rows.map((cell) => cell.textContent)).toContain('inline-flex')
+	})
+
+	it('renders every family name once, in the cell of its value and infix', () => {
+		const shown = [...table.querySelectorAll('td > *')].map((cell) => cell.textContent)
+		expect([...shown].sort()).toStrictEqual([...names].sort())
+		const none = [...table.querySelectorAll('tbody tr')].find(
+			(row) => row.querySelector('th')?.textContent === 'none',
+		)
+		expect(
+			[...requireValue(none).querySelectorAll('td')].map((cell) => cell.textContent),
+		).toStrictEqual([
+			'd-none',
+			'd-sm-none',
+			'd-md-none',
+			'd-lg-none',
+			'd-xl-none',
+			'd-xxl-none',
+			'd-print-none',
+		])
+	})
+
+	it('labels the empty value and leaves an absent cell empty', () => {
+		const grid = createMatrix(
+			document,
+			'column',
+			collectMatrix(['col', 'col-md', 'col-md-6'], 'col'),
+			'veneer-title',
+		)
+		const rows = [...grid.querySelectorAll('tbody tr')]
+		expect(rows.map((row) => row.querySelector('th code')?.textContent)).toStrictEqual([
+			'default',
+			'6',
+		])
+		expect(
+			[...requireValue(rows[1]).querySelectorAll('td')].map((cell) => cell.childElementCount),
+		).toStrictEqual([0, 1])
+	})
+})
+
+describe('createFigure', () => {
+	it('labels a card figure by its caption title and lists the classes in its caption', () => {
+		const body = document.createElement('div')
+		const figure = createFigure(document, {
+			id: 'veneer-figure',
+			title: 'p-*',
+			code: 'p-{value}',
+			body,
+		})
+		const host = mount(document.createElement('div'))
+		try {
+			host.append(figure)
+			expect(figure.id).toBe('veneer-figure')
+			expect([...figure.classList]).toStrictEqual(['card', 'mb-0'])
+			expect(figure.tagName).toBe('FIGURE')
+			expect(readName(figure)).toBe('p-*')
+			expect(body.parentElement?.classList.contains('card-body')).toBe(true)
+			const caption = requireValue(figure.querySelector('figcaption'))
+			expect(requireValue(caption.querySelector('#veneer-figure-title')).textContent).toBe('p-*')
+			expect(caption.querySelector('code')?.textContent).toBe('p-{value}')
+			expect(figure.lastElementChild).toBe(caption)
+		} finally {
+			host.remove()
+		}
+	})
+})
+
+describe('createEngineTable', () => {
+	it('lists each module with the classes it writes, where they show, and what the engine adds', () => {
+		const host = mount(createEngineTable(document, ENGINE_ROWS))
+		try {
+			expect(readRole(host)).toBe('region')
+			expect(readName(host)).toBe('Engine modules')
+			expect(host.tabIndex).toBe(0)
+			expect([...host.querySelectorAll('thead th')].map((cell) => cell.textContent)).toStrictEqual([
+				'Module',
+				'What it toggles',
+				'Shown in',
+				'What the engine adds',
+			])
+			const rows = [...host.querySelectorAll('tbody tr')]
+			expect(rows.map((row) => row.querySelector('th')?.textContent)).toStrictEqual(
+				ENGINE_ROWS.map((row) => row.module),
+			)
+			expect(
+				rows.map((row) => [...row.querySelectorAll('td code')].map((code) => code.textContent)),
+			).toStrictEqual(ENGINE_ROWS.map((row) => row.classes))
+			const collapse = rows[ENGINE_ROWS.findIndex((row) => row.module === 'Collapse')]
+			expect(requireValue(collapse).querySelectorAll('td')[1]?.textContent).toBe(
+				'Collapse, Accordion',
+			)
+			expect(host.querySelector('[inert]')).toBeNull()
+		} finally {
+			host.remove()
+		}
+	})
+})
+
+describe('createSection', () => {
+	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
+
+	it('labels a matrix section by its heading and holds one figure per family', () => {
+		const host = mount(createSection(document, display, FAMILIES))
+		try {
+			expect(host.id).toBe('display')
+			expect(readRole(host)).toBe('region')
+			expect(readName(host)).toBe('Display')
+			expect(host.querySelector('h3')?.textContent).toBe('Display')
+			expect(host.querySelector('h3 + p')?.textContent).toBe(display.lead)
+			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
+				'display-d',
+			])
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12')
+			expect(readName(requireValue(host.querySelector('figure')))).toBe('d-*')
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('gives each templated row its figure and a base-only family a half-width column', () => {
+		const spacing = requireValue(SECTIONS.find((section) => section.id === 'spacing'))
+		const rows = OWNERSHIP.filter((owner) => owner.section === 'spacing')
+		const element = createSection(document, spacing, FAMILIES)
+		expect([...element.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual(
+			rows.map((owner) => `spacing-${owner.prefix}`),
+		)
+		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
+		expect(
+			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
+		).toBe('col')
+	})
+
+	it('opens the engine section with the engine table', () => {
+		const engine = requireValue(SECTIONS.find((section) => section.id === ENGINE_SECTION))
+		const element = createSection(document, engine, FAMILIES)
+		expect(element.children[2]?.getAttribute('aria-label')).toBe('Engine modules')
+		expect(element.querySelectorAll('figure .table-responsive')).toHaveLength(0)
+	})
+
+	it('renders the heading and lead alone for a section with no specimen source', () => {
+		const element = createSection(
+			document,
+			{ id: 'veneer-absent', title: 'Absent', group: 'helpers', lead: 'Nothing renders here.' },
+			FAMILIES,
+		)
+		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H3', 'P'])
+	})
+})
+
+describe('createContents', () => {
+	it('links every section by title under its group label, in page order', () => {
+		const navigation = createContents(document, GROUPS, SECTIONS)
+		expect(navigation.tagName).toBe('NAV')
+		expect(
+			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+		).toStrictEqual(SECTIONS.map((section) => `#${section.id}`))
+		expect([...navigation.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual(
+			SECTIONS.map((section) => section.title),
+		)
+		expect([...navigation.querySelectorAll('p')].map((label) => label.textContent)).toStrictEqual(
+			GROUPS.map((group) => group.title),
+		)
+	})
+
+	it('leaves out a group with no section', () => {
+		const navigation = createContents(
+			document,
+			[...GROUPS, { id: 'veneer-empty', title: 'Empty' }],
+			SECTIONS,
+		)
+		expect(navigation.querySelectorAll('p')).toHaveLength(GROUPS.length)
+	})
+})
+
+describe('createChoices', () => {
+	it('presses only the selected choice and names the group', () => {
+		const host = mount(createChoices(document, 'Color mode', THEMES, 'dark'))
+		try {
+			expect(readRole(host)).toBe('group')
+			expect(readName(host)).toBe('Color mode')
+			const buttons = [...host.querySelectorAll('button')]
+			expect(
+				buttons.map((button) => [button.textContent, button.value, button.type]),
+			).toStrictEqual([
+				['Light', 'light', 'button'],
+				['Dark', 'dark', 'button'],
+			])
+			expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual([
+				'false',
+				'true',
+			])
+			expect(buttons.map((button) => button.className)).toStrictEqual([
+				'btn btn-outline-secondary text-body-emphasis',
+				'btn btn-outline-secondary active',
+			])
+		} finally {
+			host.remove()
+		}
+	})
+})
+
+describe('createShell', () => {
+	it.each([
+		['bootstrap', 'light'],
+		['bootstrap', 'dark'],
+		['tailwindcss', 'light'],
+		['tailwindcss', 'dark'],
+	] as const)('presses %s and %s and reads them in the status line', (face, theme) => {
+		const page = mount(createShell(document, face, theme))
+		try {
+			const pressed = [...page.querySelectorAll('button[aria-pressed="true"]')]
+			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([face, theme])
+			const status = requireValue(page.querySelector('[role="status"]'))
+			expect(readName(status)).toBe('Showcase state')
+			expect(status.textContent).toBe(describeState(face, theme))
+		} finally {
+			page.remove()
+		}
+	})
+
+	it('builds the skip link, banner, controls, contents region, and main landmark', () => {
+		const page = mount(createShell(document, 'bootstrap', 'light'))
+		try {
+			const skip = requireValue(page.firstElementChild)
+			expect(readRole(skip)).toBe('link')
+			expect(readName(skip)).toBe('Skip to content')
+			expect(skip.getAttribute('href')).toBe('#content')
+			expect(skip.classList.contains('visually-hidden-focusable')).toBe(true)
+			const header = requireValue(page.querySelector('header'))
+			expect(readRole(header)).toBe('banner')
+			const title = requireValue(header.querySelector('h1'))
+			expect(readName(title)).toBe('Veneer')
+			expect(title.querySelector('svg.bi.bi-box-seam')).not.toBeNull()
+			expect(
+				[...header.querySelectorAll('[role="group"]')].map((group) => [
+					readName(group),
+					[...group.querySelectorAll('button')].map((button) => readName(button)),
+				]),
+			).toStrictEqual([
+				['Stylesheets', ['Bootstrap only', 'Bootstrap with Tailwind']],
+				['Color mode', ['Light', 'Dark']],
+			])
+			const contents = requireValue(page.querySelector('section[aria-label="Contents"]'))
+			expect(readRole(contents)).toBe('region')
+			const navigations = [...contents.querySelectorAll('nav')]
+			expect(navigations.map((navigation) => navigation.parentElement?.className)).toStrictEqual([
+				'd-lg-none',
+				'd-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3',
+			])
+			expect(
+				navigations.map((navigation) => navigation.querySelectorAll('a').length),
+			).toStrictEqual([SECTIONS.length, SECTIONS.length])
+			const main = requireValue(page.querySelector('main'))
+			expect(readRole(main)).toBe('main')
+			expect(main.id).toBe('content')
+			expect(main.tabIndex).toBe(-1)
+			expect(contents.nextElementSibling).toBe(main)
+		} finally {
+			page.remove()
+		}
+	})
+
+	it('heads every group and renders every section in page order', () => {
+		const page = createShell(document, 'bootstrap', 'light')
+		const main = requireValue(page.querySelector('main'))
+		expect(
+			[...main.querySelectorAll(':scope > h2')].map((heading) => heading.textContent),
+		).toStrictEqual(GROUPS.map((group) => group.title))
+		expect(
+			[...main.querySelectorAll(':scope > section')].map((section) => section.id),
+		).toStrictEqual(SECTIONS.map((section) => section.id))
+		expect(main.querySelector(':scope > h2')?.classList.contains('mt-5')).toBe(false)
+		expect(main.querySelectorAll(':scope > h2.mt-5')).toHaveLength(GROUPS.length - 1)
+	})
+
+	it('carries only registry, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {
+		const page = createShell(document, 'tailwindcss', 'dark')
+		const admitted = new Set([...REGISTRY, ...ICON_TOKENS, ...TAILWIND_CLASSES])
+		expect(ICON_TOKENS).toContain('bi-box-seam')
+		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])
+		expect(page.querySelectorAll('[style]')).toHaveLength(0)
+		const ids = [...page.querySelectorAll('[id]')].map((element) => element.id)
+		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toStrictEqual([])
+		const references = [...page.querySelectorAll('[aria-labelledby]')].flatMap((element) =>
+			(element.getAttribute('aria-labelledby') ?? '').split(' '),
+		)
+		expect(references.length).toBeGreaterThan(0)
+		expect(references.filter((id) => !ids.includes(id))).toStrictEqual([])
+
+		const planted = page.appendChild(document.createElement('span'))
+		planted.className = 'veneer-planted'
+		planted.setAttribute('style', 'color: red')
+		planted.id = 'content'
+		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([
+			'veneer-planted',
+		])
+		expect(page.querySelectorAll('[style]')).toHaveLength(1)
+		const doubled = [...page.querySelectorAll('[id]')].map((element) => element.id)
+		expect(doubled.filter((id, index) => doubled.indexOf(id) !== index)).toStrictEqual(['content'])
+	})
+})

@@ -1,0 +1,357 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure id="tables-basic" class="card mb-0" aria-labelledby="tables-basic-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<table class="table caption-top mb-0">
+					<caption>
+						Shipments leaving Pier 4 this week
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Shipment</th>
+							<th scope="col">Destination</th>
+							<th scope="col" class="text-end">Pallets</th>
+						</tr>
+					</thead>
+					<tbody class="table-group-divider">
+						<tr>
+							<th scope="row">LF-2041</th>
+							<td>Rotterdam</td>
+							<td class="text-end">18</td>
+						</tr>
+						<tr>
+							<th scope="row">LF-2042</th>
+							<td>Gdańsk</td>
+							<td class="text-end">6</td>
+						</tr>
+						<tr>
+							<th scope="row">LF-2043</th>
+							<td>Lisbon</td>
+							<td class="text-end">12</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-basic-title" class="d-block fw-semibold"
+					>Top caption and group divider</span
+				>
+				<code class="text-body-secondary">table caption-top table-group-divider</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="tables-striped" class="card mb-0" aria-labelledby="tables-striped-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<table class="table table-striped table-hover table-sm mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Carrier</th>
+							<th scope="col">Trucks</th>
+							<th scope="col" class="text-end">On time</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Northgate Haulage</th>
+							<td>14</td>
+							<td class="text-end">96%</td>
+						</tr>
+						<tr>
+							<th scope="row">Brightwater Lines</th>
+							<td>9</td>
+							<td class="text-end">91%</td>
+						</tr>
+						<tr>
+							<th scope="row">Fenwick Transport</th>
+							<td>6</td>
+							<td class="text-end">88%</td>
+						</tr>
+						<tr>
+							<th scope="row">Coastline Cargo</th>
+							<td>4</td>
+							<td class="text-end">97%</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-striped-title" class="d-block fw-semibold">Striped, hover, and small</span>
+				<code class="text-body-secondary">table table-striped table-hover table-sm</code>
+				<span class="d-block text-body-secondary mt-1"
+					>table-hover tints the row under the pointer; the frame is inert, so the hover tint needs
+					a pointer and does not show here.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="tables-bordered" class="card mb-0" aria-labelledby="tables-bordered-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<table class="table table-striped-columns table-bordered mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Dock</th>
+							<th scope="col">Morning</th>
+							<th scope="col">Evening</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Dock 1</th>
+							<td>Open</td>
+							<td>Open</td>
+						</tr>
+						<tr>
+							<th scope="row">Dock 2</th>
+							<td>Open</td>
+							<td>Closed</td>
+						</tr>
+						<tr>
+							<th scope="row">Dock 3</th>
+							<td>Closed</td>
+							<td>Open</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-bordered-title" class="d-block fw-semibold"
+					>Striped columns and borders</span
+				>
+				<code class="text-body-secondary">table table-striped-columns table-bordered</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="tables-borderless" class="card mb-0" aria-labelledby="tables-borderless-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<table class="table table-borderless mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Gate</th>
+							<th scope="col">Truck</th>
+							<th scope="col" class="text-end">Arrival</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Gate 1</th>
+							<td>Truck 11</td>
+							<td class="text-end">08:15</td>
+						</tr>
+						<tr class="table-active">
+							<th scope="row">Gate 3</th>
+							<td>Truck 14</td>
+							<td class="text-end">09:40</td>
+						</tr>
+						<tr>
+							<th scope="row">Gate 4</th>
+							<td>Truck 22</td>
+							<td class="text-end">10:05</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-borderless-title" class="d-block fw-semibold"
+					>Borderless with an active row</span
+				>
+				<code class="text-body-secondary">table table-borderless table-active</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="tables-variants" class="card mb-0" aria-labelledby="tables-variants-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Shipment</th>
+							<th scope="col">Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr class="table-primary">
+							<th scope="row">LF-2051</th>
+							<td>Booked</td>
+						</tr>
+						<tr class="table-secondary">
+							<th scope="row">LF-2052</th>
+							<td>Draft</td>
+						</tr>
+						<tr class="table-success">
+							<th scope="row">LF-2053</th>
+							<td>Delivered</td>
+						</tr>
+						<tr class="table-danger">
+							<th scope="row">LF-2054</th>
+							<td>Damaged</td>
+						</tr>
+						<tr class="table-warning">
+							<th scope="row">LF-2055</th>
+							<td>Delayed</td>
+						</tr>
+						<tr class="table-info">
+							<th scope="row">LF-2056</th>
+							<td>In transit</td>
+						</tr>
+						<tr class="table-light">
+							<th scope="row">LF-2057</th>
+							<td>Archived</td>
+						</tr>
+						<tr class="table-dark">
+							<th scope="row">LF-2058</th>
+							<td>Cancelled</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-variants-title" class="d-block fw-semibold">Contextual row variants</span>
+				<code class="text-body-secondary"
+					>table-primary table-secondary table-success table-danger table-warning table-info
+					table-light table-dark</code
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="tables-wrappers" class="card mb-0" aria-labelledby="tables-wrappers-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="vstack gap-2 w-100">
+					<div class="table-responsive-sm">
+						<table class="table table-sm table-bordered mb-0">
+							<tbody>
+								<tr>
+									<th scope="row" class="w-25">sm</th>
+									<td>Scrolls below 576 px</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="table-responsive-md">
+						<table class="table table-sm table-bordered mb-0">
+							<tbody>
+								<tr>
+									<th scope="row" class="w-25">md</th>
+									<td>Scrolls below 768 px</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="table-responsive-lg">
+						<table class="table table-sm table-bordered mb-0">
+							<tbody>
+								<tr>
+									<th scope="row" class="w-25">lg</th>
+									<td>Scrolls below 992 px</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="table-responsive-xl">
+						<table class="table table-sm table-bordered mb-0">
+							<tbody>
+								<tr>
+									<th scope="row" class="w-25">xl</th>
+									<td>Scrolls below 1200 px</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="table-responsive-xxl">
+						<table class="table table-sm table-bordered mb-0">
+							<tbody>
+								<tr>
+									<th scope="row" class="w-25">xxl</th>
+									<td>Scrolls below 1400 px</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-wrappers-title" class="d-block fw-semibold"
+					>Breakpoint scroll wrappers</span
+				>
+				<code class="text-body-secondary"
+					>table-responsive-sm table-responsive-md table-responsive-lg table-responsive-xl
+					table-responsive-xxl</code
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12">
+		<figure id="tables-responsive" class="card mb-0" aria-labelledby="tables-responsive-title">
+			<div class="card-body">
+				<div
+					class="table-responsive"
+					role="region"
+					aria-labelledby="tables-responsive-title"
+					tabindex="0"
+				>
+					<table class="table text-nowrap mb-0" inert>
+						<thead>
+							<tr>
+								<th scope="col">Shipment</th>
+								<th scope="col">Origin</th>
+								<th scope="col">Destination</th>
+								<th scope="col">Carrier</th>
+								<th scope="col" class="text-end">Pallets</th>
+								<th scope="col" class="text-end">Weight</th>
+								<th scope="col">Departs</th>
+								<th scope="col">Arrives</th>
+								<th scope="col">Status</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">LF-2041</th>
+								<td>Felixstowe</td>
+								<td>Rotterdam</td>
+								<td>Northgate Haulage</td>
+								<td class="text-end">18</td>
+								<td class="text-end">11.2 t</td>
+								<td>2026-10-05</td>
+								<td>2026-10-07</td>
+								<td>Booked</td>
+							</tr>
+							<tr>
+								<th scope="row">LF-2042</th>
+								<td>Felixstowe</td>
+								<td>Gdańsk</td>
+								<td>Brightwater Lines</td>
+								<td class="text-end">6</td>
+								<td class="text-end">3.8 t</td>
+								<td>2026-10-06</td>
+								<td>2026-10-10</td>
+								<td>In transit</td>
+							</tr>
+							<tr>
+								<th scope="row">LF-2043</th>
+								<td>Southampton</td>
+								<td>Lisbon</td>
+								<td>Coastline Cargo</td>
+								<td class="text-end">12</td>
+								<td class="text-end">7.5 t</td>
+								<td>2026-10-06</td>
+								<td>2026-10-09</td>
+								<td>Delayed</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tables-responsive-title" class="d-block fw-semibold">Scrolling table</span>
+				<code class="text-body-secondary">table-responsive</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The wrapper scrolls sideways when the columns outgrow the card; it takes keyboard focus
+					so the far columns stay reachable.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

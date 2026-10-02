@@ -1,62 +1,462 @@
-import { createPortfolio, expandCaptures, isRendered } from '@orkestrel/test/browser'
-import { page } from 'vitest/browser'
-import { describe, expect, inject, it } from 'vitest'
+import type { Face } from '../../../app/browser/types.js'
+import {
+	STATECHART_ATTRIBUTES,
+	executeScenarios,
+	requireValue,
+	waitForCondition,
+	waitForText,
+} from '@orkestrel/test'
+import {
+	buildCensus,
+	buildContrast,
+	buildEscapes,
+	clickAccessible,
+	createHarness,
+	createJournal,
+	createPortfolio,
+	describeFocus,
+	describeTree,
+	expandCaptures,
+	extractStyles,
+	isRendered,
+	matchesColor,
+	mount,
+	pressKeys,
+	readCensus,
+	readContrast,
+	readFocus,
+	readPage,
+	readPerception,
+	readRefusal,
+	readRole,
+	readRootToken,
+	readStates,
+	readStyle,
+	resolveRendered,
+	traverseAccessible,
+	waitForState,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { commands, page } from 'vitest/browser'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
+import { SECTIONS, TAILWIND_CLASSES, TITLE } from '../../../app/browser/constants.js'
+import { collectNames } from '../../../app/browser/helpers.js'
+import { unexcluded } from '../../../app/browser/recipe.json'
+import { ICONS } from '../../../app/browser/templates.js'
+import {
+	BODY_BACKGROUNDS,
+	FACE_SCENARIOS,
+	IMAGE_DEPARTURES,
+	LEAKED_VALUES,
+	TAILWIND_READINGS,
+	THEME_LABELS,
+	THEME_SCENARIOS,
+	WITHHELD_CONTROLS,
+	applyFace,
+	applyTheme,
+	buildShowcase,
+	collectBootstrapGroups,
+	collectContrastSubjects,
+	collectDepartures,
+	destroyShowcase,
+	filterUnexplained,
+	parseTheme,
+	readFace,
+	readSurface,
+	readTailwind,
+	readTheme,
+	resolveExpectation,
+	waitForPaint,
+} from '../../setupBrowser.js'
+import { adoptSheet } from '../../setupStyles.js'
 
 const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
-const STATES = ['browser-home']
-// The screen withholds every form control and menu item, which is the one refusal it makes.
-const WITHHELD_ROLES = ['textbox', 'checkbox', 'combobox', 'menuitem']
+const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
+const THEME = requireValue(parseTheme(VARIANT))
+const STATES: readonly string[] = Object.freeze([
+	'arrival',
+	...SECTIONS.map(({ id }) => id),
+	'tailwindcss-face',
+])
+const PORTFOLIO = createPortfolio({
+	states: STATES,
+	variants: VARIANTS,
+	variant: VARIANT,
+	directory: '../../../tmp/captures/states',
+	enabled: CAPTURE,
+})
+const FAMILIES: ReadonlySet<string> = new Set([
+	'Journey',
+	'Refusal',
+	...(VARIANTS.length > 1 ? ['Matrix'] : []),
+	'Statechart',
+	...(CAPTURE ? ['Capture'] : []),
+])
+const ICON_TOKENS: readonly string[] = Object.keys(ICONS).map((name) => `bi-${name}`)
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const JOURNAL = createJournal()
+const proven = new Set<string>()
+const placed = new Set<string>()
+const rows: string[] = []
 
-// Journey and Refusal always; Capture under the capture flag. The screen carries no theme
-// control and no persistence, and the `src:browser` and `app:browser` projects prove its
-// interactions, so it declares no other family here.
-describe('app browser journey', () => {
-	it('reads the arrival screen and proves its declared families', async () => {
-		const families = new Set(['Journey', 'Refusal', ...(CAPTURE ? ['Capture'] : [])])
-		const proven = new Set<string>()
-		const portfolio = createPortfolio({
-			states: STATES,
-			variants: VARIANTS,
-			variant: VARIANT,
-			directory: '../../../tmp/captures/states',
-			enabled: CAPTURE,
+beforeAll(() => JOURNAL.start())
+afterAll(() => JOURNAL.stop())
+
+beforeEach(async () => {
+	await buildShowcase()
+})
+
+afterEach(() => {
+	destroyShowcase()
+	history.replaceState(null, '', `${location.pathname}${location.search}`)
+})
+
+describe('showcase journeys', () => {
+	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
+		await applyTheme(VARIANT)
+		const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
+		expect(isRendered(heading)).toBe(true)
+		expect(document.title).toBe(TITLE)
+		expect(readPerception('Showcase state')).toBe(`Bootstrap only, ${THEME} color mode`)
+		expect(readStates(resolveRendered('button', 'Bootstrap only'))).toContain('pressed=true')
+		expect(readStates(resolveRendered('button', 'Bootstrap with Tailwind'))).toContain(
+			'pressed=false',
+		)
+		expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
+		expect(
+			readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
+		).toContain('pressed=false')
+		const contents = readPerception('Contents')
+		expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
+		expect(contents).toContain('BOOTSTRAP WITH TAILWIND Tailwind on Bootstrap markup')
+		JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
+		placed.add('arrival')
+		await PORTFOLIO.place('arrival', page.getByRole('banner').element())
+		proven.add('Journey')
+	})
+
+	it('J2 reaches the skip link, the four header buttons, and the contents by keyboard', async () => {
+		for (const name of [
+			'Skip to content',
+			'Bootstrap only',
+			'Bootstrap with Tailwind',
+			'Light',
+			'Dark',
+			'Containers',
+		]) {
+			await traverseAccessible(name)
+			expect(readFocus()).toBe(name)
+			JOURNAL.record('tab', name, readFocus() ?? '')
+		}
+		await buildShowcase()
+		await traverseAccessible('Skip to content')
+		await pressKeys('{Enter}')
+		await waitForCondition('focus lands on the main region', () => {
+			const focused = document.activeElement
+			return focused !== null && readRole(focused) === 'main'
 		})
-		try {
-			await import('../../../app/browser/main.js')
-			expect(VARIANTS.map(({ name }) => name)).toContain(VARIANT)
-			// A heading is content, not a control, so the role engine resolves it as rendered rather
-			// than as a focus-reachable target.
+		JOURNAL.record('press', 'Enter on Skip to content', 'main')
+		proven.add('Journey')
+	})
+
+	it('J3 browses every section through the contents', async () => {
+		await applyTheme(VARIANT)
+		const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
+		for (const section of SECTIONS) {
+			expect(contents.contains(resolveRendered('link', section.title))).toBe(true)
+			await clickAccessible('link', section.title)
 			const heading = page
-				.getByRole('heading', { name: 'Try the interactions.', exact: true, level: 1 })
+				.getByRole('heading', { name: section.title, exact: true, level: 3 })
 				.element()
-			expect(isRendered(heading)).toBe(true)
-			proven.add('Journey')
-			const written = await portfolio.place('browser-home')
+			// A section at a fractional offset scrolls its heading up to a pixel above the viewport edge.
+			await waitForCondition(
+				`the ${section.title} heading lands in the upper quarter of the viewport`,
+				() => {
+					const top = heading.getBoundingClientRect().top
+					return isRendered(heading) && top > -1 && top < innerHeight / 4
+				},
+				{ budget: 5000 },
+			)
+			JOURNAL.record('click', section.title, location.hash)
+			placed.add(section.id)
+			await PORTFOLIO.place(
+				section.id,
+				page.getByRole('region', { name: section.title, exact: true }).element(),
+			)
+		}
+		proven.add('Journey')
+	}, 240_000)
 
-			for (const role of WITHHELD_ROLES) expect(page.getByRole(role).elements()).toEqual([])
-			proven.add('Refusal')
+	it('J4 compares the two stylesheet sets through the Stylesheets buttons', async () => {
+		await applyTheme(VARIANT)
+		expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
+			TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
+		)
+		await clickAccessible('button', 'Bootstrap with Tailwind')
+		await waitForState('button', 'Bootstrap with Tailwind', 'pressed=true')
+		await waitForState('button', 'Bootstrap only', 'pressed=false')
+		await waitForText(
+			'the status names the Tailwind stylesheet set',
+			() => readPerception('Showcase state'),
+			`Bootstrap with Tailwind, ${THEME} color mode`,
+			{ exact: true, absent: 'Bootstrap only' },
+		)
+		await waitForPaint()
+		expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
+			TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'tailwindcss', OWN.width)),
+		)
+		JOURNAL.record('click', 'Bootstrap with Tailwind', readPerception('Showcase state'))
+		placed.add('tailwindcss-face')
+		await PORTFOLIO.place(
+			'tailwindcss-face',
+			page.getByRole('region', { name: 'Tailwind on Bootstrap markup', exact: true }).element(),
+		)
+		await clickAccessible('button', 'Bootstrap only')
+		await waitForText(
+			'the status names the Bootstrap stylesheet set',
+			() => readPerception('Showcase state'),
+			`Bootstrap only, ${THEME} color mode`,
+			{ exact: true, absent: 'Bootstrap with Tailwind' },
+		)
+		await waitForPaint()
+		expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
+			TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
+		)
+		proven.add('Journey')
+	})
 
-			const files = expandCaptures(STATES, VARIANTS)
-			expect(portfolio.files).toEqual(files)
-			expect(new Set(files).size).toBe(STATES.length * VARIANTS.length)
-			const expectedPaths = CAPTURE
-				? Array.from(
-						expandCaptures(
-							STATES,
-							VARIANTS.filter(({ name }) => name === VARIANT),
+	it('J6 speaks no engine vocabulary under either stylesheet set', async () => {
+		await applyTheme(VARIANT)
+		const before = readPage()
+		expect(before).toContain('Veneer')
+		expect(before).not.toMatch(LEAKED_VALUES)
+		await applyFace('tailwindcss')
+		const after = readPage()
+		expect(after).toContain('Bootstrap with Tailwind, ')
+		expect(after).not.toMatch(LEAKED_VALUES)
+		proven.add('Journey')
+	})
+})
+
+describe('showcase refusals', () => {
+	it('withholds every specimen control inside an inert preview', () => {
+		expect(WITHHELD_CONTROLS.map(([role, name]) => readRefusal(role, name))).toEqual(
+			WITHHELD_CONTROLS.map(
+				([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
+			),
+		)
+		expect(readRefusal('button', 'Bootstrap with Tailwind')).toBeUndefined()
+		proven.add('Refusal')
+	})
+})
+
+describe('showcase matrix', () => {
+	it('reads the resolved values under every declared variant and both stylesheet sets', async () => {
+		const read = new Set<string>()
+		const backgrounds = new Map<string, string>()
+		try {
+			for (const variant of VARIANTS) {
+				const theme = requireValue(parseTheme(variant.name))
+				await page.viewport(variant.width, variant.height)
+				await applyTheme(variant.name)
+				expect(readTheme()).toBe(theme)
+				expect(readFace()).toBe('bootstrap')
+				backgrounds.set(variant.name, readRootToken('--bs-body-bg'))
+				expect(
+					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+				).toBe(true)
+
+				const blocks = collectBootstrapGroups()
+				expect(blocks.map(({ id }) => id)).toEqual(expect.arrayContaining([...IMAGE_DEPARTURES]))
+				const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
+				for (const face of ['bootstrap', 'tailwindcss'] as const) {
+					await applyFace(face)
+					const values = TAILWIND_READINGS.map(readTailwind)
+					expect(values).toEqual(
+						TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, variant.width)),
+					)
+					rows.push(
+						...TAILWIND_READINGS.map(
+							(reading, index) =>
+								`${variant.name} ${face} ${reading.specimen} ${reading.subject} ${reading.property}: ${values[index]}`,
 						),
 					)
-				: []
-			expect(portfolio.paths.map((path) => path.replaceAll('\\', '/').split('/').at(-1))).toEqual(
-				expectedPaths,
-			)
-			expect(written === undefined).toBe(!CAPTURE)
-			if (CAPTURE) proven.add('Capture')
-			expect(proven).toEqual(families)
+					const control = buildCensus()
+					mount(control.root)
+					try {
+						const census = readCensus(document.body)
+						expect(census.elements).toBeGreaterThan(REGISTRY.length)
+						expect(new Set(census.tokens)).toEqual(
+							new Set([
+								...REGISTRY,
+								...TAILWIND_CLASSES,
+								...ICON_TOKENS,
+								'bi',
+								control.mark,
+								control.token,
+							]),
+						)
+						expect(census.undeclared).toEqual(
+							[
+								...(face === 'bootstrap' ? TAILWIND_CLASSES : ['md:flex', 'mt-[1rem]']),
+								...ICON_TOKENS,
+								control.mark,
+								control.token,
+							].sort(),
+						)
+					} finally {
+						control.root.remove()
+					}
+					surfaces.set(face, readSurface(blocks))
+				}
+				await applyFace('bootstrap')
+
+				const departures = collectDepartures(
+					requireValue(surfaces.get('bootstrap')),
+					requireValue(surfaces.get('tailwindcss')),
+				)
+				expect(filterUnexplained(departures)).toEqual([])
+				expect(new Set(departures.map(({ block }) => block))).toEqual(IMAGE_DEPARTURES)
+				rows.push(
+					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures in ${[...new Set(departures.map(({ block }) => block))].join(', ')}`,
+				)
+
+				const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')
+				const plain = readSurface(collapse)
+				const adopted = adoptSheet(unexcluded)
+				try {
+					await waitForPaint()
+					const controlled = collectDepartures(plain, readSurface(collapse))
+					expect(
+						controlled.some(
+							({ block, property, before, after }) =>
+								block === 'collapse' &&
+								property === 'visibility' &&
+								before === 'visible' &&
+								after === 'collapse',
+						),
+					).toBe(true)
+				} finally {
+					adopted.release()
+				}
+				await waitForPaint()
+
+				expect(extractStyles(document.body)).toEqual([])
+				const escapes = buildEscapes('veneer-bootstrap')
+				mount(escapes.root)
+				try {
+					expect(extractStyles(document.body)).toEqual([
+						escapes.inline.outerHTML,
+						escapes.embedded.outerHTML,
+						escapes.permitted.outerHTML,
+					])
+				} finally {
+					escapes.root.remove()
+				}
+
+				const subjects = collectContrastSubjects()
+				const ratios = subjects.map((subject) => readContrast(subject))
+				expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
+				rows.push(
+					...subjects.map(
+						(subject, index) =>
+							`${variant.name} contrast ${subject.localName}: ${ratios[index]?.toFixed(2)}`,
+					),
+				)
+				const contrast = buildContrast(4.5)
+				mount(contrast.root)
+				try {
+					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+				} finally {
+					contrast.root.remove()
+				}
+				read.add(variant.name)
+			}
 		} finally {
-			for (const main of page.getByRole('main').elements()) main.remove()
+			await page.viewport(OWN.width, OWN.height)
 		}
+		expect(read).toEqual(new Set(VARIANTS.map(({ name }) => name)))
+		const light = VARIANTS.filter(({ name }) => parseTheme(name) === 'light').map(({ name }) =>
+			backgrounds.get(name),
+		)
+		const dark = VARIANTS.filter(({ name }) => parseTheme(name) === 'dark').map(({ name }) =>
+			backgrounds.get(name),
+		)
+		expect(light.length).toBeGreaterThan(0)
+		expect(dark.length).toBeGreaterThan(0)
+		expect(new Set(light).size).toBe(1)
+		expect(new Set(dark).size).toBe(1)
+		expect(light[0]).not.toBe(dark[0])
+		proven.add('Matrix')
+	}, 300_000)
+})
+
+describe('showcase statechart', () => {
+	it('drives the stylesheet-set and color-mode tables through the header buttons', async () => {
+		await executeScenarios(FACE_SCENARIOS, buildShowcase)
+		await executeScenarios(THEME_SCENARIOS, buildShowcase)
+		for (const harness of [
+			createHarness({ scenarios: FACE_SCENARIOS, build: buildShowcase, state: readFace }),
+			createHarness({ scenarios: THEME_SCENARIOS, build: buildShowcase, state: readTheme }),
+		]) {
+			try {
+				expect(harness.total).toBe(4)
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe('4')
+				expect(harness.status).toBe('idle')
+				await harness.execute()
+				expect(harness.failures).toEqual([])
+				expect(harness.status).toBe('passed')
+				expect(harness.failed).toBe(0)
+				expect(harness.passed).toBe(harness.total)
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.status)).toBe('passed')
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.passed)).toBe('4')
+				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.failed)).toBe('0')
+			} finally {
+				harness.destroy()
+			}
+		}
+		proven.add('Statechart')
+	}, 120_000)
+})
+
+describe('showcase portfolio', () => {
+	it('places every registered state and writes the variant artifact', async () => {
+		await applyTheme(VARIANT)
+		const files = expandCaptures(STATES, VARIANTS)
+		expect(PORTFOLIO.files).toEqual(files)
+		expect(new Set(files).size).toBe(files.length)
+		expect(files.length).toBe(STATES.length * VARIANTS.length)
+		expect(placed).toEqual(new Set(STATES))
+		const written = PORTFOLIO.paths.map((path) => path.replaceAll('\\', '/').split('/').at(-1))
+		expect(written).toEqual(CAPTURE ? [...expandCaptures(STATES, [OWN])] : [])
+		if (CAPTURE) proven.add('Capture')
+		await commands.writeFile(
+			`tmp/journey/${VARIANT}.txt`,
+			[
+				`# ${VARIANT}`,
+				'',
+				'## Accessible tree of the banner and the contents',
+				describeTree(page.getByRole('banner').element()),
+				describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element()),
+				'',
+				'## Focus order of the banner',
+				describeFocus(page.getByRole('banner').element()),
+				'',
+				'## Resolved values',
+				...rows,
+				'',
+				'## Journal',
+				...JOURNAL.steps.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`),
+				...JOURNAL.output,
+				'',
+				'## Captures',
+				...written.map((name) => name ?? ''),
+				'',
+			].join('\n'),
+		)
+		expect(proven).toEqual(FAMILIES)
 	})
 })

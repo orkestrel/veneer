@@ -1,4 +1,4 @@
-import sheet from '/dist/src/styles/index.css?raw'
+import sheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT } from '../../setup.js'

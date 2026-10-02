@@ -1,4 +1,4 @@
-import sheet from '/dist/src/tailwindcss/index.css?raw'
+import sheet from '../../../dist/src/tailwindcss/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
