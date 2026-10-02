@@ -1,0 +1,398 @@
+import type { ComponentEvent } from '@src/browser'
+import type { BootstrapFixtureOptions, OracleStep, StepTarget } from '../../setupBrowser.js'
+import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
+import { build, createPointerEvent } from '@orkestrel/test/browser'
+import { createEngine, createToast } from '@src/browser'
+import { describe, expect, it } from 'vitest'
+import { compareTranscripts, createOracle, recordTranscript, runSteps } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
+
+/**
+ * Builds a toast with dismiss and focus controls and a short real autohide delay.
+ * @param options - Identity, text, and animation switch.
+ * @param automatic - If true, enables autohide; if false, leaves dismissal to the caller.
+ * @returns The host and its serialized markup.
+ */
+export function buildToast(options: BootstrapFixtureOptions = {}, automatic = false) {
+	const element = build('div', {
+		classes: 'toast hide',
+		attributes: {
+			id: options.id ?? 'toast',
+			role: 'status',
+			'data-bs-animation': String(options.fade ?? false),
+			'data-bs-autohide': String(automatic),
+			'data-bs-delay': '30',
+		},
+	})
+	element.append(
+		build('div', { classes: 'toast-body', text: options.text ?? 'Saved' }),
+		build('button', {
+			attributes: { type: 'button', 'data-bs-dismiss': 'toast' },
+			text: 'Dismiss',
+		}),
+		build('input', { attributes: { id: 'first', 'aria-label': 'First' } }),
+		build('input', { attributes: { id: 'second', 'aria-label': 'Second' } }),
+	)
+	return { element, markup: element.outerHTML }
+}
+
+/** Drives the same real delays and mouseout events through either family method adapter. */
+export async function driveToast(
+	target: StepTarget,
+	element: Element,
+	method: string,
+	args: readonly unknown[],
+): Promise<void> {
+	if (method === 'wait') {
+		await waitForDelay(60)
+		return
+	}
+	if (method === 'mouseout') {
+		const [selector] = args
+		const related =
+			typeof selector === 'string' ? requireValue(target.root.querySelector(selector)) : null
+		element.dispatchEvent(createPointerEvent('mouseout', { bubbles: true, relatedTarget: related }))
+		return
+	}
+	await target.call(element, method, args)
+}
+
+/** Drives one toast scenario against Bootstrap and the engine with identical markup and steps. */
+export async function compareToast(
+	steps: readonly OracleStep[],
+	fade = false,
+	automatic = false,
+	veto = false,
+	planted = false,
+) {
+	const root = build('div')
+	const fixture = buildToast({ fade }, automatic)
+	root.append(
+		fixture.element,
+		build('button', { attributes: { id: 'outside', type: 'button' }, text: 'Outside' }),
+	)
+	const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	const expectedHost = requireValue(expectedRoot.querySelector('.toast'))
+	oracle.call(expectedHost, 'isShown')
+	document.body.append(root)
+	const engine = createEngine(root)
+	const toast = createToast(fixture.element, {
+		on: {
+			hide: (event) => {
+				if (veto) event.preventDefault()
+			},
+		},
+	})
+	if (veto) expectedHost.addEventListener('hide.bs.toast', (event) => event.preventDefault())
+	if (planted)
+		fixture.element.addEventListener('show.bs.toast', () =>
+			fixture.element.classList.add('planted'),
+		)
+	try {
+		requireValue(expectedRoot.querySelector<HTMLElement>('#outside')).focus()
+		const expected = await runSteps(
+			{
+				root: expectedRoot,
+				call: (element, method, args) =>
+					driveToast({ ...oracle, root: expectedRoot }, element, method, args),
+			},
+			steps,
+		)
+		requireValue(root.querySelector<HTMLElement>('#outside')).focus()
+		const actual = await runSteps(
+			{
+				root,
+				call: (element, method, args) =>
+					driveToast(
+						{
+							root,
+							call(_element, operation) {
+								if (operation === 'show') toast.show()
+								else if (operation === 'hide') toast.hide()
+								else if (operation === 'dispose') toast.destroy()
+								else throw new Error(`Unknown toast method ${operation}`)
+							},
+						},
+						element,
+						method,
+						args,
+					),
+			},
+			steps,
+		)
+		return { expected, actual, comparison: compareTranscripts(expected, actual, []) }
+	} finally {
+		toast.destroy()
+		engine.destroy()
+		createEngine().destroy()
+		root.remove()
+		oracle.destroy()
+	}
+}
+
+describe('Toast', () => {
+	it.each([false, true])('matches show and hide with animation=%s', async (fade) => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', selector: '.toast', method: 'hide', until: 'hidden.bs.toast' },
+			],
+			fade,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+	})
+	it.each([false, true])(
+		'matches automatic dismissal after the 30 ms delay with animation=%s',
+		async (fade) => {
+			const result = await compareToast(
+				[
+					{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+					{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
+				],
+				fade,
+				true,
+			)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.actual[1]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'events[1].name',
+				value: 'hidden.bs.toast',
+			})
+		},
+	)
+	it('matches a hover hold and related targets inside and outside the toast', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'hover', selector: '.toast' },
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', method: 'wait' },
+				{ action: 'call', selector: '.toast', method: 'mouseout', arguments: ['#first'] },
+				{ action: 'call', method: 'wait' },
+				{ action: 'hover', selector: '.toast' },
+				{
+					action: 'call',
+					selector: '.toast',
+					method: 'mouseout',
+					arguments: ['#outside'],
+				},
+				{ action: 'call', method: 'wait' },
+			],
+			false,
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		for (const index of [2, 4])
+			expect(result.actual[index]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'class',
+				value: '["show","toast"]',
+			})
+	})
+	it.each([false, true])('matches focus hold with internal move=%s', async (internal) => {
+		const steps: OracleStep[] = [
+			{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+			{ action: 'focus', selector: '#first' },
+			{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+			{ action: 'call', method: 'wait' },
+		]
+		if (internal)
+			steps.push({ action: 'focus', selector: '#second' }, { action: 'call', method: 'wait' })
+		steps.push({ action: 'focus', selector: '#outside' }, { action: 'call', method: 'wait' })
+		const result = await compareToast(steps, false, true)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.actual[3]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'class',
+			value: '["show","toast"]',
+		})
+		expect(result.actual[internal ? 5 : 3]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'class',
+			value: '["show","toast"]',
+		})
+	})
+	it('matches repeated show', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+			],
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+	})
+	it('matches prevented hide', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', selector: '.toast', method: 'hide' },
+			],
+			false,
+			false,
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.actual[1]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'events[0].defaultPrevented',
+			value: 'true',
+		})
+	})
+	it('matches data API dismiss', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'click', selector: '[data-bs-dismiss]', until: 'hidden.bs.toast' },
+			],
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+	})
+	it('matches disposal during scheduled hide', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', selector: '.toast', method: 'dispose' },
+				{ action: 'call', method: 'wait' },
+			],
+			false,
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(
+			result.actual[2]?.readings.filter((reading) => reading.property.endsWith('.name')),
+		).toEqual([])
+	})
+	it('reddens an extra engine class write', async () => {
+		const result = await compareToast(
+			[{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' }],
+			false,
+			false,
+			false,
+			true,
+		)
+		expect(result.comparison.differences.length).toBeGreaterThan(0)
+	})
+	it('projects markup and explicit leaves and binds and tears down every hook', async () => {
+		const fixture = buildToast()
+		fixture.element.setAttribute(
+			'data-bs-config',
+			'{"animation":true,"autohide":false,"delay":5000}',
+		)
+		fixture.element.setAttribute('data-bs-delay', '10')
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [ComponentEvent]>()
+		const toast = createToast(fixture.element, {
+			animation: false,
+			dismiss: { automatic: true, delay: 30 },
+			on: {
+				show: events.handler,
+				open: events.handler,
+				hide: events.handler,
+				close: events.handler,
+			},
+		})
+		try {
+			expect(createToast(fixture.element)).toBe(toast)
+			expect(toast.phase).toBe('hidden')
+			const closed = waitForEvent<readonly [Event]>((listener) => {
+				fixture.element.addEventListener('hidden.bs.toast', listener)
+				return () => fixture.element.removeEventListener('hidden.bs.toast', listener)
+			}, 'projected autohide')
+			const start = performance.now()
+			toast.show()
+			expect(toast.phase).toBe('shown')
+			expect(toast.visible).toBe(true)
+			expect(fixture.element.classList.contains('fade')).toBe(false)
+			await closed
+			expect(performance.now() - start).toBeGreaterThanOrEqual(25)
+			expect(events.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.toast',
+				'shown.bs.toast',
+				'hide.bs.toast',
+				'hidden.bs.toast',
+			])
+			expect(toast.phase).toBe('hidden')
+			toast.destroy()
+			for (const name of ['show.bs.toast', 'shown.bs.toast', 'hide.bs.toast', 'hidden.bs.toast'])
+				fixture.element.dispatchEvent(new Event(name))
+			toast.show()
+			toast.hide()
+			expect(events.count).toBe(4)
+			expect(toast.destroyed).toBe(true)
+			expect(createToast(fixture.element)).not.toBe(toast)
+		} finally {
+			toast.destroy()
+			createEngine().destroy()
+			fixture.element.remove()
+		}
+	})
+	it('honors show veto without a class write', async () => {
+		const fixture = buildToast()
+		const toast = createToast(fixture.element, { on: { show: (event) => event.preventDefault() } })
+		try {
+			const transcript = await recordTranscript(fixture.element, (checkpoint) => {
+				toast.show()
+				checkpoint('veto')
+			})
+			expect(toast.visible).toBe(false)
+			expect(
+				transcript[0]?.readings.filter((reading) => reading.property.startsWith('writes')),
+			).toEqual([])
+		} finally {
+			toast.destroy()
+			createEngine().destroy()
+		}
+	})
+	it('derives pending phases and aborts transition completion on destroy', async () => {
+		const fixture = buildToast({ fade: true }, true)
+		document.body.append(fixture.element)
+		const opened = createRecorder<readonly [ComponentEvent]>()
+		const toast = createToast(fixture.element, { on: { open: opened.handler } })
+		try {
+			toast.show()
+			expect(toast.phase).toBe('showing')
+			expect(toast.visible).toBe(true)
+			toast.destroy()
+			await waitForDelay(60)
+			expect(opened.count).toBe(0)
+			expect(toast.phase).toBe('hidden')
+			expect(toast.destroyed).toBe(true)
+			expect(fixture.element.classList.contains('showing')).toBe(true)
+			expect(fixture.element.classList.contains('show')).toBe(false)
+		} finally {
+			toast.destroy()
+			createEngine().destroy()
+			fixture.element.remove()
+		}
+	})
+	it('keeps explicit automatic false over markup true and derives hiding from a pending hide', async () => {
+		const fixture = buildToast({ fade: true }, true)
+		document.body.append(fixture.element)
+		const toast = createToast(fixture.element, { dismiss: { automatic: false } })
+		try {
+			await runSteps(
+				{
+					root: fixture.element,
+					call() {
+						toast.show()
+					},
+				},
+				[{ action: 'call', method: 'show', until: 'shown.bs.toast' }],
+			)
+			await waitForDelay(60)
+			expect(toast.phase).toBe('shown')
+			toast.hide()
+			expect(toast.phase).toBe('hiding')
+			expect(toast.visible).toBe(false)
+			toast.destroy()
+			await waitForDelay(60)
+			expect(fixture.element.classList.contains('hide')).toBe(false)
+		} finally {
+			toast.destroy()
+			createEngine().destroy()
+			fixture.element.remove()
+		}
+	})
+})

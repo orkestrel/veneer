@@ -1,4 +1,5 @@
 import type { OracleStep } from '../../setupBrowser.js'
+import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
 import { createAlert, createEngine } from '@src/browser'
@@ -12,7 +13,6 @@ import {
 } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
-// Local scenario infrastructure remains here until the report's setupBrowser patch is merged.
 /** Drives an alert scenario against Bootstrap and the engine with identical markup and steps. */
 export async function compareAlert(
 	fade: boolean,
@@ -104,7 +104,7 @@ describe('Alert', () => {
 	it('matches a delegated anchor dismissing its href target', async () => {
 		const result = await compareAlert(
 			true,
-			[{ action: 'click', selector: 'a', until: 'closed.bs.alert' }],
+			[{ action: 'click', selector: 'a', host: '#alert', until: 'closed.bs.alert' }],
 			false,
 			true,
 		)
@@ -133,6 +133,8 @@ describe('Alert', () => {
 	})
 	it('binds hooks, derives state, removes synchronously without fade, and releases its registry', () => {
 		const fixture = buildAlert()
+		fixture.element.setAttribute('data-bs-animation', 'true')
+		fixture.element.setAttribute('data-bs-config', '{"animation":true}')
 		document.body.append(fixture.element)
 		const closed = createRecorder<readonly [Event]>()
 		const alert = createAlert(fixture.element, { on: { remove: closed.handler } })
@@ -183,6 +185,141 @@ describe('Alert', () => {
 			alert.destroy()
 			createEngine().destroy()
 			fixture.element.remove()
+		}
+	})
+	it('compares destruction during close against Bootstrap disposal', async () => {
+		const root = build('div')
+		const fixture = buildAlert({ fade: true })
+		fixture.element.style.transition = 'opacity 0.03s linear'
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector('div'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('.alert'))
+		document.body.append(root)
+		const alert = createAlert(fixture.element)
+		const errors = createRecorder<readonly [string]>()
+		const engineErrors = createRecorder<readonly [string]>()
+		const lifetime = new AbortController()
+		window.addEventListener(
+			'error',
+			(event) => {
+				engineErrors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				errors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		try {
+			expectedHost.getBoundingClientRect()
+			fixture.element.getBoundingClientRect()
+			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+				oracle.call(expectedHost, 'close')
+				oracle.call(expectedHost, 'dispose')
+				await waitForDelay(60)
+				checkpoint('alert-destroy')
+			})
+			const actual = await recordTranscript(root, async (checkpoint) => {
+				alert.close()
+				alert.destroy()
+				await waitForDelay(60)
+				checkpoint('alert-destroy')
+			})
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(errors.count).toBe(1)
+			expect(errors.calls[0]?.[0]).toContain('remove')
+			const rows = readDepartures(
+				`### Engine departures
+| Scenario | Path | Bootstrap | Engine | Reason | Proof |
+| --- | --- | --- | --- | --- | --- |
+| alert-destroy | $::errors | 1 | 0 | Destroy aborts the pending callback that dereferences Bootstrap's disposed host. | Alert.test.ts: compares destruction during close against Bootstrap disposal |
+`,
+				'Engine departures',
+			)
+			const bootstrap = [
+				{
+					label: 'alert-destroy',
+					readings: [{ path: '$', property: 'errors', value: String(errors.count) }],
+				},
+			]
+			const engine = [
+				{
+					label: 'alert-destroy',
+					readings: [{ path: '$', property: 'errors', value: String(engineErrors.count) }],
+				},
+			]
+			expect(compareTranscripts(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
+			expect(compareTranscripts(bootstrap, engine, []).differences).toHaveLength(1)
+			expect(compareTranscripts(engine, engine, rows).unused).toHaveLength(1)
+			expect(expectedHost.isConnected).toBe(true)
+			expect(fixture.element.isConnected).toBe(true)
+		} finally {
+			lifetime.abort()
+			alert.destroy()
+			createEngine().destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('measures the reduced-motion synthetic transition departure in both directions', async () => {
+		const fixture = buildAlert({ fade: true })
+		fixture.element.style.transition = 'none'
+		const oracle = await createOracle({
+			plugin: 'Alert',
+			markup: fixture.markup.replace('role="alert"', 'role="alert" style="transition: none;"'),
+		})
+		const expectedHost = requireValue(oracle.root.querySelector('.alert'))
+		const synthetic = createRecorder<readonly [Event]>()
+		const actualEvents = createRecorder<readonly [Event]>()
+		expectedHost.addEventListener('transitionend', synthetic.handler)
+		fixture.element.addEventListener('transitionend', actualEvents.handler)
+		document.body.append(fixture.element)
+		const alert = createAlert(fixture.element)
+		try {
+			await runSteps(oracle, [
+				{ action: 'call', selector: '.alert', method: 'close', until: 'closed.bs.alert' },
+			])
+			alert.close()
+			await waitForDelay(10)
+			expect(synthetic.calls[0]?.[0].isTrusted).toBe(false)
+			const rows = readDepartures(
+				`### Engine departures
+| Scenario | Path | Bootstrap | Engine | Reason | Proof |
+| --- | --- | --- | --- | --- | --- |
+| alert-reduced | $::synthetic-transitionend | 1 | 0 | The native wait dispatches no synthetic completion event. | Alert.test.ts: measures the reduced-motion synthetic transition departure in both directions |
+`,
+				'Engine departures',
+			)
+			const expected = [
+				{
+					label: 'alert-reduced',
+					readings: [
+						{ path: '$', property: 'synthetic-transitionend', value: String(synthetic.count) },
+					],
+				},
+			]
+			const actual = [
+				{
+					label: 'alert-reduced',
+					readings: [
+						{ path: '$', property: 'synthetic-transitionend', value: String(actualEvents.count) },
+					],
+				},
+			]
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
+			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
+		} finally {
+			alert.destroy()
+			createEngine().destroy()
+			fixture.element.remove()
+			oracle.destroy()
 		}
 	})
 })

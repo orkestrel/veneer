@@ -1,13 +1,19 @@
 import type {
 	AlertInterface,
 	AlertOptions,
+	ButtonInterface,
+	ButtonOptions,
 	CollapseInterface,
 	CollapseOptions,
 	EngineInterface,
+	ToastInterface,
+	ToastOptions,
 } from './types.js'
 import { Alert } from './Alert.js'
+import { Button } from './Button.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
+import { Toast } from './Toast.js'
 import { readInput, resolveCollapseOptions } from './helpers.js'
 
 /**
@@ -75,5 +81,41 @@ export function createAlert(element: HTMLElement, options: AlertOptions = {}): A
 	if (existing instanceof Alert) return existing
 	const component = new Alert(element, owner, options)
 	owner.own('alert', component)
+	return component
+}
+
+/**
+ * Creates or returns the registered button with synchronous pressed-state writes and notification.
+ * @param element - Bootstrap toggle host.
+ * @param options - Initial hooks, applied only when creating the lifetime.
+ * @returns The host's live button controller.
+ * @example
+ * const button = createButton(document.createElement('button'))
+ * button.toggle()
+ */
+export function createButton(element: HTMLElement, options: ButtonOptions = {}): ButtonInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'button')
+	if (existing instanceof Button) return existing
+	const component = new Button(element, owner, options)
+	owner.own('button', component)
+	return component
+}
+
+/**
+ * Creates or returns the registered toast with transitions and automatic dismissal held by interaction.
+ * @param element - Bootstrap toast host.
+ * @param options - Typed leaves and initial hooks, applied only when creating the lifetime.
+ * @returns The host's live toast controller.
+ * @example
+ * const toast = createToast(document.createElement('div'), { dismiss: { automatic: false } })
+ * toast.show()
+ */
+export function createToast(element: HTMLElement, options: ToastOptions = {}): ToastInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'toast')
+	if (existing instanceof Toast) return existing
+	const component = new Toast(element, owner, options)
+	owner.own('toast', component)
 	return component
 }

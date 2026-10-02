@@ -8,6 +8,8 @@ import type {
 } from './types.js'
 import { ENGINE_ROUTES } from './constants.js'
 import { Alert } from './Alert.js'
+import { Button } from './Button.js'
+import { Toast } from './Toast.js'
 import { resolveTargets } from './helpers.js'
 import { isBrowserElement, isDisabled, isTrigger } from './validators.js'
 
@@ -24,6 +26,24 @@ export class Engine implements EngineInterface {
 		Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>
 	>()
 	static #adapters = new Map<BrowserPlugin, EngineAdapter>([
+		[
+			'toast',
+			{
+				create: (element, owner) => new Toast(element, owner),
+				dispatch: (component) => {
+					if (component instanceof Toast) component.hide()
+				},
+			},
+		],
+		[
+			'button',
+			{
+				create: (element, owner) => new Button(element, owner),
+				dispatch: (component) => {
+					if (component instanceof Button) component.toggle()
+				},
+			},
+		],
 		[
 			'alert',
 			{

@@ -29,6 +29,8 @@ describe('src browser entry', () => {
 				'createCollapse',
 				'createEngine',
 				'createAlert',
+				'createButton',
+				'createToast',
 				'emitEvent',
 				'findFocusable',
 				'findNext',
