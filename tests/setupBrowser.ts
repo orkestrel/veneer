@@ -1070,6 +1070,8 @@ export interface ComponentSpecimen {
 	readonly dialog?: string
 	readonly role?: string
 	readonly clicks?: number
+	readonly navigation?: string
+	readonly widths?: readonly number[]
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1124,21 +1126,23 @@ export async function buildComponent(
 	if (journeyEngine === undefined) startJourneyEngine()
 	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
 		await openComponentDialog(scenario.specimen)
-	const regionKey = `${scenario.specimen.region}:${scenario.specimen.opener ?? ''}`
+	const regionKey = `${scenario.specimen.region}:${scenario.specimen.navigation ?? scenario.specimen.opener ?? ''}`
 	const existing = componentRegions.get(regionKey)
 	if (existing !== undefined) return { ...scenario.specimen, ...existing }
+	const scope =
+		scenario.specimen.navigation === undefined
+			? page.getByRole('region', { name: scenario.specimen.region, exact: true })
+			: page.getByRole('navigation', { name: scenario.specimen.navigation, exact: true })
 	const controls = {
 		buttons: new Map(
-			page
-				.getByRole('region', { name: scenario.specimen.region, exact: true })
+			scope
 				.getByRole('button', { includeHidden: true })
 				.elements()
 				.filter((element): element is HTMLElement => element instanceof HTMLElement)
 				.map((element) => [readName(element), element]),
 		),
 		tabs: new Map(
-			page
-				.getByRole('region', { name: scenario.specimen.region, exact: true })
+			scope
 				.getByRole('tab', { includeHidden: true })
 				.elements()
 				.filter((element): element is HTMLElement => element instanceof HTMLElement)
@@ -1176,7 +1180,9 @@ async function arrangeButtonSelection(
 }
 
 async function actOnComponentButton(context: ComponentSpecimen, event: string): Promise<void> {
-	if (event === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
+	if (event === 'click' && context.navigation !== undefined)
+		await clickNavigationControl(context.navigation, context.control)
+	else if (event === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
 	else await pressKeys(event)
 }
 
@@ -1350,11 +1356,11 @@ async function arrangeDisclosureVisibility(
 	state: string,
 ): Promise<void> {
 	if (document.activeElement !== context.buttons?.get(context.control)) {
-		await clickAccessibleWithin(context.region, 'button', context.control)
+		await actOnComponentButton(context, 'click')
 		await assertDisclosureVisibility(context, readDisclosureVisibility(context))
 	}
 	if (readDisclosureVisibility(context) !== state) {
-		await clickAccessibleWithin(context.region, 'button', context.control)
+		await actOnComponentButton(context, 'click')
 		await assertDisclosureVisibility(context, state)
 	}
 }
@@ -2827,6 +2833,89 @@ export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
 )
 
 /**
+ * Clicks one reachable button in a named navigation landmark.
+ * @param navigation - The landmark's exact accessible name.
+ * @param name - The button's exact accessible name.
+ * @returns Completion of the trusted pointer activation.
+ */
+export async function clickNavigationControl(navigation: string, name: string): Promise<void> {
+	const matches = page
+		.getByRole('navigation', { name: navigation, exact: true })
+		.getByRole('button', { name, exact: true })
+		.elements()
+		.filter(isReachable)
+	if (matches.length !== 1)
+		throw new Error(
+			`Navigation "${navigation}" has ${matches.length} reachable buttons named "${name}"`,
+		)
+	await userEvent.click(requireValue(matches[0]))
+}
+
+/** Lists responsive navigation controls only at widths where their togglers render. */
+export const NAVBAR_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ navigation: 'Field notes', text: 'Today', widths: [390, 1280] },
+		{ navigation: 'Harborline', text: 'Shipments', widths: [390] },
+		...['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => ({
+			navigation: `Expands from ${breakpoint}`,
+			text: 'Orders',
+			widths: breakpoint === 'xxl' ? [390, 1280] : [390],
+		})),
+	].flatMap((specimen) =>
+		[false, true].flatMap((shown) =>
+			(specimen.navigation === 'Field notes'
+				? ['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}']
+				: ['click', '{Escape}']
+			).map(
+				(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen: { ...specimen, region: 'Navbar', control: 'Toggle navigation' },
+					transition: {
+						name: `${specimen.navigation} ${shown ? 'shown' : 'hidden'} through ${event}`,
+						from: shown ? 'shown' : 'hidden',
+						event,
+						to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+					},
+					arrange: arrangeDisclosureVisibility,
+					act: actOnDisclosureControl,
+					assert: assertDisclosureVisibility,
+				}),
+			),
+		),
+	),
+)
+
+/** Lists the responsive drawer wiring, hidden Escape, and trapped Tab at each rendered width. */
+export const RESPONSIVE_OFFCANVAS_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+		['open:click', '0:click', 'escape:hidden', 'tab:shown'].map(
+			(event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen: {
+					region: 'Offcanvas',
+					control: `Open the ${breakpoint} drawer`,
+					dialog: 'Sections',
+					text: 'Summary',
+					options: ['Close'],
+					widths: breakpoint === 'xxl' ? [390, 1280] : [390],
+				},
+				transition: {
+					name: `${breakpoint} drawer through ${event}`,
+					from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+					event,
+					to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
+				},
+				arrange: arrangeOverlayVisibility,
+				act: actOnOverlayControl,
+				assert: assertOverlayVisibility,
+			}),
+		),
+	),
+)
+
+/**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
  * @param scenarios - The complete table, retained without dropping or copying a row.
  * @returns Every row in an order that reduces fixture restoration through the controls.
@@ -2843,6 +2932,7 @@ export function sequenceComponentScenarios(
 				previous !== undefined &&
 				row.transition.from === previous.transition.to &&
 				row.specimen.region === previous.specimen.region &&
+				row.specimen.navigation === previous.specimen.navigation &&
 				(row.specimen.siblings?.join('\n') ?? row.specimen.control) ===
 					(previous.specimen.siblings?.join('\n') ?? previous.specimen.control),
 		)
@@ -2921,6 +3011,28 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		scenarios: sequenceComponentScenarios(MODAL_SCENARIOS),
 		state: readOverlayVisibility,
 	},
+	...['light-390', 'light-1280'].flatMap((variant) => [
+		{
+			family: `navbar-${variant.split('-')[1]}`,
+			variant,
+			scenarios: sequenceComponentScenarios(
+				NAVBAR_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readDisclosureVisibility,
+		},
+		{
+			family: `responsive-offcanvas-${variant.split('-')[1]}`,
+			variant,
+			scenarios: sequenceComponentScenarios(
+				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readOverlayVisibility,
+		},
+	]),
 ])
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */

@@ -68,6 +68,7 @@ import {
 	buildModal,
 	buildShowcase,
 	clickDialogControl,
+	clickNavigationControl,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -142,6 +143,29 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
+		const root = render(
+			'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
+		)
+		teardown.add(() => root.remove())
+		const recorder = createRecorder<readonly [Event]>()
+		root.addEventListener('click', recorder.handler)
+		const navigation = page.getByRole('navigation', { name: 'Notes', exact: true })
+		const control = navigation.getByRole('button').element()
+		await clickNavigationControl('Notes', 'Toggle navigation')
+		expect(recorder.calls[0]?.[0].target).toBe(control)
+		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+		const duplicate = build('button', { text: 'Toggle navigation' })
+		navigation.element().append(duplicate)
+		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+			'Navigation "Notes" has 2 reachable buttons named "Toggle navigation"',
+		)
+		duplicate.remove()
+		control.setAttribute('hidden', '')
+		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+			'Navigation "Notes" has 0 reachable buttons named "Toggle navigation"',
+		)
+	})
 	it('opens nested controls before reading their names and retains the region inventory', async () => {
 		const variant = { name: 'light-1280', width: 1280, height: 800 }
 		const button = requireValue(
@@ -227,6 +251,10 @@ describe('component statechart setup', () => {
 			'carousel',
 			'offcanvas',
 			'modal',
+			'navbar-390',
+			'responsive-offcanvas-390',
+			'navbar-1280',
+			'responsive-offcanvas-1280',
 		])
 		for (const table of COMPONENT_TABLES) {
 			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
