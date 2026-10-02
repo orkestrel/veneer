@@ -3358,7 +3358,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
-	// Measured tables balance J3's extra 23s at 390px; wide overlays retain exposed backdrops.
+	// The j0c-phase3 run balances with toast at dark-390, projecting every span under 218s while wide overlays retain exposed backdrops.
 	{
 		family: 'button',
 		variant: 'dark-1280',
@@ -3407,7 +3407,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		scenarios: sequenceComponentScenarios(ACCORDION_SCENARIOS),
 		state: readAccordionSelection,
 	},
-	{ family: 'toast', variant: 'light-390', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
+	{ family: 'toast', variant: 'dark-390', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
 	{
 		family: 'carousel',
 		variant: 'light-1280',
