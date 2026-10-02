@@ -1048,6 +1048,12 @@ export interface ToastDismissOptions {
  */
 export interface DropdownPositionOptions {
 	/**
+	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement, offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly config?: PopperInput
+	/**
 	 * Names the element whose box the menu must stay inside. Projects Bootstrap's `boundary` key.
 	 *
 	 * Default: the menu's clipping ancestors, Bootstrap's `'clippingParents'`.
@@ -1082,6 +1088,12 @@ export interface DropdownPositionOptions {
  * ```
  */
 export interface TipPositionOptions {
+	/**
+	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement (an aligned placement such as `bottom-end` arrives here, because Bootstrap's `placement` key names a side alone), offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly config?: PopperInput
 	/**
 	 * Requests the side of the trigger the tip sits on. Projects Bootstrap's `placement` key.
 	 *

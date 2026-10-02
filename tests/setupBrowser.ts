@@ -3,7 +3,7 @@ import type { EngineDeparture } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import { requireValue, waitForCondition, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
-import { userEvent } from '@vitest/browser/context'
+import { userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 

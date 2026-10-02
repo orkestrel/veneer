@@ -1,6 +1,6 @@
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
-import { userEvent } from '@vitest/browser/context'
+import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	buildAlert,
