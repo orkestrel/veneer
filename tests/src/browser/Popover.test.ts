@@ -92,6 +92,9 @@ describe('Popover oracle', () => {
 				for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
 					const trigger = requireValue(host.querySelector<HTMLElement>('#popover'))
 					const native = host === root
+					// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
+					const shown = createRecorder<readonly [Event]>()
+					host.addEventListener('shown.bs.popover', shown.handler)
 					if (native) component = createPopover(trigger)
 					else oracle.call(trigger, 'enable')
 					if (scenario.endsWith('veto'))
@@ -110,10 +113,7 @@ describe('Popover oracle', () => {
 							else oracle.call(trigger, 'show')
 							if (['empty', 'show veto'].includes(scenario)) await waitForDelay(10)
 							else
-								await waitForCondition(
-									'popover shown',
-									() => host.querySelector('.popover.show') !== null,
-								)
+								await waitForCondition('popover shown', () => shown.count > 0)
 							await waitForFrame()
 							const panel = host.querySelector('.popover')
 							expect(Boolean(panel)).toBe(!['empty', 'show veto'].includes(scenario))
