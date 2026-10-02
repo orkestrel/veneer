@@ -1,15 +1,14 @@
 import type {
-	EngineRegistryInterface,
+	ComponentContext,
 	OffcanvasInterface,
 	OffcanvasOptions,
 	VisibilityPhase,
 } from './types.js'
-import { activateOverlay, readInput, resolveOffcanvasOptions } from './helpers.js'
-import { Engine } from './Engine.js'
+import { parseInput } from './parsers.js'
+import { resolveOffcanvasOptions, awaitTransition, bindEventMap, emitEvent } from './helpers.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { Backdrop } from './Backdrop.js'
-import { WIRE_EVENTS } from './constants.js'
-import { awaitTransition, bindEventMap, emitEvent } from './helpers.js'
+import { OFFCANVAS_EVENTS } from './constants.js'
 import { Lock } from './Lock.js'
 import { Trap } from './Trap.js'
 
@@ -21,7 +20,7 @@ import { Trap } from './Trap.js'
  */
 export class Offcanvas implements OffcanvasInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Offcanvas>
 	#options: OffcanvasOptions
 	#lifetime = new AbortController()
 	#showing: Promise<void> | undefined
@@ -34,37 +33,38 @@ export class Offcanvas implements OffcanvasInterface {
 	/**
 	 * Binds a panel to its scope without opening it.
 	 * @param element - Bootstrap offcanvas host with its append parent.
-	 * @param owner - Registry scope owning this lifetime.
+	 * @param context - Registry scope owning this lifetime.
 	 * @param options - Resolved dismissal, scrolling, and hook options.
 	 */
 	constructor(
 		element: HTMLElement,
-		owner: EngineRegistryInterface,
+		context: ComponentContext<Offcanvas>,
 		options: OffcanvasOptions = {},
 	) {
 		this.#element = element
-		this.#owner = owner
+		this.#context = context
+		options = resolveOffcanvasOptions(parseInput(element), options)
 		this.#options = options
 		this.#backdrop = new Backdrop({
 			root: element.parentElement ?? element.ownerDocument.body,
 			class: CLASS_NAMES.bootstrap.components.offcanvas.backdrop,
 			animation: true,
-			visible: options.dismiss?.backdrop !== false,
+			enabled: options.dismiss?.backdrop !== false,
 			click: () => {
 				if (this.#options.dismiss?.backdrop === 'static')
-					emitEvent(element, WIRE_EVENTS.offcanvas.prevent)
+					emitEvent(element, OFFCANVAS_EVENTS.prevent)
 				else this.hide()
 			},
 		})
 		this.#trap = new Trap(element)
 		this.#lock = new Lock(element.ownerDocument)
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.offcanvas, options.on)
+		this.#unbind = bindEventMap(element, OFFCANVAS_EVENTS, options.on)
 		element.addEventListener(
 			'keydown',
 			(event) => {
 				if (event.key !== 'Escape') return
 				if (this.#options.dismiss?.escape !== false) this.hide()
-				else emitEvent(element, WIRE_EVENTS.offcanvas.prevent)
+				else emitEvent(element, OFFCANVAS_EVENTS.prevent)
 			},
 			{ signal: this.#lifetime.signal },
 		)
@@ -79,7 +79,7 @@ export class Offcanvas implements OffcanvasInterface {
 			},
 			{ signal: this.#lifetime.signal },
 		)
-		owner.own('offcanvas', this)
+		context.own(this)
 	}
 
 	/** Returns the panel host. */
@@ -115,7 +115,7 @@ export class Offcanvas implements OffcanvasInterface {
 	show(related?: HTMLElement): void {
 		if (this.destroyed || this.visible) return
 		if (
-			emitEvent(this.#element, WIRE_EVENTS.offcanvas.show, { related }).defaultPrevented ||
+			emitEvent(this.#element, OFFCANVAS_EVENTS.show, { related }).defaultPrevented ||
 			this.destroyed
 		)
 			return
@@ -131,8 +131,7 @@ export class Offcanvas implements OffcanvasInterface {
 	/** Closes a shown or showing panel unless its hide event is prevented. */
 	hide(): void {
 		if (this.destroyed || !this.visible) return
-		if (emitEvent(this.#element, WIRE_EVENTS.offcanvas.hide).defaultPrevented || this.destroyed)
-			return
+		if (emitEvent(this.#element, OFFCANVAS_EVENTS.hide).defaultPrevented || this.destroyed) return
 		this.#trap.deactivate()
 		this.#element.blur()
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.hiding)
@@ -165,7 +164,7 @@ export class Offcanvas implements OffcanvasInterface {
 		this.#element.removeAttribute('aria-modal')
 		this.#element.removeAttribute('role')
 		this.#unbind()
-		this.#owner.release('offcanvas', this)
+		this.#context.release(this)
 	}
 
 	async #open(related: HTMLElement | undefined): Promise<void> {
@@ -175,7 +174,7 @@ export class Offcanvas implements OffcanvasInterface {
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.showing)
 		this.#showing = undefined
-		emitEvent(this.#element, WIRE_EVENTS.offcanvas.open, { related })
+		emitEvent(this.#element, OFFCANVAS_EVENTS.open, { related })
 	}
 	async #close(): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
@@ -188,34 +187,6 @@ export class Offcanvas implements OffcanvasInterface {
 		this.#element.removeAttribute('role')
 		if (!this.#options.scroll) this.#lock.release()
 		this.#hiding = undefined
-		emitEvent(this.#element, WIRE_EVENTS.offcanvas.close)
-	}
-	static {
-		Engine.install('offcanvas', {
-			create: (element, owner) =>
-				new Offcanvas(element, owner, resolveOffcanvasOptions(readInput(element, 'offcanvas'))),
-			dispatch(component, interaction) {
-				if (!(component instanceof Offcanvas)) return
-				if (interaction.route.action === 'dismiss') component.hide()
-				else if (interaction.route.action === 'load') component.show()
-				else {
-					// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:272-285).
-					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
-						`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-					)
-					const previous =
-						opened && opened !== component.element
-							? interaction.owner.component(opened, 'offcanvas')
-							: undefined
-					activateOverlay(
-						component,
-						interaction.trigger,
-						WIRE_EVENTS.offcanvas,
-						previous instanceof Offcanvas ? previous : undefined,
-						false,
-					)
-				}
-			},
-		})
+		emitEvent(this.#element, OFFCANVAS_EVENTS.close)
 	}
 }

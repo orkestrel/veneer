@@ -1,32 +1,38 @@
-import type { EngineRegistryInterface, TabInterface, TabOptions } from './types.js'
-import { Engine } from './Engine.js'
+import type { ComponentContext, TabInterface, TabOptions } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { WIRE_EVENTS } from './constants.js'
-import { awaitTransition, bindEventMap, emitEvent, findNext, resolveTargets } from './helpers.js'
-import { isBrowserElement, isDisabled } from './validators.js'
+import { TAB_EVENTS } from './constants.js'
+import {
+	awaitTransition,
+	bindEventMap,
+	emitEvent,
+	findNext,
+	resolveTargets,
+	isDisabled,
+} from './helpers.js'
+import { isBrowserElement } from './validators.js'
 
 /** Owns a tab selection, its pane, and keyboard navigation within an engine scope. */
 export class Tab implements TabInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Tab>
 	#parent: Element | null
 	#controller = new AbortController()
 	#unbind: () => void
-	#snapshots = new Map<HTMLElement, Map<string, string | null>>()
+	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
 
 	/** Initializes tab roles and binds the host's keyboard and hook listeners.
 	 * @param element - Tab, pill, or list toggle.
 	 * @param options - Initial typed hooks.
-	 * @param owner - Registry context supplied by the factory.
+	 * @param context - Context for lookup and ownership of this kind.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: TabOptions) {
+	constructor(element: HTMLElement, context: ComponentContext<Tab>, options: TabOptions = {}) {
 		this.#element = element
-		this.#owner = owner
+		this.#context = context
 		this.#parent = element.closest(
 			`.${CLASS_NAMES.bootstrap.components.list.group.base}, .${CLASS_NAMES.bootstrap.components.nav.base}, [role="tablist"]`,
 		)
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.tab, options.on)
-		owner.own('tab', this)
+		this.#unbind = bindEventMap(element, TAB_EVENTS, options.on)
+		context.own(this)
 		if (!isBrowserElement(this.#parent)) return
 		this.#attribute(this.#parent, 'role', 'tablist', true)
 		for (const child of this.#children()) {
@@ -74,12 +80,10 @@ export class Tab implements TabInterface {
 		const active = this.#children().find((child) =>
 			child.classList.contains(CLASS_NAMES.bootstrap.composables.active),
 		)
-		const hide = active
-			? emitEvent(active, WIRE_EVENTS.tab.hide, { related: this.#element })
-			: undefined
+		const hide = active ? emitEvent(active, TAB_EVENTS.hide, { related: this.#element }) : undefined
 		const show = active
-			? emitEvent(this.#element, WIRE_EVENTS.tab.show, { related: active })
-			: emitEvent(this.#element, WIRE_EVENTS.tab.show, {}, { relatedTarget: null })
+			? emitEvent(this.#element, TAB_EVENTS.show, { related: active })
+			: emitEvent(this.#element, TAB_EVENTS.show, {}, { relatedTarget: null })
 		if (show.defaultPrevented || hide?.defaultPrevented || this.destroyed) return
 		this.#deactivate(active, this.#element)
 		this.#activate(this.#element, active ?? null)
@@ -92,10 +96,10 @@ export class Tab implements TabInterface {
 		this.#unbind()
 		for (const [element, attributes] of this.#snapshots)
 			for (const [name, value] of attributes)
-				if (value === null) element.removeAttribute(name)
+				if (value === undefined) element.removeAttribute(name)
 				else element.setAttribute(name, value)
 		this.#snapshots.clear()
-		this.#owner.release('tab', this)
+		this.#context.release(this)
 	}
 
 	#children(): readonly HTMLElement[] {
@@ -104,8 +108,8 @@ export class Tab implements TabInterface {
 		return Array.from(this.#parent?.querySelectorAll(selector) ?? []).filter(isBrowserElement)
 	}
 	#remember(element: HTMLElement, name: string): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | null>()
-		if (!attributes.has(name)) attributes.set(name, element.getAttribute(name))
+		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
+		if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
 		this.#snapshots.set(element, attributes)
 	}
 	#attribute(element: HTMLElement, name: string, value: string, absent = false): void {
@@ -149,8 +153,8 @@ export class Tab implements TabInterface {
 		element.removeAttribute('tabindex')
 		this.#attribute(element, 'aria-selected', 'true')
 		this.#dropdown(element, true)
-		if (related) emitEvent(element, WIRE_EVENTS.tab.open, { related })
-		else emitEvent(element, WIRE_EVENTS.tab.open, {}, { relatedTarget: related })
+		if (related) emitEvent(element, TAB_EVENTS.open, { related })
+		else emitEvent(element, TAB_EVENTS.open, {}, { relatedTarget: related })
 	}
 	#deactivated(element: HTMLElement, related?: HTMLElement): void {
 		if (element.getAttribute('role') !== 'tab') {
@@ -160,7 +164,7 @@ export class Tab implements TabInterface {
 		this.#attribute(element, 'aria-selected', 'false')
 		this.#attribute(element, 'tabindex', '-1')
 		this.#dropdown(element, false)
-		emitEvent(element, WIRE_EVENTS.tab.close, related ? { related } : {}, {
+		emitEvent(element, TAB_EVENTS.close, related ? { related } : {}, {
 			relatedTarget: related,
 		})
 	}
@@ -200,16 +204,8 @@ export class Tab implements TabInterface {
 						)
 		if (!next) return
 		next.focus({ preventScroll: true })
-		const existing = this.#owner.component(next, 'tab')
-		const tab = existing instanceof Tab ? existing : new Tab(next, this.#owner, {})
+		const existing = this.#context.component(next)
+		const tab = existing !== undefined ? existing : new Tab(next, this.#context, {})
 		tab.show()
-	}
-	static {
-		Engine.install('tab', {
-			create: (element, owner) => new Tab(element, owner, {}),
-			dispatch: (component, interaction) => {
-				if (component instanceof Tab && interaction.route.action !== 'load') component.show()
-			},
-		})
 	}
 }

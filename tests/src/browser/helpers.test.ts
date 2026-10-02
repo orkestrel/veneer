@@ -1,11 +1,20 @@
+import type { ModalEventMap } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
-import guide from '../../../guides/veneer.md?raw'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts } from '../../setupBrowser.js'
+import {
+	compareTranscripts,
+	buildAlert,
+	buildModal,
+	createOracle,
+	recordTranscript,
+} from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
 import {
-	readInput,
+	parseInput,
+	parseTipInput,
+	renderTip,
+	sanitizeMarkup,
 	resolveCarouselOptions,
 	resolveCollapseOptions,
 	resolveDropdownOptions,
@@ -13,10 +22,10 @@ import {
 	resolveModalOptions,
 	resolveOffcanvasOptions,
 	resolveOffset,
-	resolvePopper,
+	parsePopper,
 	resolveScalar,
 	resolveScrollspyOptions,
-	resolveSerializable,
+	valueToSerializable,
 	resolveTipOptions,
 	resolveToastOptions,
 	resolveTargets,
@@ -37,12 +46,125 @@ import {
 	resolvePlacementInsets,
 	resolvePlacementOptions,
 	resolvePlacementOverflow,
+	ALERT_EVENTS,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { WIRE_EVENTS } from '@src/browser'
-import { buildAlert, buildModal, createOracle, recordTranscript } from '../../setupBrowser.js'
 import { cdp } from 'vitest/browser'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
+import {
+	Button,
+	Registry,
+	buildPlugin,
+	createButtonPlugin,
+	resolvePlugins,
+	resolveDismiss,
+	resolveDropdownToggle,
+	focusDropdownItem,
+} from '@src/browser'
+import { render } from '@orkestrel/test/browser'
+
+describe('plugin binding helpers', () => {
+	it('resolves hosts before gates, prevents anchor clicks before disabled checks, and retains typed contexts', () => {
+		const root = render(
+			'<section><a href="#" class="disabled">Trigger</a><button id="bound-host"></button></section>',
+		)
+		document.body.append(root)
+		const trigger = requireValue(root.querySelector<HTMLElement>('a'))
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const calls = createRecorder<readonly [string]>()
+		const registry = new Registry(document)
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create: (element, context) => {
+				calls.handler('create')
+				return new Button(element, context)
+			},
+			routes: [
+				{
+					event: 'click',
+					selector: 'a',
+					gate: '.accepted',
+					disabled: false,
+					hosts: () => {
+						calls.handler('hosts')
+						return [host]
+					},
+					execute: (component, interaction) => {
+						expect(interaction.context.component(host)).toBe(component)
+						calls.handler('execute')
+					},
+				},
+			],
+		})
+		const route = requireValue(plugin.routes[0])
+		try {
+			const refused = new MouseEvent('click', { cancelable: true })
+			route.execute({ trigger, event: refused, registry })
+			expect(refused.defaultPrevented).toBe(false)
+			expect(calls.calls).toEqual([['hosts']])
+			host.classList.add('accepted')
+			const disabled = new MouseEvent('click', { cancelable: true })
+			route.execute({ trigger, event: disabled, registry })
+			expect(disabled.defaultPrevented).toBe(true)
+			expect(registry.component(plugin, host)).toBeUndefined()
+			trigger.classList.remove('disabled')
+			route.execute({ trigger, registry })
+			route.execute({ trigger, registry })
+			expect(calls.calls.map(([call]) => call)).toEqual([
+				'hosts',
+				'hosts',
+				'hosts',
+				'create',
+				'execute',
+				'hosts',
+				'execute',
+			])
+		} finally {
+			registry.component(plugin, host)?.destroy()
+			root.remove()
+		}
+	})
+	it('replaces duplicate names in their original position', () => {
+		const first = createButtonPlugin()
+		const other = buildPlugin({
+			name: 'notice',
+			is: first.is,
+			create: (element, context) => new Button(element, context),
+		})
+		const replacement = createButtonPlugin()
+		expect(resolvePlugins([first, other, replacement])).toEqual([replacement, other])
+	})
+	it('resolves dismiss targets and enabled dropdown toggles and focuses visible entries', () => {
+		const root = render(
+			'<section><div class="alert" id="target"><button data-bs-dismiss="alert">Close</button></div><div class="dropdown"><button disabled data-bs-toggle="dropdown">Disabled</button><div class="dropdown-menu show"><button class="dropdown-item">First</button><button class="dropdown-item disabled">Disabled</button><button class="dropdown-item">Last</button></div><button data-bs-toggle="dropdown">Toggle</button></div></section>',
+		)
+		document.body.append(root)
+		try {
+			const dismiss = requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss]'))
+			const target = requireValue(root.querySelector<HTMLElement>('.alert'))
+			expect(resolveDismiss(dismiss, '.alert')).toEqual([target])
+			dismiss.setAttribute('data-bs-target', '#target')
+			expect(resolveDismiss(dismiss, '.missing')).toEqual([target])
+			const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+			const toggle = requireValue(root.querySelectorAll<HTMLElement>('[data-bs-toggle]')[1])
+			expect(resolveDropdownToggle(menu)).toEqual([toggle])
+			expect(resolveDropdownToggle(toggle)).toEqual([toggle])
+			const entries = menu.querySelectorAll<HTMLElement>('button')
+			focusDropdownItem(menu, toggle, true)
+			expect(document.activeElement).toBe(entries[0])
+			focusDropdownItem(menu, requireValue(entries[0]), true)
+			expect(document.activeElement).toBe(entries[2])
+			focusDropdownItem(menu, requireValue(entries[2]), true)
+			expect(document.activeElement).toBe(entries[2])
+		} finally {
+			root.remove()
+		}
+	})
+})
 
 describe('placement helpers', () => {
 	it('round trips physical sides and alignments through resolved logical areas in both directions', () => {
@@ -300,7 +422,7 @@ describe('Bootstrap input projection', () => {
 			if (!host) throw new Error('Missing oracle modal')
 			const bootstrap = oracle.call(host, '_getConfig', [{}])
 			expect(bootstrap).toMatchObject({ backdrop: 'static', keyboard: true, focus: false })
-			expect(resolveModalOptions(readInput(fixture.element, 'modal'))).toMatchObject({
+			expect(resolveModalOptions(parseInput(fixture.element))).toMatchObject({
 				dismiss: { backdrop: 'static', escape: true },
 				focus: false,
 			})
@@ -319,11 +441,11 @@ describe('Bootstrap input projection', () => {
 				'data-bs-config-extra': 'ignored',
 			},
 		})
-		expect(readInput(host, 'modal')).toMatchObject({ keyboard: true, backdrop: 'static' })
-		expect(readInput(host, 'tooltip')).toEqual({ keyboard: true })
-		expect(readInput(host, 'popover')).toEqual({ keyboard: true })
+		expect(parseInput(host)).toMatchObject({ keyboard: true, backdrop: 'static' })
+		expect(parseTipInput(host)).toEqual({ keyboard: true })
+		expect(parseTipInput(host)).toEqual({ keyboard: true })
 		host.dataset.bsConfig = 'false'
-		expect(readInput(host, 'modal')).not.toHaveProperty('delay')
+		expect(parseInput(host)).not.toHaveProperty('delay')
 	})
 	it('projects defaults and explicit leaves independently', async () => {
 		expect(resolveScalar('false', true)).toBe(true)
@@ -528,16 +650,16 @@ describe('Bootstrap input projection', () => {
 				},
 			],
 		}
-		expect(resolvePopper(input)).toEqual({
+		expect(parsePopper(input)).toEqual({
 			placement: 'bottom-end',
 			modifiers: [{ name: 'offset', options: { offset: [0, 12] } }],
 		})
-		expect(resolvePopper(() => input)).toBeUndefined()
+		expect(parsePopper(() => input)).toBeUndefined()
 		const cyclic: Record<string, unknown> = {}
 		cyclic.self = cyclic
-		expect(resolveSerializable(cyclic)).toEqual({})
+		expect(valueToSerializable(cyclic)).toEqual({})
 		expect(
-			resolveSerializable({
+			valueToSerializable({
 				get offset() {
 					throw new Error('accessor')
 				},
@@ -580,7 +702,7 @@ describe('Bootstrap input projection', () => {
 								{
 									path: 'position.config',
 									property: 'callbacks',
-									value: !Object.hasOwn(resolvePopper(input) ?? {}, 'onFirstUpdate')
+									value: !Object.hasOwn(parsePopper(input) ?? {}, 'onFirstUpdate')
 										? 'Callback omitted'
 										: 'Callback retained',
 								},
@@ -655,7 +777,7 @@ describe('component events', () => {
 		root.append(element)
 		const observed = createRecorder<readonly [Event]>()
 		root.addEventListener('close.bs.alert', observed.handler)
-		const unbind = bindEventMap(element, WIRE_EVENTS.alert, {
+		const unbind = bindEventMap(element, ALERT_EVENTS, {
 			close: (event: Event) => event.preventDefault(),
 		})
 		const transcript = await recordTranscript(root, (checkpoint) => {
@@ -727,8 +849,10 @@ describe('component events', () => {
 	})
 	it('uses a getter for readonly hydration and ignores hooks outside the wire map', () => {
 		const host = build('div')
-		const recorder = createRecorder<readonly [Event]>()
-		const unbind = bindEventMap(host, WIRE_EVENTS.modal, { unknown: recorder.handler })
+		const show = createRecorder<readonly [Event]>()
+		const unknown = createRecorder<readonly [Event]>()
+		const hooks = { show: show.handler, unknown: unknown.handler }
+		const unbind = bindEventMap<ModalEventMap>(host, MODAL_EVENTS, hooks)
 		try {
 			expect(emitEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe('legacy')
 			const absent = emitEvent(host, 'show.bs.tab', {}, { relatedTarget: null })
@@ -736,7 +860,8 @@ describe('component events', () => {
 			expect(Object.hasOwn(absent, 'relatedTarget')).toBe(true)
 			expect(Object.hasOwn(emitEvent(host, 'show.bs.tab', {}), 'relatedTarget')).toBe(false)
 			emitEvent(host, 'unknown')
-			expect(recorder.count).toBe(0)
+			expect(show.count).toBe(1)
+			expect(unknown.count).toBe(0)
 		} finally {
 			unbind()
 		}
@@ -945,7 +1070,7 @@ describe('overlay activation', () => {
 		} as const
 		const previous = { ...overlay, element: other, hide: () => hides.handler() } as const
 		try {
-			activateOverlay(overlay, trigger, WIRE_EVENTS.modal, previous, true)
+			activateOverlay(overlay, trigger, MODAL_EVENTS, previous, true)
 			expect(hides.count).toBe(1)
 			expect(toggles.calls[0]?.[0]).toBe(trigger)
 			host.dispatchEvent(new Event('hidden.bs.modal'))
@@ -954,7 +1079,7 @@ describe('overlay activation', () => {
 			host.dispatchEvent(new Event('hidden.bs.modal'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
-			activateOverlay(overlay, trigger, WIRE_EVENTS.offcanvas, undefined, false)
+			activateOverlay(overlay, trigger, OFFCANVAS_EVENTS, undefined, false)
 			expect(hides.count).toBe(1)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).toBe(trigger)
@@ -964,7 +1089,7 @@ describe('overlay activation', () => {
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
 			trigger.hidden = true
-			activateOverlay(overlay, trigger, WIRE_EVENTS.offcanvas, undefined, false)
+			activateOverlay(overlay, trigger, OFFCANVAS_EVENTS, undefined, false)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).not.toBe(trigger)
 		} finally {
@@ -972,5 +1097,83 @@ describe('overlay activation', () => {
 			host.remove()
 			other.remove()
 		}
+	})
+})
+
+describe('tip template rendering', () => {
+	it('matches Bootstrap sanitized popover content and removes forbidden tags and URI attributes', async () => {
+		const oracle = await createOracle({
+			markup:
+				'<button id="tip" data-bs-html="true" data-bs-animation="false" data-bs-title="Heading" data-bs-content="&lt;b onclick=&quot;bad()&quot;&gt;Safe&lt;/b&gt;&lt;script&gt;bad()&lt;/script&gt;">Open</button>',
+			plugin: 'Popover',
+		})
+		try {
+			oracle.call(requireValue(oracle.root.querySelector('#tip')), 'show')
+			const renderer = renderTip(document, {
+				template: '<div><h3></h3><p></p></div>',
+				html: true,
+				content: { h3: 'Heading', p: '<b onclick="bad()">Safe</b><script>bad()</script>' },
+				class: 'extra compact',
+			})
+			const rendered = requireValue(renderer)
+			expect(rendered.querySelector('p')?.innerHTML).toBe(
+				oracle.root.querySelector('.popover-body')?.innerHTML,
+			)
+			expect(rendered.className).toBe('extra compact')
+			expect(
+				sanitizeMarkup('<a href="javascript:bad()" aria-label="Link" onclick="bad()">Text</a>'),
+			).toBe('<a aria-label="Link">Text</a>')
+			expect(sanitizeMarkup('<a href="https://example.test/path">Safe</a>')).toContain('href=')
+			expect(sanitizeMarkup('<section><b>Removed with parent</b></section>')).toBe('')
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('moves element content only in HTML mode and removes empty slots', () => {
+		const content = build('b', { text: 'Element' })
+		const host = build('div')
+		host.append(content)
+		const text = requireValue(
+			renderTip(document, {
+				template: '<div><span></span><p></p></div>',
+				content: { span: content, p: '' },
+			}),
+		)
+		expect(text.innerHTML).toBe('<span>Element</span>')
+		expect(content.parentElement).toBe(host)
+		const html = requireValue(
+			renderTip(document, {
+				template: '<div><span></span></div>',
+				html: true,
+				content: { span: content },
+			}),
+		)
+		expect(html.querySelector('b')).toBe(content)
+		expect(host.children).toHaveLength(0)
+		expect(
+			renderTip(document, { template: '<script>removed()</script>', content: {} }),
+		).toBeUndefined()
+	})
+	it('honors an explicit replacement sanitizer and never runs it when disabled', () => {
+		const calls = createRecorder<readonly [string]>()
+		const renderer = renderTip(document, {
+			template: '<div><span></span></div>',
+			html: true,
+			content: { span: '<b>Content</b>' },
+			sanitize: {
+				transform(html) {
+					calls.handler(html)
+					return html.replace('<b>', '<i>').replace('</b>', '</i>')
+				},
+			},
+		})
+		expect(renderer?.innerHTML).toBe('<span><i>Content</i></span>')
+		expect(calls.count).toBe(2)
+		expect(sanitizeMarkup('<unknown>Kept</unknown>', { enabled: false, transform: () => '' })).toBe(
+			'<unknown>Kept</unknown>',
+		)
+		expect(
+			sanitizeMarkup('<div title="removed"><b>Gone</b></div>', { allowlist: { div: [] } }),
+		).toBe('<div></div>')
 	})
 })

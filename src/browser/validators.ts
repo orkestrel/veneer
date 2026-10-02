@@ -1,5 +1,5 @@
 import type { FloatingPlacement, FloatingSide } from './types.js'
-import { CLASS_NAMES } from '../core/constants.js'
+import { isObject, isFunction, isString, isArray, isInstance } from '@orkestrel/contract'
 
 /**
  * Checks whether a value is an HTML element in its own browser realm.
@@ -10,14 +10,14 @@ import { CLASS_NAMES } from '../core/constants.js'
  */
 export function isBrowserElement(value: unknown): value is HTMLElement {
 	try {
-		if (value instanceof HTMLElement) return true
-		if (typeof value !== 'object' || value === null) return false
+		if (isInstance(value, HTMLElement)) return true
+		if (!isObject(value)) return false
 		const owner: unknown = Reflect.get(value, 'ownerDocument')
-		if (typeof owner !== 'object' || owner === null) return false
+		if (!isObject(owner)) return false
 		const realm: unknown = Reflect.get(owner, 'defaultView')
-		if (typeof realm !== 'object' || realm === null) return false
+		if (!isObject(realm)) return false
 		const constructor: unknown = Reflect.get(realm, 'HTMLElement')
-		return typeof constructor === 'function' && value instanceof constructor
+		return isFunction(constructor) && value instanceof constructor
 	} catch {
 		return false
 	}
@@ -32,7 +32,7 @@ export function isBrowserElement(value: unknown): value is HTMLElement {
  */
 export function isBrowserRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	try {
-		if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+		if (typeof value !== 'object' || value === null || isArray(value)) return false
 		const prototype: unknown = Object.getPrototypeOf(value)
 		return (
 			(prototype === null || prototype === Object.prototype) &&
@@ -58,8 +58,7 @@ export function isInputAllowlist(
 			isBrowserRecord(value) &&
 			Object.values(value).every(
 				(attributes) =>
-					Array.isArray(attributes) &&
-					attributes.every((attribute: unknown) => typeof attribute === 'string'),
+					isArray(attributes) && attributes.every((attribute: unknown) => isString(attribute)),
 			)
 		)
 	} catch {
@@ -92,62 +91,5 @@ export function isFloatingSide(value: unknown): value is 'auto' | FloatingSide {
  * isFloatingPlacement('bottom-end') // true
  */
 export function isFloatingPlacement(value: unknown): value is FloatingPlacement {
-	return (
-		typeof value === 'string' && /^(?:auto|(?:top|right|bottom|left)(?:-start|-end)?)$/u.test(value)
-	)
-}
-
-/**
- * Checks whether an element occupies visible layout outside a closed details body.
- * @param value - Candidate DOM value.
- * @returns True if Bootstrap considers the element visible; false otherwise.
- * @example
- * isVisible(document.body)
- */
-export function isVisible(value: unknown): value is HTMLElement {
-	try {
-		if (!isBrowserElement(value) || value.getClientRects().length === 0) return false
-		if (getComputedStyle(value).visibility !== 'visible') return false
-		const closed = value.closest('details:not([open])')
-		if (!closed) return true
-		if (closed === value) return true
-		const summary = value.closest('summary')
-		return summary !== null && summary.parentNode === closed
-	} catch {
-		return false
-	}
-}
-
-/**
- * Checks whether a DOM candidate has Bootstrap's disabled state.
- * @param value - Candidate DOM value.
- * @returns True if missing, not an element, or disabled; false otherwise.
- * @example
- * isDisabled(undefined) // true
- */
-export function isDisabled(value: unknown): boolean {
-	try {
-		if (!isBrowserElement(value)) return true
-		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
-		if ('disabled' in value && typeof value.disabled === 'boolean') return value.disabled
-		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'
-	} catch {
-		return true
-	}
-}
-
-/**
- * Checks whether an element has the tag selected by a data API trigger rule.
- * @param value - Candidate DOM value.
- * @param tag - Uppercase DOM tag name, such as A or AREA.
- * @returns True if the candidate has that tag; false otherwise.
- * @example
- * isTrigger(document.body, 'A') // false
- */
-export function isTrigger(value: unknown, tag: string): value is HTMLElement {
-	try {
-		return isBrowserElement(value) && value.tagName === tag
-	} catch {
-		return false
-	}
+	return isString(value) && /^(?:auto|(?:top|right|bottom|left)(?:-start|-end)?)$/u.test(value)
 }

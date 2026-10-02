@@ -1,11 +1,10 @@
 import type { ScrollspyInterface } from '@src/browser'
 import type { TranscriptCheckpoint } from '../../setupBrowser.js'
+import { createScrollspyPlugin, Registry, createEngine, createScrollspy } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Engine } from '@src/browser'
-import { createEngine, createScrollspy } from '@src/browser'
 import {
 	buildScrollspy,
 	compareTranscripts,
@@ -17,7 +16,7 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Scrollspy lifetime', () => {
-	afterEach(() => Engine.resolve(document).destroy())
+	afterEach(() => createEngine(document).destroy())
 
 	it('derives current from active links and preserves hook payload identity after writes', async () => {
 		const fixture = buildScrollspy()
@@ -57,7 +56,7 @@ describe('Scrollspy lifetime', () => {
 			component.destroy()
 			component.refresh()
 			expect(component.destroyed).toBe(true)
-			expect(Engine.registry(document).component(fixture.spy, 'scrollspy')).toBeUndefined()
+			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBeUndefined()
 			const replacement = createScrollspy(fixture.spy)
 			expect(replacement).not.toBe(component)
 			expect(replacement.destroyed).toBe(false)
@@ -158,7 +157,7 @@ describe('Scrollspy lifetime', () => {
 
 describe('Scrollspy oracle', () => {
 	afterEach(() => {
-		Engine.resolve(document).destroy()
+		createEngine(document).destroy()
 		window.scrollTo({ top: 0, behavior: 'instant' })
 	})
 
@@ -294,11 +293,11 @@ describe('Scrollspy oracle', () => {
 			})
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(createScrollspy(fixture.spy).current?.id).toBe('first-link')
-			expect(Engine.registry(document).component(fixture.spy, 'scrollspy')).toBe(
+			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBe(
 				createScrollspy(fixture.spy),
 			)
 			createEngine(fixture.element).destroy()
-			expect(Engine.registry(document).component(fixture.spy, 'scrollspy')).toBeUndefined()
+			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBeUndefined()
 		} finally {
 			createEngine(fixture.element).destroy()
 			oracle.destroy()
@@ -345,7 +344,7 @@ describe('Scrollspy oracle', () => {
 				),
 			).toEqual([])
 			expect(component.destroyed).toBe(true)
-			expect(Engine.registry(document).component(fixture.spy, 'scrollspy')).toBeUndefined()
+			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBeUndefined()
 		} finally {
 			component.destroy()
 			oracle.destroy()
@@ -655,7 +654,7 @@ describe('Scrollspy oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'scrollspy')?.destroy()
+			new Registry(document).component(createScrollspyPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

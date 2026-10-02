@@ -1,11 +1,9 @@
-import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createCarouselPlugin, Registry, createCarousel, createEngine } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { createCarousel, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildCarousel,
@@ -14,6 +12,7 @@ import {
 	recordTranscript,
 	runSteps,
 } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 /** Compares matching carousel actions against the Bootstrap realm. */
@@ -606,7 +605,7 @@ describe('Carousel oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'carousel')?.destroy()
+			new Registry(document).component(createCarouselPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

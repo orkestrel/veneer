@@ -52,4 +52,9 @@ export type ClassMap = typeof CLASS_NAMES
 export type ClassName = RegistryLeaf<ClassMap>
 
 /** Names a browser engine failure that callers can distinguish by code. */
-export type VeneerErrorCode = 'ENGINE_DESTROY' | 'TIP_HIDDEN' | 'DROPDOWN_MENU'
+export type VeneerErrorCode =
+	| 'ENGINE_DESTROY'
+	| 'ENGINE_ROOT'
+	| 'REGISTRY_CONFLICT'
+	| 'TIP_HIDDEN'
+	| 'DROPDOWN_MENU'

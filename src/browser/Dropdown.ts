@@ -1,24 +1,24 @@
 import type {
 	DropdownInterface,
 	DropdownOptions,
-	EngineRegistryInterface,
+	ComponentContext,
 	FloatingPlacement,
 	MenuDetail,
 	PlacementOptions,
 } from './types.js'
-import { Engine } from './Engine.js'
+import { parseInput } from './parsers.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '@src/core'
-import { WIRE_EVENTS } from './constants.js'
-import { bindEventMap, emitEvent, findNext, readInput, resolveDropdownOptions } from './helpers.js'
-import { isBrowserElement, isDisabled, isVisible } from './validators.js'
+import { DROPDOWN_EVENTS } from './constants.js'
+import { bindEventMap, emitEvent, resolveDropdownOptions, isDisabled } from './helpers.js'
+import { isBrowserElement } from './validators.js'
 import { Placement } from './Placement.js'
 
 /** Owns a dropdown's menu, cancellable visibility, placement, and routed interactions. */
 export class Dropdown implements DropdownInterface {
 	#element: HTMLElement
 	#menu: HTMLElement | undefined
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Dropdown>
 	#options: DropdownOptions
 	#controller = new AbortController()
 	#touch: AbortController | undefined
@@ -27,10 +27,14 @@ export class Dropdown implements DropdownInterface {
 
 	/** Resolves markup options and registers the dropdown's routed interactions.
 	 * @param element - Toggle whose sibling or parent contains the menu.
-	 * @param owner - Registry owning this lifetime.
+	 * @param context - Context for lookup and ownership of this kind.
 	 * @param options - Explicit leaves overriding markup.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: DropdownOptions = {}) {
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Dropdown>,
+		options: DropdownOptions = {},
+	) {
 		this.#element = element
 		const selector = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`
 		for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
@@ -45,14 +49,10 @@ export class Dropdown implements DropdownInterface {
 			const menu = element.parentElement?.querySelector(selector)
 			if (isBrowserElement(menu)) this.#menu = menu
 		}
-		this.#owner = owner
-		this.#options = resolveDropdownOptions(
-			readInput(element, 'dropdown'),
-			options,
-			element.ownerDocument,
-		)
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.dropdown, options.on)
-		owner.own('dropdown', this)
+		this.#context = context
+		this.#options = resolveDropdownOptions(parseInput(element), options, element.ownerDocument)
+		this.#unbind = bindEventMap(element, DROPDOWN_EVENTS, options.on)
+		context.own(this)
 	}
 
 	/** Returns the toggle host. */
@@ -82,10 +82,7 @@ export class Dropdown implements DropdownInterface {
 		const menu = this.#menu
 		if (!menu) throw new VeneerError('DROPDOWN_MENU', 'Dropdown toggle requires a menu')
 		const detail: MenuDetail = { related: this.#element }
-		if (
-			emitEvent(this.#element, WIRE_EVENTS.dropdown.show, detail).defaultPrevented ||
-			this.destroyed
-		)
+		if (emitEvent(this.#element, DROPDOWN_EVENTS.show, detail).defaultPrevented || this.destroyed)
 			return
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
@@ -138,12 +135,35 @@ export class Dropdown implements DropdownInterface {
 		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		if (placement) this.#position = new Placement(placement)
-		emitEvent(this.#element, WIRE_EVENTS.dropdown.open, detail)
+		emitEvent(this.#element, DROPDOWN_EVENTS.open, detail)
 	}
 	/** Closes an enabled open menu after the hide veto. */
 	hide(): void {
 		if (this.destroyed || isDisabled(this.#element) || !this.visible) return
 		this.#close()
+	}
+	/**
+	 * Closes an enabled open menu when the event satisfies its dismissal policy.
+	 * @param event - Native click or key release to evaluate.
+	 */
+	dismiss(event: Event): void {
+		const menu = this.#menu
+		if (this.destroyed || !menu) return
+		if (!this.visible || isDisabled(this.#element)) return
+		if (event instanceof MouseEvent && event.button === 2) return
+		if (event.type === 'keyup' && (!(event instanceof KeyboardEvent) || event.key !== 'Tab')) return
+		const dismiss = this.#options.dismiss
+		if (!dismiss?.inside && !dismiss?.outside) return
+		const path = event.composedPath()
+		const inside = path.includes(menu)
+		if (path.includes(this.#element) || (inside ? !dismiss?.inside : !dismiss?.outside)) return
+		if (
+			isBrowserElement(event.target) &&
+			menu.contains(event.target) &&
+			(event.type === 'keyup' || /input|select|option|textarea|form/i.test(event.target.tagName))
+		)
+			return
+		this.#close(event)
 	}
 	/** Switches the menu's visibility. */
 	toggle(): void {
@@ -162,7 +182,7 @@ export class Dropdown implements DropdownInterface {
 		this.#position?.destroy()
 		this.#position = undefined
 		this.#unbind()
-		this.#owner.release('dropdown', this)
+		this.#context.release(this)
 	}
 
 	#close(event?: Event): void {
@@ -174,7 +194,7 @@ export class Dropdown implements DropdownInterface {
 		}
 		const legacy = event?.type === 'click' ? { clickEvent: event } : {}
 		if (
-			emitEvent(this.#element, WIRE_EVENTS.dropdown.hide, detail, legacy).defaultPrevented ||
+			emitEvent(this.#element, DROPDOWN_EVENTS.hide, detail, legacy).defaultPrevented ||
 			this.destroyed
 		)
 			return
@@ -186,76 +206,6 @@ export class Dropdown implements DropdownInterface {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.setAttribute('aria-expanded', 'false')
 		menu.removeAttribute('data-bs-popper')
-		emitEvent(this.#element, WIRE_EVENTS.dropdown.close, detail, legacy)
-	}
-	#interact(event: Event): void {
-		if (this.destroyed) return
-		const menu = this.#menu
-		if (!menu) return
-		if (event instanceof KeyboardEvent && event.type === 'keydown') {
-			const key = event.key
-			if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
-			if (
-				isBrowserElement(event.target) &&
-				/input|textarea/i.test(event.target.tagName) &&
-				key !== 'Escape'
-			)
-				return
-			event.preventDefault()
-			if (key === 'Escape') {
-				if (this.visible) {
-					event.stopPropagation()
-					this.hide()
-					this.#element.focus()
-				}
-				return
-			}
-			event.stopPropagation()
-			this.show()
-			const entries = Array.from(
-				menu.querySelectorAll<HTMLElement>(
-					`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`,
-				),
-			).filter((element) => isVisible(element) && !isDisabled(element))
-			const target = isBrowserElement(event.target) ? event.target : this.#element
-			findNext(entries, target, key === 'ArrowDown', !entries.includes(target))?.focus()
-			return
-		}
-		if (!this.visible || isDisabled(this.#element)) return
-		if (event instanceof MouseEvent && event.button === 2) return
-		if (event.type === 'keyup' && (!(event instanceof KeyboardEvent) || event.key !== 'Tab')) return
-		const dismiss = this.#options.dismiss
-		if (!dismiss?.inside && !dismiss?.outside) return
-		const path = event.composedPath()
-		const inside = path.includes(menu)
-		if (path.includes(this.#element) || (inside ? !dismiss?.inside : !dismiss?.outside)) return
-		if (
-			isBrowserElement(event.target) &&
-			menu.contains(event.target) &&
-			(event.type === 'keyup' || /input|select|option|textarea|form/i.test(event.target.tagName))
-		)
-			return
-		this.#close(event)
-	}
-	static {
-		Engine.install('dropdown', {
-			create: (element, owner) => new Dropdown(element, owner),
-			dispatch(component, interaction) {
-				if (!(component instanceof Dropdown)) return
-				if (interaction.route.action === 'key' && interaction.event)
-					component.#interact(interaction.event)
-				else component.toggle()
-			},
-			clear(event, owner) {
-				const selector = '[data-bs-toggle="dropdown"].show'
-				const candidates = Array.from(owner.root.querySelectorAll<HTMLElement>(selector))
-				if (isBrowserElement(owner.root) && owner.root.matches(selector))
-					candidates.unshift(owner.root)
-				for (const element of candidates) {
-					const component = owner.component(element, 'dropdown')
-					if (component instanceof Dropdown) component.#interact(event)
-				}
-			},
-		})
+		emitEvent(this.#element, DROPDOWN_EVENTS.close, detail, legacy)
 	}
 }

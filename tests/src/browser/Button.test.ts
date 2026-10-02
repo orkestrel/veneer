@@ -1,13 +1,12 @@
-import { Engine } from '@src/browser'
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createButtonPlugin, Registry, createButton, createEngine } from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
-import { createButton, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
 import { buildButton, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 /** Drives identical toggles and requires the notification departure at every step. */
@@ -165,7 +164,7 @@ describe('Button', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'button')?.destroy()
+			new Registry(document).component(createButtonPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

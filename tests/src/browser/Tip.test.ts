@@ -1,11 +1,156 @@
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
+import type {
+	TooltipInterface,
+	PopoverInterface,
+	TooltipContent,
+	PopoverContent,
+} from '@src/browser'
+import {
+	createTooltipPlugin,
+	createPopoverPlugin,
+	Registry,
+	Tip,
+	createEngine,
+	createTooltip,
+	createPopover,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
-import { describe, expect, it } from 'vitest'
-import { Engine } from '@src/browser'
-import { Tip } from '@src/browser'
-import { createEngine, createTooltip, createPopover } from '@src/browser'
-import { buildTooltip, buildPopover } from '../../setupBrowser.js'
+import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import {
+	buildTooltip,
+	buildPopover,
+	compareTranscripts,
+	createOracle,
+	recordTranscript,
+	runSteps,
+} from '../../setupBrowser.js'
+import { isObject } from '@orkestrel/contract'
+import { isVeneerError } from '@src/core'
+import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
+
+describe('Tip profile contracts', () => {
+	it('pins factory profiles, writable content, and plugin construction', () => {
+		const host = document.createElement('button')
+		const tooltip = createTooltip(host)
+		const popover = createPopover(host)
+		try {
+			expectTypeOf(tooltip.profile).toEqualTypeOf<'tooltip'>()
+			expectTypeOf(popover.profile).toEqualTypeOf<'popover'>()
+			expectTypeOf(tooltip.write).parameter(0).toEqualTypeOf<TooltipContent>()
+			expectTypeOf(popover.write).parameter(0).toEqualTypeOf<PopoverContent>()
+			expectTypeOf(createTooltipPlugin().create).returns.toEqualTypeOf<Tip<'tooltip'>>()
+		} finally {
+			tooltip.destroy()
+			popover.destroy()
+		}
+	})
+	it('refuses the other profile in each plugin guard', () => {
+		const tooltipHost = document.createElement('button')
+		const popoverHost = document.createElement('button')
+		const tooltip = createTooltip(tooltipHost)
+		const popover = createPopover(popoverHost)
+		try {
+			expect(createTooltipPlugin().is(tooltip)).toBe(true)
+			expect(createPopoverPlugin().is(popover)).toBe(true)
+			expect(createTooltipPlugin().is(popover)).toBe(false)
+			expect(createPopoverPlugin().is(tooltip)).toBe(false)
+		} finally {
+			tooltip.destroy()
+			popover.destroy()
+		}
+	})
+	it('finds no tooltip on a host carrying only a popover', () => {
+		const host = document.createElement('button')
+		const popover = createPopover(host)
+		try {
+			const registry = new Registry(document)
+			expect(registry.component(createPopoverPlugin(), host)).toBe(popover)
+			expect(registry.component(createTooltipPlugin(), host)).toBeUndefined()
+		} finally {
+			popover.destroy()
+		}
+	})
+	it.each(['tooltip', 'popover'] as const)(
+		'keeps the other profile live after destroying %s on one host',
+		(profile) => {
+			const host = document.createElement('button')
+			document.body.append(host)
+			const tooltip = createTooltip(host, { animation: false, content: { title: 'Hint' } })
+			const popover = createPopover(host, { animation: false, content: { body: 'Details' } })
+			try {
+				expect(tooltip).not.toBe(popover)
+				expect(tooltip.profile).toBe('tooltip')
+				expect(popover.profile).toBe('popover')
+				const destroyed = profile === 'tooltip' ? tooltip : popover
+				const retained = profile === 'tooltip' ? popover : tooltip
+				destroyed.destroy()
+				expect(destroyed.destroyed).toBe(true)
+				expect(retained.destroyed).toBe(false)
+				const registry = new Registry(document)
+				expect(
+					registry.component<Tip>(
+						profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+						host,
+					),
+				).toBeUndefined()
+				expect(
+					registry.component<Tip>(
+						profile === 'tooltip' ? createPopoverPlugin() : createTooltipPlugin(),
+						host,
+					),
+				).toBe(retained)
+				retained.show()
+				expect(retained.visible).toBe(true)
+				expect(retained.panel?.textContent).toBe(profile === 'tooltip' ? 'Details' : 'Hint')
+			} finally {
+				tooltip.destroy()
+				popover.destroy()
+				host.remove()
+			}
+		},
+	)
+	it.each(['tooltip', 'popover'] as const)(
+		'keeps the delegating parent profile for a %s child',
+		async (profile) => {
+			const host = document.createElement('section')
+			const child = document.createElement('button')
+			child.className = 'child'
+			host.append(child)
+			document.body.append(host)
+			const parent = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				selector: '.child',
+				animation: false,
+				trigger: { click: true, hover: false, focus: false },
+				content: { title: 'Delegated' },
+			})
+			const registry = new Registry(document)
+			const plugin = profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin()
+			try {
+				child.click()
+				const delegated = requireValue(registry.component<Tip>(plugin, child))
+				expect(delegated.profile).toBe(parent.profile)
+				expect(delegated.profile).toBe(profile)
+				await waitForCondition(
+					'delegated tip shown after its trigger delay',
+					() => delegated.visible,
+				)
+				expect(delegated.visible).toBe(true)
+				expect(
+					registry.component<Tip>(
+						profile === 'tooltip' ? createPopoverPlugin() : createTooltipPlugin(),
+						child,
+					),
+				).toBeUndefined()
+			} finally {
+				registry.component<Tip>(plugin, child)?.destroy()
+				parent.destroy()
+				host.remove()
+			}
+		},
+	)
+})
 
 describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin) => {
 	it('holds show and hide during bounded delay windows and then completes', async () => {
@@ -27,7 +172,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			await waitForCondition('tip hidden after delay', () => !tip.visible)
 			expect(tip.visible).toBe(false)
 		} finally {
-			Engine.registry(document).component(fixture.element, plugin)?.destroy()
+			new Registry(document)
+				.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				)
+				?.destroy()
 			fixture.element.remove()
 		}
 	})
@@ -35,8 +185,13 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const engine = createEngine(document)
-		const owner = Engine.registry(document)
-		const boot = requireValue(owner.component(fixture.element, plugin))
+		const owner = new Registry(document)
+		const boot = requireValue(
+			owner.component<Tip>(
+				plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+				fixture.element,
+			),
+		)
 		try {
 			expect((plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element)).toBe(boot)
 			const tip = (plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element, {
@@ -55,7 +210,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				plugin === 'tooltip' ? 'Configured' : 'ConfiguredPlacement message',
 			)
 		} finally {
-			Engine.registry(document).component(fixture.element, plugin)?.destroy()
+			new Registry(document)
+				.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				)
+				?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -82,7 +242,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.placement).toBe('right')
 			expect(tip.phase).toBe('shown')
 		} finally {
-			Engine.registry(document).component(fixture.element, plugin)?.destroy()
+			new Registry(document)
+				.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				)
+				?.destroy()
 			fixture.element.remove()
 		}
 	})
@@ -151,7 +316,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.panel).toBeUndefined()
 			expect(tip.placement).toBeUndefined()
 		} finally {
-			Engine.registry(document).component(fixture.element, plugin)?.destroy()
+			new Registry(document)
+				.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				)
+				?.destroy()
 			fixture.element.remove()
 		}
 	})
@@ -177,20 +347,30 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				await waitForDelay(200)
 				expect(opened.count).toBe(0)
 				expect(tip.panel).toBeUndefined()
-				expect(Engine.registry(document).component(fixture.element, plugin)).toBeUndefined()
+				expect(
+					new Registry(document).component<Tip>(
+						plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+						fixture.element,
+					),
+				).toBeUndefined()
 			} finally {
-				Engine.registry(document).component(fixture.element, plugin)?.destroy()
+				new Registry(document)
+					.component<Tip>(
+						plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+						fixture.element,
+					)
+					?.destroy()
 				fixture.element.remove()
 			}
 		},
 	)
 	it('preserves a sanitizer replacement when the owner exists before construction', () => {
-		const owner = Engine.registry(document)
+		const owner = new Registry(document)
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const component = new Tip(
 			fixture.element,
-			owner,
+			owner.context<Tip>(plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin()),
 			{
 				content: { html: true },
 				sanitize: {
@@ -207,7 +387,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			component.destroy()
 			expect(component.destroyed).toBe(true)
 			expect(component.panel).toBeUndefined()
-			expect(owner.component(fixture.element, plugin)).toBeUndefined()
+			expect(
+				owner.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				),
+			).toBeUndefined()
 		} finally {
 			component.destroy()
 			fixture.element.remove()
@@ -238,8 +423,829 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		} finally {
 			component.destroy()
 			scope?.destroy()
-			Engine.registry(document).component(fixture.element, plugin)?.destroy()
+			new Registry(document)
+				.component<Tip>(
+					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					fixture.element,
+				)
+				?.destroy()
 			fixture.element.remove()
+		}
+	})
+})
+
+import guide from '../../../guides/veneer.md?raw'
+
+describe('Tooltip oracle', () => {
+	it('P7 settles a delegated child and replaces its markup lifetime with options', () => {
+		const root = render(
+			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
+		)
+		document.body.append(root)
+		const child = requireValue(root.querySelector<HTMLElement>('.child'))
+		const parent = createTooltip(root, {
+			selector: '.child',
+			animation: false,
+			trigger: { hover: true, focus: false, click: false },
+		})
+		try {
+			child.dispatchEvent(createPointerEvent('mouseover'))
+			const registered = requireValue(
+				new Registry(document).component(createTooltipPlugin(), child),
+			)
+			expect(createTooltip(child)).toBe(registered)
+			expect(createTooltip(child)).toBe(registered)
+			const replacement = createTooltip(child, {
+				animation: false,
+				content: { title: 'Replacement' },
+			})
+			expect(registered.destroyed).toBe(true)
+			expect(replacement).not.toBe(registered)
+			expect(createTooltip(child)).toBe(replacement)
+			expect(new Registry(document).component(createTooltipPlugin(), child)).toBe(replacement)
+		} finally {
+			new Registry(document).component(createTooltipPlugin(), child)?.destroy()
+			parent.destroy()
+			root.remove()
+		}
+	})
+	it('reports TIP_HIDDEN through the browser error contract', () => {
+		const trigger = document.createElement('button')
+		trigger.style.display = 'none'
+		const component = createTooltip(trigger)
+		try {
+			let failure: unknown
+			try {
+				component.show()
+			} catch (error) {
+				failure = error
+			}
+			expect(failure).toMatchObject({ name: 'VeneerError', code: 'TIP_HIDDEN' })
+			expect(isVeneerError(failure) && failure.code).toBe('TIP_HIDDEN')
+		} finally {
+			component.destroy()
+		}
+	})
+	it.each([
+		'hover',
+		'focus',
+		'simultaneous',
+		'click',
+		'manual',
+		'delegated',
+		'cancelled delay',
+		'reentry',
+		'title restoration',
+		'empty trigger',
+		'HTML',
+		'transform',
+		'container',
+		'modal',
+		'detached',
+		'show veto',
+		'hide veto',
+		'insert veto',
+		'reduced motion',
+		'no title',
+		'display none',
+	])('matches lifecycle and content with bounded absence windows: %s', async (scenario) => {
+		const fixture = buildTooltip()
+		const root = document.createElement('section')
+		root.id = 'fixture'
+		root.style.cssText = 'position:fixed;left:150px;top:150px'
+		fixture.element.setAttribute('data-bs-container', '#fixture')
+		fixture.element.setAttribute('data-bs-custom-class', 'message')
+		if (['hover', 'focus', 'simultaneous', 'cancelled delay', 'reentry'].includes(scenario))
+			fixture.element.setAttribute('data-bs-trigger', 'hover focus')
+		if (scenario === 'click') fixture.element.setAttribute('data-bs-trigger', 'click')
+		if (['cancelled delay', 'reentry'].includes(scenario))
+			fixture.element.setAttribute('data-bs-delay', '{"show":30,"hide":30}')
+		if (['title restoration', 'empty trigger'].includes(scenario)) {
+			fixture.element.removeAttribute('data-bs-title')
+			fixture.element.setAttribute('title', 'Original title')
+			if (scenario === 'empty trigger') fixture.element.textContent = ''
+		}
+		if (['HTML', 'transform'].includes(scenario)) {
+			fixture.element.setAttribute('data-bs-html', 'true')
+			fixture.element.setAttribute(
+				'data-bs-title',
+				'<b>Safe</b><img src="x" onerror="evil()"><a href="javascript:evil()">Link</a>',
+			)
+		}
+		if (scenario === 'no title') fixture.element.removeAttribute('data-bs-title')
+		if (scenario === 'display none') fixture.element.style.display = 'none'
+		if (scenario === 'modal') root.className = 'modal show d-block'
+		if (scenario === 'delegated') {
+			fixture.element.setAttribute('data-bs-selector', '.child')
+			fixture.element.setAttribute('data-bs-trigger', 'hover focus')
+			fixture.element.innerHTML = '<span class="child" title="Child title">Child</span>'
+		}
+		if (scenario === 'reduced motion') {
+			fixture.element.setAttribute('data-bs-animation', 'true')
+			// Both realms emulate reduced motion without changing the host preference.
+			const style = document.createElement('style')
+			style.textContent = '.tooltip { transition: none !important; }'
+			root.append(style)
+		}
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML, frame: {} })
+		document.body.append(root)
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		let component: TooltipInterface | undefined
+		try {
+			for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
+				const trigger = requireValue(host.querySelector<HTMLElement>('#tooltip'))
+				const target =
+					scenario === 'delegated'
+						? requireValue(trigger.querySelector<HTMLElement>('.child'))
+						: trigger
+				const native = host === root
+				const controller = new AbortController()
+				// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
+				const shown = createRecorder<readonly [Event]>()
+				host.addEventListener('shown.bs.tooltip', shown.handler, { signal: controller.signal })
+				if (scenario.endsWith('veto')) {
+					const name = scenario === 'insert veto' ? 'inserted' : scenario.split(' ')[0]
+					trigger.addEventListener(`${name}.bs.tooltip`, (event) => event.preventDefault(), {
+						signal: controller.signal,
+					})
+				}
+				try {
+					transcripts.push(
+						await recordTranscript(host, async (checkpoint) => {
+							const observations = new Map<string, unknown>()
+							if (native)
+								component = createTooltip(trigger, {
+									...(scenario === 'container' ? { container: host } : {}),
+									...(scenario === 'transform'
+										? {
+												sanitize: {
+													transform: (html) =>
+														html.includes('tooltip-arrow') ? html : '<em>Replacement</em>',
+												},
+											}
+										: {}),
+								})
+							else {
+								const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
+								if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
+								const constructor: unknown = Reflect.get(bootstrap, 'Tooltip')
+								if (typeof constructor !== 'function')
+									throw new Error('Missing Tooltip constructor')
+								Reflect.construct(constructor, [
+									trigger,
+									{
+										...(scenario === 'container' ? { container: host } : {}),
+										...(scenario === 'transform'
+											? {
+													sanitizeFn: (html: string) =>
+														html.includes('tooltip-arrow') ? html : '<em>Replacement</em>',
+												}
+											: {}),
+									},
+								])
+							}
+							checkpoint('initialize')
+							if (scenario === 'detached') trigger.remove()
+							if (scenario === 'display none') {
+								try {
+									if (native) component?.show()
+									else oracle.call(trigger, 'show')
+								} catch (error) {
+									observations.set(
+										'refusal',
+										native
+											? isVeneerError(error) && error.code === 'TIP_HIDDEN'
+											: isObject(error) &&
+													'message' in error &&
+													typeof error.message === 'string' &&
+													error.message.includes('show on visible elements'),
+									)
+								}
+							} else if (
+								['hover', 'simultaneous', 'delegated', 'cancelled delay', 'reentry'].includes(
+									scenario,
+								)
+							) {
+								target.dispatchEvent(createPointerEvent('mouseover'))
+								target.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
+								if (scenario === 'simultaneous')
+									target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+								if (scenario === 'cancelled delay')
+									target.dispatchEvent(createPointerEvent('mouseout'))
+							} else if (scenario === 'focus')
+								target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+							else if (scenario === 'click') target.dispatchEvent(createPointerEvent('click'))
+							else if (scenario === 'manual') {
+								target.dispatchEvent(createPointerEvent('mouseover'))
+								target.dispatchEvent(createPointerEvent('click'))
+								await waitForDelay(40)
+								observations.set('manual', host.querySelector('.tooltip') === null)
+								if (native) component?.show()
+								else oracle.call(trigger, 'show')
+							} else if (native) component?.show()
+							else oracle.call(trigger, 'show')
+							const refused = [
+								'cancelled delay',
+								'show veto',
+								'detached',
+								'no title',
+								'display none',
+							].includes(scenario)
+							if (refused) await waitForDelay(40)
+							else await waitForCondition('tooltip shown', () => shown.count > 0)
+							await waitForFrame()
+							const panel = host.querySelector('.tooltip')
+							expect(Boolean(panel)).toBe(!refused)
+							if (scenario === 'HTML') {
+								observations.set('html', panel?.querySelector('b')?.textContent)
+								observations.set('unsafe', panel?.querySelector('[onerror], [href]') === null)
+							}
+							if (scenario === 'transform')
+								observations.set('transform', panel?.querySelector('em')?.textContent)
+							checkpoint('opened', [
+								{ path: 'panel', property: 'content', value: panel?.textContent ?? undefined },
+							])
+							if (['hover', 'simultaneous', 'delegated', 'reentry'].includes(scenario)) {
+								target.dispatchEvent(createPointerEvent('mouseout'))
+								target.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
+								if (scenario === 'reentry') target.dispatchEvent(createPointerEvent('mouseover'))
+								if (scenario === 'simultaneous' || scenario === 'reentry') {
+									await waitForDelay(40)
+									observations.set('retained', host.querySelector('.tooltip.show') !== null)
+									checkpoint('retained')
+									if (scenario === 'simultaneous')
+										target.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+									else target.dispatchEvent(createPointerEvent('mouseout'))
+								}
+							} else if (scenario === 'focus')
+								target.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+							else if (scenario === 'click') target.dispatchEvent(createPointerEvent('click'))
+							else if (scenario === 'modal')
+								host.dispatchEvent(new Event('hide.bs.modal', { bubbles: true, cancelable: true }))
+							else if (native) component?.hide()
+							else oracle.call(trigger, 'hide')
+							if (scenario === 'hide veto' || refused) await waitForDelay(40)
+							else
+								await waitForCondition(
+									'tooltip removed',
+									() => host.querySelector('.tooltip') === null,
+								)
+							expect(Boolean(host.querySelector('.tooltip.show'))).toBe(scenario === 'hide veto')
+							checkpoint('closed')
+							if (native) component?.destroy()
+							else oracle.call(trigger, 'dispose')
+							if (scenario === 'delegated') {
+								if (native) createTooltip(target).destroy()
+								else oracle.call(target, 'dispose')
+							}
+							if (['title restoration', 'empty trigger'].includes(scenario))
+								observations.set('title', trigger.getAttribute('title'))
+							checkpoint('destroyed')
+							expect(Object.fromEntries(observations)).toEqual({
+								...(scenario === 'display none' ? { refusal: true } : {}),
+								...(scenario === 'manual' ? { manual: true } : {}),
+								...(scenario === 'HTML' ? { html: 'Safe', unsafe: true } : {}),
+								...(scenario === 'transform' ? { transform: 'Replacement' } : {}),
+								...(['simultaneous', 'reentry'].includes(scenario) ? { retained: true } : {}),
+								...(['title restoration', 'empty trigger'].includes(scenario)
+									? { title: 'Original title' }
+									: {}),
+							})
+						}),
+					)
+				} finally {
+					controller.abort()
+				}
+			}
+			// Placement styles and its ordered attribute writes have their own departure proof.
+			const [before, after] = transcripts.map((transcript) =>
+				transcript.map((checkpoint) => {
+					const indices = new Map<string, number>()
+					return {
+						...checkpoint,
+						readings: checkpoint.readings
+							.filter(
+								(reading) =>
+									reading.property !== 'style' &&
+									!/^writes\[\d+\]\.(?:style|data-popper-placement)\./u.test(reading.property),
+							)
+							.map((reading) => ({
+								...reading,
+								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+									if (!indices.has(index)) indices.set(index, indices.size)
+									return `writes[${indices.get(index)}]`
+								}),
+							})),
+					}
+				}),
+			)
+			expect(compareTranscripts(requireValue(before), requireValue(after), [])).toEqual({
+				differences: [],
+				unused: [],
+			})
+			expect(
+				compareTranscripts(
+					requireValue(before),
+					requireValue(after).map((checkpoint) => ({
+						...checkpoint,
+						readings: [
+							...checkpoint.readings,
+							{ path: '$', property: 'undeclared', value: 'mutation' },
+						],
+					})),
+					[],
+				).differences,
+			).toHaveLength(requireValue(before).length)
+		} finally {
+			component?.destroy()
+			createEngine(document).destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('matches manual insertion, generated relationships, and removal', async () => {
+		const fixture = buildTooltip()
+		const root = document.createElement('section')
+		root.id = 'fixture'
+		root.style.cssText = 'position:fixed;left:100px;top:100px'
+		fixture.element.setAttribute('data-bs-container', '#fixture')
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML, frame: {} })
+		document.body.append(root)
+		const engine = createEngine(root)
+		const component = createTooltip(fixture.element)
+		const steps: readonly OracleStep[] = [
+			{ action: 'call', selector: '#tooltip', method: 'show' },
+			{ action: 'call', selector: '#tooltip', method: 'hide' },
+		]
+		try {
+			const expectedRoot = requireValue(oracle.document.getElementById('fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root,
+					call(_element, method) {
+						if (method === 'show') component.show()
+						else component.hide()
+					},
+				},
+				steps,
+			)
+			const [before, after] = [expected, actual].map((transcript) =>
+				transcript.map((checkpoint) => {
+					const indices = new Map<string, number>()
+					return {
+						...checkpoint,
+						label: checkpoint.label === '1:call' ? 'tooltip:show' : 'tooltip:hide',
+						readings: checkpoint.readings
+							.filter(
+								(reading) =>
+									reading.property !== 'style' &&
+									!/^writes\[\d+\]\.style\./u.test(reading.property),
+							)
+							.map((reading) => ({
+								...reading,
+								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+									if (!indices.has(index)) indices.set(index, indices.size)
+									return `writes[${indices.get(index)}]`
+								}),
+							})),
+					}
+				}),
+			)
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('tooltip'),
+			)
+			expect(rows).toHaveLength(10)
+			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
+				differences: [],
+				unused: [],
+			})
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						requireValue(before),
+						requireValue(after),
+						rows.filter((candidate) => candidate !== row),
+					).differences,
+				).toHaveLength(1)
+				for (const property of ['bootstrap', 'engine'] as const)
+					expect(
+						compareTranscripts(
+							requireValue(before),
+							requireValue(after),
+							rows.map((candidate) =>
+								candidate === row ? { ...row, [property]: 'wrong' } : candidate,
+							),
+						).differences.length,
+					).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(requireValue(before), requireValue(after), [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+		} finally {
+			component.destroy()
+			engine.destroy()
+			createEngine(document).destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button id="configured" data-bs-toggle="tooltip" title="Hint" data-bs-animation="false">Hint</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createTooltip(host)
+			const configured = createTooltip(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createTooltip(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.tooltip'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			new Registry(document).component(createTooltipPlugin(), host)?.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+})
+
+describe('Popover oracle', () => {
+	it('P7 settles a delegated child and replaces its markup lifetime with options', () => {
+		const root = render(
+			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
+		)
+		document.body.append(root)
+		const child = requireValue(root.querySelector<HTMLElement>('.child'))
+		const parent = createPopover(root, {
+			selector: '.child',
+			animation: false,
+			trigger: { hover: true, focus: false, click: false },
+		})
+		try {
+			child.dispatchEvent(createPointerEvent('mouseover'))
+			const registered = requireValue(
+				new Registry(document).component(createPopoverPlugin(), child),
+			)
+			expect(createPopover(child)).toBe(registered)
+			expect(createPopover(child)).toBe(registered)
+			const replacement = createPopover(child, {
+				animation: false,
+				content: { title: 'Replacement' },
+			})
+			expect(registered.destroyed).toBe(true)
+			expect(replacement).not.toBe(registered)
+			expect(createPopover(child)).toBe(replacement)
+			expect(new Registry(document).component(createPopoverPlugin(), child)).toBe(replacement)
+		} finally {
+			new Registry(document).component(createPopoverPlugin(), child)?.destroy()
+			parent.destroy()
+			root.remove()
+		}
+	})
+	it.each([
+		'absent header',
+		'absent body',
+		'both',
+		'empty',
+		'text',
+		'HTML',
+		'default click',
+		'custom triggers',
+		'write',
+		'flip',
+		'destroy',
+		'show veto',
+		'hide veto',
+	])(
+		'matches slots, triggers, placement, and disposal with bounded absence windows: %s',
+		async (scenario) => {
+			const fixture = buildPopover()
+			const root = document.createElement('section')
+			root.id = 'fixture'
+			root.style.cssText = 'position:fixed;left:150px;top:150px'
+			fixture.element.setAttribute('data-bs-container', '#fixture')
+			if (['absent header', 'empty'].includes(scenario))
+				fixture.element.removeAttribute('data-bs-title')
+			if (['absent body', 'empty'].includes(scenario))
+				fixture.element.removeAttribute('data-bs-content')
+			if (['text', 'HTML'].includes(scenario)) {
+				fixture.element.setAttribute('data-bs-title', '<b>Title</b>')
+				fixture.element.setAttribute('data-bs-content', '<em>Body</em><img onerror="unsafe()">')
+				fixture.element.setAttribute('data-bs-html', String(scenario === 'HTML'))
+			}
+			if (['default click', 'write'].includes(scenario))
+				fixture.element.removeAttribute('data-bs-trigger')
+			if (scenario === 'custom triggers')
+				fixture.element.setAttribute('data-bs-trigger', 'hover focus')
+			if (scenario === 'flip') root.style.cssText = 'position:fixed;right:0;top:150px'
+			root.append(fixture.element)
+			const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
+			document.body.append(root)
+			let component: PopoverInterface | undefined
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			try {
+				for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
+					const trigger = requireValue(host.querySelector<HTMLElement>('#popover'))
+					const native = host === root
+					// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
+					const shown = createRecorder<readonly [Event]>()
+					host.addEventListener('shown.bs.popover', shown.handler)
+					if (native) component = createPopover(trigger)
+					else oracle.call(trigger, 'enable')
+					if (scenario.endsWith('veto'))
+						trigger.addEventListener(`${scenario.split(' ')[0]}.bs.popover`, (event) =>
+							event.preventDefault(),
+						)
+					transcripts.push(
+						await recordTranscript(host, async (checkpoint) => {
+							const observations = new Map<string, unknown>()
+							if (['default click', 'write'].includes(scenario))
+								trigger.dispatchEvent(createPointerEvent('click'))
+							else if (scenario === 'custom triggers') {
+								trigger.dispatchEvent(createPointerEvent('mouseover'))
+								trigger.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+							} else if (native) component?.show()
+							else oracle.call(trigger, 'show')
+							if (['empty', 'show veto'].includes(scenario)) await waitForDelay(10)
+							else await waitForCondition('popover shown', () => shown.count > 0)
+							await waitForFrame()
+							const panel = host.querySelector('.popover')
+							expect(Boolean(panel)).toBe(!['empty', 'show veto'].includes(scenario))
+							expect(Boolean(panel?.querySelector('.popover-header'))).toBe(
+								!['absent header', 'empty', 'show veto'].includes(scenario),
+							)
+							expect(Boolean(panel?.querySelector('.popover-body'))).toBe(
+								!['absent body', 'empty', 'show veto'].includes(scenario),
+							)
+							expect(Boolean(panel?.querySelector('.popover-arrow'))).toBe(
+								!['empty', 'show veto'].includes(scenario),
+							)
+							expect(panel?.querySelector('b')?.textContent).toBe(
+								scenario === 'HTML' ? 'Title' : undefined,
+							)
+							expect(panel?.querySelector('em')?.textContent).toBe(
+								scenario === 'HTML' ? 'Body' : undefined,
+							)
+							expect(Boolean(panel?.querySelector('[onerror]'))).toBe(false)
+							if (scenario === 'flip')
+								observations.set('side', panel?.getAttribute('data-popper-placement'))
+							checkpoint('opened', [
+								{ path: 'panel', property: 'content', value: panel?.textContent ?? undefined },
+							])
+							if (scenario === 'write') {
+								if (native) component?.write({ title: 'Updated title', body: 'Updated body' })
+								else
+									oracle.call(trigger, 'setContent', [
+										{ '.popover-header': 'Updated title', '.popover-body': 'Updated body' },
+									])
+								await waitForFrame()
+								observations.set('previous', panel?.isConnected)
+								observations.set('written', host.querySelector('.popover')?.textContent)
+								checkpoint('written')
+							}
+							if (scenario === 'default click') trigger.dispatchEvent(createPointerEvent('click'))
+							else if (scenario === 'custom triggers') {
+								trigger.dispatchEvent(createPointerEvent('mouseout'))
+								await waitForDelay(10)
+								observations.set('retained', host.querySelector('.popover.show') !== null)
+								checkpoint('retained')
+								trigger.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+							} else if (scenario !== 'destroy') {
+								if (native) component?.hide()
+								else oracle.call(trigger, 'hide')
+							}
+							if (['destroy', 'hide veto', 'empty', 'show veto'].includes(scenario))
+								await waitForDelay(10)
+							else
+								await waitForCondition(
+									'popover removed',
+									() => host.querySelector('.popover') === null,
+								)
+							expect(Boolean(host.querySelector('.popover.show'))).toBe(
+								['destroy', 'hide veto'].includes(scenario),
+							)
+							checkpoint('closed')
+							if (native) component?.destroy()
+							else oracle.call(trigger, 'dispose')
+							expect(host.querySelector('.popover')).toBeNull()
+							checkpoint('destroyed')
+							expect(Object.fromEntries(observations)).toEqual({
+								...(scenario === 'flip' ? { side: 'left' } : {}),
+								...(scenario === 'write'
+									? { previous: false, written: 'Updated titleUpdated body' }
+									: {}),
+								...(scenario === 'custom triggers' ? { retained: true } : {}),
+							})
+						}),
+					)
+				}
+				const [before, after] = transcripts.map((transcript) =>
+					transcript.map((checkpoint) => {
+						const indices = new Map<string, number>()
+						return {
+							...checkpoint,
+							readings: checkpoint.readings
+								.filter(
+									(reading) =>
+										reading.property !== 'style' &&
+										!/^writes\[\d+\]\.(?:style|data-popper-placement)\./u.test(reading.property),
+								)
+								.map((reading) => ({
+									...reading,
+									property: reading.property.replace(
+										/^writes\[(\d+)\]/u,
+										(_match, index: string) => {
+											if (!indices.has(index)) indices.set(index, indices.size)
+											return `writes[${indices.get(index)}]`
+										},
+									),
+								})),
+						}
+					}),
+				)
+				expect(compareTranscripts(requireValue(before), requireValue(after), [])).toEqual({
+					differences: [],
+					unused: [],
+				})
+				expect(
+					compareTranscripts(
+						requireValue(before),
+						requireValue(after).map((checkpoint) => ({
+							...checkpoint,
+							readings: [
+								...checkpoint.readings,
+								{ path: '$', property: 'undeclared', value: 'mutation' },
+							],
+						})),
+						[],
+					).differences,
+				).toHaveLength(requireValue(before).length)
+			} finally {
+				component?.destroy()
+				createEngine(document).destroy()
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
+	it('boots the click profile, replaces markup configuration, and releases hooks and registry', async () => {
+		const fixture = buildPopover()
+		fixture.element.removeAttribute('data-bs-trigger')
+		document.body.append(fixture.element)
+		const engine = createEngine(document)
+		const owner = new Registry(document)
+		const boot = requireValue(owner.component(createPopoverPlugin(), fixture.element))
+		const opened = createRecorder<readonly [Event]>()
+		try {
+			expect(createPopover(fixture.element)).toBe(boot)
+			const component = createPopover(fixture.element, {
+				content: { body: 'Configured body' },
+				on: { open: opened.handler },
+			})
+			expect(boot.destroyed).toBe(true)
+			expect(createPopover(fixture.element, { content: { body: 'Ignored' } })).toBe(component)
+			fixture.element.dispatchEvent(createPointerEvent('click'))
+			await waitForCondition('configured popover shown', () => opened.count === 1)
+			expect(component.panel?.textContent).toBe('PlacementConfigured body')
+			expect(opened.count).toBe(1)
+			component.destroy()
+			expect(component.destroyed).toBe(true)
+			expect(component.panel).toBeUndefined()
+			expect(owner.component(createPopoverPlugin(), fixture.element)).toBeUndefined()
+			fixture.element.dispatchEvent(new Event('shown.bs.popover'))
+			expect(opened.count).toBe(1)
+		} finally {
+			engine.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('matches manual insertion, generated relationships, and removal', async () => {
+		const fixture = buildPopover()
+		const root = document.createElement('section')
+		root.id = 'fixture'
+		root.style.cssText = 'position:fixed;left:100px;top:100px'
+		fixture.element.setAttribute('data-bs-container', '#fixture')
+		root.append(fixture.element)
+		const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
+		document.body.append(root)
+		const engine = createEngine(root)
+		const component = createPopover(fixture.element)
+		const steps: readonly OracleStep[] = [
+			{ action: 'call', selector: '#popover', method: 'show' },
+			{ action: 'call', selector: '#popover', method: 'hide' },
+		]
+		try {
+			const expectedRoot = requireValue(oracle.document.getElementById('fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root,
+					call(_element, method) {
+						if (method === 'show') component.show()
+						else component.hide()
+					},
+				},
+				steps,
+			)
+			const [before, after] = [expected, actual].map((transcript) =>
+				transcript.map((checkpoint) => {
+					const indices = new Map<string, number>()
+					return {
+						...checkpoint,
+						label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
+						readings: checkpoint.readings
+							.filter(
+								(reading) =>
+									reading.property !== 'style' &&
+									!/^writes\[\d+\]\.style\./u.test(reading.property),
+							)
+							.map((reading) => ({
+								...reading,
+								property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+									if (!indices.has(index)) indices.set(index, indices.size)
+									return `writes[${indices.get(index)}]`
+								}),
+							})),
+					}
+				}),
+			)
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('popover'),
+			)
+			expect(rows).toHaveLength(10)
+			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
+				differences: [],
+				unused: [],
+			})
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						requireValue(before),
+						requireValue(after),
+						rows.filter((candidate) => candidate !== row),
+					).differences,
+				).toHaveLength(1)
+				for (const property of ['bootstrap', 'engine'] as const)
+					expect(
+						compareTranscripts(
+							requireValue(before),
+							requireValue(after),
+							rows.map((candidate) =>
+								candidate === row ? { ...row, [property]: 'wrong' } : candidate,
+							),
+						).differences.length,
+					).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(requireValue(before), requireValue(after), [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+		} finally {
+			component.destroy()
+			engine.destroy()
+			createEngine(document).destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button id="configured" data-bs-toggle="popover" data-bs-content="Context" data-bs-animation="false">Context</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createPopover(host)
+			const configured = createPopover(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createPopover(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.popover'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			new Registry(document).component(createPopoverPlugin(), host)?.destroy()
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

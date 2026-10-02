@@ -1,14 +1,20 @@
-import type { EngineRegistryInterface, ScrollspyInterface, ScrollspyOptions } from './types.js'
-import { Engine } from './Engine.js'
+import type { ComponentContext, ScrollspyInterface, ScrollspyOptions } from './types.js'
+import { parseInput } from './parsers.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { BROWSER_DEFAULTS, WIRE_EVENTS } from './constants.js'
-import { bindEventMap, emitEvent, readInput, resolveScrollspyOptions } from './helpers.js'
-import { isBrowserElement, isDisabled, isVisible } from './validators.js'
+import { SCROLLSPY_DEFAULTS, SCROLLSPY_EVENTS } from './constants.js'
+import {
+	bindEventMap,
+	emitEvent,
+	resolveScrollspyOptions,
+	isDisabled,
+	isVisible,
+} from './helpers.js'
+import { isBrowserElement } from './validators.js'
 
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class Scrollspy implements ScrollspyInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Scrollspy>
 	#target: HTMLElement
 	#root: HTMLElement | undefined
 	#options: ScrollspyOptions
@@ -26,26 +32,31 @@ export class Scrollspy implements ScrollspyInterface {
 	/** Initializes the observer and binds the activation hooks.
 	 * @param element - Container whose descendant sections are observed.
 	 * @param options - Resolved navigation, intersection, scrolling, and hook options.
-	 * @param owner - Registry context supplied by the factory.
+	 * @param context - Context for lookup and ownership of this kind.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ScrollspyOptions) {
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Scrollspy>,
+		options: ScrollspyOptions = {},
+	) {
 		this.#element = element
-		this.#owner = owner
+		this.#context = context
+		options = resolveScrollspyOptions(parseInput(element), options, element.ownerDocument)
 		this.#target = options.target ?? element.ownerDocument.body
 		this.#root = getComputedStyle(element).overflowY === 'visible' ? undefined : element
 		this.#options = options
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.scrollspy, options.on)
+		this.#unbind = bindEventMap(element, SCROLLSPY_EVENTS, options.on)
 		const intersection = options.intersection
 		const realm = element.ownerDocument.defaultView ?? window
 		this.#observer = new realm.IntersectionObserver((entries) => this.#observe(entries), {
 			root: this.#root ?? null,
 			rootMargin: intersection?.offset
 				? `${intersection.offset}px 0px -30%`
-				: (intersection?.margin ?? BROWSER_DEFAULTS.scrollspy.margin),
-			threshold: [...(intersection?.threshold ?? BROWSER_DEFAULTS.scrollspy.threshold)],
+				: (intersection?.margin ?? SCROLLSPY_DEFAULTS.margin),
+			threshold: [...(intersection?.threshold ?? SCROLLSPY_DEFAULTS.threshold)],
 		})
 		this.refresh()
-		owner.own('scrollspy', this)
+		context.own(this)
 	}
 
 	/** Returns the observed section container. */
@@ -73,7 +84,7 @@ export class Scrollspy implements ScrollspyInterface {
 			if (!(anchor instanceof realm.HTMLAnchorElement) || !anchor.hash || isDisabled(anchor))
 				continue
 			const section = this.#element.querySelector(decodeURI(anchor.hash))
-			if (!isVisible(section)) continue
+			if (!isBrowserElement(section) || !isVisible(section)) continue
 			this.#links.set(decodeURI(anchor.hash), anchor)
 			this.#sections.set(anchor.hash, section)
 		}
@@ -97,7 +108,7 @@ export class Scrollspy implements ScrollspyInterface {
 		this.#observer.disconnect()
 		this.#clicks?.abort()
 		this.#unbind()
-		this.#owner.release('scrollspy', this)
+		this.#context.release(this)
 	}
 
 	#observe(entries: readonly IntersectionObserverEntry[]): void {
@@ -153,7 +164,7 @@ export class Scrollspy implements ScrollspyInterface {
 				}
 			}
 		}
-		emitEvent(this.#element, WIRE_EVENTS.scrollspy.activate, { related: link })
+		emitEvent(this.#element, SCROLLSPY_EVENTS.activate, { related: link })
 	}
 
 	#clear(parent: Element): void {
@@ -171,17 +182,6 @@ export class Scrollspy implements ScrollspyInterface {
 		;(this.#root ?? realm).scrollTo({
 			top: section.offsetTop - this.#element.offsetTop,
 			behavior: 'smooth',
-		})
-	}
-	static {
-		Engine.install('scrollspy', {
-			create: (element, owner) =>
-				new Scrollspy(
-					element,
-					owner,
-					resolveScrollspyOptions(readInput(element, 'scrollspy'), {}, element.ownerDocument),
-				),
-			dispatch: () => {},
 		})
 	}
 }

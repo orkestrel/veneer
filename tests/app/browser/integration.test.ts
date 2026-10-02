@@ -356,6 +356,11 @@ describe('showcase live components', () => {
 				() => countDialogs('Archive the harbor project?') === 0,
 			)
 			await waitForPaint()
+			// Focus returns at the close completion, after the backdrop fade, as in Bootstrap.
+			await waitForCondition(
+				'closing the archive dialog restores focus to its opener',
+				() => readFocus() === 'Open the archive dialog',
+			)
 			expect(readFocus()).toBe('Open the archive dialog')
 			await clickAccessible('button', 'Open the archive dialog')
 			await waitForCondition(

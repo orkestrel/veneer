@@ -1,27 +1,30 @@
-import type { ButtonInterface, ButtonOptions, EngineRegistryInterface } from './types.js'
-import { Engine } from './Engine.js'
+import type { ButtonInterface, ButtonOptions, ComponentContext } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { WIRE_EVENTS } from './constants.js'
+import { BUTTON_EVENTS } from './constants.js'
 import { bindEventMap, emitEvent } from './helpers.js'
 
 /** Owns a button's synchronous pressed-state writes and toggle notification. */
 export class Button implements ButtonInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Button>
 	#lifetime = new AbortController()
 	#unbind: () => void
 
 	/**
 	 * Binds hooks for one registered button lifetime.
 	 * @param element - Bootstrap toggle host.
-	 * @param owner - Owning registry scope.
+	 * @param context - Context for lookup and ownership of this kind.
 	 * @param options - Initial toggle hook.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ButtonOptions = {}) {
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Button>,
+		options: ButtonOptions = {},
+	) {
 		this.#element = element
-		this.#owner = owner
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.button, options.on)
-		owner.own('button', this)
+		this.#context = context
+		this.#unbind = bindEventMap(element, BUTTON_EVENTS, options.on)
+		context.own(this)
 	}
 
 	/** Returns the toggle host. */
@@ -44,22 +47,14 @@ export class Button implements ButtonInterface {
 			'aria-pressed',
 			String(this.#element.classList.toggle(CLASS_NAMES.bootstrap.composables.active)),
 		)
-		emitEvent(this.#element, WIRE_EVENTS.button.toggle, { active: this.active })
+		emitEvent(this.#element, BUTTON_EVENTS.toggle, { active: this.active })
 	}
 
 	/** Releases hooks and registry ownership while retaining the pressed state. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#owner.release('button', this)
+		this.#context.release(this)
 		this.#unbind()
-	}
-	static {
-		Engine.install('button', {
-			create: (element, owner) => new Button(element, owner),
-			dispatch: (component) => {
-				if (component instanceof Button) component.toggle()
-			},
-		})
 	}
 }

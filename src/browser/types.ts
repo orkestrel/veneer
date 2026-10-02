@@ -1,27 +1,4 @@
-/**
- * Names the Bootstrap plugin a host element runs, the axis the `.bs.<plugin>` wire-name namespace varies on.
- *
- * @remarks
- * Each member equals the plugin's Bootstrap 5.3.8 `NAME`, which `eventName` appends to every wire name (`node_modules/bootstrap/js/src/base-component.js:73-83`): `show.bs.modal` is the `show` verb in the `modal` namespace.
- *
- * @example
- * ```ts
- * const plugin: BrowserPlugin = 'offcanvas'
- * ```
- */
-export type BrowserPlugin =
-	| 'alert'
-	| 'button'
-	| 'carousel'
-	| 'collapse'
-	| 'dropdown'
-	| 'modal'
-	| 'offcanvas'
-	| 'popover'
-	| 'scrollspy'
-	| 'tab'
-	| 'toast'
-	| 'tooltip'
+import type { Guard } from '@orkestrel/contract'
 
 /**
  * Names the transition phase of a component that shows and hides.
@@ -459,126 +436,6 @@ export interface TooltipEventMap {
 }
 
 /**
- * Lists the optional alert listeners a factory binds to the alert's wire events.
- *
- * @example
- * ```ts
- * const hooks: AlertHooks = { close: (event) => event.preventDefault() }
- * ```
- */
-export type AlertHooks = ComponentHooks<AlertEventMap>
-
-/**
- * Lists the optional button listeners a factory binds to the button's wire event.
- *
- * @example
- * ```ts
- * const hooks: ButtonHooks = { toggle: (event) => event.detail.active }
- * ```
- */
-export type ButtonHooks = ComponentHooks<ButtonEventMap>
-
-/**
- * Lists the optional carousel listeners a factory binds to the carousel's wire events.
- *
- * @example
- * ```ts
- * const hooks: CarouselHooks = { slide: (event) => event.preventDefault() }
- * ```
- */
-export type CarouselHooks = ComponentHooks<CarouselEventMap>
-
-/**
- * Lists the optional collapse listeners a factory binds to the panel's wire events.
- *
- * @example
- * ```ts
- * const hooks: CollapseHooks = { hide: (event) => event.preventDefault() }
- * ```
- */
-export type CollapseHooks = ComponentHooks<CollapseEventMap>
-
-/**
- * Lists the optional dropdown listeners a factory binds to the toggle's wire events.
- *
- * @example
- * ```ts
- * const hooks: DropdownHooks = { hide: (event) => event.preventDefault() }
- * ```
- */
-export type DropdownHooks = ComponentHooks<DropdownEventMap>
-
-/**
- * Lists the optional modal listeners a factory binds to the modal's wire events.
- *
- * @example
- * ```ts
- * const hooks: ModalHooks = { hide: (event) => event.preventDefault() }
- * ```
- */
-export type ModalHooks = ComponentHooks<ModalEventMap>
-
-/**
- * Lists the optional offcanvas listeners a factory binds to the panel's wire events.
- *
- * @example
- * ```ts
- * const hooks: OffcanvasHooks = { hide: (event) => event.preventDefault() }
- * ```
- */
-export type OffcanvasHooks = ComponentHooks<OffcanvasEventMap>
-
-/**
- * Lists the optional popover listeners a factory binds to the trigger's wire events.
- *
- * @example
- * ```ts
- * const hooks: PopoverHooks = { show: (event) => event.preventDefault() }
- * ```
- */
-export type PopoverHooks = ComponentHooks<PopoverEventMap>
-
-/**
- * Lists the optional scrollspy listeners a factory binds to the spied element's wire event.
- *
- * @example
- * ```ts
- * const hooks: ScrollspyHooks = { activate: (event) => event.detail.related }
- * ```
- */
-export type ScrollspyHooks = ComponentHooks<ScrollspyEventMap>
-
-/**
- * Lists the optional tab listeners a factory binds to the tab's wire events.
- *
- * @example
- * ```ts
- * const hooks: TabHooks = { show: (event) => event.preventDefault() }
- * ```
- */
-export type TabHooks = ComponentHooks<TabEventMap>
-
-/**
- * Lists the optional toast listeners a factory binds to the toast's wire events.
- *
- * @example
- * ```ts
- * const hooks: ToastHooks = { hide: (event) => event.preventDefault() }
- * ```
- */
-export type ToastHooks = ComponentHooks<ToastEventMap>
-
-/**
- * Lists the optional tooltip listeners a factory binds to the trigger's wire events.
- *
- * @example
- * ```ts
- * const hooks: TooltipHooks = { show: (event) => event.preventDefault() }
- * ```
- */
-export type TooltipHooks = ComponentHooks<TooltipEventMap>
-
-/**
  * Describes the members every component shares: its host element and its teardown.
  *
  * @remarks
@@ -727,6 +584,11 @@ export interface CollapseInterface extends ComponentInterface {
  * ```
  */
 export interface DropdownInterface extends ComponentInterface {
+	/**
+	 * Closes an enabled open menu when the event satisfies its dismissal policy.
+	 * @param event - Native click or key release to evaluate.
+	 */
+	dismiss(event: Event): void
 	/** If `true`, the menu has class `show`; if `false`, it lacks the class. */
 	readonly visible: boolean
 	/** Names the `.dropdown-menu` retained at construction; absent when construction found none. */
@@ -808,7 +670,7 @@ export interface OffcanvasInterface extends ComponentInterface {
 }
 
 /**
- * Describes the trigger and generated tip a tooltip and a popover share.
+ * Describes the trigger and generated tip a tooltip and a popover share, with a readonly `profile` identifying its content contract.
  *
  * @remarks
  * The trigger is the component's `element`. The tip is generated from the template on each show and appended to the container; `panel` names it while it exists.
@@ -820,7 +682,9 @@ export interface OffcanvasInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface TipInterface extends ComponentInterface {
+export interface TipInterface<P extends TipProfile = TipProfile> extends ComponentInterface {
+	/** Names the Bootstrap profile supplying this tip's content and behavior. */
+	readonly profile: P
 	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
 	readonly visible: boolean
 	/** Reports the tip's transition phase. */
@@ -848,7 +712,7 @@ export interface TipInterface extends ComponentInterface {
 	 *
 	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
 	 */
-	write(content: TooltipContent): void
+	write(content: TipProfileMap[P]['content']): void
 }
 
 /**
@@ -887,11 +751,11 @@ export interface PopoverContent extends TooltipContent {
  * }
  * ```
  */
-export interface TooltipInterface extends TipInterface {
+export interface TooltipInterface extends TipInterface<'tooltip'> {
 	/**
-	 * Replaces the tooltip's content; a shown tip renders again with it.
+	 * Replaces the tooltip's title; a shown tooltip renders again with it.
 	 *
-	 * @param content - The title the tip shows from this call on.
+	 * @param content - The title the tooltip shows from this call on.
 	 */
 	write(content: TooltipContent): void
 }
@@ -906,11 +770,11 @@ export interface TooltipInterface extends TipInterface {
  * }
  * ```
  */
-export interface PopoverInterface extends TipInterface {
+export interface PopoverInterface extends TipInterface<'popover'> {
 	/**
-	 * Replaces the popover's content; a shown tip renders again with it.
+	 * Replaces the popover's header and body; a shown popover renders again with them.
 	 *
-	 * @param content - The header and body the tip shows from this call on.
+	 * @param content - The header and body the popover shows from this call on.
 	 */
 	write(content: PopoverContent): void
 }
@@ -1347,7 +1211,7 @@ export interface ScrollspyScrollOptions {
  */
 export interface AlertOptions {
 	/** Lists the hooks the factory binds to the alert's wire events. */
-	readonly on?: AlertHooks
+	readonly on?: ComponentHooks<AlertEventMap>
 }
 
 /**
@@ -1360,7 +1224,7 @@ export interface AlertOptions {
  */
 export interface ButtonOptions {
 	/** Lists the hooks the factory binds to the button's wire event. */
-	readonly on?: ButtonHooks
+	readonly on?: ComponentHooks<ButtonEventMap>
 }
 
 /**
@@ -1396,7 +1260,7 @@ export interface CarouselOptions {
 	 */
 	readonly wrap?: boolean
 	/** Lists the hooks the factory binds to the carousel's wire events. */
-	readonly on?: CarouselHooks
+	readonly on?: ComponentHooks<CarouselEventMap>
 }
 
 /**
@@ -1424,7 +1288,7 @@ export interface CollapseOptions {
 	 */
 	readonly toggle?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
-	readonly on?: CollapseHooks
+	readonly on?: ComponentHooks<CollapseEventMap>
 }
 
 /**
@@ -1444,7 +1308,7 @@ export interface DropdownOptions {
 	/** Configures where the menu is placed. */
 	readonly position?: DropdownPositionOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
-	readonly on?: DropdownHooks
+	readonly on?: ComponentHooks<DropdownEventMap>
 }
 
 /**
@@ -1468,7 +1332,7 @@ export interface ModalOptions {
 	 */
 	readonly focus?: boolean
 	/** Lists the hooks the factory binds to the modal's wire events. */
-	readonly on?: ModalHooks
+	readonly on?: ComponentHooks<ModalEventMap>
 }
 
 /**
@@ -1492,7 +1356,7 @@ export interface OffcanvasOptions {
 	 */
 	readonly scroll?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
-	readonly on?: OffcanvasHooks
+	readonly on?: ComponentHooks<OffcanvasEventMap>
 }
 
 /**
@@ -1536,7 +1400,7 @@ export interface PopoverOptions {
 	/** Configures how the tip sanitizes the HTML it inserts. */
 	readonly sanitize?: TipSanitizeOptions
 	/** Lists the hooks the factory binds to the trigger's wire events. */
-	readonly on?: PopoverHooks
+	readonly on?: ComponentHooks<PopoverEventMap>
 }
 
 /**
@@ -1562,7 +1426,7 @@ export interface ScrollspyOptions {
 	/** Configures how a link click scrolls to its section. */
 	readonly scroll?: ScrollspyScrollOptions
 	/** Lists the hooks the factory binds to the spied element's wire event. */
-	readonly on?: ScrollspyHooks
+	readonly on?: ComponentHooks<ScrollspyEventMap>
 }
 
 /**
@@ -1575,7 +1439,7 @@ export interface ScrollspyOptions {
  */
 export interface TabOptions {
 	/** Lists the hooks the factory binds to the tab's wire events. */
-	readonly on?: TabHooks
+	readonly on?: ComponentHooks<TabEventMap>
 }
 
 /**
@@ -1599,7 +1463,7 @@ export interface ToastOptions {
 	/** Configures how the toast hides itself. */
 	readonly dismiss?: ToastDismissOptions
 	/** Lists the hooks the factory binds to the toast's wire events. */
-	readonly on?: ToastHooks
+	readonly on?: ComponentHooks<ToastEventMap>
 }
 
 /**
@@ -1643,7 +1507,7 @@ export interface TooltipOptions {
 	/** Configures how the tip sanitizes the HTML it inserts. */
 	readonly sanitize?: TipSanitizeOptions
 	/** Lists the hooks the factory binds to the trigger's wire events. */
-	readonly on?: TooltipHooks
+	readonly on?: ComponentHooks<TooltipEventMap>
 }
 
 /**
@@ -2085,74 +1949,186 @@ export interface PopoverInput extends TooltipInput {
 	readonly content?: string | number | null
 }
 
-/** Describes a Bootstrap data API route delivered to a plugin adapter. */
-export interface EngineRoute {
-	/** Names the plugin receiving the route. */
-	readonly plugin: BrowserPlugin
-	/** Names the native event, or load for boot initialization. */
-	readonly event: 'click' | 'keydown' | 'keyup' | 'load'
-	/** Selects matching triggers. */
-	readonly selector: string
-	/** Names the Bootstrap operation the adapter performs. */
-	readonly action: 'toggle' | 'dismiss' | 'slide' | 'key' | 'load'
-	/** Selects the trigger, its selector targets, or a dismiss ancestor as the plugin host. */
-	readonly target: 'self' | 'selector' | 'dismiss' | 'dropdown'
-	/** Selects the hosts the route accepts; when no resolved host matches, the route leaves the event alone, as Bootstrap's carousel does for a target without its class (`node_modules/bootstrap/js/src/carousel.js:433-436`). */
-	readonly gate?: string
-	/** If `true`, the route skips a trigger Bootstrap's `isDisabled` reports, as the alert, toast, offcanvas, and tab data APIs do; if `false`, a disabled trigger still routes, as the button, carousel, collapse, and modal data APIs do. */
-	readonly guard?: boolean
-}
-
-/** Carries a routed interaction and its originating trigger to a plugin adapter. */
+/** Carries a routed trigger, its native event, and the dispatching scope's registry to a plugin handler. */
 export interface EngineInteraction {
-	/** Names the scope dispatching this interaction. */
-	readonly owner: EngineScopeInterface
-	/** Names the resolved route. */
-	readonly route: EngineRoute
 	/** Names the originating trigger or boot host. */
 	readonly trigger: HTMLElement
 	/** Carries native input; absent for boot initialization. */
 	readonly event?: Event
+	/** Supplies document lookup and creator ownership for this interaction. */
+	readonly registry: RegistryInterface
 }
 
-/** Describes document-wide component lookup, ownership, release, and factory settlement without booting a scope. */
-export interface EngineRegistryInterface {
-	/** Looks up a live component by element and plugin, across scopes of this document. */
-	component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined
-	/** Registers a component owned by this creator, returning an existing live instance when present. */
-	own(plugin: BrowserPlugin, component: ComponentInterface): ComponentInterface
-	/** Releases a component only when it is still the registered instance. */
-	release(plugin: BrowserPlugin, component: ComponentInterface): void
+/** Carries a component's view of its own kind in the document registry. */
+export interface ComponentContext<T extends ComponentInterface> {
 	/**
-	 * Settles a factory call, replacing a markup-built lifetime when explicit options first arrive.
-	 * @param plugin - Plugin namespace.
+	 * Returns a live sibling on the host, or undefined.
 	 * @param element - Component host.
-	 * @param options - Explicit leaves; an empty record preserves the registered lifetime.
-	 * @param build - Narrows and returns a retained lifetime, or constructs one when absent.
+	 * @returns The live sibling, or undefined.
+	 */
+	component(element: HTMLElement): T | undefined
+	/**
+	 * Registers a live component on its host.
+	 * @param component - Component to register.
+	 * @throws Thrown when a different live component holds the entry: VeneerError with code REGISTRY_CONFLICT.
+	 */
+	own(component: T): void
+	/**
+	 * Releases a component only while it holds the entry.
+	 * @param component - Component to release.
+	 */
+	release(component: T): void
+}
+
+/** Carries a routed trigger, its native event, and the plugin's context to a typed handler. */
+export interface PluginInteraction<T extends ComponentInterface> {
+	/** Names the originating trigger or boot host. */
+	readonly trigger: HTMLElement
+	/** Carries native input; absent for boot initialization. */
+	readonly event?: Event
+	/** Supplies lookup and ownership for components of this kind. */
+	readonly context: ComponentContext<T>
+}
+
+/** Describes document-wide closing through a plugin's component context. */
+export interface PluginClearInput<T extends ComponentInterface> {
+	/** Lists native events that request clearing. */
+	readonly events: readonly string[]
+	/** Clears components through lookup filtered to the nearest live scope. */
+	readonly execute: (event: Event, context: ComponentContext<T>) => void
+}
+
+/** Describes a typed data API route that the plugin binder translates into executable work. */
+export interface PluginRouteInput<T extends ComponentInterface> {
+	/** Names the native event to route. */
+	readonly event: string
+	/** Selects the closest matching trigger. */
+	readonly selector: string
+	/** Selects an accepted host; a route with no matching host leaves the event alone. */
+	readonly gate?: string
+	/** If true, serves disabled triggers; if false, skips them. Default: true. */
+	readonly disabled?: boolean
+	/** If true, prevents every click's default; if false, prevents only anchor and area clicks. Default: false. */
+	readonly prevent?: boolean
+	/** Resolves component hosts from the trigger. Default: the trigger itself. */
+	readonly hosts?: (trigger: HTMLElement) => readonly HTMLElement[]
+	/** Performs work on each resolved component. Default: creation only. */
+	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
+}
+
+/** Describes the hosts a plugin initializes when its scope boots. */
+export interface PluginBootInput<T extends ComponentInterface> {
+	/** Selects boot hosts under the root, including the root itself. */
+	readonly selector: string
+	/** Performs work after creating or finding the component. Default: creation only. */
+	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
+}
+
+/** Describes document-wide closing a plugin runs in every live scope on its events. */
+export interface PluginClearInterface {
+	/** Lists the native events that request clearing. */
+	readonly events: readonly string[]
+	/** Clears components through a registry filtered to the nearest live scope; must remain throw-free. */
+	readonly execute: (event: Event, registry: RegistryInterface) => void
+}
+
+/** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
+export interface PluginInput<T extends ComponentInterface> {
+	/** Names the registry key and Bootstrap event namespace. */
+	readonly name: string
+	/** Checks whether a registered component belongs to this implementation. */
+	readonly is: Guard<T>
+	/** Creates a component that registers with the supplied context. */
+	readonly create: (element: HTMLElement, context: ComponentContext<T>) => T
+	/** Lists routes in dispatch order. Default: none. */
+	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
+	/** Describes initialization after document load. Default: absent. */
+	readonly boot?: PluginBootInput<T>
+	/** Describes clearing before this plugin's routes. Default: absent. */
+	readonly clear?: PluginClearInput<T>
+}
+
+/** Describes a bound route the engine dispatches. */
+export interface PluginRouteInterface {
+	/** Names the native event to route. */
+	readonly event: string
+	/** Selects the closest matching trigger. */
+	readonly selector: string
+	/** Resolves hosts, applies route conditions, and performs the handler. */
+	readonly execute: (interaction: EngineInteraction) => void
+}
+
+/** Describes bound boot work the engine runs over the root. */
+export interface PluginBootInterface {
+	/** Selects boot hosts under the root, including the root itself. */
+	readonly selector: string
+	/** Creates or finds the component and performs its boot handler. */
+	readonly execute: (interaction: EngineInteraction) => void
+}
+
+/** Describes a built plugin that a scope routes and a registry keys. */
+export interface PluginInterface<T extends ComponentInterface = ComponentInterface> {
+	/** Names the registry key and Bootstrap event namespace. */
+	readonly name: string
+	/** Checks whether a registered component belongs to this implementation. */
+	readonly is: Guard<T>
+	/** Creates a component that registers with the supplied registry. */
+	readonly create: (element: HTMLElement, registry: RegistryInterface) => T
+	/** Lists bound routes in dispatch order. */
+	readonly routes: readonly PluginRouteInterface[]
+	/** Describes initialization after document load. Default: absent. */
+	readonly boot?: PluginBootInterface
+	/** Describes clearing before this plugin's routes. Default: absent. */
+	readonly clear?: PluginClearInterface
+}
+
+/** Describes document-wide lookup, component contexts, and factory settlement by plugin and host. */
+export interface RegistryInterface {
+	/**
+	 * Returns a live component accepted by the plugin's guard, or undefined.
+	 * @param plugin - Plugin key and implementation guard.
+	 * @param element - Component host.
+	 * @returns The accepted live component, or undefined.
+	 */
+	component<T extends ComponentInterface>(
+		plugin: PluginInterface<T>,
+		element: HTMLElement,
+	): T | undefined
+	/**
+	 * Returns a context for components of the plugin's kind.
+	 * @param plugin - Plugin key and implementation guard.
+	 * @returns A context for lookup, ownership, and release.
+	 */
+	context<T extends ComponentInterface>(plugin: PluginInterface<T>): ComponentContext<T>
+	/**
+	 * Retains a live component or replaces markup configuration when explicit options first arrive.
+	 * @param plugin - Plugin key and implementation guard.
+	 * @param element - Component host.
+	 * @param options - Explicit options; an empty record retains the live component.
+	 * @param build - Constructs and registers a component when no configured component is retained.
 	 * @returns The retained or constructed component.
 	 */
 	settle<T extends ComponentInterface>(
-		plugin: BrowserPlugin,
+		plugin: PluginInterface<T>,
 		element: HTMLElement,
 		options: object,
-		build: (existing: ComponentInterface | undefined) => T,
+		build: (context: ComponentContext<T>) => NoInfer<T>,
 	): T
 }
 
-/** Describes a boot scope with document-wide lookup and ownership of the components its data API creates. */
-export interface EngineScopeInterface extends EngineInterface, EngineRegistryInterface {
-	/** Looks up a live component across scopes and factory lifetimes of this document; a clear adapter resolves it only when this scope is the element's nearest live scope, including the root itself. */
-	component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined
+/** Configures a boot scope at creation. */
+export interface EngineOptions {
+	/** Lists exactly the plugins this scope routes; later same-named entries replace in place. Default: createBootstrapPlugins(). */
+	readonly plugins?: readonly PluginInterface[]
 }
 
-/** Describes a plugin family's factory and data API dispatch boundary. */
-export interface EngineAdapter {
-	/** Creates a real component that registers itself with its dispatching scope. */
-	create(element: HTMLElement, owner: EngineScopeInterface): ComponentInterface
-	/** Performs the plugin-specific behavior for a routed interaction. */
-	dispatch(component: ComponentInterface, interaction: EngineInteraction): void
-	/** Handles document clicks and key releases for every live scope; the supplied scope resolves a component through the document registry only when it is the element's nearest live scope, regardless of its creator. Must remain throw-free so clearing cannot interrupt routing. */
-	clear?(event: Event, owner: EngineScopeInterface): void
+/** Names a tip's Bootstrap profile. */
+export type TipProfile = 'tooltip' | 'popover'
+
+/** Maps each Bootstrap tip profile to its options and writable content. */
+export interface TipProfileMap {
+	readonly tooltip: { readonly options: TooltipOptions; readonly content: TooltipContent }
+	readonly popover: { readonly options: PopoverOptions; readonly content: PopoverContent }
 }
 
 /** Configures a backdrop node and its mousedown callback. */
@@ -2164,7 +2140,7 @@ export interface BackdropOptions {
 	/** If true, applies fade and waits for transitions; if false, completes immediately. Default: false. */
 	readonly animation?: boolean
 	/** If true, creates a backdrop; if false, show and hide perform no DOM work. Default: true. */
-	readonly visible?: boolean
+	readonly enabled?: boolean
 	/** Receives native mousedown on the backdrop. */
 	readonly click?: (event: MouseEvent) => void
 }
@@ -2239,24 +2215,18 @@ export interface LockContext {
 	readonly snapshots: readonly LockSnapshot[]
 }
 
-/** Configures sanitized template markup and selector-addressed content slots. */
-export interface TipRendererOptions {
-	/** Supplies the root markup. Default: a div element. */
-	readonly template?: string
-	/** Maps selectors to text, elements, or empty values that remove their slots; null follows Bootstrap's content API for removing a slot. */
-	readonly content?: Readonly<Record<string, string | HTMLElement | null | undefined>>
-	/** If true, inserts strings as HTML and moves elements; if false, inserts text. Default: false. */
+/** Configures the markup a tip renders. */
+export interface TipRenderOptions {
+	/** Supplies the root markup. */
+	readonly template: string
+	/** Maps selectors to text or elements; a falsy value removes its slot. */
+	readonly content: Readonly<Record<string, string | HTMLElement | undefined>>
+	/** If true, inserts sanitized HTML and moves elements; if false, inserts text. Default: false. */
 	readonly html?: boolean
-	/** Lists space-separated classes appended to the rendered root. Default: empty. */
+	/** Lists space-separated classes added to the root. Default: absent. */
 	readonly class?: string
-	/** Configures the allowlist or the typed transform that replaces the built-in sanitizer. */
+	/** Configures the allowlist or replacement sanitizer. Default: Bootstrap's sanitizer. */
 	readonly sanitize?: TipSanitizeOptions
-}
-
-/** Describes a renderer producing a detached Bootstrap tip from a template and content map. */
-export interface TipRendererInterface {
-	/** Renders a fresh detached root, or undefined when sanitizing removes the entire template. */
-	render(): HTMLElement | undefined
 }
 
 /**
@@ -2304,48 +2274,75 @@ export interface PlacementOptions {
 
 /** Describes physical inset values in CSS pixels. */
 export interface PlacementInsets {
+	/** Sets the top inset in CSS pixels. */
 	readonly top: number
+	/** Sets the right inset in CSS pixels. */
 	readonly right: number
+	/** Sets the bottom inset in CSS pixels. */
 	readonly bottom: number
+	/** Sets the left inset in CSS pixels. */
 	readonly left: number
 }
 
 /** Describes narrowed overflow checks shared by flip and tether correction. */
 export interface PlacementOverflowOptions {
+	/** If true, applies the overflow check; if false, skips it. */
 	readonly enabled: boolean
+	/** If true, checks the main axis; if false, skips it. */
 	readonly main: boolean
+	/** If true, checks the alternate axis; if false, skips it. */
 	readonly alternate: boolean
+	/** Selects the clipping boundary. */
 	readonly boundary: HTMLElement | 'clippingParents' | 'viewport' | 'document'
+	/** Selects the root clipping rectangle. */
 	readonly root: 'viewport' | 'document'
+	/** If true, checks reference clipping; if false, checks floating clipping. */
 	readonly reference: boolean
+	/** Sets the inset from each boundary edge. */
 	readonly padding: PlacementInsets
 }
 
 /** Carries the narrowed serializable Popper subset consumed by the anchor mechanism. */
 export interface PlacementSettings {
+	/** Requests the floating side and alignment. */
 	readonly placement: FloatingPlacement
+	/** Lists fallbacks in preference order. */
 	readonly fallback: readonly FloatingPlacement[]
+	/** Sets skidding and separation in CSS pixels. */
 	readonly offset: FloatingOffset
+	/** Configures the flip boundary checks. */
 	readonly flip: PlacementOverflowOptions
+	/** Configures the position correction checks. */
 	readonly overflow: PlacementOverflowOptions
+	/** If true, permits alignment flips; if false, retains alignment. */
 	readonly variations: boolean
+	/** Lists placements available to automatic selection. */
 	readonly allowed: readonly FloatingPlacement[]
+	/** If true, tethers the floating box; if false, permits detachment. */
 	readonly tether: boolean
+	/** Sets main and alternate tether offsets in CSS pixels. */
 	readonly shift: { readonly main: number; readonly alternate: number }
+	/** If true, positions the arrow; if false, leaves its position alone. */
 	readonly arrow: boolean
 }
 
 /** Describes a fallback value and the constructed rules it references. */
 export interface PlacementFallback {
+	/** Carries the position-try-fallbacks declaration value. */
 	readonly value: string
+	/** Lists the constructed CSS rules referenced by the value. */
 	readonly rules: readonly string[]
 }
 
 /** Carries one inline declaration restored when an anchor lifetime ends. */
 export interface PlacementSnapshot {
+	/** Names the element whose declaration is saved. */
 	readonly element: HTMLElement
+	/** Names the saved CSS property. */
 	readonly property: string
+	/** Carries the original inline value. */
 	readonly value: string
+	/** Carries the original declaration priority. */
 	readonly priority: string
 }
 

@@ -1,17 +1,16 @@
 import type {
 	CollapseInterface,
 	CollapseOptions,
-	EngineRegistryInterface,
+	ComponentContext,
 	VisibilityPhase,
 } from './types.js'
-import { Engine } from './Engine.js'
+import { parseInput } from './parsers.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { WIRE_EVENTS } from './constants.js'
+import { COLLAPSE_EVENTS } from './constants.js'
 import {
 	awaitTransition,
 	bindEventMap,
 	emitEvent,
-	readInput,
 	reflow,
 	resolveCollapseOptions,
 	resolveTargets,
@@ -21,30 +20,35 @@ import { isBrowserElement } from './validators.js'
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
 export class Collapse implements CollapseInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Collapse>
 	#options: CollapseOptions
 	#triggers: readonly HTMLElement[]
 	#controller = new AbortController()
 	#unbind: () => void
-	#snapshots = new Map<HTMLElement, Map<string, string | null>>()
+	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
 
 	/** Initializes trigger attributes and optionally toggles the panel.
 	 * @param element - Panel driven by this lifetime.
 	 * @param options - Resolved markup and typed options.
-	 * @param owner - Registry context supplied by the factory.
+	 * @param context - Context for lookup and ownership of this kind.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: CollapseOptions) {
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Collapse>,
+		options: CollapseOptions = {},
+	) {
 		this.#element = element
-		this.#owner = owner
+		this.#context = context
+		options = resolveCollapseOptions(parseInput(element), options, element.ownerDocument)
 		this.#options = options
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.collapse, options.on)
+		this.#unbind = bindEventMap(element, COLLAPSE_EVENTS, options.on)
 		this.#remember(element, ['class', 'style'])
 		this.#triggers = Array.from(
 			element.ownerDocument.querySelectorAll('[data-bs-toggle="collapse"]'),
 		)
 			.filter(isBrowserElement)
 			.filter((trigger) => resolveTargets(trigger).includes(element))
-		owner.own('collapse', this)
+		context.own(this)
 		if (options.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
 				const target = resolveTargets(trigger)[0]
@@ -92,23 +96,14 @@ export class Collapse implements CollapseInterface {
 		)
 			.filter((element) => element !== this.#element)
 			.map((element) => {
-				const existing = this.#owner.component(element, 'collapse')
-				return existing instanceof Collapse
+				const existing = this.#context.component(element)
+				return existing !== undefined
 					? existing
-					: new Collapse(
-							element,
-							this.#owner,
-							resolveCollapseOptions(
-								readInput(element, 'collapse'),
-								{ toggle: false },
-								element.ownerDocument,
-							),
-						)
+					: new Collapse(element, this.#context, { toggle: false })
 			})
 		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
 			return
-		if (emitEvent(this.#element, WIRE_EVENTS.collapse.show).defaultPrevented || this.destroyed)
-			return
+		if (emitEvent(this.#element, COLLAPSE_EVENTS.show).defaultPrevented || this.destroyed) return
 		for (const sibling of siblings) sibling.hide()
 		const dimension = this.#dimension()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.components.collapse.base)
@@ -128,8 +123,7 @@ export class Collapse implements CollapseInterface {
 			!this.visible
 		)
 			return
-		if (emitEvent(this.#element, WIRE_EVENTS.collapse.hide).defaultPrevented || this.destroyed)
-			return
+		if (emitEvent(this.#element, COLLAPSE_EVENTS.hide).defaultPrevented || this.destroyed) return
 		const dimension = this.#dimension()
 		this.#element.style[dimension] = `${this.#element.getBoundingClientRect()[dimension]}px`
 		reflow(this.#element)
@@ -160,13 +154,13 @@ export class Collapse implements CollapseInterface {
 		this.#unbind()
 		for (const [element, attributes] of this.#snapshots)
 			for (const [name, value] of attributes)
-				if (value === null) {
+				if (value === undefined) {
 					// Materialize pending CSSOM serialization before removing the attribute.
 					element.getAttribute(name)
 					element.removeAttribute(name)
 				} else element.setAttribute(name, value)
 		this.#snapshots.clear()
-		this.#owner.release('collapse', this)
+		this.#context.release(this)
 	}
 
 	#dimension(): 'width' | 'height' {
@@ -187,9 +181,9 @@ export class Collapse implements CollapseInterface {
 			.filter((element) => !nested.includes(element))
 	}
 	#remember(element: HTMLElement, names: readonly string[]): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | null>()
+		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
 		for (const name of names)
-			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name))
+			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
 		this.#snapshots.set(element, attributes)
 	}
 	#writeTriggers(triggers: readonly HTMLElement[], expanded: boolean): void {
@@ -208,30 +202,13 @@ export class Collapse implements CollapseInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		this.#element.style[dimension] = ''
-		emitEvent(this.#element, WIRE_EVENTS.collapse.open)
+		emitEvent(this.#element, COLLAPSE_EVENTS.open)
 	}
 	async #completeHide(): Promise<void> {
 		await awaitTransition(this.#element, true, this.#controller.signal)
 		if (this.destroyed) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.components.collapse.base)
-		emitEvent(this.#element, WIRE_EVENTS.collapse.close)
-	}
-	static {
-		Engine.install('collapse', {
-			create: (element, owner) =>
-				new Collapse(
-					element,
-					owner,
-					resolveCollapseOptions(
-						readInput(element, 'collapse'),
-						{ toggle: false },
-						element.ownerDocument,
-					),
-				),
-			dispatch: (component) => {
-				if (component instanceof Collapse) component.toggle()
-			},
-		})
+		emitEvent(this.#element, COLLAPSE_EVENTS.close)
 	}
 }

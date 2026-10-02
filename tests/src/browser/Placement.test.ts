@@ -1,20 +1,19 @@
-import guide from '../../../guides/veneer.md?raw'
-import { readDepartures } from '../../setup.js'
-import { compareTranscripts } from '../../setupBrowser.js'
 import type { PlacementScenario } from '../../setupBrowser.js'
-import { createRecorder, requireValue } from '@orkestrel/test'
-import { waitForFrame } from '@orkestrel/test/browser'
-import { page } from 'vitest/browser'
-import { describe, expect, it } from 'vitest'
-import { Placement } from '@src/browser'
-import { PLACEMENT_PROPERTIES } from '@src/browser'
+import { readDepartures } from '../../setup.js'
 import {
+	compareTranscripts,
 	createOracle,
 	createPlacementFixture,
 	PlacementRecorder,
 	readPlacementGeometry,
 	runSteps,
 } from '../../setupBrowser.js'
+import { createRecorder, requireValue } from '@orkestrel/test'
+import { waitForFrame } from '@orkestrel/test/browser'
+import { page } from 'vitest/browser'
+import { describe, expect, it } from 'vitest'
+import { Placement, PLACEMENT_PROPERTIES } from '@src/browser'
+import guide from '../../../guides/veneer.md?raw'
 import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 

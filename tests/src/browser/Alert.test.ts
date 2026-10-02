@@ -1,10 +1,8 @@
-import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createAlertPlugin, Registry, createAlert, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
-import { createAlert, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	buildAlert,
@@ -13,6 +11,7 @@ import {
 	recordTranscript,
 	runSteps,
 } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 /** Drives an alert scenario against Bootstrap and the engine with identical markup and steps. */
@@ -152,7 +151,7 @@ describe('Alert', () => {
 			fixture.element.dispatchEvent(new Event('closed.bs.alert'))
 			expect(closed.count).toBe(1)
 			expect(createAlert(fixture.element)).not.toBe(alert)
-			Engine.registry(document).component(fixture.element, 'alert')?.destroy()
+			new Registry(document).component(createAlertPlugin(), fixture.element)?.destroy()
 		} finally {
 			fixture.element.remove()
 		}
@@ -335,7 +334,7 @@ describe('Alert', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'alert')?.destroy()
+			new Registry(document).component(createAlertPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

@@ -1,6 +1,6 @@
 import type { ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import { WIRE_EVENTS, createToast } from '@src/browser'
+import { MODAL_EVENTS, createToast } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
@@ -88,7 +88,7 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		for (const name of [WIRE_EVENTS.modal.open, WIRE_EVENTS.modal.close])
+		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		document.defaultView?.addEventListener('pagehide', () => this.destroy(), { once: true, signal })
 		document.body.append(page)
@@ -157,7 +157,7 @@ export class Showcase {
 		const status = this.#page?.querySelector('#dialog-status')
 		if (status)
 			status.textContent =
-				event.type === WIRE_EVENTS.modal.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
+				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
 	// Applies the value of a clicked Stylesheets or Color mode button, then repaints the header.

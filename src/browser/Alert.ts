@@ -1,18 +1,12 @@
-import type {
-	AlertInterface,
-	AlertOptions,
-	EngineRegistryInterface,
-	VisibilityPhase,
-} from './types.js'
-import { Engine } from './Engine.js'
+import type { AlertInterface, AlertOptions, ComponentContext, VisibilityPhase } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { WIRE_EVENTS } from './constants.js'
+import { ALERT_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent } from './helpers.js'
 
 /** Owns an alert's cancellable close and detached completion within an engine scope. */
 export class Alert implements AlertInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Alert>
 	#lifetime = new AbortController()
 	#pending = new Set<AbortController>()
 	#unbind: () => void
@@ -20,14 +14,14 @@ export class Alert implements AlertInterface {
 	/**
 	 * Binds the alert's hooks to its owning lifetime.
 	 * @param element - Alert host.
-	 * @param owner - Registry context created by the engine.
+	 * @param context - Registry context created by the engine.
 	 * @param options - Initial lifecycle hooks.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: AlertOptions = {}) {
+	constructor(element: HTMLElement, context: ComponentContext<Alert>, options: AlertOptions = {}) {
 		this.#element = element
-		this.#owner = owner
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.alert, options.on)
-		owner.own('alert', this)
+		this.#context = context
+		this.#unbind = bindEventMap(element, ALERT_EVENTS, options.on)
+		context.own(this)
 	}
 
 	/** Returns the alert host, including after removal. */
@@ -54,7 +48,7 @@ export class Alert implements AlertInterface {
 	/** Dispatches a vetoable close and removes the host after its fade. */
 	close(): void {
 		if (this.destroyed) return
-		if (emitEvent(this.#element, WIRE_EVENTS.alert.close).defaultPrevented || this.destroyed) return
+		if (emitEvent(this.#element, ALERT_EVENTS.close).defaultPrevented || this.destroyed) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)) {
 			const pending = new AbortController()
@@ -69,7 +63,7 @@ export class Alert implements AlertInterface {
 		this.#lifetime.abort()
 		for (const pending of this.#pending) pending.abort()
 		this.#pending.clear()
-		this.#owner.release('alert', this)
+		this.#context.release(this)
 		this.#unbind()
 	}
 
@@ -82,15 +76,7 @@ export class Alert implements AlertInterface {
 
 	#remove(): void {
 		this.#element.remove()
-		emitEvent(this.#element, WIRE_EVENTS.alert.remove)
+		emitEvent(this.#element, ALERT_EVENTS.remove)
 		this.destroy()
-	}
-	static {
-		Engine.install('alert', {
-			create: (element, owner) => new Alert(element, owner),
-			dispatch: (component) => {
-				if (component instanceof Alert) component.close()
-			},
-		})
 	}
 }

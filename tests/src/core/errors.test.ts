@@ -4,7 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('VeneerError', () => {
 	it('retains the code, message, and aggregate context', () => {
-		const context = [new Error('Teardown failed')]
+		const context = { errors: [new Error('Teardown failed')] }
 		const error = new VeneerError('ENGINE_DESTROY', 'Component teardown failed', context)
 		expect(error).toBeInstanceOf(Error)
 		expect(error.name).toBe('VeneerError')

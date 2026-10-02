@@ -1,4 +1,6 @@
 import type { TailwindReading } from './setupBrowser.js'
+import { Registry } from '@src/browser'
+import { buildEnginePlugin } from './setupBrowser.js'
 import {
 	createRecorder,
 	createTeardown,
@@ -16,6 +18,29 @@ import {
 } from '@orkestrel/test/browser'
 import { userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+
+describe('consumer plugin recorder', () => {
+	it('records creation, typed dispatch, and clearing around a real DOM lifetime', () => {
+		const fixture = buildEnginePlugin()
+		const registry = new Registry(document)
+		const host = build('button')
+		const component = fixture.plugin.create(host, registry)
+		try {
+			expect(fixture.creations.count).toBe(1)
+			expect(fixture.plugin.is(component)).toBe(true)
+			expect(registry.component(fixture.plugin, host)).toBe(component)
+			requireValue(fixture.plugin.routes[0]).execute({ trigger: host, registry })
+			expect(fixture.dispatches.calls[0]?.[0]).toBe(component)
+			const event = new Event('mechanics-clear')
+			fixture.plugin.clear?.execute(event, registry)
+			expect(fixture.clears.calls[0]?.[0]).toBe(event)
+			expect(fixture.clears.calls[0]?.[1].component(host)).toBe(component)
+		} finally {
+			component.destroy()
+		}
+		expect(registry.component(fixture.plugin, host)).toBeUndefined()
+	})
+})
 import {
 	BODY_BACKGROUNDS,
 	FACE_SCENARIOS,

@@ -1,25 +1,13 @@
-import type {
-	EngineRegistryInterface,
-	ToastInterface,
-	ToastOptions,
-	VisibilityPhase,
-} from './types.js'
-import { Engine } from './Engine.js'
+import type { ComponentContext, ToastInterface, ToastOptions, VisibilityPhase } from './types.js'
+import { parseInput } from './parsers.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { BROWSER_DEFAULTS, UNDECLARED_CLASS_NAMES, WIRE_EVENTS } from './constants.js'
-import {
-	awaitTransition,
-	bindEventMap,
-	emitEvent,
-	readInput,
-	reflow,
-	resolveToastOptions,
-} from './helpers.js'
+import { TOAST_DEFAULTS, UNDECLARED_CLASS_NAMES, TOAST_EVENTS } from './constants.js'
+import { awaitTransition, bindEventMap, emitEvent, reflow, resolveToastOptions } from './helpers.js'
 
 /** Owns a toast's transitions, automatic dismissal, and interaction holds. */
 export class Toast implements ToastInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Toast>
 	#options: ToastOptions
 	#lifetime = new AbortController()
 	#pending = new Map<AbortController, 'showing' | 'hiding'>()
@@ -31,17 +19,17 @@ export class Toast implements ToastInterface {
 	/**
 	 * Resolves markup options and binds hooks and interaction listeners.
 	 * @param element - Bootstrap toast host.
-	 * @param owner - Owning registry scope.
+	 * @param context - Context for lookup and ownership of this kind.
 	 * @param options - Typed leaves overriding markup.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ToastOptions = {}) {
+	constructor(element: HTMLElement, context: ComponentContext<Toast>, options: ToastOptions = {}) {
 		this.#element = element
-		this.#owner = owner
-		this.#options = resolveToastOptions(readInput(element, 'toast'), options)
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.toast, options.on)
-		owner.own('toast', this)
+		this.#context = context
+		this.#options = resolveToastOptions(parseInput(element), options)
+		this.#unbind = bindEventMap(element, TOAST_EVENTS, options.on)
+		context.own(this)
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
-			element.addEventListener(name, (event) => this.#interact(event), {
+			element.addEventListener(name, (event) => this.#handleTrigger(event), {
 				signal: this.#lifetime.signal,
 			})
 	}
@@ -74,7 +62,7 @@ export class Toast implements ToastInterface {
 	/** Writes Bootstrap's show sequence and schedules dismissal after completion. */
 	show(): void {
 		if (this.destroyed) return
-		if (emitEvent(this.#element, WIRE_EVENTS.toast.show).defaultPrevented || this.destroyed) return
+		if (emitEvent(this.#element, TOAST_EVENTS.show).defaultPrevented || this.destroyed) return
 		this.#clear()
 		if (this.#options.animation) this.#element.classList.add(CLASS_NAMES.bootstrap.composables.fade)
 		this.#element.classList.remove(UNDECLARED_CLASS_NAMES.hide)
@@ -94,7 +82,7 @@ export class Toast implements ToastInterface {
 	hide(): void {
 		if (this.destroyed || !this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			return
-		if (emitEvent(this.#element, WIRE_EVENTS.toast.hide).defaultPrevented || this.destroyed) return
+		if (emitEvent(this.#element, TOAST_EVENTS.hide).defaultPrevented || this.destroyed) return
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
 		if (this.#options.animation) {
 			const pending = new AbortController()
@@ -112,7 +100,7 @@ export class Toast implements ToastInterface {
 		this.#pending.clear()
 		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
-		this.#owner.release('toast', this)
+		this.#context.release(this)
 		this.#unbind()
 	}
 
@@ -127,7 +115,7 @@ export class Toast implements ToastInterface {
 
 	#open(): void {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.showing)
-		emitEvent(this.#element, WIRE_EVENTS.toast.open)
+		emitEvent(this.#element, TOAST_EVENTS.open)
 		this.#schedule()
 	}
 
@@ -137,14 +125,14 @@ export class Toast implements ToastInterface {
 			CLASS_NAMES.bootstrap.composables.showing,
 			CLASS_NAMES.bootstrap.composables.show,
 		)
-		emitEvent(this.#element, WIRE_EVENTS.toast.close)
+		emitEvent(this.#element, TOAST_EVENTS.close)
 	}
 
 	#schedule(): void {
 		if (this.destroyed || !this.#options.dismiss?.automatic || this.#mouse || this.#keyboard) return
 		this.#timer = window.setTimeout(
 			() => this.hide(),
-			this.#options.dismiss.delay ?? BROWSER_DEFAULTS.toast.delay,
+			this.#options.dismiss.delay ?? TOAST_DEFAULTS.delay,
 		)
 	}
 
@@ -153,7 +141,7 @@ export class Toast implements ToastInterface {
 		this.#timer = undefined
 	}
 
-	#interact(event: Event): void {
+	#handleTrigger(event: Event): void {
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
 		if (event.type === 'mouseover' || event.type === 'mouseout') this.#mouse = entering
 		else this.#keyboard = entering
@@ -165,13 +153,5 @@ export class Toast implements ToastInterface {
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (related instanceof realm.Node && this.#element.contains(related)) return
 		this.#schedule()
-	}
-	static {
-		Engine.install('toast', {
-			create: (element, owner) => new Toast(element, owner),
-			dispatch: (component) => {
-				if (component instanceof Toast) component.hide()
-			},
-		})
 	}
 }

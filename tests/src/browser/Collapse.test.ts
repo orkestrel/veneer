@@ -1,7 +1,6 @@
-import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
+import { createCollapsePlugin, Registry, createCollapse, createEngine } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
-import guide from '../../../guides/veneer.md?raw'
 import {
 	createRecorder,
 	requireValue,
@@ -9,7 +8,6 @@ import {
 	waitForDelay,
 	waitForEvent,
 } from '@orkestrel/test'
-import { createCollapse, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildAccordion,
@@ -20,6 +18,7 @@ import {
 	runSteps,
 } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
@@ -143,33 +142,38 @@ describe('Collapse oracle', () => {
 		},
 	)
 
-	it('matches a prevented show through the data API', async () => {
-		const fixture = buildCollapse()
-		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
-		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
-		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
-		try {
-			for (const root of [expectedRoot, fixture.element])
-				root.addEventListener('show.bs.collapse', (event) => event.preventDefault())
-			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
-				{ action: 'click', selector: 'a' },
-			])
-			const actual = await runSteps({ ...oracle, root: fixture.element }, [
-				{ action: 'click', selector: 'a' },
-			])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
-			expect(actual[0]?.readings).toContainEqual({
-				path: '$/div[1]/div[1]',
-				property: 'events[0].defaultPrevented',
-				value: 'true',
-			})
-		} finally {
-			engine.destroy()
-			oracle.destroy()
-			fixture.element.remove()
-		}
-	})
+	it.each([false, true])(
+		'matches a prevented show through the data API with default toggle %s',
+		async (defaultToggle) => {
+			const fixture = buildCollapse()
+			if (defaultToggle)
+				requireValue(fixture.element.querySelector('#panel')).removeAttribute('data-bs-toggle')
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const engine = createEngine(fixture.element)
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			try {
+				for (const root of [expectedRoot, fixture.element])
+					root.addEventListener('show.bs.collapse', (event) => event.preventDefault())
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, [
+					{ action: 'click', selector: 'a' },
+				])
+				const actual = await runSteps({ ...oracle, root: fixture.element }, [
+					{ action: 'click', selector: 'a' },
+				])
+				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(actual[0]?.readings).toContainEqual({
+					path: '$/div[1]/div[1]',
+					property: 'events[0].defaultPrevented',
+					value: 'true',
+				})
+			} finally {
+				engine.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
 
 	it('matches two clicks before transition completion', async () => {
 		const fixture = buildCollapse()
@@ -373,7 +377,7 @@ describe('Collapse oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'collapse')?.destroy()
+			new Registry(document).component(createCollapsePlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

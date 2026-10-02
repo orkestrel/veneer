@@ -1,15 +1,9 @@
-import type {
-	EngineRegistryInterface,
-	ModalInterface,
-	ModalOptions,
-	VisibilityPhase,
-} from './types.js'
-import { activateOverlay, readInput, resolveModalOptions } from './helpers.js'
-import { Engine } from './Engine.js'
+import type { ComponentContext, ModalInterface, ModalOptions, VisibilityPhase } from './types.js'
+import { parseInput } from './parsers.js'
+import { resolveModalOptions, awaitTransition, bindEventMap, emitEvent, reflow } from './helpers.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { Backdrop } from './Backdrop.js'
-import { UNDECLARED_CLASS_NAMES, WIRE_EVENTS } from './constants.js'
-import { awaitTransition, bindEventMap, emitEvent, reflow } from './helpers.js'
+import { UNDECLARED_CLASS_NAMES, MODAL_EVENTS } from './constants.js'
 import { Lock } from './Lock.js'
 import { Trap } from './Trap.js'
 
@@ -22,7 +16,7 @@ import { Trap } from './Trap.js'
 export class Modal implements ModalInterface {
 	#element: HTMLElement
 	#dialog: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Modal>
 	#options: ModalOptions
 	#lifetime = new AbortController()
 	#showing: AbortController | undefined
@@ -37,26 +31,27 @@ export class Modal implements ModalInterface {
 	/**
 	 * Binds a modal to its owning scope without showing it.
 	 * @param element - Bootstrap modal host containing a dialog.
-	 * @param owner - Registry scope owning this lifetime.
+	 * @param context - Registry scope owning this lifetime.
 	 * @param options - Resolved dismissal, focus, and hook options.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ModalOptions = {}) {
+	constructor(element: HTMLElement, context: ComponentContext<Modal>, options: ModalOptions = {}) {
 		this.#element = element
 		this.#dialog =
 			element.querySelector<HTMLElement>(
 				`.${CLASS_NAMES.bootstrap.components.modal.dialog.base}`,
 			) ?? element
-		this.#owner = owner
+		this.#context = context
+		options = resolveModalOptions(parseInput(element), options)
 		this.#options = options
 		this.#backdrop = new Backdrop({
 			root: element.ownerDocument.body,
 			animation: element.classList.contains(CLASS_NAMES.bootstrap.composables.fade),
-			visible: options.dismiss?.backdrop !== false,
+			enabled: options.dismiss?.backdrop !== false,
 		})
 		this.#trap = new Trap(element)
 		this.#lock = new Lock(element.ownerDocument)
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.modal, options.on)
-		owner.own('modal', this)
+		this.#unbind = bindEventMap(element, MODAL_EVENTS, options.on)
+		context.own(this)
 		element.addEventListener(
 			'keydown',
 			(event) => {
@@ -120,10 +115,7 @@ export class Modal implements ModalInterface {
 	 */
 	show(related?: HTMLElement): void {
 		if (this.destroyed || this.visible || this.#hiding) return
-		if (
-			emitEvent(this.#element, WIRE_EVENTS.modal.show, { related }).defaultPrevented ||
-			this.destroyed
-		)
+		if (emitEvent(this.#element, MODAL_EVENTS.show, { related }).defaultPrevented || this.destroyed)
 			return
 		this.#showing = new AbortController()
 		this.#lock.acquire()
@@ -135,7 +127,7 @@ export class Modal implements ModalInterface {
 	/** Closes a shown modal unless its hide event is prevented. */
 	hide(): void {
 		if (this.destroyed || !this.visible || this.#showing || this.#hiding) return
-		if (emitEvent(this.#element, WIRE_EVENTS.modal.hide).defaultPrevented || this.destroyed) return
+		if (emitEvent(this.#element, MODAL_EVENTS.hide).defaultPrevented || this.destroyed) return
 		this.#hiding = new AbortController()
 		this.#trap.deactivate()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
@@ -192,7 +184,7 @@ export class Modal implements ModalInterface {
 		)
 			this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
 		this.#unbind()
-		this.#owner.release('modal', this)
+		this.#context.release(this)
 	}
 
 	async #open(related: HTMLElement | undefined, transition: AbortController): Promise<void> {
@@ -215,7 +207,7 @@ export class Modal implements ModalInterface {
 		if (transition.signal.aborted) return
 		if (this.#options.focus !== false) this.#trap.activate()
 		this.#showing = undefined
-		emitEvent(element, WIRE_EVENTS.modal.open, { related })
+		emitEvent(element, MODAL_EVENTS.open, { related })
 	}
 
 	async #close(transition: AbortController): Promise<void> {
@@ -234,12 +226,11 @@ export class Modal implements ModalInterface {
 		this.#element.style.paddingRight = ''
 		this.#lock.release()
 		this.#hiding = undefined
-		emitEvent(this.#element, WIRE_EVENTS.modal.close)
+		emitEvent(this.#element, MODAL_EVENTS.close)
 	}
 
 	async #prevent(): Promise<void> {
-		if (this.destroyed || emitEvent(this.#element, WIRE_EVENTS.modal.prevent).defaultPrevented)
-			return
+		if (this.destroyed || emitEvent(this.#element, MODAL_EVENTS.prevent).defaultPrevented) return
 		const element = this.#element
 		if (
 			element.style.overflowY === 'hidden' ||
@@ -262,29 +253,5 @@ export class Modal implements ModalInterface {
 		element.style.overflowY = this.#overflow ?? ''
 		this.#overflow = undefined
 		this.#bounce = undefined
-	}
-	static {
-		Engine.install('modal', {
-			create: (element, owner) =>
-				new Modal(element, owner, resolveModalOptions(readInput(element, 'modal'))),
-			dispatch(component, interaction) {
-				if (!(component instanceof Modal)) return
-				if (interaction.route.action === 'dismiss') component.hide()
-				else {
-					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:352-370).
-					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
-						`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-					)
-					const previous = opened ? interaction.owner.component(opened, 'modal') : undefined
-					activateOverlay(
-						component,
-						interaction.trigger,
-						WIRE_EVENTS.modal,
-						previous instanceof Modal ? previous : undefined,
-						true,
-					)
-				}
-			},
-		})
 	}
 }

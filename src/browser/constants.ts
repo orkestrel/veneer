@@ -1,4 +1,18 @@
-import type { EngineRoute } from './types.js'
+import type {
+	AlertEventMap,
+	ButtonEventMap,
+	CarouselEventMap,
+	CollapseEventMap,
+	DropdownEventMap,
+	ModalEventMap,
+	OffcanvasEventMap,
+	ScrollspyEventMap,
+	TabEventMap,
+	ToastEventMap,
+	TooltipEventMap,
+	TipProfile,
+	FloatingPlacement,
+} from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
 /**
@@ -20,36 +34,124 @@ export const UNDECLARED_CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	}),
 })
 
-/** Maps one-word component hooks to Bootstrap wire events and the button notification. */
-export const WIRE_EVENTS = Object.freeze({
-	alert: Object.freeze({ close: 'close.bs.alert', remove: 'closed.bs.alert' }),
-	button: Object.freeze({ toggle: 'toggle.vn.button' }),
-	carousel: Object.freeze({ slide: 'slide.bs.carousel', change: 'slid.bs.carousel' }),
-	collapse: Object.freeze({
-		show: 'show.bs.collapse',
-		open: 'shown.bs.collapse',
-		hide: 'hide.bs.collapse',
-		close: 'hidden.bs.collapse',
-	}),
-	dropdown: Object.freeze({
-		show: 'show.bs.dropdown',
-		open: 'shown.bs.dropdown',
-		hide: 'hide.bs.dropdown',
-		close: 'hidden.bs.dropdown',
-	}),
-	modal: Object.freeze({
-		show: 'show.bs.modal',
-		open: 'shown.bs.modal',
-		hide: 'hide.bs.modal',
-		close: 'hidden.bs.modal',
-		prevent: 'hidePrevented.bs.modal',
-	}),
-	offcanvas: Object.freeze({
-		show: 'show.bs.offcanvas',
-		open: 'shown.bs.offcanvas',
-		hide: 'hide.bs.offcanvas',
-		close: 'hidden.bs.offcanvas',
-		prevent: 'hidePrevented.bs.offcanvas',
+/** Maps alert hooks to their wire events. */
+export const ALERT_EVENTS: Readonly<Record<keyof AlertEventMap, string>> = Object.freeze({
+	close: 'close.bs.alert',
+	remove: 'closed.bs.alert',
+})
+
+/** Maps button hooks to their wire events. */
+export const BUTTON_EVENTS: Readonly<Record<keyof ButtonEventMap, string>> = Object.freeze({
+	toggle: 'toggle.vn.button',
+})
+
+/** Maps carousel hooks to their wire events. */
+export const CAROUSEL_EVENTS: Readonly<Record<keyof CarouselEventMap, string>> = Object.freeze({
+	slide: 'slide.bs.carousel',
+	change: 'slid.bs.carousel',
+})
+
+/** Supplies Bootstrap carousel option defaults. */
+export const CAROUSEL_DEFAULTS = Object.freeze({
+	interval: 5000,
+	keyboard: true,
+	pause: 'hover',
+	ride: false,
+	touch: true,
+	wrap: true,
+})
+
+/** Maps collapse hooks to their wire events. */
+export const COLLAPSE_EVENTS: Readonly<Record<keyof CollapseEventMap, string>> = Object.freeze({
+	show: 'show.bs.collapse',
+	open: 'shown.bs.collapse',
+	hide: 'hide.bs.collapse',
+	close: 'hidden.bs.collapse',
+})
+
+/** Supplies Bootstrap collapse option defaults. */
+export const COLLAPSE_DEFAULTS = Object.freeze({ toggle: true })
+
+/** Maps dropdown hooks to their wire events. */
+export const DROPDOWN_EVENTS: Readonly<Record<keyof DropdownEventMap, string>> = Object.freeze({
+	show: 'show.bs.dropdown',
+	open: 'shown.bs.dropdown',
+	hide: 'hide.bs.dropdown',
+	close: 'hidden.bs.dropdown',
+})
+
+/** Supplies Bootstrap dropdown option defaults. */
+export const DROPDOWN_DEFAULTS = Object.freeze({
+	distance: 2,
+	display: 'dynamic',
+	reference: 'toggle',
+})
+
+/** Maps modal hooks to their wire events. */
+export const MODAL_EVENTS: Readonly<Record<keyof ModalEventMap, string>> = Object.freeze({
+	show: 'show.bs.modal',
+	open: 'shown.bs.modal',
+	hide: 'hide.bs.modal',
+	close: 'hidden.bs.modal',
+	prevent: 'hidePrevented.bs.modal',
+})
+
+/** Supplies Bootstrap modal option defaults. */
+export const MODAL_DEFAULTS = Object.freeze({ backdrop: true, keyboard: true, focus: true })
+
+/** Maps offcanvas hooks to their wire events. */
+export const OFFCANVAS_EVENTS: Readonly<Record<keyof OffcanvasEventMap, string>> = Object.freeze({
+	show: 'show.bs.offcanvas',
+	open: 'shown.bs.offcanvas',
+	hide: 'hide.bs.offcanvas',
+	close: 'hidden.bs.offcanvas',
+	prevent: 'hidePrevented.bs.offcanvas',
+})
+
+/** Supplies Bootstrap offcanvas option defaults. */
+export const OFFCANVAS_DEFAULTS = Object.freeze({ backdrop: true, keyboard: true, scroll: false })
+
+/** Maps scrollspy hooks to their wire events. */
+export const SCROLLSPY_EVENTS: Readonly<Record<keyof ScrollspyEventMap, string>> = Object.freeze({
+	activate: 'activate.bs.scrollspy',
+})
+
+/** Supplies Bootstrap scrollspy option defaults. */
+export const SCROLLSPY_DEFAULTS = Object.freeze({
+	margin: '0px 0px -25%',
+	threshold: Object.freeze([0.1, 0.5, 1]),
+	smooth: false,
+})
+
+/** Maps tab hooks to their wire events. */
+export const TAB_EVENTS: Readonly<Record<keyof TabEventMap, string>> = Object.freeze({
+	show: 'show.bs.tab',
+	open: 'shown.bs.tab',
+	hide: 'hide.bs.tab',
+	close: 'hidden.bs.tab',
+})
+
+/** Maps toast hooks to their wire events. */
+export const TOAST_EVENTS: Readonly<Record<keyof ToastEventMap, string>> = Object.freeze({
+	show: 'show.bs.toast',
+	open: 'shown.bs.toast',
+	hide: 'hide.bs.toast',
+	close: 'hidden.bs.toast',
+})
+
+/** Supplies Bootstrap toast option defaults. */
+export const TOAST_DEFAULTS = Object.freeze({ animation: true, autohide: true, delay: 5000 })
+
+/** Maps tip profile hooks to Bootstrap wire events. */
+export const TIP_EVENTS: Readonly<
+	Record<TipProfile, Readonly<Record<keyof TooltipEventMap, string>>>
+> = Object.freeze({
+	tooltip: Object.freeze({
+		show: 'show.bs.tooltip',
+		open: 'shown.bs.tooltip',
+		hide: 'hide.bs.tooltip',
+		close: 'hidden.bs.tooltip',
+		insert: 'inserted.bs.tooltip',
 	}),
 	popover: Object.freeze({
 		show: 'show.bs.popover',
@@ -58,174 +160,29 @@ export const WIRE_EVENTS = Object.freeze({
 		close: 'hidden.bs.popover',
 		insert: 'inserted.bs.popover',
 	}),
-	scrollspy: Object.freeze({ activate: 'activate.bs.scrollspy' }),
-	tab: Object.freeze({
-		show: 'show.bs.tab',
-		open: 'shown.bs.tab',
-		hide: 'hide.bs.tab',
-		close: 'hidden.bs.tab',
-	}),
-	toast: Object.freeze({
-		show: 'show.bs.toast',
-		open: 'shown.bs.toast',
-		hide: 'hide.bs.toast',
-		close: 'hidden.bs.toast',
-	}),
-	tooltip: Object.freeze({
-		show: 'show.bs.tooltip',
-		open: 'shown.bs.tooltip',
-		hide: 'hide.bs.tooltip',
-		close: 'hidden.bs.tooltip',
-		insert: 'inserted.bs.tooltip',
-	}),
 })
+
+/** Supplies Bootstrap tip defaults by profile. */
+export const TIP_DEFAULTS = Object.freeze({
+	tooltip: Object.freeze({
+		animation: true,
+		placement: 'top',
+		distance: 6,
+		trigger: 'hover focus',
+	}),
+	popover: Object.freeze({ animation: true, placement: 'right', distance: 8, trigger: 'click' }),
+})
+
+/** Lists Bootstrap tip fallback sides in preference order. */
+export const TIP_FALLBACK: readonly FloatingPlacement[] = Object.freeze([
+	'top',
+	'right',
+	'bottom',
+	'left',
+])
 
 /** Selects an enabled dropdown toggle, as Bootstrap's data API and keyboard handler do (`node_modules/bootstrap/js/src/dropdown.js:55`). */
 export const DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
-
-/** Lists capture-phase routes and boot selectors whose plugin adapters the families install. */
-export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
-	Object.freeze({
-		plugin: 'alert',
-		event: 'click',
-		selector: '[data-bs-dismiss="alert"]',
-		action: 'dismiss',
-		target: 'dismiss',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'toast',
-		event: 'click',
-		selector: '[data-bs-dismiss="toast"]',
-		action: 'dismiss',
-		target: 'dismiss',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'modal',
-		event: 'click',
-		selector: '[data-bs-dismiss="modal"]',
-		action: 'dismiss',
-		target: 'dismiss',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'offcanvas',
-		event: 'click',
-		selector: '[data-bs-dismiss="offcanvas"]',
-		action: 'dismiss',
-		target: 'dismiss',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'button',
-		event: 'click',
-		selector: '[data-bs-toggle="button"]',
-		action: 'toggle',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'collapse',
-		event: 'click',
-		selector: '[data-bs-toggle="collapse"]',
-		action: 'toggle',
-		target: 'selector',
-	}),
-	Object.freeze({
-		plugin: 'dropdown',
-		event: 'click',
-		selector: DROPDOWN_TOGGLE,
-		action: 'toggle',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'modal',
-		event: 'click',
-		selector: '[data-bs-toggle="modal"]',
-		action: 'toggle',
-		target: 'selector',
-	}),
-	Object.freeze({
-		plugin: 'offcanvas',
-		event: 'click',
-		selector: '[data-bs-toggle="offcanvas"]',
-		action: 'toggle',
-		target: 'selector',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'tab',
-		event: 'click',
-		selector: '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
-		action: 'toggle',
-		target: 'self',
-		guard: true,
-	}),
-	Object.freeze({
-		plugin: 'popover',
-		event: 'click',
-		selector: '[data-bs-toggle="popover"]',
-		action: 'toggle',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'carousel',
-		event: 'click',
-		selector: '[data-bs-slide], [data-bs-slide-to]',
-		action: 'slide',
-		target: 'selector',
-		gate: `.${CLASS_NAMES.bootstrap.components.carousel.base}`,
-	}),
-	Object.freeze({
-		plugin: 'dropdown',
-		event: 'keydown',
-		selector: `${DROPDOWN_TOGGLE}, .${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`,
-		action: 'key',
-		target: 'dropdown',
-	}),
-	Object.freeze({
-		plugin: 'carousel',
-		event: 'load',
-		selector: '[data-bs-ride="carousel"]',
-		action: 'load',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'scrollspy',
-		event: 'load',
-		selector: '[data-bs-spy="scroll"]',
-		action: 'load',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'offcanvas',
-		event: 'load',
-		selector: `.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-		action: 'load',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'tab',
-		event: 'load',
-		selector: `[data-bs-toggle="tab"].${CLASS_NAMES.bootstrap.composables.active}, [data-bs-toggle="pill"].${CLASS_NAMES.bootstrap.composables.active}, [data-bs-toggle="list"].${CLASS_NAMES.bootstrap.composables.active}`,
-		action: 'load',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'tooltip',
-		event: 'load',
-		selector: '[data-bs-toggle="tooltip"]',
-		action: 'load',
-		target: 'self',
-	}),
-	Object.freeze({
-		plugin: 'popover',
-		event: 'load',
-		selector: '[data-bs-toggle="popover"]',
-		action: 'load',
-		target: 'self',
-	}),
-])
 
 /** Names Bootstrap's fixed and sticky content selectors for scrollbar compensation. */
 export const LOCK_SELECTORS = Object.freeze({
@@ -290,36 +247,6 @@ export const HTML_URI_PATTERN = /^(?!javascript:)(?:[a-z0-9+.-]+:|[^&:/?#]*(?:[/
 export const TIP_TEMPLATES = Object.freeze({
 	tooltip: `<div class="${CLASS_NAMES.bootstrap.components.tooltip.base}" role="tooltip"><div class="${CLASS_NAMES.bootstrap.components.tooltip.arrow}"></div><div class="${CLASS_NAMES.bootstrap.components.tooltip.inner}"></div></div>`,
 	popover: `<div class="${CLASS_NAMES.bootstrap.components.popover.base}" role="tooltip"><div class="${CLASS_NAMES.bootstrap.components.popover.arrow}"></div><h3 class="${CLASS_NAMES.bootstrap.components.popover.header}"></h3><div class="${CLASS_NAMES.bootstrap.components.popover.body}"></div></div>`,
-})
-
-/** Supplies Bootstrap scalar defaults used by the grouped option projections. */
-export const BROWSER_DEFAULTS = Object.freeze({
-	carousel: Object.freeze({
-		interval: 5000,
-		keyboard: true,
-		pause: 'hover',
-		ride: false,
-		touch: true,
-		wrap: true,
-	}),
-	collapse: Object.freeze({ toggle: true }),
-	dropdown: Object.freeze({ distance: 2, display: 'dynamic', reference: 'toggle' }),
-	modal: Object.freeze({ backdrop: true, keyboard: true, focus: true }),
-	offcanvas: Object.freeze({ backdrop: true, keyboard: true, scroll: false }),
-	scrollspy: Object.freeze({
-		margin: '0px 0px -25%',
-		threshold: Object.freeze([0.1, 0.5, 1]),
-		smooth: false,
-	}),
-	toast: Object.freeze({ animation: true, autohide: true, delay: 5000 }),
-	tooltip: Object.freeze({
-		animation: true,
-		placement: 'top',
-		distance: 6,
-		trigger: 'hover focus',
-	}),
-	popover: Object.freeze({ animation: true, placement: 'right', distance: 8, trigger: 'click' }),
-	fallback: Object.freeze(['top', 'right', 'bottom', 'left'] as const),
 })
 
 /** Names the placement attribute and the physical sides used in fallback ranking. */

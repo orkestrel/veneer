@@ -1,23 +1,29 @@
 import type {
 	CarouselInterface,
 	CarouselOptions,
-	EngineRegistryInterface,
+	ComponentContext,
 	SlideDirection,
 	SwipeInterface,
 } from './types.js'
-import { parseDatum } from './parsers.js'
-import { readInput, resolveCarouselOptions } from './helpers.js'
-import { Engine } from './Engine.js'
+import { parseInput } from './parsers.js'
+import {
+	resolveCarouselOptions,
+	awaitTransition,
+	bindEventMap,
+	emitEvent,
+	findNext,
+	reflow,
+	isVisible,
+} from './helpers.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { BROWSER_DEFAULTS, WIRE_EVENTS } from './constants.js'
-import { awaitTransition, bindEventMap, emitEvent, findNext, reflow } from './helpers.js'
-import { isBrowserElement, isVisible } from './validators.js'
+import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS } from './constants.js'
+import { isBrowserElement } from './validators.js'
 import { Swipe } from './Swipe.js'
 
 /** Owns carousel selection, slide transitions, cycling, and interaction holds. */
 export class Carousel implements CarouselInterface {
 	#element: HTMLElement
-	#owner: EngineRegistryInterface
+	#context: ComponentContext<Carousel>
 	#options: CarouselOptions
 	#lifetime = new AbortController()
 	#unbind: () => void
@@ -25,7 +31,7 @@ export class Carousel implements CarouselInterface {
 	#touch: number | undefined
 	#interval: number
 	#swipe: SwipeInterface | undefined
-	#snapshots = new Map<HTMLElement, Map<string, string | null>>()
+	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
 	#pending:
 		| {
 				readonly controller: AbortController
@@ -39,15 +45,20 @@ export class Carousel implements CarouselInterface {
 	/**
 	 * Binds resolved options and owns the host's motion lifetime.
 	 * @param element - Bootstrap carousel host.
-	 * @param owner - Registry scope owning this carousel.
+	 * @param context - Registry scope owning this carousel.
 	 * @param options - Resolved markup and typed options.
 	 */
-	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: CarouselOptions = {}) {
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Carousel>,
+		options: CarouselOptions = {},
+	) {
 		this.#element = element
-		this.#owner = owner
+		this.#context = context
+		options = resolveCarouselOptions(parseInput(element), options)
 		this.#options = options
-		this.#interval = options.autoplay?.interval ?? BROWSER_DEFAULTS.carousel.interval
-		this.#unbind = bindEventMap(element, WIRE_EVENTS.carousel, options.on)
+		this.#interval = options.autoplay?.interval ?? CAROUSEL_DEFAULTS.interval
+		this.#unbind = bindEventMap(element, CAROUSEL_EVENTS, options.on)
 		const signal = this.#lifetime.signal
 		if (options.keyboard ?? true)
 			element.addEventListener(
@@ -90,7 +101,7 @@ export class Carousel implements CarouselInterface {
 				},
 			})
 		}
-		owner.own('carousel', this)
+		context.own(this)
 		if (options.autoplay?.ride === 'load') this.start()
 	}
 
@@ -133,7 +144,7 @@ export class Carousel implements CarouselInterface {
 	select(index: number): void {
 		if (this.destroyed || index < 0 || index > this.#items().length - 1) return
 		if (this.sliding) {
-			this.#element.addEventListener(WIRE_EVENTS.carousel.change, () => this.select(index), {
+			this.#element.addEventListener(CAROUSEL_EVENTS.change, () => this.select(index), {
 				once: true,
 				signal: this.#lifetime.signal,
 			})
@@ -154,7 +165,7 @@ export class Carousel implements CarouselInterface {
 		if (active)
 			this.#interval =
 				Number.parseInt(active.getAttribute('data-bs-interval') ?? '', 10) ||
-				(this.#options.autoplay?.interval ?? BROWSER_DEFAULTS.carousel.interval)
+				(this.#options.autoplay?.interval ?? CAROUSEL_DEFAULTS.interval)
 		this.#timer = window.setInterval(() => {
 			if (!this.#element.ownerDocument.hidden && isVisible(this.#element)) this.next()
 		}, this.#interval)
@@ -183,7 +194,7 @@ export class Carousel implements CarouselInterface {
 	resume(): void {
 		if (this.destroyed || !this.#options.autoplay?.ride) return
 		if (this.sliding)
-			this.#element.addEventListener(WIRE_EVENTS.carousel.change, () => this.start(), {
+			this.#element.addEventListener(CAROUSEL_EVENTS.change, () => this.start(), {
 				once: true,
 				signal: this.#lifetime.signal,
 			})
@@ -201,11 +212,11 @@ export class Carousel implements CarouselInterface {
 		this.#swipe?.destroy()
 		for (const [element, attributes] of this.#snapshots)
 			for (const [name, value] of attributes)
-				if (value === null) element.removeAttribute(name)
+				if (value === undefined) element.removeAttribute(name)
 				else element.setAttribute(name, value)
 		this.#snapshots.clear()
 		this.#unbind()
-		this.#owner.release('carousel', this)
+		this.#context.release(this)
 	}
 
 	#items(): readonly HTMLElement[] {
@@ -220,9 +231,9 @@ export class Carousel implements CarouselInterface {
 		this.#timer = undefined
 	}
 	#remember(element: HTMLElement, names: readonly string[]): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | null>()
+		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
 		for (const name of names)
-			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name))
+			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
 		this.#snapshots.set(element, attributes)
 	}
 	#direction(forward: boolean): SlideDirection {
@@ -244,7 +255,7 @@ export class Carousel implements CarouselInterface {
 		const to = next ? items.indexOf(next) : -1
 		const event = emitEvent(
 			this.#element,
-			WIRE_EVENTS.carousel.slide,
+			CAROUSEL_EVENTS.slide,
 			{
 				...(next ? { related: next } : {}),
 				direction: this.#direction(forward),
@@ -301,26 +312,11 @@ export class Carousel implements CarouselInterface {
 		next.classList.add(CLASS_NAMES.bootstrap.composables.active)
 		active.classList.remove(CLASS_NAMES.bootstrap.composables.active, order, direction)
 		this.#pending = undefined
-		emitEvent(this.#element, WIRE_EVENTS.carousel.change, {
+		emitEvent(this.#element, CAROUSEL_EVENTS.change, {
 			related: next,
 			direction: this.#direction(forward),
 			from: this.#items().indexOf(active),
 			to,
-		})
-	}
-	static {
-		Engine.install('carousel', {
-			create: (element, owner) =>
-				new Carousel(element, owner, resolveCarouselOptions(readInput(element, 'carousel'))),
-			dispatch(component, interaction) {
-				if (!(component instanceof Carousel) || interaction.route.action === 'load') return
-				const index = interaction.trigger.getAttribute('data-bs-slide-to')
-				if (index) component.select(Number(index))
-				else if (parseDatum(interaction.trigger.getAttribute('data-bs-slide')) === 'next')
-					component.next()
-				else component.previous()
-				component.resume()
-			},
 		})
 	}
 }

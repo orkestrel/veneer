@@ -1,13 +1,11 @@
-import { Engine } from '@src/browser'
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
+import { createDropdownPlugin, Registry, createDropdown, createEngine } from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createDropdown, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
-import guide from '../../../guides/veneer.md?raw'
 import {
 	buildDropdown,
 	compareTranscripts,
@@ -15,9 +13,76 @@ import {
 	recordTranscript,
 	runSteps,
 } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('dismisses an outside click and carries its clickEvent', () => {
+		const fixture = buildDropdown()
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [Event]>()
+		const component = createDropdown(fixture.toggle, {
+			position: { display: 'static' },
+			on: { hide: events.handler },
+		})
+		const listener = (event: Event) => component.dismiss(event)
+		document.addEventListener('click', listener)
+		try {
+			component.show()
+			const event = createPointerEvent('click')
+			document.body.dispatchEvent(event)
+			expect(component.visible).toBe(false)
+			expect(events.calls[0]?.[0]).toHaveProperty('clickEvent', event)
+		} finally {
+			document.removeEventListener('click', listener)
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('keeps inside clicks when inside dismissal is disabled', () => {
+		const fixture = buildDropdown()
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle, {
+			dismiss: { inside: false },
+			position: { display: 'static' },
+		})
+		const controller = new AbortController()
+		document.addEventListener('click', (event) => component.dismiss(event), {
+			signal: controller.signal,
+		})
+		try {
+			component.show()
+			fixture.menu.click()
+			expect(component.visible).toBe(true)
+		} finally {
+			controller.abort()
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('closes on an outside Tab keyup but ignores a secondary click, closed state, and disabled state', () => {
+		const fixture = buildDropdown()
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle, { position: { display: 'static' } })
+		try {
+			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
+			expect(component.visible).toBe(false)
+			component.show()
+			component.dismiss(new MouseEvent('click', { button: 2 }))
+			expect(component.visible).toBe(true)
+			component.dismiss(new KeyboardEvent('keyup', { key: 'Enter' }))
+			expect(component.visible).toBe(true)
+			fixture.toggle.classList.add('disabled')
+			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
+			expect(component.visible).toBe(true)
+			fixture.toggle.classList.remove('disabled')
+			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
+			expect(component.visible).toBe(false)
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
 	it('P5 measures destruction from focus against the Bootstrap oracle', async () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
@@ -268,7 +333,7 @@ describe('Dropdown oracle', () => {
 			document.body.dispatchEvent(createPointerEvent('click'))
 			expect(component.visible).toBe(false)
 		} finally {
-			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -465,7 +530,7 @@ describe('Dropdown oracle', () => {
 				)
 				expect(actualWrites).toEqual(expectedWrites)
 			} finally {
-				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -593,7 +658,7 @@ describe('Dropdown oracle', () => {
 			const actual = await runSteps({ root, call() {} }, steps)
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
-			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
 			root.remove()
 			oracle.destroy()
@@ -636,7 +701,7 @@ describe('Dropdown oracle', () => {
 				const actual = await runSteps({ root: fixture.element, call() {} }, steps)
 				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			} finally {
-				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -670,7 +735,7 @@ describe('Dropdown oracle', () => {
 			expect(hook.count).toBe(1)
 			expect(createDropdown(fixture.toggle)).not.toBe(component)
 		} finally {
-			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -700,7 +765,7 @@ describe('Dropdown oracle', () => {
 			}))
 			expect(compareTranscripts(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {
-			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -793,7 +858,7 @@ describe('Dropdown oracle', () => {
 				)
 				expect(actualState).toEqual(expectedState)
 			} finally {
-				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
+				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -822,7 +887,7 @@ describe('Dropdown oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'dropdown')?.destroy()
+			new Registry(document).component(createDropdownPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}
