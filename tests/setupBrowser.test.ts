@@ -164,6 +164,7 @@ describe('component statechart setup', () => {
 			'button',
 			'alert',
 			'tab',
+			'dropdown',
 			'collapse',
 			'accordion',
 		])

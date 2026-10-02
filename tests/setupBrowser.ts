@@ -2,6 +2,7 @@ import type {
 	ButtonInterface,
 	AlertInterface,
 	CollapseInterface,
+	DropdownInterface,
 	EngineInterface,
 	ComponentInterface,
 	PluginInput,
@@ -1055,6 +1056,7 @@ export interface ComponentSpecimen {
 	readonly buttons?: ReadonlyMap<string, HTMLElement>
 	readonly tabs?: ReadonlyMap<string, HTMLElement>
 	readonly content?: Readonly<Record<string, string>>
+	readonly options?: readonly string[]
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1593,6 +1595,124 @@ export const TAB_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
 	),
 )
 
+/**
+ * Reads the dropdown toggle's announced expansion.
+ * @param context - The named menu toggle and its rendered control.
+ * @returns The expansion announced by aria-expanded.
+ */
+export function readDropdownExpansion(
+	context: ComponentSpecimen,
+): `expanded=${DropdownInterface['visible']}` {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
+		? 'expanded=true'
+		: 'expanded=false'
+}
+
+async function assertDropdownExpansion(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} announces ${state}`,
+		() => readDropdownExpansion(context) === state,
+	)
+	// Bootstrap places this roleless list next to the toggle; the control owns its DOM contract.
+	const menu = requireValue(requireValue(context.buttons?.get(context.control)).nextElementSibling)
+	await waitForCondition(
+		`${context.control} menu visibility`,
+		() => isRendered(menu) === (state === 'expanded=true'),
+	)
+	if (state === 'expanded=true' && menu instanceof HTMLElement) {
+		for (const choice of requireValue(context.options))
+			if (!menu.innerText.includes(choice)) throw new Error(`${context.control} lost ${choice}`)
+	}
+}
+
+async function arrangeDropdownExpansion(context: ComponentSpecimen, state: string): Promise<void> {
+	await clickAccessibleWithin(context.region, 'button', context.control)
+	if (readDropdownExpansion(context) !== state)
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertDropdownExpansion(context, state)
+}
+
+async function actOnDropdownControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const names = ['show.bs.dropdown', 'shown.bs.dropdown', 'hide.bs.dropdown', 'hidden.bs.dropdown']
+	const recorder = createRecorder<readonly [Event]>()
+	const before = readDropdownExpansion(context)
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'outside') await clickAccessible('button', 'Bootstrap only')
+		else if (requireValue(context.options).includes(event))
+			await clickAccessibleWithin(context.region, 'link', event)
+		else await actOnComponentButton(context, event)
+		await waitForFrame()
+		const after = readDropdownExpansion(context)
+		const expected =
+			before === after ? [] : after === 'expanded=true' ? names.slice(0, 2) : names.slice(2)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected dropdown events`)
+		if (event.startsWith('{Arrow')) {
+			const focused = document.activeElement
+			const expected =
+				event === '{ArrowUp}'
+					? context.options?.at(-1)
+					: context.options?.[event === '{ArrowDown}{ArrowDown}' ? 1 : 0]
+			if (!(focused instanceof HTMLElement) || readName(focused) !== requireValue(expected))
+				throw new Error(`${context.control} arrow did not reach a menu option`)
+		}
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists each live section menu's opening, closing, item, outside-click, and keyboard refusal doors. */
+export const DROPDOWN_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+> = Object.freeze(
+	[
+		{
+			region: 'Dropdowns',
+			control: 'Export',
+			options: ['CSV file', 'Excel workbook', 'PDF summary'],
+		},
+		{
+			region: 'Dropdowns',
+			control: 'More publishing options',
+			options: ['Schedule', 'Publish to staging', 'Save as template'],
+		},
+		{ region: 'Dropdowns', control: 'Status', options: ['Available', 'In a meeting', 'Away'] },
+		{ region: 'Dropdowns', control: 'Move to', options: ['Backlog', 'In progress', 'Done'] },
+		{ region: 'Dropdowns', control: 'Assign', options: ['Mira Patel', 'Jonas Berg', 'Ana Ruiz'] },
+		{ region: 'Dropdowns', control: 'Sort', options: ['Recent first', 'Oldest first'] },
+		{ region: 'Dropdowns', control: 'Zoom', options: ['Fit to width', 'Actual size'] },
+		{ region: 'Dropdowns', control: 'Columns', options: ['Owner', 'Due date'] },
+		{ region: 'Dropdowns', control: 'Density', options: ['Compact', 'Comfortable'] },
+		{ region: 'Navbar', control: 'Notebooks', options: ['Birds', 'Wildflowers'] },
+	].flatMap((specimen) =>
+		[false, true].flatMap((expanded) =>
+			[
+				'click',
+				'{Enter}',
+				'{ArrowDown}',
+				'{ArrowUp}',
+				'{ArrowDown}{ArrowDown}',
+				'{Escape}',
+				'outside',
+				...(expanded ? specimen.options : []),
+			].map((event): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} ${expanded} through ${event}`,
+					from: `expanded=${expanded}`,
+					event,
+					to: `expanded=${event === 'click' || event === '{Enter}' ? !expanded : event.startsWith('{Arrow')}`,
+				},
+				arrange: arrangeDropdownExpansion,
+				act: actOnDropdownControl,
+				assert: assertDropdownExpansion,
+			})),
+		),
+	),
+)
+
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
@@ -1604,6 +1724,12 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{ family: 'alert', variant: 'dark-390', scenarios: ALERT_SCENARIOS, state: readAlertVisibility },
 	{ family: 'tab', variant: 'light-1280', scenarios: TAB_SCENARIOS, state: readTabSelection },
+	{
+		family: 'dropdown',
+		variant: 'light-390',
+		scenarios: DROPDOWN_SCENARIOS,
+		state: readDropdownExpansion,
+	},
 	{
 		family: 'collapse',
 		variant: 'light-1280',
