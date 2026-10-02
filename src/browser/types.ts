@@ -2093,6 +2093,8 @@ export interface EngineRoute {
 	readonly target: 'self' | 'selector' | 'dismiss' | 'dropdown'
 	/** Selects the hosts the route accepts; when no resolved host matches, the route leaves the event alone, as Bootstrap's carousel does for a target without its class (`node_modules/bootstrap/js/src/carousel.js:433-436`). */
 	readonly gate?: string
+	/** If `true`, the route skips a trigger Bootstrap's `isDisabled` reports, as the alert, toast, offcanvas, and tab data APIs do; if `false`, a disabled trigger still routes, as the button, carousel, collapse, and modal data APIs do. */
+	readonly guard?: boolean
 }
 
 /** Carries a routed interaction and its originating trigger to a plugin adapter. */

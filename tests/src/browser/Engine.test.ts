@@ -102,6 +102,40 @@ describe('engine registry and routing', () => {
 		}
 	})
 
+	it('routes a disabled trigger only where Bootstrap routes one', () => {
+		const root = build('section')
+		const panel = build('div', { classes: 'collapse', attributes: { id: 'panel' } })
+		const alert = build('div', { classes: 'alert' })
+		const opener = build('button', {
+			classes: 'disabled',
+			attributes: { 'data-bs-toggle': 'collapse', 'data-bs-target': '#panel' },
+		})
+		const closer = build('button', {
+			classes: 'disabled',
+			attributes: { 'data-bs-dismiss': 'alert' },
+		})
+		alert.append(closer)
+		root.append(panel, alert, opener)
+		document.body.append(root)
+		const scope = Engine.resolve(root)
+		const disclosure = buildEngineAdapter()
+		const dismissal = buildEngineAdapter()
+		const removals = [
+			Engine.install('collapse', disclosure.adapter),
+			Engine.install('alert', dismissal.adapter),
+		]
+		try {
+			opener.dispatchEvent(createPointerEvent('click'))
+			expect(disclosure.dispatches.count).toBe(1)
+			closer.dispatchEvent(createPointerEvent('click'))
+			expect(dismissal.dispatches.count).toBe(0)
+		} finally {
+			for (const remove of removals) remove()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('leaves a carousel control alone when its target lacks the carousel class', () => {
 		const root = build('section')
 		const plain = build('div', { attributes: { id: 'plain' } })

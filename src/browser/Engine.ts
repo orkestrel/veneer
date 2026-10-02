@@ -232,7 +232,7 @@ export class Engine implements EngineInterface {
 					route.plugin === 'carousel')
 			)
 				event.preventDefault()
-			if (isDisabled(trigger)) continue
+			if (route.guard && isDisabled(trigger)) continue
 			for (const host of hosts) this.#dispatch(host, route, trigger, event)
 		}
 	}

@@ -88,6 +88,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-dismiss="alert"]',
 		action: 'dismiss',
 		target: 'dismiss',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'toast',
@@ -95,6 +96,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-dismiss="toast"]',
 		action: 'dismiss',
 		target: 'dismiss',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'modal',
@@ -102,6 +104,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-dismiss="modal"]',
 		action: 'dismiss',
 		target: 'dismiss',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'offcanvas',
@@ -109,6 +112,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-dismiss="offcanvas"]',
 		action: 'dismiss',
 		target: 'dismiss',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'button',
@@ -127,7 +131,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 	Object.freeze({
 		plugin: 'dropdown',
 		event: 'click',
-		selector: '[data-bs-toggle="dropdown"]',
+		selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)',
 		action: 'toggle',
 		target: 'self',
 	}),
@@ -144,6 +148,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-toggle="offcanvas"]',
 		action: 'toggle',
 		target: 'selector',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'tab',
@@ -151,6 +156,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
 		action: 'toggle',
 		target: 'self',
+		guard: true,
 	}),
 	Object.freeze({
 		plugin: 'tooltip',
@@ -177,7 +183,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 	Object.freeze({
 		plugin: 'dropdown',
 		event: 'keydown',
-		selector: `[data-bs-toggle="dropdown"], .${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`,
+		selector: `[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled), .${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`,
 		action: 'key',
 		target: 'dropdown',
 	}),
