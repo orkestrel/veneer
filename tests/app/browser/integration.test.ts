@@ -43,7 +43,14 @@ import { createEngine } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
-import { GROUPS, SECTIONS, TAILWIND_CLASSES, TITLE } from '../../../app/browser/constants.js'
+import {
+	FACES,
+	GROUPS,
+	SECTIONS,
+	TAILWIND_CLASSES,
+	THEMES,
+	TITLE,
+} from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { unexcluded } from '../../../app/browser/recipe.json'
 import { ICONS } from '../../../app/browser/templates.js'
@@ -52,13 +59,13 @@ import {
 	FACE_SCENARIOS,
 	FROZEN_CONTROLS,
 	LEAKED_VALUES,
-	PAIR_SCENARIOS,
 	REFUSED_CONTROLS,
 	TAILWIND_READINGS,
 	THEME_LABELS,
 	THEME_SCENARIOS,
 	applyFace,
 	buildJourney,
+	buildPairScenarios,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -673,7 +680,7 @@ describe('showcase statechart', () => {
 				state: readTheme,
 			}),
 			createHarness({
-				scenarios: PAIR_SCENARIOS,
+				scenarios: buildPairScenarios(FACES, THEMES),
 				build: () => buildJourney(OWN),
 				state: readSelection,
 			}),

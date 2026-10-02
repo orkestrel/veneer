@@ -7,7 +7,7 @@ import type {
 	PlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario } from '@orkestrel/test'
-import type { Face, Showcase, Theme } from '@app/browser'
+import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -41,7 +41,6 @@ import { page, userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
-import { FACES, THEMES } from '../app/browser/constants.js'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { Placement } from '../src/browser/Placement.js'
@@ -1108,26 +1107,41 @@ async function assertSelection(showcase: Showcase, selection: ShowcaseSelection)
 	await assertTheme(showcase, selection.endsWith(':light') ? 'light' : 'dark')
 }
 
-/** Lists the face and theme cross-product, reached from the opposite pair through both buttons. */
-export const PAIR_SCENARIOS: ReadonlyArray<
-	StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>
-> = Object.freeze(
-	FACES.flatMap(({ value: face }) =>
-		THEMES.map(({ value: theme }) =>
-			Object.freeze<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>>({
-				transition: Object.freeze({
-					name: `${face} and ${theme} through both header buttons`,
-					from: `${face === 'bootstrap' ? 'tailwindcss' : 'bootstrap'}:${theme === 'light' ? 'dark' : 'light'}`,
-					event: `${face}:${theme}`,
-					to: `${face}:${theme}`,
+/**
+ * Builds the face and theme cross-product, each pair reached from the opposite pair through both
+ * buttons.
+ * @remarks The caller passes the application's lists because a published-source test imports this
+ * module, and the environment boundary refuses an application value on that graph.
+ * @param faces - The stylesheet sets in button order.
+ * @param themes - The color modes in button order.
+ * @returns One scenario per pair, faces outermost.
+ * @example
+ * ```ts
+ * buildPairScenarios(FACES, THEMES)[0]?.transition.to // 'bootstrap:light'
+ * ```
+ */
+export function buildPairScenarios(
+	faces: ReadonlyArray<Choice<Face>>,
+	themes: ReadonlyArray<Choice<Theme>>,
+): ReadonlyArray<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>> {
+	return Object.freeze(
+		faces.flatMap(({ value: face }) =>
+			themes.map(({ value: theme }) =>
+				Object.freeze<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>>({
+					transition: Object.freeze({
+						name: `${face} and ${theme} through both header buttons`,
+						from: `${face === 'bootstrap' ? 'tailwindcss' : 'bootstrap'}:${theme === 'light' ? 'dark' : 'light'}`,
+						event: `${face}:${theme}`,
+						to: `${face}:${theme}`,
+					}),
+					arrange: applySelection,
+					act: applySelection,
+					assert: assertSelection,
 				}),
-				arrange: applySelection,
-				act: applySelection,
-				assert: assertSelection,
-			}),
+			),
 		),
-	),
-)
+	)
+}
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */
 export interface OracleOptions {

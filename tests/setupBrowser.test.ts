@@ -1,5 +1,6 @@
 import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
+import { FACES, THEMES } from '@app/browser'
 import { Registry, createButtonPlugin } from '@src/browser'
 import { buildEnginePlugin, buildConflict } from './setupBrowser.js'
 import {
@@ -63,7 +64,6 @@ import {
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
-	PAIR_SCENARIOS,
 	PREFLIGHT_PSEUDOS,
 	TAILWIND_MEDIUM,
 	TAILWIND_READINGS,
@@ -73,6 +73,7 @@ import {
 	buildAlert,
 	buildJourney,
 	buildModal,
+	buildPairScenarios,
 	buildShowcase,
 	collectBootstrapGroups,
 	collectContrastSubjects,
@@ -509,8 +510,9 @@ describe('statechart tables', () => {
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
 		await executeScenarios(FACE_SCENARIOS, buildShowcase)
 		await executeScenarios(THEME_SCENARIOS, buildShowcase)
-		await executeScenarios(PAIR_SCENARIOS, buildShowcase)
-		expect(PAIR_SCENARIOS.map(({ transition }) => transition.to)).toEqual([
+		const pairs = buildPairScenarios(FACES, THEMES)
+		await executeScenarios(pairs, buildShowcase)
+		expect(pairs.map(({ transition }) => transition.to)).toEqual([
 			'bootstrap:light',
 			'bootstrap:dark',
 			'tailwindcss:light',
