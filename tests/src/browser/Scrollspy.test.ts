@@ -6,29 +6,15 @@ import { build, createPointerEvent, waitForFrame } from '@orkestrel/test/browser
 import { afterEach, describe, expect, it } from 'vitest'
 import { Engine } from '../../../src/browser/Engine.js'
 import { createEngine, createScrollspy } from '../../../src/browser/factories.js'
-import { compareTranscripts, createOracle, recordTranscript } from '../../setupBrowser.js'
+import {
+	buildScrollspy,
+	compareTranscripts,
+	createOracle,
+	recordTranscript,
+} from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import departures from './Scrollspy.departures.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
-
-/** Builds fixed section geometry and navigation for real observer proofs.
- * @param viewport - If true, scrolls the document; if false, scrolls the section container.
- * @returns Detached fixture, navigation, section container, and identical serialized markup.
- */
-export function buildScrollspy(viewport = false) {
-	const element = build('div', { attributes: { id: 'fixture' } })
-	element.style.cssText = `position:${viewport ? 'absolute' : 'fixed'};top:0;left:0;width:600px`
-	const navigation = build('nav', { classes: 'nav flex-column', attributes: { id: 'chapters' } })
-	navigation.style.cssText = 'position:fixed;top:0;left:0;width:180px'
-	navigation.innerHTML =
-		'<a id="first-link" class="nav-link" href="#first">First</a><a id="second-link" class="nav-link" href="#second">Second</a><a id="last-link" class="nav-link" href="#caf%C3%A9">Last</a><a id="hashless" class="nav-link" href="">Hashless</a><a id="disabled" class="nav-link disabled" href="#unavailable">Disabled</a><a id="hidden-link" class="nav-link" href="#hidden">Hidden</a>'
-	const spy = build('div', { attributes: { id: 'spy', 'data-bs-target': '#chapters' } })
-	spy.style.cssText = `position:relative;left:200px;width:380px;${viewport ? 'overflow:visible' : 'height:200px;overflow:auto'}`
-	const height = viewport ? 1200 : 400
-	spy.innerHTML = `<section id="first" style="height:${height}px">First section</section><section id="second" style="height:${height}px">Second section</section><section id="café" style="height:${height}px">Encoded section</section><section id="unavailable" style="height:${height}px">Disabled section</section><section id="hidden" style="display:none;height:${height}px">Hidden section</section><div style="height:${height}px"></div>`
-	element.append(navigation, spy)
-	return { element, navigation, spy, markup: element.outerHTML }
-}
 
 describe('Scrollspy lifetime', () => {
 	afterEach(() => Engine.resolve(document).destroy())
