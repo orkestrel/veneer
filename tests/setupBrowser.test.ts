@@ -160,7 +160,12 @@ describe('component statechart setup', () => {
 	}, 30_000)
 
 	it('declares distinct doors and an unchanged state in every component table', () => {
-		expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual(['button', 'alert'])
+		expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual([
+			'button',
+			'alert',
+			'collapse',
+			'accordion',
+		])
 		for (const table of COMPONENT_TABLES) {
 			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
 				table.scenarios.length,

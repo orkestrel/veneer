@@ -1,6 +1,7 @@
 import type {
 	ButtonInterface,
 	AlertInterface,
+	CollapseInterface,
 	EngineInterface,
 	ComponentInterface,
 	PluginInput,
@@ -1050,6 +1051,8 @@ export interface ComponentSpecimen {
 	readonly region: string
 	readonly control: string
 	readonly text?: string
+	readonly siblings?: readonly string[]
+	readonly buttons?: ReadonlyMap<string, HTMLElement>
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1093,13 +1096,24 @@ export async function buildComponent(
 ): Promise<ComponentSpecimen> {
 	if (
 		mounted === undefined ||
-		(scenario.specimen.text !== undefined &&
+		(scenario.arrange === arrangeAlertVisibility &&
+			scenario.specimen.text !== undefined &&
 			!readPerception(scenario.specimen.region).includes(scenario.specimen.text))
 	) {
 		await buildJourney(variant)
 	}
 	if (journeyEngine === undefined) startJourneyEngine()
-	return scenario.specimen
+	return {
+		...scenario.specimen,
+		buttons: new Map(
+			page
+				.getByRole('region', { name: scenario.specimen.region, exact: true })
+				.getByRole('button', { includeHidden: true })
+				.elements()
+				.filter((element): element is HTMLElement => element instanceof HTMLElement)
+				.map((element) => [readName(element), element]),
+		),
+	}
 }
 
 /**
@@ -1246,6 +1260,193 @@ export const ALERT_SCENARIOS: ReadonlyArray<
 	),
 )
 
+/**
+ * Reads the expanded state a collapse trigger announces.
+ * @param context - The named trigger.
+ * @returns The settled Bootstrap visibility state.
+ */
+export function readDisclosureVisibility(
+	context: ComponentSpecimen,
+): Extract<CollapseInterface['phase'], 'shown' | 'hidden'> {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
+		? 'shown'
+		: 'hidden'
+}
+
+async function assertDisclosureVisibility(
+	context: ComponentSpecimen,
+	state: string,
+): Promise<void> {
+	await waitForCondition(
+		`${context.control} announces ${state}`,
+		() => readDisclosureVisibility(context) === state,
+	)
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const panel = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+	)
+	await waitForAnimations(panel)
+	await waitForCondition(
+		`${context.control} panel paints ${state}`,
+		() => isRendered(panel) === (state === 'shown'),
+	)
+	if (
+		state === 'shown' &&
+		!panel.innerText.replaceAll(/\s+/g, ' ').includes(requireValue(context.text))
+	)
+		throw new Error(`${context.control} lost its panel sentence`)
+}
+
+async function arrangeDisclosureVisibility(
+	context: ComponentSpecimen,
+	state: string,
+): Promise<void> {
+	await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertDisclosureVisibility(context, readDisclosureVisibility(context))
+	if (readDisclosureVisibility(context) !== state) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await assertDisclosureVisibility(context, state)
+	}
+}
+
+async function actOnDisclosureControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const panel = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+	)
+	const shown = readDisclosureVisibility(context) === 'shown'
+	const expected =
+		event === '{Escape}'
+			? []
+			: shown
+				? ['hide.bs.collapse', 'hidden.bs.collapse']
+				: ['show.bs.collapse', 'shown.bs.collapse']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of expected) panel.addEventListener(name, recorder.handler)
+	try {
+		await actOnComponentButton(context, event)
+		await waitForCondition(
+			`${context.control} completes ${event}`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted collapse events out of order`)
+	} finally {
+		for (const name of expected) panel.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists both directions and Escape on vertical, horizontal, and live-example disclosures. */
+export const COLLAPSE_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Collapse',
+			control: 'Depot hours',
+			text: 'Deliveries to the Riverside depot arrive between 07:00 and 09:00 and need a signature at the gate.',
+		},
+		{
+			region: 'Collapse',
+			control: 'Delivery details',
+			text: 'Deliveries to the Riverside depot arrive between 07:00 and 09:00.',
+		},
+		{ region: 'Collapse', control: 'Order filters', text: 'Filters: open orders, this month.' },
+		{
+			region: 'Live examples',
+			control: 'Expand details',
+			text: 'This panel opens and closes without replacing its content.',
+		},
+	].flatMap((specimen) =>
+		[false, true].flatMap((shown) =>
+			['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}'].map(
+				(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
+						from: shown ? 'shown' : 'hidden',
+						event,
+						to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+					},
+					arrange: arrangeDisclosureVisibility,
+					act: actOnDisclosureControl,
+					assert: assertDisclosureVisibility,
+				}),
+			),
+		),
+	),
+)
+
+/**
+ * Reads the expanded header in an accordion, refusing simultaneous expanded siblings.
+ * @param context - The accordion's accessible header names.
+ * @returns The expanded header name, or none.
+ */
+export function readAccordionSelection(context: ComponentSpecimen): string {
+	const expanded = requireValue(context.siblings).filter(
+		(control) => readDisclosureVisibility({ ...context, control }) === 'shown',
+	)
+	if (expanded.length > 1)
+		throw new Error(`Accordion has expanded siblings: ${expanded.join(', ')}`)
+	return expanded[0] ?? 'none'
+}
+
+async function assertAccordionSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`Accordion selects ${state}`,
+		() => readAccordionSelection(context) === state,
+	)
+	for (const control of requireValue(context.siblings)) {
+		const trigger = requireValue(context.buttons?.get(control))
+		const panel = requireValue(
+			document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+		)
+		await waitForAnimations(panel)
+		await waitForCondition(
+			`${control} panel visibility`,
+			() => isRendered(panel) === (control === state),
+		)
+		if (control === state && panel.innerText.trim() === '')
+			throw new Error(`${control} renders an empty panel`)
+	}
+}
+
+async function arrangeAccordionSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const selected = readAccordionSelection(context)
+	if (selected !== state) {
+		await clickAccessibleWithin(context.region, 'button', state === 'none' ? selected : state)
+		await assertAccordionSelection(context, state)
+	}
+	await clickAccessibleWithin('Contents', 'link', 'Accordion')
+	await traverseAccessibleWithin(context.region, 'button', context.control)
+	await assertAccordionSelection(context, state)
+}
+
+/** Lists each accordion header's open, close, sibling-switch, and unchanged Escape doors. */
+export const ACCORDION_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[
+		['Shipping and delivery', 'Returns and exchanges', 'Warranty coverage'],
+		['Billing cycle', 'Adding seats', 'Cancelling a plan'],
+	].flatMap((siblings) =>
+		['none', ...siblings].flatMap((from) =>
+			siblings.flatMap((control) =>
+				['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}'].map((event) => ({
+					specimen: { region: 'Accordion', control, siblings },
+					transition: {
+						name: `${from} through ${control} ${event}`,
+						from,
+						event,
+						to: event === '{Escape}' ? from : from === control ? 'none' : control,
+					},
+					arrange: arrangeAccordionSelection,
+					act: actOnDisclosureControl,
+					assert: assertAccordionSelection,
+				})),
+			),
+		),
+	),
+)
+
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
@@ -1256,6 +1457,18 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readButtonSelection,
 	},
 	{ family: 'alert', variant: 'dark-390', scenarios: ALERT_SCENARIOS, state: readAlertVisibility },
+	{
+		family: 'collapse',
+		variant: 'light-1280',
+		scenarios: COLLAPSE_SCENARIOS,
+		state: readDisclosureVisibility,
+	},
+	{
+		family: 'accordion',
+		variant: 'dark-1280',
+		scenarios: ACCORDION_SCENARIOS,
+		state: readAccordionSelection,
+	},
 ])
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */

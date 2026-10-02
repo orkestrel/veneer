@@ -706,7 +706,7 @@ describe('component statecharts', () => {
 				harness.destroy()
 			}
 		},
-		120_000,
+		10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
 	)
 })
 
