@@ -1,7 +1,7 @@
 import type { PopoverInterface } from '../../../src/browser/types.js'
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
-import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
+import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { Engine } from '../../../src/browser/Engine.js'
 import { createEngine, createPopover } from '../../../src/browser/factories.js'
@@ -13,7 +13,7 @@ import {
 	runSteps,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
-import departures from './Popover.departures.md?raw'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Popover oracle', () => {
@@ -268,7 +268,9 @@ describe('Popover oracle', () => {
 					}
 				}),
 			)
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('popover'),
+			)
 			expect(rows).toHaveLength(10)
 			expect(compareTranscripts(requireValue(before), requireValue(after), rows)).toEqual({
 				differences: [],
@@ -305,6 +307,30 @@ describe('Popover oracle', () => {
 			createEngine(document).destroy()
 			root.remove()
 			oracle.destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button id="configured" data-bs-toggle="popover" data-bs-content="Context" data-bs-animation="false">Context</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createPopover(host)
+			const configured = createPopover(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createPopover(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.popover'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

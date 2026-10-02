@@ -1,7 +1,8 @@
 import type { OracleStep } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
-import { build } from '@orkestrel/test/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { createAlert, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import {
@@ -234,13 +235,8 @@ describe('Alert', () => {
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(errors.count).toBe(1)
 			expect(errors.calls[0]?.[0]).toContain('remove')
-			const rows = readDepartures(
-				`### Engine departures
-| Scenario | Path | Bootstrap | Engine | Reason | Proof |
-| --- | --- | --- | --- | --- | --- |
-| alert-destroy | $::errors | 1 | 0 | Destroy aborts the pending callback that dereferences Bootstrap's disposed host. | Alert.test.ts: compares destruction during close against Bootstrap disposal |
-`,
-				'Engine departures',
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('alert-destroy'),
 			)
 			const bootstrap = [
 				{
@@ -288,13 +284,8 @@ describe('Alert', () => {
 			alert.close()
 			await waitForDelay(10)
 			expect(synthetic.calls[0]?.[0].isTrusted).toBe(false)
-			const rows = readDepartures(
-				`### Engine departures
-| Scenario | Path | Bootstrap | Engine | Reason | Proof |
-| --- | --- | --- | --- | --- | --- |
-| alert-reduced | $::synthetic-transitionend | 1 | 0 | The native wait dispatches no synthetic completion event. | Alert.test.ts: measures the reduced-motion synthetic transition departure in both directions |
-`,
-				'Engine departures',
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('alert-reduced'),
 			)
 			const expected = [
 				{
@@ -320,6 +311,31 @@ describe('Alert', () => {
 			createEngine().destroy()
 			fixture.element.remove()
 			oracle.destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<div id="configured" class="alert show"><button data-bs-dismiss="alert">Dismiss</button></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+		host.addEventListener('close.bs.alert', (event) => event.preventDefault())
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createAlert(host)
+			const configured = createAlert(host, { on: { close: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createAlert(host, { on: { close: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('close.bs.alert'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

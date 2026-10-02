@@ -1,4 +1,5 @@
 import type { OracleStep } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import {
 	createRecorder,
 	requireValue,
@@ -6,7 +7,7 @@ import {
 	waitForDelay,
 	waitForEvent,
 } from '@orkestrel/test'
-import { build } from '@orkestrel/test/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { createEngine, createOffcanvas } from '../../../src/browser/factories.js'
@@ -182,27 +183,9 @@ describe('offcanvas', () => {
 					})),
 				)
 
-				const departures = readDepartures(
-					`### Engine departures
-
-| Scenario | Path | Bootstrap | Engine | Reason | Proof |
-| --- | --- | --- | --- | --- | --- |
-| offcanvas:destroy closing:3:call | $::style | [["overflow-x","hidden",""],["overflow-y","hidden",""],["padding-right","0px",""]] | [] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::class | ["hiding","offcanvas","offcanvas-start","show"] | ["offcanvas","offcanvas-start"] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::aria-modal | true | <absent> | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::role | dialog | <absent> | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $::writes[1].style.before | <absent> | [["overflow-x","hidden",""],["overflow-y","hidden",""],["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $::writes[1].style.after | <absent> | [["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $::writes[2].style.before | <absent> | [["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $::writes[2].style.after | <absent> | [] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[3].class.before | <absent> | ["hiding","offcanvas","offcanvas-start","show"] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[3].class.after | <absent> | ["offcanvas","offcanvas-start"] | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[4].aria-modal.before | <absent> | true | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[4].aria-modal.after | <absent> | <absent> | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[5].role.before | <absent> | dialog | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |
-| offcanvas:destroy closing:3:call | $/section[1]/div[1]::writes[5].role.after | <absent> | <absent> | Teardown aborts completion and releases owned state. | Offcanvas.test.ts: matches Bootstrap for destroy closing |`,
-					'Engine departures',
-				).filter((row) => row.scenario.startsWith(`offcanvas:${scenario}:`))
+				const departures = readDepartures(guide, 'Engine departures')
+					.filter((row) => row.scenario.startsWith('offcanvas'))
+					.filter((row) => row.scenario.startsWith(`offcanvas:${scenario}:`))
 				expect(compareTranscripts(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
@@ -348,6 +331,31 @@ describe('offcanvas', () => {
 			engine.destroy()
 			first.remove()
 			second.remove()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button data-bs-toggle="offcanvas" data-bs-target="#configured">Open</button><div id="configured" class="offcanvas offcanvas-start" tabindex="-1">Panel</div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createOffcanvas(host)
+			const configured = createOffcanvas(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createOffcanvas(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.offcanvas'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

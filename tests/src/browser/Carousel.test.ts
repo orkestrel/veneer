@@ -1,7 +1,7 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import departures from './Carousel.departures.md?raw'
+import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, createPointerEvent } from '@orkestrel/test/browser'
+import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { createCarousel, createEngine } from '../../../src/browser/factories.js'
@@ -291,7 +291,9 @@ describe('Carousel oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('carousel'),
+			)
 			expect(rows).toHaveLength(37)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
@@ -579,6 +581,30 @@ describe('Carousel oracle', () => {
 						"for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument) delete frame.contentDocument.hidden",
 				})
 			if (touch) await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<div id="configured" class="carousel" data-bs-ride="carousel" data-bs-interval="false"><div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Second</div></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createCarousel(host)
+			const configured = createCarousel(host, { on: { slide: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createCarousel(host, { on: { slide: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('slide.bs.carousel'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

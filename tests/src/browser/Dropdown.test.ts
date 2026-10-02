@@ -1,11 +1,11 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
+import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { createDropdown, createEngine } from '../../../src/browser/factories.js'
 import { readDepartures } from '../../setup.js'
-import departures from './Dropdown.departures.md?raw'
+import guide from '../../../guides/veneer.md?raw'
 import {
 	buildDropdown,
 	compareTranscripts,
@@ -122,7 +122,9 @@ describe('Dropdown oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('dropdown'),
+			)
 			expect(rows).toHaveLength(8)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
@@ -565,4 +567,29 @@ describe('Dropdown oracle', () => {
 			}
 		},
 	)
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<div class="dropdown"><button id="configured" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Action</div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createDropdown(host)
+			const configured = createDropdown(host, { on: { show: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createDropdown(host, { on: { show: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('show.bs.dropdown'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 })

@@ -1,6 +1,7 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import type { TabInterface } from '../../../src/browser/types.js'
-import departures from './Tab.departures.md?raw'
+import { render } from '@orkestrel/test/browser'
+import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { createEngine, createTab } from '../../../src/browser/factories.js'
 import { Engine } from '../../../src/browser/Engine.js'
@@ -83,7 +84,9 @@ describe('Tab oracle', () => {
 				await waitForDelay(200)
 				checkpoint('tab-destroyed')
 			})
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('tab'),
+			)
 			expect(rows).toHaveLength(18)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
@@ -356,6 +359,30 @@ describe('Tab oracle', () => {
 		} finally {
 			engine.destroy()
 			fixture.element.remove()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<nav class="nav"><button id="configured" class="nav-link active" data-bs-toggle="tab" data-bs-target="#configured-pane">Tab</button></nav><div id="configured-pane" class="tab-pane active">Panel</div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createTab(host)
+			const configured = createTab(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createTab(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.tab'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

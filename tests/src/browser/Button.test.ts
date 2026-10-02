@@ -1,7 +1,8 @@
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { build } from '@orkestrel/test/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { createButton, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
@@ -24,21 +25,10 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 		fixture.element.addEventListener('toggle.vn.button', () =>
 			fixture.element.classList.add('planted'),
 		)
-	const rows = readDepartures(
-		`### Engine departures
-| Scenario | Path | Bootstrap | Engine | Reason | Proof |
-| --- | --- | --- | --- | --- | --- |
-| button-toggle | $/button[1]::events[0].name | <absent> | toggle.vn.button | Notifies observers after the pressed-state write. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].cancelable | <absent> | true | Uses the component dispatcher; cancellation cannot undo the write. | Button.test.ts: binds typed hooks after writes and tears them down |
-| button-toggle | $/button[1]::events[0].defaultPrevented | <absent> | false | Records the notification's cancellation state. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].relatedTarget | <absent> | <absent> | Records the notification without a related target. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].clickEvent | <absent> | false | Records the notification without a closing click. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].direction | <absent> | <absent> | Records the notification without slide properties. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].from | <absent> | <absent> | Records the notification without slide properties. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-| button-toggle | $/button[1]::events[0].to | <absent> | <absent> | Records the notification without slide properties. | Button.test.ts: matches button, nested child, anchor, repeat, and method toggles |
-`,
-		'Engine departures',
-	).map((row) => ({ ...row, path: anchor ? row.path.replace('/button[1]', '/a[1]') : row.path }))
+	const rows = readDepartures(guide, 'Engine departures').filter(
+		(row) =>
+			row.scenario.startsWith('button') && row.path.startsWith(anchor ? '$/a[1]' : '$/button[1]'),
+	)
 	try {
 		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
 		const actual = await runSteps(
@@ -153,6 +143,29 @@ describe('Button', () => {
 			expect(createButton(fixture.element)).not.toBe(button)
 		} finally {
 			createEngine().destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render('<button id="configured" data-bs-toggle="button">Toggle</button>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createButton(host)
+			const configured = createButton(host, { on: { toggle: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createButton(host, { on: { toggle: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('toggle.vn.button'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

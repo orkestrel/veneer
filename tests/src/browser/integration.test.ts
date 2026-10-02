@@ -1,0 +1,171 @@
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { build, render } from '@orkestrel/test/browser'
+import {
+	createAlert,
+	createButton,
+	createCarousel,
+	createCollapse,
+	createDropdown,
+	createEngine,
+	createModal,
+	createOffcanvas,
+	createPopover,
+	createScrollspy,
+	createTab,
+	createToast,
+	createTooltip,
+} from '@src/browser'
+import { describe, expect, it } from 'vitest'
+import { buildButton, buildDropdown, buildModal } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
+
+describe('browser composition', () => {
+	it('drives every plugin on one page through the document scope and releases the page', async () => {
+		const root = render(`
+			<div class="alert show" id="notice"><button data-bs-dismiss="alert">Dismiss alert</button></div>
+			<button id="pressed" data-bs-toggle="button">Toggle</button>
+			<button id="open-modal" data-bs-toggle="modal" data-bs-target="#dialog">Open modal</button>
+			<div id="dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+				<div class="dropdown"><button id="menu" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button class="dropdown-item">Action</button></div></div>
+				<button id="hint" data-bs-toggle="tooltip" data-bs-trigger="click" data-bs-animation="false" title="Helpful hint">Hint</button>
+				<button data-bs-dismiss="modal">Close modal</button>
+			</div></div></div>
+			<nav class="nav"><button id="disclosure-tab" class="nav-link active" data-bs-toggle="tab" data-bs-target="#disclosure-pane">Disclosure</button><button id="message-tab" class="nav-link" data-bs-toggle="tab" data-bs-target="#message-pane">Message</button></nav>
+			<div class="tab-content"><div class="tab-pane active show" id="disclosure-pane"><button id="expand" data-bs-toggle="collapse" data-bs-target="#details">Expand</button><div id="details" class="collapse"><p>Details</p></div></div>
+			<div class="tab-pane" id="message-pane"><div id="message" class="toast show" data-bs-animation="false" data-bs-autohide="false"><button data-bs-dismiss="toast">Dismiss toast</button></div></div></div>
+			<div id="slides" class="carousel"><div class="carousel-inner"><div class="carousel-item active">First slide</div><div class="carousel-item">Second slide</div></div><button id="next" data-bs-target="#slides" data-bs-slide="next">Next</button></div>
+			<button id="open-panel" data-bs-toggle="offcanvas" data-bs-target="#panel">Open panel</button><div id="panel" class="offcanvas offcanvas-start" tabindex="-1"><button data-bs-dismiss="offcanvas">Close panel</button></div>
+			<button id="help" data-bs-toggle="popover" data-bs-animation="false" data-bs-content="More information">Help</button>
+			<nav id="chapters"><a href="#chapter-one">One</a><a id="chapter-link" href="#chapter-two">Two</a></nav>
+			<div id="reader" data-bs-spy="scroll" data-bs-target="#chapters" data-bs-smooth-scroll="true" style="height:100px;overflow:auto"><section id="chapter-one" style="height:250px">One</section><section id="chapter-two" style="height:250px">Two</section></div>
+		`)
+		document.body.append(root)
+		const engine = createEngine(document)
+		try {
+			const alert = createAlert(requireValue(root.querySelector<HTMLElement>('#notice')))
+			const tooltip = createTooltip(requireValue(root.querySelector<HTMLElement>('#hint')))
+			const popover = createPopover(requireValue(root.querySelector<HTMLElement>('#help')))
+			const spy = createScrollspy(requireValue(root.querySelector<HTMLElement>('#reader')))
+			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="alert"]')).click()
+			expect(alert.destroyed).toBe(true)
+			requireValue(root.querySelector<HTMLElement>('#pressed')).click()
+			const button = createButton(requireValue(root.querySelector<HTMLElement>('#pressed')))
+			expect(button.active).toBe(true)
+			requireValue(root.querySelector<HTMLElement>('#open-modal')).click()
+			const modal = createModal(requireValue(root.querySelector<HTMLElement>('#dialog')))
+			await waitForCondition('modal opened', () => modal.phase === 'shown')
+			requireValue(root.querySelector<HTMLElement>('#menu')).click()
+			const dropdown = createDropdown(requireValue(root.querySelector<HTMLElement>('#menu')))
+			expect(dropdown.visible).toBe(true)
+			requireValue(root.querySelector<HTMLElement>('#hint')).click()
+			await waitForCondition('tooltip opened', () => tooltip.visible)
+			expect(tooltip.visible).toBe(true)
+			expect(dropdown.visible).toBe(false)
+			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="modal"]')).click()
+			await waitForCondition(
+				'modal and tooltip closed',
+				() => modal.phase === 'hidden' && !tooltip.visible,
+			)
+			requireValue(root.querySelector<HTMLElement>('#expand')).click()
+			const collapse = createCollapse(requireValue(root.querySelector<HTMLElement>('#details')))
+			await waitForCondition('collapse opened', () => collapse.phase === 'shown')
+			requireValue(root.querySelector<HTMLElement>('#message-tab')).click()
+			const tab = createTab(requireValue(root.querySelector<HTMLElement>('#message-tab')))
+			expect(tab.active).toBe(true)
+			expect(tab.panel?.id).toBe('message-pane')
+			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="toast"]')).click()
+			const toast = createToast(requireValue(root.querySelector<HTMLElement>('#message')))
+			expect(toast.visible).toBe(false)
+			requireValue(root.querySelector<HTMLElement>('#next')).click()
+			const carousel = createCarousel(requireValue(root.querySelector<HTMLElement>('#slides')))
+			expect(carousel.index).toBe(1)
+			requireValue(root.querySelector<HTMLElement>('#open-panel')).click()
+			const offcanvas = createOffcanvas(requireValue(root.querySelector<HTMLElement>('#panel')))
+			await waitForCondition('offcanvas opened', () => offcanvas.phase === 'shown')
+			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="offcanvas"]')).click()
+			await waitForCondition('offcanvas closed', () => offcanvas.phase === 'hidden')
+			requireValue(root.querySelector<HTMLElement>('#help')).click()
+			await waitForCondition('popover opened', () => popover.visible)
+			expect(popover.visible).toBe(true)
+			requireValue(root.querySelector<HTMLElement>('#chapter-link')).click()
+			await waitForCondition(
+				'scrollspy selected second chapter',
+				() => spy.current?.id === 'chapter-link',
+			)
+			engine.destroy()
+			for (const component of [
+				alert,
+				button,
+				carousel,
+				collapse,
+				dropdown,
+				modal,
+				offcanvas,
+				popover,
+				spy,
+				tab,
+				toast,
+				tooltip,
+			])
+				expect(component.destroyed).toBe(true)
+			expect(
+				document.querySelector('.tooltip, .popover, .modal-backdrop, .offcanvas-backdrop'),
+			).toBeNull()
+		} finally {
+			engine.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes a modal dropdown from outside its scope and destroys only the nested components', async () => {
+		const root = build('section')
+		const modal = buildModal()
+		const dropdown = buildDropdown()
+		const nestedButton = buildButton({ id: 'nested-button' })
+		const outerButton = buildButton({ id: 'outer-button' })
+		requireValue(modal.element.querySelector('.modal-content')).append(
+			dropdown.element,
+			nestedButton.element,
+		)
+		root.append(modal.element, outerButton.element)
+		document.body.append(root)
+		const documentScope = createEngine(document)
+		const nestedScope = createEngine(modal.element)
+		const notifications = createRecorder<readonly [Event]>()
+		nestedButton.element.addEventListener('toggle.vn.button', notifications.handler)
+		try {
+			expect(createEngine(document)).toBe(documentScope)
+			expect(createEngine(modal.element)).toBe(nestedScope)
+			createModal(modal.element).show()
+			await waitForCondition('modal opened', () => modal.element.classList.contains('show'))
+			nestedButton.element.click()
+			expect(notifications.count).toBe(1)
+			const inner = createButton(nestedButton.element)
+			expect(inner.active).toBe(true)
+			dropdown.toggle.click()
+			const menu = createDropdown(dropdown.toggle)
+			expect(menu.visible).toBe(true)
+			outerButton.element.click()
+			expect(menu.visible).toBe(false)
+			const outer = createButton(outerButton.element)
+			expect(outer.active).toBe(true)
+			nestedScope.destroy()
+			expect(inner.destroyed).toBe(true)
+			expect(menu.destroyed).toBe(true)
+			expect(outer.destroyed).toBe(false)
+			outerButton.element.click()
+			expect(outer.active).toBe(false)
+			nestedButton.element.click()
+			expect(notifications.count).toBe(2)
+			const replacement = createButton(nestedButton.element)
+			expect(replacement).not.toBe(inner)
+			documentScope.destroy()
+			expect(outer.destroyed).toBe(true)
+			expect(replacement.destroyed).toBe(true)
+		} finally {
+			nestedScope.destroy()
+			documentScope.destroy()
+			root.remove()
+		}
+	})
+})

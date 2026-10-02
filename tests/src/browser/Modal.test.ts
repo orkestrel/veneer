@@ -1,6 +1,7 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, createPointerEvent } from '@orkestrel/test/browser'
+import guide from '../../../guides/veneer.md?raw'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { createEngine, createModal } from '../../../src/browser/factories.js'
 import { readDepartures } from '../../setup.js'
@@ -282,92 +283,9 @@ describe('modal', () => {
 					})),
 				)
 
-				const departures = readDepartures(
-					`### Engine departures
-
-| Scenario | Path | Bootstrap | Engine | Reason | Proof |
-| --- | --- | --- | --- | --- | --- |
-| modal:overlap:2:click | $::writes[1].data-bs-overflow.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[1].data-bs-overflow.after | hidden | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[2].data-bs-padding-right.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[2].data-bs-padding-right.after | 0px | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[3].class.before | ["modal-open"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[3].class.after | ["modal-open"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[4].added[0] | {"parent":"$","tag":"div","classes":["fade","modal-backdrop","show"]} | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[5].class.before | ["fade","modal-backdrop"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[5].class.after | ["fade","modal-backdrop","show"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[6].style.before | [["display","block",""]] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[6].style.after | [["display","none",""]] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[7].aria-hidden.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[7].aria-hidden.after | true | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[8].aria-modal.before | true | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[8].aria-modal.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[9].role.before | dialog | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[9].role.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[10].class.before | ["fade","modal-backdrop","show"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[10].class.after | ["fade","modal-backdrop"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[11].style.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[11].style.after | [["display","block",""]] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[12].aria-hidden.before | true | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[12].aria-hidden.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[13].aria-modal.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[13].aria-modal.after | true | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[14].role.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[14].role.after | dialog | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[15].class.before | ["fade","modal"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[15].class.after | ["fade","modal","show"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[16].removed[0] | {"parent":"$","tag":"div","classes":["fade","modal-backdrop"]} | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[17].class.before | ["modal-open"] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[17].class.after | [] | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[18].data-bs-overflow.before | hidden | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[18].data-bs-overflow.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[19].data-bs-padding-right.before | 0px | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[19].data-bs-padding-right.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[1].class.before | <absent> | ["modal-open"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[1].class.after | <absent> | ["modal-open"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[2].added[0] | <absent> | {"parent":"$","tag":"div","classes":["fade","modal-backdrop","show"]} | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[3].class.before | <absent> | ["fade","modal-backdrop"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[4]::writes[3].class.after | <absent> | ["fade","modal-backdrop","show"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[4].style.before | <absent> | [["display","block",""]] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[4].style.after | <absent> | [["display","none",""]] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[5].aria-hidden.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[5].aria-hidden.after | <absent> | true | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[6].aria-modal.before | <absent> | true | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[6].aria-modal.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[7].role.before | <absent> | dialog | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[1]::writes[7].role.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[8].class.before | <absent> | ["fade","modal-backdrop","show"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[8].class.after | <absent> | ["fade","modal-backdrop"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[3]::writes[9].removed[0] | <absent> | {"parent":"$","tag":"div","classes":["fade","modal-backdrop"]} | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[10].style.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[10].style.after | <absent> | [["display","block",""]] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[11].aria-hidden.before | <absent> | true | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[11].aria-hidden.after | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[12].aria-modal.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[12].aria-modal.after | <absent> | true | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[13].role.before | <absent> | <absent> | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[13].role.after | <absent> | dialog | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[14].class.before | <absent> | ["fade","modal"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $/div[2]::writes[14].class.after | <absent> | ["fade","modal","show"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[15].class.before | <absent> | ["modal-open"] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:overlap:2:click | $::writes[15].class.after | <absent> | [] | Without transitions the shared overlapping lock skips repeated saves and the hide and show writes settle in one order. | Modal.test.ts: matches Bootstrap for overlap |
-| modal:destroy opening:2:call | $::class | ["modal-open"] | [] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::style | [["overflow-x","hidden",""],["overflow-y","hidden",""],["padding-right","0px",""]] | [] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[1].style.before | <absent> | [["overflow-x","hidden",""],["overflow-y","hidden",""],["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[1].style.after | <absent> | [["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[2].style.before | <absent> | [["padding-right","0px",""]] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[2].style.after | <absent> | [] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[3].class.before | <absent> | ["fade","modal"] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[3].class.after | <absent> | ["fade","modal"] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[4].style.before | <absent> | <absent> | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[4].style.after | <absent> | [["display","none",""]] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[5].aria-hidden.before | <absent> | true | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::writes[5].aria-hidden.after | <absent> | true | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[6].class.before | <absent> | ["modal-open"] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $::writes[6].class.after | <absent> | [] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |
-| modal:destroy opening:2:call | $/div[1]::style | <absent> | [["display","none",""]] | Teardown aborts completion and releases owned state. | Modal.test.ts: matches Bootstrap for destroy opening |`,
-					'Engine departures',
-				).filter((row) => row.scenario.startsWith(`modal:${scenario}:`))
+				const departures = readDepartures(guide, 'Engine departures')
+					.filter((row) => row.scenario.startsWith('modal'))
+					.filter((row) => row.scenario.startsWith(`modal:${scenario}:`))
 				expect(compareTranscripts(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
@@ -436,6 +354,31 @@ describe('modal', () => {
 		} finally {
 			engine.destroy()
 			fixture.element.remove()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button data-bs-toggle="modal" data-bs-target="#configured">Open</button><div id="configured" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createModal(host)
+			const configured = createModal(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createModal(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.modal'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

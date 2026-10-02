@@ -2,7 +2,7 @@ import type { ScrollspyInterface } from '../../../src/browser/types.js'
 import type { TranscriptCheckpoint } from '../../setupBrowser.js'
 import { isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
-import { build, createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
+import { build, createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Engine } from '../../../src/browser/Engine.js'
 import { createEngine, createScrollspy } from '../../../src/browser/factories.js'
@@ -13,7 +13,7 @@ import {
 	recordTranscript,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
-import departures from './Scrollspy.departures.md?raw'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Scrollspy lifetime', () => {
@@ -389,7 +389,9 @@ describe('Scrollspy oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('scrollspy'),
+			)
 			expect(rows).toHaveLength(1)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
@@ -633,4 +635,28 @@ describe('Scrollspy oracle', () => {
 			}
 		},
 	)
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<nav id="configured-nav"><a href="#configured-section">Section</a></nav><div id="configured" data-bs-spy="scroll" data-bs-target="#configured-nav"><section id="configured-section">Section</section></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createScrollspy(host)
+			const configured = createScrollspy(host, { on: { activate: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createScrollspy(host, { on: { activate: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('activate.bs.scrollspy'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 })

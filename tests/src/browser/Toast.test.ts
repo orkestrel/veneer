@@ -1,7 +1,9 @@
 import type { ComponentEvent } from '@src/browser'
 import type { OracleStep, StepTarget } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
-import { build, createPointerEvent } from '@orkestrel/test/browser'
+import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { createEngine, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import {
@@ -98,7 +100,17 @@ export async function compareToast(
 			},
 			steps,
 		)
-		return { expected, actual, comparison: compareTranscripts(expected, actual, []) }
+		return {
+			expected,
+			actual,
+			comparison: compareTranscripts(
+				expected,
+				actual,
+				readDepartures(guide, 'Engine departures').filter((row) =>
+					row.scenario.startsWith('toast'),
+				),
+			),
+		}
 	} finally {
 		toast.destroy()
 		engine.destroy()
@@ -370,6 +382,31 @@ describe('Toast', () => {
 			toast.destroy()
 			createEngine().destroy()
 			fixture.element.remove()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<div id="configured" class="toast show" data-bs-animation="false"><button data-bs-dismiss="toast">Dismiss</button></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createToast(host)
+			const configured = createToast(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createToast(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.toast'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

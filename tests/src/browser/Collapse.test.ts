@@ -1,5 +1,6 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import departures from './Collapse.departures.md?raw'
+import { render } from '@orkestrel/test/browser'
+import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { createCollapse, createEngine } from '../../../src/browser/factories.js'
 import { readDepartures } from '../../setup.js'
@@ -69,7 +70,9 @@ describe('Collapse oracle', () => {
 				await waitForDelay(400)
 				checkpoint('collapse-destroyed')
 			})
-			const rows = readDepartures(departures, 'Engine departures')
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('collapse'),
+			)
 			expect(rows).toHaveLength(16)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
@@ -329,5 +332,30 @@ describe('Collapse oracle', () => {
 			checkpoint('control')
 		})
 		expect(compareTranscripts(expected, actual, []).differences.length).toBeGreaterThan(0)
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<button data-bs-toggle="collapse" data-bs-target="#configured">Expand</button><div id="configured" class="collapse">Details</div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createCollapse(host)
+			const configured = createCollapse(host, { toggle: false, on: { show: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createCollapse(host, { on: { show: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('show.bs.collapse'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
 	})
 })
