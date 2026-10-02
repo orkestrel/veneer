@@ -1,4 +1,5 @@
 import type { VeneerErrorCode } from './types.js'
+import { isInstance } from '@orkestrel/contract'
 
 /** Reports a browser engine failure with its machine-readable code and optional context. */
 export class VeneerError extends Error {
@@ -27,9 +28,5 @@ export class VeneerError extends Error {
  * if (isVeneerError(error)) console.error(error.code)
  */
 export function isVeneerError(value: unknown): value is VeneerError {
-	try {
-		return value instanceof VeneerError
-	} catch {
-		return false
-	}
+	return isInstance(value, VeneerError)
 }
