@@ -1,4 +1,11 @@
-import type { CollapseInterface, CollapseOptions, EngineInterface } from './types.js'
+import type {
+	AlertInterface,
+	AlertOptions,
+	CollapseInterface,
+	CollapseOptions,
+	EngineInterface,
+} from './types.js'
+import { Alert } from './Alert.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
 import { readInput, resolveCollapseOptions } from './helpers.js'
@@ -51,4 +58,22 @@ export function createCollapse(
 		resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
 		owner,
 	)
+}
+
+/**
+ * Creates or returns the registered alert with cancellable dismissal and detached completion.
+ * @param element - Bootstrap alert host.
+ * @param options - Initial hooks, applied only when creating the lifetime.
+ * @returns The host's live alert controller.
+ * @example
+ * const alert = createAlert(document.body)
+ * alert.close()
+ */
+export function createAlert(element: HTMLElement, options: AlertOptions = {}): AlertInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'alert')
+	if (existing instanceof Alert) return existing
+	const component = new Alert(element, owner, options)
+	owner.own('alert', component)
+	return component
 }

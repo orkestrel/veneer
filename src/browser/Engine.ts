@@ -7,6 +7,7 @@ import type {
 	EngineScopeInterface,
 } from './types.js'
 import { ENGINE_ROUTES } from './constants.js'
+import { Alert } from './Alert.js'
 import { resolveTargets } from './helpers.js'
 import { isBrowserElement, isDisabled, isTrigger } from './validators.js'
 
@@ -22,7 +23,17 @@ export class Engine implements EngineInterface {
 		Document,
 		Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>
 	>()
-	static #adapters = new Map<BrowserPlugin, EngineAdapter>()
+	static #adapters = new Map<BrowserPlugin, EngineAdapter>([
+		[
+			'alert',
+			{
+				create: (element, owner) => new Alert(element, owner),
+				dispatch: (component) => {
+					if (component instanceof Alert) component.close()
+				},
+			},
+		],
+	])
 	#root: Document | HTMLElement
 	#document: Document
 	#controller = new AbortController()

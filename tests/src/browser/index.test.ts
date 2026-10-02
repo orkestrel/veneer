@@ -28,6 +28,7 @@ describe('src browser entry', () => {
 				'bindEventMap',
 				'createCollapse',
 				'createEngine',
+				'createAlert',
 				'emitEvent',
 				'findFocusable',
 				'findNext',
