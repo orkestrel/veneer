@@ -2,7 +2,7 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import { readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import built from '/dist/src/bootstrap/index.css?raw'
+import built from '../dist/src/bootstrap/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
 import keyframes from './fixtures/integration/consumer-keyframes.css?raw'
@@ -307,8 +307,8 @@ describe('cross-face composition', () => {
 	)
 })
 
-import preflight from '/node_modules/tailwindcss/preflight.css?raw'
-import reboot from '/node_modules/bootstrap/dist/css/bootstrap-reboot.css?raw'
+import preflight from '../node_modules/tailwindcss/preflight.css?raw'
+import reboot from '../node_modules/bootstrap/dist/css/bootstrap-reboot.css?raw'
 import preflightRecord from './fixtures/tailwindcss/preflight.json'
 import { isPreflightRecord, LAYER_STATEMENT } from './setup.js'
 import {
@@ -377,7 +377,7 @@ describe('preflight reset drift', () => {
 		}
 	})
 })
-import compatibility from '/dist/src/tailwindcss/index.css?raw'
+import compatibility from '../dist/src/tailwindcss/index.css?raw'
 import recipeRecord from './fixtures/tailwindcss/recipe.json'
 import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
 
@@ -463,8 +463,8 @@ describe('compiled Tailwind compatibility recipe', () => {
 
 import comparisonRecord from './fixtures/tailwindcss/comparison.json'
 import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
-import builtStyles from '/dist/src/styles/index.css?raw'
-import builtThemes from '/dist/src/styles/themes/index.css?raw'
+import builtStyles from '../dist/src/styles/index.css?raw'
+import builtThemes from '../dist/src/styles/themes/index.css?raw'
 import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
 import {
 	collectLayerClasses,

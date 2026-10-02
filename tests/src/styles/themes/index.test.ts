@@ -1,5 +1,5 @@
-import sheet from '/dist/src/styles/themes/index.css?raw'
-import styles from '/dist/src/styles/index.css?raw'
+import sheet from '../../../../dist/src/styles/themes/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
