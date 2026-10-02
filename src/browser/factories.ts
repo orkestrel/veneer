@@ -6,6 +6,8 @@ import type {
 	CollapseInterface,
 	CollapseOptions,
 	EngineInterface,
+	TabInterface,
+	TabOptions,
 	ToastInterface,
 	ToastOptions,
 } from './types.js'
@@ -13,6 +15,7 @@ import { Alert } from './Alert.js'
 import { Button } from './Button.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
+import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
 import { readInput, resolveCollapseOptions } from './helpers.js'
 
@@ -25,6 +28,12 @@ import { readInput, resolveCollapseOptions } from './helpers.js'
  * engine.destroy()
  */
 export function createEngine(root: Document | HTMLElement = document): EngineInterface {
+	Engine.install('tab', {
+		create: (element, owner) => new Tab(element, {}, owner),
+		dispatch: (component, interaction) => {
+			if (component instanceof Tab && interaction.route.action !== 'load') component.show()
+		},
+	})
 	Engine.install('collapse', {
 		create: (element, owner) =>
 			new Collapse(
@@ -41,6 +50,22 @@ export function createEngine(root: Document | HTMLElement = document): EngineInt
 		},
 	})
 	return Engine.resolve(root)
+}
+
+/**
+ * Creates or returns the registered tab with typed hooks and Bootstrap selection behavior.
+ * @param element - Tab, pill, or list toggle.
+ * @param options - Initial hooks used on first creation.
+ * @returns The live tab registered for this toggle.
+ * @example
+ * const tab = createTab(document.body)
+ * tab.show()
+ */
+export function createTab(element: HTMLElement, options: TabOptions = {}): TabInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'tab')
+	if (existing instanceof Tab) return existing
+	return new Tab(element, options, owner)
 }
 
 /**

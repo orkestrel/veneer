@@ -1,6 +1,8 @@
 import type { OracleStep } from '../../setupBrowser.js'
+import departures from './Collapse.departures.md?raw'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { createCollapse, createEngine } from '../../../src/browser/factories.js'
+import { readDepartures } from '../../setup.js'
 import {
 	buildAccordion,
 	buildCollapse,
@@ -13,6 +15,92 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it('matches creation with toggle false before any method changes the panel', async () => {
+		const fixture = buildCollapse()
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		try {
+			const expected = await recordTranscript(expectedRoot, (checkpoint) => {
+				oracle.call(requireValue(expectedRoot.querySelector('#panel')), 'hide')
+				checkpoint('collapse-create')
+			})
+			const actual = await recordTranscript(fixture.element, (checkpoint) => {
+				createCollapse(host, { toggle: false })
+				checkpoint('collapse-create')
+			})
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(host.className).toBe('collapse')
+		} finally {
+			createCollapse(host, { toggle: false }).destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('compares destruction during a pending expansion', async () => {
+		const fixture = buildCollapse()
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		const collapse = createCollapse(host, { toggle: false })
+		const errors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener('error', (event) => {
+			errors.handler(event.message)
+			event.preventDefault()
+		})
+		try {
+			oracle.call(requireValue(expectedRoot.querySelector('#panel')), 'hide')
+			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+				const panel = requireValue(expectedRoot.querySelector('#panel'))
+				oracle.call(panel, 'show')
+				checkpoint('collapse-pending')
+				oracle.call(panel, 'dispose')
+				checkpoint('collapse-destroy')
+				await waitForDelay(400)
+				checkpoint('collapse-destroyed')
+			})
+			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
+				collapse.show()
+				checkpoint('collapse-pending')
+				collapse.destroy()
+				checkpoint('collapse-destroy')
+				await waitForDelay(400)
+				checkpoint('collapse-destroyed')
+			})
+			const rows = readDepartures(departures, 'Engine departures')
+			expect(rows).toHaveLength(16)
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences.length,
+				).toBeGreaterThan(0)
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.map((candidate) => (candidate === row ? { ...row, engine: 'wrong' } : candidate)),
+					).differences.length,
+				).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(expected, actual, [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+			expect(errors.count).toBe(1)
+		} finally {
+			collapse.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 	it.each([false, true])(
 		'matches nested accordion selection with sibling hide veto %s',
 		async (veto) => {
