@@ -140,6 +140,49 @@ describe('Dropdown oracle', () => {
 		}
 	})
 
+	it.each([false, true])(
+		'resolves the enabled menu toggle for Escape with a preceding disabled toggle: %s',
+		async (disabled) => {
+			const fixture = buildDropdown()
+			fixture.toggle.id = 'toggle'
+			fixture.toggle.setAttribute('data-bs-display', 'static')
+			const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
+			item.id = 'item'
+			if (disabled) {
+				const unavailable = fixture.toggle.cloneNode(true)
+				if (!(unavailable instanceof HTMLButtonElement)) throw new Error('Missing button clone')
+				unavailable.id = 'unavailable'
+				unavailable.disabled = true
+				fixture.toggle.before(unavailable)
+			}
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const engine = createEngine(fixture.element)
+			const steps: readonly OracleStep[] = [
+				{ action: 'click', selector: '#toggle' },
+				{ action: 'key', selector: '#item', key: 'Escape' },
+			]
+			try {
+				const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				expect(expectedRoot.querySelector('.dropdown-menu.show')).toBeNull()
+				expect(oracle.document.activeElement?.id).toBe('toggle')
+				expect(
+					requireValue(expected[1])
+						.readings.filter((reading) => /^events\[\d+\]\.name$/u.test(reading.property))
+						.map((reading) => reading.value),
+				).toEqual(['hide.bs.dropdown', 'hidden.bs.dropdown'])
+				oracle.destroy()
+				const actual = await runSteps({ root: fixture.element, call() {} }, steps)
+				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			} finally {
+				engine.destroy()
+				fixture.element.remove()
+				oracle.destroy()
+			}
+		},
+	)
+
 	it('binds typed hooks, releases the registry, and refuses work after destruction', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
