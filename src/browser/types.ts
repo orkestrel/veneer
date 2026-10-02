@@ -618,7 +618,7 @@ export interface EngineInterface {
 	readonly root: Document | HTMLElement
 	/** If `true`, `destroy` ran and the scope handles no event; if `false`, the scope is live. */
 	readonly destroyed: boolean
-	/** Removes the scope's delegated listeners and destroys every component the scope created. */
+	/** Removes the scope's delegated listeners and destroys every component the scope created. Thrown when a component teardown fails: `VeneerError` with code `ENGINE_DESTROY` and the aggregate errors in its context. */
 	destroy(): void
 }
 
@@ -729,11 +729,11 @@ export interface CollapseInterface extends ComponentInterface {
 export interface DropdownInterface extends ComponentInterface {
 	/** If `true`, the menu has class `show`; if `false`, it lacks the class. */
 	readonly visible: boolean
-	/** Names the `.dropdown-menu` the toggle opens. */
-	readonly menu: HTMLElement
+	/** Names the `.dropdown-menu` retained at construction; absent when construction found none. */
+	readonly menu: HTMLElement | undefined
 	/** Reports the side the open menu resolved to, read from `data-popper-placement`; `undefined` while the menu is closed or takes the static path. */
 	readonly placement: FloatingPlacement | undefined
-	/** Opens the menu. */
+	/** Opens the menu. Thrown when construction found no menu: `VeneerError` with code `DROPDOWN_MENU`. */
 	show(): void
 	/** Closes the menu. */
 	hide(): void
@@ -831,7 +831,7 @@ export interface TipInterface extends ComponentInterface {
 	readonly panel: HTMLElement | undefined
 	/** Reports the side the shown tip resolved to, read from `data-popper-placement`; `undefined` while no tip exists. */
 	readonly placement: FloatingPlacement | undefined
-	/** Shows the tip. */
+	/** Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. */
 	show(): void
 	/** Hides the tip. */
 	hide(): void
@@ -2105,6 +2105,8 @@ export interface EngineRoute {
 
 /** Carries a routed interaction and its originating trigger to a plugin adapter. */
 export interface EngineInteraction {
+	/** Names the scope dispatching this interaction. */
+	readonly owner: EngineScopeInterface
 	/** Names the resolved route. */
 	readonly route: EngineRoute
 	/** Names the originating trigger or boot host. */
@@ -2113,23 +2115,43 @@ export interface EngineInteraction {
 	readonly event?: Event
 }
 
-/** Describes the registry operations a plugin factory uses within its owning boot scope. */
-export interface EngineScopeInterface extends EngineInterface {
+/** Describes document-wide component lookup, ownership, release, and factory settlement without booting a scope. */
+export interface EngineRegistryInterface {
 	/** Looks up a live component by element and plugin, across scopes of this document. */
 	component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined
-	/** Registers a component owned by this scope, returning an existing live instance when present. */
+	/** Registers a component owned by this creator, returning an existing live instance when present. */
 	own(plugin: BrowserPlugin, component: ComponentInterface): ComponentInterface
 	/** Releases a component only when it is still the registered instance. */
 	release(plugin: BrowserPlugin, component: ComponentInterface): void
+	/**
+	 * Settles a factory call, replacing a markup-built lifetime when explicit options first arrive.
+	 * @param plugin - Plugin namespace.
+	 * @param element - Component host.
+	 * @param options - Explicit leaves; an empty record preserves the registered lifetime.
+	 * @param build - Narrows and returns a retained lifetime, or constructs one when absent.
+	 * @returns The retained or constructed component.
+	 */
+	settle<T extends ComponentInterface>(
+		plugin: BrowserPlugin,
+		element: HTMLElement,
+		options: object,
+		build: (existing: ComponentInterface | undefined) => T,
+	): T
+}
+
+/** Describes a boot scope with document-wide lookup and ownership of the components its data API creates. */
+export interface EngineScopeInterface extends EngineInterface, EngineRegistryInterface {
+	/** Looks up a live component across scopes and factory lifetimes of this document; a clear adapter resolves it only when this scope is the element's nearest live scope, including the root itself. */
+	component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined
 }
 
 /** Describes a plugin family's factory and data API dispatch boundary. */
 export interface EngineAdapter {
-	/** Creates a real component; the engine performs lookup and ownership around this call. */
+	/** Creates a real component that registers itself with its dispatching scope. */
 	create(element: HTMLElement, owner: EngineScopeInterface): ComponentInterface
 	/** Performs the plugin-specific behavior for a routed interaction. */
 	dispatch(component: ComponentInterface, interaction: EngineInteraction): void
-	/** Handles dropdown document clicks and key releases in the responsible scope. */
+	/** Handles document clicks and key releases for every live scope; the supplied scope resolves a component through the document registry only when it is the element's nearest live scope, regardless of its creator. Must remain throw-free so clearing cannot interrupt routing. */
 	clear?(event: Event, owner: EngineScopeInterface): void
 }
 
@@ -2203,8 +2225,8 @@ export interface LockSnapshot {
 	readonly value: string
 	/** Carries the original inline priority. */
 	readonly priority: string
-	/** Carries a pre-existing Bootstrap save attribute, or null when absent. */
-	readonly attribute: string | null
+	/** Carries a pre-existing Bootstrap save attribute, or undefined when absent. */
+	readonly attribute: string | undefined
 }
 
 /** Carries the shared document compensation and the lifetimes holding it. */
@@ -2221,7 +2243,7 @@ export interface LockContext {
 export interface TipRendererOptions {
 	/** Supplies the root markup. Default: a div element. */
 	readonly template?: string
-	/** Maps selectors to text, elements, or empty values that remove their slots. */
+	/** Maps selectors to text, elements, or empty values that remove their slots; null follows Bootstrap's content API for removing a slot. */
 	readonly content?: Readonly<Record<string, string | HTMLElement | null | undefined>>
 	/** If true, inserts strings as HTML and moves elements; if false, inserts text. Default: false. */
 	readonly html?: boolean

@@ -1,10 +1,11 @@
+import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { createCarousel, createEngine } from '../../../src/browser/factories.js'
+import { createCarousel, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildCarousel,
@@ -129,7 +130,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('derives state, binds typed detail, completes pause, and returns registry identity', async () => {
+	it('derives state, binds typed detail, completes pause, and observes bounded no-event windows', async () => {
 		const fixture = buildCarousel()
 		document.body.append(fixture.element)
 		const details: unknown[] = []
@@ -185,7 +186,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('aborts pending selection, ride callbacks, intervals, touch timeout, drag handlers, and hooks on destroy', async () => {
+	it('aborts pending selection, ride callbacks, intervals, touch timeout, drag handlers, and hooks within a bounded no-event window after destroy', async () => {
 		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const fixture = buildCarousel()
 		const image = build('img')
@@ -231,7 +232,7 @@ describe('Carousel oracle', () => {
 			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
-	it('records pause, typed detail, and destruction departures in both directions', async () => {
+	it('records pause, typed detail, and destruction departures with a bounded no-event window', async () => {
 		const fixture = buildCarousel()
 		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.markup })
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
@@ -426,7 +427,7 @@ describe('Carousel oracle', () => {
 		'swipe left',
 		'swipe right',
 		'touch hold',
-	])('matches controlled motion for %s', async (scenario) => {
+	])('matches controlled motion and bounded absence windows for %s', async (scenario) => {
 		const touch = scenario.startsWith('swipe') || scenario === 'touch hold'
 		if (touch)
 			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
@@ -502,7 +503,8 @@ describe('Carousel oracle', () => {
 									clientX: 100 + displacement,
 								}),
 							)
-							await waitForDelay(15)
+							if (scenario === 'swipe short') await waitForDelay(15)
+							else await waitForCondition('swipe completed', () => changed.count === 1)
 							if (scenario === 'touch hold') {
 								checkpoint(scenario + ':held')
 								await waitForDelay(60)
@@ -531,7 +533,9 @@ describe('Carousel oracle', () => {
 							if (scenario === 'hover' || scenario === 'hover disabled') {
 								target.host.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
 								target.host.dispatchEvent(createPointerEvent('mouseover'))
-								await waitForDelay(80)
+								if (scenario === 'hover') await waitForDelay(80)
+								else
+									await waitForCondition('unheld hover slide completed', () => changed.count === 1)
 								holds.push(changed.count)
 								checkpoint(scenario + ':held')
 								target.host.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
@@ -543,7 +547,6 @@ describe('Carousel oracle', () => {
 								{ budget: 250 },
 							)
 						}
-						await waitForDelay(10)
 						checkpoint(
 							scenario,
 							scenario === 'hidden'
@@ -603,6 +606,7 @@ describe('Carousel oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'carousel')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

@@ -127,10 +127,12 @@
 		"prepublishOnly": "npm run format:check && npm run lint:check && npm run check && npm run build && npm run build:showcase && npm run build:showcase:vue && npm test && npm run test:distribution -- --mode release",
 		"showcase": "vite --config configs/app/vite.showcase.config.ts"
 	},
+	"dependencies": {
+		"@orkestrel/contract": "^0.0.19"
+	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.59.3",
 		"@orkestrel/browser": "^0.0.20",
-		"@orkestrel/contract": "^0.0.19",
 		"@orkestrel/guide": "^0.0.22",
 		"@orkestrel/html": "^0.0.12",
 		"@orkestrel/probe": "^0.0.19",

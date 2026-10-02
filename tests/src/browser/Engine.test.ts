@@ -1,7 +1,9 @@
 import { requireValue, waitForEvent } from '@orkestrel/test'
+import { Button, createButton, createEngine } from '@src/browser'
+import { isVeneerError } from '@src/core'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
-import { Engine } from '../../../src/browser/Engine.js'
-import { ENGINE_ROUTES } from '../../../src/browser/constants.js'
+import { Engine } from '@src/browser'
+import { ENGINE_ROUTES } from '@src/browser'
 import {
 	buildAlert,
 	buildComponentLifetime,
@@ -9,9 +11,105 @@ import {
 	createKeyboardEvent,
 } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
+import { isObject } from '@orkestrel/contract'
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
+import { compareTranscripts, createOracle } from '../../setupBrowser.js'
 
 describe('engine registry and routing', () => {
-	it('keys by host and plugin across scopes and destroys only owned instances', () => {
+	it('settles retained, configured, replaced, and destroyed lifetimes in the registry', () => {
+		const host = build('button')
+		const owner = Engine.registry(document)
+		const first = owner.settle('button', host, {}, (existing) =>
+			existing instanceof Button ? existing : new Button(host, owner),
+		)
+		try {
+			expect(owner.component(host, 'button')).toBe(first)
+			expect(
+				owner.settle('button', host, {}, (existing) => {
+					expect(existing).toBe(first)
+					return requireValue(existing)
+				}),
+			).toBe(first)
+			const configured = owner.settle('button', host, { on: {} }, (existing) => {
+				expect(existing).toBeUndefined()
+				return new Button(host, owner)
+			})
+			expect(first.destroyed).toBe(true)
+			expect(configured).not.toBe(first)
+			expect(
+				owner.settle('button', host, { on: {} }, (existing) => {
+					expect(existing).toBe(configured)
+					return requireValue(existing)
+				}),
+			).toBe(configured)
+			configured.destroy()
+			expect(owner.component(host, 'button')).toBeUndefined()
+			const replacement = owner.settle('button', host, {}, (existing) => {
+				expect(existing).toBeUndefined()
+				return new Button(host, owner)
+			})
+			expect(replacement).not.toBe(configured)
+			expect(replacement.destroyed).toBe(false)
+		} finally {
+			owner.component(host, 'button')?.destroy()
+		}
+	})
+	it('settles through a scope and destroys only the lifetime that scope built', () => {
+		const host = build('button')
+		const owner = Engine.resolve(host)
+		const component = owner.settle('button', host, { on: {} }, (existing) =>
+			existing instanceof Button ? existing : new Button(host, owner),
+		)
+		expect(owner.settle('button', host, {}, (existing) => requireValue(existing))).toBe(component)
+		owner.destroy()
+		expect(component.destroyed).toBe(true)
+		expect(Engine.registry(document).component(host, 'button')).toBeUndefined()
+	})
+	it('P3 factory creation leaves boot markup untouched and tab installs before factories', () => {
+		const root = build('section')
+		const outside = build('button', { attributes: { 'data-bs-toggle': 'tooltip', title: 'hello' } })
+		const active = build('button', { classes: 'active', attributes: { 'data-bs-toggle': 'tab' } })
+		const button = build('button')
+		root.append(active, button)
+		document.body.append(root, outside)
+		const scope = Engine.resolve(root)
+		const component = createButton(button)
+		try {
+			expect(outside.getAttribute('title')).toBe('hello')
+			expect(outside.getAttribute('data-bs-original-title')).toBeNull()
+			expect(scope.component(active, 'tab')).toBeDefined()
+			scope.destroy()
+			expect(component.destroyed).toBe(false)
+		} finally {
+			component.destroy()
+			scope.destroy()
+			createEngine(document).destroy()
+			root.remove()
+			outside.remove()
+		}
+	})
+	it('restores the previous adapter after a temporary installation', () => {
+		const fixture = buildEngineAdapter()
+		const replacement = buildEngineAdapter()
+		const remove = Engine.install('button', fixture.adapter)
+		const restore = Engine.install('button', replacement.adapter)
+		const root = build('button', { attributes: { 'data-bs-toggle': 'button' } })
+		document.body.append(root)
+		const scope = Engine.resolve(root)
+		try {
+			restore()
+			root.click()
+			expect(fixture.creations.count).toBe(1)
+			expect(replacement.creations.count).toBe(0)
+		} finally {
+			scope.destroy()
+			restore()
+			remove()
+			root.remove()
+		}
+	})
+	it('keys by host and plugin across scopes and destroys only owned instances', async () => {
 		const outer = build('section')
 		const inner = build('section')
 		outer.append(inner)
@@ -25,6 +123,58 @@ describe('engine registry and routing', () => {
 			expect(second.own('toast', toast)).toBe(toast)
 			expect(second.component(inner, 'alert')).toBe(alert)
 			expect(second.own('alert', toast)).toBe(alert)
+			const oracle = await createOracle({
+				plugin: 'Alert',
+				markup: '<div id="registry-host" class="alert toast"></div>',
+			})
+			try {
+				const host = requireValue(oracle.document.getElementById('registry-host'))
+				oracle.call(host, '_getConfig')
+				const registry: unknown = Reflect.get(oracle.window, 'bootstrap')
+				if (!isObject(registry) || !('Toast' in registry) || typeof registry.Toast !== 'function')
+					throw new Error('Missing Bootstrap Toast')
+				Reflect.construct(registry.Toast, [host])
+				const getter: unknown = Reflect.get(registry.Toast, 'getInstance')
+				if (typeof getter !== 'function') throw new Error('Missing Bootstrap getInstance')
+				const refused: unknown = Reflect.apply(getter, registry.Toast, [host])
+				expect(
+					compareTranscripts(
+						[
+							{
+								label: 'registry-plugins',
+								readings: [
+									{
+										path: 'element',
+										property: 'registered-plugins',
+										value: refused === null ? 'One plugin' : 'Several plugins',
+									},
+								],
+							},
+						],
+						[
+							{
+								label: 'registry-plugins',
+								readings: [
+									{
+										path: 'element',
+										property: 'registered-plugins',
+										value:
+											first.component(inner, 'alert') === alert &&
+											second.component(inner, 'toast') === toast
+												? 'Several plugins'
+												: 'One plugin',
+									},
+								],
+							},
+						],
+						readDepartures(guide, 'Engine departures').filter(
+							(row) => row.scenario === 'registry-plugins',
+						),
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+			}
 			first.destroy()
 			expect(alert.destroyed).toBe(true)
 			expect(toast.destroyed).toBe(false)
@@ -259,7 +409,7 @@ describe('engine registry and routing', () => {
 			root.remove()
 		}
 	})
-	it('boots configured hosts and releases stale registrations safely', () => {
+	it('boots configured hosts and releases stale registrations safely', async () => {
 		const root = build('section')
 		const tooltip = build('button', { attributes: { 'data-bs-toggle': 'tooltip' } })
 		root.append(tooltip)
@@ -270,6 +420,45 @@ describe('engine registry and routing', () => {
 		try {
 			expect(fixture.dispatches.calls[0]?.[1].route.action).toBe('load')
 			const original = requireValue(scope.component(tooltip, 'tooltip'))
+			const oracle = await createOracle({
+				plugin: 'Tooltip',
+				markup: '<button data-bs-toggle="tooltip" title="Boot">Boot</button>',
+			})
+			try {
+				const host = requireValue(oracle.root.querySelector('button'))
+				expect(
+					compareTranscripts(
+						[
+							{
+								label: 'tip-boot',
+								readings: [
+									{
+										path: 'scope',
+										property: 'tip-initialization',
+										value:
+											host.getAttribute('title') === 'Boot' ? 'Page script required' : 'Boot route',
+									},
+								],
+							},
+						],
+						[
+							{
+								label: 'tip-boot',
+								readings: [
+									{
+										path: 'scope',
+										property: 'tip-initialization',
+										value: original.element === tooltip ? 'Boot route' : 'Page script required',
+									},
+								],
+							},
+						],
+						readDepartures(guide, 'Engine departures').filter((row) => row.scenario === 'tip-boot'),
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+			}
 			original.destroy()
 			expect(scope.component(tooltip, 'tooltip')).toBeUndefined()
 			const replacement = buildComponentLifetime(tooltip)
@@ -329,7 +518,15 @@ describe('engine registry and routing', () => {
 				throw new Error('Teardown boundary failure')
 			},
 		})
-		expect(() => scope.destroy()).toThrow('Component teardown failed')
+		let failure: unknown
+		try {
+			scope.destroy()
+		} catch (error) {
+			failure = error
+		}
+		expect(failure).toMatchObject({ name: 'VeneerError', code: 'ENGINE_DESTROY' })
+		expect(isVeneerError(failure) && failure.code).toBe('ENGINE_DESTROY')
+		expect(failure).toHaveProperty('context', [new Error('Teardown boundary failure')])
 		expect(scope.destroyed).toBe(true)
 		expect(lifetime.destroyed).toBe(true)
 		expect(scope.component(root, 'alert')).toBeUndefined()

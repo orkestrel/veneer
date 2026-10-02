@@ -1,10 +1,13 @@
 import type {
 	CarouselInterface,
 	CarouselOptions,
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	SlideDirection,
 	SwipeInterface,
 } from './types.js'
+import { parseDatum } from './parsers.js'
+import { readInput, resolveCarouselOptions } from './helpers.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { BROWSER_DEFAULTS, WIRE_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent, findNext, reflow } from './helpers.js'
@@ -14,7 +17,7 @@ import { Swipe } from './Swipe.js'
 /** Owns carousel selection, slide transitions, cycling, and interaction holds. */
 export class Carousel implements CarouselInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#options: CarouselOptions
 	#lifetime = new AbortController()
 	#unbind: () => void
@@ -39,7 +42,7 @@ export class Carousel implements CarouselInterface {
 	 * @param owner - Registry scope owning this carousel.
 	 * @param options - Resolved markup and typed options.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: CarouselOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: CarouselOptions = {}) {
 		this.#element = element
 		this.#owner = owner
 		this.#options = options
@@ -303,6 +306,21 @@ export class Carousel implements CarouselInterface {
 			direction: this.#direction(forward),
 			from: this.#items().indexOf(active),
 			to,
+		})
+	}
+	static {
+		Engine.install('carousel', {
+			create: (element, owner) =>
+				new Carousel(element, owner, resolveCarouselOptions(readInput(element, 'carousel'))),
+			dispatch(component, interaction) {
+				if (!(component instanceof Carousel) || interaction.route.action === 'load') return
+				const index = interaction.trigger.getAttribute('data-bs-slide-to')
+				if (index) component.select(Number(index))
+				else if (parseDatum(interaction.trigger.getAttribute('data-bs-slide')) === 'next')
+					component.next()
+				else component.previous()
+				component.resume()
+			},
 		})
 	}
 }

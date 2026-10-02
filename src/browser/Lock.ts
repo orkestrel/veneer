@@ -95,7 +95,7 @@ export class Lock implements LockInterface {
 		// Bootstrap settles the saved attribute before it writes the style back, and the transcript keeps that order.
 		for (const snapshot of context.snapshots) {
 			const name = `data-bs-${snapshot.property}`
-			if (snapshot.attribute === null) snapshot.element.removeAttribute(name)
+			if (snapshot.attribute === undefined) snapshot.element.removeAttribute(name)
 			else snapshot.element.setAttribute(name, snapshot.attribute)
 			if (snapshot.value)
 				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
@@ -118,7 +118,7 @@ export class Lock implements LockInterface {
 			property,
 			value: original,
 			priority: element.style.getPropertyPriority(property),
-			attribute: element.getAttribute(attribute),
+			attribute: element.getAttribute(attribute) ?? undefined,
 		})
 		if (original) element.setAttribute(attribute, original)
 		element.style.setProperty(property, value)

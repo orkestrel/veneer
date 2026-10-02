@@ -1431,6 +1431,7 @@ export interface PlacementScenario {
 	readonly boundary?: boolean
 	readonly scroll?: boolean
 	readonly transformed?: boolean
+	readonly transform?: string
 }
 
 /** Builds matched native and Bootstrap floating fixtures with explicit owner-side placement.
@@ -1459,6 +1460,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 	wrapper.style.cssText = 'position:fixed;left:20px;top:100px;width:360px;height:600px'
 	if (scenario.scroll) wrapper.style.overflow = 'auto'
 	if (scenario.transformed) wrapper.style.transform = 'translate(12px, 18px)'
+	if (scenario.transform) wrapper.style.transform = scenario.transform
 	host.style.cssText = 'position:fixed;left:150px;top:300px'
 	if (scenario.edge === 'top') host.style.top = '2px'
 	if (scenario.edge === 'bottom') host.style.top = `${innerHeight - 40}px`
@@ -1832,7 +1834,20 @@ export class TranscriptRecorder {
 					]),
 			)
 		}
-		if (name === 'id' || name === 'for' || name.startsWith('aria-'))
+		if (
+			[
+				'id',
+				'for',
+				'aria-activedescendant',
+				'aria-controls',
+				'aria-describedby',
+				'aria-details',
+				'aria-errormessage',
+				'aria-flowto',
+				'aria-labelledby',
+				'aria-owns',
+			].includes(name)
+		)
 			return value
 				.split(/\s+/u)
 				.map((part) => this.#tokens.get(part) ?? part)

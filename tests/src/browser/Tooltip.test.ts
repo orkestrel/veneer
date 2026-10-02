@@ -1,10 +1,12 @@
+import { Engine } from '@src/browser'
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
-import type { TooltipInterface } from '../../../src/browser/types.js'
+import type { TooltipInterface } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { isVeneerError } from '@src/core'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { createEngine, createTooltip } from '../../../src/browser/factories.js'
+import { createEngine, createTooltip } from '@src/browser'
 import {
 	buildTooltip,
 	compareTranscripts,
@@ -17,6 +19,53 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tooltip oracle', () => {
+	it('P7 settles a delegated child and replaces its markup lifetime with options', () => {
+		const root = render(
+			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
+		)
+		document.body.append(root)
+		const child = requireValue(root.querySelector<HTMLElement>('.child'))
+		const parent = createTooltip(root, {
+			selector: '.child',
+			animation: false,
+			trigger: { hover: true, focus: false, click: false },
+		})
+		try {
+			child.dispatchEvent(createPointerEvent('mouseover'))
+			const registered = requireValue(Engine.registry(document).component(child, 'tooltip'))
+			expect(createTooltip(child)).toBe(registered)
+			expect(createTooltip(child)).toBe(registered)
+			const replacement = createTooltip(child, {
+				animation: false,
+				content: { title: 'Replacement' },
+			})
+			expect(registered.destroyed).toBe(true)
+			expect(replacement).not.toBe(registered)
+			expect(createTooltip(child)).toBe(replacement)
+			expect(Engine.registry(document).component(child, 'tooltip')).toBe(replacement)
+		} finally {
+			Engine.registry(document).component(child, 'tooltip')?.destroy()
+			parent.destroy()
+			root.remove()
+		}
+	})
+	it('reports TIP_HIDDEN through the browser error contract', () => {
+		const trigger = document.createElement('button')
+		trigger.style.display = 'none'
+		const component = createTooltip(trigger)
+		try {
+			let failure: unknown
+			try {
+				component.show()
+			} catch (error) {
+				failure = error
+			}
+			expect(failure).toMatchObject({ name: 'VeneerError', code: 'TIP_HIDDEN' })
+			expect(isVeneerError(failure) && failure.code).toBe('TIP_HIDDEN')
+		} finally {
+			component.destroy()
+		}
+	})
 	it.each([
 		'hover',
 		'focus',
@@ -39,7 +88,7 @@ describe('Tooltip oracle', () => {
 		'reduced motion',
 		'no title',
 		'display none',
-	])('matches lifecycle and content: %s', async (scenario) => {
+	])('matches lifecycle and content with bounded absence windows: %s', async (scenario) => {
 		const fixture = buildTooltip()
 		const root = document.createElement('section')
 		root.id = 'fixture'
@@ -142,10 +191,12 @@ describe('Tooltip oracle', () => {
 								} catch (error) {
 									observations.set(
 										'refusal',
-										isObject(error) &&
-											'message' in error &&
-											typeof error.message === 'string' &&
-											error.message.includes('show on visible elements'),
+										native
+											? isVeneerError(error) && error.code === 'TIP_HIDDEN'
+											: isObject(error) &&
+													'message' in error &&
+													typeof error.message === 'string' &&
+													error.message.includes('show on visible elements'),
 									)
 								}
 							} else if (
@@ -165,15 +216,12 @@ describe('Tooltip oracle', () => {
 							else if (scenario === 'manual') {
 								target.dispatchEvent(createPointerEvent('mouseover'))
 								target.dispatchEvent(createPointerEvent('click'))
-								await waitForDelay(0)
+								await waitForDelay(40)
 								observations.set('manual', host.querySelector('.tooltip') === null)
 								if (native) component?.show()
 								else oracle.call(trigger, 'show')
 							} else if (native) component?.show()
 							else oracle.call(trigger, 'show')
-							await waitForDelay(40)
-							await waitForFrame()
-							const panel = host.querySelector('.tooltip')
 							const refused = [
 								'cancelled delay',
 								'show veto',
@@ -181,6 +229,14 @@ describe('Tooltip oracle', () => {
 								'no title',
 								'display none',
 							].includes(scenario)
+							if (refused) await waitForDelay(40)
+							else
+								await waitForCondition(
+									'tooltip shown',
+									() => host.querySelector('.tooltip.show') !== null,
+								)
+							await waitForFrame()
+							const panel = host.querySelector('.tooltip')
 							expect(Boolean(panel)).toBe(!refused)
 							if (scenario === 'HTML') {
 								observations.set('html', panel?.querySelector('b')?.textContent)
@@ -210,7 +266,12 @@ describe('Tooltip oracle', () => {
 								host.dispatchEvent(new Event('hide.bs.modal', { bubbles: true, cancelable: true }))
 							else if (native) component?.hide()
 							else oracle.call(trigger, 'hide')
-							await waitForDelay(40)
+							if (scenario === 'hide veto' || refused) await waitForDelay(40)
+							else
+								await waitForCondition(
+									'tooltip removed',
+									() => host.querySelector('.tooltip') === null,
+								)
 							expect(Boolean(host.querySelector('.tooltip.show'))).toBe(scenario === 'hide veto')
 							checkpoint('closed')
 							if (native) component?.destroy()
@@ -395,6 +456,7 @@ describe('Tooltip oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'tooltip')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

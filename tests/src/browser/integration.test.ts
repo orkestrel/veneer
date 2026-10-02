@@ -18,8 +18,34 @@ import {
 import { describe, expect, it } from 'vitest'
 import { buildButton, buildDropdown, buildModal } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
 
 describe('browser composition', () => {
+	it('requires every departure scenario to be claimed by its named proof filter', () => {
+		const proofs = import.meta.glob('./*.test.ts', {
+			eager: true,
+			query: '?raw',
+			import: 'default',
+		})
+		const rows = readDepartures(guide, 'Engine departures')
+		const control = {
+			...requireValue(rows[0]),
+			scenario: 'unclaimed-mechanic',
+			proof: 'helpers.test.ts: planted control',
+		}
+		const unclaimed = [...rows, control].filter((row) => {
+			const source = proofs[`./${row.proof.split(':')[0]}`]
+			if (typeof source !== 'string') return true
+			return (
+				!source.includes(`row.scenario === '${row.scenario}'`) &&
+				!Array.from({ length: row.scenario.length }, (_, index) =>
+					row.scenario.slice(0, index + 1),
+				).some((prefix) => source.includes(`row.scenario.startsWith('${prefix}')`))
+			)
+		})
+		expect(unclaimed.map((row) => row.scenario)).toEqual(['unclaimed-mechanic'])
+	})
 	it('drives every plugin on one page through the document scope and releases the page', async () => {
 		const root = render(`
 			<div class="alert show" id="notice"><button data-bs-dismiss="alert">Dismiss alert</button></div>
@@ -163,6 +189,7 @@ describe('browser composition', () => {
 			expect(outer.destroyed).toBe(true)
 			expect(replacement.destroyed).toBe(true)
 		} finally {
+			createModal(modal.element).destroy()
 			nestedScope.destroy()
 			documentScope.destroy()
 			root.remove()

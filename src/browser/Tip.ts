@@ -1,5 +1,5 @@
 import type {
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	FloatingPlacement,
 	PopoverContent,
 	PopoverInterface,
@@ -7,6 +7,7 @@ import type {
 	VisibilityPhase,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
+import { VeneerError } from '@src/core'
 import { WIRE_EVENTS } from './constants.js'
 import {
 	awaitTransition,
@@ -23,7 +24,7 @@ import { TipRenderer } from './TipRenderer.js'
 export class Tip implements PopoverInterface {
 	static #sequence = 0
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#plugin: 'tooltip' | 'popover'
 	#options: PopoverOptions
 	#controller = new AbortController()
@@ -46,7 +47,7 @@ export class Tip implements PopoverInterface {
 	 */
 	constructor(
 		element: HTMLElement,
-		owner: EngineScopeInterface,
+		owner: EngineRegistryInterface,
 		options: PopoverOptions,
 		plugin: 'tooltip' | 'popover',
 	) {
@@ -131,7 +132,7 @@ export class Tip implements PopoverInterface {
 	show(): void {
 		if (this.destroyed) return
 		if (this.#element.style.display === 'none')
-			throw Object.assign(new Error('Use show on visible elements'), { code: 'TIP_HIDDEN' })
+			throw new VeneerError('TIP_HIDDEN', 'Use show on visible elements')
 		const title =
 			this.#options.content?.title || this.#element.getAttribute('data-bs-original-title') || ''
 		if (!this.#enabled || !(title || (this.#plugin === 'popover' && this.#options.content?.body)))

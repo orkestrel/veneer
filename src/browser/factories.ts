@@ -38,12 +38,8 @@ import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
 import { Tooltip } from './Tooltip.js'
-import { CLASS_NAMES } from '../core/constants.js'
-import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
-import { parseDatum } from './parsers.js'
+import { Tip } from './Tip.js'
 import {
-	activateOverlay,
-	configureComponent,
 	readInput,
 	resolveCarouselOptions,
 	resolveCollapseOptions,
@@ -51,26 +47,6 @@ import {
 	resolveOffcanvasOptions,
 	resolveScrollspyOptions,
 } from './helpers.js'
-
-Engine.install('scrollspy', {
-	create: (element, owner) =>
-		new Scrollspy(
-			element,
-			resolveScrollspyOptions(readInput(element, 'scrollspy'), {}, element.ownerDocument),
-			owner,
-		),
-	dispatch: () => {},
-})
-
-Engine.install('tooltip', {
-	create: (element, owner) => new Tooltip(element, owner),
-	dispatch: () => {},
-})
-
-Engine.install('popover', {
-	create: (element, owner) => new Popover(element, owner),
-	dispatch: () => {},
-})
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -83,12 +59,9 @@ export function createPopover(
 	element: HTMLElement,
 	options: PopoverOptions = {},
 ): PopoverInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'popover')
-	return configureComponent(
-		existing instanceof Popover ? existing : undefined,
-		options,
-		() => new Popover(element, owner, options),
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('popover', element, options, (existing) =>
+		existing instanceof Tip ? existing : new Popover(element, owner, options),
 	)
 }
 
@@ -103,12 +76,9 @@ export function createTooltip(
 	element: HTMLElement,
 	options: TooltipOptions = {},
 ): TooltipInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'tooltip')
-	return configureComponent(
-		existing instanceof Tooltip ? existing : undefined,
-		options,
-		() => new Tooltip(element, owner, options),
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('tooltip', element, options, (existing) =>
+		existing instanceof Tip ? existing : new Tooltip(element, owner, options),
 	)
 }
 
@@ -125,30 +95,16 @@ export function createScrollspy(
 	element: HTMLElement,
 	options: ScrollspyOptions = {},
 ): ScrollspyInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'scrollspy')
-	return configureComponent(existing instanceof Scrollspy ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('scrollspy', element, options, (existing) => {
+		if (existing instanceof Scrollspy) return existing
 		return new Scrollspy(
 			element,
-			resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
 			owner,
+			resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
 		)
 	})
 }
-
-Engine.install('carousel', {
-	create: (element, owner) =>
-		new Carousel(element, owner, resolveCarouselOptions(readInput(element, 'carousel'))),
-	dispatch(component, interaction) {
-		if (!(component instanceof Carousel) || interaction.route.action === 'load') return
-		const index = interaction.trigger.getAttribute('data-bs-slide-to')
-		if (index) component.select(Number(index))
-		else if (parseDatum(interaction.trigger.getAttribute('data-bs-slide')) === 'next')
-			component.next()
-		else component.previous()
-		component.resume()
-	},
-})
 
 /**
  * Creates or returns the registered carousel with resolved markup and typed options.
@@ -162,9 +118,9 @@ export function createCarousel(
 	element: HTMLElement,
 	options: CarouselOptions = {},
 ): CarouselInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'carousel')
-	return configureComponent(existing instanceof Carousel ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('carousel', element, options, (existing) => {
+		if (existing instanceof Carousel) return existing
 		return new Carousel(
 			element,
 			owner,
@@ -172,24 +128,6 @@ export function createCarousel(
 		)
 	})
 }
-
-Engine.install('dropdown', {
-	create: (element, owner) => new Dropdown(element, owner),
-	dispatch(component, interaction) {
-		if (!(component instanceof Dropdown)) return
-		if (interaction.route.action === 'key' && interaction.event)
-			DROPDOWN_ROUTES.get(component)?.(interaction.event)
-		else component.toggle()
-	},
-	clear(event, owner) {
-		for (const element of owner.root.querySelectorAll<HTMLElement>(
-			'[data-bs-toggle="dropdown"].show',
-		)) {
-			const component = owner.component(element, 'dropdown')
-			if (component instanceof Dropdown) DROPDOWN_ROUTES.get(component)?.(event)
-		}
-	},
-})
 
 /** Creates or returns the registered dropdown with resolved markup and typed options.
  * @param element - Dropdown toggle.
@@ -202,66 +140,11 @@ export function createDropdown(
 	element: HTMLElement,
 	options: DropdownOptions = {},
 ): DropdownInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'dropdown')
-	return configureComponent(
-		existing instanceof Dropdown ? existing : undefined,
-		options,
-		() => new Dropdown(element, owner, options),
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('dropdown', element, options, (existing) =>
+		existing instanceof Dropdown ? existing : new Dropdown(element, owner, options),
 	)
 }
-
-Engine.install('offcanvas', {
-	create: (element, owner) =>
-		new Offcanvas(element, owner, resolveOffcanvasOptions(readInput(element, 'offcanvas'))),
-	dispatch(component, interaction) {
-		if (!(component instanceof Offcanvas)) return
-		if (interaction.route.action === 'dismiss') component.hide()
-		else if (interaction.route.action === 'load') component.show()
-		else {
-			// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:272-285).
-			const opened = component.element.ownerDocument.querySelector<HTMLElement>(
-				`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-			)
-			const previous =
-				opened && opened !== component.element
-					? Engine.resolve(component.element.ownerDocument).component(opened, 'offcanvas')
-					: undefined
-			activateOverlay(
-				component,
-				interaction.trigger,
-				WIRE_EVENTS.offcanvas,
-				previous instanceof Offcanvas ? previous : undefined,
-				false,
-			)
-		}
-	},
-})
-
-Engine.install('modal', {
-	create: (element, owner) =>
-		new Modal(element, owner, resolveModalOptions(readInput(element, 'modal'))),
-	dispatch(component, interaction) {
-		if (!(component instanceof Modal)) return
-		if (interaction.route.action === 'dismiss') component.hide()
-		else {
-			// Bootstrap hides any open modal, this one included, before it toggles (modal.js:352-370).
-			const opened = component.element.ownerDocument.querySelector<HTMLElement>(
-				`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-			)
-			const previous = opened
-				? Engine.resolve(component.element.ownerDocument).component(opened, 'modal')
-				: undefined
-			activateOverlay(
-				component,
-				interaction.trigger,
-				WIRE_EVENTS.modal,
-				previous instanceof Modal ? previous : undefined,
-				true,
-			)
-		}
-	},
-})
 
 /**
  * Boots one Bootstrap data API scope per root and returns the existing live scope on repeat calls.
@@ -272,27 +155,6 @@ Engine.install('modal', {
  * engine.destroy()
  */
 export function createEngine(root: Document | HTMLElement = document): EngineInterface {
-	Engine.install('tab', {
-		create: (element, owner) => new Tab(element, {}, owner),
-		dispatch: (component, interaction) => {
-			if (component instanceof Tab && interaction.route.action !== 'load') component.show()
-		},
-	})
-	Engine.install('collapse', {
-		create: (element, owner) =>
-			new Collapse(
-				element,
-				resolveCollapseOptions(
-					readInput(element, 'collapse'),
-					{ toggle: false },
-					element.ownerDocument,
-				),
-				owner,
-			),
-		dispatch: (component) => {
-			if (component instanceof Collapse) component.toggle()
-		},
-	})
 	return Engine.resolve(root)
 }
 
@@ -306,10 +168,10 @@ export function createEngine(root: Document | HTMLElement = document): EngineInt
  * tab.show()
  */
 export function createTab(element: HTMLElement, options: TabOptions = {}): TabInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'tab')
-	return configureComponent(existing instanceof Tab ? existing : undefined, options, () => {
-		return new Tab(element, options, owner)
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('tab', element, options, (existing) => {
+		if (existing instanceof Tab) return existing
+		return new Tab(element, owner, options)
 	})
 }
 
@@ -326,13 +188,13 @@ export function createCollapse(
 	element: HTMLElement,
 	options: CollapseOptions = {},
 ): CollapseInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'collapse')
-	return configureComponent(existing instanceof Collapse ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('collapse', element, options, (existing) => {
+		if (existing instanceof Collapse) return existing
 		return new Collapse(
 			element,
-			resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
 			owner,
+			resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
 		)
 	})
 }
@@ -347,11 +209,10 @@ export function createCollapse(
  * alert.close()
  */
 export function createAlert(element: HTMLElement, options: AlertOptions = {}): AlertInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'alert')
-	return configureComponent(existing instanceof Alert ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('alert', element, options, (existing) => {
+		if (existing instanceof Alert) return existing
 		const component = new Alert(element, owner, options)
-		owner.own('alert', component)
 		return component
 	})
 }
@@ -366,11 +227,10 @@ export function createAlert(element: HTMLElement, options: AlertOptions = {}): A
  * button.toggle()
  */
 export function createButton(element: HTMLElement, options: ButtonOptions = {}): ButtonInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'button')
-	return configureComponent(existing instanceof Button ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('button', element, options, (existing) => {
+		if (existing instanceof Button) return existing
 		const component = new Button(element, owner, options)
-		owner.own('button', component)
 		return component
 	})
 }
@@ -385,11 +245,10 @@ export function createButton(element: HTMLElement, options: ButtonOptions = {}):
  * toast.show()
  */
 export function createToast(element: HTMLElement, options: ToastOptions = {}): ToastInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'toast')
-	return configureComponent(existing instanceof Toast ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('toast', element, options, (existing) => {
+		if (existing instanceof Toast) return existing
 		const component = new Toast(element, owner, options)
-		owner.own('toast', component)
 		return component
 	})
 }
@@ -403,15 +262,14 @@ export function createToast(element: HTMLElement, options: ToastOptions = {}): T
  * createModal(element, { dismiss: { backdrop: 'static' } }).show()
  */
 export function createModal(element: HTMLElement, options: ModalOptions = {}): ModalInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'modal')
-	return configureComponent(existing instanceof Modal ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('modal', element, options, (existing) => {
+		if (existing instanceof Modal) return existing
 		const component = new Modal(
 			element,
 			owner,
 			resolveModalOptions(readInput(element, 'modal'), options),
 		)
-		owner.own('modal', component)
 		return component
 	})
 }
@@ -428,9 +286,9 @@ export function createOffcanvas(
 	element: HTMLElement,
 	options: OffcanvasOptions = {},
 ): OffcanvasInterface {
-	const owner = Engine.resolve(element.ownerDocument)
-	const existing = owner.component(element, 'offcanvas')
-	return configureComponent(existing instanceof Offcanvas ? existing : undefined, options, () => {
+	const owner = Engine.registry(element.ownerDocument)
+	return owner.settle('offcanvas', element, options, (existing) => {
+		if (existing instanceof Offcanvas) return existing
 		return new Offcanvas(
 			element,
 			owner,

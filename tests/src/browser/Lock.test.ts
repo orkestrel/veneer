@@ -1,10 +1,63 @@
-import { Lock } from '../../../src/browser/Lock.js'
+import { Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
 import { buildModal, createOracle } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
+import { compareTranscripts } from '../../setupBrowser.js'
 
 describe('body scrollbar lock', () => {
+	it('preserves inline priority that Bootstrap drops on release', async () => {
+		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
+		const original = document.body.getAttribute('style')
+		const lock = new Lock()
+		try {
+			oracle.root.style.setProperty('padding-right', '3px', 'important')
+			document.body.style.setProperty('padding-right', '3px', 'important')
+			const host = requireValue(oracle.root.querySelector('.modal'))
+			oracle.call(host, 'show')
+			oracle.call(host, 'hide')
+			lock.acquire()
+			lock.release()
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'lock-priority',
+							readings: [
+								{
+									path: 'body',
+									property: 'padding-right.priority',
+									value: oracle.root.style.getPropertyPriority('padding-right') || 'normal',
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'lock-priority',
+							readings: [
+								{
+									path: 'body',
+									property: 'padding-right.priority',
+									value: document.body.style.getPropertyPriority('padding-right') || 'normal',
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'lock-priority',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			lock.destroy()
+			oracle.destroy()
+			if (original === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', original)
+		}
+	})
 	it('matches the Bootstrap modal body compensation and saved inline values', async () => {
 		const { markup } = buildModal()
 		const oracle = await createOracle({ plugin: 'Modal', markup })
@@ -61,7 +114,7 @@ describe('body scrollbar lock', () => {
 			oracle.destroy()
 		}
 	})
-	it('shares measurement across owners and restores only on final release', () => {
+	it('shares measurement across owners and restores only on final release', async () => {
 		const before = document.body.style.cssText
 		const fixed = build('div', { classes: 'fixed-top' })
 		const sticky = build('div', { classes: 'sticky-top' })
@@ -95,6 +148,55 @@ describe('body scrollbar lock', () => {
 			expect(document.body.style.paddingRight).toBe(padding)
 			first.release()
 			expect(document.body.style.overflow).toBe('hidden')
+			const oracle = await createOracle({
+				plugin: 'Modal',
+				markup: buildModal({ id: 'first' }).markup + buildModal({ id: 'second' }).markup,
+			})
+			try {
+				const host = requireValue(oracle.document.getElementById('first'))
+				oracle.root.style.overflow = 'auto'
+				oracle.call(host, 'show')
+				oracle.call(requireValue(oracle.document.getElementById('second')), 'show')
+				expect(
+					compareTranscripts(
+						[
+							{
+								label: 'overlapping-locks',
+								readings: [
+									{
+										path: 'body',
+										property: 'compensation',
+										value:
+											oracle.root.getAttribute('data-bs-overflow') === 'hidden'
+												? 'Independent helpers'
+												: 'Shared acquisition',
+									},
+								],
+							},
+						],
+						[
+							{
+								label: 'overlapping-locks',
+								readings: [
+									{
+										path: 'body',
+										property: 'compensation',
+										value:
+											document.body.style.overflow === 'hidden'
+												? 'Shared acquisition'
+												: 'Independent helpers',
+									},
+								],
+							},
+						],
+						readDepartures(guide, 'Engine departures').filter(
+							(row) => row.scenario === 'overlapping-locks',
+						),
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+			}
 			second.release()
 			expect(document.body.style.paddingRight).toBe('3px')
 			expect(document.body.style.getPropertyPriority('padding-right')).toBe('important')
@@ -113,7 +215,7 @@ describe('body scrollbar lock', () => {
 			document.body.style.cssText = before
 		}
 	})
-	it('keeps an unrelated document unlocked and preserves existing save attributes', () => {
+	it('keeps an unrelated document unlocked and preserves existing save attributes', async () => {
 		const root = document.implementation.createHTMLDocument('lock control')
 		root.body.style.overflow = 'auto'
 		root.body.setAttribute('data-bs-overflow', 'prior')
@@ -126,6 +228,52 @@ describe('body scrollbar lock', () => {
 			lock.release()
 			expect(root.body.style.overflow).toBe('auto')
 			expect(root.body.getAttribute('data-bs-overflow')).toBe('prior')
+			const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
+			try {
+				oracle.root.style.overflow = 'auto'
+				oracle.root.setAttribute('data-bs-overflow', 'prior')
+				const host = requireValue(oracle.root.querySelector('.modal'))
+				oracle.call(host, 'show')
+				oracle.call(host, 'hide')
+				expect(
+					compareTranscripts(
+						[
+							{
+								label: 'saved-attributes',
+								readings: [
+									{
+										path: 'body',
+										property: 'data-bs-overflow',
+										value: oracle.root.hasAttribute('data-bs-overflow')
+											? 'Attribute retained'
+											: 'Saved attribute removed',
+									},
+								],
+							},
+						],
+						[
+							{
+								label: 'saved-attributes',
+								readings: [
+									{
+										path: 'body',
+										property: 'data-bs-overflow',
+										value:
+											root.body.getAttribute('data-bs-overflow') === 'prior'
+												? 'Original attribute restored'
+												: 'Missing original',
+									},
+								],
+							},
+						],
+						readDepartures(guide, 'Engine departures').filter(
+							(row) => row.scenario === 'saved-attributes',
+						),
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+			}
 		} finally {
 			lock.destroy()
 		}

@@ -1,4 +1,5 @@
-import type { EngineScopeInterface, TabInterface, TabOptions } from './types.js'
+import type { EngineRegistryInterface, TabInterface, TabOptions } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { WIRE_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent, findNext, resolveTargets } from './helpers.js'
@@ -7,7 +8,7 @@ import { isBrowserElement, isDisabled } from './validators.js'
 /** Owns a tab selection, its pane, and keyboard navigation within an engine scope. */
 export class Tab implements TabInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#parent: Element | null
 	#controller = new AbortController()
 	#unbind: () => void
@@ -18,7 +19,7 @@ export class Tab implements TabInterface {
 	 * @param options - Initial typed hooks.
 	 * @param owner - Registry context supplied by the factory.
 	 */
-	constructor(element: HTMLElement, options: TabOptions, owner: EngineScopeInterface) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: TabOptions) {
 		this.#element = element
 		this.#owner = owner
 		this.#parent = element.closest(
@@ -200,7 +201,15 @@ export class Tab implements TabInterface {
 		if (!next) return
 		next.focus({ preventScroll: true })
 		const existing = this.#owner.component(next, 'tab')
-		const tab = existing instanceof Tab ? existing : new Tab(next, {}, this.#owner)
+		const tab = existing instanceof Tab ? existing : new Tab(next, this.#owner, {})
 		tab.show()
+	}
+	static {
+		Engine.install('tab', {
+			create: (element, owner) => new Tab(element, owner, {}),
+			dispatch: (component, interaction) => {
+				if (component instanceof Tab && interaction.route.action !== 'load') component.show()
+			},
+		})
 	}
 }

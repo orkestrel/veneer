@@ -7,7 +7,7 @@ import {
 	isVisible,
 	isDisabled,
 	isTrigger,
-} from '../../../src/browser/validators.js'
+} from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 

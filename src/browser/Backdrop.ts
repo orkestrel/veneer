@@ -56,7 +56,7 @@ export class Backdrop implements BackdropInterface {
 		}
 		if (this.#options.animation) reflow(this.#element)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		await awaitTransition(this.#element, this.#options.animation ?? false, transition.signal)
+		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
 		if (transition.signal.aborted) return
 		this.#transition = undefined
 	}
@@ -68,7 +68,7 @@ export class Backdrop implements BackdropInterface {
 		const transition = new AbortController()
 		this.#transition = transition
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
-		await awaitTransition(this.#element, this.#options.animation ?? false, transition.signal)
+		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
 		if (transition.signal.aborted) return
 		this.#element.remove()
 		this.#listeners?.abort()

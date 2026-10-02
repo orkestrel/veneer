@@ -1,7 +1,8 @@
+import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import { readDepartures } from '../../setup.js'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import { createAlert, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
@@ -66,7 +67,7 @@ export async function compareAlert(
 	} finally {
 		alert.destroy()
 		engine.destroy()
-		createEngine().destroy()
+
 		root.remove()
 		oracle.destroy()
 	}
@@ -151,12 +152,12 @@ describe('Alert', () => {
 			fixture.element.dispatchEvent(new Event('closed.bs.alert'))
 			expect(closed.count).toBe(1)
 			expect(createAlert(fixture.element)).not.toBe(alert)
+			Engine.registry(document).component(fixture.element, 'alert')?.destroy()
 		} finally {
-			createEngine().destroy()
 			fixture.element.remove()
 		}
 	})
-	it('aborts close without restoring the removed show class and tears down hooks', async () => {
+	it('aborts close without restoring the removed show class and observes a bounded no-event window', async () => {
 		const fixture = buildAlert({ fade: true })
 		fixture.element.style.transition = 'opacity 0.03s linear'
 		document.body.append(fixture.element)
@@ -184,11 +185,11 @@ describe('Alert', () => {
 			alert.close()
 		} finally {
 			alert.destroy()
-			createEngine().destroy()
+
 			fixture.element.remove()
 		}
 	})
-	it('compares destruction during close against Bootstrap disposal', async () => {
+	it('compares destruction during close against Bootstrap disposal with a bounded no-error window', async () => {
 		const root = build('div')
 		const fixture = buildAlert({ fade: true })
 		fixture.element.style.transition = 'opacity 0.03s linear'
@@ -223,7 +224,7 @@ describe('Alert', () => {
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
 				oracle.call(expectedHost, 'close')
 				oracle.call(expectedHost, 'dispose')
-				await waitForDelay(60)
+				await waitForCondition('Bootstrap disposed close error', () => errors.count === 1)
 				checkpoint('alert-destroy')
 			})
 			const actual = await recordTranscript(root, async (checkpoint) => {
@@ -258,7 +259,7 @@ describe('Alert', () => {
 		} finally {
 			lifetime.abort()
 			alert.destroy()
-			createEngine().destroy()
+
 			root.remove()
 			oracle.destroy()
 		}
@@ -282,7 +283,7 @@ describe('Alert', () => {
 				{ action: 'call', selector: '.alert', method: 'close', until: 'closed.bs.alert' },
 			])
 			alert.close()
-			await waitForDelay(10)
+			await waitForCondition('alert removed', () => alert.phase === 'hidden')
 			expect(synthetic.calls[0]?.[0].isTrusted).toBe(false)
 			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
 				row.scenario.startsWith('alert-reduced'),
@@ -308,7 +309,7 @@ describe('Alert', () => {
 			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
 			alert.destroy()
-			createEngine().destroy()
+
 			fixture.element.remove()
 			oracle.destroy()
 		}
@@ -334,6 +335,7 @@ describe('Alert', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'alert')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

@@ -1,13 +1,14 @@
-import type { EngineScopeInterface, ScrollspyInterface, ScrollspyOptions } from './types.js'
+import type { EngineRegistryInterface, ScrollspyInterface, ScrollspyOptions } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { BROWSER_DEFAULTS, WIRE_EVENTS } from './constants.js'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, emitEvent, readInput, resolveScrollspyOptions } from './helpers.js'
 import { isBrowserElement, isDisabled, isVisible } from './validators.js'
 
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class Scrollspy implements ScrollspyInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#target: HTMLElement
 	#root: HTMLElement | undefined
 	#options: ScrollspyOptions
@@ -27,7 +28,7 @@ export class Scrollspy implements ScrollspyInterface {
 	 * @param options - Resolved navigation, intersection, scrolling, and hook options.
 	 * @param owner - Registry context supplied by the factory.
 	 */
-	constructor(element: HTMLElement, options: ScrollspyOptions, owner: EngineScopeInterface) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ScrollspyOptions) {
 		this.#element = element
 		this.#owner = owner
 		this.#target = options.target ?? element.ownerDocument.body
@@ -170,6 +171,17 @@ export class Scrollspy implements ScrollspyInterface {
 		;(this.#root ?? realm).scrollTo({
 			top: section.offsetTop - this.#element.offsetTop,
 			behavior: 'smooth',
+		})
+	}
+	static {
+		Engine.install('scrollspy', {
+			create: (element, owner) =>
+				new Scrollspy(
+					element,
+					owner,
+					resolveScrollspyOptions(readInput(element, 'scrollspy'), {}, element.ownerDocument),
+				),
+			dispatch: () => {},
 		})
 	}
 }

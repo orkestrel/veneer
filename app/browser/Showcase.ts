@@ -1,3 +1,4 @@
+import type { ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
 import { WIRE_EVENTS, createToast } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -34,6 +35,7 @@ export class Showcase {
 	readonly #tailwindcss: HTMLStyleElement
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
+	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
 
@@ -113,6 +115,9 @@ export class Showcase {
 		if (page === undefined) return
 		this.#controller?.abort()
 		this.#controller = undefined
+		// A factory-created component belongs to its creator, so the showcase releases the toast it made.
+		for (const toast of this.#toasts) toast.destroy()
+		this.#toasts.clear()
 		page.remove()
 		this.#page = undefined
 		this.#tailwindcss.remove()
@@ -137,10 +142,13 @@ export class Showcase {
 		if (controls === undefined || controls === null) return
 		const toast = this.#page?.querySelector(`#${CSS.escape(controls)}`)
 		if (
-			toast instanceof HTMLElement &&
-			toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
+			!(toast instanceof HTMLElement) ||
+			!toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 		)
-			createToast(toast).show()
+			return
+		const component = createToast(toast)
+		this.#toasts.add(component)
+		component.show()
 	}
 
 	// Writes the dialog status sentence after the example dialog opens or closes.

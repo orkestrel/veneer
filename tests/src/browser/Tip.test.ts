@@ -1,14 +1,14 @@
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { Engine } from '../../../src/browser/Engine.js'
-import { Tip } from '../../../src/browser/Tip.js'
-import { createEngine, createTooltip, createPopover } from '../../../src/browser/factories.js'
+import { Engine } from '@src/browser'
+import { Tip } from '@src/browser'
+import { createEngine, createTooltip, createPopover } from '@src/browser'
 import { buildTooltip, buildPopover } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin) => {
-	it('holds show and hide until their configured delays expire', async () => {
+	it('holds show and hide during bounded delay windows and then completes', async () => {
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const tip = (plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element, {
@@ -19,15 +19,15 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			fixture.element.dispatchEvent(createPointerEvent('mouseover'))
 			await waitForDelay(10)
 			expect(tip.visible).toBe(false)
-			await waitForDelay(60)
+			await waitForCondition('tip shown after delay', () => tip.visible)
 			expect(tip.visible).toBe(true)
 			fixture.element.dispatchEvent(createPointerEvent('mouseout'))
 			await waitForDelay(10)
 			expect(tip.visible).toBe(true)
-			await waitForDelay(60)
+			await waitForCondition('tip hidden after delay', () => !tip.visible)
 			expect(tip.visible).toBe(false)
 		} finally {
-			createEngine(document).destroy()
+			Engine.registry(document).component(fixture.element, plugin)?.destroy()
 			fixture.element.remove()
 		}
 	})
@@ -35,7 +35,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const engine = createEngine(document)
-		const owner = Engine.resolve(document)
+		const owner = Engine.registry(document)
 		const boot = requireValue(owner.component(fixture.element, plugin))
 		try {
 			expect((plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element)).toBe(boot)
@@ -55,6 +55,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				plugin === 'tooltip' ? 'Configured' : 'ConfiguredPlacement message',
 			)
 		} finally {
+			Engine.registry(document).component(fixture.element, plugin)?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -81,7 +82,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.placement).toBe('right')
 			expect(tip.phase).toBe('shown')
 		} finally {
-			createEngine(document).destroy()
+			Engine.registry(document).component(fixture.element, plugin)?.destroy()
 			fixture.element.remove()
 		}
 	})
@@ -150,12 +151,12 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.panel).toBeUndefined()
 			expect(tip.placement).toBeUndefined()
 		} finally {
-			createEngine(document).destroy()
+			Engine.registry(document).component(fixture.element, plugin)?.destroy()
 			fixture.element.remove()
 		}
 	})
 	it.each(['delay', 'transition'])(
-		'aborts pending %s and releases its generated panel',
+		'aborts pending %s and releases its generated panel within a bounded no-event window',
 		async (pending) => {
 			const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 			document.body.append(fixture.element)
@@ -176,15 +177,15 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				await waitForDelay(200)
 				expect(opened.count).toBe(0)
 				expect(tip.panel).toBeUndefined()
-				expect(Engine.resolve(document).component(fixture.element, plugin)).toBeUndefined()
+				expect(Engine.registry(document).component(fixture.element, plugin)).toBeUndefined()
 			} finally {
-				createEngine(document).destroy()
+				Engine.registry(document).component(fixture.element, plugin)?.destroy()
 				fixture.element.remove()
 			}
 		},
 	)
 	it('preserves a sanitizer replacement when the owner exists before construction', () => {
-		const owner = Engine.resolve(document)
+		const owner = Engine.registry(document)
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const component = new Tip(
@@ -209,12 +210,11 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(owner.component(fixture.element, plugin)).toBeUndefined()
 		} finally {
 			component.destroy()
-			owner.destroy()
 			fixture.element.remove()
 		}
 	})
 	it.each([false, true])('applies factory options with an already booted owner: %s', (booted) => {
-		if (booted) createEngine(document)
+		const scope = booted ? createEngine(document) : undefined
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const component = (plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element, {
@@ -237,7 +237,8 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			)
 		} finally {
 			component.destroy()
-			createEngine(document).destroy()
+			scope?.destroy()
+			Engine.registry(document).component(fixture.element, plugin)?.destroy()
 			fixture.element.remove()
 		}
 	})

@@ -1,13 +1,15 @@
 import type {
 	DropdownInterface,
 	DropdownOptions,
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	FloatingPlacement,
 	MenuDetail,
 	PlacementOptions,
 } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
+import { VeneerError } from '@src/core'
+import { WIRE_EVENTS } from './constants.js'
 import { bindEventMap, emitEvent, findNext, readInput, resolveDropdownOptions } from './helpers.js'
 import { isBrowserElement, isDisabled, isVisible } from './validators.js'
 import { Placement } from './Placement.js'
@@ -15,7 +17,8 @@ import { Placement } from './Placement.js'
 /** Owns a dropdown's menu, cancellable visibility, placement, and routed interactions. */
 export class Dropdown implements DropdownInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#menu: HTMLElement | undefined
+	#owner: EngineRegistryInterface
 	#options: DropdownOptions
 	#controller = new AbortController()
 	#touch: AbortController | undefined
@@ -27,8 +30,21 @@ export class Dropdown implements DropdownInterface {
 	 * @param owner - Registry owning this lifetime.
 	 * @param options - Explicit leaves overriding markup.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: DropdownOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: DropdownOptions = {}) {
 		this.#element = element
+		const selector = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`
+		for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
+			for (let sibling = element[direction]; sibling; sibling = sibling[direction]) {
+				if (!isBrowserElement(sibling) || !sibling.matches(selector)) continue
+				this.#menu = sibling
+				break
+			}
+			if (this.#menu) break
+		}
+		if (!this.#menu) {
+			const menu = element.parentElement?.querySelector(selector)
+			if (isBrowserElement(menu)) this.#menu = menu
+		}
 		this.#owner = owner
 		this.#options = resolveDropdownOptions(
 			readInput(element, 'dropdown'),
@@ -36,7 +52,6 @@ export class Dropdown implements DropdownInterface {
 			element.ownerDocument,
 		)
 		this.#unbind = bindEventMap(element, WIRE_EVENTS.dropdown, options.on)
-		DROPDOWN_ROUTES.set(this, (event) => this.#interact(event))
 		owner.own('dropdown', this)
 	}
 
@@ -48,29 +63,13 @@ export class Dropdown implements DropdownInterface {
 	get destroyed(): boolean {
 		return this.#controller.signal.aborted
 	}
-	/** Resolves the menu in Bootstrap's next-sibling, previous-sibling, then parent order. */
-	get menu(): HTMLElement {
-		const selector = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`
-		for (
-			let sibling = this.#element.nextElementSibling;
-			sibling;
-			sibling = sibling.nextElementSibling
-		)
-			if (isBrowserElement(sibling) && sibling.matches(selector)) return sibling
-		for (
-			let sibling = this.#element.previousElementSibling;
-			sibling;
-			sibling = sibling.previousElementSibling
-		)
-			if (isBrowserElement(sibling) && sibling.matches(selector)) return sibling
-		const menu = this.#element.parentElement?.querySelector(selector)
-		if (!isBrowserElement(menu))
-			throw Object.assign(new Error('Dropdown toggle requires a menu'), { code: 'DROPDOWN_MENU' })
-		return menu
+	/** Returns the menu retained in Bootstrap's next-sibling, previous-sibling, then parent order. */
+	get menu(): HTMLElement | undefined {
+		return this.#menu
 	}
 	/** Reads the open state from the menu's class. */
 	get visible(): boolean {
-		return this.menu.classList.contains(CLASS_NAMES.bootstrap.composables.show)
+		return this.#menu?.classList.contains(CLASS_NAMES.bootstrap.composables.show) ?? false
 	}
 	/** Reads the physical placement while the dynamic menu is open. */
 	get placement(): FloatingPlacement | undefined {
@@ -80,13 +79,14 @@ export class Dropdown implements DropdownInterface {
 	/** Opens the menu after the show veto and focuses its toggle before the visibility writes. */
 	show(): void {
 		if (this.destroyed || isDisabled(this.#element) || this.visible) return
+		const menu = this.#menu
+		if (!menu) throw new VeneerError('DROPDOWN_MENU', 'Dropdown toggle requires a menu')
 		const detail: MenuDetail = { related: this.#element }
 		if (
 			emitEvent(this.#element, WIRE_EVENTS.dropdown.show, detail).defaultPrevented ||
 			this.destroyed
 		)
 			return
-		const menu = this.menu
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
 		let placement: PlacementOptions | undefined
@@ -133,6 +133,7 @@ export class Dropdown implements DropdownInterface {
 				child.addEventListener('mouseover', () => {}, { signal: this.#touch.signal })
 		}
 		this.#element.focus()
+		if (this.destroyed) return
 		this.#element.setAttribute('aria-expanded', 'true')
 		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
@@ -161,11 +162,12 @@ export class Dropdown implements DropdownInterface {
 		this.#position?.destroy()
 		this.#position = undefined
 		this.#unbind()
-		DROPDOWN_ROUTES.delete(this)
 		this.#owner.release('dropdown', this)
 	}
 
 	#close(event?: Event): void {
+		const menu = this.#menu
+		if (!menu) return
 		const detail: MenuDetail = {
 			related: this.#element,
 			...(event instanceof MouseEvent ? { click: event } : {}),
@@ -180,14 +182,16 @@ export class Dropdown implements DropdownInterface {
 		this.#touch = undefined
 		this.#position?.destroy()
 		this.#position = undefined
-		this.menu.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		menu.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.setAttribute('aria-expanded', 'false')
-		this.menu.removeAttribute('data-bs-popper')
+		menu.removeAttribute('data-bs-popper')
 		emitEvent(this.#element, WIRE_EVENTS.dropdown.close, detail, legacy)
 	}
 	#interact(event: Event): void {
 		if (this.destroyed) return
+		const menu = this.#menu
+		if (!menu) return
 		if (event instanceof KeyboardEvent && event.type === 'keydown') {
 			const key = event.key
 			if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
@@ -209,7 +213,7 @@ export class Dropdown implements DropdownInterface {
 			event.stopPropagation()
 			this.show()
 			const entries = Array.from(
-				this.menu.querySelectorAll<HTMLElement>(
+				menu.querySelectorAll<HTMLElement>(
 					`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`,
 				),
 			).filter((element) => isVisible(element) && !isDisabled(element))
@@ -223,14 +227,35 @@ export class Dropdown implements DropdownInterface {
 		const dismiss = this.#options.dismiss
 		if (!dismiss?.inside && !dismiss?.outside) return
 		const path = event.composedPath()
-		const inside = path.includes(this.menu)
+		const inside = path.includes(menu)
 		if (path.includes(this.#element) || (inside ? !dismiss?.inside : !dismiss?.outside)) return
 		if (
 			isBrowserElement(event.target) &&
-			this.menu.contains(event.target) &&
+			menu.contains(event.target) &&
 			(event.type === 'keyup' || /input|select|option|textarea|form/i.test(event.target.tagName))
 		)
 			return
 		this.#close(event)
+	}
+	static {
+		Engine.install('dropdown', {
+			create: (element, owner) => new Dropdown(element, owner),
+			dispatch(component, interaction) {
+				if (!(component instanceof Dropdown)) return
+				if (interaction.route.action === 'key' && interaction.event)
+					component.#interact(interaction.event)
+				else component.toggle()
+			},
+			clear(event, owner) {
+				const selector = '[data-bs-toggle="dropdown"].show'
+				const candidates = Array.from(owner.root.querySelectorAll<HTMLElement>(selector))
+				if (isBrowserElement(owner.root) && owner.root.matches(selector))
+					candidates.unshift(owner.root)
+				for (const element of candidates) {
+					const component = owner.component(element, 'dropdown')
+					if (component instanceof Dropdown) component.#interact(event)
+				}
+			},
+		})
 	}
 }

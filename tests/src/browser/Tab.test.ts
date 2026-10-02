@@ -1,10 +1,10 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import type { TabInterface } from '../../../src/browser/types.js'
+import type { TabInterface } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 import guide from '../../../guides/veneer.md?raw'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
-import { createEngine, createTab } from '../../../src/browser/factories.js'
-import { Engine } from '../../../src/browser/Engine.js'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { createEngine, createTab } from '@src/browser'
+import { Engine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildTabs,
@@ -56,7 +56,7 @@ describe('Tab oracle', () => {
 			}
 		},
 	)
-	it('compares destruction before a fading pane completes', async () => {
+	it('compares destruction before a fading pane completes with a bounded no-write window', async () => {
 		const fixture = buildTabs(false, true)
 		fixture.element.innerHTML =
 			'<div class="nav" role="tablist"><button id="first" class="nav-link" role="tab" aria-selected="false" tabindex="-1" data-bs-toggle="tab" data-bs-target="#first-pane">First</button></div><div id="first-pane" class="tab-pane fade" role="tabpanel" aria-labelledby="first">First pane</div>'
@@ -257,7 +257,7 @@ describe('Tab oracle', () => {
 			const actual = await recordTranscript(fixture.element, (checkpoint) => checkpoint('boot'))
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
-			expect(Engine.resolve(fixture.element).component(host, 'tab')?.element).toBe(host)
+			expect(Engine.registry(document).component(host, 'tab')?.element).toBe(host)
 		} finally {
 			engine.destroy()
 			oracle.destroy()
@@ -275,13 +275,21 @@ describe('Tab oracle', () => {
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
 				oracle.call(requireValue(expectedRoot.querySelector('#last')), 'show')
 				checkpoint('tab-fade-pending')
-				await waitForDelay(200)
+				await waitForCondition('Bootstrap fading panes settled', () =>
+					Array.from(expectedRoot.querySelectorAll('.tab-pane')).every(
+						(pane) => pane.classList.contains('active') === pane.classList.contains('show'),
+					),
+				)
 				checkpoint('tab-fade-settled')
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
 				createTab(requireValue(fixture.element.querySelector<HTMLElement>('#last'))).show()
 				checkpoint('tab-fade-pending')
-				await waitForDelay(200)
+				await waitForCondition('engine fading panes settled', () =>
+					Array.from(fixture.element.querySelectorAll('.tab-pane')).every(
+						(pane) => pane.classList.contains('active') === pane.classList.contains('show'),
+					),
+				)
 				checkpoint('tab-fade-settled')
 			})
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
@@ -381,6 +389,7 @@ describe('Tab oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'tab')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

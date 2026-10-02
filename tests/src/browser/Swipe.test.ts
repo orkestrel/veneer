@@ -2,7 +2,7 @@ import { createRecorder } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { Swipe } from '../../../src/browser/Swipe.js'
+import { Swipe } from '@src/browser'
 
 describe('Swipe', () => {
 	it.each([
