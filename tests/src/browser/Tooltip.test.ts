@@ -141,6 +141,9 @@ describe('Tooltip oracle', () => {
 						: trigger
 				const native = host === root
 				const controller = new AbortController()
+				// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
+				const shown = createRecorder<readonly [Event]>()
+				host.addEventListener('shown.bs.tooltip', shown.handler, { signal: controller.signal })
 				if (scenario.endsWith('veto')) {
 					const name = scenario === 'insert veto' ? 'inserted' : scenario.split(' ')[0]
 					trigger.addEventListener(`${name}.bs.tooltip`, (event) => event.preventDefault(), {
@@ -231,10 +234,7 @@ describe('Tooltip oracle', () => {
 							].includes(scenario)
 							if (refused) await waitForDelay(40)
 							else
-								await waitForCondition(
-									'tooltip shown',
-									() => host.querySelector('.tooltip.show') !== null,
-								)
+								await waitForCondition('tooltip shown', () => shown.count > 0)
 							await waitForFrame()
 							const panel = host.querySelector('.tooltip')
 							expect(Boolean(panel)).toBe(!refused)
