@@ -10,7 +10,7 @@ import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { cdp, page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
@@ -23,6 +23,39 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('opens under touch emulation in a fresh frame, as Bootstrap does', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const markup =
+			'<section><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
+		const native = await createOracle({ plugin: 'Dropdown', markup })
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const toggle = requireValue(native.root.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const dropdown = createDropdown(toggle)
+		const expected = oracle.construct(
+			requireValue(oracle.root.querySelector('[data-bs-toggle]')),
+			'Dropdown',
+		)
+		try {
+			expect('ontouchstart' in native.document.documentElement).toBe(true)
+			expect('ontouchstart' in oracle.document.documentElement).toBe(true)
+			expected.call('show')
+			dropdown.show()
+			expect([
+				toggle.getAttribute('aria-expanded'),
+				native.root.querySelector('.dropdown-menu')?.classList.contains('show'),
+			]).toEqual([
+				oracle.root.querySelector('[data-bs-toggle]')?.getAttribute('aria-expanded'),
+				oracle.root.querySelector('.dropdown-menu')?.classList.contains('show'),
+			])
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			dropdown.destroy()
+			oracle.destroy()
+			native.destroy()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+
 	it('S9 retains the tooltip anchor when a shared dropdown toggle closes', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('title', 'Hint')

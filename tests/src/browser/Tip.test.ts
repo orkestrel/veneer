@@ -13,14 +13,12 @@ import {
 	createEngine,
 	createTooltip,
 	createPopover,
-	createDropdown,
 	createBootstrapPlugins,
 	buildPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { cdp } from 'vitest/browser'
 import {
 	DepartureLedger,
 	buildTooltip,
@@ -30,7 +28,6 @@ import {
 	runSteps,
 	readTipTranscript,
 	matchesTipAnchors,
-	readTouchListeners,
 } from '../../setupBrowser.js'
 import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
@@ -38,105 +35,6 @@ import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tip profile contracts', () => {
-	it('compares per-owner touch listener readings with Bootstrap under CDP emulation', async () => {
-		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-		await cdp().send('Emulation.setEmitTouchEventsForMouse', {
-			enabled: true,
-			configuration: 'mobile',
-		})
-		const native = await createOracle({
-			plugin: 'Tooltip',
-			markup:
-				'<section><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div><button id="touch-tip" title="Hint">Hint</button></section>',
-		})
-		const root = requireValue(native.root.querySelector<HTMLElement>('section'))
-		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML })
-		const dropdown = createDropdown(
-			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]')),
-		)
-		const tooltip = createTooltip(requireValue(root.querySelector<HTMLElement>('#touch-tip')), {
-			animation: false,
-		})
-		const expectedDropdown = oracle.construct(
-			requireValue(oracle.root.querySelector('[data-bs-toggle]')),
-			'Dropdown',
-		)
-		const expectedTooltip = oracle.construct(
-			requireValue(oracle.root.querySelector('#touch-tip')),
-			'Tooltip',
-			{ animation: false },
-		)
-		const bodies = [oracle.document.body, native.document.body]
-		try {
-			for (const [index, body] of bodies.entries()) {
-				body.setAttribute('data-touch-realm', index === 0 ? 'bootstrap' : 'engine')
-				for (const [position, child] of [...body.children].entries())
-					child.setAttribute('data-touch-child', String(position))
-			}
-			expect('ontouchstart' in native.document.documentElement).toBe(true)
-			expect('ontouchstart' in oracle.document.documentElement).toBe(true)
-			const baseline = await readTouchListeners()
-			expectedDropdown.call('show')
-			expectedTooltip.call('show')
-			dropdown.show()
-			tooltip.show()
-			const together = await readTouchListeners()
-			expectedDropdown.call('hide')
-			dropdown.hide()
-			const remaining = await readTouchListeners()
-			const transcripts = ['bootstrap', 'engine'].map((realm) => [
-				{
-					label: 'touch-shim',
-					readings: Object.entries(baseline)
-						.filter(([key]) => key.startsWith(realm + ':'))
-						.map(([key, count]) => ({
-							path: key.slice(key.indexOf(':') + 1),
-							property: 'mouseover',
-							value: JSON.stringify([
-								requireValue(together[key]) - count,
-								requireValue(remaining[key]) - count,
-							]),
-						})),
-				},
-			])
-			for (const transcript of transcripts) {
-				expect(requireValue(transcript[0]).readings.length).toBeGreaterThan(0)
-			}
-			// CDP reads zero in both realms here, despite the touch branches' listener writes.
-			// Keep the measured equality; these readings justify no departure row.
-			expect(transcripts[1]).toEqual(transcripts[0])
-			const [expected, actual] = transcripts.map((transcript) => [
-				{
-					label: 'touch-shim',
-					readings: [
-						{
-							path: 'body-child',
-							property: 'mouseover',
-							value: requireValue(requireValue(transcript[0]).readings[0]).value,
-						},
-					],
-				},
-			])
-			expect(
-				ledger.compare(
-					requireValue(expected),
-					requireValue(actual),
-					ledger.rows.filter((row) => row.scenario === 'touch-shim'),
-				),
-			).toEqual({ differences: [], unused: [] })
-		} finally {
-			dropdown.destroy()
-			tooltip.destroy()
-			for (const body of bodies) {
-				body.removeAttribute('data-touch-realm')
-				for (const child of body.children) child.removeAttribute('data-touch-child')
-			}
-			oracle.destroy()
-			native.destroy()
-			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
-			await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false })
-		}
-	})
 	it.each(['tooltip', 'popover'] as const)(
 		'S7 measures booted %s children alongside delegation',
 		async (profile) => {

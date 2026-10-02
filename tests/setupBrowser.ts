@@ -39,7 +39,7 @@ import {
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
@@ -2187,38 +2187,6 @@ export async function runSteps(
 			}
 		}
 	})
-}
-
-/** Reads native mouseover listeners on body children marked by the touch proof.
- * @returns Listener counts keyed by the realm marker and child identity.
- */
-export async function readTouchListeners(): Promise<Readonly<Record<string, number>>> {
-	const response = await cdp().send('Runtime.evaluate', {
-		expression: `(() => {
-			const documents = [document];
-			const readings = {};
-			for (const current of documents) {
-				for (const frame of current.querySelectorAll('iframe')) if (frame.contentDocument) documents.push(frame.contentDocument);
-				const realm = current.body?.getAttribute('data-touch-realm');
-				if (realm) for (const child of current.body.children) {
-					const identity = child.getAttribute('data-touch-child');
-					if (identity) readings[realm + ':' + identity] = (getEventListeners(child).mouseover || []).length;
-				}
-			}
-			return readings;
-		})()`,
-		includeCommandLineAPI: true,
-		returnByValue: true,
-	})
-	const result: unknown = response.result.value
-	if (!isObject(result) || Object.values(result).some((value) => typeof value !== 'number'))
-		throw new Error('CDP returned no listener counts')
-	return Object.fromEntries(
-		Object.entries(result).map(([key, value]) => {
-			if (typeof value !== 'number') throw new Error('Invalid listener count')
-			return [key, value]
-		}),
-	)
 }
 
 /** Checks every floating tip against the anchor tokens on its own described host.
