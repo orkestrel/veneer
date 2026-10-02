@@ -1291,7 +1291,7 @@ export const ALERT_SCENARIOS: ReadonlyArray<
 		{ region: 'Live examples', control: 'Dismiss notice', text: 'This is an example notice.' },
 	]
 		.flatMap((specimen) =>
-			['click', '{Enter}', ' ', '{Escape}'].map(
+			['{Escape}', 'click', '{Enter}', ' '].map(
 				(event): ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>> => ({
 					specimen,
 					transition: {
@@ -1531,6 +1531,7 @@ export const ACCORDION_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
 				transition.from === transition.to ||
 				transition.event === '{Enter}{Enter}' ||
 				(transition.event === 'click' &&
+					specimen.control === 'Billing cycle' &&
 					(transition.from === 'none' || transition.from === specimen.control)),
 		),
 )
@@ -3122,16 +3123,16 @@ export function sequenceComponentScenarios(
 
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
-	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
+	// Measured tables balance J3's extra 23s at 390px; wide overlays retain exposed backdrops.
 	{
 		family: 'button',
-		variant: 'light-390',
+		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(BUTTON_SCENARIOS),
 		state: readButtonSelection,
 	},
 	{
 		family: 'alert',
-		variant: 'dark-390',
+		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(ALERT_SCENARIOS),
 		state: readAlertVisibility,
 	},
@@ -3143,35 +3144,35 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	},
 	{
 		family: 'popover',
-		variant: 'dark-390',
+		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(POPOVER_SCENARIOS),
 		state: readTipVisibility,
 	},
 	{
 		family: 'tab',
-		variant: 'light-1280',
+		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(TAB_SCENARIOS),
 		state: readTabSelection,
 	},
 	{
 		family: 'dropdown',
-		variant: 'light-390',
+		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios([...DROPDOWN_SCENARIOS, ...DIALOG_DROPDOWN_SCENARIOS]),
 		state: readDropdownExpansion,
 	},
 	{
 		family: 'collapse',
-		variant: 'light-1280',
+		variant: 'dark-390',
 		scenarios: sequenceComponentScenarios(COLLAPSE_SCENARIOS),
 		state: readDisclosureVisibility,
 	},
 	{
 		family: 'accordion',
-		variant: 'dark-1280',
+		variant: 'light-390',
 		scenarios: sequenceComponentScenarios(ACCORDION_SCENARIOS),
 		state: readAccordionSelection,
 	},
-	{ family: 'toast', variant: 'dark-1280', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
+	{ family: 'toast', variant: 'light-390', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
 	{
 		family: 'carousel',
 		variant: 'light-1280',
@@ -3203,7 +3204,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
-			variant,
+			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
 				NAVBAR_SCENARIOS.filter(({ specimen }) =>
 					specimen.widths?.includes(Number(variant.split('-')[1])),
@@ -3213,7 +3214,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `responsive-offcanvas-${variant.split('-')[1]}`,
-			variant,
+			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
 				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(({ specimen }) =>
 					specimen.widths?.includes(Number(variant.split('-')[1])),

@@ -143,6 +143,63 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
+		await buildShowcase()
+		const markup = page.getByRole('region', { name: 'Accordion', exact: true }).element().innerHTML
+		const oracle = await createOracle({ plugin: 'Collapse', markup })
+		try {
+			const first = requireValue(
+				oracle.document.querySelector<HTMLButtonElement>(
+					'[data-bs-target="#accordion-default-shipping"]',
+				),
+			)
+			const second = requireValue(
+				oracle.document.querySelector<HTMLButtonElement>(
+					'[data-bs-target="#accordion-default-returns"]',
+				),
+			)
+			const panel = requireValue(oracle.document.getElementById('accordion-default-shipping'))
+			second.click()
+			await waitForCondition(
+				'Bootstrap closes its initial panel',
+				() => panel.classList.contains('collapse') && !panel.classList.contains('show'),
+			)
+			const secondPanel = requireValue(oracle.document.getElementById('accordion-default-returns'))
+			await waitForCondition(
+				'Bootstrap opens the second panel',
+				() => secondPanel.classList.contains('collapse') && secondPanel.classList.contains('show'),
+			)
+			second.click()
+			await waitForCondition(
+				'Bootstrap closes the second panel',
+				() => secondPanel.classList.contains('collapse') && !secondPanel.classList.contains('show'),
+			)
+			const recorder = createRecorder<readonly [Event]>()
+			for (const name of [
+				'show.bs.collapse',
+				'shown.bs.collapse',
+				'hide.bs.collapse',
+				'hidden.bs.collapse',
+			])
+				oracle.root.addEventListener(name, recorder.handler)
+			first.click()
+			second.click()
+			await waitForCondition(
+				'Bootstrap finishes both rapid activations',
+				() => recorder.count === 4,
+			)
+			expect(recorder.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.collapse',
+				'show.bs.collapse',
+				'shown.bs.collapse',
+				'shown.bs.collapse',
+			])
+			expect(first.getAttribute('aria-expanded')).toBe('true')
+			expect(second.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			oracle.destroy()
+		}
+	}, 30_000)
 	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
 		const root = render(
 			'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
