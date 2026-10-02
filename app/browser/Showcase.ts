@@ -124,6 +124,7 @@ export class Showcase {
 			if (!(choice instanceof HTMLButtonElement)) continue
 			const pressed = choice.value === selected || choice.value === mode
 			choice.classList.toggle('active', pressed)
+			choice.classList.toggle('text-body-emphasis', !pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = page.querySelector('header [role="status"]')

@@ -50,6 +50,11 @@ describe('section census', () => {
 			expect([...tokens].filter((token) => !admitted.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
 			expect(
+				[...element.querySelectorAll('figure.card')].filter(
+					(figure) => figure.className !== 'card mb-0',
+				),
+			).toStrictEqual([])
+			expect(
 				section.id === TAILWIND_SECTION ? 0 : element.querySelectorAll('[hidden]').length,
 			).toBe(0)
 		},

@@ -138,6 +138,14 @@ describe('createSpecimen', () => {
 		expect(createSpecimen(document, 'row', 'row-cols-2').textContent).toBe('1234')
 	})
 
+	it('fits each numbered row chip inside its column with a narrow gutter', () => {
+		const row = createSpecimen(document, 'row', 'row-cols-6')
+		expect(row.className).toBe('row g-1 row-cols-6')
+		expect([...row.querySelectorAll('.col > div')].map((chip) => chip.className)).toStrictEqual(
+			Array.from({ length: 4 }, () => 'border rounded bg-body-tertiary text-center small'),
+		)
+	})
+
 	it('places the shown class on the element the shape names', () => {
 		const link = createSpecimen(document, 'link', 'link-offset-2')
 		expect(link).toBeInstanceOf(HTMLAnchorElement)
@@ -171,7 +179,13 @@ describe('createMatrix', () => {
 		expect(scroller.tabIndex).toBe(0)
 		expect(scroller.inert).toBe(false)
 		expect(table.inert).toBe(true)
-		expect([...table.classList]).toStrictEqual(['table', 'table-sm', 'align-middle', 'mb-0'])
+		expect([...table.classList]).toStrictEqual([
+			'table',
+			'table-sm',
+			'align-middle',
+			'text-nowrap',
+			'mb-0',
+		])
 	})
 
 	it('heads the value column and every infix column, and heads each row with its value', () => {
@@ -242,7 +256,7 @@ describe('createFigure', () => {
 		try {
 			host.append(figure)
 			expect(figure.id).toBe('veneer-figure')
-			expect([...figure.classList]).toStrictEqual(['card', 'h-100', 'mb-0'])
+			expect([...figure.classList]).toStrictEqual(['card', 'mb-0'])
 			expect(figure.tagName).toBe('FIGURE')
 			expect(readName(figure)).toBe('p-*')
 			expect(body.parentElement?.classList.contains('card-body')).toBe(true)
@@ -301,7 +315,7 @@ describe('createSection', () => {
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-d',
 			])
-			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-12')
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12')
 			expect(readName(requireValue(host.querySelector('figure')))).toBe('d-*')
 		} finally {
 			host.remove()
@@ -380,9 +394,9 @@ describe('createChoices', () => {
 				'false',
 				'true',
 			])
-			expect(buttons.map((button) => button.classList.contains('active'))).toStrictEqual([
-				false,
-				true,
+			expect(buttons.map((button) => button.className)).toStrictEqual([
+				'btn btn-outline-secondary text-body-emphasis',
+				'btn btn-outline-secondary active',
 			])
 		} finally {
 			host.remove()

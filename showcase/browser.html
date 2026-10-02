@@ -6,7 +6,7 @@
 		<title>Veneer showcase</title>
 		<script type="module" crossorigin>var e=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="accordion-default-title">
+		<figure class="card mb-0" aria-labelledby="accordion-default-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="accordion w-100" id="accordion-default">
 					<div class="accordion-item">
@@ -71,12 +71,11 @@
 					>accordion accordion-item accordion-header accordion-button collapsed accordion-collapse
 					collapse show accordion-body</code
 				>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="accordion-flush-title">
+		<figure class="card mb-0" aria-labelledby="accordion-flush-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="accordion accordion-flush w-100" id="accordion-flush">
 					<div class="accordion-item">
@@ -133,14 +132,13 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="accordion-flush-title" class="d-block fw-semibold">Flush accordion</span>
 				<code class="text-body-secondary">accordion accordion-flush</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 </div>
 `,t=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="alerts-colors-title">
+		<figure class="card mb-0" aria-labelledby="alerts-colors-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="alert alert-primary w-100 mb-0">
 					Your export is ready. <a href="#content" class="alert-link">Open the export</a>.
@@ -177,7 +175,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="alerts-icons-title">
+		<figure class="card mb-0" aria-labelledby="alerts-icons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="alert alert-primary d-flex align-items-center gap-2 w-100 mb-0">
 					<svg
@@ -255,7 +253,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="alerts-content-title">
+		<figure class="card mb-0" aria-labelledby="alerts-content-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="alert alert-success w-100 mb-0">
 					<h4 class="alert-heading h5">Migration complete</h4>
@@ -273,7 +271,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="alerts-dismissible-title">
+		<figure class="card mb-0" aria-labelledby="alerts-dismissible-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="alert alert-warning alert-dismissible fade show w-100 mb-0">
 					<strong>Unsaved changes.</strong> Leaving this page discards the edits to the pricing
@@ -286,14 +284,13 @@
 				<code class="text-body-secondary"
 					>alert alert-warning alert-dismissible fade show btn-close</code
 				>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 </div>
 `,n=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="badge-headings-title">
+		<figure class="card mb-0" aria-labelledby="badge-headings-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<p class="h4">Release notes <span class="badge text-bg-secondary">v2.4</span></p>
@@ -308,7 +305,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="badge-buttons-title">
+		<figure class="card mb-0" aria-labelledby="badge-buttons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-4" inert>
 				<button type="button" class="btn btn-primary">
 					Messages <span class="badge text-bg-light">4</span>
@@ -330,7 +327,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="badge-colors-title">
+		<figure class="card mb-0" aria-labelledby="badge-colors-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2" inert>
 				<span class="badge text-bg-primary">Primary</span>
 				<span class="badge text-bg-secondary">Secondary</span>
@@ -338,17 +335,27 @@
 				<span class="badge text-bg-danger">Danger</span>
 				<span class="badge text-bg-warning">Warning</span>
 				<span class="badge text-bg-info">Info</span>
-				<span class="badge text-bg-light">Light</span>
-				<span class="badge text-bg-dark">Dark</span>
+				<div class="d-flex flex-wrap gap-2 w-100">
+					<div class="bg-dark border rounded p-2" data-bs-theme="dark">
+						<span class="badge text-bg-light">Light</span>
+					</div>
+					<div class="bg-white border rounded p-2" data-bs-theme="light">
+						<span class="badge text-bg-dark">Dark</span>
+					</div>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-colors-title" class="d-block fw-semibold">Background colors</span>
 				<code class="text-body-secondary">badge text-bg-{color}</code>
+				<span class="d-block mt-1"
+					>Light and dark keep their color in both color modes, so each sits on a surface of the
+					opposite tone.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="badge-pills-title">
+		<figure class="card mb-0" aria-labelledby="badge-pills-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2" inert>
 				<span class="badge rounded-pill text-bg-success">Paid</span>
 				<span class="badge rounded-pill text-bg-warning">Pending</span>
@@ -365,7 +372,7 @@
 </div>
 `,r=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="breadcrumb-depth-title">
+		<figure class="card mb-0" aria-labelledby="breadcrumb-depth-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<nav aria-label="Breadcrumb at the top level">
@@ -395,7 +402,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="breadcrumb-icon-title">
+		<figure class="card mb-0" aria-labelledby="breadcrumb-icon-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav aria-label="Breadcrumb with a home icon">
 					<ol class="breadcrumb mb-0">
@@ -437,7 +444,7 @@
 </div>
 `,i=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="button-group-basic-title">
+		<figure class="card mb-0" aria-labelledby="button-group-basic-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="btn-group" role="group" aria-label="Calendar range">
 					<button type="button" class="btn btn-outline-primary">Day</button>
@@ -451,14 +458,13 @@
 				>
 				<code class="text-body-secondary">btn-group btn active</code>
 				<span class="d-block mt-1"
-					>The engine writes aria-pressed beside active; this skin carries active alone. Static
-					state; the engine sets it.</span
+					>The engine writes aria-pressed beside active; this skin carries active alone.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="button-group-sizes-title">
+		<figure class="card mb-0" aria-labelledby="button-group-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<div class="btn-group btn-group-lg" role="group" aria-label="Large file actions">
 					<button type="button" class="btn btn-outline-secondary">Copy</button>
@@ -483,7 +489,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="button-group-toolbar-title">
+		<figure class="card mb-0" aria-labelledby="button-group-toolbar-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="btn-toolbar gap-2" role="toolbar" aria-label="Editor toolbar">
 					<div class="btn-group" role="group" aria-label="History">
@@ -506,7 +512,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="button-group-vertical-title">
+		<figure class="card mb-0" aria-labelledby="button-group-vertical-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="btn-group-vertical" role="group" aria-label="Mailbox folders">
 					<button type="button" class="btn btn-outline-secondary">Inbox</button>
@@ -523,7 +529,7 @@
 </div>
 `,a=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-solid-title">
+		<figure class="card mb-0" aria-labelledby="buttons-solid-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2" inert>
 				<button type="button" class="btn btn-primary">Primary</button>
 				<button type="button" class="btn btn-secondary">Secondary</button>
@@ -531,18 +537,28 @@
 				<button type="button" class="btn btn-danger">Danger</button>
 				<button type="button" class="btn btn-warning">Warning</button>
 				<button type="button" class="btn btn-info">Info</button>
-				<button type="button" class="btn btn-light">Light</button>
-				<button type="button" class="btn btn-dark">Dark</button>
 				<button type="button" class="btn btn-link">Link</button>
+				<div class="d-flex flex-wrap gap-2 w-100">
+					<div class="bg-dark border rounded p-2" data-bs-theme="dark">
+						<button type="button" class="btn btn-light">Light</button>
+					</div>
+					<div class="bg-white border rounded p-2" data-bs-theme="light">
+						<button type="button" class="btn btn-dark">Dark</button>
+					</div>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-solid-title" class="d-block fw-semibold">Solid variants</span>
 				<code class="text-body-secondary">btn btn-{color} btn-link</code>
+				<span class="d-block mt-1"
+					>Light and dark keep their color in both color modes, so each sits on a surface of the
+					opposite tone.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-outline-title">
+		<figure class="card mb-0" aria-labelledby="buttons-outline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2" inert>
 				<button type="button" class="btn btn-outline-primary">Primary</button>
 				<button type="button" class="btn btn-outline-secondary">Secondary</button>
@@ -550,17 +566,27 @@
 				<button type="button" class="btn btn-outline-danger">Danger</button>
 				<button type="button" class="btn btn-outline-warning">Warning</button>
 				<button type="button" class="btn btn-outline-info">Info</button>
-				<button type="button" class="btn btn-outline-light">Light</button>
-				<button type="button" class="btn btn-outline-dark">Dark</button>
+				<div class="d-flex flex-wrap gap-2 w-100">
+					<div class="bg-dark border rounded p-2" data-bs-theme="dark">
+						<button type="button" class="btn btn-outline-light">Light</button>
+					</div>
+					<div class="bg-white border rounded p-2" data-bs-theme="light">
+						<button type="button" class="btn btn-outline-dark">Dark</button>
+					</div>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-outline-title" class="d-block fw-semibold">Outline variants</span>
 				<code class="text-body-secondary">btn btn-outline-{color}</code>
+				<span class="d-block mt-1"
+					>Light and dark keep their color in both color modes, so each sits on a surface of the
+					opposite tone.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-sizes-title">
+		<figure class="card mb-0" aria-labelledby="buttons-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2" inert>
 				<button type="button" class="btn btn-primary btn-lg">Large</button>
 				<button type="button" class="btn btn-primary">Default</button>
@@ -573,7 +599,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-icons-title">
+		<figure class="card mb-0" aria-labelledby="buttons-icons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2" inert>
 				<button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2">
 					<svg
@@ -641,7 +667,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-disabled-title">
+		<figure class="card mb-0" aria-labelledby="buttons-disabled-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2" inert>
 				<button type="button" class="btn btn-primary" disabled>Submit order</button>
 				<button type="button" class="btn btn-outline-secondary" disabled>Save draft</button>
@@ -656,7 +682,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="buttons-toggle-title">
+		<figure class="card mb-0" aria-labelledby="buttons-toggle-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2" inert>
 				<button type="button" class="btn btn-outline-primary active">Following</button>
 				<button type="button" class="btn btn-outline-primary">Follow</button>
@@ -667,8 +693,7 @@
 				>
 				<code class="text-body-secondary">btn active</code>
 				<span class="d-block mt-1"
-					>The engine writes aria-pressed beside active; this skin carries active alone. Static
-					state; the engine sets it.</span
+					>The engine writes aria-pressed beside active; this skin carries active alone.</span
 				>
 			</figcaption>
 		</figure>
@@ -676,7 +701,7 @@
 </div>
 `,o=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="card-image-title">
+		<figure class="card mb-0" aria-labelledby="card-image-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card w-100">
 					<img
@@ -721,7 +746,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="card-header-title">
+		<figure class="card mb-0" aria-labelledby="card-header-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card w-100">
 					<div class="card-header d-flex align-items-center gap-2">
@@ -775,7 +800,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="card-tabs-title">
+		<figure class="card mb-0" aria-labelledby="card-tabs-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card w-100">
 					<div class="card-header">
@@ -812,7 +837,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="card-overlay-title">
+		<figure class="card mb-0" aria-labelledby="card-overlay-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card text-bg-dark w-100">
 					<img
@@ -847,7 +872,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="card-group-title">
+		<figure class="card mb-0" aria-labelledby="card-group-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card-group w-100">
 					<div class="card">
@@ -897,7 +922,7 @@
 </div>
 `,s=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="carousel-slides-title">
+		<figure class="card mb-0" aria-labelledby="carousel-slides-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div id="carousel-slides" class="carousel w-100">
 					<div class="carousel-indicators">
@@ -958,14 +983,12 @@
 					>carousel carousel-indicators carousel-inner carousel-item active carousel-caption
 					carousel-control-prev carousel-control-next</code
 				>
-				<span class="d-block mt-1"
-					>Captions show from the md breakpoint. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">Captions show from the md breakpoint.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="carousel-fade-title">
+		<figure class="card mb-0" aria-labelledby="carousel-fade-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div id="carousel-fade" class="carousel carousel-fade w-100">
 					<div class="carousel-inner rounded">
@@ -997,12 +1020,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="carousel-fade-title" class="d-block fw-semibold">Crossfade</span>
 				<code class="text-body-secondary">carousel carousel-fade</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="carousel-dark-title">
+		<figure class="card mb-0" aria-labelledby="carousel-dark-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div id="carousel-dark" class="carousel carousel-dark w-100">
 					<div class="carousel-indicators">
@@ -1048,7 +1070,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="carousel-next-title">
+		<figure class="card mb-0" aria-labelledby="carousel-next-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div id="carousel-next" class="carousel w-100">
 					<div class="carousel-inner rounded">
@@ -1072,14 +1094,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="carousel-next-title" class="d-block fw-semibold">Moving to the next slide</span>
 				<code class="text-body-secondary">carousel-item-next carousel-item-start</code>
-				<span class="d-block mt-1"
-					>The frame shows where the slide transition ends. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">The frame shows where the slide transition ends.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="carousel-prev-title">
+		<figure class="card mb-0" aria-labelledby="carousel-prev-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div id="carousel-prev" class="carousel w-100">
 					<div class="carousel-inner rounded">
@@ -1105,9 +1125,7 @@
 					>Moving to the previous slide</span
 				>
 				<code class="text-body-secondary">carousel-item-prev carousel-item-end</code>
-				<span class="d-block mt-1"
-					>The frame shows where the slide transition ends. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">The frame shows where the slide transition ends.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -1116,7 +1134,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-checkboxes"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-checkboxes-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1146,7 +1164,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-radios"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-radios-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1196,7 +1214,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-switches"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-switches-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1242,7 +1260,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-inline"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-inline-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1271,7 +1289,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-reverse"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-reverse-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1295,7 +1313,7 @@
 	<div class="col">
 		<figure
 			id="checks-radios-toggles"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="checks-radios-toggles-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1347,7 +1365,7 @@
 </div>
 `,l=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="clearfix-floats" class="card h-100 mb-0" aria-labelledby="clearfix-floats-title">
+		<figure id="clearfix-floats" class="card mb-0" aria-labelledby="clearfix-floats-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="clearfix w-100 bg-body-tertiary border rounded p-2">
 					<button type="button" class="btn btn-outline-secondary float-start">Previous page</button>
@@ -1366,7 +1384,7 @@
 </div>
 `,u=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="close-button-states-title">
+		<figure class="card mb-0" aria-labelledby="close-button-states-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<button type="button" class="btn-close" aria-label="Close"></button>
 				<button type="button" class="btn-close" disabled aria-label="Close"></button>
@@ -1378,7 +1396,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="close-button-white-title">
+		<figure class="card mb-0" aria-labelledby="close-button-white-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<div class="d-flex align-items-center gap-3 bg-dark rounded p-3">
 					<button type="button" class="btn-close btn-close-white" aria-label="Close"></button>
@@ -1410,7 +1428,7 @@
 </div>
 `,d=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="collapse-shown-title">
+		<figure class="card mb-0" aria-labelledby="collapse-shown-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button
 					class="btn btn-primary"
@@ -1430,12 +1448,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="collapse-shown-title" class="d-block fw-semibold">Shown panel</span>
 				<code class="text-body-secondary">collapse show</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="collapse-hidden-title">
+		<figure class="card mb-0" aria-labelledby="collapse-hidden-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button
 					class="btn btn-outline-primary collapsed"
@@ -1456,15 +1473,12 @@
 					>Hidden panel and its collapsed trigger</span
 				>
 				<code class="text-body-secondary">collapse collapsed</code>
-				<span class="d-block mt-1"
-					>The panel renders nothing until the engine adds show. Static state; the engine sets
-					it.</span
-				>
+				<span class="d-block mt-1">The panel renders nothing until the engine adds show.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="collapse-horizontal-title">
+		<figure class="card mb-0" aria-labelledby="collapse-horizontal-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button
 					class="btn btn-primary"
@@ -1481,10 +1495,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="collapse-horizontal-title" class="d-block fw-semibold">Horizontal collapse</span>
 				<code class="text-body-secondary">collapse collapse-horizontal show</code>
-				<span class="d-block mt-1"
-					>The engine animates the width instead of the height. Static state; the engine sets
-					it.</span
-				>
+				<span class="d-block mt-1">The engine animates the width instead of the height.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -1493,7 +1504,7 @@
 	<div class="col">
 		<figure
 			id="color-background-fills"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="color-background-fills-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1522,7 +1533,7 @@
 	<div class="col">
 		<figure
 			id="color-background-components"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="color-background-components-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1547,11 +1558,7 @@
 </div>
 `,p=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="colored-links-light"
-			class="card h-100 mb-0"
-			aria-labelledby="colored-links-light-title"
-		>
+		<figure id="colored-links-light" class="card mb-0" aria-labelledby="colored-links-light-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100 bg-white text-body border rounded p-3" data-bs-theme="light">
 					<a class="link-primary" href="#colored-links">Open the booking</a>
@@ -1575,11 +1582,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="colored-links-dark"
-			class="card h-100 mb-0"
-			aria-labelledby="colored-links-dark-title"
-		>
+		<figure id="colored-links-dark" class="card mb-0" aria-labelledby="colored-links-dark-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100 bg-dark text-body border rounded p-3" data-bs-theme="dark">
 					<a class="link-warning" href="#colored-links">Review delayed trucks</a>
@@ -1601,7 +1604,7 @@
 	<div class="col">
 		<figure
 			id="colored-links-emphasis"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="colored-links-emphasis-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -1619,11 +1622,7 @@
 </div>
 `,m=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
-		<figure
-			id="containers-widths"
-			class="card h-100 mb-0"
-			aria-labelledby="containers-widths-title"
-		>
+		<figure id="containers-widths" class="card mb-0" aria-labelledby="containers-widths-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<div class="container bg-body-tertiary border rounded py-2">
@@ -1690,7 +1689,7 @@
 </div>
 `,h=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-content-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-content-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="dropdown-menu show position-static">
 					<li><span class="dropdown-header">Account</span></li>
@@ -1708,14 +1707,12 @@
 					>dropdown-menu dropdown-header dropdown-item active disabled dropdown-divider
 					dropdown-item-text</code
 				>
-				<span class="d-block mt-1"
-					>position-static places the open menu in the flow. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">position-static places the open menu in the flow.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-dark-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-dark-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="dropdown-menu dropdown-menu-dark show position-static">
 					<li><a class="dropdown-item active" aria-current="true" href="#content">Overview</a></li>
@@ -1735,13 +1732,13 @@
 				<code class="text-body-secondary">dropdown-menu dropdown-menu-dark</code>
 				<span class="d-block mt-1"
 					>Bootstrap 5.3 deprecates dropdown-menu-dark; the second menu takes data-bs-theme="dark"
-					instead. Static state; the engine sets it.</span
+					instead.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-open-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-open-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-start pt-3">
@@ -1765,12 +1762,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-open-title" class="d-block fw-semibold">Open dropdown</span>
 				<code class="text-body-secondary">dropdown dropdown-toggle show dropdown-menu show</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-split-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-split-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-start pt-3">
@@ -1797,12 +1793,11 @@
 					>Split button, menu aligned to the end</span
 				>
 				<code class="text-body-secondary">btn-group dropdown-toggle-split dropdown-menu-end</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-dropup-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-dropup-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-end pb-3">
@@ -1826,12 +1821,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropup-title" class="d-block fw-semibold">Dropup</span>
 				<code class="text-body-secondary">dropup</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-dropend-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-dropend-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-start align-items-start p-3">
@@ -1855,12 +1849,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropend-title" class="d-block fw-semibold">Dropend</span>
 				<code class="text-body-secondary">dropend</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-dropstart-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-dropstart-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-end align-items-start p-3">
@@ -1884,12 +1877,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dropstart-title" class="d-block fw-semibold">Dropstart</span>
 				<code class="text-body-secondary">dropstart</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-center-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-center-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-around">
@@ -1929,13 +1921,13 @@
 				<code class="text-body-secondary">dropdown-center dropup-center</code>
 				<span class="d-block mt-1"
 					>The engine centers each menu on its toggle; start-50 and translate-middle-x hold that
-					placement here. Static state; the engine sets it.</span
+					placement here.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="dropdowns-responsive-title">
+		<figure class="card mb-0" aria-labelledby="dropdowns-responsive-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-1x1 bg-body-tertiary rounded w-100">
 					<div class="d-flex flex-column justify-content-between align-items-center py-3">
@@ -1984,7 +1976,7 @@
 				>
 				<span class="d-block mt-1"
 					>Each menu switches between start and end alignment at sm, md, lg, xl, and xxl; the two
-					menus take opposite alignments at every width. Static state; the engine sets it.</span
+					menus take opposite alignments at every width.</span
 				>
 			</figcaption>
 		</figure>
@@ -1992,7 +1984,7 @@
 </div>
 `,g=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-active-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-active-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<ul class="nav nav-pills" aria-label="Report period">
 					<li class="nav-item">
@@ -2009,14 +2001,13 @@
 				<span id="engine-states-active-title" class="d-block fw-semibold">Selected item</span>
 				<code class="text-body-secondary">active</code>
 				<span class="d-block mt-1"
-					>The Tab, Scrollspy, Button, and Carousel modules move active to the selected item. Static
-					state; the engine sets it.</span
+					>The Tab, Scrollspy, Button, and Carousel modules move active to the selected item.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-fade-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-fade-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="alert alert-info fade show w-100 mb-0">Faded in: fade with show.</div>
 				<div class="border rounded w-100">
@@ -2030,13 +2021,13 @@
 				<code class="text-body-secondary">fade show</code>
 				<span class="d-block mt-1"
 					>fade alone holds opacity at 0, so the outlined slot keeps the faded alert's space and
-					shows none of it. Static state; the engine sets it.</span
+					shows none of it.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-collapsed-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-collapsed-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="accordion w-100">
 					<div class="accordion-item">
@@ -2060,15 +2051,12 @@
 					>Collapsed trigger</span
 				>
 				<code class="text-body-secondary">accordion-button collapsed</code>
-				<span class="d-block mt-1"
-					>collapsed turns the chevron and drops the open tint. Static state; the engine sets
-					it.</span
-				>
+				<span class="d-block mt-1">collapsed turns the chevron and drops the open tint.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-collapsing-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-collapsing-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button class="btn btn-outline-primary" type="button" aria-expanded="true">
 					Order notes
@@ -2084,13 +2072,13 @@
 				<code class="text-body-secondary">collapsing</code>
 				<span class="d-block mt-1"
 					>collapsing holds height at 0 and clips the panel while the engine animates the height, so
-					the frame shows the panel's first frame: nothing. Static state; the engine sets it.</span
+					the frame shows the panel's first frame: nothing.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-showing-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-showing-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -2115,14 +2103,13 @@
 				<span id="engine-states-showing-title" class="d-block fw-semibold">Showing panel</span>
 				<code class="text-body-secondary">offcanvas showing</code>
 				<span class="d-block mt-1"
-					>The Offcanvas and Toast modules add showing while an element opens. Static state; the
-					engine sets it.</span
+					>The Offcanvas and Toast modules add showing while an element opens.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-hiding-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-hiding-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -2146,13 +2133,13 @@
 				<code class="text-body-secondary">offcanvas show hiding</code>
 				<span class="d-block mt-1"
 					>hiding keeps the panel visible but moves it past the start edge, so the frame shows where
-					the slide ends: off the page. Static state; the engine sets it.</span
+					the slide ends: off the page.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="engine-states-pointer-title">
+		<figure class="card mb-0" aria-labelledby="engine-states-pointer-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="carousel pointer-event w-100">
 					<div class="carousel-inner rounded">
@@ -2173,7 +2160,7 @@
 				<code class="text-body-secondary">carousel pointer-event</code>
 				<span class="d-block mt-1"
 					>pointer-event sets touch-action to pan-y so the engine reads horizontal swipes; it
-					changes no paint. Static state; the engine sets it.</span
+					changes no paint.</span
 				>
 			</figcaption>
 		</figure>
@@ -2181,7 +2168,7 @@
 </div>
 `,_=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="figures-start" class="card h-100 mb-0" aria-labelledby="figures-start-title">
+		<figure id="figures-start" class="card mb-0" aria-labelledby="figures-start-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<figure class="figure mb-0">
 					<img
@@ -2201,7 +2188,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="figures-end" class="card h-100 mb-0" aria-labelledby="figures-end-title">
+		<figure id="figures-end" class="card mb-0" aria-labelledby="figures-end-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<figure class="figure mb-0">
 					<img
@@ -2225,7 +2212,7 @@
 	<div class="col">
 		<figure
 			id="floating-labels-inputs"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="floating-labels-inputs-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2259,7 +2246,7 @@
 	<div class="col">
 		<figure
 			id="floating-labels-filled"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="floating-labels-filled-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2298,7 +2285,7 @@
 	<div class="col">
 		<figure
 			id="floating-labels-textarea"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="floating-labels-textarea-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2320,7 +2307,7 @@
 	<div class="col">
 		<figure
 			id="floating-labels-select"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="floating-labels-select-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2342,11 +2329,7 @@
 </div>
 `,ee=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="focus-ring-default"
-			class="card h-100 mb-0"
-			aria-labelledby="focus-ring-default-title"
-		>
+		<figure id="focus-ring-default" class="card mb-0" aria-labelledby="focus-ring-default-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<a class="focus-ring py-1 px-2 text-decoration-none border rounded-2" href="#focus-ring"
 					>Open shipment LF-2041</a
@@ -2356,18 +2339,14 @@
 				<span id="focus-ring-default-title" class="d-block fw-semibold">Default focus ring</span>
 				<code class="text-body-secondary">focus-ring</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The ring paints on keyboard focus. The frame is inert until the engine lands, so focus
-					cannot reach the link and the ring does not show here.</span
+					>The ring paints on keyboard focus. The frame is inert, so focus cannot reach the link and
+					the ring does not show here.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="focus-ring-colors"
-			class="card h-100 mb-0"
-			aria-labelledby="focus-ring-colors-title"
-		>
+		<figure id="focus-ring-colors" class="card mb-0" aria-labelledby="focus-ring-colors-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-2" inert>
 				<a
 					class="focus-ring focus-ring-primary py-1 px-2 text-decoration-none border rounded-2"
@@ -2417,8 +2396,7 @@
 					focus-ring-warning focus-ring-info focus-ring-light focus-ring-dark</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>Each ring needs keyboard focus; the frame is inert until the engine lands, so the rings
-					do not show here.</span
+					>Each ring needs keyboard focus; the frame is inert, so the rings do not show here.</span
 				>
 			</figcaption>
 		</figure>
@@ -2426,11 +2404,7 @@
 </div>
 `,te=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="form-controls-text"
-			class="card h-100 mb-0"
-			aria-labelledby="form-controls-text-title"
-		>
+		<figure id="form-controls-text" class="card mb-0" aria-labelledby="form-controls-text-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<div class="mb-3">
@@ -2459,11 +2433,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="form-controls-sizes"
-			class="card h-100 mb-0"
-			aria-labelledby="form-controls-sizes-title"
-		>
+		<figure id="form-controls-sizes" class="card mb-0" aria-labelledby="form-controls-sizes-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<input
@@ -2495,7 +2465,7 @@
 	<div class="col">
 		<figure
 			id="form-controls-states"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="form-controls-states-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2531,7 +2501,7 @@
 	<div class="col">
 		<figure
 			id="form-controls-plaintext"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="form-controls-plaintext-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2555,11 +2525,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="form-controls-color"
-			class="card h-100 mb-0"
-			aria-labelledby="form-controls-color-title"
-		>
+		<figure id="form-controls-color" class="card mb-0" aria-labelledby="form-controls-color-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="form-controls-route" class="form-label">Route color</label>
@@ -2579,11 +2545,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="form-controls-file"
-			class="card h-100 mb-0"
-			aria-labelledby="form-controls-file-title"
-		>
+		<figure id="form-controls-file" class="card mb-0" aria-labelledby="form-controls-file-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="form-controls-lading" class="form-label">Bill of lading</label>
@@ -2601,7 +2563,7 @@
 	<div class="col">
 		<figure
 			id="form-layout-horizontal"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="form-layout-horizontal-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -2664,11 +2626,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="form-layout-sizes"
-			class="card h-100 mb-0"
-			aria-labelledby="form-layout-sizes-title"
-		>
+		<figure id="form-layout-sizes" class="card mb-0" aria-labelledby="form-layout-sizes-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<div class="row mb-3">
@@ -2719,11 +2677,7 @@
 </div>
 `,re=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="icon-link-placement"
-			class="card h-100 mb-0"
-			aria-labelledby="icon-link-placement-title"
-		>
+		<figure id="icon-link-placement" class="card mb-0" aria-labelledby="icon-link-placement-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<div>
@@ -2773,7 +2727,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="icon-link-motion" class="card h-100 mb-0" aria-labelledby="icon-link-motion-title">
+		<figure id="icon-link-motion" class="card mb-0" aria-labelledby="icon-link-motion-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<div>
@@ -2823,8 +2777,8 @@
 					link-underline-opacity-25</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>The arrow moves on hover or keyboard focus. The frame is inert until the engine lands, so
-					neither state shows here.</span
+					>The arrow moves on hover or keyboard focus. The frame is inert, so neither state shows
+					here.</span
 				>
 			</figcaption>
 		</figure>
@@ -2832,7 +2786,7 @@
 </div>
 `,ie=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="images-fluid" class="card h-100 mb-0" aria-labelledby="images-fluid-title">
+		<figure id="images-fluid" class="card mb-0" aria-labelledby="images-fluid-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<img
 					class="img-fluid rounded"
@@ -2849,7 +2803,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="images-thumbnail" class="card h-100 mb-0" aria-labelledby="images-thumbnail-title">
+		<figure id="images-thumbnail" class="card mb-0" aria-labelledby="images-thumbnail-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<img
 					class="img-thumbnail"
@@ -2875,11 +2829,7 @@
 </div>
 `,ae=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="input-group-icons"
-			class="card h-100 mb-0"
-			aria-labelledby="input-group-icons-title"
-		>
+		<figure id="input-group-icons" class="card mb-0" aria-labelledby="input-group-icons-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div class="input-group">
@@ -2948,11 +2898,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="input-group-sides"
-			class="card h-100 mb-0"
-			aria-labelledby="input-group-sides-title"
-		>
+		<figure id="input-group-sides" class="card mb-0" aria-labelledby="input-group-sides-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div class="input-group">
@@ -2984,11 +2930,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="input-group-buttons"
-			class="card h-100 mb-0"
-			aria-labelledby="input-group-buttons-title"
-		>
+		<figure id="input-group-buttons" class="card mb-0" aria-labelledby="input-group-buttons-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div class="input-group">
@@ -3019,11 +2961,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="input-group-sizes"
-			class="card h-100 mb-0"
-			aria-labelledby="input-group-sizes-title"
-		>
+		<figure id="input-group-sizes" class="card mb-0" aria-labelledby="input-group-sizes-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div class="input-group input-group-sm">
@@ -3049,11 +2987,7 @@
 </div>
 `,oe=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="interactions-select"
-			class="card h-100 mb-0"
-			aria-labelledby="interactions-select-title"
-		>
+		<figure id="interactions-select" class="card mb-0" aria-labelledby="interactions-select-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2">
 					<p class="user-select-all font-monospace mb-0">LF-2026-0412-PIER4</p>
@@ -3066,8 +3000,7 @@
 				<code class="text-body-secondary">user-select-all user-select-auto user-select-none</code>
 				<span class="d-block text-body-secondary mt-1"
 					>The first line selects whole on one click, the second selects normally, and the third
-					refuses selection. The frame is inert until the engine lands, so no line can be selected
-					here.</span
+					refuses selection. The frame is inert, so no line can be selected here.</span
 				>
 			</figcaption>
 		</figure>
@@ -3075,7 +3008,7 @@
 	<div class="col">
 		<figure
 			id="interactions-pointer"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="interactions-pointer-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -3098,8 +3031,8 @@
 				<code class="text-body-secondary">pe-none pe-auto</code>
 				<span class="d-block text-body-secondary mt-1"
 					>pe-none blocks pointer input only, so the locked link also carries tabindex and
-					aria-disabled; pe-auto restores pointer input inside a pe-none parent. The frame is inert
-					until the engine lands.</span
+					aria-disabled; pe-auto restores pointer input inside a pe-none parent. The frame is
+					inert.</span
 				>
 			</figcaption>
 		</figure>
@@ -3107,7 +3040,7 @@
 </div>
 `,se=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-items-title">
+		<figure class="card mb-0" aria-labelledby="list-group-items-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="list-group w-100">
 					<li class="list-group-item d-flex align-items-center gap-2 active" aria-current="true">
@@ -3188,7 +3121,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-actions-title">
+		<figure class="card mb-0" aria-labelledby="list-group-actions-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="list-group w-100">
 					<a
@@ -3214,7 +3147,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-flush-title">
+		<figure class="card mb-0" aria-labelledby="list-group-flush-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="list-group list-group-flush w-100">
 					<li class="list-group-item">Monday: stand-up at 09:15</li>
@@ -3230,7 +3163,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-numbered-title">
+		<figure class="card mb-0" aria-labelledby="list-group-numbered-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ol class="list-group list-group-numbered w-100">
 					<li class="list-group-item d-flex justify-content-between align-items-start">
@@ -3264,7 +3197,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-colors-title">
+		<figure class="card mb-0" aria-labelledby="list-group-colors-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="list-group w-100">
 					<li class="list-group-item list-group-item-primary">Primary: sprint 14 is in progress</li>
@@ -3286,7 +3219,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-content-title">
+		<figure class="card mb-0" aria-labelledby="list-group-content-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="list-group w-100">
 					<a
@@ -3320,7 +3253,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="list-group-horizontal-title">
+		<figure class="card mb-0" aria-labelledby="list-group-horizontal-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3">
 					<div>
@@ -3386,7 +3319,7 @@
 </div>
 `,ce=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-open-title">
+		<figure class="card mb-0" aria-labelledby="modal-open-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary w-100">
 					<div class="position-absolute top-0 start-0 p-4">
@@ -3426,13 +3359,13 @@
 				>
 				<span class="d-block mt-1"
 					>position-relative and position-absolute hold the dialog and its backdrop inside this
-					frame instead of the viewport. Static state; the engine sets it.</span
+					frame instead of the viewport.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-static-title">
+		<figure class="card mb-0" aria-labelledby="modal-static-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="position-relative z-0 overflow-hidden rounded border bg-body-tertiary w-100">
 					<div class="modal-backdrop fade show position-absolute w-100 h-100"></div>
@@ -3459,14 +3392,13 @@
 				>
 				<code class="text-body-secondary">modal modal-static</code>
 				<span class="d-block mt-1"
-					>The dialog scales up while the engine refuses an outside click. Static state; the engine
-					sets it.</span
+					>The dialog scales up while the engine refuses an outside click.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-centered-title">
+		<figure class="card mb-0" aria-labelledby="modal-centered-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border bg-body-tertiary overflow-hidden w-100">
 					<div class="modal show d-block position-absolute z-0">
@@ -3487,12 +3419,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-scrollable-title">
+		<figure class="card mb-0" aria-labelledby="modal-scrollable-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border bg-body-tertiary overflow-hidden w-100">
 					<div class="modal show d-block position-absolute z-0">
@@ -3520,12 +3451,11 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-sizes-title">
+		<figure class="card mb-0" aria-labelledby="modal-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="rounded border bg-body-tertiary w-100 overflow-hidden">
 					<div class="modal show d-block position-relative z-0">
@@ -3557,14 +3487,13 @@
 				<span id="modal-sizes-title" class="d-block fw-semibold">Dialog sizes</span>
 				<code class="text-body-secondary">modal-dialog modal-sm modal-lg modal-xl</code>
 				<span class="d-block mt-1"
-					>Each dialog fills the frame when the frame is narrower than its width. Static state; the
-					engine sets it.</span
+					>Each dialog fills the frame when the frame is narrower than its width.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="modal-fullscreen-title">
+		<figure class="card mb-0" aria-labelledby="modal-fullscreen-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="rounded border bg-body-tertiary w-100 overflow-hidden">
 					<div class="modal show d-block position-relative z-0">
@@ -3620,7 +3549,7 @@
 				<code class="text-body-secondary">modal-fullscreen modal-fullscreen-{breakpoint}-down</code>
 				<span class="d-block mt-1"
 					>A full screen dialog loses its margin and corners; mw-100 holds its width to this frame
-					instead of the viewport. Static state; the engine sets it.</span
+					instead of the viewport.</span
 				>
 			</figcaption>
 		</figure>
@@ -3628,7 +3557,7 @@
 </div>
 `,le=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="navbar-full-title">
+		<figure class="card mb-0" aria-labelledby="navbar-full-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav class="navbar navbar-expand-lg bg-body-tertiary rounded w-100" aria-label="Harborline">
 					<div class="container-fluid">
@@ -3694,7 +3623,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navbar-open-title">
+		<figure class="card mb-0" aria-labelledby="navbar-open-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav class="navbar bg-body-tertiary rounded w-100" aria-label="Field notes">
 					<div class="container-fluid">
@@ -3740,15 +3669,12 @@
 				<code class="text-body-secondary"
 					>navbar-collapse collapse show navbar-nav-scroll dropdown-menu show navbar-text</code
 				>
-				<span class="d-block mt-1"
-					>navbar-nav-scroll caps the menu height and scrolls it. Static state; the engine sets
-					it.</span
-				>
+				<span class="d-block mt-1">navbar-nav-scroll caps the menu height and scrolls it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navbar-dark-title">
+		<figure class="card mb-0" aria-labelledby="navbar-dark-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav
 					class="navbar navbar-dark bg-dark rounded w-100"
@@ -3795,7 +3721,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="navbar-expand-title">
+		<figure class="card mb-0" aria-labelledby="navbar-expand-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<nav
@@ -3964,7 +3890,7 @@
 </div>
 `,y=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-icons-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-icons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="nav" aria-label="Workspace">
 					<li class="nav-item">
@@ -4054,9 +3980,9 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-tabs-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-tabs-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
-				<ul class="nav nav-tabs" aria-label="Project tabs">
+				<ul class="nav nav-tabs w-100" aria-label="Project tabs">
 					<li class="nav-item">
 						<a class="nav-link active" aria-current="page" href="#content">Overview</a>
 					</li>
@@ -4071,7 +3997,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-pills-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-pills-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="nav nav-pills" aria-label="Project pills">
 					<li class="nav-item">
@@ -4088,7 +4014,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-underline-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-underline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<ul class="nav nav-underline" aria-label="Project sections">
 					<li class="nav-item">
@@ -4105,7 +4031,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-fill-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-fill-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<ul class="nav nav-pills nav-fill" aria-label="Filled report periods">
@@ -4134,7 +4060,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="navs-tabs-panes-title">
+		<figure class="card mb-0" aria-labelledby="navs-tabs-panes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<ul class="nav nav-tabs" role="tablist">
@@ -4186,14 +4112,13 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-panes-title" class="d-block fw-semibold">Tabs with panes</span>
 				<code class="text-body-secondary">nav-tabs tab-content tab-pane fade show active</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 </div>
 `,b=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="offcanvas-start-title">
+		<figure class="card mb-0" aria-labelledby="offcanvas-start-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -4229,14 +4154,13 @@
 					offcanvas-backdrop</code
 				>
 				<span class="d-block mt-1"
-					>w-75 and position-absolute hold the panel inside this frame. Static state; the engine
-					sets it.</span
+					>w-75 and position-absolute hold the panel inside this frame.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="offcanvas-end-title">
+		<figure class="card mb-0" aria-labelledby="offcanvas-end-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -4270,15 +4194,12 @@
 					>Sliding in from the end edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
-				<span class="d-block mt-1"
-					>showing keeps the panel visible while it slides in. Static state; the engine sets
-					it.</span
-				>
+				<span class="d-block mt-1">showing keeps the panel visible while it slides in.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="offcanvas-top-title">
+		<figure class="card mb-0" aria-labelledby="offcanvas-top-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -4306,14 +4227,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top show</code>
-				<span class="d-block mt-1"
-					>h-50 holds the panel height to this frame. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="offcanvas-bottom-title">
+		<figure class="card mb-0" aria-labelledby="offcanvas-bottom-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
@@ -4343,14 +4262,12 @@
 					>Open from the bottom edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom show</code>
-				<span class="d-block mt-1"
-					>h-50 holds the panel height to this frame. Static state; the engine sets it.</span
-				>
+				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="offcanvas-responsive-title">
+		<figure class="card mb-0" aria-labelledby="offcanvas-responsive-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div class="border rounded p-3">
@@ -4482,7 +4399,7 @@
 </div>
 `,x=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="pagination-states-title">
+		<figure class="card mb-0" aria-labelledby="pagination-states-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav aria-label="Search results pages">
 					<ul class="pagination mb-0">
@@ -4507,7 +4424,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="pagination-icons-title">
+		<figure class="card mb-0" aria-labelledby="pagination-icons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<nav aria-label="Invoice pages">
 					<ul class="pagination mb-0">
@@ -4538,7 +4455,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="pagination-sizes-title">
+		<figure class="card mb-0" aria-labelledby="pagination-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<nav aria-label="Large pagination">
 					<ul class="pagination pagination-lg mb-0">
@@ -4566,7 +4483,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="pagination-align-title">
+		<figure class="card mb-0" aria-labelledby="pagination-align-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<nav aria-label="Centered pagination">
@@ -4604,7 +4521,7 @@
 </div>
 `,S=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="placeholders-card-title">
+		<figure class="card mb-0" aria-labelledby="placeholders-card-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card w-100" aria-hidden="true">
 					<div class="card-body">
@@ -4629,7 +4546,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="placeholders-sizes-title">
+		<figure class="card mb-0" aria-labelledby="placeholders-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100" aria-hidden="true">
 					<span class="placeholder col-12 placeholder-lg"></span>
@@ -4647,7 +4564,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="placeholders-animation-title">
+		<figure class="card mb-0" aria-labelledby="placeholders-animation-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100" aria-hidden="true">
 					<p class="placeholder-glow"><span class="placeholder col-12"></span></p>
@@ -4662,7 +4579,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="placeholders-colors-title">
+		<figure class="card mb-0" aria-labelledby="placeholders-colors-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100" aria-hidden="true">
 					<span class="placeholder col-12 bg-primary"></span>
@@ -4680,7 +4597,7 @@
 </div>
 `,C=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="popovers-top-title">
+		<figure class="card mb-0" aria-labelledby="popovers-top-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<div class="popover fade show bs-popover-top position-relative" role="tooltip">
@@ -4699,14 +4616,13 @@
 					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
 				>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="popovers-bottom-title">
+		<figure class="card mb-0" aria-labelledby="popovers-bottom-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
@@ -4723,14 +4639,13 @@
 				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-bottom</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="popovers-end-title">
+		<figure class="card mb-0" aria-labelledby="popovers-end-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex align-items-center justify-content-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
@@ -4747,14 +4662,13 @@
 				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-end</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="popovers-start-title">
+		<figure class="card mb-0" aria-labelledby="popovers-start-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex align-items-center justify-content-center gap-2 w-100">
 					<div class="popover fade show bs-popover-start position-relative" role="tooltip">
@@ -4771,14 +4685,13 @@
 				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-start</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="popovers-auto-title">
+		<figure class="card mb-0" aria-labelledby="popovers-auto-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<button type="button" class="btn btn-secondary">Status</button>
@@ -4801,8 +4714,7 @@
 				>
 				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
@@ -4812,7 +4724,7 @@
 	<div class="col">
 		<figure
 			id="position-helpers-fixed"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-helpers-fixed-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -4845,7 +4757,7 @@
 	<div class="col">
 		<figure
 			id="position-helpers-sticky"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-helpers-sticky-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -4883,7 +4795,7 @@
 	<div class="col-xl-12">
 		<figure
 			id="position-helpers-responsive"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-helpers-responsive-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5020,7 +4932,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-arrange"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-arrange-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5050,7 +4962,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-center"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-center-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5105,7 +5017,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-axis"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-axis-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5147,7 +5059,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-outside"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-outside-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5179,7 +5091,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-badge"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-badge-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5206,7 +5118,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-static"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-static-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5234,7 +5146,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-sticky"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-sticky-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5268,7 +5180,7 @@
 	<div class="col">
 		<figure
 			id="position-utilities-fixed"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="position-utilities-fixed-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5296,7 +5208,7 @@
 </div>
 `,E=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="progress-values-title">
+		<figure class="card mb-0" aria-labelledby="progress-values-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div
@@ -5351,7 +5263,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="progress-colors-title">
+		<figure class="card mb-0" aria-labelledby="progress-colors-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div
@@ -5405,7 +5317,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="progress-striped-title">
+		<figure class="card mb-0" aria-labelledby="progress-striped-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div
@@ -5447,7 +5359,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="progress-animated-title">
+		<figure class="card mb-0" aria-labelledby="progress-animated-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="vstack gap-3 w-100">
 					<div
@@ -5470,7 +5382,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="progress-stacked-title">
+		<figure class="card mb-0" aria-labelledby="progress-stacked-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="progress-stacked w-100">
 					<div
@@ -5516,7 +5428,7 @@
 </div>
 `,D=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="range-default" class="card h-100 mb-0" aria-labelledby="range-default-title">
+		<figure id="range-default" class="card mb-0" aria-labelledby="range-default-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="range-pallets" class="form-label">Pallet count</label>
@@ -5530,7 +5442,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="range-steps" class="card h-100 mb-0" aria-labelledby="range-steps-title">
+		<figure id="range-steps" class="card mb-0" aria-labelledby="range-steps-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="range-tolerance" class="form-label">Load tolerance in tonnes</label>
@@ -5564,7 +5476,7 @@
 </div>
 `,O=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
-		<figure id="ratio-frames" class="card h-100 mb-0" aria-labelledby="ratio-frames-title">
+		<figure id="ratio-frames" class="card mb-0" aria-labelledby="ratio-frames-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="row row-cols-2 row-cols-md-4 g-3 align-items-start w-100">
 					<div class="col">
@@ -5614,7 +5526,7 @@
 </div>
 `,k=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="select-default" class="card h-100 mb-0" aria-labelledby="select-default-title">
+		<figure id="select-default" class="card mb-0" aria-labelledby="select-default-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="select-port" class="form-label">Destination port</label>
@@ -5632,7 +5544,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="select-sizes" class="card h-100 mb-0" aria-labelledby="select-sizes-title">
+		<figure id="select-sizes" class="card mb-0" aria-labelledby="select-sizes-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<select class="form-select form-select-lg" aria-label="Large service level">
@@ -5656,7 +5568,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="select-multiple" class="card h-100 mb-0" aria-labelledby="select-multiple-title">
+		<figure id="select-multiple" class="card mb-0" aria-labelledby="select-multiple-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="select-carriers" class="form-label">Preferred carriers</label>
@@ -5675,7 +5587,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="select-disabled" class="card h-100 mb-0" aria-labelledby="select-disabled-title">
+		<figure id="select-disabled" class="card mb-0" aria-labelledby="select-disabled-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="select-region" class="form-label">Customs region</label>
@@ -5693,7 +5605,7 @@
 </div>
 `,A=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="spinners-border-title">
+		<figure class="card mb-0" aria-labelledby="spinners-border-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<div class="spinner-border text-primary">
 					<span class="visually-hidden">Loading orders</span>
@@ -5725,7 +5637,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="spinners-grow-title">
+		<figure class="card mb-0" aria-labelledby="spinners-grow-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<div class="spinner-grow text-primary">
 					<span class="visually-hidden">Loading orders</span>
@@ -5757,7 +5669,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="spinners-sizes-title">
+		<figure class="card mb-0" aria-labelledby="spinners-sizes-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
 				<div class="spinner-border"><span class="visually-hidden">Loading</span></div>
 				<div class="spinner-border spinner-border-sm">
@@ -5775,7 +5687,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="spinners-buttons-title">
+		<figure class="card mb-0" aria-labelledby="spinners-buttons-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2" inert>
 				<button
 					class="btn btn-primary d-inline-flex align-items-center gap-2"
@@ -5805,7 +5717,7 @@
 </div>
 `,j=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="stacks-vertical" class="card h-100 mb-0" aria-labelledby="stacks-vertical-title">
+		<figure id="stacks-vertical" class="card mb-0" aria-labelledby="stacks-vertical-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<div class="bg-body-tertiary border rounded px-3 py-2">Pick list printed</div>
@@ -5820,11 +5732,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="stacks-horizontal"
-			class="card h-100 mb-0"
-			aria-labelledby="stacks-horizontal-title"
-		>
+		<figure id="stacks-horizontal" class="card mb-0" aria-labelledby="stacks-horizontal-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="hstack gap-2 w-100">
 					<div class="bg-body-tertiary border rounded px-2 py-1">Truck 14</div>
@@ -5841,7 +5749,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure id="stacks-toolbar" class="card h-100 mb-0" aria-labelledby="stacks-toolbar-title">
+		<figure id="stacks-toolbar" class="card mb-0" aria-labelledby="stacks-toolbar-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="hstack gap-2 w-100">
 					<input
@@ -5866,11 +5774,7 @@
 </div>
 `,M=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="stretched-link-card"
-			class="card h-100 mb-0"
-			aria-labelledby="stretched-link-card-title"
-		>
+		<figure id="stretched-link-card" class="card mb-0" aria-labelledby="stretched-link-card-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="card w-100">
 					<img
@@ -5893,8 +5797,8 @@
 				>
 				<code class="text-body-secondary">card stretched-link</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The whole card is the link's hit area; the frame is inert until the engine lands, so the
-					pointer cannot reach it here.</span
+					>The whole card is the link's hit area; the frame is inert, so the pointer cannot reach it
+					here.</span
 				>
 			</figcaption>
 		</figure>
@@ -5902,7 +5806,7 @@
 	<div class="col">
 		<figure
 			id="stretched-link-media"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="stretched-link-media-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -5932,7 +5836,7 @@
 </div>
 `,N=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="tables-basic" class="card h-100 mb-0" aria-labelledby="tables-basic-title">
+		<figure id="tables-basic" class="card mb-0" aria-labelledby="tables-basic-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<table class="table caption-top mb-0">
 					<caption>
@@ -5973,7 +5877,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="tables-striped" class="card h-100 mb-0" aria-labelledby="tables-striped-title">
+		<figure id="tables-striped" class="card mb-0" aria-labelledby="tables-striped-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<table class="table table-striped table-hover table-sm mb-0">
 					<thead>
@@ -6018,7 +5922,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="tables-bordered" class="card h-100 mb-0" aria-labelledby="tables-bordered-title">
+		<figure id="tables-bordered" class="card mb-0" aria-labelledby="tables-bordered-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<table class="table table-striped-columns table-bordered mb-0">
 					<thead>
@@ -6056,11 +5960,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="tables-borderless"
-			class="card h-100 mb-0"
-			aria-labelledby="tables-borderless-title"
-		>
+		<figure id="tables-borderless" class="card mb-0" aria-labelledby="tables-borderless-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<table class="table table-borderless mb-0">
 					<thead>
@@ -6098,7 +5998,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="tables-variants" class="card h-100 mb-0" aria-labelledby="tables-variants-title">
+		<figure id="tables-variants" class="card mb-0" aria-labelledby="tables-variants-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<table class="table mb-0">
 					<thead>
@@ -6153,7 +6053,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="tables-wrappers" class="card h-100 mb-0" aria-labelledby="tables-wrappers-title">
+		<figure id="tables-wrappers" class="card mb-0" aria-labelledby="tables-wrappers-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="vstack gap-2 w-100">
 					<div class="table-responsive-sm">
@@ -6220,11 +6120,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure
-			id="tables-responsive"
-			class="card h-100 mb-0"
-			aria-labelledby="tables-responsive-title"
-		>
+		<figure id="tables-responsive" class="card mb-0" aria-labelledby="tables-responsive-title">
 			<div class="card-body">
 				<div
 					class="table-responsive"
@@ -6310,7 +6206,7 @@
 @import '@orkestrel/veneer/tailwindcss';</code></pre>
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-padding-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-padding-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button type="button" class="btn btn-primary px-8">Request a quote</button>
 			</div>
@@ -6327,7 +6223,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-spacing-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-spacing-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="border rounded w-100 p-2">
 					<div class="d-flex gap-4 mt-3">
@@ -6350,7 +6246,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-collapse-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-collapse-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="collapse show w-100">
 					<div class="card card-body">
@@ -6371,7 +6267,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-container-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-container-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="border rounded w-100">
 					<div class="container">
@@ -6393,7 +6289,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-radius-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-radius-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<button type="button" class="btn btn-outline-primary rounded-pill rounded-full">
 					Subscribe
@@ -6412,7 +6308,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-grid-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-grid-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="card w-100">
 					<div class="card-body grid grid-cols-3 gap-3 text-center">
@@ -6444,7 +6340,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-responsive-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-responsive-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="md:flex gap-3 w-100">
 					<div class="border rounded bg-body-tertiary px-2 py-1">Warehouse</div>
@@ -6465,7 +6361,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-arbitrary-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-arbitrary-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="border rounded w-100 px-2">
 					<div class="mt-[1rem] border rounded bg-body-tertiary px-2">
@@ -6485,7 +6381,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-bare-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-bare-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<p class="mb-2">
@@ -6515,7 +6411,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-decoration-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-decoration-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex align-items-center gap-3 w-100">
 					<div class="size-12 rounded-full bg-sky-500 shadow-xl flex-shrink-0"></div>
@@ -6540,7 +6436,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-stack-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-stack-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<ul class="list-unstyled divide-y border rounded px-3 mb-3">
@@ -6567,7 +6463,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-departure-title">
+		<figure class="card mb-0" aria-labelledby="tailwindcss-departure-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="w-100">
 					<div hidden class="d-flex">
@@ -6575,7 +6471,8 @@
 						<span class="border rounded bg-body-tertiary px-2">with d-flex</span>
 					</div>
 					<p class="small text-body-secondary mb-0">
-						The row before this line renders only under Bootstrap only.
+						The row before this line shows under Bootstrap only and disappears under Bootstrap with
+						Tailwind.
 					</p>
 				</div>
 			</div>
@@ -6597,7 +6494,7 @@
 	<div class="col">
 		<figure
 			id="text-truncation-block"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="text-truncation-block-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -6619,7 +6516,7 @@
 	<div class="col">
 		<figure
 			id="text-truncation-inline"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="text-truncation-inline-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -6641,7 +6538,7 @@
 </div>
 `,I=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="toasts-basic-title">
+		<figure class="card mb-0" aria-labelledby="toasts-basic-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="toast fade show" aria-atomic="true">
 					<div class="toast-header gap-2">
@@ -6671,12 +6568,11 @@
 					>Header with an icon, and a body</span
 				>
 				<code class="text-body-secondary">toast fade show toast-header toast-body bi</code>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="toasts-color-title">
+		<figure class="card mb-0" aria-labelledby="toasts-color-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="toast fade show align-items-center text-bg-primary border-0" aria-atomic="true">
 					<div class="d-flex">
@@ -6711,12 +6607,11 @@
 				<code class="text-body-secondary"
 					>toast text-bg-primary border-0 toast-body btn-close btn-close-white</code
 				>
-				<span class="d-block mt-1">Static state; the engine sets it.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="toasts-stack-title">
+		<figure class="card mb-0" aria-labelledby="toasts-stack-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="toast-container position-static">
 					<div class="toast fade show" aria-atomic="true">
@@ -6772,8 +6667,7 @@
 				<span id="toasts-stack-title" class="d-block fw-semibold">Stacked in a container</span>
 				<code class="text-body-secondary">toast-container position-static toast</code>
 				<span class="d-block mt-1"
-					>position-static holds the container in this frame instead of a viewport corner. Static
-					state; the engine sets it.</span
+					>position-static holds the container in this frame instead of a viewport corner.</span
 				>
 			</figcaption>
 		</figure>
@@ -6781,7 +6675,7 @@
 </div>
 `,L=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tooltips-placements-title">
+		<figure class="card mb-0" aria-labelledby="tooltips-placements-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="row row-cols-2 g-4 w-100">
 					<div class="col">
@@ -6831,14 +6725,13 @@
 					tooltip-arrow tooltip-inner</code
 				>
 				<span class="d-block mt-1"
-					>position-relative and the arrow utilities hold the placement the engine computes. Static
-					state; the engine sets it.</span
+					>position-relative and the arrow utilities hold the placement the engine computes.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tooltips-auto-title">
+		<figure class="card mb-0" aria-labelledby="tooltips-auto-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
 				<div class="d-flex flex-column align-items-center gap-2 w-100">
 					<div
@@ -6858,8 +6751,7 @@
 				>
 				<code class="text-body-secondary">tooltip bs-tooltip-auto data-popper-placement</code>
 				<span class="d-block mt-1"
-					>The engine resolves auto to the side with room and writes data-popper-placement. Static
-					state; the engine sets it.</span
+					>The engine resolves auto to the side with room and writes data-popper-placement.</span
 				>
 			</figcaption>
 		</figure>
@@ -6867,11 +6759,7 @@
 </div>
 `,R=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="typography-headings"
-			class="card h-100 mb-0"
-			aria-labelledby="typography-headings-title"
-		>
+		<figure id="typography-headings" class="card mb-0" aria-labelledby="typography-headings-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<p class="h1">h1. Harbor report</p>
@@ -6889,11 +6777,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="typography-inline"
-			class="card h-100 mb-0"
-			aria-labelledby="typography-inline-title"
-		>
+		<figure id="typography-inline" class="card mb-0" aria-labelledby="typography-inline-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<p class="lead">Larkspur Freight moves 4,200 pallets a week between three ports.</p>
@@ -6912,11 +6796,7 @@
 		</figure>
 	</div>
 	<div class="col-xl-12">
-		<figure
-			id="typography-display"
-			class="card h-100 mb-0"
-			aria-labelledby="typography-display-title"
-		>
+		<figure id="typography-display" class="card mb-0" aria-labelledby="typography-display-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<p class="display-1">Display 1</p>
@@ -6936,7 +6816,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="typography-quote" class="card h-100 mb-0" aria-labelledby="typography-quote-title">
+		<figure id="typography-quote" class="card mb-0" aria-labelledby="typography-quote-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<figure class="mb-0">
 					<blockquote class="blockquote">
@@ -6956,7 +6836,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="typography-lists" class="card h-100 mb-0" aria-labelledby="typography-lists-title">
+		<figure id="typography-lists" class="card mb-0" aria-labelledby="typography-lists-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<ul class="list-unstyled">
@@ -6988,11 +6868,7 @@
 </div>
 `,z=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="validation-browser"
-			class="card h-100 mb-0"
-			aria-labelledby="validation-browser-title"
-		>
+		<figure id="validation-browser" class="card mb-0" aria-labelledby="validation-browser-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<form class="was-validated w-100" novalidate>
 					<div class="mb-3">
@@ -7020,11 +6896,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="validation-server"
-			class="card h-100 mb-0"
-			aria-labelledby="validation-server-title"
-		>
+		<figure id="validation-server" class="card mb-0" aria-labelledby="validation-server-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<div class="mb-3">
@@ -7053,11 +6925,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="validation-tooltips"
-			class="card h-100 mb-0"
-			aria-labelledby="validation-tooltips-title"
-		>
+		<figure id="validation-tooltips" class="card mb-0" aria-labelledby="validation-tooltips-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<div class="position-relative mb-5">
@@ -7089,7 +6957,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="validation-group" class="card h-100 mb-0" aria-labelledby="validation-group-title">
+		<figure id="validation-group" class="card mb-0" aria-labelledby="validation-group-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="w-100">
 					<label for="validation-handle" class="form-label">Carrier account</label>
@@ -7121,11 +6989,7 @@
 </div>
 `,B=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure
-			id="vertical-rule-stats"
-			class="card h-100 mb-0"
-			aria-labelledby="vertical-rule-stats-title"
-		>
+		<figure id="vertical-rule-stats" class="card mb-0" aria-labelledby="vertical-rule-stats-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="hstack gap-3">
 					<span>14 trucks</span>
@@ -7146,7 +7010,7 @@
 	<div class="col">
 		<figure
 			id="vertical-rule-heading"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="vertical-rule-heading-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -7165,7 +7029,7 @@
 </div>
 `,V=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="visibility-space" class="card h-100 mb-0" aria-labelledby="visibility-space-title">
+		<figure id="visibility-space" class="card mb-0" aria-labelledby="visibility-space-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="d-flex gap-2 w-100">
 					<div class="visible flex-fill border rounded bg-body-tertiary p-3 small">Gate 1</div>
@@ -7185,11 +7049,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure
-			id="visibility-override"
-			class="card h-100 mb-0"
-			aria-labelledby="visibility-override-title"
-		>
+		<figure id="visibility-override" class="card mb-0" aria-labelledby="visibility-override-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="invisible border rounded bg-body-tertiary p-3 w-100">
 					Closed bays
@@ -7212,7 +7072,7 @@
 	<div class="col">
 		<figure
 			id="visually-hidden-label"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="visually-hidden-label-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -7272,7 +7132,7 @@
 	<div class="col">
 		<figure
 			id="visually-hidden-focusable"
-			class="card h-100 mb-0"
+			class="card mb-0"
 			aria-labelledby="visually-hidden-focusable-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
@@ -7296,7 +7156,7 @@
 </div>
 `,ue=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
-		<figure id="z-index-stack" class="card h-100 mb-0" aria-labelledby="z-index-stack-title">
+		<figure id="z-index-stack" class="card mb-0" aria-labelledby="z-index-stack-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="ratio ratio-21x9 w-100">
 					<div>
@@ -7329,7 +7189,7 @@
 		</figure>
 	</div>
 	<div class="col">
-		<figure id="z-index-below" class="card h-100 mb-0" aria-labelledby="z-index-below-title">
+		<figure id="z-index-below" class="card mb-0" aria-labelledby="z-index-below-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
 				<div class="position-relative z-0 w-100 border rounded p-4 overflow-hidden">
 					<p class="h5">Manifest LF-0412</p>
@@ -7384,7 +7244,7 @@
   <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
 </svg>`,"star-fill":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-star-fill" viewBox="0 0 16 16">
   <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
-</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function Se(e,t){let n=xe[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function Z(e,t,n){switch(t){case`swatch`:return X(e,`div`,`${n} border rounded p-3`);case`tint`:return X(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return X(e,`div`,`border ${n} p-2 small`,n);case`stroke`:return X(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return X(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return X(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return X(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,n);case`container`:{let t=X(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append(X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),X(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`2`),X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`item`:{let t=X(e,`div`,`d-flex w-100 border rounded p-1`);return t.append(X(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),X(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,n),X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=X(e,`div`,`clearfix border rounded p-1 small`);return t.append(X(e,`span`,`${n} border rounded bg-body-tertiary px-2`,n),`Text wraps beside the floated label.`),t}case`link`:{let t=X(e,`a`,`link-underline ${n}`,n);return t.href=`#content`,t}case`image`:{let t=X(e,`img`,`${n} border rounded`);return t.src=me,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=X(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=X(e,`div`,`${n} p-2 small`);return r.append(X(e,`p`,`fw-semibold mb-1`,n),X(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),X(e,`p`,`mb-1`,`The quarterly report lists every open order.`),X(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),X(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),X(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),t.append(r),t}case`size`:{let t=X(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=X(e,`div`);return r.append(X(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=X(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append(X(e,`div`,`bg-body w-75 ${n} px-1 small`,n)),t}case`padding`:{let t=X(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append(X(e,`div`,`bg-body px-1 small`,n)),t}case`text`:return X(e,`div`,n,n);case`tone`:return X(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=X(e,`div`,`fs-4`);return t.append(`Ag `,X(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=X(e,`div`,`row g-2 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=X(e,`div`,`col`);r.append(X(e,`div`,`border rounded bg-body-tertiary px-1 small`,n)),t.append(r)}return t}case`column`:{let t=X(e,`div`,`row g-1`),r=X(e,`div`,n);r.append(X(e,`div`,`border rounded bg-primary-subtle px-1 small`,n));let i=X(e,`div`,`col`);return i.append(X(e,`div`,`border rounded bg-body-tertiary px-1 small`,`col`)),t.append(r,i),t}case`offset`:{let t=X(e,`div`,`row g-1`),r=X(e,`div`,`col ${n}`);return r.append(X(e,`div`,`border rounded bg-primary-subtle px-1 small`,n)),t.append(r),t}case`gutter`:{let t=X(e,`div`,`overflow-hidden`),r=X(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=X(e,`div`,`col-6`);n.append(X(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function Ce(e,t,n,r){let i=X(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=X(e,`table`,`table table-sm align-middle mb-0`);a.inert=!0;let o=X(e,`tr`);o.append(X(e,`th`,``,`Value`));for(let t of n.columns)o.append(X(e,`th`,``,t??`Base`));for(let e of o.children)e.setAttribute(`scope`,`col`);let s=X(e,`thead`);s.append(o);let c=X(e,`tbody`);for(let r of n.rows){let n=X(e,`tr`),i=X(e,`th`,`fw-normal`);i.setAttribute(`scope`,`row`),i.append(X(e,`code`,``,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=X(e,`td`);i!==void 0&&r.append(Z(e,t,i)),n.append(r)}c.append(n)}return a.append(s,c),i.append(a),i}function we(e,t){let n=X(e,`figure`,`card h-100 mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=X(e,`div`,`card-body`);r.append(t.body);let i=X(e,`figcaption`,`card-footer bg-transparent small`),a=X(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,X(e,`code`,`text-body-secondary`,t.code)),n.append(r,i),n}function Te(e,t){let n=X(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=X(e,`table`,`table table-sm align-middle mb-0`),i=X(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=X(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=X(e,`thead`);a.append(i);let o=X(e,`tbody`);for(let n of t){let t=X(e,`tr`),r=X(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=X(e,`td`);i.append(...n.classes.flatMap((t,n)=>[...n===0?[]:[` `],X(e,`code`,``,t)]));let a=n.sections.map(e=>q.find(t=>t.id===e)?.title??e);t.append(r,i,X(e,`td`,``,a.join(`, `)),X(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function Ee(e,t,n){let r=X(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=X(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`,r.append(i,X(e,`p`,`text-body-secondary mb-4`,t.lead)),t.id===`engine-states`&&r.append(Te(e,fe));let a=X(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){if(r.section!==t.id||r.template===void 0||i.length===0)continue;let n=ye(i,r.prefix),o=`${t.id}-${r.prefix}`,s=X(e,`div`,n.columns.some(e=>e!==void 0)?`col-12`:`col`);s.append(we(e,{id:o,title:`${r.prefix}-*`,code:be(r.prefix,n),body:Ce(e,r.template,n,`${o}-title`)})),a.append(s)}a.childElementCount>0&&r.append(a);let o=pe[t.id];if(o!==void 0){let t=e.createElement(`template`);t.innerHTML=o,r.append(t.content)}return r}function Q(e,t,n){let r=X(e,`nav`),i=X(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=X(e,`div`,`col`),o=X(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=X(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=X(e,`li`);r.append(t),o.append(r)}a.append(X(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function $(e,t,n,r){let i=X(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=X(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function De(e,t,n){let r=X(e,`div`),i=X(e,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);i.href=`#content`;let a=X(e,`header`,`border-bottom bg-body-tertiary`),o=X(e,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),s=X(e,`div`,`me-auto`),c=X(e,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);c.append(Se(e,`box-seam`),`Veneer`),s.append(c,X(e,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let l=X(e,`div`,`d-flex flex-wrap align-items-center gap-3`),u=X(e,`p`,`small text-body-secondary mb-0`,Y(t,n));u.setAttribute(`role`,`status`),u.setAttribute(`aria-label`,`Showcase state`),l.append($(e,`Stylesheets`,U,t),$(e,`Color mode`,W,n),u),o.append(s,l),a.append(o);let d=X(e,`div`,`container-xxl py-5`),f=X(e,`div`,`row g-5`),p=X(e,`section`,`col-lg-3`);p.setAttribute(`aria-label`,`Contents`);let m=X(e,`div`,`d-lg-none`);m.append(Q(e,K,q));let h=X(e,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);h.append(Q(e,K,q)),p.append(m,h);let g=X(e,`main`,`col-lg-9`);g.id=`content`,g.tabIndex=-1;let _=ve(J(he.bootstrap),de);for(let t of K){let n=q.filter(e=>e.group===t.id);if(n.length===0)continue;let r=X(e,`h2`,g.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,t.title);r.id=`group-${t.id}`,g.append(r,...n.map(t=>Ee(e,t,_)))}return f.append(p,g),d.append(f),r.append(i,a,d),r}var Oe=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function Se(e,t){let n=xe[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function Z(e,t,n){switch(t){case`swatch`:return X(e,`div`,`${n} border rounded p-3`);case`tint`:return X(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return X(e,`div`,`border ${n} p-2 small`,n);case`stroke`:return X(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return X(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return X(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return X(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,n);case`container`:{let t=X(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append(X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),X(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`2`),X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`item`:{let t=X(e,`div`,`d-flex w-100 border rounded p-1`);return t.append(X(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),X(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,n),X(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=X(e,`div`,`clearfix border rounded p-1 small`);return t.append(X(e,`span`,`${n} border rounded bg-body-tertiary px-2`,n),`Text wraps beside the floated label.`),t}case`link`:{let t=X(e,`a`,`link-underline ${n}`,n);return t.href=`#content`,t}case`image`:{let t=X(e,`img`,`${n} border rounded`);return t.src=me,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=X(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=X(e,`div`,`${n} p-2 small`);return r.append(X(e,`p`,`fw-semibold mb-1`,n),X(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),X(e,`p`,`mb-1`,`The quarterly report lists every open order.`),X(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),X(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),X(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),t.append(r),t}case`size`:{let t=X(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=X(e,`div`);return r.append(X(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=X(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append(X(e,`div`,`bg-body w-75 ${n} px-1 small`,n)),t}case`padding`:{let t=X(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append(X(e,`div`,`bg-body px-1 small`,n)),t}case`text`:return X(e,`div`,n,n);case`tone`:return X(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=X(e,`div`,`fs-4`);return t.append(`Ag `,X(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=X(e,`div`,`row g-1 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=X(e,`div`,`col`);r.append(X(e,`div`,`border rounded bg-body-tertiary text-center small`,n)),t.append(r)}return t}case`column`:{let t=X(e,`div`,`row g-1`),r=X(e,`div`,n);r.append(X(e,`div`,`border rounded bg-primary-subtle px-1 small`,n));let i=X(e,`div`,`col`);return i.append(X(e,`div`,`border rounded bg-body-tertiary px-1 small`,`col`)),t.append(r,i),t}case`offset`:{let t=X(e,`div`,`row g-1`),r=X(e,`div`,`col ${n}`);return r.append(X(e,`div`,`border rounded bg-primary-subtle px-1 small`,n)),t.append(r),t}case`gutter`:{let t=X(e,`div`,`overflow-hidden`),r=X(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=X(e,`div`,`col-6`);n.append(X(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function Ce(e,t,n,r){let i=X(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=X(e,`table`,`table table-sm align-middle text-nowrap mb-0`);a.inert=!0;let o=X(e,`tr`);o.append(X(e,`th`,``,`Value`));for(let t of n.columns)o.append(X(e,`th`,``,t??`Base`));for(let e of o.children)e.setAttribute(`scope`,`col`);let s=X(e,`thead`);s.append(o);let c=X(e,`tbody`);for(let r of n.rows){let n=X(e,`tr`),i=X(e,`th`,`fw-normal`);i.setAttribute(`scope`,`row`),i.append(X(e,`code`,``,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=X(e,`td`);i!==void 0&&r.append(Z(e,t,i)),n.append(r)}c.append(n)}return a.append(s,c),i.append(a),i}function we(e,t){let n=X(e,`figure`,`card mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=X(e,`div`,`card-body`);r.append(t.body);let i=X(e,`figcaption`,`card-footer bg-transparent small`),a=X(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,X(e,`code`,`text-body-secondary`,t.code)),n.append(r,i),n}function Te(e,t){let n=X(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=X(e,`table`,`table table-sm align-middle mb-0`),i=X(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=X(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=X(e,`thead`);a.append(i);let o=X(e,`tbody`);for(let n of t){let t=X(e,`tr`),r=X(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=X(e,`td`);i.append(...n.classes.flatMap((t,n)=>[...n===0?[]:[` `],X(e,`code`,``,t)]));let a=n.sections.map(e=>q.find(t=>t.id===e)?.title??e);t.append(r,i,X(e,`td`,``,a.join(`, `)),X(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function Ee(e,t,n){let r=X(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=X(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`,r.append(i,X(e,`p`,`text-body-secondary mb-4`,t.lead)),t.id===`engine-states`&&r.append(Te(e,fe));let a=X(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){if(r.section!==t.id||r.template===void 0||i.length===0)continue;let n=ye(i,r.prefix),o=`${t.id}-${r.prefix}`,s=X(e,`div`,n.columns.some(e=>e!==void 0)?`col-xl-12`:`col`);s.append(we(e,{id:o,title:`${r.prefix}-*`,code:be(r.prefix,n),body:Ce(e,r.template,n,`${o}-title`)})),a.append(s)}a.childElementCount>0&&r.append(a);let o=pe[t.id];if(o!==void 0){let t=e.createElement(`template`);t.innerHTML=o,r.append(t.content)}return r}function Q(e,t,n){let r=X(e,`nav`),i=X(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=X(e,`div`,`col`),o=X(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=X(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=X(e,`li`);r.append(t),o.append(r)}a.append(X(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function $(e,t,n,r){let i=X(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=X(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary text-body-emphasis`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function De(e,t,n){let r=X(e,`div`),i=X(e,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);i.href=`#content`;let a=X(e,`header`,`border-bottom bg-body-tertiary`),o=X(e,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),s=X(e,`div`,`me-auto`),c=X(e,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);c.append(Se(e,`box-seam`),`Veneer`),s.append(c,X(e,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let l=X(e,`div`,`d-flex flex-wrap align-items-center gap-3`),u=X(e,`p`,`small text-body-secondary mb-0`,Y(t,n));u.setAttribute(`role`,`status`),u.setAttribute(`aria-label`,`Showcase state`),l.append($(e,`Stylesheets`,U,t),$(e,`Color mode`,W,n),u),o.append(s,l),a.append(o);let d=X(e,`div`,`container-xxl py-5`),f=X(e,`div`,`row g-5`),p=X(e,`section`,`col-lg-3`);p.setAttribute(`aria-label`,`Contents`);let m=X(e,`div`,`d-lg-none`);m.append(Q(e,K,q));let h=X(e,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);h.append(Q(e,K,q)),p.append(m,h);let g=X(e,`main`,`col-lg-9`);g.id=`content`,g.tabIndex=-1;let _=ve(J(he.bootstrap),de);for(let t of K){let n=q.filter(e=>e.group===t.id);if(n.length===0)continue;let r=X(e,`h2`,g.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,t.title);r.id=`group-${t.id}`,g.append(r,...n.map(t=>Ee(e,t,_)))}return f.append(p,g),d.append(f),r.append(i,a,d),r}var Oe=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 @layer theme, base, components, utilities;
@@ -21764,8 +21624,8 @@
   .d-print-none {
     display: none !important;
   }
-}/*$vite$:1*/`,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=Oe}start(){this.destroy();let e=this.#e;this.#a=e.title,this.#o=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=`Veneer showcase`,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=De(e,`bootstrap`,`light`),n=new AbortController;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#s(e.target),{signal:n.signal}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0,e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#a,this.#o===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#o)}#s(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=U.find(e=>e.value===n.value)?.value,i=W.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=Y(a,o))}}(document).start();</script>
-		<meta name="build-id" content="5743300af6357bdda6553e044f4e6a13a9541e344eed773823f2116d200621ac" />
+}/*$vite$:1*/`,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=Oe}start(){this.destroy();let e=this.#e;this.#a=e.title,this.#o=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=`Veneer showcase`,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=De(e,`bootstrap`,`light`),n=new AbortController;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#s(e.target),{signal:n.signal}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0,e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#a,this.#o===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#o)}#s(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=U.find(e=>e.value===n.value)?.value,i=W.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.classList.toggle(`text-body-emphasis`,!t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=Y(a,o))}}(document).start();</script>
+		<meta name="build-id" content="51dc5cf467dd75d96a3676e65a12830b6b796dea63654cd998278cd19dcf7330" />
 	</head>
 	<body>
 	</body>

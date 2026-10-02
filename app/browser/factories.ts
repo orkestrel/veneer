@@ -192,11 +192,11 @@ export function createSpecimen(document: Document, template: Template, name: str
 			return line
 		}
 		case 'row': {
-			const row = buildElement(document, 'div', `row g-2 ${name}`)
+			const row = buildElement(document, 'div', `row g-1 ${name}`)
 			for (const label of ['1', '2', '3', '4']) {
 				const column = buildElement(document, 'div', 'col')
 				column.append(
-					buildElement(document, 'div', 'border rounded bg-body-tertiary px-1 small', label),
+					buildElement(document, 'div', 'border rounded bg-body-tertiary text-center small', label),
 				)
 				row.append(column)
 			}
@@ -266,7 +266,7 @@ export function createMatrix(
 	scroller.setAttribute('role', 'region')
 	scroller.setAttribute('aria-labelledby', label)
 	scroller.tabIndex = 0
-	const table = buildElement(document, 'table', 'table table-sm align-middle mb-0')
+	const table = buildElement(document, 'table', 'table table-sm align-middle text-nowrap mb-0')
 	table.inert = true
 	const heading = buildElement(document, 'tr')
 	heading.append(buildElement(document, 'th', '', 'Value'))
@@ -314,7 +314,7 @@ export function createMatrix(
  * ```
  */
 export function createFigure(document: Document, input: FigureInput): HTMLElement {
-	const figure = buildElement(document, 'figure', 'card h-100 mb-0')
+	const figure = buildElement(document, 'figure', 'card mb-0')
 	figure.id = input.id
 	figure.setAttribute('aria-labelledby', `${input.id}-title`)
 	const body = buildElement(document, 'div', 'card-body')
@@ -426,7 +426,7 @@ export function createSection(
 		const cell = buildElement(
 			document,
 			'div',
-			matrix.columns.some((column) => column !== undefined) ? 'col-12' : 'col',
+			matrix.columns.some((column) => column !== undefined) ? 'col-xl-12' : 'col',
 		)
 		cell.append(
 			createFigure(document, {
@@ -511,7 +511,8 @@ export function createContents(
  * @param selected - The value whose button is pressed.
  * @returns A `div.btn-group.btn-group-sm` with `role="group"`. Each button is a
  * `button.btn.btn-outline-secondary` whose `value` is its choice; the selected one carries
- * `aria-pressed="true"` and `active`, and every other one `aria-pressed="false"`.
+ * `aria-pressed="true"` and `active`, and every other one `aria-pressed="false"` and `text-body-emphasis`,
+ * which holds its label at 4.5:1 against the header in both color modes.
  *
  * @example
  * ```ts
@@ -531,7 +532,9 @@ export function createChoices<TValue extends string>(
 		const button = buildElement(
 			document,
 			'button',
-			choice.value === selected ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary',
+			choice.value === selected
+				? 'btn btn-outline-secondary active'
+				: 'btn btn-outline-secondary text-body-emphasis',
 			choice.label,
 		)
 		button.type = 'button'

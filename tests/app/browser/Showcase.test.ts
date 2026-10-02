@@ -1,6 +1,6 @@
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { clickAccessible, readPerception } from '@orkestrel/test/browser'
+import { clickAccessible, readContrast, readPerception } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { TITLE } from '../../../app/browser/constants.js'
 import { recipe } from '../../../app/browser/recipe.json'
@@ -104,6 +104,35 @@ describe('Showcase', () => {
 			await clickAccessible('button', 'Light')
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
 			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('reads every header button at 4.5:1 or more, pressed or not, in both color modes', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const read = (): ReadonlyArray<readonly [string, string | null, boolean]> =>
+				Array.from(document.querySelectorAll('header button'), (button) => [
+					button.textContent,
+					button.getAttribute('aria-pressed'),
+					readContrast(button) >= 4.5,
+				])
+			expect(read()).toStrictEqual([
+				['Bootstrap only', 'true', true],
+				['Bootstrap with Tailwind', 'false', true],
+				['Light', 'true', true],
+				['Dark', 'false', true],
+			])
+			await clickAccessible('button', 'Dark')
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(read()).toStrictEqual([
+				['Bootstrap only', 'false', true],
+				['Bootstrap with Tailwind', 'true', true],
+				['Light', 'false', true],
+				['Dark', 'true', true],
+			])
 		} finally {
 			showcase.destroy()
 		}
