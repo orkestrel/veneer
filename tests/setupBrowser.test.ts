@@ -51,12 +51,14 @@ import {
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
+	sequenceComponentScenarios,
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
 	TAILWIND_MEDIUM,
 	TAILWIND_READINGS,
 	THEME_SCENARIOS,
+	TOAST_SCENARIOS,
 	applyFace,
 	applyTheme,
 	buildAlert,
@@ -138,20 +140,34 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('chains compatible rows without losing rows or changing the input order', () => {
+		const rows = [0, 1, 4, 7].map((index) => requireValue(BUTTON_SCENARIOS[index]))
+		const before = [...rows]
+		expect(sequenceComponentScenarios(rows)).toEqual([rows[0], rows[2], rows[1], rows[3]])
+		expect(rows).toEqual(before)
+		expect(sequenceComponentScenarios([])).toEqual([])
+		expect(sequenceComponentScenarios([requireValue(rows[0]), requireValue(rows[0])])).toHaveLength(
+			2,
+		)
+	})
 	it('reuses one engine mount and restores a dismissed specimen before the next row', async () => {
 		const variant = { name: 'light-1280', width: 1280, height: 800 }
 		const button = requireValue(BUTTON_SCENARIOS[0])
 		const alert = requireValue(ALERT_SCENARIOS[0])
-		await buildComponent(button, variant)
+		const first = await buildComponent(button, variant)
+		const reused = await buildComponent(button, variant)
+		expect(reused.buttons).toBe(first.buttons)
+		expect(reused.tabs).toBe(first.tabs)
 		const original = page.getByRole('main').element()
-		await buildComponent(alert, variant)
+		const before = await buildComponent(alert, variant)
 		expect(page.getByRole('main').element()).toBe(original)
 		await clickAccessibleWithin('Alerts', 'button', 'Close')
 		await waitForCondition(
 			'alert leaves the page',
 			() => !readPerception('Alerts').includes('Unsaved changes.'),
 		)
-		await buildComponent(alert, variant)
+		const after = await buildComponent(alert, variant)
+		expect(after.buttons).not.toBe(before.buttons)
 		expect(page.getByRole('main').element()).not.toBe(original)
 		expect(readPerception('Alerts')).toContain('Unsaved changes.')
 		destroyShowcase()
@@ -169,6 +185,7 @@ describe('component statechart setup', () => {
 			'dropdown',
 			'collapse',
 			'accordion',
+			'toast',
 		])
 		for (const table of COMPONENT_TABLES) {
 			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
@@ -177,6 +194,28 @@ describe('component statechart setup', () => {
 			expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(true)
 		}
 	})
+
+	it('restores a dismissed toast only when the requested specimen has no show door', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const dismiss = requireValue(
+			TOAST_SCENARIOS.find(({ specimen }) => specimen.opener === undefined),
+		)
+		const show = requireValue(TOAST_SCENARIOS.find(({ specimen }) => specimen.opener !== undefined))
+		const before = await buildComponent(dismiss, variant)
+		const original = page.getByRole('main').element()
+		await clickAccessibleWithin(dismiss.specimen.region, 'button', dismiss.specimen.control)
+		await waitForCondition(
+			'the dismissed toast leaves the reading',
+			() => !readPerception(dismiss.specimen.region).includes(requireValue(dismiss.specimen.text)),
+		)
+		await buildComponent(show, variant)
+		expect(page.getByRole('main').element()).toBe(original)
+		const after = await buildComponent(dismiss, variant)
+		expect(page.getByRole('main').element()).not.toBe(original)
+		expect(after.buttons).not.toBe(before.buttons)
+		expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
+		destroyShowcase()
+	}, 30_000)
 })
 
 describe('traverseFocus', () => {

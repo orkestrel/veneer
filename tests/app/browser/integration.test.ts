@@ -677,10 +677,9 @@ describe('showcase statechart', () => {
 })
 
 describe('component statecharts', () => {
-	it.each(COMPONENT_TABLES)(
+	it.each(COMPONENT_TABLES.filter((table) => table.variant === VARIANT))(
 		'drives the $family table through its controls',
 		async (table) => {
-			if (VARIANT !== table.variant) return
 			const harness = createHarness({
 				scenarios: table.scenarios,
 				build: (scenario) =>
