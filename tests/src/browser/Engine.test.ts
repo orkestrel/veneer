@@ -2,8 +2,11 @@ import { requireValue, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { Engine } from '../../../src/browser/Engine.js'
 import { ENGINE_ROUTES } from '../../../src/browser/constants.js'
-import { createKeyboardEvent } from '../../setupBrowser.js'
-import { buildComponentLifetime, buildEngineAdapter } from './setup.js'
+import {
+	buildComponentLifetime,
+	buildEngineAdapter,
+	createKeyboardEvent,
+} from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 
 describe('engine registry and routing', () => {

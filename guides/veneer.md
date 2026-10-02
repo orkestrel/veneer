@@ -134,12 +134,66 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `ToastInput`                   | interface | Transliterates Bootstrap's toast config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the toast options.         |
 | `TooltipInput`                 | interface | Transliterates Bootstrap's tooltip config, the record the parser reads from `data-bs-*` attributes before projecting the tooltip options.                          |
 | `PopoverInput`                 | interface | Transliterates Bootstrap's popover config, the tooltip record with the popover's `content` key and defaults.                                                       |
+| `awaitTransition`              | function  | Waits for an element's own CSS transitions, bounded by the first computed duration and delay plus 5 ms.                                                            |
+| `Backdrop`                     | class     | Owns a Bootstrap backdrop node with abortable transition completion.                                                                                               |
+| `BackdropInterface`            | interface | Describes a backdrop lifetime with abortable show and hide transitions.                                                                                            |
+| `BackdropOptions`              | interface | Configures a backdrop node and its mousedown callback.                                                                                                             |
+| `bindEventMap`                 | function  | Binds known hook keys to wire events with one idempotent teardown.                                                                                                 |
+| `BROWSER_DEFAULTS`             | const     | Supplies Bootstrap scalar defaults used by the grouped option projections.                                                                                         |
+| `createEngine`                 | function  | Boots one Bootstrap data API scope per root and returns the existing live scope on repeat calls.                                                                   |
+| `emitEvent`                    | function  | Dispatches a cancelable bubbling component event with typed detail and legacy own properties.                                                                      |
+| `Engine`                       | class     | Owns a boot scope, its components, and capture-phase Bootstrap data API routing.                                                                                   |
+| `ENGINE_ROUTES`                | const     | Lists capture-phase routes and boot selectors whose plugin adapters the families install.                                                                          |
+| `EngineAdapter`                | interface | Describes a plugin family's factory and data API dispatch boundary.                                                                                                |
+| `EngineInteraction`            | interface | Carries a routed interaction and its originating trigger to a plugin adapter.                                                                                      |
+| `EngineRoute`                  | interface | Describes a Bootstrap data API route delivered to a plugin adapter.                                                                                                |
+| `EngineScopeInterface`         | interface | Describes the registry operations a plugin factory uses within its owning boot scope.                                                                              |
+| `findFocusable`                | function  | Finds Bootstrap focusable descendants that are visible and enabled.                                                                                                |
+| `findNext`                     | function  | Selects the next or previous member with Bootstrap's absent-member and wrapping rules.                                                                             |
+| `HTML_ALLOWLIST`               | const     | Lists Bootstrap's allowed HTML tags and attributes, including the aria attribute pattern.                                                                          |
+| `HTML_URI_ATTRIBUTES`          | const     | Lists attributes whose allowed values must also satisfy Bootstrap's URI pattern.                                                                                   |
+| `HTML_URI_PATTERN`             | const     | Matches Bootstrap's accepted URI forms while refusing a javascript scheme.                                                                                         |
+| `isBrowserElement`             | function  | Checks whether a value is an HTML element in its own browser realm.                                                                                                |
+| `isBrowserRecord`              | function  | Checks whether a value is a readable Bootstrap input record with own data properties.                                                                              |
+| `isDisabled`                   | function  | Checks whether a DOM candidate has Bootstrap's disabled state.                                                                                                     |
+| `isFloatingPlacement`          | function  | Checks whether a value names a supported Popper placement.                                                                                                         |
+| `isFloatingSide`               | function  | Checks whether a value names a Bootstrap floating side.                                                                                                            |
+| `isInputAllowlist`             | function  | Checks whether a Bootstrap input allowlist maps tags to serializable attribute names.                                                                              |
+| `isTrigger`                    | function  | Checks whether an element has the tag selected by a data API trigger rule.                                                                                         |
+| `isVisible`                    | function  | Checks whether an element occupies visible layout outside a closed details body.                                                                                   |
+| `Lock`                         | class     | Shares Bootstrap body and fixed-content scrollbar compensation across overlapping owners.                                                                          |
+| `LOCK_SELECTORS`               | const     | Names Bootstrap's fixed and sticky content selectors for scrollbar compensation.                                                                                   |
+| `LockContext`                  | interface | Carries the shared document compensation and the lifetimes holding it.                                                                                             |
+| `LockInterface`                | interface | Describes a reference-counted body scroll lock for one document.                                                                                                   |
+| `LockSnapshot`                 | interface | Carries an inline style and saved-attribute snapshot owned by a scroll lock.                                                                                       |
+| `parseDatum`                   | function  | Decodes Bootstrap attribute scalars and URI-encoded JSON without changing non-string values.                                                                       |
+| `readInput`                    | function  | Reads Bootstrap config followed by individual attributes, with the tip security exclusions.                                                                        |
+| `reflow`                       | function  | Flushes layout at the point Bootstrap separates its transition writes.                                                                                             |
+| `resolveCarouselOptions`       | function  | Projects Bootstrap carousel keys into grouped typed options.                                                                                                       |
+| `resolveCollapseOptions`       | function  | Projects Bootstrap collapse keys into typed options.                                                                                                               |
+| `resolveDropdownOptions`       | function  | Projects Bootstrap dropdown keys into grouped typed options.                                                                                                       |
+| `resolveElement`               | function  | Resolves a Bootstrap selector input to an HTML element in its document.                                                                                            |
+| `resolveModalOptions`          | function  | Projects Bootstrap modal keys into grouped typed options.                                                                                                          |
+| `resolveOffcanvasOptions`      | function  | Projects Bootstrap offcanvas keys into grouped typed options.                                                                                                      |
+| `resolveOffset`                | function  | Resolves Bootstrap offset arrays and comma-separated integer strings.                                                                                              |
+| `resolvePopper`                | function  | Copies serializable Popper configuration while dropping callback leaves.                                                                                           |
+| `resolveScalar`                | function  | Resolves a scalar against a default of the same primitive type.                                                                                                    |
+| `resolveScrollspyOptions`      | function  | Projects Bootstrap scrollspy keys into grouped typed options.                                                                                                      |
+| `resolveSerializable`          | function  | Copies JSON-shaped Popper leaves without functions, accessors, or cyclic descendants.                                                                              |
+| `resolveTargets`               | function  | Resolves Bootstrap target and href selectors, escaping IDs in comma-separated selectors.                                                                           |
+| `resolveTipOptions`            | function  | Projects Bootstrap tooltip and popover keys while preserving typed sanitizer callbacks and hooks.                                                                  |
+| `resolveToastOptions`          | function  | Projects Bootstrap toast keys into grouped typed options.                                                                                                          |
+| `sanitizeMarkup`               | function  | Sanitizes HTML with Bootstrap's tag, attribute, and URI rules or the explicit typed replacement.                                                                   |
+| `TIP_TEMPLATES`                | const     | Supplies Bootstrap tooltip and popover templates using the declared class registry.                                                                                |
+| `TipRenderer`                  | class     | Renders Bootstrap tip templates with sanitized HTML or text and element content slots.                                                                             |
+| `TipRendererInterface`         | interface | Describes a renderer producing a detached Bootstrap tip from a template and content map.                                                                           |
+| `TipRendererOptions`           | interface | Configures sanitized template markup and selector-addressed content slots.                                                                                         |
+| `Trap`                         | class     | Wraps document focus through the visible enabled descendants of a container.                                                                                       |
+| `TrapInterface`                | interface | Describes the active document focus trap and its owned listeners.                                                                                                  |
+| `TrapOptions`                  | interface | Configures the initial focus of a Bootstrap focus trap.                                                                                                            |
+| `WIRE_EVENTS`                  | const     | Maps one-word component hooks to Bootstrap wire events and the button notification.                                                                                |
 
-The contract is the engine's shape before its first plugin lands: every entity exposes plain
-readonly state and the fixed-vocabulary methods its table under Methods lists, every options
-record groups one-word keys, and every `*Input` record transliterates the Bootstrap config keys the
-engine reads from `data-bs-*` attributes and `data-bs-config`, each key cited to its Bootstrap source
-line in its doc block.
+The browser surface publishes typed contracts and shared mechanics for the plugin families.
 
 ## Methods
 
@@ -284,6 +338,65 @@ one table per interface, each row carrying the method's doc-block description.
 | `hide`    | `void`  | Hides the toast.                                                                         |
 | `destroy` | `void`  | Tears the component down and releases every resource it owns.                            |
 
+#### `EngineScopeInterface`
+
+The adapter scope exposes registry operations beside the boot lifetime.
+
+| Method      | Returns                           | Summary                                                                                      |
+| ----------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `component` | `ComponentInterface or undefined` | Looks up a live component by element and plugin, across scopes of this document.             |
+| `own`       | `ComponentInterface`              | Registers a component owned by this scope, returning an existing live instance when present. |
+| `release`   | `void`                            | Releases a component only when it is still the registered instance.                          |
+| `destroy`   | `void`                            | Removes the scope's delegated listeners and destroys every component the scope created.      |
+
+#### `EngineAdapter`
+
+A family supplies creation and dispatch behavior through this boundary.
+
+| Method     | Returns              | Summary                                                                              |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------ |
+| `create`   | `ComponentInterface` | Creates a real component; the engine performs lookup and ownership around this call. |
+| `dispatch` | `void`               | Performs the plugin-specific behavior for a routed interaction.                      |
+| `clear`    | `void`               | Handles dropdown document clicks and key releases in the responsible scope.          |
+
+#### `BackdropInterface`
+
+A backdrop owns its node and transition lifetime.
+
+| Method    | Returns         | Summary                                                                     |
+| --------- | --------------- | --------------------------------------------------------------------------- |
+| `show`    | `Promise<void>` | Appends and shows the backdrop, resolving after its transition or an abort. |
+| `hide`    | `Promise<void>` | Hides and removes the backdrop, resolving after its transition or an abort. |
+| `destroy` | `void`          | Aborts pending work and removes the backdrop and its listener.              |
+
+#### `TrapInterface`
+
+A trap owns focus wrapping while active.
+
+| Method       | Returns | Summary                                                              |
+| ------------ | ------- | -------------------------------------------------------------------- |
+| `activate`   | `void`  | Activates wrapping and replaces the document's previous active trap. |
+| `deactivate` | `void`  | Removes this trap's wrapping without destroying its lifetime.        |
+| `destroy`    | `void`  | Tears the component down and releases every resource it owns.        |
+
+#### `LockInterface`
+
+Overlapping lifetimes share a document's compensation.
+
+| Method    | Returns | Summary                                                                             |
+| --------- | ------- | ----------------------------------------------------------------------------------- |
+| `acquire` | `void`  | Acquires the shared lock, measuring and compensating only on the first acquisition. |
+| `release` | `void`  | Releases this acquisition, restoring original writes after the last release.        |
+| `destroy` | `void`  | Releases this acquisition and ends the lifetime.                                    |
+
+#### `TipRendererInterface`
+
+The renderer produces detached markup.
+
+| Method   | Returns                    | Summary                                                                                  |
+| -------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `render` | `HTMLElement or undefined` | Renders a fresh detached root, or undefined when sanitizing removes the entire template. |
+
 ## Examples
 
 Read Bootstrap token names from their key paths:
@@ -346,14 +459,47 @@ case pins every committed engine write to the line of Bootstrap's JavaScript sou
 
 ## Browser entry
 
-The `./browser` entry, imported as `@orkestrel/veneer/browser`, exports the browser engine's
-contract types and one runtime value, `UNDECLARED_CLASS_NAMES`, as the
-`exports the undeclared class names as its only runtime value` case pins; the
-`names exactly the engine writes no sheet rule declares, keyed by their segments` case pins that
-constant to the engine fixture and disjoint from `CLASS_NAMES.bootstrap`; see the
-[browser proofs](../tests/src/browser/index.test.ts). The browser engine chunk of the roadmap
-fills the entry without Bootstrap JavaScript, unit by unit against that contract. It ships no sheet,
-writes no cascade layer, and has no override path.
+The `./browser` entry publishes the boot scope and shared mechanics without a runtime dependency.
+Call `createEngine(root?)` to boot a document or subtree. Repeated boot returns the same live
+scope; nested roots route each input to the nearest scope. The barrel installs no listeners.
+Plugin families register their factory, dispatch, and optional dropdown clearing behavior through
+`Engine.install`. An unregistered plugin route does nothing. `Engine.resolve` returns the
+adapter scope with registry lookup, ownership, and release operations; `Engine` itself keeps the
+`EngineInterface` lifetime contract.
+
+`readInput` reads Bootstrap markup before the option projection helpers apply defaults and explicit
+typed leaves. Tip attributes cannot configure the sanitizer. An explicit `sanitize.transform`
+callback replaces the built-in sanitizer, and `on` callbacks bind through `bindEventMap`.
+`awaitTransition` resolves on completion, cancellation, its computed timeout, or abort; after
+awaiting, a caller must check its signal before writing. `Backdrop`, `Trap`, `Lock`, and
+`TipRenderer` supply the overlay and content mechanisms the plugin families consume.
+
+The browser proofs run in Chromium 153.0.8010.12 through Playwright 1.63.0. See the
+[input and transition proofs](../tests/src/browser/helpers.test.ts),
+[boot and registry proofs](../tests/src/browser/Engine.test.ts),
+[backdrop proofs](../tests/src/browser/Backdrop.test.ts),
+[focus trap proofs](../tests/src/browser/Trap.test.ts),
+[scroll-lock proofs](../tests/src/browser/Lock.test.ts), and
+[template proofs](../tests/src/browser/TipRenderer.test.ts).
+
+### Engine departures
+
+These shared-mechanics departures distinguish markup compatibility from Bootstrap's JavaScript API.
+Each row names the proof that measures its behavior. Family-specific event and placement rows join
+this table with their plugin proofs.
+
+| Scenario          | Path                             | Bootstrap               | Engine                      | Reason                                                                                                                                                                 | Proof                                                                                           |
+| ----------------- | -------------------------------- | ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| mistyped-input    | toast::dismiss.delay             | TypeError               | 5000                        | A mistyped input leaf resolves to its default.                                                                                                                         | helpers.test.ts: projects defaults and explicit leaves independently                            |
+| input-functions   | tip::input-callbacks             | Callback evaluated      | Default leaf                | Function-valued input offset, placement, title, content, customClass, and popperConfig are JavaScript API; typed sanitize.transform and on callbacks remain supported. | helpers.test.ts: refuses input functions while preserving typed functions and grouped leaves    |
+| popper-callbacks  | position.config::callbacks       | Callback retained       | Callback omitted            | onFirstUpdate and modifier fn and effect are outside the serializable input contract.                                                                                  | helpers.test.ts: copies serializable Popper leaves and refuses callbacks, cycles, and accessors |
+| event-detail      | event::detail                    | Absent                  | Typed payload               | One CustomEvent carries typed detail beside Bootstrap's legacy own properties.                                                                                         | helpers.test.ts: hydrates legacy properties, bubbles, and carries cancellation                  |
+| transition-wait   | element::synthetic-transitionend | Fallback event          | No synthetic event          | Native CSS transition completion is bounded by the first computed duration plus delay plus 5 ms.                                                                       | helpers.test.ts: observes CSS transitions synchronously after the write and bounds completion   |
+| transition-abort  | element::pending-wait            | Pending callback        | Resolved without writes     | Teardown aborts stale transition work.                                                                                                                                 | helpers.test.ts: resolves the transition-none control and aborts before and during a wait       |
+| registry-plugins  | element::registered-plugins      | One plugin              | Several plugins             | Registry identity includes the plugin namespace.                                                                                                                       | Engine.test.ts: keys by host and plugin across scopes and destroys only owned instances         |
+| tip-boot          | scope::tip-initialization        | Page script required    | Boot route                  | A markup-only page can initialize tooltip and popover triggers.                                                                                                        | Engine.test.ts: boots configured hosts and releases stale registrations safely                  |
+| overlapping-locks | body::compensation               | Independent helpers     | Shared acquisition          | The first owner measures; the last release restores.                                                                                                                   | Lock.test.ts: shares measurement across owners and restores only on final release               |
+| saved-attributes  | body::data-bs-overflow           | Saved attribute removed | Original attribute restored | A lock restores the attribute it replaced.                                                                                                                             | Lock.test.ts: keeps an unrelated document unlocked and preserves existing save attributes       |
 
 ## Vue entry
 
