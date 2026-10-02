@@ -14081,35 +14081,51 @@
 	</div>
 </div>
 `,Fn=`<div class="row row-cols-1 row-cols-xl-2 g-4">
-	<div class="col">
+	<div class="col-xl-12">
 		<figure class="card h-100 mb-0" aria-labelledby="alerts-colors-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="alert alert-primary w-100 mb-0">
-					Your export is ready. <a href="#" class="alert-link">Open the export</a>.
+			<div class="card-body row row-cols-1 row-cols-md-2 g-3 m-0">
+				<div class="col">
+					<div class="alert alert-primary w-100 mb-0">
+						Your export is ready. <a href="#" class="alert-link">Open the export</a>.
+					</div>
 				</div>
-				<div class="alert alert-secondary w-100 mb-0">
-					Two reviewers are viewing this page. <a href="#" class="alert-link">See who</a>.
+				<div class="col">
+					<div class="alert alert-secondary w-100 mb-0">
+						Two reviewers are viewing this page. <a href="#" class="alert-link">See who</a>.
+					</div>
 				</div>
-				<div class="alert alert-success w-100 mb-0">
-					Payment received for invoice INV-2048.
-					<a href="#" class="alert-link">View the receipt</a>.
+				<div class="col">
+					<div class="alert alert-success w-100 mb-0">
+						Payment received for invoice INV-2048.
+						<a href="#" class="alert-link">View the receipt</a>.
+					</div>
 				</div>
-				<div class="alert alert-danger w-100 mb-0">
-					The card ending 4417 was declined.
-					<a href="#" class="alert-link">Update the card</a>.
+				<div class="col">
+					<div class="alert alert-danger w-100 mb-0">
+						The card ending 4417 was declined.
+						<a href="#" class="alert-link">Update the card</a>.
+					</div>
 				</div>
-				<div class="alert alert-warning w-100 mb-0">
-					Your trial ends in 3 days. <a href="#" class="alert-link">Choose a plan</a>.
+				<div class="col">
+					<div class="alert alert-warning w-100 mb-0">
+						Your trial ends in 3 days. <a href="#" class="alert-link">Choose a plan</a>.
+					</div>
 				</div>
-				<div class="alert alert-info w-100 mb-0">
-					Scheduled maintenance runs on 2026-10-18.
-					<a href="#" class="alert-link">Read the notice</a>.
+				<div class="col">
+					<div class="alert alert-info w-100 mb-0">
+						Scheduled maintenance runs on 2026-10-18.
+						<a href="#" class="alert-link">Read the notice</a>.
+					</div>
 				</div>
-				<div class="alert alert-light w-100 mb-0">
-					Drafts save every 30 seconds. <a href="#" class="alert-link">Restore a draft</a>.
+				<div class="col">
+					<div class="alert alert-light w-100 mb-0">
+						Drafts save every 30 seconds. <a href="#" class="alert-link">Restore a draft</a>.
+					</div>
 				</div>
-				<div class="alert alert-dark w-100 mb-0">
-					This workspace is read-only. <a href="#" class="alert-link">Request access</a>.
+				<div class="col">
+					<div class="alert alert-dark w-100 mb-0">
+						This workspace is read-only. <a href="#" class="alert-link">Request access</a>.
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -14199,11 +14215,13 @@
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="alerts-content-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="alert alert-success w-100 mb-0">
-					<h4 class="alert-heading h5">Migration complete</h4>
-					<p>All 1,284 customer records moved to the Frankfurt region without errors.</p>
-					<hr />
-					<p class="mb-0">The old region stays readable until 2026-11-01.</p>
+				<div class="col">
+					<div class="alert alert-success w-100 mb-0">
+						<h4 class="alert-heading h5">Migration complete</h4>
+						<p>All 1,284 customer records moved to the Frankfurt region without errors.</p>
+						<hr />
+						<p class="mb-0">The old region stays readable until 2026-11-01.</p>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -14262,7 +14280,10 @@
 				<button type="button" class="btn btn-primary">
 					Messages <span class="badge text-bg-light">4</span>
 				</button>
-				<button type="button" class="btn btn-outline-secondary position-relative">
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis position-relative"
+				>
 					Notifications
 					<span
 						class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger"
@@ -14299,10 +14320,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-colors-title" class="d-block fw-semibold">Background colors</span>
 				<code class="text-body-secondary">badge text-bg-{color}</code>
-				<span class="d-block mt-1"
-					>Light and dark keep their color in both color modes, so each sits on a surface of the
-					opposite tone.</span
-				>
+				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -14395,7 +14413,10 @@
 `,Rn=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-basic-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<div class="btn-group" role="group" aria-label="Calendar range">
 					<button type="button" class="btn btn-outline-primary">Day</button>
 					<button type="button" class="btn btn-outline-primary active">Week</button>
@@ -14416,7 +14437,10 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-sizes-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-center gap-3 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<div class="btn-group btn-group-lg" role="group" aria-label="Large file actions">
 					<button type="button" class="btn btn-outline-secondary">Copy</button>
 					<button type="button" class="btn btn-outline-secondary">Move</button>
@@ -14441,7 +14465,10 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-toolbar-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<div class="btn-toolbar gap-2" role="toolbar" aria-label="Editor toolbar">
 					<div class="btn-group" role="group" aria-label="History">
 						<button type="button" class="btn btn-outline-secondary">Undo</button>
@@ -14464,7 +14491,10 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-vertical-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<div class="btn-group-vertical" role="group" aria-label="Mailbox folders">
 					<button type="button" class="btn btn-outline-secondary">Inbox</button>
 					<button type="button" class="btn btn-outline-secondary">Drafts</button>
@@ -14501,22 +14531,23 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-solid-title" class="d-block fw-semibold">Solid variants</span>
 				<code class="text-body-secondary">btn btn-{color} btn-link</code>
-				<span class="d-block mt-1"
-					>Light and dark keep their color in both color modes, so each sits on a surface of the
-					opposite tone.</span
-				>
+				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-outline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
-				<button type="button" class="btn btn-outline-primary">Primary</button>
-				<button type="button" class="btn btn-outline-secondary">Secondary</button>
-				<button type="button" class="btn btn-outline-success">Success</button>
-				<button type="button" class="btn btn-outline-danger">Danger</button>
-				<button type="button" class="btn btn-outline-warning">Warning</button>
-				<button type="button" class="btn btn-outline-info">Info</button>
+				<div class="d-flex flex-wrap gap-2 bg-white border rounded p-2" data-bs-theme="light">
+					<button type="button" class="btn btn-outline-primary">Primary</button>
+					<button type="button" class="btn btn-outline-secondary">Secondary</button>
+					<button type="button" class="btn btn-outline-success">Success</button>
+					<button type="button" class="btn btn-outline-danger">Danger</button>
+				</div>
+				<div class="d-flex flex-wrap gap-2 bg-dark border rounded p-2" data-bs-theme="dark">
+					<button type="button" class="btn btn-outline-warning">Warning</button>
+					<button type="button" class="btn btn-outline-info">Info</button>
+				</div>
 				<div class="d-flex flex-wrap gap-2 w-100">
 					<div class="bg-dark border rounded p-2" data-bs-theme="dark">
 						<button type="button" class="btn btn-outline-light">Light button</button>
@@ -14529,10 +14560,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-outline-title" class="d-block fw-semibold">Outline variants</span>
 				<code class="text-body-secondary">btn btn-outline-{color}</code>
-				<span class="d-block mt-1"
-					>Light and dark keep their color in both color modes, so each sits on a surface of the
-					opposite tone.</span
-				>
+				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -14573,7 +14601,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+					class="btn btn-outline-secondary text-body-emphasis d-inline-flex align-items-center gap-2"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -14591,7 +14619,11 @@
 						/></svg
 					>Add member
 				</button>
-				<button type="button" class="btn btn-outline-secondary" aria-label="Settings">
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis"
+					aria-label="Settings"
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="1em"
@@ -14621,7 +14653,9 @@
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-disabled-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
 				<button type="button" class="btn btn-primary" disabled>Submit order</button>
-				<button type="button" class="btn btn-outline-secondary" disabled>Save draft</button>
+				<button type="button" class="btn btn-outline-secondary text-body-emphasis" disabled>
+					Save draft
+				</button>
 				<a class="btn btn-primary disabled" role="button" aria-disabled="true">Open invoice</a>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -14634,7 +14668,10 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-toggle-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-center gap-2 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<button
 					type="button"
 					class="btn btn-outline-primary active"
@@ -14705,6 +14742,89 @@
 				<code class="text-body-secondary"
 					>card card-img-top card-body card-title card-subtitle card-text card-link</code
 				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure class="card h-100 mb-0" aria-labelledby="card-overlay-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+				<div class="card text-bg-dark w-100">
+					<img
+						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+						class="card-img"
+						alt="Grey hills at dusk"
+					/>
+					<div class="card-img-overlay">
+						<h4 class="card-title h5">Northern trail</h4>
+						<p class="card-text">A 14 km loop past two lakes.</p>
+						<p class="card-text"><small>Updated 3 days ago</small></p>
+					</div>
+				</div>
+				<div class="card w-100">
+					<div class="card-body">
+						<h4 class="card-title h5">Coastal path</h4>
+						<p class="card-text">A level 9 km walk along the cliffs.</p>
+					</div>
+					<img
+						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
+						class="card-img-bottom"
+						alt="Green hills under a pale sun"
+					/>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="card-overlay-title" class="d-block fw-semibold"
+					>Image overlay and bottom image</span
+				>
+				<code class="text-body-secondary">card-img card-img-overlay card-img-bottom</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12">
+		<figure class="card h-100 mb-0" aria-labelledby="card-group-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+				<div class="card-group w-100">
+					<div class="card">
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+							class="card-img-top"
+							alt="Grey hills"
+						/>
+						<div class="card-body">
+							<h4 class="card-title h5">Starter</h4>
+							<p class="card-text">Five seats and 20 GB of storage for a small team.</p>
+						</div>
+						<div class="card-footer text-body-secondary">From 12 EUR a month</div>
+					</div>
+					<div class="card">
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
+							class="card-img-top"
+							alt="Green hills"
+						/>
+						<div class="card-body">
+							<h4 class="card-title h5">Team</h4>
+							<p class="card-text">Twenty-five seats, 200 GB, and shared calendars.</p>
+						</div>
+						<div class="card-footer text-body-secondary">From 49 EUR a month</div>
+					</div>
+					<div class="card">
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23052c65'/%3E%3Cpath d='M0 280 240 200 420 290 620 210 800 260V400H0Z' fill='%230a58ca'/%3E%3Ccircle cx='420' cy='100' r='36' fill='%239ec5fe'/%3E%3C/svg%3E"
+							class="card-img-top"
+							alt="Blue hills"
+						/>
+						<div class="card-body">
+							<h4 class="card-title h5">Enterprise</h4>
+							<p class="card-text">Unlimited seats with single sign-on and audit logs.</p>
+						</div>
+						<div class="card-footer text-body-secondary">Priced per contract</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="card-group-title" class="d-block fw-semibold">Card group</span>
+				<code class="text-body-secondary">card-group card</code>
 			</figcaption>
 		</figure>
 	</div>
@@ -14799,95 +14919,12 @@
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="card-overlay-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="card text-bg-dark w-100">
-					<img
-						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
-						class="card-img"
-						alt="Grey hills at dusk"
-					/>
-					<div class="card-img-overlay">
-						<h4 class="card-title h5">Northern trail</h4>
-						<p class="card-text">A 14 km loop past two lakes.</p>
-						<p class="card-text"><small>Updated 3 days ago</small></p>
-					</div>
-				</div>
-				<div class="card w-100">
-					<div class="card-body">
-						<h4 class="card-title h5">Coastal path</h4>
-						<p class="card-text">A level 9 km walk along the cliffs.</p>
-					</div>
-					<img
-						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
-						class="card-img-bottom"
-						alt="Green hills under a pale sun"
-					/>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="card-overlay-title" class="d-block fw-semibold"
-					>Image overlay and bottom image</span
-				>
-				<code class="text-body-secondary">card-img card-img-overlay card-img-bottom</code>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="card-group-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="card-group w-100">
-					<div class="card">
-						<img
-							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
-							class="card-img-top"
-							alt="Grey hills"
-						/>
-						<div class="card-body">
-							<h4 class="card-title h5">Starter</h4>
-							<p class="card-text">Five seats and 20 GB of storage for a small team.</p>
-						</div>
-						<div class="card-footer text-body-secondary">From 12 EUR a month</div>
-					</div>
-					<div class="card">
-						<img
-							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
-							class="card-img-top"
-							alt="Green hills"
-						/>
-						<div class="card-body">
-							<h4 class="card-title h5">Team</h4>
-							<p class="card-text">Twenty-five seats, 200 GB, and shared calendars.</p>
-						</div>
-						<div class="card-footer text-body-secondary">From 49 EUR a month</div>
-					</div>
-					<div class="card">
-						<img
-							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23052c65'/%3E%3Cpath d='M0 280 240 200 420 290 620 210 800 260V400H0Z' fill='%230a58ca'/%3E%3Ccircle cx='420' cy='100' r='36' fill='%239ec5fe'/%3E%3C/svg%3E"
-							class="card-img-top"
-							alt="Blue hills"
-						/>
-						<div class="card-body">
-							<h4 class="card-title h5">Enterprise</h4>
-							<p class="card-text">Unlimited seats with single sign-on and audit logs.</p>
-						</div>
-						<div class="card-footer text-body-secondary">Priced per contract</div>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="card-group-title" class="d-block fw-semibold">Card group</span>
-				<code class="text-body-secondary">card-group card</code>
-			</figcaption>
-		</figure>
-	</div>
 </div>
 `,Vn=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col-xl-12">
 		<figure class="card h-100 mb-0" aria-labelledby="carousel-slides-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div id="carousel-slides" class="carousel w-100">
+				<div id="carousel-slides" data-bs-theme="light" class="carousel w-100">
 					<div class="carousel-indicators">
 						<button
 							type="button"
@@ -14983,7 +15020,7 @@
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="carousel-fade-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div id="carousel-fade" class="carousel carousel-fade w-100">
+				<div id="carousel-fade" data-bs-theme="light" class="carousel carousel-fade w-100">
 					<div class="carousel-inner rounded">
 						<div class="carousel-item active">
 							<img
@@ -15119,9 +15156,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="carousel-next-title" class="d-block fw-semibold">Moving to the next slide</span>
 				<code class="text-body-secondary">carousel-item-next carousel-item-start</code>
-				<span class="d-block mt-1"
-					>A frozen state where the slide transition ends; the carousels above are live.</span
-				>
+				<span class="d-block mt-1">Static transition preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -15152,9 +15187,7 @@
 					>Moving to the previous slide</span
 				>
 				<code class="text-body-secondary">carousel-item-prev carousel-item-end</code>
-				<span class="d-block mt-1"
-					>A frozen state where the slide transition ends; the carousels above are live.</span
-				>
+				<span class="d-block mt-1">Static transition preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -15345,7 +15378,10 @@
 			class="card h-100 mb-0"
 			aria-labelledby="checks-radios-toggles-title"
 		>
-			<div class="card-body d-flex flex-wrap align-items-start gap-3">
+			<div
+				class="card-body d-flex flex-wrap align-items-start gap-3 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<div class="vstack gap-3 w-100">
 					<fieldset>
 						<legend class="fs-6 fw-semibold">Handling</legend>
@@ -15397,8 +15433,12 @@
 		<figure id="clearfix-floats" class="card h-100 mb-0" aria-labelledby="clearfix-floats-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
 				<div class="clearfix w-100 bg-body-tertiary border rounded p-2">
-					<button type="button" class="btn btn-outline-secondary float-start">Previous page</button>
-					<button type="button" class="btn btn-outline-secondary float-end">Next page</button>
+					<button type="button" class="btn btn-outline-secondary text-body-emphasis float-start">
+						Previous page
+					</button>
+					<button type="button" class="btn btn-outline-secondary text-body-emphasis float-end">
+						Next page
+					</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -15487,7 +15527,7 @@
 		<figure class="card h-100 mb-0" aria-labelledby="collapse-hidden-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<button
-					class="btn btn-outline-primary collapsed"
+					class="btn btn-outline-secondary text-body-emphasis collapsed"
 					type="button"
 					data-bs-toggle="collapse"
 					data-bs-target="#collapse-hidden-panel"
@@ -16051,8 +16091,10 @@
 					<li class="nav-item"><a class="nav-link" href="#">Quarter</a></li>
 				</ul>
 				<div class="btn-group" role="group" aria-label="Layout">
-					<button type="button" class="btn btn-outline-secondary active">Grid</button>
-					<button type="button" class="btn btn-outline-secondary">List</button>
+					<button type="button" class="btn btn-outline-secondary text-body-emphasis active">
+						Grid
+					</button>
+					<button type="button" class="btn btn-outline-secondary text-body-emphasis">List</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -16061,9 +16103,7 @@
 				<span class="d-block mt-1"
 					>The Tab, Scrollspy, Button, and Carousel modules move active to the selected item.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the Navs and tabs and Buttons sections hold live ones.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16084,9 +16124,7 @@
 					>fade alone holds opacity at 0, so the outlined slot keeps the faded alert's space and
 					shows none of it.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the dismissible alert in the Alerts section fades out for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16116,16 +16154,18 @@
 				>
 				<code class="text-body-secondary">accordion-button collapsed</code>
 				<span class="d-block mt-1">collapsed turns the chevron and drops the open tint.</span>
-				<span class="d-block mt-1"
-					>A frozen state; the triggers in the Accordion section turn for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="engine-states-collapsing-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<button class="btn btn-outline-primary" type="button" aria-expanded="true">
+				<button
+					class="btn btn-outline-secondary text-body-emphasis"
+					type="button"
+					aria-expanded="true"
+				>
 					Order notes
 				</button>
 				<div class="collapsing w-100">
@@ -16141,9 +16181,7 @@
 					>collapsing holds height at 0 and clips the panel while the engine animates the height, so
 					the frame shows the panel's first frame: nothing.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the panels in the Collapse section animate for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16175,9 +16213,7 @@
 				<span class="d-block mt-1"
 					>The Offcanvas and Toast modules add showing while an element opens.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the Live panels specimen in the Offcanvas section slides for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16208,9 +16244,7 @@
 					>hiding keeps the panel visible but moves it past the start edge, so the frame shows where
 					the slide ends: off the page.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the Live panels specimen in the Offcanvas section slides for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16238,9 +16272,7 @@
 					>pointer-event sets touch-action to pan-y so the engine reads horizontal swipes; it
 					changes no paint.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state; the carousels in the Carousel section move for real.</span
-				>
+				<span class="d-block mt-1">Static state preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -16899,7 +16931,7 @@
 					</div>
 					<div>
 						<a
-							class="icon-link icon-link-hover link-success link-underline-success link-underline-opacity-25"
+							class="icon-link icon-link-hover link-success bg-white rounded p-2 link-underline-success link-underline-opacity-25"
 							href="#"
 							>Confirm the pickup<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -17100,10 +17132,12 @@
 							placeholder="Tracking code"
 							aria-label="Tracking code"
 						/>
-						<button class="btn btn-outline-secondary" type="button">Track</button>
+						<button class="btn btn-outline-secondary text-body-emphasis" type="button">
+							Track
+						</button>
 					</div>
 					<div class="input-group">
-						<button class="btn btn-outline-secondary" type="button">Copy</button>
+						<button class="btn btn-outline-secondary text-body-emphasis" type="button">Copy</button>
 						<input
 							type="text"
 							class="form-control"
@@ -17876,7 +17910,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-static"
 				>
@@ -17884,7 +17918,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-centered"
 				>
@@ -17892,7 +17926,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="modal"
 					data-bs-target="#modal-live-scrollable"
 				>
@@ -18085,9 +18119,7 @@
 					>position-relative and position-absolute hold the dialog and its backdrop inside this
 					frame instead of the viewport.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18121,9 +18153,7 @@
 				<span class="d-block mt-1"
 					>The dialog scales up while the engine refuses an outside click.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18149,9 +18179,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18184,9 +18212,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18225,9 +18251,7 @@
 				<span class="d-block mt-1"
 					>Each dialog fills the frame when the frame is narrower than its width.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18290,9 +18314,7 @@
 					>A full screen dialog loses its margin and corners; mw-100 holds its width to this frame
 					instead of the viewport.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state drawn in flow; the Live dialogs specimen above opens real dialogs.</span
-				>
+				<span class="d-block mt-1">Static dialog preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -18348,7 +18370,9 @@
 									placeholder="Tracking number"
 									aria-label="Tracking number"
 								/>
-								<button class="btn btn-outline-success" type="button">Search</button>
+								<button class="btn btn-outline-secondary text-body-emphasis" type="button">
+									Search
+								</button>
 							</form>
 						</div>
 					</div>
@@ -18960,7 +18984,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-end"
 					aria-controls="offcanvas-live-end"
@@ -18969,7 +18993,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-top"
 					aria-controls="offcanvas-live-top"
@@ -18978,7 +19002,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-primary"
+					class="btn btn-outline-secondary text-body-emphasis"
 					data-bs-toggle="offcanvas"
 					data-bs-target="#offcanvas-live-bottom"
 					aria-controls="offcanvas-live-bottom"
@@ -19118,9 +19142,7 @@
 					>w-75 and position-absolute hold the panel inside this frame; showing holds it open, where
 					show would let the engine open it over the page.</span
 				>
-				<span class="d-block mt-1"
-					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
-				>
+				<span class="d-block mt-1">Static panel preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19160,9 +19182,7 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
 				<span class="d-block mt-1">showing keeps the panel visible while it slides in.</span>
-				<span class="d-block mt-1"
-					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
-				>
+				<span class="d-block mt-1">Static panel preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19196,9 +19216,7 @@
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
 				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1"
-					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
-				>
+				<span class="d-block mt-1">Static panel preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19234,9 +19252,7 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
 				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1"
-					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
-				>
+				<span class="d-block mt-1">Static panel preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19252,7 +19268,7 @@
 						</p>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-primary d-sm-none mb-2"
+							class="btn btn-sm btn-outline-secondary text-body-emphasis d-sm-none mb-2"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#offcanvas-sm-panel"
 							aria-controls="offcanvas-sm-panel"
@@ -19294,7 +19310,7 @@
 						</p>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-primary d-md-none mb-2"
+							class="btn btn-sm btn-outline-secondary text-body-emphasis d-md-none mb-2"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#offcanvas-md-panel"
 							aria-controls="offcanvas-md-panel"
@@ -19336,7 +19352,7 @@
 						</p>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-primary d-lg-none mb-2"
+							class="btn btn-sm btn-outline-secondary text-body-emphasis d-lg-none mb-2"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#offcanvas-lg-panel"
 							aria-controls="offcanvas-lg-panel"
@@ -19378,7 +19394,7 @@
 						</p>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-primary d-xl-none mb-2"
+							class="btn btn-sm btn-outline-secondary text-body-emphasis d-xl-none mb-2"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#offcanvas-xl-panel"
 							aria-controls="offcanvas-xl-panel"
@@ -19420,7 +19436,7 @@
 						</p>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-primary d-xxl-none mb-2"
+							class="btn btn-sm btn-outline-secondary text-body-emphasis d-xxl-none mb-2"
 							data-bs-toggle="offcanvas"
 							data-bs-target="#offcanvas-xxl-panel"
 							aria-controls="offcanvas-xxl-panel"
@@ -19733,10 +19749,7 @@
 				<code class="text-body-secondary"
 					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
 				>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live popovers specimen above opens real popovers.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19757,10 +19770,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-bottom</code>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live popovers specimen above opens real popovers.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19781,10 +19791,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-end</code>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live popovers specimen above opens real popovers.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19805,10 +19812,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-start</code>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live popovers specimen above opens real popovers.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19835,10 +19839,7 @@
 					>Automatic placement, resolved below</span
 				>
 				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live popovers specimen above opens real popovers.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -20820,7 +20821,7 @@
 					<span>Saving changes</span>
 				</button>
 				<button
-					class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+					class="btn btn-outline-secondary text-body-emphasis d-inline-flex align-items-center gap-2"
 					type="button"
 					disabled
 				>
@@ -20877,7 +20878,7 @@
 	<div class="col-xl-12">
 		<figure id="stacks-toolbar" class="card h-100 mb-0" aria-labelledby="stacks-toolbar-title">
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="hstack gap-2 w-100">
+				<div class="hstack flex-wrap flex-sm-nowrap gap-2 w-100">
 					<input
 						class="form-control me-auto"
 						type="text"
@@ -20886,7 +20887,7 @@
 					/>
 					<button type="button" class="btn btn-secondary">Filter</button>
 					<div class="vr"></div>
-					<button type="button" class="btn btn-outline-danger">Reset</button>
+					<button type="button" class="btn btn-outline-secondary text-body-emphasis">Reset</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -20898,7 +20899,7 @@
 		</figure>
 	</div>
 </div>
-`,Cr=`<div class="row row-cols-1 row-cols-xl-2 g-4">
+`,Cr=`<div class="row row-cols-1 row-cols-xl-1 g-4">
 	<div class="col">
 		<figure
 			id="stretched-link-card"
@@ -20906,9 +20907,9 @@
 			aria-labelledby="stretched-link-card-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="card w-100">
+				<div class="card w-100 flex-md-row align-items-md-center">
 					<img
-						class="card-img-top"
+						class="card-img-top img-fluid w-auto"
 						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='160' viewBox='0 0 480 160'%3E%3Crect width='480' height='160' fill='%23cfe2ff'/%3E%3Crect y='112' width='480' height='48' fill='%236ea8fe'/%3E%3Crect x='150' y='72' width='180' height='40' fill='%23495057'/%3E%3Crect x='190' y='48' width='60' height='24' fill='%23fd7e14'/%3E%3C/svg%3E"
 						width="480"
 						height="160"
@@ -21442,7 +21443,10 @@
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-radius-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<button type="button" class="btn btn-outline-primary rounded-pill rounded-full">
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis rounded-pill rounded-full"
+				>
 					Subscribe
 				</button>
 			</div>
@@ -21979,10 +21983,7 @@
 					>tooltip fade show bs-tooltip-top bs-tooltip-bottom bs-tooltip-end bs-tooltip-start
 					tooltip-arrow tooltip-inner</code
 				>
-				<span class="d-block mt-1"
-					>A frozen state: position-relative and the arrow utilities hold the placement the engine
-					computes, and the Live tooltips specimen above opens real tooltips.</span
-				>
+				<span class="d-block mt-1">Static placement preview.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -21998,7 +21999,9 @@
 						<div class="tooltip-arrow position-absolute start-50 translate-middle-x"></div>
 						<div class="tooltip-inner">Saved 2 minutes ago</div>
 					</div>
-					<button type="button" class="btn btn-sm btn-outline-secondary">Draft</button>
+					<button type="button" class="btn btn-sm btn-outline-secondary text-body-emphasis">
+						Draft
+					</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -22091,7 +22094,7 @@
 					<blockquote class="blockquote">
 						<p>Every pallet that leaves the dock carries its own manifest.</p>
 					</blockquote>
-					<figcaption class="blockquote-footer mb-0">
+					<figcaption class="blockquote-footer text-body-secondary mb-0">
 						Ines Duarte, <cite title="Dock operations handbook">Dock operations handbook</cite>
 					</figcaption>
 				</figure>
@@ -22365,7 +22368,7 @@
 			aria-labelledby="visually-hidden-label-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<button type="button" class="btn btn-outline-secondary">
+				<button type="button" class="btn btn-outline-secondary text-body-emphasis">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="1em"
@@ -22385,7 +22388,7 @@
 					</svg>
 					<span class="visually-hidden">Shipment settings</span>
 				</button>
-				<button type="button" class="btn btn-outline-secondary">
+				<button type="button" class="btn btn-outline-secondary text-body-emphasis">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="1em"
@@ -22534,7 +22537,7 @@
   <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
 </svg>`,"star-fill":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-star-fill" viewBox="0 0 16 16">
   <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
-</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function ri(e,t){let n=ni[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function ii(e,t,n){let r=ai(e,t,n),i=Xr(n);if(i===void 0)return r;let a=$(e,`div`,`text-bg-${i} rounded p-1`);return a.setAttribute(`data-bs-theme`,i),a.append(r),a}function ai(e,t,n){switch(t){case`swatch`:return $(e,`div`,`${n} border rounded p-3`);case`tint`:return $(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return $(e,`div`,/^border-(?:top|end|bottom|start)$/u.test(n)?`${n} p-2 small`:`border ${n} p-2 small`,n);case`stroke`:return $(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return $(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return $(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Box`);case`container`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-1 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-1 py-2 small`,`2`)),t}case`stack`:{let t=$(e,`div`,`d-flex flex-column border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`align`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Text`);case`item`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),$(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=$(e,`div`,`clearfix text-wrap border rounded p-1 small`);return t.append($(e,`span`,`${n} border rounded bg-body-tertiary px-2`,`Float`),`Text wraps beside the float.`),t}case`link`:{let t=$(e,`a`,`link-underline ${n}`,n);return t.href=`#`,t}case`image`:{let t=$(e,`img`,`${n} border rounded`);return t.src=Kr,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`,`${n} p-2 small`);return r.append($(e,`p`,`fw-semibold mb-1`,n),$(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),$(e,`p`,`mb-1`,`The quarterly report lists every open order.`),$(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),$(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),$(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),t.append(r),t}case`size`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`);return r.append($(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=$(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append($(e,`div`,`bg-body w-75 ${n} p-2`)),t}case`padding`:{let t=$(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append($(e,`div`,`bg-body p-1`)),t}case`text`:return $(e,`div`,n,n);case`tone`:return $(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=$(e,`div`,`fs-4`);return t.append(`Ag `,$(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=$(e,`div`,`row g-1 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=$(e,`div`,`col`);r.append($(e,`div`,`border rounded bg-body-tertiary text-center small`,n)),t.append(r)}return t}case`column`:{let t=$(e,`div`,`row g-1`),r=$(e,`div`,n);r.append($(e,`div`,`border rounded bg-primary-subtle px-1 small`,n));let i=$(e,`div`,`col`);return i.append($(e,`div`,`border rounded bg-body-tertiary px-1 small`,`col`)),t.append(r,i),t}case`offset`:{let t=$(e,`div`,`row g-1`),r=$(e,`div`,`col ${n}`);return r.append($(e,`div`,`border rounded bg-primary-subtle px-1 small`,n)),t.append(r),t}case`gutter`:{let t=$(e,`div`,`overflow-hidden`),r=$(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=$(e,`div`,`col-6`);n.append($(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function oi(e,t,n,r){let i=$(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=$(e,`table`,`table table-sm align-middle text-nowrap mb-0`),o=Hr.has(t)&&n.columns.every(e=>e===void 0)?`d-none d-sm-table-cell`:``,s=$(e,`tr`);s.append($(e,`th`,o,`Value`));for(let t of n.columns)s.append($(e,`th`,``,t??`Base`));for(let e of s.children)e.setAttribute(`scope`,`col`);let c=$(e,`thead`);c.append(s);let l=$(e,`tbody`);for(let r of n.rows){let n=$(e,`tr`),i=$(e,`th`,`fw-normal ${o}`);i.setAttribute(`scope`,`row`),i.append($(e,`code`,`text-body-secondary`,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=$(e,`td`);i!==void 0&&r.append(ii(e,t,i)),n.append(r)}l.append(n)}return a.append(c,l),i.append(a),i}function si(e,t){let n=$(e,`div`,`d-flex flex-wrap column-gap-2`);return n.append(...t.split(/\s+/u).filter(e=>e!==``).map(t=>$(e,`code`,`text-body-secondary text-nowrap`,t))),n}function ci(e,t){let n=$(e,`figure`,`card h-100 mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=$(e,`div`,`card-body`);r.append(t.body);let i=$(e,`figcaption`,`card-footer bg-transparent small`),a=$(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,si(e,t.code)),n.append(r,i),n}function li(e,t){let n=$(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=$(e,`table`,`table table-sm align-middle mb-0`),i=$(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=$(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=$(e,`thead`);a.append(i);let o=$(e,`tbody`);for(let n of t){let t=$(e,`tr`),r=$(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=$(e,`td`);i.append(si(e,n.classes.join(` `)));let a=n.sections.map(e=>Br.find(t=>t.id===e)?.title??e);t.append(r,i,$(e,`td`,``,a.join(`, `)),$(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function ui(e,t,n){let r=$(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=$(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`,r.append(i,$(e,`p`,`text-body-secondary mb-4`,t.lead)),t.id===`engine-states`&&r.append(li(e,Wr));let a=$(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){let{template:n,title:o}=r;if(r.section!==t.id||n===void 0||o===void 0||i.length===0)continue;let s=ei(i,r.prefix),c=`${t.id}-${o.toLowerCase().replaceAll(/[^a-z0-9]+/gu,`-`)}`,l=s.columns.some(e=>e!==void 0),u=e.createDocumentFragment();if(l&&!Ur.has(n)){let t=$(e,`p`,`d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2`);t.append(ri(e,`arrow-left-right`),`Scroll sideways when the table runs past the card.`),u.append(t)}u.append(oi(e,n,s,`${c}-title`));let d=$(e,`div`,l?`col-xl-12`:`col`);d.append(ci(e,{id:c,title:o,code:ti(r.prefix,s),body:u})),a.append(d)}a.childElementCount>0&&r.append(a);let o=Gr[t.id];if(o!==void 0){let t=e.createElement(`template`);t.innerHTML=o;for(let n of t.content.querySelectorAll(`figcaption.card-footer > code`))n.replaceWith(si(e,n.textContent));r.append(t.content)}return r}function di(e,t,n){let r=$(e,`nav`),i=$(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=$(e,`div`,`col`),o=$(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=$(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=$(e,`li`);r.append(t),o.append(r)}a.append($(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function fi(e,t,n,r){let i=$(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=$(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary text-body-emphasis`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function pi(t,n,r){let i=$(t,`div`),a=$(t,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);a.href=`#content`;let o=$(t,`header`,`border-bottom bg-body-tertiary`),s=$(t,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),c=$(t,`div`,`me-auto`),l=$(t,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);l.append(ri(t,`box-seam`),`Veneer`),c.append(l,$(t,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let u=$(t,`div`,`d-flex flex-wrap align-items-center gap-3`),d=$(t,`p`,`small text-body-secondary mb-0`,Qr(n,r));d.setAttribute(`role`,`status`),d.setAttribute(`aria-label`,`Showcase state`),u.append(fi(t,`Stylesheets`,Ir,n),fi(t,`Color mode`,Lr,r),d),s.append(c,u),o.append(s);let f=$(t,`div`,`container-xxl px-4 py-5`),p=$(t,`div`,`row g-5`),m=$(t,`section`,`col-lg-3`);m.setAttribute(`aria-label`,`Contents`);let h=$(t,`div`,`d-lg-none`);h.append(di(t,zr,Br));let g=$(t,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);g.append(di(t,zr,Br)),m.append(h,g);let _=$(t,`main`,`col-lg-9`);_.id=`content`,_.tabIndex=-1;let ee=$r(Jr(e.bootstrap),Vr);for(let e of zr){let n=Br.filter(t=>t.group===e.id);if(n.length===0)continue;let r=$(t,`h2`,_.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,e.title);r.id=`group-${e.id}`;let i=$(t,`div`);i.append(r,...n.map(e=>ui(t,e,ee))),_.append(i)}return p.append(m,_),f.append(p),i.append(a,o,f),i}var mi=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function ri(e,t){let n=ni[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function ii(e,t,n){let r=ai(e,t,n),i=t===`raise`||t===`text`&&/^text-(?:primary|secondary|success|danger)$/u.test(n)?`light`:t===`text`&&/^text-(?:warning|info)$/u.test(n)?`dark`:Xr(n);if(i===void 0)return r;let a=$(e,`div`,`text-bg-${i} rounded p-1`);return i===`light`&&a.classList.add(`bg-white`),t===`raise`&&a.classList.replace(`p-1`,`p-3`),a.setAttribute(`data-bs-theme`,i),a.append(r),a}function ai(e,t,n){switch(t){case`swatch`:return $(e,`div`,`${n} border rounded p-3`);case`tint`:return $(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return $(e,`div`,/^border-(?:top|end|bottom|start)$/u.test(n)?`${n} p-2 small`:`border ${n} p-2 small`,n);case`stroke`:return $(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return $(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return $(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Box`);case`container`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-1 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-1 py-2 small`,`2`)),t}case`stack`:{let t=$(e,`div`,`d-flex flex-column border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`align`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Text`);case`item`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),$(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=$(e,`div`,`clearfix text-wrap border rounded p-1 small`);return t.append($(e,`span`,`${n} border rounded bg-body-tertiary px-2`,`Float`),`Text wraps beside the float.`),t}case`link`:{let t=$(e,`a`,`link-underline ${n}`,n);return t.href=`#`,t}case`image`:{let t=$(e,`img`,`${n} border rounded`);return t.src=Kr,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`,`${n} p-2 small`);return r.append($(e,`p`,`fw-semibold mb-1`,n),$(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),$(e,`p`,`mb-1`,`The quarterly report lists every open order.`),$(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),$(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),$(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),t.append(r),t}case`size`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`);return r.append($(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=$(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append($(e,`div`,`bg-body w-75 ${n} p-2`)),t}case`padding`:{let t=$(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append($(e,`div`,`bg-body p-1`)),t}case`text`:return $(e,`div`,n,n);case`tone`:return $(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=$(e,`div`,`fs-4`);return t.append(`Ag `,$(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=$(e,`div`,`row g-1 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=$(e,`div`,`col`);r.append($(e,`div`,`border rounded bg-body-tertiary text-center small`,n)),t.append(r)}return t}case`column`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,n);i.append($(e,`div`,`border rounded bg-primary-subtle py-2`));let a=$(e,`div`,`col`);return a.append($(e,`div`,`border rounded bg-body-tertiary py-2`)),r.append(i,a),t.append(r),t}case`offset`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,`col ${n}`);return i.append($(e,`div`,`border rounded bg-primary-subtle py-2`)),r.append(i),t.append(r),t}case`gutter`:{let t=$(e,`div`,`overflow-hidden`),r=$(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=$(e,`div`,`col-6`);n.append($(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function oi(e,t,n,r){let i=$(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=$(e,`table`,`table table-sm align-middle text-nowrap mb-0`),o=Hr.has(t)&&n.columns.every(e=>e===void 0)?`d-none d-sm-table-cell`:``,s=$(e,`tr`);s.append($(e,`th`,o,`Value`));for(let r of n.columns)s.append($(e,`th`,Ur.has(t)||t===`float`?`px-5`:``,r??`Base`));for(let e of s.children)e.setAttribute(`scope`,`col`);let c=$(e,`thead`);c.append(s);let l=$(e,`tbody`);for(let r of n.rows){let n=$(e,`tr`),i=$(e,`th`,`fw-normal ${o}`);i.setAttribute(`scope`,`row`),i.append($(e,`code`,`text-body-secondary`,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=$(e,`td`);i!==void 0&&((t===`tone`||i.startsWith(`link-opacity-`))&&r.append($(e,`code`,`d-block text-body-secondary mb-1`,i)),r.append(ii(e,t,i))),n.append(r)}l.append(n)}return a.append(c,l),i.append(a),i}function si(e,t){let n=$(e,`div`,`d-flex flex-wrap column-gap-2`);return n.append(...t.split(/\s+/u).filter(e=>e!==``).map(t=>$(e,`code`,`text-body-secondary text-nowrap`,t))),n}function ci(e,t){let n=$(e,`figure`,`card h-100 mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=$(e,`div`,`card-body`);r.append(t.body);let i=$(e,`figcaption`,`card-footer bg-transparent small`),a=$(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,si(e,t.code)),n.append(r,i),n}function li(e,t){let n=$(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=$(e,`table`,`table table-sm align-middle mb-0`),i=$(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=$(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=$(e,`thead`);a.append(i);let o=$(e,`tbody`);for(let n of t){let t=$(e,`tr`),r=$(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=$(e,`td`);i.append(si(e,n.classes.join(` `)));let a=n.sections.map(e=>Br.find(t=>t.id===e)?.title??e);t.append(r,i,$(e,`td`,``,a.join(`, `)),$(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function ui(e,t,n){let r=$(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=$(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`,r.append(i,$(e,`p`,`text-body-secondary mb-4`,t.lead)),t.id===`engine-states`&&r.append(li(e,Wr));let a=$(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){let{template:n,title:o}=r;if(r.section!==t.id||n===void 0||o===void 0||i.length===0)continue;let s=ei(i,r.prefix),c=`${t.id}-${o.toLowerCase().replaceAll(/[^a-z0-9]+/gu,`-`)}`,l=s.columns.some(e=>e!==void 0),u=e.createDocumentFragment();if(l){let t=$(e,`p`,`d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2`);t.append(ri(e,`arrow-left-right`),`Scroll sideways when the table runs past the card.`),u.append(t)}u.append(oi(e,n,s,`${c}-title`));let d=$(e,`div`,l||t.id===`background`||n===`scroll`?`col-xl-12`:`col`);d.append(ci(e,{id:c,title:o,code:ti(r.prefix,s),body:u})),a.append(d)}a.childElementCount>0&&r.append(a);let o=Gr[t.id];if(o!==void 0){let t=e.createElement(`template`);t.innerHTML=o;for(let n of t.content.querySelectorAll(`figcaption.card-footer > code`))n.replaceWith(si(e,n.textContent));r.append(t.content)}return r}function di(e,t,n){let r=$(e,`nav`),i=$(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=$(e,`div`,`col`),o=$(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=$(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=$(e,`li`);r.append(t),o.append(r)}a.append($(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function fi(e,t,n,r){let i=$(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=$(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary text-body-emphasis`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function pi(t,n,r){let i=$(t,`div`),a=$(t,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);a.href=`#content`;let o=$(t,`header`,`border-bottom bg-body-tertiary`),s=$(t,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),c=$(t,`div`,`me-auto`),l=$(t,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);l.append(ri(t,`box-seam`),`Veneer`),c.append(l,$(t,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let u=$(t,`div`,`d-flex flex-wrap align-items-center gap-3`),d=$(t,`p`,`small text-body-secondary mb-0`,Qr(n,r));d.setAttribute(`role`,`status`),d.setAttribute(`aria-label`,`Showcase state`),u.append(fi(t,`Stylesheets`,Ir,n),fi(t,`Color mode`,Lr,r),d),s.append(c,u),o.append(s);let f=$(t,`div`,`container-xxl px-4 py-5`),p=$(t,`div`,`row g-5`),m=$(t,`section`,`col-lg-3`);m.setAttribute(`aria-label`,`Contents`);let h=$(t,`div`,`d-lg-none`);h.append(di(t,zr,Br));let g=$(t,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);g.append(di(t,zr,Br)),m.append(h,g);let _=$(t,`main`,`col-lg-9`);_.id=`content`,_.tabIndex=-1;let ee=$r(Jr(e.bootstrap),Vr);for(let e of zr){let n=Br.filter(t=>t.group===e.id);if(n.length===0)continue;let r=$(t,`h2`,_.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,e.title);r.id=`group-${e.id}`;let i=$(t,`div`);i.append(r,...n.map(e=>ui(t,e,ee))),_.append(i)}return p.append(m,_),f.append(p),i.append(a,o,f),i}var mi=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 @layer theme, base, components, utilities;
@@ -23013,7 +23016,7 @@
   }
 }
 `;new class{#e;#t;#n;#r;#i;#a=new Set;#o=``;#s;constructor(e){this.#e=e,this.#t=e.createElement(`style`),this.#t.id=`veneer-bootstrap`,this.#t.textContent=Nn,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=mi}start(){this.destroy();let e=this.#e;this.#o=e.title,this.#s=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=Fr,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=pi(e,`bootstrap`,`light`),n=new AbortController,r=n.signal;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#d(e.target),{signal:r});let i=t.querySelector(`main`);i?.addEventListener(`click`,e=>this.#c(e),{signal:r}),i?.addEventListener(`click`,e=>this.#l(e.target),{signal:r}),i?.addEventListener(`submit`,e=>e.preventDefault(),{signal:r});for(let e of[u.open,u.close])t.addEventListener(e,e=>this.#u(e),{signal:r});e.defaultView?.addEventListener(`pagehide`,()=>this.destroy(),{once:!0,signal:r}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0;for(let e of this.#a)e.destroy();this.#a.clear(),e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#o,this.#s===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#s)}#c(e){let t=e.target;t instanceof Element&&t.closest(`a`)?.getAttribute(`href`)===`#`&&e.preventDefault()}#l(t){if(!(t instanceof Element))return;let n=t.closest(`button[aria-controls]`)?.getAttribute(`aria-controls`);if(n==null)return;let r=this.#r?.querySelector(`#${CSS.escape(n)}`);if(!(r instanceof HTMLElement)||!r.classList.contains(e.bootstrap.components.toast.base))return;let i=Mn(r);this.#a.add(i),i.show()}#u(e){if(!(e.target instanceof Element)||e.target.id!==`example-modal`)return;let t=this.#r?.querySelector(`#dialog-status`);t&&(t.textContent=e.type===u.open?qr.open:qr.close)}#d(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=Ir.find(e=>e.value===n.value)?.value,i=Lr.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.classList.toggle(`text-body-emphasis`,!t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=Qr(a,o))}}(document).start(),jn(document),window.addEventListener(`pagehide`,()=>jn(document).destroy(),{once:!0});</script>
-		<meta name="build-id" content="ad94fa2658902ddc8899bb9ef58535c4680598e193b74b2ec43c7baf3b313d25" />
+		<meta name="build-id" content="7b277fbab19abdc69d75e8c91699c2277f3e0179f1f25312c4f0a86b9304efec" />
 	</head>
 	<body>
 	</body>

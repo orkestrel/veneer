@@ -21,22 +21,23 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-solid-title" class="d-block fw-semibold">Solid variants</span>
 				<code class="text-body-secondary">btn btn-{color} btn-link</code>
-				<span class="d-block mt-1"
-					>Light and dark keep their color in both color modes, so each sits on a surface of the
-					opposite tone.</span
-				>
+				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-outline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
-				<button type="button" class="btn btn-outline-primary">Primary</button>
-				<button type="button" class="btn btn-outline-secondary">Secondary</button>
-				<button type="button" class="btn btn-outline-success">Success</button>
-				<button type="button" class="btn btn-outline-danger">Danger</button>
-				<button type="button" class="btn btn-outline-warning">Warning</button>
-				<button type="button" class="btn btn-outline-info">Info</button>
+				<div class="d-flex flex-wrap gap-2 bg-white border rounded p-2" data-bs-theme="light">
+					<button type="button" class="btn btn-outline-primary">Primary</button>
+					<button type="button" class="btn btn-outline-secondary">Secondary</button>
+					<button type="button" class="btn btn-outline-success">Success</button>
+					<button type="button" class="btn btn-outline-danger">Danger</button>
+				</div>
+				<div class="d-flex flex-wrap gap-2 bg-dark border rounded p-2" data-bs-theme="dark">
+					<button type="button" class="btn btn-outline-warning">Warning</button>
+					<button type="button" class="btn btn-outline-info">Info</button>
+				</div>
 				<div class="d-flex flex-wrap gap-2 w-100">
 					<div class="bg-dark border rounded p-2" data-bs-theme="dark">
 						<button type="button" class="btn btn-outline-light">Light button</button>
@@ -49,10 +50,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-outline-title" class="d-block fw-semibold">Outline variants</span>
 				<code class="text-body-secondary">btn btn-outline-{color}</code>
-				<span class="d-block mt-1"
-					>Light and dark keep their color in both color modes, so each sits on a surface of the
-					opposite tone.</span
-				>
+				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -93,7 +91,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+					class="btn btn-outline-secondary text-body-emphasis d-inline-flex align-items-center gap-2"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -111,7 +109,11 @@
 						/></svg
 					>Add member
 				</button>
-				<button type="button" class="btn btn-outline-secondary" aria-label="Settings">
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis"
+					aria-label="Settings"
+				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						width="1em"
@@ -141,7 +143,9 @@
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-disabled-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
 				<button type="button" class="btn btn-primary" disabled>Submit order</button>
-				<button type="button" class="btn btn-outline-secondary" disabled>Save draft</button>
+				<button type="button" class="btn btn-outline-secondary text-body-emphasis" disabled>
+					Save draft
+				</button>
 				<a class="btn btn-primary disabled" role="button" aria-disabled="true">Open invoice</a>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -154,7 +158,10 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-toggle-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-center gap-2 bg-white text-dark rounded-top"
+				data-bs-theme="light"
+			>
 				<button
 					type="button"
 					class="btn btn-outline-primary active"

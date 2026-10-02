@@ -1172,10 +1172,10 @@ export const NAMED_TEMPLATES: ReadonlySet<Template> = new Set<Template>([
 ])
 
 /**
- * Lists the specimen shapes whose grid columns shrink to any width the matrix cell gives them.
+ * Lists the specimen shapes whose fluid grid columns need a minimum matrix cell width.
  *
  * @remarks
- * A matrix of one of these shapes fits a narrow viewport, so it carries no scroll hint.
+ * Padded matrix headings keep these shapes wide enough for their bordered number chips.
  *
  * @example
  * ```ts

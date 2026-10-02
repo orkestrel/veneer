@@ -4,6 +4,7 @@ import { requireValue } from '@orkestrel/test'
 import { mount, readClasses, readContrast, readName, readRole } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
+import { page as browserPage } from 'vitest/browser'
 import {
 	ENGINE_ROWS,
 	ENGINE_SECTION,
@@ -68,6 +69,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'align',
 ])
 const INNER: readonly Template[] = Object.freeze([
+	'raise',
 	'item',
 	'float',
 	'scroll',
@@ -160,12 +162,28 @@ describe('createSpecimen', () => {
 		expect(createSpecimen(document, 'row', 'row-cols-2').textContent).toBe('1234')
 	})
 
-	it('fits each numbered row chip inside its column with a narrow gutter', () => {
-		const row = createSpecimen(document, 'row', 'row-cols-6')
-		expect(row.className).toBe('row g-1 row-cols-6')
-		expect([...row.querySelectorAll('.col > div')].map((chip) => chip.className)).toStrictEqual(
-			Array.from({ length: 4 }, () => 'border rounded bg-body-tertiary text-center small'),
-		)
+	it.each(['grid', 'gutters'])('keeps the %s chips legible at 390 px', async (section) => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet)
+		await browserPage.viewport(390, 844)
+		const host = mount(createShell(document, 'bootstrap', 'light'))
+		try {
+			const chips = [...host.querySelectorAll(`#${section} td .row > div > div`)]
+			expect(chips.length).toBeGreaterThan(100)
+			const crowded = chips.filter((chip) => {
+				const range = document.createRange()
+				range.selectNodeContents(chip)
+				const text = range.getBoundingClientRect()
+				const box = chip.getBoundingClientRect()
+				return text.left < box.left + 1 || text.right > box.right - 1
+			})
+			expect(crowded.map((chip) => chip.parentElement?.parentElement?.className)).toEqual([])
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+		} finally {
+			host.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
+		}
 	})
 
 	it('places the shown class on the element the shape names', () => {
@@ -219,9 +237,15 @@ describe('createSpecimen', () => {
 				]
 			}),
 		).toStrictEqual(
-			framed.map(([, , surface]) => [`text-bg-${surface} rounded p-1`, surface, true]),
+			framed.map(([, , surface]) => [
+				`text-bg-${surface} rounded p-1${surface === 'light' ? ' bg-white' : ''}`,
+				surface,
+				true,
+			]),
 		)
-		expect(createSpecimen(document, 'text', 'text-primary').className).toBe('text-primary')
+		expect(createSpecimen(document, 'text', 'text-primary').firstElementChild?.className).toBe(
+			'text-primary',
+		)
 		expect(
 			createSpecimen(document, 'edge', 'border-light-subtle').hasAttribute('data-bs-theme'),
 		).toBe(false)
@@ -237,6 +261,12 @@ describe('createSpecimen', () => {
 			const host = mount(createSection(document, text, FAMILIES))
 			try {
 				const names = [
+					'text-primary',
+					'text-secondary',
+					'text-success',
+					'text-danger',
+					'text-warning',
+					'text-info',
 					'text-white',
 					'text-white-50',
 					'text-light',
@@ -245,7 +275,7 @@ describe('createSpecimen', () => {
 					'text-dark',
 				]
 				const ratios = names.map((name) =>
-					readContrast(requireValue(host.querySelector(`div.${name}`))),
+					readContrast(requireValue(host.querySelector(`#text-fixed-text-colors div.${name}`))),
 				)
 				expect(names.filter((_name, index) => (ratios[index] ?? 0) < 3)).toStrictEqual([])
 			} finally {
@@ -502,7 +532,7 @@ describe('createSection', () => {
 		const gutters = requireValue(SECTIONS.find((section) => section.id === 'gutters'))
 		const fluid = createSection(document, gutters, FAMILIES)
 		expect(fluid.querySelectorAll('figure .table-responsive')).toHaveLength(3)
-		expect(fluid.querySelectorAll('figure p')).toHaveLength(0)
+		expect(fluid.querySelectorAll('figure p')).toHaveLength(3)
 	})
 
 	it('draws a different row gap in every row of the row-gap matrix', () => {
