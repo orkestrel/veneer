@@ -143,6 +143,7 @@ describe('Tooltip oracle', () => {
 									observations.set(
 										'refusal',
 										isObject(error) &&
+											'message' in error &&
 											typeof error.message === 'string' &&
 											error.message.includes('show on visible elements'),
 									)

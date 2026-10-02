@@ -843,6 +843,12 @@ export interface TipInterface extends ComponentInterface {
 	disable(): void
 	/** Recomputes the shown tip's placement. */
 	update(): void
+	/**
+	 * Replaces the tip's content; a shown tip renders again with it.
+	 *
+	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
+	 */
+	write(content: TooltipContent): void
 }
 
 /**
