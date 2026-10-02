@@ -50,8 +50,8 @@ export class Modal implements ModalInterface {
 		})
 		this.#trap = new Trap(element)
 		this.#lock = new Lock(element.ownerDocument)
-		this.#unbind = bindEventMap(element, MODAL_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, MODAL_EVENTS, options.on)
 		element.addEventListener(
 			'keydown',
 			(event) => {

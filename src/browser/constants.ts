@@ -249,6 +249,38 @@ export const TIP_TEMPLATES = Object.freeze({
 	popover: `<div class="${CLASS_NAMES.bootstrap.components.popover.base}" role="tooltip"><div class="${CLASS_NAMES.bootstrap.components.popover.arrow}"></div><h3 class="${CLASS_NAMES.bootstrap.components.popover.header}"></h3><div class="${CLASS_NAMES.bootstrap.components.popover.body}"></div></div>`,
 })
 
+/** Maps each tip profile to its content selectors and keys. */
+export const TIP_SLOTS = Object.freeze({
+	tooltip: Object.freeze([
+		Object.freeze({
+			selector: `.${CLASS_NAMES.bootstrap.components.tooltip.inner}`,
+			key: 'title' as const,
+		}),
+	]),
+	popover: Object.freeze([
+		Object.freeze({
+			selector: `.${CLASS_NAMES.bootstrap.components.popover.header}`,
+			key: 'title' as const,
+		}),
+		Object.freeze({
+			selector: `.${CLASS_NAMES.bootstrap.components.popover.body}`,
+			key: 'body' as const,
+		}),
+	]),
+})
+
+/** Supplies the automatic placement class for each tip profile. */
+export const TIP_CLASSES = Object.freeze({
+	tooltip: CLASS_NAMES.bootstrap.components.bs.tooltip.auto,
+	popover: CLASS_NAMES.bootstrap.components.bs.popover.auto,
+})
+
+/** Selects the placement arrow for each tip profile. */
+export const TIP_ARROWS = Object.freeze({
+	tooltip: `.${CLASS_NAMES.bootstrap.components.tooltip.arrow}`,
+	popover: `.${CLASS_NAMES.bootstrap.components.popover.arrow}`,
+})
+
 /** Names the placement attribute and the physical sides used in fallback ranking. */
 export const PLACEMENT_NAMES = Object.freeze({
 	attribute: 'data-popper-placement',

@@ -58,6 +58,7 @@ export class Carousel implements CarouselInterface {
 		options = resolveCarouselOptions(parseInput(element), options)
 		this.#options = options
 		this.#interval = options.autoplay?.interval ?? CAROUSEL_DEFAULTS.interval
+		context.own(this)
 		this.#unbind = bindEventMap(element, CAROUSEL_EVENTS, options.on)
 		const signal = this.#lifetime.signal
 		if (options.keyboard ?? true)
@@ -101,7 +102,6 @@ export class Carousel implements CarouselInterface {
 				},
 			})
 		}
-		context.own(this)
 		if (options.autoplay?.ride === 'load') this.start()
 	}
 

@@ -51,8 +51,8 @@ export class Dropdown implements DropdownInterface {
 		}
 		this.#context = context
 		this.#options = resolveDropdownOptions(parseInput(element), options, element.ownerDocument)
-		this.#unbind = bindEventMap(element, DROPDOWN_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, DROPDOWN_EVENTS, options.on)
 	}
 
 	/** Returns the toggle host. */

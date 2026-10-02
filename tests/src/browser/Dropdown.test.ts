@@ -1,6 +1,12 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
-import { createDropdownPlugin, Registry, createDropdown, createEngine } from '@src/browser'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import {
+	createDropdownPlugin,
+	Registry,
+	createDropdown,
+	createEngine,
+	createTooltip,
+} from '@src/browser'
+import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -17,6 +23,94 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('S9 retains the tooltip anchor when a shared dropdown toggle closes', () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('title', 'Hint')
+		document.body.append(fixture.element)
+		const dropdown = createDropdown(fixture.toggle)
+		const tooltip = createTooltip(fixture.toggle, { animation: false })
+		try {
+			dropdown.show()
+			tooltip.show()
+			const tooltipAnchor = requireValue(tooltip.panel).style.getPropertyValue('position-anchor')
+			const menuAnchor = fixture.menu.style.getPropertyValue('position-anchor')
+			expect(fixture.toggle.style.getPropertyValue('anchor-name').split(/,\s*/u)).toEqual([
+				menuAnchor,
+				tooltipAnchor,
+			])
+			dropdown.destroy()
+			expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe(tooltipAnchor)
+			expect(tooltip.visible).toBe(true)
+			tooltip.destroy()
+			expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe('')
+		} finally {
+			dropdown.destroy()
+			tooltip.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('S26 records direction changes after module evaluation for dropdown placement', async () => {
+		const viewport = { width: innerWidth, height: innerHeight }
+		await page.viewport(1000, 800)
+		const fixture = buildDropdown()
+		fixture.element.className = 'dropstart'
+		fixture.element.style.cssText = 'position:fixed;left:300px;top:300px;width:180px'
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.markup, frame: {} })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('.dropdown'))
+		expectedRoot.className = 'dropstart'
+		expectedRoot.style.cssText = fixture.element.style.cssText
+		const direction = document.documentElement.getAttribute('dir')
+		document.documentElement.dir = 'ltr'
+		document.body.append(fixture.element)
+		const dropdown = createDropdown(fixture.toggle)
+		const handle = oracle.construct(requireValue(expectedRoot.querySelector('button')), 'Dropdown')
+		try {
+			oracle.document.documentElement.dir = 'rtl'
+			document.documentElement.dir = 'rtl'
+			handle.call('show')
+			dropdown.show()
+			await waitForDelay(30)
+			expect(
+				expectedRoot.querySelector('.dropdown-menu')?.getAttribute('data-popper-placement'),
+			).toBe('left-start')
+			expect(dropdown.placement).toBe('right-start')
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'floating-direction:dropdown',
+							readings: [
+								{
+									path: 'panel',
+									property: 'placement',
+									value:
+										expectedRoot
+											.querySelector('.dropdown-menu')
+											?.getAttribute('data-popper-placement') ?? undefined,
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'floating-direction:dropdown',
+							readings: [{ path: 'panel', property: 'placement', value: dropdown.placement }],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'floating-direction:dropdown',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			dropdown.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+			if (direction === null) document.documentElement.removeAttribute('dir')
+			else document.documentElement.setAttribute('dir', direction)
+			await page.viewport(viewport.width, viewport.height)
+		}
+	})
 	it('dismisses an outside click and carries its clickEvent', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)

@@ -41,6 +41,7 @@ export class Collapse implements CollapseInterface {
 		this.#context = context
 		options = resolveCollapseOptions(parseInput(element), options, element.ownerDocument)
 		this.#options = options
+		context.own(this)
 		this.#unbind = bindEventMap(element, COLLAPSE_EVENTS, options.on)
 		this.#remember(element, ['class', 'style'])
 		this.#triggers = Array.from(
@@ -48,7 +49,6 @@ export class Collapse implements CollapseInterface {
 		)
 			.filter(isBrowserElement)
 			.filter((trigger) => resolveTargets(trigger).includes(element))
-		context.own(this)
 		if (options.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
 				const target = resolveTargets(trigger)[0]

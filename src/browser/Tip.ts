@@ -10,13 +10,21 @@ import type {
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '@src/core'
-import { TIP_EVENTS, MODAL_EVENTS, TIP_TEMPLATES } from './constants.js'
+import {
+	TIP_EVENTS,
+	MODAL_EVENTS,
+	TIP_TEMPLATES,
+	TIP_SLOTS,
+	TIP_CLASSES,
+	TIP_ARROWS,
+} from './constants.js'
 import {
 	awaitTransition,
 	bindEventMap,
 	emitEvent,
 	renderTip,
 	resolveTipOptions,
+	resolveTipDelegate,
 } from './helpers.js'
 import { isBrowserElement } from './validators.js'
 import { Placement } from './Placement.js'
@@ -25,6 +33,7 @@ import { parseTipInput } from './parsers.js'
 /** Owns shared tip rendering, triggers, delays, placement, and disposal for a Bootstrap tip profile. */
 export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	static #sequence = 0
+	static #hosts = new WeakMap<HTMLElement, Set<TipInterface>>()
 	#element: HTMLElement
 	#context: ComponentContext<Tip<P>>
 	#profile: P
@@ -62,6 +71,10 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			profile,
 			element.ownerDocument,
 		)
+		context.own(this)
+		const tips = Tip.#hosts.get(element) ?? new Set<TipInterface>()
+		tips.add(this)
+		Tip.#hosts.set(element, tips)
 		this.#unbind = bindEventMap(element, TIP_EVENTS[profile], options.on)
 		const signal = this.#controller.signal
 		const trigger = this.#options.trigger
@@ -92,7 +105,6 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 				element.removeAttribute('title')
 			}
 		}
-		context.own(this)
 	}
 
 	/** Returns the Bootstrap profile supplying this tip's content and behavior. */
@@ -141,27 +153,22 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			throw new VeneerError('TIP_HIDDEN', 'Use show on visible elements')
 		const title =
 			this.#options.content?.title || this.#element.getAttribute('data-bs-original-title') || ''
-		if (!this.#enabled || !(title || (this.#profile === 'popover' && this.#options.content?.body)))
-			return
+		const content = this.#content ?? { title, body: this.#options.content?.body }
+		if (!this.#enabled || !TIP_SLOTS[this.#profile].some((slot) => content[slot.key])) return
 		if (
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].show).defaultPrevented ||
 			this.destroyed ||
 			!this.#element.isConnected
 		)
 			return
-		this.#disposePanel()
-		const classes = CLASS_NAMES.bootstrap.components
-		const content = this.#content ?? { title, body: this.#options.content?.body }
+		const previous = this.#panel?.id
+		this.#disposePanel(false)
 		const panel = renderTip(this.#element.ownerDocument, {
 			...this.#options.content,
 			template: this.#options.content?.template ?? TIP_TEMPLATES[this.#profile],
-			content:
-				this.#profile === 'tooltip'
-					? { [`.${classes.tooltip.inner}`]: content.title }
-					: {
-							[`.${classes.popover.header}`]: content.title,
-							[`.${classes.popover.body}`]: content.body,
-						},
+			content: Object.fromEntries(
+				TIP_SLOTS[this.#profile].map((slot) => [slot.selector, content[slot.key]]),
+			),
 			...(this.#options.sanitize ? { sanitize: this.#options.sanitize } : {}),
 		})
 		if (!panel) return
@@ -170,25 +177,28 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			CLASS_NAMES.bootstrap.composables.fade,
 			CLASS_NAMES.bootstrap.composables.show,
 		)
-		panel.classList.add(
-			this.#profile === 'tooltip' ? classes.bs.tooltip.auto : classes.bs.popover.auto,
-		)
+		panel.classList.add(TIP_CLASSES[this.#profile])
 		let id: string
 		do {
 			id = `${this.#profile}${++Tip.#sequence}`
 		} while (this.#element.ownerDocument.getElementById(id))
 		panel.setAttribute('id', id)
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
-		this.#element.setAttribute('aria-describedby', id)
+		const descriptions = new Set(
+			this.#element
+				.getAttribute('aria-describedby')
+				?.split(/\s+/u)
+				.filter((token) => token && token !== previous),
+		)
+		descriptions.add(id)
+		this.#element.setAttribute('aria-describedby', [...descriptions].join(' '))
 		;(this.#options.container ?? this.#element.ownerDocument.body).append(panel)
 		emitEvent(this.#element, TIP_EVENTS[this.#profile].insert)
 		if (this.destroyed) return
 		const position = this.#options.position
 		const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
 		const side = position?.side ?? 'top'
-		const arrow = panel.querySelector<HTMLElement>(
-			`.${this.#profile === 'tooltip' ? classes.tooltip.arrow : classes.popover.arrow}`,
-		)
+		const arrow = panel.querySelector<HTMLElement>(TIP_ARROWS[this.#profile])
 		this.#position = new Placement({
 			...position,
 			reference: this.#element,
@@ -252,7 +262,6 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			...content,
 		}
 		if (this.visible) {
-			this.#disposePanel()
 			this.show()
 		}
 	}
@@ -262,19 +271,34 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		this.#controller.abort()
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		this.#touch?.abort()
-		const title = this.#element.getAttribute('data-bs-original-title')
-		if (title) this.#element.setAttribute('title', title)
+		const tips = Tip.#hosts.get(this.#element)
+		tips?.delete(this)
+		if (!tips?.size) {
+			Tip.#hosts.delete(this.#element)
+			const title = this.#element.getAttribute('data-bs-original-title')
+			if (title) this.#element.setAttribute('title', title)
+		}
 		this.#disposePanel()
 		this.#unbind()
 		this.#context.release(this)
 	}
 
-	#disposePanel(): void {
+	#disposePanel(describe = true): void {
 		this.#pending?.controller.abort()
 		this.#pending = undefined
 		this.#position?.destroy()
 		this.#position = undefined
 		this.#panel?.remove()
+		if (describe && this.#panel) {
+			const descriptions =
+				this.#element
+					.getAttribute('aria-describedby')
+					?.split(/\s+/u)
+					.filter((token) => token && token !== this.#panel?.id) ?? []
+			if (descriptions.length)
+				this.#element.setAttribute('aria-describedby', descriptions.join(' '))
+			else this.#element.removeAttribute('aria-describedby')
+		}
 		this.#panel = undefined
 	}
 	#complete(showing: boolean, panel: HTMLElement): void {
@@ -296,7 +320,6 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		} else {
 			if (Object.values(this.#active).some(Boolean)) return
 			if (!this.#hovered) this.#disposePanel()
-			this.#element.removeAttribute('aria-describedby')
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].close)
 		}
 	}
@@ -332,13 +355,12 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			)
 				return
 			const existing = this.#context.component(element)
-			const { selector: _selector, ...options } = this.#options
 			return existing !== undefined
 				? existing
 				: new Tip(
 						element,
 						this.#context,
-						{ ...options, trigger: { click: false, focus: false, hover: false } },
+						resolveTipDelegate(this.#options, this.#profile),
 						this.#profile,
 					)
 		}

@@ -141,6 +141,20 @@ export class Placement implements PlacementInterface {
 		this.#frame = undefined
 		this.#task = undefined
 		for (const snapshot of this.#snapshots) {
+			if (snapshot.element === this.#options.reference && snapshot.property === 'anchor-name') {
+				const names = snapshot.element.style
+					.getPropertyValue('anchor-name')
+					.split(/,\s*/u)
+					.filter((name) => name && name !== this.#name)
+				if (names.length)
+					snapshot.element.style.setProperty(
+						'anchor-name',
+						names.join(', '),
+						snapshot.element.style.getPropertyPriority('anchor-name'),
+					)
+				else snapshot.element.style.removeProperty('anchor-name')
+				continue
+			}
 			if (snapshot.value)
 				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
 			else snapshot.element.style.removeProperty(snapshot.property)
@@ -166,7 +180,18 @@ export class Placement implements PlacementInterface {
 		if (!reference.isConnected || !element.isConnected) return
 		const settings = this.#settings
 		const rtl = getComputedStyle(element).direction === 'rtl'
-		reference.style.setProperty('anchor-name', this.#name)
+		const names = new Set(
+			reference.style
+				.getPropertyValue('anchor-name')
+				.split(/,\s*/u)
+				.filter((name) => name && name !== 'none'),
+		)
+		names.add(this.#name)
+		reference.style.setProperty(
+			'anchor-name',
+			[...names].join(', '),
+			reference.style.getPropertyPriority('anchor-name'),
+		)
 		element.style.setProperty('position-anchor', this.#name)
 		element.style.position = 'absolute'
 		element.style.translate = 'none'

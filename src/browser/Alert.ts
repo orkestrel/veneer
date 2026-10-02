@@ -20,8 +20,8 @@ export class Alert implements AlertInterface {
 	constructor(element: HTMLElement, context: ComponentContext<Alert>, options: AlertOptions = {}) {
 		this.#element = element
 		this.#context = context
-		this.#unbind = bindEventMap(element, ALERT_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, ALERT_EVENTS, options.on)
 	}
 
 	/** Returns the alert host, including after removal. */

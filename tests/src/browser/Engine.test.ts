@@ -1,6 +1,12 @@
 import type { ComponentContext, ComponentInterface } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
-import { createRecorder, requireValue, waitForEvent } from '@orkestrel/test'
+import {
+	createRecorder,
+	requireValue,
+	waitForEvent,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
 	Engine,
@@ -13,10 +19,23 @@ import {
 	createCollapsePlugin,
 	createTabPlugin,
 	createTooltipPlugin,
+	createBootstrapPlugins,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import {
 	buildComponentLifetime,
+	buildConflict,
+	buildAlert,
+	buildButton,
+	buildCarousel,
+	buildCollapse,
+	buildDropdown,
+	buildModal,
+	buildScrollspy,
+	buildTabs,
+	buildToast,
+	buildTooltip,
+	buildPopover,
 	buildEnginePlugin,
 	createKeyboardEvent,
 	createOracle,
@@ -25,8 +44,104 @@ import {
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
 import { describe, expect, it } from 'vitest'
+import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it.each(createBootstrapPlugins().map((plugin) => plugin.name))(
+		'S10 rejects a duplicate %s before hooks or host writes',
+		async (name) => {
+			const fixture =
+				name === 'alert'
+					? buildAlert()
+					: name === 'button'
+						? buildButton()
+						: name === 'carousel'
+							? buildCarousel(false)
+							: name === 'collapse'
+								? buildCollapse()
+								: name === 'dropdown'
+									? buildDropdown()
+									: name === 'modal'
+										? buildModal()
+										: name === 'scrollspy'
+											? buildScrollspy()
+											: name === 'tab'
+												? buildTabs()
+												: name === 'toast'
+													? buildToast()
+													: name === 'tooltip'
+														? buildTooltip()
+														: name === 'popover'
+															? buildPopover()
+															: {
+																	element: build('div', {
+																		classes: 'offcanvas offcanvas-start',
+																		attributes: { id: 'offcanvas', tabindex: '-1' },
+																	}),
+																}
+			const root = render('')
+			root.append(fixture.element)
+			const selector =
+				name === 'collapse'
+					? '#panel'
+					: name === 'dropdown'
+						? '[data-bs-toggle="dropdown"]'
+						: name === 'scrollspy'
+							? '#spy'
+							: name === 'tab'
+								? '#last'
+								: `#${name}`
+			const host = requireValue(
+				fixture.element.matches(selector)
+					? fixture.element
+					: fixture.element.querySelector<HTMLElement>(selector),
+			)
+			if (name === 'tooltip' || name === 'popover') host.setAttribute('data-bs-trigger', 'click')
+			if (name === 'toast') host.classList.add('show')
+			const scope = createEngine(root, {
+				plugins: createBootstrapPlugins().map((plugin) => ({
+					name: plugin.name,
+					is: plugin.is,
+					create: plugin.create,
+					routes: plugin.routes,
+				})),
+			})
+			const first = createRecorder<readonly [Event]>()
+			const rejected = createRecorder<readonly [Event]>()
+			const component = buildConflict(name, host, first.handler)
+			const attributes = host.outerHTML
+			try {
+				expect(() => buildConflict(name, host, rejected.handler)).toThrow(
+					expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+				)
+				expect(host.outerHTML).toBe(attributes)
+				if (name === 'scrollspy')
+					await waitForCondition('initial section activation', () => first.count === 1)
+				const before = first.count
+				if (name === 'scrollspy') host.scrollTo({ top: 400, behavior: 'instant' })
+				else if (name === 'modal' || name === 'offcanvas') {
+					const trigger = build('button', {
+						attributes: { 'data-bs-toggle': name, 'data-bs-target': `#${name}` },
+					})
+					root.append(trigger)
+					trigger.click()
+				} else if (name === 'alert' || name === 'toast')
+					requireValue(host.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
+				else if (name === 'carousel') requireValue(root.querySelector<HTMLElement>('#next')).click()
+				else if (name === 'collapse')
+					requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')).click()
+				else host.click()
+				await waitForCondition('first component handles its trigger', () => first.count > before)
+				await waitForDelay(30)
+				expect(first.count).toBe(before + (name === 'toast' ? 2 : 1))
+				expect(rejected.count).toBe(0)
+			} finally {
+				component.destroy()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('routes and boots a consumer plugin through its context without an engine edit', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
@@ -440,7 +555,7 @@ describe('engine oracle departures', () => {
 										path: 'scope',
 										property: 'tip-initialization',
 										value:
-											host.getAttribute('title') === 'Boot' ? 'Page script required' : 'Boot route',
+											host.getAttribute('title') === 'Boot' ? 'Page script required' : 'Boot only',
 									},
 								],
 							},
@@ -452,7 +567,7 @@ describe('engine oracle departures', () => {
 									{
 										path: 'scope',
 										property: 'tip-initialization',
-										value: original.element === tooltip ? 'Boot route' : 'Page script required',
+										value: original.element === tooltip ? 'Boot only' : 'Page script required',
 									},
 								],
 							},

@@ -31,8 +31,8 @@ export class Tab implements TabInterface {
 		this.#parent = element.closest(
 			`.${CLASS_NAMES.bootstrap.components.list.group.base}, .${CLASS_NAMES.bootstrap.components.nav.base}, [role="tablist"]`,
 		)
-		this.#unbind = bindEventMap(element, TAB_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, TAB_EVENTS, options.on)
 		if (!isBrowserElement(this.#parent)) return
 		this.#attribute(this.#parent, 'role', 'tablist', true)
 		for (const child of this.#children()) {

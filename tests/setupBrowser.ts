@@ -43,6 +43,32 @@ import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { Placement } from '../src/browser/Placement.js'
+import {
+	Alert,
+	Button,
+	Carousel,
+	Collapse,
+	Dropdown,
+	Modal,
+	Offcanvas,
+	Scrollspy,
+	Tab,
+	Toast,
+	Tip,
+	Registry,
+	createAlertPlugin,
+	createButtonPlugin,
+	createCarouselPlugin,
+	createCollapsePlugin,
+	createDropdownPlugin,
+	createModalPlugin,
+	createOffcanvasPlugin,
+	createScrollspyPlugin,
+	createTabPlugin,
+	createToastPlugin,
+	createTooltipPlugin,
+	createPopoverPlugin,
+} from '../src/browser/index.js'
 import { readLonghands } from './setupStyles.js'
 
 /** Records update requests while executing the real placement lifetime. */
@@ -1071,11 +1097,38 @@ export async function createOracle(options: OracleOptions) {
 		)
 		const realm = requireValue(frame.contentWindow)
 		const root = requireValue(frame.contentDocument)
+		const errors = createRecorder<readonly unknown[]>()
+		const output: unknown = Reflect.get(realm, 'console')
+		if (!isObject(output)) throw new Error('Missing oracle console')
+		Reflect.set(output, 'error', errors.handler)
 		return {
 			frame,
 			document: root,
 			window: realm,
 			root: root.body,
+			get errors(): readonly TranscriptReading[] {
+				return errors.calls.map((args, index) => ({
+					path: '$',
+					property: `console.error[${index}]`,
+					value: args.map(String).join(' '),
+				}))
+			},
+			construct(element: Element, name: string, config: Readonly<Record<string, unknown>> = {}) {
+				const bootstrap: unknown = Reflect.get(realm, 'bootstrap')
+				if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
+				const constructor: unknown = Reflect.get(bootstrap, name)
+				if (typeof constructor !== 'function') throw new Error(`Unknown Bootstrap plugin ${name}`)
+				const instance: unknown = Reflect.construct(constructor, [element, config])
+				if (!isObject(instance)) throw new Error('Missing Bootstrap instance')
+				return {
+					call(method: string, args: readonly unknown[] = []): unknown {
+						const operation: unknown = Reflect.get(instance, method)
+						if (typeof operation !== 'function')
+							throw new Error(`Unknown Bootstrap method ${method}`)
+						return Reflect.apply(operation, instance, args)
+					},
+				}
+			},
 			destroy() {
 				frame.remove()
 			},
@@ -1598,7 +1651,10 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 						? 'left'
 						: scenario.placement
 				: scenario.placement
-		const fallback = dropdown ? undefined : resolveTipOptions(input).position?.fallback
+		const fallback = dropdown
+			? undefined
+			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
+					?.fallback
 		const options: PlacementOptions = {
 			reference:
 				scenario.reference === 'parent'
@@ -1862,11 +1918,19 @@ export class TranscriptRecorder {
 	}
 
 	#relationships(): void {
+		for (const profile of ['tooltip', 'popover']) {
+			const panels = Array.from(this.#nodes).filter((node) => node.classList.contains(profile))
+			for (const [index, panel] of panels.entries())
+				if (panel.id) this.#tokens.set(panel.id, `@${profile}[${index + 1}]`)
+		}
 		for (const node of this.#nodes) {
 			for (const name of ['aria-describedby', 'aria-labelledby', 'aria-controls', 'for']) {
 				const values = node.getAttribute(name)?.split(/\s+/u) ?? []
 				for (const [index, id] of values.entries()) {
-					if (Array.from(this.#nodes).some((candidate) => candidate.id === id))
+					if (
+						!this.#tokens.has(id) &&
+						Array.from(this.#nodes).some((candidate) => candidate.id === id)
+					)
 						this.#tokens.set(id, `@${this.#path(node)}:${name}[${index}]`)
 				}
 			}
@@ -2111,6 +2175,33 @@ export function compareTranscripts(
 	return { differences: Object.freeze(differences), unused: Object.freeze(unused) }
 }
 
+/** Separates placement styles from tip transcripts while retaining ordered attribute and event readings.
+ * @param transcript - Recorded checkpoints for a floating scenario.
+ * @returns Checkpoints with style readings removed and remaining write indices compacted.
+ */
+export function readTipTranscript(
+	transcript: readonly TranscriptCheckpoint[],
+): readonly TranscriptCheckpoint[] {
+	return transcript.map((checkpoint) => {
+		const indices = new Map<string, number>()
+		return {
+			...checkpoint,
+			readings: checkpoint.readings
+				.filter(
+					(reading) =>
+						reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
+				)
+				.map((reading) => ({
+					...reading,
+					property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+						if (!indices.has(index)) indices.set(index, indices.size)
+						return `writes[${indices.get(index)}]`
+					}),
+				})),
+		}
+	})
+}
+
 /** Builds a real abortable DOM lifetime at the plugin factory boundary.
  * @param element - Host whose listeners the lifetime owns.
  * @returns A component contract that releases its native event listener on destroy.
@@ -2203,4 +2294,47 @@ export function buildCarousel(animated = true, count = 3) {
 		}),
 	)
 	return { element, host, markup: element.outerHTML }
+}
+
+/** Constructs a family with a real registry and hooks for conflict cleanup proofs.
+ * @param name - Built-in family name.
+ * @param element - Held host.
+ * @param hook - Recorder receiving the family's wire event.
+ * @returns The constructed component; a held host throws its registry conflict.
+ */
+export function buildConflict(
+	name: string,
+	element: HTMLElement,
+	hook: (event: Event) => void,
+): ComponentInterface {
+	const registry = new Registry(element.ownerDocument)
+	const on = { show: hook, hide: hook, close: hook, toggle: hook, slide: hook, activate: hook }
+	switch (name) {
+		case 'alert':
+			return new Alert(element, registry.context(createAlertPlugin()), { on })
+		case 'button':
+			return new Button(element, registry.context(createButtonPlugin()), { on })
+		case 'carousel':
+			return new Carousel(element, registry.context(createCarouselPlugin()), { on })
+		case 'collapse':
+			return new Collapse(element, registry.context(createCollapsePlugin()), { on, toggle: false })
+		case 'dropdown':
+			return new Dropdown(element, registry.context(createDropdownPlugin()), { on })
+		case 'modal':
+			return new Modal(element, registry.context(createModalPlugin()), { on })
+		case 'offcanvas':
+			return new Offcanvas(element, registry.context(createOffcanvasPlugin()), { on })
+		case 'scrollspy':
+			return new Scrollspy(element, registry.context(createScrollspyPlugin()), { on })
+		case 'tab':
+			return new Tab(element, registry.context(createTabPlugin()), { on })
+		case 'toast':
+			return new Toast(element, registry.context(createToastPlugin()), { on })
+		case 'tooltip':
+			return new Tip(element, registry.context(createTooltipPlugin()), { on }, 'tooltip')
+		case 'popover':
+			return new Tip(element, registry.context(createPopoverPlugin()), { on }, 'popover')
+		default:
+			throw new Error(`Unknown family ${name}`)
+	}
 }
