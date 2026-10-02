@@ -6,13 +6,13 @@ import { createEngine, createTab } from '../../../src/browser/factories.js'
 import { Engine } from '../../../src/browser/Engine.js'
 import { readDepartures } from '../../setup.js'
 import {
+	buildTabs,
 	compareTranscripts,
 	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
 	runSteps,
 } from '../../setupBrowser.js'
-import { buildTabs } from './setupDisclosure.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
