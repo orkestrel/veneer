@@ -8,6 +8,8 @@ import type {
 	EngineInterface,
 	ModalInterface,
 	ModalOptions,
+	OffcanvasInterface,
+	OffcanvasOptions,
 	TabInterface,
 	TabOptions,
 	ToastInterface,
@@ -18,9 +20,26 @@ import { Button } from './Button.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
 import { Modal } from './Modal.js'
+import { Offcanvas } from './Offcanvas.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
-import { readInput, resolveCollapseOptions, resolveModalOptions } from './helpers.js'
+import {
+	readInput,
+	resolveCollapseOptions,
+	resolveModalOptions,
+	resolveOffcanvasOptions,
+} from './helpers.js'
+
+Engine.install('offcanvas', {
+	create: (element, owner) =>
+		new Offcanvas(element, owner, resolveOffcanvasOptions(readInput(element, 'offcanvas'))),
+	dispatch(component, interaction) {
+		if (!(component instanceof Offcanvas)) return
+		if (interaction.route.action === 'dismiss') component.hide()
+		else if (interaction.route.action === 'load') component.show()
+		else component.activate(interaction.trigger)
+	},
+})
 
 Engine.install('modal', {
 	create: (element, owner) =>
@@ -177,4 +196,26 @@ export function createModal(element: HTMLElement, options: ModalOptions = {}): M
 	)
 	owner.own('modal', component)
 	return component
+}
+
+/**
+ * Creates or returns the registered panel with resolved markup and typed options.
+ * @param element - Bootstrap offcanvas host.
+ * @param options - Explicit options overriding markup leaves.
+ * @returns The live panel registered in the document scope.
+ * @example
+ * createOffcanvas(element, { scroll: true }).show()
+ */
+export function createOffcanvas(
+	element: HTMLElement,
+	options: OffcanvasOptions = {},
+): OffcanvasInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'offcanvas')
+	if (existing instanceof Offcanvas) return existing
+	return new Offcanvas(
+		element,
+		owner,
+		resolveOffcanvasOptions(readInput(element, 'offcanvas'), options),
+	)
 }
