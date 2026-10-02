@@ -167,7 +167,7 @@ export class Placement implements PlacementInterface {
 		const rtl = getComputedStyle(element).direction === 'rtl'
 		reference.style.setProperty('anchor-name', this.#name)
 		element.style.setProperty('position-anchor', this.#name)
-		element.style.position = 'fixed'
+		element.style.position = 'absolute'
 		element.style.translate = 'none'
 		// Measure the ordinary containing block before an anchor area can shrink-wrap its content.
 		element.style.setProperty('position-area', 'none')
@@ -179,6 +179,7 @@ export class Placement implements PlacementInterface {
 		if (width?.value) element.style.setProperty('width', width.value, width.priority)
 		else element.style.removeProperty('width')
 		element.style.width = getComputedStyle(element).width
+		element.style.position = 'fixed'
 		element.style.inset = 'auto'
 		const requested =
 			settings.placement === 'auto' ? (this.#automatic()[0] ?? 'bottom') : settings.placement
