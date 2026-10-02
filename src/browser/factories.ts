@@ -127,12 +127,13 @@ export function createScrollspy(
 ): ScrollspyInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'scrollspy')
-	if (existing instanceof Scrollspy) return existing
-	return new Scrollspy(
-		element,
-		resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
-		owner,
-	)
+	return configureComponent(existing instanceof Scrollspy ? existing : undefined, options, () => {
+		return new Scrollspy(
+			element,
+			resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
+			owner,
+		)
+	})
 }
 
 Engine.install('carousel', {
@@ -163,12 +164,13 @@ export function createCarousel(
 ): CarouselInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'carousel')
-	if (existing instanceof Carousel) return existing
-	return new Carousel(
-		element,
-		owner,
-		resolveCarouselOptions(readInput(element, 'carousel'), options),
-	)
+	return configureComponent(existing instanceof Carousel ? existing : undefined, options, () => {
+		return new Carousel(
+			element,
+			owner,
+			resolveCarouselOptions(readInput(element, 'carousel'), options),
+		)
+	})
 }
 
 Engine.install('dropdown', {
@@ -306,8 +308,9 @@ export function createEngine(root: Document | HTMLElement = document): EngineInt
 export function createTab(element: HTMLElement, options: TabOptions = {}): TabInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'tab')
-	if (existing instanceof Tab) return existing
-	return new Tab(element, options, owner)
+	return configureComponent(existing instanceof Tab ? existing : undefined, options, () => {
+		return new Tab(element, options, owner)
+	})
 }
 
 /**
@@ -325,12 +328,13 @@ export function createCollapse(
 ): CollapseInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'collapse')
-	if (existing instanceof Collapse) return existing
-	return new Collapse(
-		element,
-		resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
-		owner,
-	)
+	return configureComponent(existing instanceof Collapse ? existing : undefined, options, () => {
+		return new Collapse(
+			element,
+			resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
+			owner,
+		)
+	})
 }
 
 /**
@@ -345,10 +349,11 @@ export function createCollapse(
 export function createAlert(element: HTMLElement, options: AlertOptions = {}): AlertInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'alert')
-	if (existing instanceof Alert) return existing
-	const component = new Alert(element, owner, options)
-	owner.own('alert', component)
-	return component
+	return configureComponent(existing instanceof Alert ? existing : undefined, options, () => {
+		const component = new Alert(element, owner, options)
+		owner.own('alert', component)
+		return component
+	})
 }
 
 /**
@@ -363,10 +368,11 @@ export function createAlert(element: HTMLElement, options: AlertOptions = {}): A
 export function createButton(element: HTMLElement, options: ButtonOptions = {}): ButtonInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'button')
-	if (existing instanceof Button) return existing
-	const component = new Button(element, owner, options)
-	owner.own('button', component)
-	return component
+	return configureComponent(existing instanceof Button ? existing : undefined, options, () => {
+		const component = new Button(element, owner, options)
+		owner.own('button', component)
+		return component
+	})
 }
 
 /**
@@ -381,10 +387,11 @@ export function createButton(element: HTMLElement, options: ButtonOptions = {}):
 export function createToast(element: HTMLElement, options: ToastOptions = {}): ToastInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'toast')
-	if (existing instanceof Toast) return existing
-	const component = new Toast(element, owner, options)
-	owner.own('toast', component)
-	return component
+	return configureComponent(existing instanceof Toast ? existing : undefined, options, () => {
+		const component = new Toast(element, owner, options)
+		owner.own('toast', component)
+		return component
+	})
 }
 
 /**
@@ -398,14 +405,15 @@ export function createToast(element: HTMLElement, options: ToastOptions = {}): T
 export function createModal(element: HTMLElement, options: ModalOptions = {}): ModalInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'modal')
-	if (existing instanceof Modal) return existing
-	const component = new Modal(
-		element,
-		owner,
-		resolveModalOptions(readInput(element, 'modal'), options),
-	)
-	owner.own('modal', component)
-	return component
+	return configureComponent(existing instanceof Modal ? existing : undefined, options, () => {
+		const component = new Modal(
+			element,
+			owner,
+			resolveModalOptions(readInput(element, 'modal'), options),
+		)
+		owner.own('modal', component)
+		return component
+	})
 }
 
 /**
@@ -422,10 +430,11 @@ export function createOffcanvas(
 ): OffcanvasInterface {
 	const owner = Engine.resolve(element.ownerDocument)
 	const existing = owner.component(element, 'offcanvas')
-	if (existing instanceof Offcanvas) return existing
-	return new Offcanvas(
-		element,
-		owner,
-		resolveOffcanvasOptions(readInput(element, 'offcanvas'), options),
-	)
+	return configureComponent(existing instanceof Offcanvas ? existing : undefined, options, () => {
+		return new Offcanvas(
+			element,
+			owner,
+			resolveOffcanvasOptions(readInput(element, 'offcanvas'), options),
+		)
+	})
 }

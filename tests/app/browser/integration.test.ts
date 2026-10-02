@@ -6,11 +6,12 @@ const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const STATES = ['browser-home']
-// The screen withholds every interactive control, which is the one refusal it makes.
-const WITHHELD_ROLES = ['button', 'link', 'textbox', 'checkbox', 'combobox', 'menuitem', 'tab']
+// The screen withholds every form control and menu item, which is the one refusal it makes.
+const WITHHELD_ROLES = ['textbox', 'checkbox', 'combobox', 'menuitem']
 
 // Journey and Refusal always; Capture under the capture flag. The screen carries no theme
-// control, no state transition, and no persistence, so it declares no other family.
+// control and no persistence, and the `src:browser` and `app:browser` projects prove its
+// interactions, so it declares no other family here.
 describe('app browser journey', () => {
 	it('reads the arrival screen and proves its declared families', async () => {
 		const families = new Set(['Journey', 'Refusal', ...(CAPTURE ? ['Capture'] : [])])
@@ -27,7 +28,9 @@ describe('app browser journey', () => {
 			expect(VARIANTS.map(({ name }) => name)).toContain(VARIANT)
 			// A heading is content, not a control, so the role engine resolves it as rendered rather
 			// than as a focus-reachable target.
-			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
+			const heading = page
+				.getByRole('heading', { name: 'Try the interactions.', exact: true, level: 1 })
+				.element()
 			expect(isRendered(heading)).toBe(true)
 			proven.add('Journey')
 			const written = await portfolio.place('browser-home')
