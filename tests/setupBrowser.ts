@@ -16,7 +16,8 @@ import type {
 	FloatingPlacement,
 	PlacementOptions,
 } from '../src/browser/types.js'
-import type { JourneyVariant, StateScenario } from '@orkestrel/test'
+import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
+import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import { isObject } from '@orkestrel/contract'
@@ -1233,6 +1234,39 @@ export interface ComponentTable {
 	readonly state: (context: ComponentSpecimen) => string
 }
 
+/** Budgets component statechart conditions under concurrent journey load. */
+// The slowest settle measured 774.5 ms of the 1,000 ms default in a passing four-project run.
+export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
+
+/**
+ * Executes a showcase table and retains the errors its announcer records for failing rows.
+ * @param harness - The mounted table whose rows and announcer report the same run.
+ * @returns The failing row names together with their recorded errors, in table order.
+ */
+export async function executeShowcaseHarness(
+	harness: HarnessInterface,
+): Promise<readonly string[]> {
+	const announcements: string[] = []
+	const observer = new MutationObserver((records) => {
+		for (const record of records)
+			for (const node of record.addedNodes) announcements.push(node.textContent ?? '')
+	})
+	observer.observe(page.elementLocator(harness.root).getByRole('status').element(), {
+		childList: true,
+	})
+	try {
+		await harness.execute()
+		return harness.failures.map((name) =>
+			requireValue(
+				announcements.find((sentence) => sentence.startsWith(`${name}:`)),
+				`No recorded error for ${name}`,
+			),
+		)
+	} finally {
+		observer.disconnect()
+	}
+}
+
 let journeyEngine: EngineInterface | undefined
 const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
 
@@ -1335,6 +1369,7 @@ async function assertButtonSelection(
 	await waitForCondition(
 		`${context.region} ${context.control} announces ${state}`,
 		() => readButtonSelection(context) === state,
+		COMPONENT_WAIT,
 	)
 }
 
@@ -1398,6 +1433,7 @@ async function assertAlertVisibility(context: ComponentSpecimen, state: string):
 	await waitForCondition(
 		`${context.region} alert reads ${state}`,
 		() => readAlertVisibility(context) === state,
+		COMPONENT_WAIT,
 	)
 }
 
@@ -1412,7 +1448,11 @@ async function actOnAlertDismissal(context: ComponentSpecimen, event: string): P
 	try {
 		await actOnComponentButton(context, event)
 		if (event !== '{Escape}')
-			await waitForCondition('the dismissed alert is detached', () => !host.isConnected)
+			await waitForCondition(
+				'the dismissed alert is detached',
+				() => !host.isConnected,
+				COMPONENT_WAIT,
+			)
 		await waitForFrame()
 		const expected = event === '{Escape}' ? '' : 'close.bs.alert,closed.bs.alert'
 		const actual = recorder.calls.map(([recorded]) => recorded.type).join(',')
@@ -1476,6 +1516,7 @@ async function assertDisclosureVisibility(
 	await waitForCondition(
 		`${context.control} announces ${state}`,
 		() => readDisclosureVisibility(context) === state,
+		COMPONENT_WAIT,
 	)
 	const trigger = requireValue(context.buttons?.get(context.control))
 	const panel = requireValue(
@@ -1485,6 +1526,7 @@ async function assertDisclosureVisibility(
 	await waitForCondition(
 		`${context.control} panel paints ${state}`,
 		() => isRendered(panel) === (state === 'shown'),
+		COMPONENT_WAIT,
 	)
 	if (
 		state === 'shown' &&
@@ -1526,6 +1568,7 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 		await waitForCondition(
 			`${context.control} completes ${event}`,
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted collapse events out of order`)
@@ -1601,6 +1644,7 @@ async function assertAccordionSelection(context: ComponentSpecimen, state: strin
 	await waitForCondition(
 		`Accordion selects ${state}`,
 		() => readAccordionSelection(context) === state,
+		COMPONENT_WAIT,
 	)
 	for (const control of requireValue(context.siblings)) {
 		const trigger = requireValue(context.buttons?.get(control))
@@ -1611,6 +1655,7 @@ async function assertAccordionSelection(context: ComponentSpecimen, state: strin
 		await waitForCondition(
 			`${control} panel visibility`,
 			() => isRendered(panel) === (control === state),
+			COMPONENT_WAIT,
 		)
 		if (control === state && panel.innerText.trim() === '')
 			throw new Error(`${control} renders an empty panel`)
@@ -1693,7 +1738,11 @@ export function readTabSelection(context: ComponentSpecimen): string {
 }
 
 async function assertTabSelection(context: ComponentSpecimen, state: string): Promise<void> {
-	await waitForCondition(`Tabs select ${state}`, () => readTabSelection(context) === state)
+	await waitForCondition(
+		`Tabs select ${state}`,
+		() => readTabSelection(context) === state,
+		COMPONENT_WAIT,
+	)
 	for (const name of requireValue(context.siblings)) {
 		const tab = requireValue(context.tabs?.get(name))
 		const panel = requireValue(
@@ -1705,6 +1754,7 @@ async function assertTabSelection(context: ComponentSpecimen, state: string): Pr
 			() =>
 				isRendered(panel) === (name === state) &&
 				readStates(tab).includes(`selected=${name === state}`),
+			COMPONENT_WAIT,
 		)
 	}
 	const sentence = requireValue(context.content?.[state])
@@ -1734,7 +1784,11 @@ async function actOnTabSelection(context: ComponentSpecimen, event: string): Pro
 		else await pressKeys(event)
 		await waitForFrame()
 		const expected = readTabSelection(context) === selected ? [] : names
-		await waitForCondition('tab transition completes', () => recorder.count === expected.length)
+		await waitForCondition(
+			'tab transition completes',
+			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
+		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error('Tab events depart from hide, show, hidden, shown order')
 	} finally {
@@ -1839,12 +1893,14 @@ async function assertDropdownExpansion(context: ComponentSpecimen, state: string
 	await waitForCondition(
 		`${context.control} announces ${state}`,
 		() => readDropdownExpansion(context) === state,
+		COMPONENT_WAIT,
 	)
 	// Bootstrap places this roleless list next to the toggle; the control owns its DOM contract.
 	const menu = requireValue(requireValue(context.buttons?.get(context.control)).nextElementSibling)
 	await waitForCondition(
 		`${context.control} menu visibility`,
 		() => isRendered(menu) === (state === 'expanded=true'),
+		COMPONENT_WAIT,
 	)
 	if (state === 'expanded=true' && menu instanceof HTMLElement) {
 		for (const choice of requireValue(context.options))
@@ -1968,6 +2024,7 @@ async function assertTipVisibility(context: ComponentSpecimen, state: string): P
 	await waitForCondition(
 		`${context.control} description is ${state}`,
 		() => readTipVisibility(context) === state,
+		COMPONENT_WAIT,
 	)
 	if (state === 'hidden') return
 	const trigger = requireValue(context.buttons?.get(context.control))
@@ -1979,6 +2036,7 @@ async function assertTipVisibility(context: ComponentSpecimen, state: string): P
 		`${context.control} paints its description`,
 		() =>
 			isRendered(tip) && tip.innerText.replaceAll(/\s+/g, ' ').includes(requireValue(context.text)),
+		COMPONENT_WAIT,
 	)
 	if (readRole(tip) !== 'tooltip')
 		throw new Error(`${context.control} description has no tooltip role`)
@@ -2024,6 +2082,7 @@ async function actOnTipControl(context: ComponentSpecimen, event: string): Promi
 		await waitForCondition(
 			`${context.control} finishes its ${event} events`,
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted unexpected tip events`)
@@ -2154,6 +2213,7 @@ async function assertToastVisibility(context: ComponentSpecimen, state: string):
 	await waitForCondition(
 		`${context.control} toast is ${state}`,
 		() => readToastVisibility(context) === state,
+		COMPONENT_WAIT,
 	)
 	if (state === 'shown' && !readPerception(context.region).includes(requireValue(context.text)))
 		throw new Error(`${context.control} lost its toast sentence`)
@@ -2202,6 +2262,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 		await waitForCondition(
 			`${control} completes its toast events`,
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(
@@ -2320,6 +2381,7 @@ async function assertCarouselSelection(context: ComponentSpecimen, state: string
 	await waitForCondition(
 		`${context.control} selects slide ${state}`,
 		() => readCarouselSelection(context) === state,
+		COMPONENT_WAIT,
 	)
 	const slides = readCarouselItems(context)
 	for (const [index, slide] of slides.entries()) {
@@ -2396,6 +2458,7 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 		await waitForCondition(
 			`${context.control} completes its carousel events`,
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted unexpected carousel events`)
@@ -2554,11 +2617,13 @@ async function assertOverlayVisibility(context: ComponentSpecimen, state: string
 	await waitForCondition(
 		`${context.control} is ${state}`,
 		() => readOverlayVisibility(context) === state,
+		COMPONENT_WAIT,
 	)
 	await waitForAnimations(host)
 	await waitForCondition(
 		`${context.control} backdrop settles`,
 		() => collectOverlays().length === (state === 'shown' ? 1 : 0),
+		COMPONENT_WAIT,
 	)
 	if (
 		state === 'shown' &&
@@ -2578,8 +2643,12 @@ async function arrangeOverlayVisibility(context: ComponentSpecimen, state: strin
 			.elements()
 			.find((button) => button.hasAttribute('data-bs-dismiss') && isReachable(button))
 		await clickDialogControl(readName(open), readName(requireValue(dismiss)))
-		await waitForCondition('the preceding dialog closes', () => !isRendered(open))
-		await waitForCondition('the preceding backdrop closes', () => collectOverlays().length === 0)
+		await waitForCondition('the preceding dialog closes', () => !isRendered(open), COMPONENT_WAIT)
+		await waitForCondition(
+			'the preceding backdrop closes',
+			() => collectOverlays().length === 0,
+			COMPONENT_WAIT,
+		)
 	}
 	if (readOverlayVisibility(context) !== state) {
 		if (state === 'shown') await clickAccessibleWithin(context.region, 'button', context.control)
@@ -2650,6 +2719,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		await waitForCondition(
 			`${context.control} completes ${event}`,
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		await waitForAnimations(host)
 		await waitForFrame()
@@ -2659,6 +2729,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 			await waitForCondition(
 				'the dialog restores opener focus',
 				() => document.activeElement === context.buttons?.get(context.control),
+				COMPONENT_WAIT,
 			)
 		}
 	} finally {
@@ -2818,7 +2889,11 @@ export async function openComponentDialog(context: ComponentSpecimen): Promise<v
 	const dialog = requireValue(context.dialog)
 	if (countDialogs(dialog) === 0)
 		await clickAccessibleWithin(context.region, 'button', requireValue(context.opener))
-	await waitForCondition(`${dialog} presents its nested controls`, () => countDialogs(dialog) === 1)
+	await waitForCondition(
+		`${dialog} presents its nested controls`,
+		() => countDialogs(dialog) === 1,
+		COMPONENT_WAIT,
+	)
 	await waitForAnimations(page.getByRole('dialog', { name: dialog, exact: true }).element())
 }
 
@@ -2863,6 +2938,7 @@ async function arrangeDialogHint(context: ComponentSpecimen, state: string): Pro
 		await waitForCondition(
 			'the hint dialog closes',
 			() => countDialogs(requireValue(context.dialog)) === 0,
+			COMPONENT_WAIT,
 		)
 		await openComponentDialog(context)
 	}
@@ -2905,6 +2981,7 @@ async function actOnDialogHint(context: ComponentSpecimen, event: string): Promi
 		await waitForCondition(
 			'the dialog hint completes its events',
 			() => recorder.count === expected.length,
+			COMPONENT_WAIT,
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error('The dialog hint emitted unexpected events')
@@ -3077,11 +3154,15 @@ async function waitForComponentScroll(context: ComponentSpecimen): Promise<void>
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	let previous = -1
 	let settled = 0
-	await waitForCondition('the scroll container settles', () => {
-		settled = previous === region.scrollTop ? settled + 1 : 0
-		previous = region.scrollTop
-		return settled >= 8
-	})
+	await waitForCondition(
+		'the scroll container settles',
+		() => {
+			settled = previous === region.scrollTop ? settled + 1 : 0
+			previous = region.scrollTop
+			return settled >= 8
+		},
+		COMPONENT_WAIT,
+	)
 	await waitForFrame()
 }
 
@@ -3110,6 +3191,7 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 	await waitForCondition(
 		`Scrollspy selects ${state}`,
 		() => readScrollspySelection(context) === state,
+		COMPONENT_WAIT,
 	)
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	const link = page
@@ -3168,6 +3250,7 @@ async function actOnScrollspyControl(context: ComponentSpecimen, event: string):
 			() =>
 				readScrollspySelection(context) ===
 				(destination ?? (event === '{Home}' ? 'Feedback' : event === '{End}' ? 'Motion' : before)),
+			COMPONENT_WAIT,
 		)
 		if (readScrollspySelection(context) !== before && recorder.count === 0)
 			throw new Error('Scrollspy changed without an activation event')
@@ -3262,6 +3345,16 @@ export function sequenceComponentScenarios(
 	}
 	return ordered
 }
+
+/** Places header and width-dependent interaction claims in their required variants. */
+export const JOURNEY_PLACEMENTS = Object.freeze({
+	// Face rows run under the variant's theme, which the status sentence names, so one light and one dark variant run them; no reading takes the width.
+	face: Object.freeze(['light-390', 'dark-1280']),
+	// Theme rows set the theme from a fresh Bootstrap-face mount and pair rows set both axes; neither reads a width or the variant's theme, so one variant runs each.
+	theme: Object.freeze(['light-390']),
+	pair: Object.freeze(['light-390']),
+	shared: Object.freeze(['dark-1280', 'light-390']),
+})
 
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([

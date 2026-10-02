@@ -17,6 +17,7 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
+	createHarness,
 	createPointerEvent,
 	matchesColor,
 	readName,
@@ -72,6 +73,7 @@ import {
 	DIALOG_DROPDOWN_SCENARIOS,
 	sequenceComponentScenarios,
 	FACE_SCENARIOS,
+	executeShowcaseHarness,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
 	PREFLIGHT_PSEUDOS,
@@ -777,6 +779,33 @@ describe('LEAKED_VALUES', () => {
 })
 
 describe('statechart tables', () => {
+	it('retains each failing row name and the error recorded by the harness', async () => {
+		const row = requireValue(FACE_SCENARIOS[0])
+		const harness = createHarness({
+			scenarios: [
+				{
+					...row,
+					assert: () => {
+						throw new Error('Deliberately broken showcase row')
+					},
+				},
+				requireValue(FACE_SCENARIOS[1]),
+			],
+			build: buildShowcase,
+			state: readFace,
+		})
+		try {
+			const failures = await executeShowcaseHarness(harness)
+			expect(failures).toHaveLength(1)
+			expect(failures[0]).toContain(`${row.transition.name}:`)
+			expect(failures[0]).toContain('Deliberately broken showcase row')
+			expect(harness.failures).toEqual([row.transition.name])
+			expect(harness.passed).toBe(1)
+		} finally {
+			harness.destroy()
+		}
+	}, 30_000)
+
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
 		await executeScenarios(FACE_SCENARIOS, buildShowcase)
 		await executeScenarios(THEME_SCENARIOS, buildShowcase)
