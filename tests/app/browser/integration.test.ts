@@ -1,6 +1,8 @@
 import type { Face } from '../../../app/browser/types.js'
 import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
 import {
+	MEDIA_STAGE,
+	releaseMedia,
 	buildCensus,
 	buildContrast,
 	buildEscapes,
@@ -41,7 +43,7 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest'
 import {
 	FACES,
 	GROUPS,
@@ -65,6 +67,7 @@ import {
 	THEME_SCENARIOS,
 	applyFace,
 	buildJourney,
+	indexByName,
 	buildComponent,
 	buildPairScenarios,
 	collectBootstrapGroups,
@@ -124,17 +127,15 @@ const rows: string[] = []
 beforeAll(() => JOURNAL.start())
 afterAll(() => JOURNAL.stop())
 
-beforeEach(async () => {
-	await buildJourney(OWN)
-})
-
-afterEach(() => {
+afterEach(async () => {
 	destroyShowcase()
+	if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
 })
 
 describe('showcase journeys', () => {
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
+		await buildJourney(OWN, CAPTURE)
 		const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
 		expect(isRendered(heading)).toBe(true)
 		expect(document.title).toBe(TITLE)
@@ -166,6 +167,7 @@ describe('showcase journeys', () => {
 	})
 
 	it('J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard', async () => {
+		await buildJourney(OWN, false)
 		// Theme selection focuses its header button; real reverse traversal returns to the entry.
 		await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
 		for (const [role, name] of [
@@ -187,7 +189,7 @@ describe('showcase journeys', () => {
 		expect(document.activeElement).toBe(field)
 		expect(readRole(field)).toBe('textbox')
 		JOURNAL.record('tab', 'Email address', readRole(field) ?? '')
-		await buildJourney(OWN)
+		await buildJourney(OWN, false)
 		await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
 		expect(readFocus()).toBe('Skip to content')
 		await pressKeys('{Enter}')
@@ -200,13 +202,29 @@ describe('showcase journeys', () => {
 	}, 120_000)
 
 	it('J3 browses every section through the contents', async () => {
+		// The fragment landing reads the same rest position at reduced motion; the last section keeps the default-motion landing in every variant.
+		await buildJourney(OWN, CAPTURE)
+		const headings = indexByName('heading', { level: 3 })
+		const regions = indexByName('region')
+		const margins: number[] = []
 		const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
 		for (const section of SECTIONS) {
 			expect(contents.contains(resolveRendered('link', section.title))).toBe(true)
+			const heading = headings(section.title)
+			if (!CAPTURE && section === SECTIONS.at(-1)) {
+				if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+			}
+			expect(
+				CAPTURE ||
+					section !== SECTIONS.at(-1) ||
+					getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
+			).toBe(true)
+			const before = heading.getBoundingClientRect().top
+			expect(CAPTURE || section === SECTIONS[0] || before >= innerHeight / 4).toBe(true)
+			if (!CAPTURE && section !== SECTIONS[0]) {
+				margins.push(before - innerHeight / 4)
+			}
 			await clickAccessible('link', section.title)
-			const heading = page
-				.getByRole('heading', { name: section.title, exact: true, level: 3 })
-				.element()
 			// A section at a fractional offset scrolls its heading up to a pixel above the viewport edge.
 			await waitForCondition(
 				`the ${section.title} heading lands in the upper quarter of the viewport`,
@@ -217,7 +235,7 @@ describe('showcase journeys', () => {
 				{ budget: 5000 },
 			)
 			JOURNAL.record('click', section.title, location.hash)
-			const region = page.getByRole('region', { name: section.title, exact: true }).element()
+			const region = regions(section.title)
 			const unhinted = [...region.querySelectorAll('figure [role="region"]')]
 				.filter((scroller) => scroller.scrollWidth > scroller.clientWidth)
 				.filter((scroller) => {
@@ -229,6 +247,7 @@ describe('showcase journeys', () => {
 			placed.add(section.id)
 			await PORTFOLIO.place(section.id, region)
 		}
+		if (!CAPTURE) JOURNAL.record('measure', 'minimum heading margin', String(Math.min(...margins)))
 		const rhythm = page
 			.getByRole('heading', { name: RHYTHM_GROUP, exact: true, level: 2 })
 			.element().parentElement
@@ -239,6 +258,7 @@ describe('showcase journeys', () => {
 	}, 240_000)
 
 	it('J4 compares the two stylesheet sets through the Stylesheets buttons', async () => {
+		await buildJourney(OWN, CAPTURE)
 		expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
 			TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
 		)
@@ -276,6 +296,7 @@ describe('showcase journeys', () => {
 	})
 
 	it('J6 speaks no engine vocabulary under either stylesheet set', async () => {
+		await buildJourney(OWN, false)
 		const before = readPage()
 		expect(before).toContain('Veneer')
 		expect(before).not.toMatch(LEAKED_VALUES)
@@ -287,6 +308,7 @@ describe('showcase journeys', () => {
 	})
 
 	it('J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine', async () => {
+		await buildJourney(OWN, false)
 		await typeAccessible('Email address', 'ines@larkspur.example')
 		expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
 		await typeAccessible('Delivery notes', 'Ring the gate bell')
@@ -337,6 +359,7 @@ describe('showcase journeys', () => {
 
 describe('showcase live components', () => {
 	it('J8 drives the engine through the component sections and opens nothing on arrival', async () => {
+		await buildJourney(OWN, true)
 		const engine = startJourneyEngine()
 		try {
 			expect(collectOverlays()).toEqual([])
@@ -484,7 +507,8 @@ describe('showcase live components', () => {
 })
 
 describe('showcase refusals', () => {
-	it('refuses disabled and aria-disabled controls and the fieldset-disabled form', () => {
+	it('refuses disabled and aria-disabled controls and the fieldset-disabled form', async () => {
+		await buildJourney(OWN, false)
 		expect(REFUSED_CONTROLS.map(([role, name]) => readRefusal(role, name))).toEqual(
 			REFUSED_CONTROLS.map(
 				([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
@@ -496,6 +520,7 @@ describe('showcase refusals', () => {
 	})
 
 	it('leaves every frozen-state specimen where it was drawn when the engine runs', async () => {
+		await buildJourney(OWN, false)
 		const engine = startJourneyEngine()
 		try {
 			for (const [region, name, states] of FROZEN_CONTROLS) {
@@ -516,6 +541,7 @@ describe('showcase refusals', () => {
 
 describe('showcase matrix', () => {
 	it('reads the resolved values under its declared variant and both stylesheet sets', async () => {
+		await buildJourney(OWN, true)
 		const variant = OWN
 		const theme = THEME
 		expect([innerWidth, innerHeight]).toEqual([variant.width, variant.height])
@@ -673,17 +699,22 @@ describe('showcase matrix', () => {
 
 describe('showcase statechart', () => {
 	it('drives the stylesheet-set and color-mode tables through the header buttons', async () => {
+		await buildJourney(OWN, false)
 		// Each harness executes the same scenarios and also proves its object and markup tallies.
 		for (const harness of [
-			createHarness({ scenarios: FACE_SCENARIOS, build: () => buildJourney(OWN), state: readFace }),
+			createHarness({
+				scenarios: FACE_SCENARIOS,
+				build: () => buildJourney(OWN, false),
+				state: readFace,
+			}),
 			createHarness({
 				scenarios: THEME_SCENARIOS,
-				build: () => buildJourney(OWN),
+				build: () => buildJourney(OWN, false),
 				state: readTheme,
 			}),
 			createHarness({
 				scenarios: buildPairScenarios(FACES, THEMES),
-				build: () => buildJourney(OWN),
+				build: () => buildJourney(OWN, false),
 				state: readSelection,
 			}),
 		]) {
@@ -711,6 +742,7 @@ describe('component statecharts', () => {
 	it.each(COMPONENT_TABLES.filter((table) => table.variant === VARIANT))(
 		'drives the $family table through its controls',
 		async (table) => {
+			await buildJourney(OWN, true)
 			const harness = createHarness({
 				scenarios: table.scenarios,
 				build: (scenario) =>
@@ -742,6 +774,7 @@ describe('component statecharts', () => {
 
 describe('showcase portfolio', () => {
 	it('places every registered state and writes the variant artifact', async () => {
+		await buildJourney(OWN, false)
 		const files = expandCaptures(STATES, VARIANTS)
 		expect(PORTFOLIO.files).toEqual(files)
 		expect(new Set(files).size).toBe(files.length)

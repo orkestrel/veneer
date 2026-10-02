@@ -30,6 +30,7 @@ import {
 } from '@orkestrel/test'
 import {
 	FOCUSABLE_SELECTOR,
+	stageMedia,
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
@@ -443,17 +444,51 @@ export async function buildShowcase(): Promise<Showcase> {
 /**
  * Mounts the showcase at a journey's viewport and selects its theme through the header.
  * @param variant - The project's declared theme and viewport.
+ * @param motion - If `true`, requires default motion; if `false`, stages reduced motion.
  * @returns The mounted showcase after its theme and paint settle.
  * @example
  * ```ts
- * await buildJourney({ name: 'dark-390', width: 390, height: 844 })
+ * await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
  * ```
  */
-export async function buildJourney(variant: JourneyVariant): Promise<Showcase> {
+export async function buildJourney(variant: JourneyVariant, motion: boolean): Promise<Showcase> {
+	if (!motion) await stageMedia({ motion: false })
+	else if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+		throw new Error('Default-motion journey found reduced motion')
 	await page.viewport(variant.width, variant.height)
 	const showcase = await buildShowcase()
 	await applyTheme(variant.name)
 	return showcase
+}
+
+/**
+ * Indexes the rendered role population by accessible name, refusing absent or repeated requests.
+ * @param role - The role whose population is resolved.
+ * @param options - The role options applied to that population.
+ * @returns A lookup requiring exactly one element for each requested name.
+ * @throws Thrown when the requested name has no match or has multiple matches.
+ * @example
+ * ```ts
+ * indexByName('heading', { level: 3 })('Containers')
+ * ```
+ */
+export function indexByName(
+	role: Parameters<typeof page.getByRole>[0],
+	options: Parameters<typeof page.getByRole>[1] = {},
+): (name: string) => Element {
+	const names = new Map<string, Element[]>()
+	for (const element of page.getByRole(role, options).elements()) {
+		const name = readName(element)
+		const matches = names.get(name) ?? []
+		matches.push(element)
+		names.set(name, matches)
+	}
+	return (name) => {
+		const matches = names.get(name) ?? []
+		if (matches.length !== 1)
+			throw new Error(`Role ${role} name "${name}" resolves to ${matches.length} elements`)
+		return requireValue(matches[0])
+	}
 }
 
 /**
@@ -1228,7 +1263,7 @@ export async function buildComponent(
 			scenario.specimen.text !== undefined &&
 			!readPerception(scenario.specimen.region).includes(scenario.specimen.text))
 	) {
-		await buildJourney(variant)
+		await buildJourney(variant, !matchMedia('(prefers-reduced-motion: reduce)').matches)
 	}
 	if (journeyEngine === undefined) startJourneyEngine()
 	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)

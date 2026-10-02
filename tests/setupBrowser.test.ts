@@ -12,6 +12,8 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	MEDIA_STAGE,
+	releaseMedia,
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
@@ -81,6 +83,8 @@ import {
 	applyTheme,
 	buildAlert,
 	buildJourney,
+	indexByName,
+	startJourneyEngine,
 	buildComponent,
 	buildModal,
 	buildPairScenarios,
@@ -129,14 +133,14 @@ describe('showcase mount', () => {
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			await buildJourney({ name: 'dark-390', width: 390, height: 844 })
+			await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
 			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
 				390,
 				844,
 				'dark',
 				'bootstrap',
 			])
-			await buildJourney({ name: 'light-1280', width: 1280, height: 800 })
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
 			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
 				1280,
 				800,
@@ -145,6 +149,56 @@ describe('showcase mount', () => {
 			])
 		} finally {
 			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([false, true])('declares motion %s before mounting the engine page', async (motion) => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
+			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
+			startJourneyEngine()
+			const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
+			const panel = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-controls'))),
+			)
+			await clickAccessible('button', 'Depot hours')
+			expect(
+				panel
+					.getAnimations()
+					.some(
+						(animation) => animation instanceof CSSTransition && animation.playState === 'running',
+					),
+			).toBe(motion)
+		} finally {
+			destroyShowcase()
+			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+		}
+	})
+
+	it('refuses default motion while a reduced stage holds', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			await expect(
+				buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true),
+			).rejects.toThrow('Default-motion journey found reduced motion')
+		} finally {
+			destroyShowcase()
+			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+		}
+	})
+
+	it('indexes names while refusing missing and requested repeated names', () => {
+		const root = render('<h3>Unique</h3><h3>Repeated</h3><h3>Repeated</h3><h3 hidden>Hidden</h3>')
+		try {
+			const lookup = indexByName('heading', { level: 3 })
+			expect(readName(lookup('Unique'))).toBe('Unique')
+			expect(() => lookup('Missing')).toThrow('Role heading name "Missing" resolves to 0 elements')
+			expect(() => lookup('Repeated')).toThrow(
+				'Role heading name "Repeated" resolves to 2 elements',
+			)
+			expect(() => lookup('Hidden')).toThrow('Role heading name "Hidden" resolves to 0 elements')
+		} finally {
+			root.remove()
 		}
 	})
 
