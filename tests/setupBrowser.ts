@@ -3,6 +3,7 @@ import type {
 	AlertInterface,
 	CollapseInterface,
 	DropdownInterface,
+	TipInterface,
 	EngineInterface,
 	ComponentInterface,
 	PluginInput,
@@ -28,6 +29,7 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
+	hoverAccessible,
 	createPointerEvent,
 	isReachable,
 	isRendered,
@@ -1057,6 +1059,7 @@ export interface ComponentSpecimen {
 	readonly tabs?: ReadonlyMap<string, HTMLElement>
 	readonly content?: Readonly<Record<string, string>>
 	readonly options?: readonly string[]
+	readonly focused?: boolean
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1651,11 +1654,11 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 			throw new Error(`${context.control} emitted unexpected dropdown events`)
 		if (event.startsWith('{Arrow')) {
 			const focused = document.activeElement
-			const expected =
+			const destination =
 				event === '{ArrowUp}'
 					? context.options?.at(-1)
 					: context.options?.[event === '{ArrowDown}{ArrowDown}' ? 1 : 0]
-			if (!(focused instanceof HTMLElement) || readName(focused) !== requireValue(expected))
+			if (!(focused instanceof HTMLElement) || readName(focused) !== requireValue(destination))
 				throw new Error(`${context.control} arrow did not reach a menu option`)
 		}
 	} finally {
@@ -1713,6 +1716,173 @@ export const DROPDOWN_SCENARIOS: ReadonlyArray<
 	),
 )
 
+/**
+ * Reads whether a tooltip or popover trigger announces a description.
+ * @param context - The trigger's named specimen.
+ * @returns The tip's settled visibility state.
+ */
+export function readTipVisibility(
+	context: ComponentSpecimen,
+): Extract<TipInterface['phase'], 'shown' | 'hidden'> {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('described')
+		? 'shown'
+		: 'hidden'
+}
+
+async function assertTipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} description is ${state}`,
+		() => readTipVisibility(context) === state,
+	)
+	if (state === 'hidden') return
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const tip = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-describedby'))),
+	)
+	await waitForAnimations(tip)
+	await waitForCondition(
+		`${context.control} paints its description`,
+		() =>
+			isRendered(tip) && tip.innerText.replaceAll(/\s+/g, ' ').includes(requireValue(context.text)),
+	)
+	if (readRole(tip) !== 'tooltip')
+		throw new Error(`${context.control} description has no tooltip role`)
+}
+
+async function arrangeTooltipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await clickAccessible('button', 'Bootstrap only')
+	await assertTipVisibility(context, 'hidden')
+	if (state === 'shown') {
+		if (context.focused) {
+			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await traverseAccessibleWithin(context.region, 'button', context.control)
+		} else await hoverAccessible('button', context.control)
+		await assertTipVisibility(context, state)
+	}
+}
+
+async function actOnTipControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const profile = requireValue(trigger.getAttribute('data-bs-toggle'))
+	const names = ['show', 'inserted', 'shown', 'hide', 'hidden'].map(
+		(name) => `${name}.bs.${profile}`,
+	)
+	const before = readTipVisibility(context)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) trigger.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'hover') await hoverAccessible('button', context.control)
+		else if (event === 'leave') await hoverAccessible('button', 'Bootstrap only')
+		else if (event === 'focus') {
+			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await traverseAccessibleWithin(context.region, 'button', context.control)
+		} else if (event === 'blur') await pressKeys('{Tab}')
+		else await actOnComponentButton(context, event)
+		await waitForFrame()
+		const changes =
+			event === 'hover' || event === 'focus'
+				? before === 'hidden'
+				: event === 'leave' || event === 'blur'
+					? before === 'shown'
+					: event !== '{Escape}'
+		const expected = !changes ? [] : before === 'hidden' ? names.slice(0, 3) : names.slice(3)
+		await waitForCondition(
+			`${context.control} finishes its ${event} events`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected tip events`)
+	} finally {
+		for (const name of names) trigger.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists hover, focus, leave, blur, and unchanged doors on each live section tooltip. */
+export const TOOLTIP_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ control: 'Hint above', text: 'Tooltip on top' },
+		{ control: 'Hint to the right', text: 'Tooltip on the right' },
+		{ control: 'Hint below', text: 'Tooltip below' },
+		{ control: 'Hint to the left', text: 'Tooltip on the left' },
+	].flatMap((specimen) =>
+		['hover', 'focus', 'leave', 'blur', '{Escape}', 'hover again'].map(
+			(door): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen: {
+					...specimen,
+					region: 'Tooltips',
+					focused: door === 'blur' || door === '{Escape}',
+				},
+				transition: {
+					name: `${specimen.control} through ${door}`,
+					from: door === 'hover' || door === 'focus' ? 'hidden' : 'shown',
+					event: door === 'hover again' ? 'hover' : door,
+					to: door === 'leave' || door === 'blur' ? 'hidden' : 'shown',
+				},
+				arrange: arrangeTooltipVisibility,
+				act: actOnTipControl,
+				assert: assertTipVisibility,
+			}),
+		),
+	),
+)
+
+async function arrangePopoverVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const shown = readTipVisibility(context) === 'shown'
+	await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertTipVisibility(context, shown ? 'hidden' : 'shown')
+	if (readTipVisibility(context) !== state) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await assertTipVisibility(context, state)
+	}
+}
+
+/** Lists pointer and keyboard toggles and unchanged Escape on every live popover. */
+export const POPOVER_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Popovers',
+			control: 'Customs status',
+			text: 'Held at customs Upload a commercial invoice before 2026-10-09 to release the parcel.',
+		},
+		{
+			region: 'Popovers',
+			control: 'Delivery status',
+			text: 'Out for delivery The courier expects to arrive between 14:00 and 16:00.',
+		},
+		{
+			region: 'Popovers',
+			control: 'Billing status',
+			text: 'Invoice paid Payment for invoice INV-2048 cleared on 2026-09-30.',
+		},
+		{
+			region: 'Live examples',
+			control: 'More context',
+			text: 'More context Click this button again to close the example.',
+		},
+	].flatMap((specimen) =>
+		[false, true].flatMap((shown) =>
+			['click', '{Enter}', ' ', '{Escape}'].map(
+				(event): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} ${shown} through ${event}`,
+						from: shown ? 'shown' : 'hidden',
+						event,
+						to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+					},
+					arrange: arrangePopoverVisibility,
+					act: actOnTipControl,
+					assert: assertTipVisibility,
+				}),
+			),
+		),
+	),
+)
+
 /** Distributes invariant component tables over the journey projects on the Bootstrap face. */
 export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// J3 costs about 23 seconds more at 390px; keep longer component tables on the wide projects.
@@ -1723,6 +1893,18 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readButtonSelection,
 	},
 	{ family: 'alert', variant: 'dark-390', scenarios: ALERT_SCENARIOS, state: readAlertVisibility },
+	{
+		family: 'tooltip',
+		variant: 'dark-390',
+		scenarios: TOOLTIP_SCENARIOS,
+		state: readTipVisibility,
+	},
+	{
+		family: 'popover',
+		variant: 'dark-390',
+		scenarios: POPOVER_SCENARIOS,
+		state: readTipVisibility,
+	},
 	{ family: 'tab', variant: 'light-1280', scenarios: TAB_SCENARIOS, state: readTabSelection },
 	{
 		family: 'dropdown',

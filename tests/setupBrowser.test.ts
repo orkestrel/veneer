@@ -163,6 +163,8 @@ describe('component statechart setup', () => {
 		expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual([
 			'button',
 			'alert',
+			'tooltip',
+			'popover',
 			'tab',
 			'dropdown',
 			'collapse',
