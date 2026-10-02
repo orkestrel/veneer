@@ -73,7 +73,7 @@ describe('plugin binding helpers', () => {
 		(profile) => {
 			const hook = createRecorder<readonly [Event]>()
 			const defaults = resolveTipOptions({}, { on: { show: hook.handler } }, profile)
-			const child = resolveTipDelegate(defaults, profile)
+			const child = resolveTipDelegate(defaults, profile, false)
 			expect(child.on).toBeUndefined()
 			expect(child.selector).toBe('')
 			expect(child.trigger).toEqual({ click: false, hover: false, focus: false })
@@ -93,7 +93,10 @@ describe('plugin binding helpers', () => {
 				},
 				profile,
 			)
-			expect(resolveTipDelegate(configured, profile)).toMatchObject({
+			expect(resolveTipDelegate(defaults, profile, true).position?.offset).toEqual(
+				defaults.position?.offset,
+			)
+			expect(resolveTipDelegate(configured, profile, true)).toMatchObject({
 				animation: false,
 				delay: { show: 17, hide: 23 },
 				content: { title: 'Parent', html: true, class: 'mine' },

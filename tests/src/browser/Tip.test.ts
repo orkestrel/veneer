@@ -13,6 +13,7 @@ import {
 	createEngine,
 	createTooltip,
 	createPopover,
+	createModal,
 	createBootstrapPlugins,
 	buildPlugin,
 } from '@src/browser'
@@ -28,11 +29,385 @@ import {
 	runSteps,
 	readTipTranscript,
 	matchesTipAnchors,
+	TIP_CONTENT_CASES,
+	TIP_OFFSET_CASES,
 } from '../../setupBrowser.js'
-import { isObject } from '@orkestrel/contract'
+import { attempt, isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
+
+describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
+	it.each([false, true])(
+		'G12 pins factory tip teardown before its container scope: %s',
+		async (ordered) => {
+			const root = render(
+				'<button data-bs-toggle="modal" data-bs-target="#tip-container">Open</button><div id="tip-container" class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
+			)
+			const scope = createEngine(root)
+			const element = requireValue(root.querySelector<HTMLElement>('.modal'))
+			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="modal"]')).click()
+			const modal = createModal(element)
+			const host = requireValue(element.querySelector<HTMLElement>('button'))
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host)
+			try {
+				await waitForCondition('scope modal opens', () => modal.phase === 'shown')
+				tip.show()
+				const panel = requireValue(tip.panel)
+				expect(panel.parentElement).toBe(document.body)
+				if (ordered) tip.destroy()
+				scope.destroy()
+				expect(modal.destroyed).toBe(true)
+				expect(element.style.display).toBe('none')
+				expect(tip.destroyed).toBe(ordered)
+				expect(tip.visible).toBe(!ordered)
+				expect(panel.isConnected).toBe(!ordered)
+				expect(host.hasAttribute('aria-describedby')).toBe(!ordered)
+			} finally {
+				tip.destroy()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('G12 hides with its closest modal only', () => {
+		const root = render(
+			'<div class="modal show d-block"><div class="modal show d-block"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
+		)
+		const outer = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const inner = requireValue(outer.querySelector<HTMLElement>('.modal'))
+		const tip = (profile === 'tooltip' ? createTooltip : createPopover)(
+			requireValue(inner.querySelector<HTMLElement>('button')),
+		)
+		try {
+			tip.show()
+			outer.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+			expect(tip.visible).toBe(true)
+			inner.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+			expect(tip.visible).toBe(false)
+		} finally {
+			tip.destroy()
+			root.remove()
+		}
+	})
+	it.each([false, true])(
+		'G12 keeps an interactive tip inside its focus trap with a container: %s',
+		async (contained) => {
+			const root = render(
+				'<div class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
+			)
+			const element = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const host = requireValue(element.querySelector<HTMLElement>('button'))
+			const modal = createModal(element)
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				content: { title: '<a href="#read">Read</a>', html: true },
+				...(contained ? { container: element } : {}),
+			})
+			try {
+				modal.show()
+				await waitForCondition('modal focus trap activates', () => modal.phase === 'shown')
+				tip.show()
+				const link = requireValue(tip.panel?.querySelector<HTMLElement>('a'))
+				link.focus()
+				expect(document.activeElement === link).toBe(contained)
+				expect(element.contains(document.activeElement)).toBe(true)
+			} finally {
+				tip.destroy()
+				modal.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('G12 reserves a delegated subtree before document boot', async () => {
+		const root = render(
+			`<section><button data-bs-toggle="${profile}" title="Child" data-bs-content="Body" data-bs-animation="false">Host</button></section>`,
+		)
+		const section = requireValue(root.querySelector<HTMLElement>('section'))
+		const host = requireValue(section.querySelector<HTMLElement>('button'))
+		const subtree = createEngine(section, { plugins: [] })
+		const scope = createEngine(document)
+		const registry = new Registry(document)
+		const context =
+			profile === 'tooltip'
+				? registry.context(createTooltipPlugin())
+				: registry.context(createPopoverPlugin())
+		const parent = (profile === 'tooltip' ? createTooltip : createPopover)(section, {
+			selector: 'button',
+			content: { title: 'Parent' },
+		})
+		try {
+			expect(context.component(host)).toBeUndefined()
+			if (profile === 'tooltip') host.dispatchEvent(createPointerEvent('mouseover'))
+			else host.click()
+			await waitForCondition(
+				'delegated child opens after document boot',
+				() => context.component(host)?.visible === true,
+			)
+			expect(context.component(host)?.panel?.textContent).toBe(
+				profile === 'tooltip' ? 'Parent' : 'ParentBody',
+			)
+		} finally {
+			context.component(host)?.destroy()
+			parent.destroy()
+			scope.destroy()
+			subtree.destroy()
+			root.remove()
+		}
+	})
+	it('G6 merges previously rendered slots on a partial write', async () => {
+		const root = render(
+			'<button title="Configured" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button>',
+		)
+		const oracle = await createOracle({
+			plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+			markup: root.innerHTML,
+		})
+		const tip = (profile === 'tooltip' ? createTooltip : createPopover)(
+			requireValue(root.querySelector<HTMLElement>('button')),
+		)
+		const reference = oracle.construct(
+			requireValue(oracle.root.querySelector('button')),
+			profile === 'tooltip' ? 'Tooltip' : 'Popover',
+		)
+		try {
+			tip.show()
+			reference.call('show')
+			expect(tip.panel?.textContent).toBe(oracle.root.querySelector(`.${profile}`)?.textContent)
+			tip.write({ title: 'Written' })
+			reference.call('setContent', [
+				{ [profile === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'Written' },
+			])
+			const expected = profile === 'tooltip' ? 'Written' : 'WrittenBody'
+			expect(oracle.root.querySelector(`.${profile}`)?.textContent).toBe(expected)
+			expect(tip.panel?.textContent).toBe(expected)
+		} finally {
+			tip.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it.each(TIP_OFFSET_CASES)('G8 forwards the supplied offset: %s', async (source) => {
+		const distance = profile === 'tooltip' ? 6 : 8
+		const value = source === 'nondefault' ? 12 : distance
+		const attribute =
+			source === 'array' || source === 'nondefault'
+				? `data-bs-offset="[0,${value}]"`
+				: source === 'string'
+					? `data-bs-offset="0,${value}"`
+					: ''
+		const root = render(
+			`<section ${attribute} data-bs-animation="false"><button title="Configured" data-bs-content="Body" data-bs-placement="bottom" data-bs-offset="[0,30]" style="position:fixed;left:300px;top:200px">Host</button></section>`,
+		)
+		const oracle = await createOracle({
+			plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+			markup: root.innerHTML,
+		})
+		const parent = (profile === 'tooltip' ? createTooltip : createPopover)(
+			requireValue(root.querySelector<HTMLElement>('section')),
+			{
+				selector: 'button',
+				...(source === 'options' ? { position: { offset: { skid: 0, distance } } } : {}),
+			},
+		)
+		try {
+			oracle.construct(
+				requireValue(oracle.root.querySelector('section')),
+				profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				{ selector: 'button', ...(source === 'options' ? { offset: [0, distance] } : {}) },
+			)
+			const gaps: number[] = []
+			for (const container of [oracle.root, root]) {
+				const host = requireValue(container.querySelector<HTMLElement>('button'))
+				if (profile === 'tooltip') host.dispatchEvent(createPointerEvent('mouseover'))
+				else host.click()
+				await waitForCondition('delegated panel shows', () =>
+					Boolean(container.ownerDocument.querySelector(`.${profile}.show`)),
+				)
+				await waitForFrame()
+				await waitForFrame()
+				const panel = requireValue(
+					container.ownerDocument.querySelector<HTMLElement>(`.${profile}.show`),
+				)
+				expect(panel.getAttribute('data-popper-placement')).toBe('bottom')
+				gaps.push(panel.getBoundingClientRect().top - host.getBoundingClientRect().bottom)
+			}
+			expect(gaps[0]).toBeCloseTo(source === 'absent' ? 30 : value, 0)
+			expect(gaps[1]).toBeCloseTo(requireValue(gaps[0]), 0)
+		} finally {
+			const child = requireValue(root.querySelector<HTMLElement>('button'))
+			new Registry(document)
+				.component<Tip>(
+					profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
+					child,
+				)
+				?.destroy()
+			parent.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it.each([false, true])(
+		'G7 removes the hidden token with a pending re-show, disabled=%s',
+		async (disabled) => {
+			const root = render(
+				'<button title="Configured" data-bs-content="Body" data-bs-trigger="manual">Host</button>',
+			)
+			const oracle = await createOracle({
+				plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				markup: root.innerHTML,
+			})
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				delay: { show: 500 },
+			})
+			try {
+				for (const container of [oracle.root, root]) {
+					const element = requireValue(container.querySelector<HTMLElement>('button'))
+					const reference =
+						container === oracle.root
+							? oracle.construct(element, profile === 'tooltip' ? 'Tooltip' : 'Popover', {
+									delay: { show: 500, hide: 0 },
+								})
+							: undefined
+					const events = createRecorder<readonly [Event]>()
+					element.addEventListener(`shown.bs.${profile}`, events.handler)
+					element.addEventListener(`hidden.bs.${profile}`, events.handler)
+					if (reference) reference.call('show')
+					else tip.show()
+					await waitForCondition('initial show completes', () => events.count === 1)
+					const panel = requireValue(
+						container.ownerDocument.querySelector<HTMLElement>(`.${profile}`),
+					)
+					if (reference) {
+						reference.call('hide')
+						reference.call('toggle')
+					} else {
+						tip.hide()
+						tip.toggle()
+					}
+					await waitForCondition('hide completes before delayed show', () => events.count === 2)
+					expect(panel.isConnected).toBe(true)
+					expect(element.hasAttribute('aria-describedby')).toBe(false)
+					if (disabled) {
+						if (reference) reference.call('disable')
+						else tip.disable()
+						await waitForDelay(550)
+					} else {
+						await waitForCondition('delayed show completes', () => events.count === 3)
+					}
+					expect(element.hasAttribute('aria-describedby')).toBe(!disabled)
+					expect(panel.isConnected).toBe(disabled)
+					expect(events.count).toBe(disabled ? 2 : 3)
+					expect(element.getAttribute('aria-describedby')).not.toBe(panel.id)
+					expect(container.ownerDocument.querySelectorAll(`.${profile}.show`)).toHaveLength(
+						disabled ? 0 : 1,
+					)
+					if (reference) reference.call('dispose')
+				}
+			} finally {
+				tip.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(['empty', 'throw'] as const)(
+		'G7 removes only the previous token after a %s renderer',
+		(failure) => {
+			const root = render(
+				'<button title="Configured" data-bs-content="Body" aria-describedby="author tooltip-author popover-author" data-bs-animation="false" data-bs-trigger="manual">Host</button>',
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const other = (profile === 'tooltip' ? createPopover : createTooltip)(host)
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				sanitize: {
+					transform: (html) => {
+						if (!host.hasAttribute('data-refuse')) return html
+						if (failure === 'throw') throw new Error('render refused')
+						return ''
+					},
+				},
+			})
+			try {
+				other.show()
+				tip.show()
+				const old = requireValue(tip.panel)
+				const retained = requireValue(other.panel)
+				host.setAttribute('data-refuse', '')
+				const result = attempt(() => tip.show())
+				expect(result.success).toBe(failure !== 'throw')
+				expect(result.success ? undefined : result.error).toEqual(
+					failure === 'throw' ? new Error('render refused') : undefined,
+				)
+				expect(old.isConnected).toBe(false)
+				expect(tip.panel).toBeUndefined()
+				expect(host.getAttribute('aria-describedby')).toBe(
+					`author tooltip-author popover-author ${retained.id}`,
+				)
+				tip.destroy()
+				expect(retained.isConnected).toBe(true)
+				other.destroy()
+				expect(host.getAttribute('aria-describedby')).toBe('author tooltip-author popover-author')
+			} finally {
+				tip.destroy()
+				other.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(TIP_CONTENT_CASES)('G6 $name', async ({ attributes, content, shown }) => {
+		const root = render(
+			`<button ${attributes} data-bs-animation="false" data-bs-trigger="manual">Host</button>`,
+		)
+		const oracle = await createOracle({
+			plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+			markup: root.innerHTML,
+		})
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host)
+		const reference = oracle.construct(
+			requireValue(oracle.root.querySelector('button')),
+			profile === 'tooltip' ? 'Tooltip' : 'Popover',
+		)
+		try {
+			tip.write(content)
+			reference.call('setContent', [
+				Object.fromEntries(
+					Object.entries(content).map(([key, value]) => [
+						key === 'body'
+							? '.popover-body'
+							: profile === 'tooltip'
+								? '.tooltip-inner'
+								: '.popover-header',
+						value,
+					]),
+				),
+			])
+			tip.show()
+			reference.call('show')
+			const panel = oracle.root.querySelector(`.${profile}`)
+			expect(Boolean(panel)).toBe(shown)
+			expect(tip.visible).toBe(shown)
+			expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
+			expect(
+				[
+					...(tip.panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ?? []),
+				].map((slot) => [slot.className, slot.textContent]),
+			).toEqual(
+				[...(panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ?? [])].map(
+					(slot) => [slot.className, slot.textContent],
+				),
+			)
+			tip.hide()
+			tip.show()
+			expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
+		} finally {
+			tip.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+})
 
 describe('Tip profile contracts', () => {
 	it.each(['tooltip', 'popover'] as const)(

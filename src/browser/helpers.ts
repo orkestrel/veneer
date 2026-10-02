@@ -536,7 +536,7 @@ export function resolveScrollspyOptions(
  * Projects Bootstrap tooltip and popover keys while preserving typed sanitizer callbacks and hooks.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
- * @param plugin - Tip profile supplying defaults.
+ * @param profile - Tip profile supplying defaults.
  * @param root - Document for container and boundary resolution. Default: document.
  * @returns Grouped options with each absent leaf resolved from the selected profile.
  * @example
@@ -545,11 +545,11 @@ export function resolveScrollspyOptions(
 export function resolveTipOptions(
 	input: unknown,
 	options: TooltipOptions | PopoverOptions,
-	plugin: TipProfile,
+	profile: TipProfile,
 	root: Document = document,
 ): PopoverOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = TIP_DEFAULTS[plugin]
+	const defaults = TIP_DEFAULTS[profile]
 	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
 	const delay = isNumber(record.delay)
 		? { show: record.delay, hide: record.delay }
@@ -593,7 +593,7 @@ export function resolveTipOptions(
 			body,
 			html: resolveScalar(record.html, false),
 			class: resolveScalar(record.customClass, ''),
-			template: resolveScalar(record.template, TIP_TEMPLATES[plugin]),
+			template: resolveScalar(record.template, TIP_TEMPLATES[profile]),
 			...options.content,
 		},
 		sanitize: {
@@ -604,14 +604,19 @@ export function resolveTipOptions(
 	}
 }
 
-/** Selects a delegator's non-default leaves while preserving its resolved container and delay.
+/** Selects a delegator's non-default leaves while preserving its supplied offset, resolved container, and delay.
  * @param options - Resolved parent options.
  * @param profile - Profile supplying the default leaves.
+ * @param supplied - Whether the parent supplied an offset through markup or typed options.
  * @returns Child overrides with no selector, trigger listeners, or hooks.
  * @example
- * resolveTipDelegate(resolveTipOptions({}, {}, 'tooltip'), 'tooltip')
+ * resolveTipDelegate(resolveTipOptions({}, {}, 'tooltip'), 'tooltip', false)
  */
-export function resolveTipDelegate(options: PopoverOptions, profile: TipProfile): PopoverOptions {
+export function resolveTipDelegate(
+	options: PopoverOptions,
+	profile: TipProfile,
+	supplied: boolean,
+): PopoverOptions {
 	const defaults = resolveTipOptions({}, {}, profile)
 	const position = options.position
 	const content = options.content
@@ -631,11 +636,7 @@ export function resolveTipDelegate(options: PopoverOptions, profile: TipProfile)
 			...(position?.fallback !== undefined && position?.fallback !== defaults.position?.fallback
 				? { fallback: position?.fallback }
 				: {}),
-			...(position?.offset &&
-			(position.offset.skid !== defaults.position?.offset?.skid ||
-				position.offset.distance !== defaults.position?.offset?.distance)
-				? { offset: position.offset }
-				: {}),
+			...(supplied && position?.offset ? { offset: position.offset } : {}),
 			...(position?.boundary ? { boundary: position.boundary } : {}),
 			...(position?.config ? { config: position.config } : {}),
 		},

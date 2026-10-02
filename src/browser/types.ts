@@ -708,7 +708,12 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
 	/** Recomputes the shown tip's placement. */
 	update(): void
 	/**
-	 * Replaces the tip's content; a shown tip renders again with it.
+	 * Stores the map used by subsequent renders and renders a shown tip again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Showing still requires configured content, regardless of the written map.
 	 *
 	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
 	 */
@@ -724,7 +729,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
  * ```
  */
 export interface TooltipContent {
-	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; absent leaves the slot as the template renders it. */
+	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission retains the last rendered value, or is empty before the first render. */
 	readonly title?: string | HTMLElement
 }
 
@@ -737,7 +742,7 @@ export interface TooltipContent {
  * ```
  */
 export interface PopoverContent extends TooltipContent {
-	/** Supplies the text or element the `.popover-body` slot shows; absent leaves the slot as the template renders it. */
+	/** Supplies the text or element the `.popover-body` slot shows; omission retains the last rendered value, or is empty before the first render. */
 	readonly body?: string | HTMLElement
 }
 
@@ -753,7 +758,12 @@ export interface PopoverContent extends TooltipContent {
  */
 export interface TooltipInterface extends TipInterface<'tooltip'> {
 	/**
-	 * Replaces the tooltip's title; a shown tooltip renders again with it.
+	 * Stores the map used by subsequent renders and renders a shown tooltip again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * An omitted title is empty on the first render and retains its last rendered content afterward.
+	 * Showing still requires a configured title, regardless of the written map.
 	 *
 	 * @param content - The title the tooltip shows from this call on.
 	 */
@@ -772,7 +782,12 @@ export interface TooltipInterface extends TipInterface<'tooltip'> {
  */
 export interface PopoverInterface extends TipInterface<'popover'> {
 	/**
-	 * Replaces the popover's header and body; a shown popover renders again with them.
+	 * Stores the map used by subsequent renders and renders a shown popover again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Showing still requires a configured title or body, regardless of the written map.
 	 *
 	 * @param content - The header and body the popover shows from this call on.
 	 */

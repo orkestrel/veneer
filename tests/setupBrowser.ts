@@ -1158,6 +1158,43 @@ export interface OracleOptions {
 	}
 }
 
+/** Lists configured and written slots for the tip content oracle. */
+export const TIP_CONTENT_CASES = Object.freeze([
+	{
+		name: 'written title on an untitled host',
+		attributes: '',
+		content: { title: 'Written' },
+		shown: false,
+	},
+	{
+		name: 'empty written title on a titled host',
+		attributes: 'title="Configured"',
+		content: { title: '' },
+		shown: true,
+	},
+	{
+		name: 'partial write after configured slots',
+		attributes: 'title="Configured" data-bs-content="Body"',
+		content: { title: 'Written' },
+		shown: true,
+	},
+	{
+		name: 'body-only write on an untitled host',
+		attributes: '',
+		content: { body: 'Written body' },
+		shown: false,
+	},
+])
+
+/** Lists the supplied-offset forms and child-markup controls for delegation. */
+export const TIP_OFFSET_CASES = Object.freeze([
+	'array',
+	'string',
+	'options',
+	'absent',
+	'nondefault',
+] as const)
+
 /** Creates a same-origin Bootstrap document with a private registry and listeners.
  * @param options - Fixture markup and the Bootstrap constructor name.
  * @returns The realm and its method driver; destroy releases the entire realm.
