@@ -58,6 +58,7 @@ export class Offcanvas implements OffcanvasInterface {
 		})
 		this.#trap = new Trap(element)
 		this.#lock = new Lock(element.ownerDocument)
+		context.own(this)
 		this.#unbind = bindEventMap(element, OFFCANVAS_EVENTS, options.on)
 		element.addEventListener(
 			'keydown',
@@ -79,7 +80,6 @@ export class Offcanvas implements OffcanvasInterface {
 			},
 			{ signal: this.#lifetime.signal },
 		)
-		context.own(this)
 	}
 
 	/** Returns the panel host. */

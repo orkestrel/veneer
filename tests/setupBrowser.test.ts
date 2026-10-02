@@ -1,7 +1,8 @@
 import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
-import { Registry } from '@src/browser'
-import { buildEnginePlugin } from './setupBrowser.js'
+import { FACES, THEMES } from '@app/browser'
+import { Registry, createButtonPlugin } from '@src/browser'
+import { buildEnginePlugin, buildConflict } from './setupBrowser.js'
 import {
 	createRecorder,
 	createTeardown,
@@ -26,6 +27,20 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('consumer plugin recorder', () => {
+	it('S10 constructs a real registered family and rejects an unknown family', () => {
+		const host = build('button')
+		const hook = createRecorder<readonly [Event]>()
+		const component = buildConflict('button', host, hook.handler)
+		try {
+			expect(new Registry(document).component(createButtonPlugin(), host)).toBe(component)
+			host.dispatchEvent(new Event('toggle.vn.button'))
+			expect(hook.count).toBe(1)
+			expect(() => buildConflict('unknown', host, hook.handler)).toThrow('Unknown family unknown')
+		} finally {
+			component.destroy()
+		}
+		expect(new Registry(document).component(createButtonPlugin(), host)).toBeUndefined()
+	})
 	it('records creation, typed dispatch, and clearing around a real DOM lifetime', () => {
 		const fixture = buildEnginePlugin()
 		const registry = new Registry(document)
@@ -57,7 +72,6 @@ import {
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
-	PAIR_SCENARIOS,
 	PREFLIGHT_PSEUDOS,
 	TAILWIND_MEDIUM,
 	TAILWIND_READINGS,
@@ -69,6 +83,7 @@ import {
 	buildJourney,
 	buildComponent,
 	buildModal,
+	buildPairScenarios,
 	buildShowcase,
 	clickDialogControl,
 	clickNavigationControl,
@@ -93,6 +108,7 @@ import {
 	readTailwind,
 	readTheme,
 	recordTranscript,
+	readTipTranscript,
 	resolveExpectation,
 	resolveSpecimen,
 	runSteps,
@@ -710,8 +726,9 @@ describe('statechart tables', () => {
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
 		await executeScenarios(FACE_SCENARIOS, buildShowcase)
 		await executeScenarios(THEME_SCENARIOS, buildShowcase)
-		await executeScenarios(PAIR_SCENARIOS, buildShowcase)
-		expect(PAIR_SCENARIOS.map(({ transition }) => transition.to)).toEqual([
+		const pairs = buildPairScenarios(FACES, THEMES)
+		await executeScenarios(pairs, buildShowcase)
+		expect(pairs.map(({ transition }) => transition.to)).toEqual([
 			'bootstrap:light',
 			'bootstrap:dark',
 			'tailwindcss:light',
@@ -744,6 +761,105 @@ describe('statechart tables', () => {
 })
 
 describe('Bootstrap oracle', () => {
+	it('C2 separates placement styles while retaining per-panel writes and event controls', () => {
+		const expected = [
+			{
+				label: 'both',
+				readings: [
+					{ path: '$/div[2]', property: 'style', value: 'position:fixed' },
+					{ path: '$/div[2]', property: 'writes[5].data-popper-placement.after', value: 'right' },
+					{ path: '$', property: 'events[0].name', value: 'shown.bs.popover' },
+				],
+			},
+		]
+		const normalized = readTipTranscript(expected)
+		expect(normalized[0]?.readings).toEqual([
+			{ path: '$/div[2]', property: 'writes[0].data-popper-placement.after', value: 'right' },
+			{ path: '$', property: 'events[0].name', value: 'shown.bs.popover' },
+		])
+		const control = readTipTranscript([
+			{
+				label: 'both',
+				readings: [
+					{ path: '$/div[1]', property: 'writes[5].data-popper-placement.after', value: 'right' },
+				],
+			},
+		])
+		expect(compareTranscripts(normalized, control, []).differences).toHaveLength(3)
+	})
+	it('S1 constructs both profiles and calls their retained handles', async () => {
+		const oracle = await createOracle({
+			plugin: 'Tooltip',
+			markup: '<button title="Hint" data-bs-content="Body">Host</button>',
+		})
+		try {
+			const host = requireValue(oracle.document.querySelector('button'))
+			const tooltip = oracle.construct(host, 'Tooltip', { animation: false, trigger: 'manual' })
+			const popover = oracle.construct(host, 'Popover', { animation: false, trigger: 'manual' })
+			tooltip.call('show')
+			popover.call('show')
+			expect(oracle.root.querySelectorAll('.tooltip, .popover')).toHaveLength(2)
+			popover.call('hide')
+			expect(oracle.root.querySelector('.popover')).toBeNull()
+			expect(oracle.root.querySelector('.tooltip')).not.toBeNull()
+			tooltip.call('dispose')
+			popover.call('dispose')
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('S1 records the frame console refusal without creating another instance on a handle call', async () => {
+		const oracle = await createOracle({
+			plugin: 'Tooltip',
+			markup: '<button title="Hint">Host</button>',
+		})
+		try {
+			const host = requireValue(oracle.document.querySelector('button'))
+			oracle.construct(host, 'Tooltip')
+			const popover = oracle.construct(host, 'Popover')
+			expect(oracle.errors).toEqual([
+				{
+					path: '$',
+					property: 'console.error[0]',
+					value:
+						"Bootstrap doesn't allow more than one instance per element. Bound instance: bs.tooltip.",
+				},
+			])
+			popover.call('hide')
+			expect(oracle.errors).toHaveLength(1)
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('C1 rejects a swapped shared-host description and normalizes unreferenced panels', async () => {
+		const root = build('section')
+		root.innerHTML =
+			'<button aria-describedby="tooltip123">Host</button><div class="tooltip" id="tooltip123"></div><div class="popover" id="popover123"></div>'
+		const host = requireValue(root.querySelector('button'))
+		const expected = await recordTranscript(root, (checkpoint) => {
+			checkpoint('tooltip')
+			host.setAttribute('aria-describedby', 'popover123')
+			checkpoint('popover')
+			checkpoint('settled')
+		})
+		const actual = await recordTranscript(root, (checkpoint) => {
+			host.setAttribute('aria-describedby', 'tooltip123')
+			checkpoint('tooltip')
+			host.setAttribute('aria-describedby', 'popover123')
+			checkpoint('popover')
+			host.setAttribute('aria-describedby', 'tooltip123')
+			checkpoint('settled')
+		})
+		expect(compareTranscripts(expected.slice(-1), actual.slice(-1), []).differences).toEqual(
+			expect.arrayContaining([expect.objectContaining({ property: 'aria-describedby' })]),
+		)
+		host.removeAttribute('aria-describedby')
+		const unreferenced = await recordTranscript(root, (checkpoint) => checkpoint('unreferenced'))
+		requireValue(root.querySelector('.tooltip')).id = 'tooltip987'
+		requireValue(root.querySelector('.popover')).id = 'popover987'
+		const renamed = await recordTranscript(root, (checkpoint) => checkpoint('unreferenced'))
+		expect(compareTranscripts(unreferenced, renamed, []).differences).toEqual([])
+	})
 	it('P10 preserves aria text whitespace and rejects a planted class difference', async () => {
 		const expected = build('div', { attributes: { 'aria-label': 'two words' } })
 		const actual = build('div', { attributes: { 'aria-label': 'two  words' } })

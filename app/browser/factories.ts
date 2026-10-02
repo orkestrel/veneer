@@ -587,7 +587,8 @@ export function createSection(
  * @param groups - The groups in page order.
  * @param sections - The sections in page order.
  * @returns A `nav` whose groups sit in two or three columns below the `lg` breakpoint and in one
- * column from it; a group with no section is left out.
+ * column with no horizontal gutter from it, so the row's margins never overflow an unpadded
+ * scrolling parent; a group with no section is left out.
  *
  * @example
  * ```ts
@@ -600,7 +601,11 @@ export function createContents(
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
-	const columns = buildElement(document, 'div', 'row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3')
+	const columns = buildElement(
+		document,
+		'div',
+		'row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3 gx-lg-0',
+	)
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue

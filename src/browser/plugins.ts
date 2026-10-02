@@ -278,7 +278,6 @@ export function createPopoverPlugin(): PluginInterface<Tip<'popover'>> {
 		name: 'popover',
 		is: (value): value is Tip<'popover'> => isInstance(value, Tip) && value.profile === 'popover',
 		create: (element, context) => new Tip(element, context, {}, 'popover'),
-		routes: [{ event: 'click', selector: '[data-bs-toggle="popover"]' }],
 		boot: { selector: '[data-bs-toggle="popover"]' },
 	})
 }

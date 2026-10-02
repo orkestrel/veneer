@@ -45,6 +45,7 @@ export class Scrollspy implements ScrollspyInterface {
 		this.#target = options.target ?? element.ownerDocument.body
 		this.#root = getComputedStyle(element).overflowY === 'visible' ? undefined : element
 		this.#options = options
+		context.own(this)
 		this.#unbind = bindEventMap(element, SCROLLSPY_EVENTS, options.on)
 		const intersection = options.intersection
 		const realm = element.ownerDocument.defaultView ?? window
@@ -56,7 +57,6 @@ export class Scrollspy implements ScrollspyInterface {
 			threshold: [...(intersection?.threshold ?? SCROLLSPY_DEFAULTS.threshold)],
 		})
 		this.refresh()
-		context.own(this)
 	}
 
 	/** Returns the observed section container. */

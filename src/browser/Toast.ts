@@ -26,8 +26,8 @@ export class Toast implements ToastInterface {
 		this.#element = element
 		this.#context = context
 		this.#options = resolveToastOptions(parseInput(element), options)
-		this.#unbind = bindEventMap(element, TOAST_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, TOAST_EVENTS, options.on)
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 			element.addEventListener(name, (event) => this.#handleTrigger(event), {
 				signal: this.#lifetime.signal,

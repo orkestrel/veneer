@@ -536,16 +536,16 @@ export function resolveScrollspyOptions(
  * Projects Bootstrap tooltip and popover keys while preserving typed sanitizer callbacks and hooks.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
- * @param plugin - Tip profile. Default: tooltip.
+ * @param plugin - Tip profile supplying defaults.
  * @param root - Document for container and boundary resolution. Default: document.
  * @returns Grouped options with each absent leaf resolved from the selected profile.
  * @example
- * resolveTipOptions({ title: 'Saved' })
+ * resolveTipOptions({ title: 'Saved' }, {}, 'tooltip')
  */
 export function resolveTipOptions(
 	input: unknown,
-	options: TooltipOptions | PopoverOptions = {},
-	plugin: TipProfile = 'tooltip',
+	options: TooltipOptions | PopoverOptions,
+	plugin: TipProfile,
 	root: Document = document,
 ): PopoverOptions {
 	const record = isBrowserRecord(input) ? input : {}
@@ -600,6 +600,70 @@ export function resolveTipOptions(
 			enabled: resolveScalar(record.sanitize, true),
 			allowlist: isInputAllowlist(record.allowList) ? record.allowList : HTML_ALLOWLIST,
 			...options.sanitize,
+		},
+	}
+}
+
+/** Selects a delegator's non-default leaves while preserving its resolved container and delay.
+ * @param options - Resolved parent options.
+ * @param profile - Profile supplying the default leaves.
+ * @returns Child overrides with no selector, trigger listeners, or hooks.
+ * @example
+ * resolveTipDelegate(resolveTipOptions({}, {}, 'tooltip'), 'tooltip')
+ */
+export function resolveTipDelegate(options: PopoverOptions, profile: TipProfile): PopoverOptions {
+	const defaults = resolveTipOptions({}, {}, profile)
+	const position = options.position
+	const content = options.content
+	const sanitize = options.sanitize
+	return {
+		selector: '',
+		trigger: { click: false, focus: false, hover: false },
+		...(options.container ? { container: options.container } : {}),
+		...(options.delay ? { delay: options.delay } : {}),
+		...(options.animation !== undefined && options.animation !== defaults.animation
+			? { animation: options.animation }
+			: {}),
+		position: {
+			...(position?.side !== undefined && position?.side !== defaults.position?.side
+				? { side: position?.side }
+				: {}),
+			...(position?.fallback !== undefined && position?.fallback !== defaults.position?.fallback
+				? { fallback: position?.fallback }
+				: {}),
+			...(position?.offset &&
+			(position.offset.skid !== defaults.position?.offset?.skid ||
+				position.offset.distance !== defaults.position?.offset?.distance)
+				? { offset: position.offset }
+				: {}),
+			...(position?.boundary ? { boundary: position.boundary } : {}),
+			...(position?.config ? { config: position.config } : {}),
+		},
+		content: {
+			...(content?.title !== undefined && content?.title !== defaults.content?.title
+				? { title: content?.title }
+				: {}),
+			...(content?.body !== undefined && content?.body !== defaults.content?.body
+				? { body: content?.body }
+				: {}),
+			...(content?.html !== undefined && content?.html !== defaults.content?.html
+				? { html: content?.html }
+				: {}),
+			...(content?.class !== undefined && content?.class !== defaults.content?.class
+				? { class: content?.class }
+				: {}),
+			...(content?.template !== undefined && content?.template !== defaults.content?.template
+				? { template: content?.template }
+				: {}),
+		},
+		sanitize: {
+			...(sanitize?.enabled !== undefined && sanitize?.enabled !== defaults.sanitize?.enabled
+				? { enabled: sanitize?.enabled }
+				: {}),
+			...(sanitize?.allowlist !== undefined && sanitize?.allowlist !== defaults.sanitize?.allowlist
+				? { allowlist: sanitize?.allowlist }
+				: {}),
+			...(sanitize?.transform ? { transform: sanitize.transform } : {}),
 		},
 	}
 }

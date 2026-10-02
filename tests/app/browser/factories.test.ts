@@ -723,6 +723,24 @@ describe('createShell', () => {
 		}
 	})
 
+	it('keeps the sticky contents inside its scrolling box from the lg breakpoint', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet)
+		await browserPage.viewport(1280, 800)
+		const host = mount(createShell(document, 'bootstrap', 'light'))
+		try {
+			const sticky = requireValue(
+				host.querySelector('section[aria-label="Contents"] > .sticky-lg-top'),
+			)
+			expect(sticky.clientWidth).toBeGreaterThan(0)
+			expect(sticky.scrollWidth).toBeLessThanOrEqual(sticky.clientWidth)
+		} finally {
+			host.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
+
 	it('heads every group and renders every section in page order', () => {
 		const page = createShell(document, 'bootstrap', 'light')
 		const main = requireValue(page.querySelector('main'))

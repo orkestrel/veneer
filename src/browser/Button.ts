@@ -23,8 +23,8 @@ export class Button implements ButtonInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		this.#unbind = bindEventMap(element, BUTTON_EVENTS, options.on)
 		context.own(this)
+		this.#unbind = bindEventMap(element, BUTTON_EVENTS, options.on)
 	}
 
 	/** Returns the toggle host. */

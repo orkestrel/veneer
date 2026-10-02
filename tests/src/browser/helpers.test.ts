@@ -27,6 +27,7 @@ import {
 	resolveScrollspyOptions,
 	valueToSerializable,
 	resolveTipOptions,
+	resolveTipDelegate,
 	resolveToastOptions,
 	resolveTargets,
 	findNext,
@@ -67,6 +68,40 @@ import {
 import { render } from '@orkestrel/test/browser'
 
 describe('plugin binding helpers', () => {
+	it.each(['tooltip', 'popover'] as const)(
+		'S3 pins the resolved %s delegate override boundary',
+		(profile) => {
+			const hook = createRecorder<readonly [Event]>()
+			const defaults = resolveTipOptions({}, { on: { show: hook.handler } }, profile)
+			const child = resolveTipDelegate(defaults, profile)
+			expect(child.on).toBeUndefined()
+			expect(child.selector).toBe('')
+			expect(child.trigger).toEqual({ click: false, hover: false, focus: false })
+			expect(child.content).toEqual({})
+			expect(child.position).toEqual({})
+			expect(child.sanitize).toEqual({})
+			expect(child.container).toBe(defaults.container)
+			expect(child.delay).toBe(defaults.delay)
+			const configured = resolveTipOptions(
+				{},
+				{
+					animation: false,
+					delay: { show: 17, hide: 23 },
+					content: { title: 'Parent', html: true, class: 'mine' },
+					position: { side: 'bottom', offset: { skid: 3, distance: 9 } },
+					sanitize: { enabled: false },
+				},
+				profile,
+			)
+			expect(resolveTipDelegate(configured, profile)).toMatchObject({
+				animation: false,
+				delay: { show: 17, hide: 23 },
+				content: { title: 'Parent', html: true, class: 'mine' },
+				position: { side: 'bottom', offset: { skid: 3, distance: 9 } },
+				sanitize: { enabled: false },
+			})
+		},
+	)
 	it('resolves hosts before gates, prevents anchor clicks before disabled checks, and retains typed contexts', () => {
 		const root = render(
 			'<section><a href="#" class="disabled">Trigger</a><button id="bound-host"></button></section>',
@@ -577,13 +612,14 @@ describe('Bootstrap input projection', () => {
 				on: { show: hook.handler },
 				trigger: { click: true },
 			},
+			'tooltip',
 		)
 		expect(options.content).toMatchObject({ title: '', body: '', class: '', html: false })
 		expect(options.position).toMatchObject({ side: 'top', offset: { skid: 0, distance: 6 } })
 		expect(options.sanitize?.transform?.('<b>kept</b>')).toBe('<b>kept</b>')
 		expect(options.on?.show).toBe(hook.handler)
 		expect(
-			resolveTipOptions({ sanitize: false, allowList: { strong: [] } }).sanitize,
+			resolveTipOptions({ sanitize: false, allowList: { strong: [] } }, {}, 'tooltip').sanitize,
 		).toMatchObject({ enabled: false, allowlist: { strong: [] } })
 		expect(options.trigger).toEqual({ click: true, hover: true, focus: true })
 		expect(resolveTipOptions({ title: 7, content: 9, delay: 30 }, {}, 'popover')).toMatchObject({
