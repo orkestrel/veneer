@@ -1,0 +1,2068 @@
+/**
+ * Names the Bootstrap plugin a host element runs, the axis the `.bs.<plugin>` wire-name namespace varies on.
+ *
+ * @remarks
+ * Each member equals the plugin's Bootstrap 5.3.8 `NAME`, which `eventName` appends to every wire name (`node_modules/bootstrap/js/src/base-component.js:73-83`): `show.bs.modal` is the `show` verb in the `modal` namespace.
+ *
+ * @example
+ * ```ts
+ * const plugin: BrowserPlugin = 'offcanvas'
+ * ```
+ */
+export type BrowserPlugin =
+	| 'alert'
+	| 'button'
+	| 'carousel'
+	| 'collapse'
+	| 'dropdown'
+	| 'modal'
+	| 'offcanvas'
+	| 'popover'
+	| 'scrollspy'
+	| 'tab'
+	| 'toast'
+	| 'tooltip'
+
+/**
+ * Names the transition phase of a component that shows and hides.
+ *
+ * @remarks
+ * `hidden` and `shown` are settled. `showing` runs from an accepted `show` event to its completion, and `hiding` from an accepted `hide` event to its completion. A component's `visible` member is `true` in `showing` and `shown`: the accepted open state, not a claim about painted pixels. A component derives both from its authoritative DOM state and its pending transition, never from a second stored flag.
+ *
+ * @example
+ * ```ts
+ * const phase: VisibilityPhase = 'showing'
+ * ```
+ */
+export type VisibilityPhase = 'hidden' | 'showing' | 'shown' | 'hiding'
+
+/**
+ * Names the direction a carousel slide moves its items, as Bootstrap's carousel events report it.
+ *
+ * @remarks
+ * A slide to the next item is `left` in a left-to-right document and `right` in a right-to-left one (`node_modules/bootstrap/js/src/carousel.js:399-404`).
+ *
+ * @example
+ * ```ts
+ * const direction: SlideDirection = 'left'
+ * ```
+ */
+export type SlideDirection = 'left' | 'right'
+
+/**
+ * Selects when a carousel starts cycling on its own.
+ *
+ * @remarks
+ * `false` never cycles automatically. `'interaction'` cycles after an interaction that resumes cycling: a pointer leaving the carousel, an indicator click, or a swipe; Bootstrap spells it `ride: true`. `'load'` cycles from creation; Bootstrap spells it `ride: 'carousel'` (`node_modules/bootstrap/js/src/carousel.js:105-107`, `node_modules/bootstrap/js/src/carousel.js:156-166`).
+ *
+ * @example
+ * ```ts
+ * const ride: CarouselRide = 'load'
+ * ```
+ */
+export type CarouselRide = false | 'interaction' | 'load'
+
+/**
+ * Names the physical side of its anchor a floating part sits on, as Popper 2 names it.
+ *
+ * @example
+ * ```ts
+ * const side: FloatingSide = 'bottom'
+ * ```
+ */
+export type FloatingSide = 'top' | 'right' | 'bottom' | 'left'
+
+/**
+ * Names a requested or resolved floating placement as Popper 2 spells it.
+ *
+ * @remarks
+ * A side alone centers the part on that side of its anchor. The `-start` and `-end` suffixes align the part with the start or end edge of the anchor. `auto` requests the side with the most room; a resolved placement, which the engine writes to `data-popper-placement`, is never `auto`.
+ *
+ * @example
+ * ```ts
+ * const placement: FloatingPlacement = 'bottom-start'
+ * ```
+ */
+export type FloatingPlacement =
+	| 'auto'
+	| FloatingSide
+	| `${FloatingSide}-start`
+	| `${FloatingSide}-end`
+
+/**
+ * Selects how a dropdown positions its menu, as Bootstrap's `display` config value names it.
+ *
+ * @remarks
+ * `dynamic` places the menu against its reference. `static` writes `data-bs-popper="static"` and leaves the position to the sheet; a menu inside `.navbar` takes the static path under either value (`node_modules/bootstrap/js/src/dropdown.js:312-318`).
+ *
+ * @example
+ * ```ts
+ * const display: DropdownDisplay = 'static'
+ * ```
+ */
+export type DropdownDisplay = 'dynamic' | 'static'
+
+/**
+ * Names the element a dropdown places its menu against, as Bootstrap's `reference` config values name it.
+ *
+ * @remarks
+ * `toggle` is the dropdown toggle and `parent` is the toggle's parent node (`node_modules/bootstrap/js/src/dropdown.js:230-238`).
+ *
+ * @example
+ * ```ts
+ * const reference: DropdownReference = 'parent'
+ * ```
+ */
+export type DropdownReference = 'toggle' | 'parent'
+
+/**
+ * Describes the gap between a floating part and its anchor, as Popper's `offset` modifier reads `[skidding, distance]`.
+ *
+ * @example
+ * ```ts
+ * const offset: FloatingOffset = { skid: 0, distance: 8 }
+ * ```
+ */
+export interface FloatingOffset {
+	/** Shifts the part along the edge of its anchor, in CSS pixels; a positive value moves it toward the end edge. */
+	readonly skid: number
+	/** Separates the part from its anchor, in CSS pixels. */
+	readonly distance: number
+}
+
+/**
+ * Carries the element a modal, offcanvas, tab, or scrollspy event relates to its host.
+ *
+ * @remarks
+ * A modal and an offcanvas panel relate the element passed to `show` or `toggle`, which the data API sets to the clicked toggle. A tab's `show` and `open` events relate the tab that was active, and its `hide` and `close` events relate the tab becoming active. A scrollspy relates the link it activated. The legacy `relatedTarget` own property carries the same element.
+ *
+ * @example
+ * ```ts
+ * const detail: RelatedDetail = { related: document.body }
+ * ```
+ */
+export interface RelatedDetail {
+	/** Names the related element; absent where the caller named none or no element was active. */
+	readonly related?: HTMLElement
+}
+
+/**
+ * Carries the toggle and the closing click of a dropdown event.
+ *
+ * @remarks
+ * Bootstrap dispatches every dropdown event on the toggle with the toggle as `relatedTarget`, and adds `clickEvent` to a hide that a document click caused (`node_modules/bootstrap/js/src/dropdown.js:129-133`, `node_modules/bootstrap/js/src/dropdown.js:384-390`).
+ *
+ * @example
+ * ```ts
+ * const detail: MenuDetail = { related: document.body }
+ * ```
+ */
+export interface MenuDetail {
+	/** Names the dropdown toggle. */
+	readonly related: HTMLElement
+	/** Names the click that closed the menu; present only on a hide that a document click caused. */
+	readonly click?: MouseEvent
+}
+
+/**
+ * Carries the item, direction, and indexes of a carousel slide.
+ *
+ * @remarks
+ * Bootstrap passes the same four properties on `slide.bs.carousel` and `slid.bs.carousel` (`node_modules/bootstrap/js/src/carousel.js:315-322`).
+ *
+ * @example
+ * ```ts
+ * const detail: SlideDetail = { related: document.body, direction: 'left', from: 0, to: 1 }
+ * ```
+ */
+export interface SlideDetail {
+	/** Names the item becoming active. */
+	readonly related: HTMLElement
+	/** Names the direction the items move. */
+	readonly direction: SlideDirection
+	/** Reports the index of the item that was active. */
+	readonly from: number
+	/** Reports the index of the item becoming active. */
+	readonly to: number
+}
+
+/**
+ * Carries the pressed state a button toggle wrote.
+ *
+ * @example
+ * ```ts
+ * const detail: ToggleDetail = { active: true }
+ * ```
+ */
+export interface ToggleDetail {
+	/** If `true`, the toggle wrote class `active` and `aria-pressed="true"`; if `false`, it removed the class and wrote `aria-pressed="false"`. */
+	readonly active: boolean
+}
+
+/**
+ * Describes a lifecycle event the engine dispatches under its wire name, with a typed `detail` beside Bootstrap's legacy own properties.
+ *
+ * @remarks
+ * Each event bubbles from the element Bootstrap dispatches it from. Every `.bs.` name is cancelable, as Bootstrap's `EventHandler.trigger` makes it (`node_modules/bootstrap/js/src/dom/event-handler.js:282`); `preventDefault` stops work only on the events Bootstrap gates on. `detail` is `null` on an event Bootstrap dispatches with no properties, the DOM's `CustomEvent` default. The legacy members keep the wording Bootstrap's `hydrateObj` copies onto the event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`), so a listener written for Bootstrap reads them unchanged; each is present only where Bootstrap passes it.
+ *
+ * @typeParam TDetail - The record `detail` carries. Default: `null`.
+ * @example
+ * ```ts
+ * function readFrom(event: ComponentEvent<SlideDetail>): number {
+ * 	return event.detail.from
+ * }
+ * ```
+ */
+export interface ComponentEvent<TDetail = null> extends CustomEvent<TDetail> {
+	/** Mirrors the `relatedTarget` property Bootstrap's `hydrateObj` copies onto the event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`); `null` where Bootstrap passes a missing active element. */
+	readonly relatedTarget?: HTMLElement | null
+	/** Mirrors the `clickEvent` property Bootstrap's `hydrateObj` copies onto a dropdown hide a document click caused (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
+	readonly clickEvent?: MouseEvent
+	/** Mirrors the `direction` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
+	readonly direction?: SlideDirection
+	/** Mirrors the `from` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
+	readonly from?: number
+	/** Mirrors the `to` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
+	readonly to?: number
+}
+
+/**
+ * Maps each hook name of an event map to an optional listener the factory binds to the matching wire event.
+ *
+ * @typeParam TMap - The entity's event map, keyed by one-word hook names.
+ * @example
+ * ```ts
+ * const hooks: ComponentHooks<ModalEventMap> = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type ComponentHooks<TMap> = {
+	readonly [TKey in keyof TMap]?: (event: TMap[TKey]) => void
+}
+
+/**
+ * Maps each alert hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Close = AlertEventMap['close']
+ * ```
+ */
+export interface AlertEventMap {
+	/** Carries `close.bs.alert`, dispatched on the alert before any class change; `preventDefault` keeps the alert. */
+	readonly close: ComponentEvent
+	/** Carries `closed.bs.alert`, dispatched on the detached alert after its removal. */
+	readonly remove: ComponentEvent
+}
+
+/**
+ * Maps each button hook to the event its wire name dispatches.
+ *
+ * @remarks
+ * Bootstrap's button dispatches no event; `toggle.vn.button` is the engine's one Veneer-namespaced notification, so an observer sees a data-API toggle.
+ *
+ * @example
+ * ```ts
+ * type Toggle = ButtonEventMap['toggle']
+ * ```
+ */
+export interface ButtonEventMap {
+	/** Carries `toggle.vn.button`, dispatched on the button after its synchronous `active` and `aria-pressed` write; `preventDefault` changes nothing. */
+	readonly toggle: ComponentEvent<ToggleDetail>
+}
+
+/**
+ * Maps each carousel hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Slide = CarouselEventMap['slide']
+ * ```
+ */
+export interface CarouselEventMap {
+	/** Carries `slide.bs.carousel`, dispatched on the carousel before the class writes; `preventDefault` keeps the active item. */
+	readonly slide: ComponentEvent<SlideDetail>
+	/** Carries `slid.bs.carousel`, dispatched on the carousel after the slide transition completes. */
+	readonly change: ComponentEvent<SlideDetail>
+}
+
+/**
+ * Maps each collapse hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Show = CollapseEventMap['show']
+ * ```
+ */
+export interface CollapseEventMap {
+	/** Carries `show.bs.collapse`, dispatched on the panel before it expands; `preventDefault` keeps it collapsed. */
+	readonly show: ComponentEvent
+	/** Carries `shown.bs.collapse`, dispatched on the panel after it expands. */
+	readonly open: ComponentEvent
+	/** Carries `hide.bs.collapse`, dispatched on the panel before it collapses; `preventDefault` keeps it expanded. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.collapse`, dispatched on the panel after it collapses. */
+	readonly close: ComponentEvent
+}
+
+/**
+ * Maps each dropdown hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Hide = DropdownEventMap['hide']
+ * ```
+ */
+export interface DropdownEventMap {
+	/** Carries `show.bs.dropdown`, dispatched on the toggle before the menu opens; `preventDefault` keeps it closed. */
+	readonly show: ComponentEvent<MenuDetail>
+	/** Carries `shown.bs.dropdown`, dispatched on the toggle after the menu opens. */
+	readonly open: ComponentEvent<MenuDetail>
+	/** Carries `hide.bs.dropdown`, dispatched on the toggle before the menu closes; `preventDefault` keeps it open. */
+	readonly hide: ComponentEvent<MenuDetail>
+	/** Carries `hidden.bs.dropdown`, dispatched on the toggle after the menu closes. */
+	readonly close: ComponentEvent<MenuDetail>
+}
+
+/**
+ * Maps each modal hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Prevent = ModalEventMap['prevent']
+ * ```
+ */
+export interface ModalEventMap {
+	/** Carries `show.bs.modal`, dispatched on the modal before it opens; `preventDefault` keeps it closed. */
+	readonly show: ComponentEvent<RelatedDetail>
+	/** Carries `shown.bs.modal`, dispatched on the modal after its dialog transition completes. */
+	readonly open: ComponentEvent<RelatedDetail>
+	/** Carries `hide.bs.modal`, dispatched on the modal before it closes; `preventDefault` keeps it open. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.modal`, dispatched on the modal after its backdrop leaves. */
+	readonly close: ComponentEvent
+	/** Carries `hidePrevented.bs.modal`, dispatched on the modal when a static backdrop click or a refused Escape keeps it open; `preventDefault` skips the `modal-static` bounce. */
+	readonly prevent: ComponentEvent
+}
+
+/**
+ * Maps each offcanvas hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Show = OffcanvasEventMap['show']
+ * ```
+ */
+export interface OffcanvasEventMap {
+	/** Carries `show.bs.offcanvas`, dispatched on the panel before it opens; `preventDefault` keeps it closed. */
+	readonly show: ComponentEvent<RelatedDetail>
+	/** Carries `shown.bs.offcanvas`, dispatched on the panel after its transition completes. */
+	readonly open: ComponentEvent<RelatedDetail>
+	/** Carries `hide.bs.offcanvas`, dispatched on the panel before it closes; `preventDefault` keeps it open. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.offcanvas`, dispatched on the panel after its transition completes. */
+	readonly close: ComponentEvent
+	/** Carries `hidePrevented.bs.offcanvas`, dispatched on the panel when a static backdrop click or a refused Escape keeps it open. */
+	readonly prevent: ComponentEvent
+}
+
+/**
+ * Maps each popover hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Insert = PopoverEventMap['insert']
+ * ```
+ */
+export interface PopoverEventMap {
+	/** Carries `show.bs.popover`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
+	readonly show: ComponentEvent
+	/** Carries `inserted.bs.popover`, dispatched on the trigger after the tip enters its container and before placement. */
+	readonly insert: ComponentEvent
+	/** Carries `shown.bs.popover`, dispatched on the trigger after the tip's transition completes. */
+	readonly open: ComponentEvent
+	/** Carries `hide.bs.popover`, dispatched on the trigger before the tip hides; `preventDefault` keeps it shown. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.popover`, dispatched on the trigger after the tip's transition completes. */
+	readonly close: ComponentEvent
+}
+
+/**
+ * Maps each scrollspy hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Activate = ScrollspyEventMap['activate']
+ * ```
+ */
+export interface ScrollspyEventMap {
+	/** Carries `activate.bs.scrollspy`, dispatched on the spied element after a link gains class `active`; `preventDefault` changes nothing. */
+	readonly activate: ComponentEvent<RelatedDetail>
+}
+
+/**
+ * Maps each tab hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Show = TabEventMap['show']
+ * ```
+ */
+export interface TabEventMap {
+	/** Carries `show.bs.tab`, dispatched on the tab becoming active; `preventDefault` keeps the selection. */
+	readonly show: ComponentEvent<RelatedDetail>
+	/** Carries `shown.bs.tab`, dispatched on the tab that became active after its transition completes. */
+	readonly open: ComponentEvent<RelatedDetail>
+	/** Carries `hide.bs.tab`, dispatched on the active tab before the selection moves; `preventDefault` keeps the selection. */
+	readonly hide: ComponentEvent<RelatedDetail>
+	/** Carries `hidden.bs.tab`, dispatched on the tab that left the selection after its transition completes. */
+	readonly close: ComponentEvent<RelatedDetail>
+}
+
+/**
+ * Maps each toast hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Close = ToastEventMap['close']
+ * ```
+ */
+export interface ToastEventMap {
+	/** Carries `show.bs.toast`, dispatched on the toast before the class writes; `preventDefault` keeps it hidden. */
+	readonly show: ComponentEvent
+	/** Carries `shown.bs.toast`, dispatched on the toast after its transition completes. */
+	readonly open: ComponentEvent
+	/** Carries `hide.bs.toast`, dispatched on the toast before it hides; `preventDefault` keeps it shown. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.toast`, dispatched on the toast after its transition completes. */
+	readonly close: ComponentEvent
+}
+
+/**
+ * Maps each tooltip hook to the event its wire name dispatches.
+ *
+ * @example
+ * ```ts
+ * type Insert = TooltipEventMap['insert']
+ * ```
+ */
+export interface TooltipEventMap {
+	/** Carries `show.bs.tooltip`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
+	readonly show: ComponentEvent
+	/** Carries `inserted.bs.tooltip`, dispatched on the trigger after the tip enters its container and before placement. */
+	readonly insert: ComponentEvent
+	/** Carries `shown.bs.tooltip`, dispatched on the trigger after the tip's transition completes. */
+	readonly open: ComponentEvent
+	/** Carries `hide.bs.tooltip`, dispatched on the trigger before the tip hides; `preventDefault` keeps it shown. */
+	readonly hide: ComponentEvent
+	/** Carries `hidden.bs.tooltip`, dispatched on the trigger after the tip's transition completes. */
+	readonly close: ComponentEvent
+}
+
+/**
+ * Lists the optional alert listeners a factory binds to the alert's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: AlertHooks = { close: (event) => event.preventDefault() }
+ * ```
+ */
+export type AlertHooks = ComponentHooks<AlertEventMap>
+
+/**
+ * Lists the optional button listeners a factory binds to the button's wire event.
+ *
+ * @example
+ * ```ts
+ * const hooks: ButtonHooks = { toggle: (event) => event.detail.active }
+ * ```
+ */
+export type ButtonHooks = ComponentHooks<ButtonEventMap>
+
+/**
+ * Lists the optional carousel listeners a factory binds to the carousel's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: CarouselHooks = { slide: (event) => event.preventDefault() }
+ * ```
+ */
+export type CarouselHooks = ComponentHooks<CarouselEventMap>
+
+/**
+ * Lists the optional collapse listeners a factory binds to the panel's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: CollapseHooks = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type CollapseHooks = ComponentHooks<CollapseEventMap>
+
+/**
+ * Lists the optional dropdown listeners a factory binds to the toggle's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: DropdownHooks = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type DropdownHooks = ComponentHooks<DropdownEventMap>
+
+/**
+ * Lists the optional modal listeners a factory binds to the modal's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: ModalHooks = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type ModalHooks = ComponentHooks<ModalEventMap>
+
+/**
+ * Lists the optional offcanvas listeners a factory binds to the panel's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: OffcanvasHooks = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type OffcanvasHooks = ComponentHooks<OffcanvasEventMap>
+
+/**
+ * Lists the optional popover listeners a factory binds to the trigger's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: PopoverHooks = { show: (event) => event.preventDefault() }
+ * ```
+ */
+export type PopoverHooks = ComponentHooks<PopoverEventMap>
+
+/**
+ * Lists the optional scrollspy listeners a factory binds to the spied element's wire event.
+ *
+ * @example
+ * ```ts
+ * const hooks: ScrollspyHooks = { activate: (event) => event.detail.related }
+ * ```
+ */
+export type ScrollspyHooks = ComponentHooks<ScrollspyEventMap>
+
+/**
+ * Lists the optional tab listeners a factory binds to the tab's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: TabHooks = { show: (event) => event.preventDefault() }
+ * ```
+ */
+export type TabHooks = ComponentHooks<TabEventMap>
+
+/**
+ * Lists the optional toast listeners a factory binds to the toast's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: ToastHooks = { hide: (event) => event.preventDefault() }
+ * ```
+ */
+export type ToastHooks = ComponentHooks<ToastEventMap>
+
+/**
+ * Lists the optional tooltip listeners a factory binds to the trigger's wire events.
+ *
+ * @example
+ * ```ts
+ * const hooks: TooltipHooks = { show: (event) => event.preventDefault() }
+ * ```
+ */
+export type TooltipHooks = ComponentHooks<TooltipEventMap>
+
+/**
+ * Describes the members every component shares: its host element and its teardown.
+ *
+ * @remarks
+ * `destroy` aborts pending work, removes the listeners, timers, and observers the component owns, releases its registry entry, and restores the writes it owns. It dispatches no event, and a repeated call does nothing. After `destroy`, getters stay readable and mutating methods do nothing.
+ *
+ * @example
+ * ```ts
+ * function release(component: ComponentInterface): void {
+ * 	if (!component.destroyed) component.destroy()
+ * }
+ * ```
+ */
+export interface ComponentInterface {
+	/** Names the Bootstrap host element the component drives. */
+	readonly element: HTMLElement
+	/** If `true`, `destroy` ran and mutating methods do nothing; if `false`, the component is live. */
+	readonly destroyed: boolean
+	/** Tears the component down and releases every resource it owns. */
+	destroy(): void
+}
+
+/**
+ * Describes the boot scope that serves Bootstrap's data API over a document or a subtree and owns the components it creates.
+ *
+ * @remarks
+ * `createEngine` returns one. The scope listens for Bootstrap's delegated clicks and keys in the capture phase, runs Bootstrap's load-time initialization (carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, active tab toggles), and starts the `[data-bs-toggle="tooltip"]` and `[data-bs-toggle="popover"]` triggers present at boot. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created.
+ *
+ * @example
+ * ```ts
+ * function release(engine: EngineInterface): void {
+ * 	if (!engine.destroyed) engine.destroy()
+ * }
+ * ```
+ */
+export interface EngineInterface {
+	/** Names the document or subtree whose data API the scope serves. */
+	readonly root: Document | HTMLElement
+	/** If `true`, `destroy` ran and the scope handles no event; if `false`, the scope is live. */
+	readonly destroyed: boolean
+	/** Removes the scope's delegated listeners and destroys every component the scope created. */
+	destroy(): void
+}
+
+/**
+ * Describes a dismissible alert, which leaves the document when it closes.
+ *
+ * @example
+ * ```ts
+ * function dismiss(alert: AlertInterface): void {
+ * 	if (alert.visible) alert.close()
+ * }
+ * ```
+ */
+export interface AlertInterface extends ComponentInterface {
+	/** If `true`, the alert is in the document and no close is in flight; if `false`, it is closing or removed. */
+	readonly visible: boolean
+	/** Reports the alert's phase: `shown` while it stays, `hiding` during its fade, and `hidden` after its removal. */
+	readonly phase: VisibilityPhase
+	/** Dispatches `close.bs.alert` and, unless a listener prevents it, removes class `show`, waits for the fade, removes the alert, and dispatches `closed.bs.alert`. */
+	close(): void
+}
+
+/**
+ * Describes a toggle button that carries its pressed state in class `active` and `aria-pressed`.
+ *
+ * @example
+ * ```ts
+ * function press(button: ButtonInterface): void {
+ * 	if (!button.active) button.toggle()
+ * }
+ * ```
+ */
+export interface ButtonInterface extends ComponentInterface {
+	/** If `true`, the button has class `active`; if `false`, it lacks the class. */
+	readonly active: boolean
+	/** Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`. */
+	toggle(): void
+}
+
+/**
+ * Describes a carousel that slides between its `.carousel-item` children and cycles on an interval.
+ *
+ * @example
+ * ```ts
+ * function rewind(carousel: CarouselInterface): void {
+ * 	if (carousel.index !== 0) carousel.select(0)
+ * }
+ * ```
+ */
+export interface CarouselInterface extends ComponentInterface {
+	/** Reports the index of the active item among the carousel's items; `undefined` when no item is active. */
+	readonly index: number | undefined
+	/** If `true`, an interval is cycling the items; if `false`, none is running. */
+	readonly cycling: boolean
+	/** If `true`, a slide transition is in flight; if `false`, the items are settled. */
+	readonly sliding: boolean
+	/** Slides to the following item, wrapping to the first when `wrap` allows. */
+	next(): void
+	/** Slides to the preceding item, wrapping to the last when `wrap` allows. */
+	previous(): void
+	/**
+	 * Slides to the item at an index, after any slide in flight completes.
+	 *
+	 * @param index - The zero-based item index; an index outside the items, or the active index, does nothing.
+	 */
+	select(index: number): void
+	/** Begins or restarts cycling at the active item's interval. */
+	start(): void
+	/** Suspends cycling and completes a slide in flight. */
+	pause(): void
+	/** Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. */
+	resume(): void
+}
+
+/**
+ * Describes a collapsible panel that expands and collapses with Bootstrap's measured transition.
+ *
+ * @example
+ * ```ts
+ * function expand(collapse: CollapseInterface): void {
+ * 	if (!collapse.visible) collapse.show()
+ * }
+ * ```
+ */
+export interface CollapseInterface extends ComponentInterface {
+	/** If `true`, the panel is expanded or expanding; if `false`, it is collapsed or collapsing. */
+	readonly visible: boolean
+	/** Reports the panel's transition phase. */
+	readonly phase: VisibilityPhase
+	/** Expands the panel and collapses its open siblings under the configured parent. */
+	show(): void
+	/** Collapses the panel. */
+	hide(): void
+	/** Collapses an expanded panel and expands a collapsed one. */
+	toggle(): void
+}
+
+/**
+ * Describes a dropdown toggle and the menu it opens.
+ *
+ * @example
+ * ```ts
+ * function reveal(dropdown: DropdownInterface): void {
+ * 	if (!dropdown.visible) dropdown.show()
+ * }
+ * ```
+ */
+export interface DropdownInterface extends ComponentInterface {
+	/** If `true`, the menu has class `show`; if `false`, it lacks the class. */
+	readonly visible: boolean
+	/** Names the `.dropdown-menu` the toggle opens. */
+	readonly menu: HTMLElement
+	/** Reports the side the open menu resolved to, read from `data-popper-placement`; `undefined` while the menu is closed or takes the static path. */
+	readonly placement: FloatingPlacement | undefined
+	/** Opens the menu. */
+	show(): void
+	/** Closes the menu. */
+	hide(): void
+	/** Closes an open menu and opens a closed one. */
+	toggle(): void
+	/** Recomputes the open menu's placement. */
+	update(): void
+}
+
+/**
+ * Describes a modal dialog with its backdrop, focus trap, and scroll lock.
+ *
+ * @example
+ * ```ts
+ * function open(modal: ModalInterface, opener: HTMLElement): void {
+ * 	if (modal.phase === 'hidden') modal.show(opener)
+ * }
+ * ```
+ */
+export interface ModalInterface extends ComponentInterface {
+	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
+	readonly visible: boolean
+	/** Reports the modal's transition phase. */
+	readonly phase: VisibilityPhase
+	/**
+	 * Opens the modal.
+	 *
+	 * @param related - The element the `show` and `open` events relate, and the element that regains focus after the modal closes when the data API opened it.
+	 */
+	show(related?: HTMLElement): void
+	/** Closes the modal. */
+	hide(): void
+	/**
+	 * Closes an open modal and opens a closed one.
+	 *
+	 * @param related - The element the `show` and `open` events relate when the call opens the modal.
+	 */
+	toggle(related?: HTMLElement): void
+	/** Recomputes the dialog's overflow compensation after its content changes height. */
+	update(): void
+}
+
+/**
+ * Describes an offcanvas panel with its backdrop, conditional focus trap, and scroll lock.
+ *
+ * @example
+ * ```ts
+ * function open(offcanvas: OffcanvasInterface, opener: HTMLElement): void {
+ * 	if (offcanvas.phase === 'hidden') offcanvas.show(opener)
+ * }
+ * ```
+ */
+export interface OffcanvasInterface extends ComponentInterface {
+	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
+	readonly visible: boolean
+	/** Reports the panel's transition phase. */
+	readonly phase: VisibilityPhase
+	/**
+	 * Opens the panel.
+	 *
+	 * @param related - The element the `show` and `open` events relate.
+	 */
+	show(related?: HTMLElement): void
+	/** Closes the panel. */
+	hide(): void
+	/**
+	 * Closes an open panel and opens a closed one.
+	 *
+	 * @param related - The element the `show` and `open` events relate when the call opens the panel.
+	 */
+	toggle(related?: HTMLElement): void
+}
+
+/**
+ * Describes the trigger and generated tip a tooltip and a popover share.
+ *
+ * @remarks
+ * The trigger is the component's `element`. The tip is generated from the template on each show and appended to the container; `panel` names it while it exists.
+ *
+ * @example
+ * ```ts
+ * function silence(tip: TipInterface): void {
+ * 	if (tip.enabled) tip.disable()
+ * }
+ * ```
+ */
+export interface TipInterface extends ComponentInterface {
+	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
+	readonly visible: boolean
+	/** Reports the tip's transition phase. */
+	readonly phase: VisibilityPhase
+	/** If `true`, triggers and `show` open the tip; if `false`, they do nothing. */
+	readonly enabled: boolean
+	/** Names the generated tip element; `undefined` while no tip exists. */
+	readonly panel: HTMLElement | undefined
+	/** Reports the side the shown tip resolved to, read from `data-popper-placement`; `undefined` while no tip exists. */
+	readonly placement: FloatingPlacement | undefined
+	/** Shows the tip. */
+	show(): void
+	/** Hides the tip. */
+	hide(): void
+	/** Hides a shown tip and shows a hidden one. */
+	toggle(): void
+	/** Lets triggers and `show` open the tip. */
+	enable(): void
+	/** Stops triggers and `show` from opening the tip. */
+	disable(): void
+	/** Recomputes the shown tip's placement. */
+	update(): void
+}
+
+/**
+ * Describes the content a tooltip shows.
+ *
+ * @example
+ * ```ts
+ * const content: TooltipContent = { title: 'Saved to drafts' }
+ * ```
+ */
+export interface TooltipContent {
+	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; absent leaves the slot as the template renders it. */
+	readonly title?: string | HTMLElement
+}
+
+/**
+ * Describes the content a popover shows in its header and body.
+ *
+ * @example
+ * ```ts
+ * const content: PopoverContent = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
+ * ```
+ */
+export interface PopoverContent extends TooltipContent {
+	/** Supplies the text or element the `.popover-body` slot shows; absent leaves the slot as the template renders it. */
+	readonly body?: string | HTMLElement
+}
+
+/**
+ * Describes a tooltip on its trigger.
+ *
+ * @example
+ * ```ts
+ * function relabel(tooltip: TooltipInterface): void {
+ * 	tooltip.write({ title: 'Copied' })
+ * }
+ * ```
+ */
+export interface TooltipInterface extends TipInterface {
+	/**
+	 * Replaces the tooltip's content; a shown tip renders again with it.
+	 *
+	 * @param content - The title the tip shows from this call on.
+	 */
+	write(content: TooltipContent): void
+}
+
+/**
+ * Describes a popover on its trigger.
+ *
+ * @example
+ * ```ts
+ * function retitle(popover: PopoverInterface): void {
+ * 	popover.write({ title: 'Shipping', body: 'Orders leave the warehouse in two days.' })
+ * }
+ * ```
+ */
+export interface PopoverInterface extends TipInterface {
+	/**
+	 * Replaces the popover's content; a shown tip renders again with it.
+	 *
+	 * @param content - The header and body the tip shows from this call on.
+	 */
+	write(content: PopoverContent): void
+}
+
+/**
+ * Describes a scrollspy that marks the navigation link of the section in view.
+ *
+ * @example
+ * ```ts
+ * function readHash(scrollspy: ScrollspyInterface): string | undefined {
+ * 	return scrollspy.current?.hash
+ * }
+ * ```
+ */
+export interface ScrollspyInterface extends ComponentInterface {
+	/** Names the link the spy marked active; `undefined` while none is active. */
+	readonly current: HTMLAnchorElement | undefined
+	/** Rereads the target's links and sections and observes them again. */
+	refresh(): void
+}
+
+/**
+ * Describes a tab, pill, or list-group toggle and the pane it shows.
+ *
+ * @example
+ * ```ts
+ * function select(tab: TabInterface): void {
+ * 	if (!tab.active) tab.show()
+ * }
+ * ```
+ */
+export interface TabInterface extends ComponentInterface {
+	/** If `true`, the tab has class `active`; if `false`, it lacks the class. */
+	readonly active: boolean
+	/** Names the pane `data-bs-target` or `href` resolves to; `undefined` when neither matches an element. */
+	readonly panel: HTMLElement | undefined
+	/** Activates the tab and its pane and deactivates the active sibling and its pane. */
+	show(): void
+}
+
+/**
+ * Describes a toast that shows, hides, and hides itself after a delay.
+ *
+ * @example
+ * ```ts
+ * function announce(toast: ToastInterface): void {
+ * 	if (!toast.visible) toast.show()
+ * }
+ * ```
+ */
+export interface ToastInterface extends ComponentInterface {
+	/** If `true`, the toast is shown or showing; if `false`, it is hidden or hiding. */
+	readonly visible: boolean
+	/** Reports the toast's transition phase. */
+	readonly phase: VisibilityPhase
+	/** Shows the toast and, when `dismiss.automatic` allows, schedules its hide after it shows. */
+	show(): void
+	/** Hides the toast. */
+	hide(): void
+}
+
+/**
+ * Configures how a modal or an offcanvas panel dismisses.
+ *
+ * @example
+ * ```ts
+ * const dismiss: OverlayDismissOptions = { backdrop: 'static', escape: false }
+ * ```
+ */
+export interface OverlayDismissOptions {
+	/**
+	 * Selects the backdrop: `true` shows one that hides the overlay on a click, `'static'` shows one that dispatches the `prevent` hook instead, and `false` shows none. Projects Bootstrap's `backdrop` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly backdrop?: boolean | 'static'
+	/**
+	 * If `true`, Escape hides the overlay; if `false`, Escape dispatches the `prevent` hook instead. Projects Bootstrap's `keyboard` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly escape?: boolean
+}
+
+/**
+ * Configures which clicks close an open dropdown menu.
+ *
+ * @remarks
+ * The pair projects Bootstrap's `autoClose` key: `true` is both leaves `true`, `false` is both `false`, `'inside'` is `inside` alone, and `'outside'` is `outside` alone. Escape closes the menu under every combination.
+ *
+ * @example
+ * ```ts
+ * const dismiss: DropdownDismissOptions = { inside: false, outside: true }
+ * ```
+ */
+export interface DropdownDismissOptions {
+	/**
+	 * If `true`, a click inside the menu closes it; if `false`, the menu stays open.
+	 *
+	 * Default: `true`.
+	 */
+	readonly inside?: boolean
+	/**
+	 * If `true`, a click or a Tab key release outside the menu and the toggle closes it; if `false`, the menu stays open.
+	 *
+	 * Default: `true`.
+	 */
+	readonly outside?: boolean
+}
+
+/**
+ * Configures how a toast hides itself.
+ *
+ * @example
+ * ```ts
+ * const dismiss: ToastDismissOptions = { automatic: true, delay: 8000 }
+ * ```
+ */
+export interface ToastDismissOptions {
+	/**
+	 * If `true`, the toast hides `delay` milliseconds after it shows, held while the pointer or focus is inside it; if `false`, it stays until hidden. Projects Bootstrap's `autohide` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly automatic?: boolean
+	/**
+	 * Sets the milliseconds between the toast showing and its automatic hide. Projects Bootstrap's `delay` key.
+	 *
+	 * Default: `5000`.
+	 */
+	readonly delay?: number
+}
+
+/**
+ * Configures where a dropdown places its menu.
+ *
+ * @example
+ * ```ts
+ * const position: DropdownPositionOptions = { reference: 'parent', offset: { skid: 0, distance: 4 } }
+ * ```
+ */
+export interface DropdownPositionOptions {
+	/**
+	 * Names the element whose box the menu must stay inside. Projects Bootstrap's `boundary` key.
+	 *
+	 * Default: the menu's clipping ancestors, Bootstrap's `'clippingParents'`.
+	 */
+	readonly boundary?: HTMLElement
+	/**
+	 * Names the element the menu is placed against. Projects Bootstrap's `reference` key.
+	 *
+	 * Default: `'toggle'`.
+	 */
+	readonly reference?: DropdownReference | HTMLElement
+	/**
+	 * Selects dynamic placement or the sheet's static position. Projects Bootstrap's `display` key.
+	 *
+	 * Default: `'dynamic'`.
+	 */
+	readonly display?: DropdownDisplay
+	/**
+	 * Sets the gap between the menu and its reference. Projects Bootstrap's `offset` key.
+	 *
+	 * Default: `{ skid: 0, distance: 2 }`.
+	 */
+	readonly offset?: FloatingOffset
+}
+
+/**
+ * Configures where a tooltip or a popover places its tip.
+ *
+ * @example
+ * ```ts
+ * const position: TipPositionOptions = { side: 'bottom', fallback: ['top'] }
+ * ```
+ */
+export interface TipPositionOptions {
+	/**
+	 * Requests the side of the trigger the tip sits on. Projects Bootstrap's `placement` key.
+	 *
+	 * Default: `'top'` for a tooltip and `'right'` for a popover.
+	 */
+	readonly side?: 'auto' | FloatingSide
+	/**
+	 * Lists the placements tried, in order, when the requested side has no room. Projects Bootstrap's `fallbackPlacements` key.
+	 *
+	 * Default: `['top', 'right', 'bottom', 'left']`.
+	 */
+	readonly fallback?: readonly FloatingPlacement[]
+	/**
+	 * Names the element whose box the tip must stay inside. Projects Bootstrap's `boundary` key.
+	 *
+	 * Default: the tip's clipping ancestors, Bootstrap's `'clippingParents'`.
+	 */
+	readonly boundary?: HTMLElement
+	/**
+	 * Sets the gap between the tip and its trigger. Projects Bootstrap's `offset` key.
+	 *
+	 * Default: `{ skid: 0, distance: 6 }` for a tooltip and `{ skid: 0, distance: 8 }` for a popover.
+	 */
+	readonly offset?: FloatingOffset
+}
+
+/**
+ * Configures which interactions with the trigger open and close a tip.
+ *
+ * @remarks
+ * The leaves project Bootstrap's space-separated `trigger` string; all three `false` is Bootstrap's `'manual'`, which leaves the tip to `show`, `hide`, and `toggle`.
+ *
+ * @example
+ * ```ts
+ * const trigger: TipTriggerOptions = { click: true, hover: false, focus: false }
+ * ```
+ */
+export interface TipTriggerOptions {
+	/**
+	 * If `true`, a click on the trigger toggles the tip; if `false`, clicks do nothing.
+	 *
+	 * Default: `false` for a tooltip and `true` for a popover.
+	 */
+	readonly click?: boolean
+	/**
+	 * If `true`, the pointer entering the trigger shows the tip and leaving it hides the tip; if `false`, hover does nothing.
+	 *
+	 * Default: `true` for a tooltip and `false` for a popover.
+	 */
+	readonly hover?: boolean
+	/**
+	 * If `true`, focus entering the trigger shows the tip and leaving it hides the tip; if `false`, focus does nothing.
+	 *
+	 * Default: `true` for a tooltip and `false` for a popover.
+	 */
+	readonly focus?: boolean
+}
+
+/**
+ * Configures the waits before a triggered tip shows and hides.
+ *
+ * @example
+ * ```ts
+ * const delay: TipDelayOptions = { show: 300, hide: 100 }
+ * ```
+ */
+export interface TipDelayOptions {
+	/**
+	 * Sets the milliseconds between a showing trigger and the tip showing.
+	 *
+	 * Default: `0`.
+	 */
+	readonly show?: number
+	/**
+	 * Sets the milliseconds between a hiding trigger and the tip hiding.
+	 *
+	 * Default: `0`.
+	 */
+	readonly hide?: number
+}
+
+/**
+ * Configures the content and markup of a tooltip's tip.
+ *
+ * @remarks
+ * `title` projects Bootstrap's `title` key and defaults to the trigger's `title` attribute, which the tooltip moves to `data-bs-original-title` while it lives.
+ *
+ * @example
+ * ```ts
+ * const content: TooltipContentOptions = { title: 'Saved to drafts', class: 'tooltip-wide' }
+ * ```
+ */
+export interface TooltipContentOptions extends TooltipContent {
+	/**
+	 * If `true`, a string title is inserted as sanitized HTML; if `false`, it is inserted as text. Projects Bootstrap's `html` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly html?: boolean
+	/**
+	 * Supplies the markup the tip is generated from, sanitized when sanitizing is enabled. Projects Bootstrap's `template` key.
+	 *
+	 * Default: Bootstrap's tooltip or popover template.
+	 */
+	readonly template?: string
+	/**
+	 * Lists space-separated classes added to the generated tip. Projects Bootstrap's `customClass` key.
+	 *
+	 * Default: `''`.
+	 */
+	readonly class?: string
+}
+
+/**
+ * Configures the content and markup of a popover's tip.
+ *
+ * @example
+ * ```ts
+ * const content: PopoverContentOptions = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
+ * ```
+ */
+export interface PopoverContentOptions extends TooltipContentOptions {
+	/**
+	 * Supplies the text or element the `.popover-body` slot shows. Projects Bootstrap's `content` key; an empty body removes the slot.
+	 *
+	 * Default: `''`.
+	 */
+	readonly body?: string | HTMLElement
+}
+
+/**
+ * Configures how a tip sanitizes the HTML it inserts.
+ *
+ * @remarks
+ * Markup never sets these leaves: Bootstrap strips `allowList`, `sanitize`, and `sanitizeFn` from a tip's data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-546`), so only the factory options carry them.
+ *
+ * @example
+ * ```ts
+ * const sanitize: TipSanitizeOptions = { allowlist: { a: ['href', 'title'], strong: [] } }
+ * ```
+ */
+export interface TipSanitizeOptions {
+	/**
+	 * If `true`, the template and HTML content pass through the sanitizer; if `false`, they are inserted as written. Projects Bootstrap's `sanitize` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly enabled?: boolean
+	/**
+	 * Maps each allowed tag, or `'*'` for every tag, to the attribute names and patterns it keeps. Projects Bootstrap's `allowList` key.
+	 *
+	 * Default: Bootstrap's `DefaultAllowlist` (`node_modules/bootstrap/js/src/util/sanitizer.js:9-46`).
+	 */
+	readonly allowlist?: Readonly<Record<string, ReadonlyArray<string | RegExp>>>
+	/**
+	 * Replaces the built-in sanitizer: it receives the unsafe HTML and returns the HTML to insert. Projects Bootstrap's `sanitizeFn` key.
+	 *
+	 * Default: the built-in allowlist sanitizer.
+	 */
+	readonly transform?: (html: string) => string
+}
+
+/**
+ * Configures when and how fast a carousel cycles.
+ *
+ * @example
+ * ```ts
+ * const autoplay: CarouselAutoplayOptions = { interval: 4000, ride: 'load', hover: false }
+ * ```
+ */
+export interface CarouselAutoplayOptions {
+	/**
+	 * Sets the milliseconds between slides while cycling; an item's `data-bs-interval` overrides it while that item is active. Projects Bootstrap's `interval` key.
+	 *
+	 * Default: `5000`.
+	 */
+	readonly interval?: number
+	/**
+	 * Selects when cycling starts on its own. Projects Bootstrap's `ride` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly ride?: CarouselRide
+	/**
+	 * If `true`, the pointer over the carousel pauses cycling and a swipe holds it; if `false`, neither pauses it. Projects Bootstrap's `pause` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly hover?: boolean
+}
+
+/**
+ * Configures the intersection observer a scrollspy reads its sections with.
+ *
+ * @example
+ * ```ts
+ * const intersection: ScrollspyIntersectionOptions = { margin: '0px 0px -40%', threshold: [0.5] }
+ * ```
+ */
+export interface ScrollspyIntersectionOptions {
+	/**
+	 * Sets the observer's root margin. Projects Bootstrap's `rootMargin` key.
+	 *
+	 * Default: `'0px 0px -25%'`.
+	 */
+	readonly margin?: string
+	/**
+	 * Lists the observer's intersection ratios. Projects Bootstrap's `threshold` key.
+	 *
+	 * Default: `[0.1, 0.5, 1]`.
+	 */
+	readonly threshold?: readonly number[]
+	/**
+	 * Sets a top offset in CSS pixels; when present, the root margin becomes `<offset>px 0px -30%` and `margin` is ignored. Projects Bootstrap's deprecated `offset` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly offset?: number
+}
+
+/**
+ * Configures how a scrollspy scrolls to a section when its link is clicked.
+ *
+ * @example
+ * ```ts
+ * const scroll: ScrollspyScrollOptions = { smooth: true }
+ * ```
+ */
+export interface ScrollspyScrollOptions {
+	/**
+	 * If `true`, a click on a spied link scrolls smoothly to its section; if `false`, the browser follows the link. Projects Bootstrap's `smoothScroll` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly smooth?: boolean
+}
+
+/**
+ * Configures an alert at creation.
+ *
+ * @example
+ * ```ts
+ * const options: AlertOptions = { on: { remove: (event) => event.type } }
+ * ```
+ */
+export interface AlertOptions {
+	/** Lists the hooks the factory binds to the alert's wire events. */
+	readonly on?: AlertHooks
+}
+
+/**
+ * Configures a toggle button at creation.
+ *
+ * @example
+ * ```ts
+ * const options: ButtonOptions = { on: { toggle: (event) => event.detail.active } }
+ * ```
+ */
+export interface ButtonOptions {
+	/** Lists the hooks the factory binds to the button's wire event. */
+	readonly on?: ButtonHooks
+}
+
+/**
+ * Configures a carousel at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: CarouselOptions = { autoplay: { ride: 'load' }, wrap: false }
+ * ```
+ */
+export interface CarouselOptions {
+	/** Configures when and how fast the carousel cycles. */
+	readonly autoplay?: CarouselAutoplayOptions
+	/**
+	 * If `true`, ArrowLeft and ArrowRight on the carousel slide it; if `false`, keys do nothing. Projects Bootstrap's `keyboard` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly keyboard?: boolean
+	/**
+	 * If `true`, a horizontal swipe slides the carousel on a touch-capable device; if `false`, swipes do nothing. Projects Bootstrap's `touch` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly touch?: boolean
+	/**
+	 * If `true`, `next` from the last item reaches the first and `previous` from the first reaches the last; if `false`, both stop at the ends. Projects Bootstrap's `wrap` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly wrap?: boolean
+	/** Lists the hooks the factory binds to the carousel's wire events. */
+	readonly on?: CarouselHooks
+}
+
+/**
+ * Configures a collapsible panel at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: CollapseOptions = { toggle: false }
+ * ```
+ */
+export interface CollapseOptions {
+	/**
+	 * Names the accordion container; showing the panel hides its open first-level siblings there. Projects Bootstrap's `parent` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly parent?: HTMLElement
+	/**
+	 * If `true`, the factory toggles the panel when it creates the component; if `false`, the panel keeps its state. The data API creates with `false`. Projects Bootstrap's `toggle` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly toggle?: boolean
+	/** Lists the hooks the factory binds to the panel's wire events. */
+	readonly on?: CollapseHooks
+}
+
+/**
+ * Configures a dropdown at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: DropdownOptions = { dismiss: { inside: false }, position: { display: 'static' } }
+ * ```
+ */
+export interface DropdownOptions {
+	/** Configures which clicks close the open menu. */
+	readonly dismiss?: DropdownDismissOptions
+	/** Configures where the menu is placed. */
+	readonly position?: DropdownPositionOptions
+	/** Lists the hooks the factory binds to the toggle's wire events. */
+	readonly on?: DropdownHooks
+}
+
+/**
+ * Configures a modal at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: ModalOptions = { dismiss: { backdrop: 'static', escape: false } }
+ * ```
+ */
+export interface ModalOptions {
+	/** Configures how the modal dismisses. */
+	readonly dismiss?: OverlayDismissOptions
+	/**
+	 * If `true`, the modal traps focus after it shows; if `false`, focus moves freely. Projects Bootstrap's `focus` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly focus?: boolean
+	/** Lists the hooks the factory binds to the modal's wire events. */
+	readonly on?: ModalHooks
+}
+
+/**
+ * Configures an offcanvas panel at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: OffcanvasOptions = { scroll: true, dismiss: { backdrop: false } }
+ * ```
+ */
+export interface OffcanvasOptions {
+	/** Configures how the panel dismisses. */
+	readonly dismiss?: OverlayDismissOptions
+	/**
+	 * If `true`, the body keeps scrolling while the panel shows and focus stays free unless a backdrop shows; if `false`, the body's scrolling locks and focus is trapped. Projects Bootstrap's `scroll` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly scroll?: boolean
+	/** Lists the hooks the factory binds to the panel's wire events. */
+	readonly on?: OffcanvasHooks
+}
+
+/**
+ * Configures a popover at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's popover default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a popover. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: PopoverOptions = { content: { title: 'Shipping', body: 'Two days.' }, trigger: { focus: true, click: false } }
+ * ```
+ */
+export interface PopoverOptions {
+	/**
+	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly animation?: boolean
+	/** Configures where the tip is placed. */
+	readonly position?: TipPositionOptions
+	/** Configures which interactions with the trigger open and close the tip. */
+	readonly trigger?: TipTriggerOptions
+	/** Configures the waits before the tip shows and hides. */
+	readonly delay?: TipDelayOptions
+	/** Configures the tip's header, body, and markup. */
+	readonly content?: PopoverContentOptions
+	/**
+	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
+	 *
+	 * Default: `document.body`.
+	 */
+	readonly container?: HTMLElement
+	/**
+	 * Delegates the popover: when present, the component listens on its host and opens a tip for each descendant the selector matches. Projects Bootstrap's `selector` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly selector?: string
+	/** Configures how the tip sanitizes the HTML it inserts. */
+	readonly sanitize?: TipSanitizeOptions
+	/** Lists the hooks the factory binds to the trigger's wire events. */
+	readonly on?: PopoverHooks
+}
+
+/**
+ * Configures a scrollspy at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: ScrollspyOptions = { scroll: { smooth: true }, intersection: { threshold: [0.5] } }
+ * ```
+ */
+export interface ScrollspyOptions {
+	/**
+	 * Names the navigation whose `[href]` links the spy marks active. Projects Bootstrap's `target` key.
+	 *
+	 * Default: `document.body`.
+	 */
+	readonly target?: HTMLElement
+	/** Configures the observer the spy reads its sections with. */
+	readonly intersection?: ScrollspyIntersectionOptions
+	/** Configures how a link click scrolls to its section. */
+	readonly scroll?: ScrollspyScrollOptions
+	/** Lists the hooks the factory binds to the spied element's wire event. */
+	readonly on?: ScrollspyHooks
+}
+
+/**
+ * Configures a tab at creation.
+ *
+ * @example
+ * ```ts
+ * const options: TabOptions = { on: { show: (event) => event.preventDefault() } }
+ * ```
+ */
+export interface TabOptions {
+	/** Lists the hooks the factory binds to the tab's wire events. */
+	readonly on?: TabHooks
+}
+
+/**
+ * Configures a toast at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: ToastOptions = { dismiss: { delay: 8000 } }
+ * ```
+ */
+export interface ToastOptions {
+	/**
+	 * If `true`, the toast fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly animation?: boolean
+	/** Configures how the toast hides itself. */
+	readonly dismiss?: ToastDismissOptions
+	/** Lists the hooks the factory binds to the toast's wire events. */
+	readonly on?: ToastHooks
+}
+
+/**
+ * Configures a tooltip at creation.
+ *
+ * @remarks
+ * Each leaf merges over Bootstrap's tooltip default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a tooltip. An omitted leaf keeps the earlier value.
+ *
+ * @example
+ * ```ts
+ * const options: TooltipOptions = { position: { side: 'bottom' }, delay: { show: 300 } }
+ * ```
+ */
+export interface TooltipOptions {
+	/**
+	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly animation?: boolean
+	/** Configures where the tip is placed. */
+	readonly position?: TipPositionOptions
+	/** Configures which interactions with the trigger open and close the tip. */
+	readonly trigger?: TipTriggerOptions
+	/** Configures the waits before the tip shows and hides. */
+	readonly delay?: TipDelayOptions
+	/** Configures the tip's title and markup. */
+	readonly content?: TooltipContentOptions
+	/**
+	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
+	 *
+	 * Default: `document.body`.
+	 */
+	readonly container?: HTMLElement
+	/**
+	 * Delegates the tooltip: when present, the component listens on its host and opens a tip for each descendant the selector matches. Projects Bootstrap's `selector` key.
+	 *
+	 * Default: absent.
+	 */
+	readonly selector?: string
+	/** Configures how the tip sanitizes the HTML it inserts. */
+	readonly sanitize?: TipSanitizeOptions
+	/** Lists the hooks the factory binds to the trigger's wire events. */
+	readonly on?: TooltipHooks
+}
+
+/**
+ * Transliterates the serializable subset of Popper 2's options object, as Bootstrap's `popperConfig` key carries it in markup.
+ *
+ * @remarks
+ * Bootstrap spreads this object after its own Popper options (`node_modules/bootstrap/js/src/dropdown.js:321-324`, `node_modules/bootstrap/js/src/tooltip.js:438-441`). The function form of `popperConfig`, Popper's `onFirstUpdate` callback, and a modifier's `fn` and `effect` callbacks are JavaScript API and are refused. The placement mechanism reads the built-in `flip`, `offset`, and `preventOverflow` modifiers it covers.
+ *
+ * @example
+ * ```ts
+ * const config: PopperInput = { placement: 'bottom-end', modifiers: [{ name: 'flip', enabled: false }] }
+ * ```
+ */
+export interface PopperInput {
+	/** Mirrors Popper's `placement` option, a `FloatingPlacement` spelling. */
+	readonly placement?: string
+	/** Mirrors Popper's `strategy` option, `'absolute'` or `'fixed'`. */
+	readonly strategy?: string
+	/** Mirrors Popper's `modifiers` list. */
+	readonly modifiers?: readonly PopperModifierInput[]
+}
+
+/**
+ * Transliterates the serializable fields of one Popper 2 modifier entry.
+ *
+ * @example
+ * ```ts
+ * const modifier: PopperModifierInput = { name: 'offset', options: { offset: [0, 12] } }
+ * ```
+ */
+export interface PopperModifierInput {
+	/** Mirrors the modifier's `name`, which selects a built-in modifier. */
+	readonly name: string
+	/** Mirrors the modifier's `enabled` flag. */
+	readonly enabled?: boolean
+	/** Mirrors the modifier's `options` record, which the placement mechanism narrows per modifier. */
+	readonly options?: Readonly<Record<string, unknown>>
+}
+
+/**
+ * Transliterates Bootstrap's carousel config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the carousel options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: CarouselInput = { interval: 4000, ride: 'carousel', pause: false }
+ * ```
+ */
+export interface CarouselInput {
+	/**
+	 * Mirrors Bootstrap's `interval` key (`node_modules/bootstrap/js/src/carousel.js:71`, type `(number|boolean)` at `:80`), read from `data-bs-interval`.
+	 *
+	 * Default: `5000`.
+	 */
+	readonly interval?: number | boolean
+	/**
+	 * Mirrors Bootstrap's `keyboard` key (`node_modules/bootstrap/js/src/carousel.js:72`, type at `:81`), read from `data-bs-keyboard`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly keyboard?: boolean
+	/**
+	 * Mirrors Bootstrap's `pause` key (`node_modules/bootstrap/js/src/carousel.js:73`, type `(string|boolean)` at `:82`), read from `data-bs-pause`; `'hover'` pauses on hover and any other value does not.
+	 *
+	 * Default: `'hover'`.
+	 */
+	readonly pause?: string | boolean
+	/**
+	 * Mirrors Bootstrap's `ride` key (`node_modules/bootstrap/js/src/carousel.js:74`, type `(boolean|string)` at `:83`), read from `data-bs-ride`; `'carousel'` cycles from creation, another truthy value after an interaction, and a falsy value never.
+	 *
+	 * Default: `false`.
+	 */
+	readonly ride?: boolean | string
+	/**
+	 * Mirrors Bootstrap's `touch` key (`node_modules/bootstrap/js/src/carousel.js:75`, type at `:84`), read from `data-bs-touch`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly touch?: boolean
+	/**
+	 * Mirrors Bootstrap's `wrap` key (`node_modules/bootstrap/js/src/carousel.js:76`, type at `:85`), read from `data-bs-wrap`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly wrap?: boolean
+}
+
+/**
+ * Transliterates Bootstrap's collapse config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the collapse options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: CollapseInput = { parent: '#faq', toggle: false }
+ * ```
+ */
+export interface CollapseInput {
+	/**
+	 * Mirrors Bootstrap's `parent` key (`node_modules/bootstrap/js/src/collapse.js:46`, type `(null|element)` at `:51`), read from `data-bs-parent` as a selector; the element form reaches the engine through the collapse options.
+	 *
+	 * Default: `null`.
+	 */
+	readonly parent?: string | null
+	/**
+	 * Mirrors Bootstrap's `toggle` key (`node_modules/bootstrap/js/src/collapse.js:47`, type at `:52`), read from `data-bs-toggle` where that attribute holds a boolean.
+	 *
+	 * Default: `true`.
+	 */
+	readonly toggle?: boolean
+}
+
+/**
+ * Transliterates Bootstrap's dropdown config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the dropdown options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. The function forms of `offset` and `popperConfig` and the element and virtual-element forms of `boundary` and `reference` are JavaScript API and never come from markup.
+ *
+ * @example
+ * ```ts
+ * const input: DropdownInput = { autoClose: 'outside', offset: '0,8' }
+ * ```
+ */
+export interface DropdownInput {
+	/**
+	 * Mirrors Bootstrap's `autoClose` key (`node_modules/bootstrap/js/src/dropdown.js:72`, type `(boolean|string)` at `:81`), read from `data-bs-auto-close`; `'inside'` and `'outside'` close on that side alone, and another string reads as `true` (`node_modules/bootstrap/js/src/dropdown.js:365-377`).
+	 *
+	 * Default: `true`.
+	 */
+	readonly autoClose?: boolean | string
+	/**
+	 * Mirrors Bootstrap's `boundary` key (`node_modules/bootstrap/js/src/dropdown.js:73`, type `(string|element)` at `:82`), read from `data-bs-boundary`.
+	 *
+	 * Default: `'clippingParents'`.
+	 */
+	readonly boundary?: string
+	/**
+	 * Mirrors Bootstrap's `display` key (`node_modules/bootstrap/js/src/dropdown.js:74`, type `string` at `:83`), read from `data-bs-display`; `'static'` selects the static path and another string the dynamic one.
+	 *
+	 * Default: `'dynamic'`.
+	 */
+	readonly display?: string
+	/**
+	 * Mirrors Bootstrap's `offset` key (`node_modules/bootstrap/js/src/dropdown.js:75`, type `(array|string|function)` at `:84`), read from `data-bs-offset` as `[skidding, distance]` or a comma-separated string.
+	 *
+	 * Default: `[0, 2]`.
+	 */
+	readonly offset?: readonly number[] | string
+	/**
+	 * Mirrors Bootstrap's `popperConfig` key (`node_modules/bootstrap/js/src/dropdown.js:76`, type `(null|object|function)` at `:85`), read from `data-bs-popper-config`.
+	 *
+	 * Default: `null`.
+	 */
+	readonly popperConfig?: PopperInput | null
+	/**
+	 * Mirrors Bootstrap's `reference` key (`node_modules/bootstrap/js/src/dropdown.js:77`, type `(string|element|object)` at `:86`), read from `data-bs-reference`; `'parent'` selects the toggle's parent and another string the toggle.
+	 *
+	 * Default: `'toggle'`.
+	 */
+	readonly reference?: string
+}
+
+/**
+ * Transliterates Bootstrap's modal config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the modal options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: ModalInput = { backdrop: 'static', keyboard: false }
+ * ```
+ */
+export interface ModalInput {
+	/**
+	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/modal.js:51`, type `(boolean|string)` at `:57`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
+	 *
+	 * Default: `true`.
+	 */
+	readonly backdrop?: boolean | string
+	/**
+	 * Mirrors Bootstrap's `focus` key (`node_modules/bootstrap/js/src/modal.js:52`, type at `:58`), read from `data-bs-focus`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly focus?: boolean
+	/**
+	 * Mirrors Bootstrap's `keyboard` key (`node_modules/bootstrap/js/src/modal.js:53`, type at `:59`), read from `data-bs-keyboard`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly keyboard?: boolean
+}
+
+/**
+ * Transliterates Bootstrap's offcanvas config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the offcanvas options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: OffcanvasInput = { scroll: true, backdrop: false }
+ * ```
+ */
+export interface OffcanvasInput {
+	/**
+	 * Mirrors Bootstrap's `backdrop` key (`node_modules/bootstrap/js/src/offcanvas.js:50`, type `(boolean|string)` at `:56`), read from `data-bs-backdrop`; `'static'` refuses backdrop dismissal and another truthy value allows it.
+	 *
+	 * Default: `true`.
+	 */
+	readonly backdrop?: boolean | string
+	/**
+	 * Mirrors Bootstrap's `keyboard` key (`node_modules/bootstrap/js/src/offcanvas.js:51`, type at `:57`), read from `data-bs-keyboard`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly keyboard?: boolean
+	/**
+	 * Mirrors Bootstrap's `scroll` key (`node_modules/bootstrap/js/src/offcanvas.js:52`, type at `:58`), read from `data-bs-scroll`.
+	 *
+	 * Default: `false`.
+	 */
+	readonly scroll?: boolean
+}
+
+/**
+ * Transliterates Bootstrap's scrollspy config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the scrollspy options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: ScrollspyInput = { target: '#chapters', smoothScroll: true }
+ * ```
+ */
+export interface ScrollspyInput {
+	/**
+	 * Mirrors Bootstrap's deprecated `offset` key (`node_modules/bootstrap/js/src/scrollspy.js:42`, type `(number|null)` at `:50`), read from `data-bs-offset`.
+	 *
+	 * Default: `null`.
+	 */
+	readonly offset?: number | null
+	/**
+	 * Mirrors Bootstrap's `rootMargin` key (`node_modules/bootstrap/js/src/scrollspy.js:43`, type `string` at `:51`), read from `data-bs-root-margin`.
+	 *
+	 * Default: `'0px 0px -25%'`.
+	 */
+	readonly rootMargin?: string
+	/**
+	 * Mirrors Bootstrap's `smoothScroll` key (`node_modules/bootstrap/js/src/scrollspy.js:44`, type at `:52`), read from `data-bs-smooth-scroll`.
+	 *
+	 * Default: `false`.
+	 */
+	readonly smoothScroll?: boolean
+	/**
+	 * Mirrors Bootstrap's `target` key (`node_modules/bootstrap/js/src/scrollspy.js:45`, type `element` at `:53`), read from `data-bs-target` as a selector; the element form reaches the engine through the scrollspy options.
+	 *
+	 * Default: `null`.
+	 */
+	readonly target?: string | null
+	/**
+	 * Mirrors Bootstrap's `threshold` key (`node_modules/bootstrap/js/src/scrollspy.js:46`, type `array` at `:54`), read from `data-bs-threshold` as an array or a comma-separated string.
+	 *
+	 * Default: `[0.1, 0.5, 1]`.
+	 */
+	readonly threshold?: readonly number[] | string
+}
+
+/**
+ * Transliterates Bootstrap's toast config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the toast options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`.
+ *
+ * @example
+ * ```ts
+ * const input: ToastInput = { autohide: false }
+ * ```
+ */
+export interface ToastInput {
+	/**
+	 * Mirrors Bootstrap's `animation` key (`node_modules/bootstrap/js/src/toast.js:42`, type at `:36`), read from `data-bs-animation`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly animation?: boolean
+	/**
+	 * Mirrors Bootstrap's `autohide` key (`node_modules/bootstrap/js/src/toast.js:43`, type at `:37`), read from `data-bs-autohide`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly autohide?: boolean
+	/**
+	 * Mirrors Bootstrap's `delay` key (`node_modules/bootstrap/js/src/toast.js:44`, type `number` at `:38`), read from `data-bs-delay`.
+	 *
+	 * Default: `5000`.
+	 */
+	readonly delay?: number
+}
+
+/**
+ * Transliterates Bootstrap's tooltip config, the record the parser reads from `data-bs-*` attributes before projecting the tooltip options.
+ *
+ * @remarks
+ * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. Bootstrap reads no `data-bs-config` for a tooltip and strips `allowList`, `sanitize`, and `sanitizeFn` from its data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-552`), so markup never sets those three; the record lists them to complete Bootstrap's key set. The function forms of `customClass`, `offset`, `placement`, `popperConfig`, `sanitizeFn`, and `title`, and the element forms of `boundary`, `container`, and `title`, are JavaScript API and never come from markup.
+ *
+ * @example
+ * ```ts
+ * const input: TooltipInput = { placement: 'bottom', trigger: 'hover', delay: { show: 300, hide: 0 } }
+ * ```
+ */
+export interface TooltipInput {
+	/**
+	 * Mirrors Bootstrap's `allowList` key (`node_modules/bootstrap/js/src/tooltip.js:59`, type `object` at `:82`); stripped from markup.
+	 *
+	 * Default: Bootstrap's `DefaultAllowlist`.
+	 */
+	readonly allowList?: Readonly<Record<string, readonly string[]>>
+	/**
+	 * Mirrors Bootstrap's `animation` key (`node_modules/bootstrap/js/src/tooltip.js:60`, type at `:83`), read from `data-bs-animation`.
+	 *
+	 * Default: `true`.
+	 */
+	readonly animation?: boolean
+	/**
+	 * Mirrors Bootstrap's `boundary` key (`node_modules/bootstrap/js/src/tooltip.js:61`, type `(string|element)` at `:84`), read from `data-bs-boundary`.
+	 *
+	 * Default: `'clippingParents'`.
+	 */
+	readonly boundary?: string
+	/**
+	 * Mirrors Bootstrap's `container` key (`node_modules/bootstrap/js/src/tooltip.js:62`, type `(string|element|boolean)` at `:85`), read from `data-bs-container` as a selector; `false` selects `document.body`.
+	 *
+	 * Default: `false`.
+	 */
+	readonly container?: string | boolean
+	/**
+	 * Mirrors Bootstrap's `customClass` key (`node_modules/bootstrap/js/src/tooltip.js:63`, type `(string|function)` at `:86`), read from `data-bs-custom-class`.
+	 *
+	 * Default: `''`.
+	 */
+	readonly customClass?: string
+	/**
+	 * Mirrors Bootstrap's `delay` key (`node_modules/bootstrap/js/src/tooltip.js:64`, type `(number|object)` at `:87`), read from `data-bs-delay`; a number applies to both waits.
+	 *
+	 * Default: `0`.
+	 */
+	readonly delay?: number | TipDelayOptions
+	/**
+	 * Mirrors Bootstrap's `fallbackPlacements` key (`node_modules/bootstrap/js/src/tooltip.js:65`, type `array` at `:88`), read from `data-bs-fallback-placements`.
+	 *
+	 * Default: `['top', 'right', 'bottom', 'left']`.
+	 */
+	readonly fallbackPlacements?: readonly string[]
+	/**
+	 * Mirrors Bootstrap's `html` key (`node_modules/bootstrap/js/src/tooltip.js:66`, type at `:89`), read from `data-bs-html`.
+	 *
+	 * Default: `false`.
+	 */
+	readonly html?: boolean
+	/**
+	 * Mirrors Bootstrap's `offset` key (`node_modules/bootstrap/js/src/tooltip.js:67`, type `(array|string|function)` at `:90`), read from `data-bs-offset` as `[skidding, distance]` or a comma-separated string.
+	 *
+	 * Default: `[0, 6]`.
+	 */
+	readonly offset?: readonly number[] | string
+	/**
+	 * Mirrors Bootstrap's `placement` key (`node_modules/bootstrap/js/src/tooltip.js:68`, type `(string|function)` at `:91`), read from `data-bs-placement`; Bootstrap maps `'auto'`, `'top'`, `'right'`, `'bottom'`, and `'left'` (`node_modules/bootstrap/js/src/tooltip.js:50-56`).
+	 *
+	 * Default: `'top'`.
+	 */
+	readonly placement?: string
+	/**
+	 * Mirrors Bootstrap's `popperConfig` key (`node_modules/bootstrap/js/src/tooltip.js:69`, type `(null|object|function)` at `:92`), read from `data-bs-popper-config`.
+	 *
+	 * Default: `null`.
+	 */
+	readonly popperConfig?: PopperInput | null
+	/**
+	 * Mirrors Bootstrap's `sanitize` key (`node_modules/bootstrap/js/src/tooltip.js:70`, type at `:93`); stripped from markup.
+	 *
+	 * Default: `true`.
+	 */
+	readonly sanitize?: boolean
+	/**
+	 * Mirrors Bootstrap's `sanitizeFn` key (`node_modules/bootstrap/js/src/tooltip.js:71`, type `(null|function)` at `:94`); stripped from markup, and its function form is JavaScript API.
+	 *
+	 * Default: `null`.
+	 */
+	readonly sanitizeFn?: null
+	/**
+	 * Mirrors Bootstrap's `selector` key (`node_modules/bootstrap/js/src/tooltip.js:72`, type `(string|boolean)` at `:95`), read from `data-bs-selector`; `false` delegates nothing.
+	 *
+	 * Default: `false`.
+	 */
+	readonly selector?: string | boolean
+	/**
+	 * Mirrors Bootstrap's `template` key (`node_modules/bootstrap/js/src/tooltip.js:73-76`, type `string` at `:96`), read from `data-bs-template`.
+	 *
+	 * Default: Bootstrap's tooltip template.
+	 */
+	readonly template?: string
+	/**
+	 * Mirrors Bootstrap's `title` key (`node_modules/bootstrap/js/src/tooltip.js:77`, type `(string|element|function)` at `:97`), read from `data-bs-title`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:568-570`).
+	 *
+	 * Default: `''`.
+	 */
+	readonly title?: string | number
+	/**
+	 * Mirrors Bootstrap's `trigger` key (`node_modules/bootstrap/js/src/tooltip.js:78`, type `string` at `:98`), read from `data-bs-trigger` as space-separated `click`, `hover`, `focus`, or `manual`.
+	 *
+	 * Default: `'hover focus'`.
+	 */
+	readonly trigger?: string
+}
+
+/**
+ * Transliterates Bootstrap's popover config, the tooltip record with the popover's `content` key and defaults.
+ *
+ * @remarks
+ * Bootstrap's popover copies the tooltip's keys and overrides `offset` to `[0, 8]`, `placement` to `'right'`, `template` to the popover markup, and `trigger` to `'click'` (`node_modules/bootstrap/js/src/popover.js:20-31`).
+ *
+ * @example
+ * ```ts
+ * const input: PopoverInput = { title: 'Shipping', content: 'Orders leave the warehouse in two days.' }
+ * ```
+ */
+export interface PopoverInput extends TooltipInput {
+	/**
+	 * Mirrors Bootstrap's `content` key (`node_modules/bootstrap/js/src/popover.js:22`, type `(null|string|element|function)` at `:35`), read from `data-bs-content`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:572-574`).
+	 *
+	 * Default: `''`.
+	 */
+	readonly content?: string | number | null
+}
