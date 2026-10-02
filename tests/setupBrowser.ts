@@ -19,11 +19,17 @@ import {
 	waitForText,
 } from '@orkestrel/test'
 import {
+	FOCUSABLE_SELECTOR,
 	build,
 	clickAccessible,
 	createPointerEvent,
+	isReachable,
+	isRendered,
 	matchesColor,
+	pressKeys,
+	readName,
 	readPerception,
+	readRole,
 	readStates,
 	readStyle,
 	resolveRendered,
@@ -388,6 +394,56 @@ export async function buildShowcase(): Promise<Showcase> {
 	showcase.start()
 	mounted = showcase
 	return showcase
+}
+
+/**
+ * Mounts the showcase at a journey's viewport and selects its theme through the header.
+ * @param variant - The project's declared theme and viewport.
+ * @returns The mounted showcase after its theme and paint settle.
+ * @example
+ * ```ts
+ * await buildJourney({ name: 'dark-390', width: 390, height: 844 })
+ * ```
+ */
+export async function buildJourney(variant: JourneyVariant): Promise<Showcase> {
+	await page.viewport(variant.width, variant.height)
+	const showcase = await buildShowcase()
+	await applyTheme(variant.name)
+	return showcase
+}
+
+/**
+ * Reaches a role and name by reading each focused Tab stop without searching the document's roles.
+ * @param role - The destination's accessible role.
+ * @param name - The destination's exact accessible name.
+ * @returns The reachable destination after forward Tab traversal.
+ * @throws Thrown when focus is absent, a stop is hidden, or the Tab order ends or cycles without the destination.
+ * @remarks
+ * Unlike the published resolver-driven traversal, this walk reads only the element Tab reached.
+ * It requires an already focused control and refuses every hidden stop along the route.
+ * @example
+ * ```ts
+ * await traverseFocus('textbox', 'Email address')
+ * ```
+ */
+export async function traverseFocus(role: string, name: string): Promise<HTMLElement> {
+	const cap = document.querySelectorAll(FOCUSABLE_SELECTOR).length * 3 + 10
+	const visited = new Set<Element>()
+	const trail: string[] = []
+	for (let attempt = 0; attempt < cap; attempt++) {
+		await pressKeys('{Tab}')
+		const focused = document.activeElement
+		if (!(focused instanceof HTMLElement) || focused === document.body) break
+		if (!isReachable(focused) || !isRendered(focused)) {
+			throw new Error('Tab reached a hidden or disabled stop')
+		}
+		const reached = readName(focused)
+		if (readRole(focused) === role && reached === name) return focused
+		if (visited.has(focused)) break
+		visited.add(focused)
+		trail.push(`${readRole(focused)}:${reached}`)
+	}
+	throw new Error(`Tab never reached ${role} "${name}": ${trail.join(' > ')}`)
 }
 
 /**

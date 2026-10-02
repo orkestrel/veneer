@@ -13,6 +13,16 @@ const VARIANTS: readonly JourneyVariant[] = Object.freeze([
 
 export default defineConfig(({ mode }) => ({
 	test: {
-		projects: VARIANTS.map((variant) => () => appJourney(variant, VARIANTS, mode)),
+		projects: VARIANTS.map((variant, index) => () => {
+			const project = appJourney(variant, VARIANTS, mode)
+			return {
+				...project,
+				test: {
+					...project.test,
+					// Browser projects need their own execution groups to bound simultaneous renderers.
+					sequence: { groupOrder: Math.floor(index / 4) + 1 },
+				},
+			}
+		}),
 	},
 }))

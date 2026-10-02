@@ -1,11 +1,5 @@
 import type { Face } from '../../../app/browser/types.js'
-import {
-	STATECHART_ATTRIBUTES,
-	executeScenarios,
-	requireValue,
-	waitForCondition,
-	waitForText,
-} from '@orkestrel/test'
+import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
 import {
 	buildCensus,
 	buildContrast,
@@ -20,6 +14,7 @@ import {
 	expandCaptures,
 	extractStyles,
 	hoverAccessible,
+	isReachable,
 	isRendered,
 	matchesColor,
 	mount,
@@ -27,6 +22,7 @@ import {
 	readCensus,
 	readContrast,
 	readFocus,
+	readName,
 	readPage,
 	readPerception,
 	readRefusal,
@@ -61,8 +57,7 @@ import {
 	THEME_LABELS,
 	THEME_SCENARIOS,
 	applyFace,
-	applyTheme,
-	buildShowcase,
+	buildJourney,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -75,6 +70,7 @@ import {
 	readTailwind,
 	readTheme,
 	resolveExpectation,
+	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
 import { adoptSheet } from '../../setupStyles.js'
@@ -118,7 +114,7 @@ beforeAll(() => JOURNAL.start())
 afterAll(() => JOURNAL.stop())
 
 beforeEach(async () => {
-	await buildShowcase()
+	await buildJourney(OWN)
 })
 
 afterEach(() => {
@@ -128,7 +124,6 @@ afterEach(() => {
 
 describe('showcase journeys', () => {
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
-		await applyTheme(VARIANT)
 		const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
 		expect(isRendered(heading)).toBe(true)
 		expect(document.title).toBe(TITLE)
@@ -160,24 +155,30 @@ describe('showcase journeys', () => {
 	})
 
 	it('J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard', async () => {
-		for (const name of [
-			'Skip to content',
-			'Bootstrap only',
-			'Bootstrap with Tailwind',
-			'Light',
-			'Dark',
-			'Containers',
-		]) {
-			await traverseAccessible(name)
-			expect(readFocus()).toBe(name)
+		// Theme selection focuses its header button; real reverse traversal returns to the entry.
+		await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
+		for (const [role, name] of [
+			['link', 'Skip to content'],
+			['button', 'Bootstrap only'],
+			['button', 'Bootstrap with Tailwind'],
+			['button', 'Light'],
+			['button', 'Dark'],
+			['link', 'Containers'],
+		] as const) {
+			const focused = requireValue(document.activeElement)
+			expect(isReachable(focused)).toBe(true)
+			expect(isRendered(focused)).toBe(true)
+			expect([readRole(focused), readName(focused)]).toEqual([role, name])
 			JOURNAL.record('tab', name, readFocus() ?? '')
+			if (name !== 'Containers') await pressKeys('{Tab}')
 		}
-		const field = await traverseAccessible('Email address')
+		const field = await traverseFocus('textbox', 'Email address')
 		expect(document.activeElement).toBe(field)
 		expect(readRole(field)).toBe('textbox')
 		JOURNAL.record('tab', 'Email address', readRole(field) ?? '')
-		await buildShowcase()
-		await traverseAccessible('Skip to content')
+		await buildJourney(OWN)
+		await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
+		expect(readFocus()).toBe('Skip to content')
 		await pressKeys('{Enter}')
 		await waitForCondition('focus lands on the main region', () => {
 			const focused = document.activeElement
@@ -188,7 +189,6 @@ describe('showcase journeys', () => {
 	}, 120_000)
 
 	it('J3 browses every section through the contents', async () => {
-		await applyTheme(VARIANT)
 		const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
 		for (const section of SECTIONS) {
 			expect(contents.contains(resolveRendered('link', section.title))).toBe(true)
@@ -228,7 +228,6 @@ describe('showcase journeys', () => {
 	}, 240_000)
 
 	it('J4 compares the two stylesheet sets through the Stylesheets buttons', async () => {
-		await applyTheme(VARIANT)
 		expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
 			TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
 		)
@@ -266,7 +265,6 @@ describe('showcase journeys', () => {
 	})
 
 	it('J6 speaks no engine vocabulary under either stylesheet set', async () => {
-		await applyTheme(VARIANT)
 		const before = readPage()
 		expect(before).toContain('Veneer')
 		expect(before).not.toMatch(LEAKED_VALUES)
@@ -504,167 +502,155 @@ describe('showcase refusals', () => {
 })
 
 describe('showcase matrix', () => {
-	it('reads the resolved values under every declared variant and both stylesheet sets', async () => {
-		const read = new Set<string>()
-		const backgrounds = new Map<string, string>()
-		try {
-			for (const variant of VARIANTS) {
-				const theme = requireValue(parseTheme(variant.name))
-				await page.viewport(variant.width, variant.height)
-				await applyTheme(variant.name)
-				expect(readTheme()).toBe(theme)
-				expect(readFace()).toBe('bootstrap')
-				backgrounds.set(variant.name, readRootToken('--bs-body-bg'))
-				expect(
-					matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
-				).toBe(true)
+	it('reads the resolved values under its declared variant and both stylesheet sets', async () => {
+		const variant = OWN
+		const theme = THEME
+		expect([innerWidth, innerHeight]).toEqual([variant.width, variant.height])
+		expect(readTheme()).toBe(theme)
+		expect(readFace()).toBe('bootstrap')
+		// Fixed expected tokens prove theme distinction and width invariance across project runs.
+		expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+		expect(
+			matchesColor(
+				readRootToken('--bs-body-bg'),
+				BODY_BACKGROUNDS[theme === 'light' ? 'dark' : 'light'],
+			),
+		).toBe(false)
+		expect(
+			matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+		).toBe(true)
 
-				const blocks = collectBootstrapGroups()
-				const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
-				expect(images).toHaveLength(2)
-				const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
-				for (const face of ['bootstrap', 'tailwindcss'] as const) {
-					await applyFace(face)
-					const values = TAILWIND_READINGS.map(readTailwind)
-					expect(values).toEqual(
-						TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, variant.width)),
-					)
-					rows.push(
-						...TAILWIND_READINGS.map(
-							(reading, index) =>
-								`${variant.name} ${face} ${reading.specimen} ${reading.subject} ${reading.property}: ${values[index]}`,
-						),
-					)
-					const control = buildCensus()
-					mount(control.root)
-					try {
-						const census = readCensus(document.body)
-						expect(census.elements).toBeGreaterThan(REGISTRY.length)
-						expect(new Set(census.tokens)).toEqual(
-							new Set([
-								...REGISTRY,
-								...TAILWIND_CLASSES,
-								...ICON_TOKENS,
-								'bi',
-								control.mark,
-								control.token,
-							]),
-						)
-						expect(census.undeclared).toEqual(
-							[
-								...(face === 'bootstrap' ? TAILWIND_CLASSES : ['md:flex', 'mt-[1rem]']),
-								...ICON_TOKENS,
-								control.mark,
-								control.token,
-							].sort(),
-						)
-					} finally {
-						control.root.remove()
-					}
-					surfaces.set(face, readSurface(blocks))
-				}
-				const sized = readSurface(images)
-				const reverted = adoptSheet('@layer base { img { height: revert } }')
-				try {
-					await waitForPaint()
-					const dropped = collectDepartures(sized, readSurface(images))
-					expect(
-						new Set(
-							dropped.filter(({ property }) => property === 'height').map(({ block }) => block),
-						),
-					).toEqual(new Set(['object-fit', 'stretched-link']))
-				} finally {
-					reverted.release()
-				}
-				await applyFace('bootstrap')
-
-				const departures = collectDepartures(
-					requireValue(surfaces.get('bootstrap')),
-					requireValue(surfaces.get('tailwindcss')),
+		const blocks = collectBootstrapGroups()
+		const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
+		expect(images).toHaveLength(2)
+		const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
+		for (const face of ['bootstrap', 'tailwindcss'] as const) {
+			await applyFace(face)
+			const values = TAILWIND_READINGS.map(readTailwind)
+			expect(values).toEqual(
+				TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, variant.width)),
+			)
+			rows.push(
+				...TAILWIND_READINGS.map(
+					(reading, index) =>
+						`${variant.name} ${face} ${reading.specimen} ${reading.subject} ${reading.property}: ${values[index]}`,
+				),
+			)
+			const control = buildCensus()
+			mount(control.root)
+			try {
+				const census = readCensus(document.body)
+				expect(census.elements).toBeGreaterThan(REGISTRY.length)
+				expect(new Set(census.tokens)).toEqual(
+					new Set([
+						...REGISTRY,
+						...TAILWIND_CLASSES,
+						...ICON_TOKENS,
+						'bi',
+						control.mark,
+						control.token,
+					]),
 				)
-				expect(departures).toEqual([])
-				rows.push(
-					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures`,
+				expect(census.undeclared).toEqual(
+					[
+						...(face === 'bootstrap' ? TAILWIND_CLASSES : ['md:flex', 'mt-[1rem]']),
+						...ICON_TOKENS,
+						control.mark,
+						control.token,
+					].sort(),
 				)
-
-				const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')
-				const plain = readSurface(collapse)
-				const adopted = adoptSheet(unexcluded)
-				try {
-					await waitForPaint()
-					const controlled = collectDepartures(plain, readSurface(collapse))
-					expect(
-						controlled.some(
-							({ block, property, before, after }) =>
-								block === 'collapse' &&
-								property === 'visibility' &&
-								before === 'visible' &&
-								after === 'collapse',
-						),
-					).toBe(true)
-				} finally {
-					adopted.release()
-				}
-				await waitForPaint()
-
-				expect(extractStyles(document.body)).toEqual([])
-				const escapes = buildEscapes('veneer-bootstrap')
-				mount(escapes.root)
-				try {
-					expect(extractStyles(document.body)).toEqual([
-						escapes.inline.outerHTML,
-						escapes.embedded.outerHTML,
-						escapes.permitted.outerHTML,
-					])
-				} finally {
-					escapes.root.remove()
-				}
-
-				const subjects = collectContrastSubjects()
-				const ratios = subjects.map((subject) => readContrast(subject))
-				expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
-				rows.push(
-					...subjects.map(
-						(subject, index) =>
-							`${variant.name} contrast ${subject.localName}: ${ratios[index]?.toFixed(2)}`,
-					),
-				)
-				const contrast = buildContrast(4.5)
-				mount(contrast.root)
-				try {
-					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
-					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
-				} finally {
-					contrast.root.remove()
-				}
-				read.add(variant.name)
+			} finally {
+				control.root.remove()
 			}
-		} finally {
-			await page.viewport(OWN.width, OWN.height)
+			surfaces.set(face, readSurface(blocks))
 		}
-		expect(read).toEqual(new Set(VARIANTS.map(({ name }) => name)))
-		const light = VARIANTS.filter(({ name }) => parseTheme(name) === 'light').map(({ name }) =>
-			backgrounds.get(name),
+		const sized = readSurface(images)
+		const reverted = adoptSheet('@layer base { img { height: revert } }')
+		try {
+			await waitForPaint()
+			const dropped = collectDepartures(sized, readSurface(images))
+			expect(
+				new Set(dropped.filter(({ property }) => property === 'height').map(({ block }) => block)),
+			).toEqual(new Set(['object-fit', 'stretched-link']))
+		} finally {
+			reverted.release()
+		}
+		await applyFace('bootstrap')
+
+		const departures = collectDepartures(
+			requireValue(surfaces.get('bootstrap')),
+			requireValue(surfaces.get('tailwindcss')),
 		)
-		const dark = VARIANTS.filter(({ name }) => parseTheme(name) === 'dark').map(({ name }) =>
-			backgrounds.get(name),
+		expect(departures).toEqual([])
+		surfaces.clear()
+		rows.push(
+			`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures`,
 		)
-		expect(light.length).toBeGreaterThan(0)
-		expect(dark.length).toBeGreaterThan(0)
-		expect(new Set(light).size).toBe(1)
-		expect(new Set(dark).size).toBe(1)
-		expect(light[0]).not.toBe(dark[0])
+
+		const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')
+		const plain = readSurface(collapse)
+		const adopted = adoptSheet(unexcluded)
+		try {
+			await waitForPaint()
+			const controlled = collectDepartures(plain, readSurface(collapse))
+			expect(
+				controlled.some(
+					({ block, property, before, after }) =>
+						block === 'collapse' &&
+						property === 'visibility' &&
+						before === 'visible' &&
+						after === 'collapse',
+				),
+			).toBe(true)
+		} finally {
+			adopted.release()
+		}
+		await waitForPaint()
+
+		expect(extractStyles(document.body)).toEqual([])
+		const escapes = buildEscapes('veneer-bootstrap')
+		mount(escapes.root)
+		try {
+			expect(extractStyles(document.body)).toEqual([
+				escapes.inline.outerHTML,
+				escapes.embedded.outerHTML,
+				escapes.permitted.outerHTML,
+			])
+		} finally {
+			escapes.root.remove()
+		}
+
+		const subjects = collectContrastSubjects()
+		const ratios = subjects.map((subject) => readContrast(subject))
+		expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
+		rows.push(
+			...subjects.map(
+				(subject, index) =>
+					`${variant.name} contrast ${subject.localName}: ${ratios[index]?.toFixed(2)}`,
+			),
+		)
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
 		proven.add('Matrix')
 	}, 300_000)
 })
 
 describe('showcase statechart', () => {
 	it('drives the stylesheet-set and color-mode tables through the header buttons', async () => {
-		await executeScenarios(FACE_SCENARIOS, buildShowcase)
-		await executeScenarios(THEME_SCENARIOS, buildShowcase)
+		// Each harness executes the same scenarios and also proves its object and markup tallies.
 		for (const harness of [
-			createHarness({ scenarios: FACE_SCENARIOS, build: buildShowcase, state: readFace }),
-			createHarness({ scenarios: THEME_SCENARIOS, build: buildShowcase, state: readTheme }),
+			createHarness({ scenarios: FACE_SCENARIOS, build: () => buildJourney(OWN), state: readFace }),
+			createHarness({
+				scenarios: THEME_SCENARIOS,
+				build: () => buildJourney(OWN),
+				state: readTheme,
+			}),
 		]) {
 			try {
 				expect(harness.total).toBe(4)
@@ -688,7 +674,6 @@ describe('showcase statechart', () => {
 
 describe('showcase portfolio', () => {
 	it('places every registered state and writes the variant artifact', async () => {
-		await applyTheme(VARIANT)
 		const files = expandCaptures(STATES, VARIANTS)
 		expect(PORTFOLIO.files).toEqual(files)
 		expect(new Set(files).size).toBe(files.length)

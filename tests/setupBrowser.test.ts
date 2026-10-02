@@ -11,10 +11,12 @@ import {
 	clickAccessible,
 	createPointerEvent,
 	matchesColor,
+	readName,
+	readRole,
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
@@ -27,6 +29,7 @@ import {
 	applyFace,
 	applyTheme,
 	buildAlert,
+	buildJourney,
 	buildModal,
 	buildShowcase,
 	collectBootstrapGroups,
@@ -52,6 +55,7 @@ import {
 	resolveExpectation,
 	resolveSpecimen,
 	runSteps,
+	traverseFocus,
 	waitForPaint,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
@@ -65,6 +69,28 @@ afterEach(async () => {
 const PADDING: TailwindReading = requireValue(TAILWIND_READINGS[0])
 
 describe('showcase mount', () => {
+	it('prepares every journey mount at its declared viewport and color mode', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await buildJourney({ name: 'dark-390', width: 390, height: 844 })
+			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
+				390,
+				844,
+				'dark',
+				'bootstrap',
+			])
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 })
+			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
+				1280,
+				800,
+				'light',
+				'bootstrap',
+			])
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('mounts one page per build and removes it on destroy', async () => {
 		const first = await buildShowcase()
 		expect(document.querySelectorAll('main')).toHaveLength(1)
@@ -76,6 +102,39 @@ describe('showcase mount', () => {
 		expect(document.querySelectorAll('main')).toHaveLength(0)
 		destroyShowcase()
 		expect(document.querySelectorAll('main')).toHaveLength(0)
+	})
+})
+
+describe('traverseFocus', () => {
+	it('reads role and name at each real Tab stop, passing a same-name control of another role', async () => {
+		const root = render(
+			'<button>Begin</button><button>Destination</button><input aria-label="Destination">',
+		)
+		teardown.add(() => root.remove())
+		await clickAccessible('button', 'Begin')
+		const reached = await traverseFocus('textbox', 'Destination')
+		expect(document.activeElement).toBe(reached)
+		expect([readRole(reached), readName(reached)]).toEqual(['textbox', 'Destination'])
+	})
+
+	it('refuses a hidden Tab stop before the destination', async () => {
+		const root = render(
+			'<button>Begin</button><button aria-hidden="true">Hidden</button><input aria-label="Destination">',
+		)
+		teardown.add(() => root.remove())
+		await clickAccessible('button', 'Begin')
+		await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
+			'Tab reached a hidden or disabled stop',
+		)
+	})
+
+	it('refuses a missing destination after the available Tab order', async () => {
+		const root = render('<button>Begin</button><button>End</button>')
+		teardown.add(() => root.remove())
+		await clickAccessible('button', 'Begin')
+		await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
+			'Tab never reached textbox "Destination":',
+		)
 	})
 })
 
