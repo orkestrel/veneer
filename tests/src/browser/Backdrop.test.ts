@@ -1,6 +1,6 @@
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
-import { Backdrop } from '../../../src/browser/Backdrop.js'
+import { Backdrop } from '@src/browser'
 import { buildModal, createOracle, recordTranscript } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'

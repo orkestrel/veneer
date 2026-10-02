@@ -45,8 +45,13 @@ describe('src core entry', () => {
 			RegistryLeaf<{ readonly good: 'btn'; readonly bad: boolean }>
 		>().toEqualTypeOf<'btn'>()
 	})
-	it('exports only the Bootstrap registries with names keyed by their segments', () => {
-		expect(Object.keys(entry).sort()).toStrictEqual(['CLASS_NAMES', 'TOKEN_NAMES'])
+	it('exports the registries and coded error contract', () => {
+		expect(Object.keys(entry).sort()).toStrictEqual([
+			'CLASS_NAMES',
+			'TOKEN_NAMES',
+			'VeneerError',
+			'isVeneerError',
+		])
 		expectTypeOf<ClassMap>().toEqualTypeOf<typeof CLASS_NAMES>()
 		expectTypeOf<ClassName>().toEqualTypeOf<RegistryLeaf<ClassMap>>()
 		expectTypeOf<TokenMap>().toEqualTypeOf<typeof TOKEN_NAMES>()

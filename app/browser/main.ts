@@ -1,4 +1,4 @@
-import { createEngine, createModal, createToast } from '@src/browser'
+import { Engine, createEngine, createModal, createToast } from '@src/browser'
 import 'bootstrap/dist/css/bootstrap.css'
 
 document.body.insertAdjacentHTML(
@@ -47,6 +47,10 @@ for (const element of document.querySelectorAll<HTMLElement>('#show-notification
 window.addEventListener(
 	'pagehide',
 	() => {
+		for (const plugin of ['modal', 'toast'] as const) {
+			const element = document.getElementById(`example-${plugin}`)
+			if (element) Engine.registry(document).component(element, plugin)?.destroy()
+		}
 		for (const element of document.querySelectorAll<HTMLElement>('#show-notification'))
 			element.onclick = null
 	},

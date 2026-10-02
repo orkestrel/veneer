@@ -1,6 +1,6 @@
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { Trap } from '../../../src/browser/Trap.js'
+import { Trap } from '@src/browser'
 import {
 	buildModal,
 	createKeyboardEvent,

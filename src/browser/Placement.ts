@@ -221,7 +221,17 @@ export class Placement implements PlacementInterface {
 		)
 		this.#correct(target, resolved)
 		const ratio = this.#window.devicePixelRatio || 1
-		element.style.translate = `${Math.round((target.x - box.x) * ratio) / ratio}px ${Math.round((target.y - box.y) * ratio) / ratio}px`
+		const parent = element.offsetParent
+		const bounds = isBrowserElement(parent) ? parent.getBoundingClientRect() : undefined
+		const horizontal =
+			isBrowserElement(parent) && parent.offsetWidth && bounds
+				? bounds.width / parent.offsetWidth
+				: 1
+		const vertical =
+			isBrowserElement(parent) && parent.offsetHeight && bounds
+				? bounds.height / parent.offsetHeight
+				: 1
+		element.style.translate = `${Math.round((target.x - box.x) * ratio) / ratio / (horizontal || 1)}px ${Math.round((target.y - box.y) * ratio) / ratio / (vertical || 1)}px`
 		this.#arrow(resolved)
 	}
 

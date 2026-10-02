@@ -1,6 +1,6 @@
 import { build } from '@orkestrel/test/browser'
 import { createRecorder, waitForCondition } from '@orkestrel/test'
-import { createEngine, createModal, createOffcanvas } from '../../../src/browser/factories.js'
+import { createEngine, createModal, createOffcanvas } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('engine boot factory', () => {
@@ -50,10 +50,13 @@ describe('engine boot factory', () => {
 				await waitForCondition('overlay hidden', () => component.phase === 'hidden')
 				expect(component.visible).toBe(false)
 				engine.destroy()
+				expect(component.destroyed).toBe(false)
+				component.destroy()
 				expect(component.destroyed).toBe(true)
 				component.show(opener)
 				expect(open.count).toBe(1)
 			} finally {
+				component.destroy()
 				engine.destroy()
 				element.remove()
 				opener.remove()

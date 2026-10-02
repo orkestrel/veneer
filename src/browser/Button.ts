@@ -1,4 +1,5 @@
-import type { ButtonInterface, ButtonOptions, EngineScopeInterface } from './types.js'
+import type { ButtonInterface, ButtonOptions, EngineRegistryInterface } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { WIRE_EVENTS } from './constants.js'
 import { bindEventMap, emitEvent } from './helpers.js'
@@ -6,7 +7,7 @@ import { bindEventMap, emitEvent } from './helpers.js'
 /** Owns a button's synchronous pressed-state writes and toggle notification. */
 export class Button implements ButtonInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#lifetime = new AbortController()
 	#unbind: () => void
 
@@ -16,10 +17,11 @@ export class Button implements ButtonInterface {
 	 * @param owner - Owning registry scope.
 	 * @param options - Initial toggle hook.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: ButtonOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ButtonOptions = {}) {
 		this.#element = element
 		this.#owner = owner
 		this.#unbind = bindEventMap(element, WIRE_EVENTS.button, options.on)
+		owner.own('button', this)
 	}
 
 	/** Returns the toggle host. */
@@ -51,5 +53,13 @@ export class Button implements ButtonInterface {
 		this.#lifetime.abort()
 		this.#owner.release('button', this)
 		this.#unbind()
+	}
+	static {
+		Engine.install('button', {
+			create: (element, owner) => new Button(element, owner),
+			dispatch: (component) => {
+				if (component instanceof Button) component.toggle()
+			},
+		})
 	}
 }

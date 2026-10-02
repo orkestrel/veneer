@@ -1,7 +1,7 @@
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
-import { TipRenderer } from '../../../src/browser/TipRenderer.js'
-import { sanitizeMarkup } from '../../../src/browser/helpers.js'
+import { TipRenderer } from '@src/browser'
+import { sanitizeMarkup } from '@src/browser'
 import { createOracle } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 

@@ -1,4 +1,8 @@
-import { createRecorder } from '@orkestrel/test'
+import { isObject } from '@orkestrel/contract'
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
+import { compareTranscripts } from '../../setupBrowser.js'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
 import {
 	readInput,
@@ -23,7 +27,6 @@ import {
 	reflow,
 	awaitTransition,
 	activateOverlay,
-	configureComponent,
 	restoreFocus,
 	computeArrow,
 	computePlacementArea,
@@ -34,9 +37,9 @@ import {
 	resolvePlacementInsets,
 	resolvePlacementOptions,
 	resolvePlacementOverflow,
-} from '../../../src/browser/helpers.js'
+} from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { WIRE_EVENTS } from '../../../src/browser/constants.js'
+import { WIRE_EVENTS } from '@src/browser'
 import { buildAlert, buildModal, createOracle, recordTranscript } from '../../setupBrowser.js'
 import { cdp } from 'vitest/browser'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -322,7 +325,7 @@ describe('Bootstrap input projection', () => {
 		host.dataset.bsConfig = 'false'
 		expect(readInput(host, 'modal')).not.toHaveProperty('delay')
 	})
-	it('projects defaults and explicit leaves independently', () => {
+	it('projects defaults and explicit leaves independently', async () => {
 		expect(resolveScalar('false', true)).toBe(true)
 		expect(resolveScalar(3, 1)).toBe(3)
 		expect(resolveScalar(false, 'hover')).toBe('hover')
@@ -364,7 +367,47 @@ describe('Bootstrap input projection', () => {
 			position: { reference: 'parent', display: 'static', offset: { skid: 2, distance: 8 } },
 		})
 		expect(resolveOffset(() => [1, 9], 2)).toEqual({ skid: 0, distance: 2 })
-		expect(resolveOffset([3, 'bad'], 6)).toEqual({ skid: 3, distance: 6 })
+		expect(resolveOffset([3, 'bad'], 6)).toEqual({ skid: 3, distance: 0 })
+		const oracle = await createOracle({
+			plugin: 'Toast',
+			markup: '<div class="toast" data-bs-delay="wrong"></div>',
+		})
+		try {
+			let error = ''
+			try {
+				oracle.call(requireValue(oracle.root.querySelector('.toast')), 'show')
+			} catch (failure) {
+				error = String(failure).startsWith('TypeError:') ? 'TypeError' : String(failure)
+			}
+
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'mistyped-input',
+							readings: [{ path: 'toast', property: 'dismiss.delay', value: error }],
+						},
+					],
+					[
+						{
+							label: 'mistyped-input',
+							readings: [
+								{
+									path: 'toast',
+									property: 'dismiss.delay',
+									value: String(resolveToastOptions({ delay: 'wrong' }).dismiss?.delay),
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'mistyped-input',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
 	})
 	it('resolves element options and observer inputs without widening selectors', () => {
 		const parent = build('div', { attributes: { id: 'mechanics-parent' } })
@@ -396,7 +439,7 @@ describe('Bootstrap input projection', () => {
 			parent.remove()
 		}
 	})
-	it('refuses input functions while preserving typed functions and grouped leaves', () => {
+	it('refuses input functions while preserving typed functions and grouped leaves', async () => {
 		const hook = createRecorder<readonly [Event]>()
 		const options = resolveTipOptions(
 			{
@@ -426,8 +469,53 @@ describe('Bootstrap input projection', () => {
 			content: { title: '7', body: '9' },
 			position: { side: 'right', offset: { distance: 8 } },
 		})
+		const oracle = await createOracle({
+			plugin: 'Tooltip',
+			markup: '<button title="Tip">Tip</button>',
+		})
+		const callback = createRecorder<readonly []>()
+		try {
+			oracle.call(requireValue(oracle.root.querySelector('button')), '_resolvePossibleFunction', [
+				callback.handler,
+			])
+
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'input-functions',
+							readings: [
+								{
+									path: 'tip',
+									property: 'input-callbacks',
+									value: callback.count === 1 ? 'Callback evaluated' : String(callback.count),
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'input-functions',
+							readings: [
+								{
+									path: 'tip',
+									property: 'input-callbacks',
+									value:
+										options.content?.title === '' ? 'Default leaf' : String(options.content?.title),
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'input-functions',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
 	})
-	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', () => {
+	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', async () => {
 		const input = {
 			placement: 'bottom-end',
 			onFirstUpdate: () => undefined,
@@ -456,6 +544,57 @@ describe('Bootstrap input projection', () => {
 			}),
 		).toBeUndefined()
 		expect(input.modifiers[0]?.options).toHaveProperty('callback')
+		const oracle = await createOracle({
+			plugin: 'Tooltip',
+			markup: '<button title="Tip">Tip</button>',
+		})
+		try {
+			const config = oracle.call(requireValue(oracle.root.querySelector('button')), '_getConfig', [
+				{ popperConfig: input },
+			])
+			const retained =
+				isObject(config) &&
+				'popperConfig' in config &&
+				isObject(config.popperConfig) &&
+				'onFirstUpdate' in config.popperConfig &&
+				config.popperConfig.onFirstUpdate === input.onFirstUpdate
+
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'popper-callbacks',
+							readings: [
+								{
+									path: 'position.config',
+									property: 'callbacks',
+									value: retained ? 'Callback retained' : 'Missing callback',
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'popper-callbacks',
+							readings: [
+								{
+									path: 'position.config',
+									property: 'callbacks',
+									value: !Object.hasOwn(resolvePopper(input) ?? {}, 'onFirstUpdate')
+										? 'Callback omitted'
+										: 'Callback retained',
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'popper-callbacks',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
 	})
 })
 
@@ -536,6 +675,55 @@ describe('component events', () => {
 		unbind()
 		unbind()
 		expect(emitEvent(element, 'close.bs.alert').defaultPrevented).toBe(false)
+		const oracle = await createOracle({
+			plugin: 'Alert',
+			markup: '<div class="alert show">Alert</div>',
+		})
+		const bootstrap = createRecorder<readonly [Event]>()
+		try {
+			const host = requireValue(oracle.root.querySelector('.alert'))
+			host.addEventListener('close.bs.alert', bootstrap.handler)
+			oracle.call(host, 'close')
+
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'event-detail',
+							readings: [
+								{
+									path: 'event',
+									property: 'detail',
+									value:
+										Reflect.get(requireValue(bootstrap.calls[0]?.[0]), 'detail') === undefined
+											? 'Absent'
+											: 'Present',
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'event-detail',
+							readings: [
+								{
+									path: 'event',
+									property: 'detail',
+									value: isObject(Reflect.get(requireValue(observed.calls[0]?.[0]), 'detail'))
+										? 'Typed payload'
+										: 'Absent',
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'event-detail',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
 	})
 	it('uses a getter for readonly hydration and ignores hooks outside the wire map', () => {
 		const host = build('div')
@@ -603,6 +791,55 @@ describe('transition completion', () => {
 		} finally {
 			host.remove()
 		}
+		const oracle = await createOracle({
+			plugin: 'Alert',
+			markup: '<div class="alert fade show" style="transition:none">Alert</div>',
+		})
+		const fallback = createRecorder<readonly [Event]>()
+		try {
+			const oracleHost = requireValue(oracle.root.querySelector('.alert'))
+			oracleHost.addEventListener('transitionend', fallback.handler)
+			oracle.call(oracleHost, 'close')
+			await waitForCondition('Bootstrap synthetic completion', () => fallback.count > 0)
+
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'transition-wait',
+							readings: [
+								{
+									path: 'element',
+									property: 'synthetic-transitionend',
+									value: fallback.calls.some(([event]) => !event.isTrusted)
+										? 'Fallback event'
+										: 'No synthetic event',
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'transition-wait',
+							readings: [
+								{
+									path: 'element',
+									property: 'synthetic-transitionend',
+									value: events.calls.every(([event]) => event.isTrusted)
+										? 'No synthetic event'
+										: 'Fallback event',
+								},
+							],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'transition-wait',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+		}
 	})
 	it('resolves the transition-none control and aborts before and during a wait', async () => {
 		const host = build('div', { classes: 'fade', text: 'Control' })
@@ -628,6 +865,33 @@ describe('transition completion', () => {
 		} finally {
 			host.remove()
 		}
+		expect(
+			compareTranscripts(
+				[
+					{
+						label: 'transition-abort',
+						readings: [{ path: 'element', property: 'pending-wait', value: 'Pending callback' }],
+					},
+				],
+				[
+					{
+						label: 'transition-abort',
+						readings: [
+							{
+								path: 'element',
+								property: 'pending-wait',
+								value: host.classList.contains('show')
+									? 'Resolved without writes'
+									: 'Unexpected write',
+							},
+						],
+					},
+				],
+				readDepartures(guide, 'Engine departures').filter(
+					(row) => row.scenario === 'transition-abort',
+				),
+			),
+		).toEqual({ differences: [], unused: [] })
 	})
 	it('ignores descendant transitions and resolves cancellation without rejection', async () => {
 		const root = build('div')
@@ -646,6 +910,17 @@ describe('transition completion', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('offset parsing', () => {
+	it('P8 resolves non-finite offset parts to zero and defaults absent input', () => {
+		expect(resolveOffset('a,b', 2)).toEqual({ skid: 0, distance: 0 })
+		expect(resolveOffset([NaN, Infinity], 2)).toEqual({ skid: 0, distance: 0 })
+		expect(resolveOffset('10,20', 2)).toEqual({ skid: 10, distance: 20 })
+		expect(resolveOffset([10, 20], 2)).toEqual({ skid: 10, distance: 20 })
+		expect(resolveOffset(undefined, 2)).toEqual({ skid: 0, distance: 2 })
+		expect(resolveOffset({}, 2)).toEqual({ skid: 0, distance: 2 })
 	})
 })
 
@@ -684,7 +959,7 @@ describe('overlay activation', () => {
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
-			restoreFocus(other, 'closed.vn.test', trigger)
+			restoreFocus(previous, 'closed.vn.test', trigger)
 			other.dispatchEvent(new Event('closed.vn.test'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
@@ -697,30 +972,5 @@ describe('overlay activation', () => {
 			host.remove()
 			other.remove()
 		}
-	})
-})
-
-describe('factory settlement', () => {
-	it('keeps an existing component unless options arrive for one built from markup alone', () => {
-		const host = build('div')
-		const builds = createRecorder<readonly []>()
-		const implicit = { element: host, destroyed: false, destroy: () => undefined }
-		const first = configureComponent(implicit, {}, () => {
-			builds.handler()
-			return implicit
-		})
-		expect(first).toBe(implicit)
-		expect(builds.count).toBe(0)
-		const destroyed = createRecorder<readonly []>()
-		const replaced = { element: host, destroyed: false, destroy: destroyed.handler }
-		const configured = { element: host, destroyed: false, destroy: () => undefined }
-		const second = configureComponent(replaced, { on: {} }, () => configured)
-		expect(second).toBe(configured)
-		expect(destroyed.count).toBe(1)
-		const third = configureComponent(configured, { on: {} }, () => implicit)
-		expect(third).toBe(configured)
-		const fourth = configureComponent(undefined, {}, () => implicit)
-		expect(fourth).toBe(implicit)
-		expect(configureComponent(implicit, { on: {} }, () => configured)).toBe(configured)
 	})
 })

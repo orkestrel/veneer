@@ -1,9 +1,11 @@
 import type {
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	ModalInterface,
 	ModalOptions,
 	VisibilityPhase,
 } from './types.js'
+import { activateOverlay, readInput, resolveModalOptions } from './helpers.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { Backdrop } from './Backdrop.js'
 import { UNDECLARED_CLASS_NAMES, WIRE_EVENTS } from './constants.js'
@@ -20,7 +22,7 @@ import { Trap } from './Trap.js'
 export class Modal implements ModalInterface {
 	#element: HTMLElement
 	#dialog: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#options: ModalOptions
 	#lifetime = new AbortController()
 	#showing: AbortController | undefined
@@ -38,7 +40,7 @@ export class Modal implements ModalInterface {
 	 * @param owner - Registry scope owning this lifetime.
 	 * @param options - Resolved dismissal, focus, and hook options.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: ModalOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ModalOptions = {}) {
 		this.#element = element
 		this.#dialog =
 			element.querySelector<HTMLElement>(
@@ -54,6 +56,7 @@ export class Modal implements ModalInterface {
 		this.#trap = new Trap(element)
 		this.#lock = new Lock(element.ownerDocument)
 		this.#unbind = bindEventMap(element, WIRE_EVENTS.modal, options.on)
+		owner.own('modal', this)
 		element.addEventListener(
 			'keydown',
 			(event) => {
@@ -193,7 +196,9 @@ export class Modal implements ModalInterface {
 	}
 
 	async #open(related: HTMLElement | undefined, transition: AbortController): Promise<void> {
-		await this.#backdrop.show()
+		const animated = this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)
+		const backdrop = this.#backdrop.show()
+		if (animated) await backdrop
 		if (transition.signal.aborted) return
 		const element = this.#element
 		if (!element.ownerDocument.body.contains(element)) element.ownerDocument.body.append(element)
@@ -206,11 +211,7 @@ export class Modal implements ModalInterface {
 		if (body) body.scrollTop = 0
 		reflow(element)
 		element.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		await awaitTransition(
-			this.#dialog,
-			element.classList.contains(CLASS_NAMES.bootstrap.composables.fade),
-			transition.signal,
-		)
+		if (animated) await awaitTransition(this.#dialog, true, transition.signal)
 		if (transition.signal.aborted) return
 		if (this.#options.focus !== false) this.#trap.activate()
 		this.#showing = undefined
@@ -218,17 +219,15 @@ export class Modal implements ModalInterface {
 	}
 
 	async #close(transition: AbortController): Promise<void> {
-		await awaitTransition(
-			this.#element,
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade),
-			transition.signal,
-		)
+		const animated = this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)
+		if (animated) await awaitTransition(this.#element, true, transition.signal)
 		if (transition.signal.aborted) return
 		this.#element.style.display = 'none'
 		this.#element.setAttribute('aria-hidden', 'true')
 		this.#element.removeAttribute('aria-modal')
 		this.#element.removeAttribute('role')
-		await this.#backdrop.hide()
+		const backdrop = this.#backdrop.hide()
+		if (animated) await backdrop
 		if (transition.signal.aborted) return
 		this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
 		this.#element.style.paddingLeft = ''
@@ -263,5 +262,29 @@ export class Modal implements ModalInterface {
 		element.style.overflowY = this.#overflow ?? ''
 		this.#overflow = undefined
 		this.#bounce = undefined
+	}
+	static {
+		Engine.install('modal', {
+			create: (element, owner) =>
+				new Modal(element, owner, resolveModalOptions(readInput(element, 'modal'))),
+			dispatch(component, interaction) {
+				if (!(component instanceof Modal)) return
+				if (interaction.route.action === 'dismiss') component.hide()
+				else {
+					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:352-370).
+					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
+						`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+					)
+					const previous = opened ? interaction.owner.component(opened, 'modal') : undefined
+					activateOverlay(
+						component,
+						interaction.trigger,
+						WIRE_EVENTS.modal,
+						previous instanceof Modal ? previous : undefined,
+						true,
+					)
+				}
+			},
+		})
 	}
 }

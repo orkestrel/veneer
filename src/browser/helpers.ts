@@ -27,7 +27,6 @@ import type {
 } from './types.js'
 import {
 	BROWSER_DEFAULTS,
-	CONFIGURED,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
@@ -260,7 +259,7 @@ export function resolveToastOptions(input: unknown, options: ToastOptions = {}):
  * Resolves Bootstrap offset arrays and comma-separated integer strings.
  * @param value - Untrusted offset input.
  * @param distance - Default distance in CSS pixels.
- * @returns A skidding and distance pair, defaulted when either leaf is mistyped.
+ * @returns A skidding and distance pair with non-finite parts set to zero; absent or refused input uses the default distance.
  * @example
  * resolveOffset('0,8', 2)
  */
@@ -270,11 +269,11 @@ export function resolveOffset(value: unknown, distance: number): FloatingOffset 
 			? value.split(',').map((part) => Number.parseInt(part, 10))
 			: Array.isArray(value)
 				? value
-				: []
+				: [0, distance]
 	const [skid, gap] = values
 	return {
 		skid: typeof skid === 'number' && Number.isFinite(skid) ? skid : 0,
-		distance: typeof gap === 'number' && Number.isFinite(gap) ? gap : distance,
+		distance: typeof gap === 'number' && Number.isFinite(gap) ? gap : 0,
 	}
 }
 
@@ -631,51 +630,32 @@ export function activateOverlay(
 		component.element.addEventListener(
 			names.show,
 			(event) => {
-				if (!event.defaultPrevented) restoreFocus(component.element, names.close, trigger)
+				if (!event.defaultPrevented) restoreFocus(component, names.close, trigger)
 			},
 			{ once: true },
 		)
-	else restoreFocus(component.element, names.close, trigger)
+	else restoreFocus(component, names.close, trigger)
 	previous?.hide()
 	component.toggle(trigger)
 }
 
 /**
- * Settles a factory call against the registry: keeps an existing component unless the call carries options and the component was built from markup alone, in which case the component is destroyed and rebuilt from the options.
- * @typeParam T - Component type the factory returns.
- * @param existing - Registered component for the host and plugin, when one exists.
- * @param options - Options the factory call carries; an empty record keeps any existing component.
- * @param build - Builds the configured component; called only when a component is created.
- * @returns The component the host ends up with.
- * @example
- * configureComponent(existing, options, () => new Alert(element, owner, options))
- */
-export function configureComponent<T extends ComponentInterface>(
-	existing: T | undefined,
-	options: object,
-	build: () => T,
-): T {
-	const explicit = Object.keys(options).length > 0
-	if (existing && (CONFIGURED.has(existing) || !explicit)) return existing
-	existing?.destroy()
-	const component = build()
-	if (explicit) CONFIGURED.add(component)
-	return component
-}
-
-/**
- * Focuses a trigger after an element's next named event, while the trigger is still visible.
- * @param element - Host whose event completes the overlay's close.
+ * Focuses a visible trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.
+ * @param component - Lifetime whose host emits the overlay's close.
  * @param name - Wire name of the completion event.
  * @param trigger - Control that regains focus.
  * @example
  * restoreFocus(modal, 'hidden.bs.modal', opener)
  */
-export function restoreFocus(element: Element, name: string, trigger: HTMLElement): void {
-	element.addEventListener(
+export function restoreFocus(
+	component: ComponentInterface,
+	name: string,
+	trigger: HTMLElement,
+): void {
+	component.element.addEventListener(
 		name,
 		() => {
-			if (isVisible(trigger)) trigger.focus()
+			if (!component.destroyed && isVisible(trigger)) trigger.focus()
 		},
 		{ once: true },
 	)

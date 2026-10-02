@@ -1,14 +1,118 @@
+import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { createEngine, createModal } from '../../../src/browser/factories.js'
+import { createEngine, createModal } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { buildModal, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
+	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+		const originalClass = document.body.getAttribute('class')
+		const originalStyle = document.body.getAttribute('style')
+		const root = render(
+			'<section><button data-bs-toggle="modal" data-bs-target="#focus-panel">Open</button><button id="outside">Outside</button><div id="focus-panel" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Panel</div></div></div></section>',
+		)
+		document.body.append(root)
+		const scope = createEngine(root)
+		const opener = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
+		const host = requireValue(root.querySelector<HTMLElement>('#focus-panel'))
+		try {
+			opener.click()
+			const component = createModal(host)
+			await waitForCondition('modal open', () => component.phase === 'shown')
+			component.destroy()
+			outside.focus()
+			host.dispatchEvent(new Event('unrelated.bs.modal'))
+			expect(document.activeElement).toBe(outside)
+			host.dispatchEvent(new Event('hidden.bs.modal'))
+			expect(document.activeElement).toBe(outside)
+			host.dispatchEvent(new Event('hidden.bs.modal'))
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			scope.destroy()
+			root.remove()
+			if (originalClass === null) document.body.removeAttribute('class')
+			else document.body.setAttribute('class', originalClass)
+			if (originalStyle === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', originalStyle)
+		}
+	})
+
+	it.each([false, true])(
+		'P4 matches same-task show/hide and toggle/toggle; fade: %s',
+		async (fade) => {
+			const originalClass = document.body.getAttribute('class')
+			const originalStyle = document.body.getAttribute('style')
+			const fixture = buildModal({ fade })
+			const style = build('style', {
+				text: '.modal,.modal-dialog,.modal-backdrop{transition:none!important}',
+			})
+			const oracle = await createOracle({
+				plugin: 'Modal',
+				markup: style.outerHTML + fixture.markup,
+			})
+			document.body.append(style, fixture.element)
+			const component = createModal(fixture.element)
+			const host = requireValue(oracle.document.querySelector<HTMLElement>('.modal'))
+			const expected = createRecorder<readonly [string]>()
+			const actual = createRecorder<readonly [string]>()
+			for (const name of ['show', 'shown', 'hide', 'hidden']) {
+				host.addEventListener(`${name}.bs.modal`, () => expected.handler(name))
+				fixture.element.addEventListener(`${name}.bs.modal`, () => actual.handler(name))
+			}
+			try {
+				for (const toggle of [false, true]) {
+					expected.clear()
+					actual.clear()
+					oracle.call(host, toggle ? 'toggle' : 'show')
+					oracle.call(host, toggle ? 'toggle' : 'hide')
+					if (toggle) {
+						component.toggle()
+						component.toggle()
+					} else {
+						component.show()
+						component.hide()
+					}
+					if (fade)
+						await waitForCondition(
+							'both fade modals complete opening',
+							() =>
+								expected.calls.some(([name]) => name === 'shown') &&
+								actual.calls.some(([name]) => name === 'shown'),
+						)
+					expect(actual.calls).toEqual(expected.calls)
+					expect(component.visible).toBe(host.classList.contains('show'))
+					expect(expected.calls).toEqual(
+						(fade ? ['show', 'shown'] : ['show', 'shown', 'hide', 'hidden']).map((name) => [name]),
+					)
+					if (fade) {
+						oracle.call(host, 'hide')
+						component.hide()
+						await waitForCondition(
+							'both fade modals complete closing',
+							() =>
+								expected.calls.some(([name]) => name === 'hidden') &&
+								actual.calls.some(([name]) => name === 'hidden'),
+						)
+					}
+				}
+			} finally {
+				component.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+				style.remove()
+				if (originalClass === null) document.body.removeAttribute('class')
+				else document.body.setAttribute('class', originalClass)
+				if (originalStyle === null) document.body.removeAttribute('style')
+				else document.body.setAttribute('style', originalStyle)
+			}
+		},
+	)
 	it('matches Bootstrap show and hide writes, events, and focus', async () => {
 		const fixture = buildModal({ fade: true })
 		const opener = build('button', {
@@ -71,6 +175,7 @@ describe('modal', () => {
 				expect(compareTranscripts(expected, control, []).differences.length).toBeGreaterThan(0)
 			}
 		} finally {
+			Engine.registry(document).component(fixture.element, 'modal')?.destroy()
 			engine.destroy()
 			opener.remove()
 			fixture.element.remove()
@@ -316,6 +421,7 @@ describe('modal', () => {
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
+				Engine.registry(document).component(fixture.element, 'modal')?.destroy()
 				engine.destroy()
 				opener.remove()
 				fixture.element.remove()
@@ -333,7 +439,7 @@ describe('modal', () => {
 		}
 	})
 
-	it('aborts an opening modal and releases its lock and registry without a late shown event', async () => {
+	it('aborts an opening modal and releases its lock and registry within a bounded no-shown-event window', async () => {
 		const fixture = buildModal({ fade: true })
 		document.body.append(fixture.element)
 		const engine = createEngine(document)
@@ -352,6 +458,7 @@ describe('modal', () => {
 			expect(events).toEqual([])
 			expect(createModal(fixture.element)).not.toBe(modal)
 		} finally {
+			Engine.registry(document).component(fixture.element, 'modal')?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -377,6 +484,7 @@ describe('modal', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'modal')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

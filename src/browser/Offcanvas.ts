@@ -1,9 +1,11 @@
 import type {
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	OffcanvasInterface,
 	OffcanvasOptions,
 	VisibilityPhase,
 } from './types.js'
+import { activateOverlay, readInput, resolveOffcanvasOptions } from './helpers.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { Backdrop } from './Backdrop.js'
 import { WIRE_EVENTS } from './constants.js'
@@ -19,7 +21,7 @@ import { Trap } from './Trap.js'
  */
 export class Offcanvas implements OffcanvasInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#options: OffcanvasOptions
 	#lifetime = new AbortController()
 	#showing: Promise<void> | undefined
@@ -35,7 +37,11 @@ export class Offcanvas implements OffcanvasInterface {
 	 * @param owner - Registry scope owning this lifetime.
 	 * @param options - Resolved dismissal, scrolling, and hook options.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: OffcanvasOptions = {}) {
+	constructor(
+		element: HTMLElement,
+		owner: EngineRegistryInterface,
+		options: OffcanvasOptions = {},
+	) {
 		this.#element = element
 		this.#owner = owner
 		this.#options = options
@@ -183,5 +189,33 @@ export class Offcanvas implements OffcanvasInterface {
 		if (!this.#options.scroll) this.#lock.release()
 		this.#hiding = undefined
 		emitEvent(this.#element, WIRE_EVENTS.offcanvas.close)
+	}
+	static {
+		Engine.install('offcanvas', {
+			create: (element, owner) =>
+				new Offcanvas(element, owner, resolveOffcanvasOptions(readInput(element, 'offcanvas'))),
+			dispatch(component, interaction) {
+				if (!(component instanceof Offcanvas)) return
+				if (interaction.route.action === 'dismiss') component.hide()
+				else if (interaction.route.action === 'load') component.show()
+				else {
+					// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:272-285).
+					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
+						`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+					)
+					const previous =
+						opened && opened !== component.element
+							? interaction.owner.component(opened, 'offcanvas')
+							: undefined
+					activateOverlay(
+						component,
+						interaction.trigger,
+						WIRE_EVENTS.offcanvas,
+						previous instanceof Offcanvas ? previous : undefined,
+						false,
+					)
+				}
+			},
+		})
 	}
 }

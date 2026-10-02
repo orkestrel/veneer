@@ -1,3 +1,4 @@
+import { Engine } from '@src/browser'
 import type { ComponentEvent } from '@src/browser'
 import type { OracleStep, StepTarget } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
@@ -22,7 +23,8 @@ export async function driveToast(
 	method: string,
 	args: readonly unknown[],
 ): Promise<void> {
-	if (method === 'wait') {
+	if (method === 'wait') return
+	if (method === 'absence') {
 		await waitForDelay(60)
 		return
 	}
@@ -114,7 +116,7 @@ export async function compareToast(
 	} finally {
 		toast.destroy()
 		engine.destroy()
-		createEngine().destroy()
+
 		root.remove()
 		oracle.destroy()
 	}
@@ -150,14 +152,14 @@ describe('Toast', () => {
 			})
 		},
 	)
-	it('matches a hover hold and related targets inside and outside the toast', async () => {
+	it('matches a hover hold through bounded no-hide windows and release outside the toast', async () => {
 		const result = await compareToast(
 			[
 				{ action: 'hover', selector: '.toast' },
 				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
-				{ action: 'call', method: 'wait' },
+				{ action: 'call', method: 'absence' },
 				{ action: 'call', selector: '.toast', method: 'mouseout', arguments: ['#first'] },
-				{ action: 'call', method: 'wait' },
+				{ action: 'call', method: 'absence' },
 				{ action: 'hover', selector: '.toast' },
 				{
 					action: 'call',
@@ -165,7 +167,7 @@ describe('Toast', () => {
 					method: 'mouseout',
 					arguments: ['#outside'],
 				},
-				{ action: 'call', method: 'wait' },
+				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
 			],
 			false,
 			true,
@@ -178,29 +180,35 @@ describe('Toast', () => {
 				value: '["show","toast"]',
 			})
 	})
-	it.each([false, true])('matches focus hold with internal move=%s', async (internal) => {
-		const steps: OracleStep[] = [
-			{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
-			{ action: 'focus', selector: '#first' },
-			{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
-			{ action: 'call', method: 'wait' },
-		]
-		if (internal)
-			steps.push({ action: 'focus', selector: '#second' }, { action: 'call', method: 'wait' })
-		steps.push({ action: 'focus', selector: '#outside' }, { action: 'call', method: 'wait' })
-		const result = await compareToast(steps, false, true)
-		expect(result.comparison).toEqual({ differences: [], unused: [] })
-		expect(result.actual[3]?.readings).toContainEqual({
-			path: '$/div[1]',
-			property: 'class',
-			value: '["show","toast"]',
-		})
-		expect(result.actual[internal ? 5 : 3]?.readings).toContainEqual({
-			path: '$/div[1]',
-			property: 'class',
-			value: '["show","toast"]',
-		})
-	})
+	it.each([false, true])(
+		'matches focus hold through bounded no-hide windows with internal move=%s',
+		async (internal) => {
+			const steps: OracleStep[] = [
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'focus', selector: '#first' },
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', method: 'absence' },
+			]
+			if (internal)
+				steps.push({ action: 'focus', selector: '#second' }, { action: 'call', method: 'absence' })
+			steps.push(
+				{ action: 'focus', selector: '#outside' },
+				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
+			)
+			const result = await compareToast(steps, false, true)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.actual[3]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'class',
+				value: '["show","toast"]',
+			})
+			expect(result.actual[internal ? 5 : 3]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'class',
+				value: '["show","toast"]',
+			})
+		},
+	)
 	it('matches repeated show', async () => {
 		const result = await compareToast(
 			[
@@ -238,12 +246,12 @@ describe('Toast', () => {
 		)
 		expect(result.comparison).toEqual({ differences: [], unused: [] })
 	})
-	it('matches disposal during scheduled hide', async () => {
+	it('matches disposal during scheduled hide through a bounded no-event window', async () => {
 		const result = await compareToast(
 			[
 				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
 				{ action: 'call', selector: '.toast', method: 'dispose' },
-				{ action: 'call', method: 'wait' },
+				{ action: 'call', method: 'absence' },
 			],
 			false,
 			true,
@@ -311,9 +319,10 @@ describe('Toast', () => {
 			expect(events.count).toBe(4)
 			expect(toast.destroyed).toBe(true)
 			expect(createToast(fixture.element)).not.toBe(toast)
+			Engine.registry(document).component(fixture.element, 'toast')?.destroy()
 		} finally {
 			toast.destroy()
-			createEngine().destroy()
+
 			fixture.element.remove()
 		}
 	})
@@ -331,10 +340,9 @@ describe('Toast', () => {
 			).toEqual([])
 		} finally {
 			toast.destroy()
-			createEngine().destroy()
 		}
 	})
-	it('derives pending phases and aborts transition completion on destroy', async () => {
+	it('derives pending phases and observes a bounded no-completion-event window after destroy', async () => {
 		const fixture = buildToast({ fade: true }, true)
 		document.body.append(fixture.element)
 		const opened = createRecorder<readonly [ComponentEvent]>()
@@ -352,11 +360,11 @@ describe('Toast', () => {
 			expect(fixture.element.classList.contains('show')).toBe(false)
 		} finally {
 			toast.destroy()
-			createEngine().destroy()
+
 			fixture.element.remove()
 		}
 	})
-	it('keeps explicit automatic false over markup true and derives hiding from a pending hide', async () => {
+	it('keeps explicit automatic false over markup true and observes bounded no-hide and no-write windows', async () => {
 		const fixture = buildToast({ fade: true }, true)
 		document.body.append(fixture.element)
 		const toast = createToast(fixture.element, { dismiss: { automatic: false } })
@@ -380,7 +388,7 @@ describe('Toast', () => {
 			expect(fixture.element.classList.contains('hide')).toBe(false)
 		} finally {
 			toast.destroy()
-			createEngine().destroy()
+
 			fixture.element.remove()
 		}
 	})
@@ -405,6 +413,7 @@ describe('Toast', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'toast')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

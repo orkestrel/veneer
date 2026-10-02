@@ -3,13 +3,12 @@ import type {
 	ComponentInterface,
 	EngineAdapter,
 	EngineInterface,
+	EngineRegistryInterface,
 	EngineRoute,
 	EngineScopeInterface,
 } from './types.js'
 import { DROPDOWN_TOGGLE, ENGINE_ROUTES } from './constants.js'
-import { Alert } from './Alert.js'
-import { Button } from './Button.js'
-import { Toast } from './Toast.js'
+import { VeneerError } from '@src/core'
 import { resolveTargets } from './helpers.js'
 import { isBrowserElement, isDisabled, isTrigger } from './validators.js'
 
@@ -25,35 +24,9 @@ export class Engine implements EngineInterface {
 		Document,
 		Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>
 	>()
-	static #adapters = new Map<BrowserPlugin, EngineAdapter>([
-		[
-			'toast',
-			{
-				create: (element, owner) => new Toast(element, owner),
-				dispatch: (component) => {
-					if (component instanceof Toast) component.hide()
-				},
-			},
-		],
-		[
-			'button',
-			{
-				create: (element, owner) => new Button(element, owner),
-				dispatch: (component) => {
-					if (component instanceof Button) component.toggle()
-				},
-			},
-		],
-		[
-			'alert',
-			{
-				create: (element, owner) => new Alert(element, owner),
-				dispatch: (component) => {
-					if (component instanceof Alert) component.close()
-				},
-			},
-		],
-	])
+	static #adapters = new Map<BrowserPlugin, EngineAdapter>()
+	static #contexts = new WeakMap<Document, EngineRegistryInterface>()
+	static #configured = new WeakSet<ComponentInterface>()
 	#root: Document | HTMLElement
 	#document: Document
 	#controller = new AbortController()
@@ -70,7 +43,7 @@ export class Engine implements EngineInterface {
 		this.#root = root
 		this.#document = 'documentElement' in root ? root : root.ownerDocument
 		const signal = this.#controller.signal
-		this.#context = Object.freeze({
+		this.#context = Object.freeze<EngineScopeInterface>({
 			root,
 			get destroyed() {
 				return signal.aborted
@@ -79,14 +52,16 @@ export class Engine implements EngineInterface {
 			own: (plugin: BrowserPlugin, component: ComponentInterface) => this.#own(plugin, component),
 			release: (plugin: BrowserPlugin, component: ComponentInterface) =>
 				this.#release(plugin, component),
+			settle: (plugin, element, options, build) =>
+				Engine.#settle(this.#context, plugin, element, options, build),
 			destroy: () => this.destroy(),
 		})
-		// A document clear reaches every scope, so each one resolves only the components it owns.
+		// A document clear reaches every scope; only the nearest live scope resolves each component.
 		this.#scoped = Object.freeze({
 			...this.#context,
 			component: (element: HTMLElement, plugin: BrowserPlugin) => {
 				const component = this.#component(element, plugin)
-				return component && this.#owned.has(component) ? component : undefined
+				return this.#nearest(element) === this ? component : undefined
 			},
 		})
 		const existing = Engine.#scopes.get(root)
@@ -127,15 +102,77 @@ export class Engine implements EngineInterface {
 	}
 
 	/**
+	 * Returns a document's registry without booting or attaching listeners.
+	 * @param root - Document sharing the registered components.
+	 * @returns The document's registry context.
+	 */
+	static registry(root: Document): EngineRegistryInterface {
+		const retained = Engine.#contexts.get(root)
+		if (retained) return retained
+		const entries =
+			Engine.#registries.get(root) ?? new Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>()
+		Engine.#registries.set(root, entries)
+		const context: EngineRegistryInterface = Object.freeze<EngineRegistryInterface>({
+			component: (element: HTMLElement, plugin: BrowserPlugin) => {
+				const component = entries.get(element)?.get(plugin)
+				if (component?.destroyed) {
+					context.release(plugin, component)
+					return undefined
+				}
+				return component
+			},
+			own: (plugin: BrowserPlugin, component: ComponentInterface) => {
+				const existing = context.component(component.element, plugin)
+				if (existing) return existing
+				if (component.destroyed) return component
+				const plugins =
+					entries.get(component.element) ?? new Map<BrowserPlugin, ComponentInterface>()
+				plugins.set(plugin, component)
+				entries.set(component.element, plugins)
+				return component
+			},
+			release: (plugin: BrowserPlugin, component: ComponentInterface) => {
+				const plugins = entries.get(component.element)
+				if (plugins?.get(plugin) !== component) return
+				plugins.delete(plugin)
+				if (!plugins.size) entries.delete(component.element)
+			},
+			settle: (plugin, element, options, build) =>
+				Engine.#settle(context, plugin, element, options, build),
+		})
+		Engine.#contexts.set(root, context)
+		return context
+	}
+
+	static #settle<T extends ComponentInterface>(
+		owner: EngineRegistryInterface,
+		plugin: BrowserPlugin,
+		element: HTMLElement,
+		options: object,
+		build: (existing: ComponentInterface | undefined) => T,
+	): T {
+		const existing = owner.component(element, plugin)
+		const explicit = Object.keys(options).length > 0
+		if (existing && (Engine.#configured.has(existing) || !explicit)) return build(existing)
+		existing?.destroy()
+		const component = build(undefined)
+		if (explicit) Engine.#configured.add(component)
+		return component
+	}
+
+	/**
 	 * Installs a family's adapter without attaching document listeners.
 	 * @param plugin - Plugin namespace.
 	 * @param adapter - Family implementation boundary.
-	 * @returns Teardown that removes this adapter only while it is still installed.
+	 * @returns Teardown that restores the previous adapter only while this adapter is still installed.
 	 */
 	static install(plugin: BrowserPlugin, adapter: EngineAdapter): () => void {
+		const previous = Engine.#adapters.get(plugin)
 		Engine.#adapters.set(plugin, adapter)
 		return () => {
-			if (Engine.#adapters.get(plugin) === adapter) Engine.#adapters.delete(plugin)
+			if (Engine.#adapters.get(plugin) !== adapter) return
+			if (previous) Engine.#adapters.set(plugin, previous)
+			else Engine.#adapters.delete(plugin)
 		}
 	}
 
@@ -155,10 +192,7 @@ export class Engine implements EngineInterface {
 		}
 		this.#controller.abort()
 		if (Engine.#scopes.get(this.#root) === this) Engine.#scopes.delete(this.#root)
-		if (errors.length)
-			throw Object.assign(new AggregateError(errors, 'Component teardown failed'), {
-				code: 'ENGINE_DESTROY',
-			})
+		if (errors.length) throw new VeneerError('ENGINE_DESTROY', 'Component teardown failed', errors)
 	}
 
 	#component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined {
@@ -221,7 +255,7 @@ export class Engine implements EngineInterface {
 					: null
 		const path = event.composedPath()
 		if (this.destroyed) return
-		// Bootstrap clears open dropdowns on every document click and key release, so each scope clears its own before the target's scope is known.
+		// Clearing follows the component's nearest scope independently of the event target and teardown owner.
 		if (event.type === 'click' || event.type === 'keyup')
 			Engine.#adapters.get('dropdown')?.clear?.(event, this.#scoped)
 		if (!target || this.#owner(path, target) !== this) return
@@ -272,7 +306,12 @@ export class Engine implements EngineInterface {
 		const component =
 			this.#component(host, route.plugin) ??
 			this.#own(route.plugin, adapter.create(host, this.#context))
-		adapter.dispatch(component, { route, trigger, ...(event ? { event } : {}) })
+		adapter.dispatch(component, {
+			owner: this.#context,
+			route,
+			trigger,
+			...(event ? { event } : {}),
+		})
 	}
 
 	#boot(): void {

@@ -1,3 +1,4 @@
+import { Engine } from '@src/browser'
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
@@ -164,6 +165,7 @@ describe('Button', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'button')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

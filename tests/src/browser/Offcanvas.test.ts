@@ -1,3 +1,4 @@
+import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import {
@@ -10,12 +11,45 @@ import {
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createEngine, createOffcanvas } from '../../../src/browser/factories.js'
+import { createEngine, createOffcanvas } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
+	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+		const originalClass = document.body.getAttribute('class')
+		const originalStyle = document.body.getAttribute('style')
+		const root = render(
+			'<section><button data-bs-toggle="offcanvas" data-bs-target="#focus-panel">Open</button><button id="outside">Outside</button><div id="focus-panel" class="offcanvas" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Panel</div></div></div></section>',
+		)
+		document.body.append(root)
+		const scope = createEngine(root)
+		const opener = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
+		const host = requireValue(root.querySelector<HTMLElement>('#focus-panel'))
+		try {
+			opener.click()
+			const component = createOffcanvas(host)
+			await waitForCondition('offcanvas open', () => component.phase === 'shown')
+			component.destroy()
+			outside.focus()
+			host.dispatchEvent(new Event('unrelated.bs.offcanvas'))
+			expect(document.activeElement).toBe(outside)
+			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
+			expect(document.activeElement).toBe(outside)
+			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			scope.destroy()
+			root.remove()
+			if (originalClass === null) document.body.removeAttribute('class')
+			else document.body.setAttribute('class', originalClass)
+			if (originalStyle === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', originalStyle)
+		}
+	})
+
 	it.each([
 		'data API',
 		'methods',
@@ -239,6 +273,8 @@ describe('offcanvas', () => {
 					true,
 				)
 			} finally {
+				for (const host of parent.querySelectorAll<HTMLElement>('.offcanvas'))
+					Engine.registry(document).component(host, 'offcanvas')?.destroy()
 				createEngine(document).destroy()
 				opener.remove()
 				parent.remove()
@@ -253,7 +289,7 @@ describe('offcanvas', () => {
 		}
 	})
 
-	it('aborts closing work and releases hooks, registry, backdrop, and the lock', async () => {
+	it('aborts closing work and releases hooks, registry, backdrop, and the lock within a bounded no-hidden-event window', async () => {
 		const element = build('div', {
 			classes: 'offcanvas offcanvas-start',
 			attributes: { tabindex: '-1' },
@@ -284,6 +320,7 @@ describe('offcanvas', () => {
 			expect(document.querySelector('.offcanvas-backdrop')).toBeNull()
 			expect(document.body.style.overflow).not.toBe('hidden')
 			expect(createOffcanvas(element)).not.toBe(panel)
+			Engine.registry(document).component(element, 'offcanvas')?.destroy()
 			panel.show()
 			panel.hide()
 			panel.toggle()
@@ -328,6 +365,8 @@ describe('offcanvas', () => {
 			await waitForCondition('final panel hidden', () => later.phase === 'hidden')
 			expect(document.body.style.overflow).not.toBe('hidden')
 		} finally {
+			earlier.destroy()
+			later.destroy()
 			engine.destroy()
 			first.remove()
 			second.remove()
@@ -354,6 +393,7 @@ describe('offcanvas', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'offcanvas')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

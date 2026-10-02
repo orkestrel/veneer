@@ -1,10 +1,5 @@
-import type { ComponentInterface, DropdownInterface, EngineRoute } from './types.js'
+import type { EngineRoute } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
-
-/** Connects dropdown lifetimes to document routing without expanding their public methods. */
-export const DROPDOWN_ROUTES = Object.freeze(
-	new WeakMap<DropdownInterface, (event: Event) => void>(),
-)
 
 /**
  * Names the classes the engine writes that no rule of Bootstrap's bundled sheet declares, keyed by hyphen segments.
@@ -87,9 +82,6 @@ export const WIRE_EVENTS = Object.freeze({
 
 /** Selects an enabled dropdown toggle, as Bootstrap's data API and keyboard handler do (`node_modules/bootstrap/js/src/dropdown.js:55`). */
 export const DROPDOWN_TOGGLE = '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)'
-
-/** Marks each component a factory built from explicit options, so a later factory call keeps it where it replaces one the boot or the data API built from markup alone. */
-export const CONFIGURED: WeakSet<ComponentInterface> = new WeakSet()
 
 /** Lists capture-phase routes and boot selectors whose plugin adapters the families install. */
 export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([

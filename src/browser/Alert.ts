@@ -1,9 +1,10 @@
 import type {
 	AlertInterface,
 	AlertOptions,
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	VisibilityPhase,
 } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { WIRE_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent } from './helpers.js'
@@ -11,7 +12,7 @@ import { awaitTransition, bindEventMap, emitEvent } from './helpers.js'
 /** Owns an alert's cancellable close and detached completion within an engine scope. */
 export class Alert implements AlertInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#lifetime = new AbortController()
 	#pending = new Set<AbortController>()
 	#unbind: () => void
@@ -22,10 +23,11 @@ export class Alert implements AlertInterface {
 	 * @param owner - Registry context created by the engine.
 	 * @param options - Initial lifecycle hooks.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: AlertOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: AlertOptions = {}) {
 		this.#element = element
 		this.#owner = owner
 		this.#unbind = bindEventMap(element, WIRE_EVENTS.alert, options.on)
+		owner.own('alert', this)
 	}
 
 	/** Returns the alert host, including after removal. */
@@ -82,5 +84,13 @@ export class Alert implements AlertInterface {
 		this.#element.remove()
 		emitEvent(this.#element, WIRE_EVENTS.alert.remove)
 		this.destroy()
+	}
+	static {
+		Engine.install('alert', {
+			create: (element, owner) => new Alert(element, owner),
+			dispatch: (component) => {
+				if (component instanceof Alert) component.close()
+			},
+		})
 	}
 }

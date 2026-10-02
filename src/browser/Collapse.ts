@@ -1,9 +1,10 @@
 import type {
 	CollapseInterface,
 	CollapseOptions,
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	VisibilityPhase,
 } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { WIRE_EVENTS } from './constants.js'
 import {
@@ -20,7 +21,7 @@ import { isBrowserElement } from './validators.js'
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
 export class Collapse implements CollapseInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#options: CollapseOptions
 	#triggers: readonly HTMLElement[]
 	#controller = new AbortController()
@@ -32,7 +33,7 @@ export class Collapse implements CollapseInterface {
 	 * @param options - Resolved markup and typed options.
 	 * @param owner - Registry context supplied by the factory.
 	 */
-	constructor(element: HTMLElement, options: CollapseOptions, owner: EngineScopeInterface) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: CollapseOptions) {
 		this.#element = element
 		this.#owner = owner
 		this.#options = options
@@ -96,12 +97,12 @@ export class Collapse implements CollapseInterface {
 					? existing
 					: new Collapse(
 							element,
+							this.#owner,
 							resolveCollapseOptions(
 								readInput(element, 'collapse'),
 								{ toggle: false },
 								element.ownerDocument,
 							),
-							this.#owner,
 						)
 			})
 		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
@@ -215,5 +216,22 @@ export class Collapse implements CollapseInterface {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.components.collapse.base)
 		emitEvent(this.#element, WIRE_EVENTS.collapse.close)
+	}
+	static {
+		Engine.install('collapse', {
+			create: (element, owner) =>
+				new Collapse(
+					element,
+					owner,
+					resolveCollapseOptions(
+						readInput(element, 'collapse'),
+						{ toggle: false },
+						element.ownerDocument,
+					),
+				),
+			dispatch: (component) => {
+				if (component instanceof Collapse) component.toggle()
+			},
+		})
 	}
 }

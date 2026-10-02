@@ -1,8 +1,15 @@
+import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
 import { render } from '@orkestrel/test/browser'
 import guide from '../../../guides/veneer.md?raw'
-import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
-import { createCollapse, createEngine } from '../../../src/browser/factories.js'
+import {
+	createRecorder,
+	requireValue,
+	waitForCondition,
+	waitForDelay,
+	waitForEvent,
+} from '@orkestrel/test'
+import { createCollapse, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildAccordion,
@@ -39,7 +46,7 @@ describe('Collapse oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('compares destruction during a pending expansion', async () => {
+	it('compares destruction during a pending expansion with a bounded no-write window', async () => {
 		const fixture = buildCollapse()
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
 		document.body.append(fixture.element)
@@ -177,7 +184,13 @@ describe('Collapse oracle', () => {
 				trigger.click()
 				trigger.click()
 				checkpoint('pending')
-				await waitForDelay(400)
+				await waitForCondition(
+					'collapse expansion completed',
+					() =>
+						!requireValue(trigger.parentElement?.querySelector('#panel')).classList.contains(
+							'collapsing',
+						),
+				)
 				checkpoint('settled')
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
@@ -186,7 +199,13 @@ describe('Collapse oracle', () => {
 				trigger.click()
 				trigger.click()
 				checkpoint('pending')
-				await waitForDelay(400)
+				await waitForCondition(
+					'collapse expansion completed',
+					() =>
+						!requireValue(trigger.parentElement?.querySelector('#panel')).classList.contains(
+							'collapsing',
+						),
+				)
 				checkpoint('settled')
 			})
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
@@ -290,7 +309,7 @@ describe('Collapse oracle', () => {
 		}
 	})
 
-	it('prevents show and ignores a second request while a transition is pending', async () => {
+	it('prevents show, ignores a second request, and observes a bounded no-write window after destroy', async () => {
 		const fixture = buildCollapse()
 		document.body.append(fixture.element)
 		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
@@ -354,6 +373,7 @@ describe('Collapse oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'collapse')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

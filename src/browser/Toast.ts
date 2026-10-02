@@ -1,9 +1,10 @@
 import type {
-	EngineScopeInterface,
+	EngineRegistryInterface,
 	ToastInterface,
 	ToastOptions,
 	VisibilityPhase,
 } from './types.js'
+import { Engine } from './Engine.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { BROWSER_DEFAULTS, UNDECLARED_CLASS_NAMES, WIRE_EVENTS } from './constants.js'
 import {
@@ -18,7 +19,7 @@ import {
 /** Owns a toast's transitions, automatic dismissal, and interaction holds. */
 export class Toast implements ToastInterface {
 	#element: HTMLElement
-	#owner: EngineScopeInterface
+	#owner: EngineRegistryInterface
 	#options: ToastOptions
 	#lifetime = new AbortController()
 	#pending = new Map<AbortController, 'showing' | 'hiding'>()
@@ -33,11 +34,12 @@ export class Toast implements ToastInterface {
 	 * @param owner - Owning registry scope.
 	 * @param options - Typed leaves overriding markup.
 	 */
-	constructor(element: HTMLElement, owner: EngineScopeInterface, options: ToastOptions = {}) {
+	constructor(element: HTMLElement, owner: EngineRegistryInterface, options: ToastOptions = {}) {
 		this.#element = element
 		this.#owner = owner
 		this.#options = resolveToastOptions(readInput(element, 'toast'), options)
 		this.#unbind = bindEventMap(element, WIRE_EVENTS.toast, options.on)
+		owner.own('toast', this)
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
 			element.addEventListener(name, (event) => this.#interact(event), {
 				signal: this.#lifetime.signal,
@@ -163,5 +165,13 @@ export class Toast implements ToastInterface {
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (related instanceof realm.Node && this.#element.contains(related)) return
 		this.#schedule()
+	}
+	static {
+		Engine.install('toast', {
+			create: (element, owner) => new Toast(element, owner),
+			dispatch: (component) => {
+				if (component instanceof Toast) component.hide()
+			},
+		})
 	}
 }

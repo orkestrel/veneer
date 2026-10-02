@@ -1,9 +1,11 @@
+import { Engine } from '@src/browser'
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
+import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createDropdown, createEngine } from '../../../src/browser/factories.js'
+import { createDropdown, createEngine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
 import {
@@ -16,6 +18,231 @@ import {
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('P5 measures destruction from focus against the Bootstrap oracle', async () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		const errors = createRecorder<readonly [string]>()
+		const engineErrors = createRecorder<readonly [string]>()
+		const lifetime = new AbortController()
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				errors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		window.addEventListener(
+			'error',
+			(event) => {
+				engineErrors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		try {
+			const toggle = requireValue(
+				oracle.document.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'),
+			)
+			const menu = requireValue(oracle.document.querySelector('.dropdown-menu'))
+			const oracleShown = createRecorder<readonly [Event]>()
+			const engineShown = createRecorder<readonly [Event]>()
+			toggle.addEventListener('shown.bs.dropdown', oracleShown.handler)
+			fixture.toggle.addEventListener('shown.bs.dropdown', engineShown.handler)
+			toggle.addEventListener('focus', () => oracle.call(toggle, 'dispose'), { once: true })
+			fixture.toggle.addEventListener('focus', () => component.destroy(), { once: true })
+			toggle.click()
+			component.show()
+			const readings = {
+				bootstrap: {
+					errors: errors.count,
+					shown: oracleShown.count,
+					expanded: toggle.getAttribute('aria-expanded'),
+					visible: menu.classList.contains('show'),
+				},
+				engine: {
+					errors: engineErrors.count,
+					destroyed: component.destroyed,
+					shown: engineShown.count,
+					expanded: fixture.toggle.getAttribute('aria-expanded'),
+					visible: fixture.menu.classList.contains('show'),
+				},
+			}
+			expect(readings.bootstrap).toEqual({ errors: 1, shown: 0, expanded: null, visible: false })
+			expect(errors.calls[0]?.[0]).toContain(
+				"TypeError: Cannot read properties of null (reading 'setAttribute')",
+			)
+			expect(readings.engine).toEqual({
+				errors: 0,
+				destroyed: true,
+				shown: 0,
+				expanded: null,
+				visible: false,
+			})
+			const rows = readDepartures(guide, 'Engine departures').filter(
+				(row) => row.scenario === 'dropdown:focus-destroy',
+			)
+			const expected = [
+				{
+					label: 'dropdown:focus-destroy',
+					readings: [
+						{
+							path: '$',
+							property: 'errors',
+							value:
+								"a TypeError thrown from the disposed instance's nulled element, no event, no write",
+						},
+					],
+				},
+			]
+			const actual = [
+				{
+					label: 'dropdown:focus-destroy',
+					readings: [
+						{ path: '$', property: 'errors', value: 'returns after destroy(), no event, no write' },
+					],
+				},
+			]
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
+			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
+		} finally {
+			lifetime.abort()
+			component.destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it.each([false, true])(
+		'P1 clears a retained menu and routes the collapse click; removed: %s',
+		(removed) => {
+			const fixture = buildDropdown()
+			fixture.toggle.setAttribute('data-bs-display', 'static')
+			const root = render(
+				'<section><button data-bs-toggle="collapse" data-bs-target="#following-panel">Expand</button><div id="following-panel" class="collapse"></div></section>',
+			)
+			root.append(fixture.element)
+			document.body.append(root)
+			const scope = createEngine(root)
+			const errors = createRecorder<readonly [string]>()
+			const shows = createRecorder<readonly [Event]>()
+			const controller = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					errors.handler(event.message)
+					event.preventDefault()
+				},
+				{ signal: controller.signal },
+			)
+			requireValue(root.querySelector('#following-panel')).addEventListener(
+				'show.bs.collapse',
+				shows.handler,
+			)
+			try {
+				fixture.toggle.click()
+				const component = createDropdown(fixture.toggle)
+				expect(component.visible).toBe(true)
+				if (removed) fixture.menu.remove()
+				requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')).click()
+				expect(errors.calls).toEqual([])
+				expect(shows.count).toBe(1)
+				expect(component.menu).toBe(fixture.menu)
+				expect(component.visible).toBe(false)
+			} finally {
+				controller.abort()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('P2 clears a scope rooted at the toggle on an outside click', () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		document.body.append(fixture.element)
+		const scope = createEngine(fixture.toggle)
+		try {
+			fixture.toggle.click()
+			expect(fixture.menu.classList.contains('show')).toBe(true)
+			document.body.click()
+			expect(fixture.menu.classList.contains('show')).toBe(false)
+		} finally {
+			scope.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('clears a factory-owned dropdown once with document and subtree scopes', () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		document.body.append(fixture.element)
+		const outer = createEngine(document)
+		const inner = createEngine(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		const hidden = createRecorder<readonly [Event]>()
+		fixture.toggle.addEventListener('hide.bs.dropdown', hidden.handler)
+		try {
+			component.show()
+			expect(component.visible).toBe(true)
+			document.body.click()
+			expect(component.visible).toBe(false)
+			expect(hidden.count).toBe(1)
+			inner.destroy()
+			outer.destroy()
+			expect(component.destroyed).toBe(false)
+		} finally {
+			component.destroy()
+			inner.destroy()
+			outer.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('matches Bootstrap outside clearing for a factory-owned dropdown', async () => {
+		const fixture = buildDropdown()
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const engine = createEngine(document)
+		const component = createDropdown(fixture.toggle)
+		try {
+			const toggle = requireValue(
+				oracle.document.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'),
+			)
+			const menu = requireValue(oracle.document.querySelector('.dropdown-menu'))
+			oracle.call(toggle, 'show')
+			component.show()
+			expect(menu.classList.contains('show')).toBe(true)
+			expect(component.visible).toBe(true)
+			oracle.document.body.click()
+			document.body.click()
+			expect(menu.classList.contains('show')).toBe(false)
+			expect(component.visible).toBe(menu.classList.contains('show'))
+		} finally {
+			component.destroy()
+			engine.destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it('reports DROPDOWN_MENU through the browser error contract', () => {
+		const fixture = buildDropdown()
+		fixture.menu.remove()
+		const component = createDropdown(fixture.toggle)
+		try {
+			let failure: unknown
+			try {
+				component.show()
+			} catch (error) {
+				failure = error
+			}
+			expect(failure).toMatchObject({ name: 'VeneerError', code: 'DROPDOWN_MENU' })
+			expect(isVeneerError(failure) && failure.code).toBe('DROPDOWN_MENU')
+		} finally {
+			component.destroy()
+		}
+	})
 	it('projects typed options over markup after data API creation and keeps the configured lifetime', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-auto-close', 'false')
@@ -41,6 +268,7 @@ describe('Dropdown oracle', () => {
 			document.body.dispatchEvent(createPointerEvent('click'))
 			expect(component.visible).toBe(false)
 		} finally {
+			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -122,8 +350,8 @@ describe('Dropdown oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('dropdown'),
+			const rows = readDepartures(guide, 'Engine departures').filter(
+				(row) => row.scenario.startsWith('dropdown') && row.scenario !== 'dropdown:focus-destroy',
 			)
 			expect(rows).toHaveLength(8)
 			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
@@ -237,6 +465,7 @@ describe('Dropdown oracle', () => {
 				)
 				expect(actualWrites).toEqual(expectedWrites)
 			} finally {
+				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -364,6 +593,7 @@ describe('Dropdown oracle', () => {
 			const actual = await runSteps({ root, call() {} }, steps)
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
+			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 			engine.destroy()
 			root.remove()
 			oracle.destroy()
@@ -406,6 +636,7 @@ describe('Dropdown oracle', () => {
 				const actual = await runSteps({ root: fixture.element, call() {} }, steps)
 				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			} finally {
+				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -439,6 +670,7 @@ describe('Dropdown oracle', () => {
 			expect(hook.count).toBe(1)
 			expect(createDropdown(fixture.toggle)).not.toBe(component)
 		} finally {
+			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -468,6 +700,7 @@ describe('Dropdown oracle', () => {
 			}))
 			expect(compareTranscripts(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {
+			Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -560,6 +793,7 @@ describe('Dropdown oracle', () => {
 				)
 				expect(actualState).toEqual(expectedState)
 			} finally {
+				Engine.registry(document).component(fixture.toggle, 'dropdown')?.destroy()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -588,6 +822,7 @@ describe('Dropdown oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
+			Engine.registry(document).component(host, 'dropdown')?.destroy()
 			scope.destroy()
 			root.remove()
 		}

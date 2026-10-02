@@ -17,6 +17,32 @@ import {
 } from './setupBrowser.js'
 
 describe('Bootstrap oracle', () => {
+	it('P10 preserves aria text whitespace and rejects a planted class difference', async () => {
+		const expected = build('div', { attributes: { 'aria-label': 'two words' } })
+		const actual = build('div', { attributes: { 'aria-label': 'two  words' } })
+		const control = build('div', { classes: 'planted', attributes: { 'aria-label': 'two words' } })
+		const transcripts = await Promise.all(
+			[expected, actual, control].map((root) =>
+				recordTranscript(root, (checkpoint) => checkpoint('read')),
+			),
+		)
+		expect(
+			compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[2]), [])
+				.differences,
+		).toHaveLength(1)
+		expect(
+			compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), [])
+				.differences,
+		).toEqual([
+			{
+				checkpoint: 'read',
+				path: '$',
+				property: 'aria-label',
+				expected: 'two words',
+				actual: 'two  words',
+			},
+		])
+	})
 	it.each(['Dropdown', 'Tooltip', 'Popover'] as const)(
 		'builds matched %s placement fixtures and releases their document state',
 		async (plugin) => {

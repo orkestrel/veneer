@@ -1,4 +1,4 @@
-import { parseDatum } from '../../../src/browser/parsers.js'
+import { parseDatum } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('Bootstrap datum decoding', () => {

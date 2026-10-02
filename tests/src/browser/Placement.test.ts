@@ -1,10 +1,13 @@
+import guide from '../../../guides/veneer.md?raw'
+import { readDepartures } from '../../setup.js'
+import { compareTranscripts } from '../../setupBrowser.js'
 import type { PlacementScenario } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { waitForFrame } from '@orkestrel/test/browser'
 import { page } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { Placement } from '../../../src/browser/Placement.js'
-import { PLACEMENT_PROPERTIES } from '../../../src/browser/constants.js'
+import { Placement } from '@src/browser'
+import { PLACEMENT_PROPERTIES } from '@src/browser'
 import {
 	createOracle,
 	createPlacementFixture,
@@ -17,6 +20,18 @@ import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Placement population', () => {
 	it.each<PlacementScenario>([
+		{
+			name: 'scaled',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+			transform: 'scale(1.5)',
+		},
+		{
+			name: 'offset-nan',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+			attributes: { 'data-bs-offset': 'a,b' },
+		},
 		...(['ltr', 'rtl'] as const).flatMap((direction) =>
 			(
 				['dropdown', 'dropup', 'dropend', 'dropstart', 'dropup-center', 'dropdown-center'] as const
@@ -262,6 +277,34 @@ describe('Placement controls', () => {
 			expect(Math.abs(fixture.initial.box.y - settled.box.y)).toBeGreaterThan(1)
 			expect(Math.abs(actual.box.y - settled.box.y)).toBeLessThanOrEqual(1)
 			expect(Math.abs(actual.box.y - fixture.initial.box.y)).toBeGreaterThan(1)
+			const boxes = [fixture.initial.box, settled.box, actual.box].map((box) =>
+				[box.x, box.y, box.width, box.height, box.right, box.bottom].join(','),
+			)
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'config-popover-flip',
+							readings: [
+								{
+									path: 'floating',
+									property: 'box',
+									value: `Initial (${boxes[0]}); settled (${boxes[1]})`,
+								},
+							],
+						},
+					],
+					[
+						{
+							label: 'config-popover-flip',
+							readings: [{ path: 'floating', property: 'box', value: `Settled (${boxes[2]})` }],
+						},
+					],
+					readDepartures(guide, 'Engine departures').filter(
+						(row) => row.scenario === 'config-popover-flip',
+					),
+				),
+			).toEqual({ differences: [], unused: [] })
 		} finally {
 			placement.destroy()
 			fixture.destroy()
@@ -297,6 +340,70 @@ describe('Placement controls', () => {
 			placement.destroy()
 			fixture.destroy()
 		}
+		// The preceding assertions measure each declaration before teardown.
+
+		expect(
+			compareTranscripts(
+				[
+					{
+						label: 'anchor-placement',
+						readings: [
+							{
+								path: 'floating',
+								property: 'style',
+								value: 'Popper position/inset/margin/transform writes',
+							},
+						],
+					},
+				],
+				[
+					{
+						label: 'anchor-placement',
+						readings: [
+							{
+								path: 'floating',
+								property: 'style',
+								value:
+									'Fixed ordinary-layer anchor pair, logical position-area, fallbacks, margin, measured width, and translate correction',
+							},
+						],
+					},
+				],
+				readDepartures(guide, 'Engine departures').filter(
+					(row) => row.scenario === 'anchor-placement',
+				),
+			),
+		).toEqual({ differences: [], unused: [] })
+
+		expect(
+			compareTranscripts(
+				[
+					{
+						label: 'inline-arrow',
+						readings: [
+							{
+								path: 'arrow',
+								property: 'style',
+								value: 'Absolute positioning with transform coordinates',
+							},
+						],
+					},
+				],
+				[
+					{
+						label: 'inline-arrow',
+						readings: [
+							{
+								path: 'arrow',
+								property: 'style',
+								value: 'Absolute positioning with physical left or top coordinates',
+							},
+						],
+					},
+				],
+				readDepartures(guide, 'Engine departures').filter((row) => row.scenario === 'inline-arrow'),
+			),
+		).toEqual({ differences: [], unused: [] })
 	})
 
 	it('proves placement-restore preserves declarations that Popper clears', async () => {
@@ -336,6 +443,37 @@ describe('Placement controls', () => {
 			fixture.destroy()
 			oracle.destroy()
 		}
+		expect(
+			compareTranscripts(
+				[
+					{
+						label: 'placement-restore',
+						readings: [
+							{
+								path: 'floating',
+								property: 'teardown',
+								value: 'Popper clears owned properties and the placement attribute',
+							},
+						],
+					},
+				],
+				[
+					{
+						label: 'placement-restore',
+						readings: [
+							{
+								path: 'floating',
+								property: 'teardown',
+								value: 'Original inline values, priorities, and placement attribute restored',
+							},
+						],
+					},
+				],
+				readDepartures(guide, 'Engine departures').filter(
+					(row) => row.scenario === 'placement-restore',
+				),
+			),
+		).toEqual({ differences: [], unused: [] })
 	})
 
 	it('measures the perpendicular keyword dimension swap warrant for constructed rules', () => {
@@ -589,6 +727,38 @@ describe('Placement controls', () => {
 			placement.destroy()
 			fixture.destroy()
 		}
+		expect(
+			compareTranscripts(
+				[
+					{
+						label: 'popper-visibility-attributes',
+						readings: [
+							{
+								path: 'floating',
+								property: 'data-popper-reference-hidden,data-popper-escaped',
+								value:
+									'Popper hide modifier attributes present for a clipped reference and escaped box',
+							},
+						],
+					},
+				],
+				[
+					{
+						label: 'popper-visibility-attributes',
+						readings: [
+							{
+								path: 'floating',
+								property: 'data-popper-reference-hidden,data-popper-escaped',
+								value: 'Absent',
+							},
+						],
+					},
+				],
+				readDepartures(guide, 'Engine departures').filter(
+					(row) => row.scenario === 'popper-visibility-attributes',
+				),
+			),
+		).toEqual({ differences: [], unused: [] })
 	})
 })
 
