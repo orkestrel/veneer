@@ -186,6 +186,7 @@ describe('component statechart setup', () => {
 			'collapse',
 			'accordion',
 			'toast',
+			'carousel',
 		])
 		for (const table of COMPONENT_TABLES) {
 			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(

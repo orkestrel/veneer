@@ -5,6 +5,7 @@ import type {
 	DropdownInterface,
 	TipInterface,
 	ToastInterface,
+	CarouselInterface,
 	EngineInterface,
 	ComponentInterface,
 	PluginInput,
@@ -1063,6 +1064,7 @@ export interface ComponentSpecimen {
 	readonly options?: readonly string[]
 	readonly focused?: boolean
 	readonly opener?: string
+	readonly indicators?: readonly string[]
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -2126,6 +2128,192 @@ export const TOAST_SCENARIOS: ReadonlyArray<
 ])
 
 /**
+ * Reads the roleless slide boxes controlled by a named carousel button.
+ * @param context - The next button and its rendered region.
+ * @returns The slide boxes in the page's declared order.
+ */
+export function readCarouselItems(context: ComponentSpecimen): readonly HTMLElement[] {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const host = requireValue(
+		document.querySelector(requireValue(trigger.getAttribute('data-bs-target'))),
+	)
+	// Bootstrap's slide wrappers have no role; the named button owns their target and order.
+	return [...host.querySelectorAll<HTMLElement>('.carousel-item')]
+}
+
+/**
+ * Reads the painted active slide's index from the carousel's DOM contract.
+ * @param context - The named carousel specimen.
+ * @returns The index of its rendered active slide.
+ */
+export function readCarouselSelection(
+	context: ComponentSpecimen,
+): `${Exclude<CarouselInterface['index'], undefined>}` {
+	const selected = readCarouselItems(context).findIndex(
+		(slide) => slide.classList.contains('active') && isRendered(slide),
+	)
+	if (selected < 0) throw new Error(`${context.control} has no painted active slide`)
+	return `${selected}`
+}
+
+async function assertCarouselSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} selects slide ${state}`,
+		() => readCarouselSelection(context) === state,
+	)
+	const slides = readCarouselItems(context)
+	for (const [index, slide] of slides.entries()) {
+		await waitForAnimations(slide)
+		if (isRendered(slide) !== (String(index) === state))
+			throw new Error(`${context.control} paints the wrong slide population`)
+	}
+	for (const [index, name] of (context.indicators ?? []).entries()) {
+		if (
+			readStates(requireValue(context.buttons?.get(name))).includes('current') !==
+			(String(index) === state)
+		)
+			throw new Error(`${name} disagrees with the painted slide`)
+	}
+	const slide = requireValue(slides[Number(state)])
+	const sentence = requireValue(context.siblings?.[Number(state)])
+	if (
+		!slide.innerText.includes(sentence) &&
+		!page
+			.getByRole('img', { name: sentence, exact: true })
+			.elements()
+			.some((image) => slide.contains(image) && isRendered(image))
+	)
+		throw new Error(`${context.control} lost the slide content ${sentence}`)
+}
+
+async function arrangeCarouselSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const slides = readCarouselItems(context)
+	const host = requireValue(slides[0]?.parentElement?.parentElement)
+	if (!host.contains(document.activeElement))
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await waitForAnimations(host)
+	}
+	await assertCarouselSelection(context, state)
+}
+
+async function actOnCarouselControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(readCarouselItems(context)[0]?.parentElement?.parentElement)
+	const before = readCarouselSelection(context)
+	const names = ['slide.bs.carousel', 'slid.bs.carousel']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event.startsWith('{')) await pressKeys(event)
+		else if (context.indicators?.includes(event))
+			await clickAccessibleWithin(context.region, 'button', event)
+		else {
+			const [direction, keys] = event.split(':')
+			const control = requireValue(context.options?.[direction === 'previous' ? 0 : 1])
+			if (keys === 'click') await clickAccessibleWithin(context.region, 'button', control)
+			else {
+				const controls = [...(context.indicators ?? []), ...requireValue(context.options)]
+				const focused = controls.findIndex(
+					(name) => document.activeElement === context.buttons?.get(name),
+				)
+				if (focused < 0) throw new Error(`${context.control} has no focused carousel control`)
+				const distance = controls.indexOf(control) - focused
+				if (distance !== 0)
+					await pressKeys(
+						distance < 0
+							? `{Shift>}${'{Tab}'.repeat(-distance)}{/Shift}`
+							: '{Tab}'.repeat(distance),
+					)
+				if (document.activeElement !== context.buttons?.get(control))
+					throw new Error(`Carousel traversal did not reach ${control}`)
+				await pressKeys(requireValue(keys))
+			}
+		}
+		await waitForAnimations(host)
+		await waitForFrame()
+		const expected = before === readCarouselSelection(context) ? [] : names
+		await waitForCondition(
+			`${context.control} completes its carousel events`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected carousel events`)
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists carousel wrapping, directional keys, indicators, and unchanged selection doors. */
+export const CAROUSEL_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`>
+> = Object.freeze(
+	[
+		{
+			region: 'Carousel',
+			control: 'Next route',
+			options: ['Previous route', 'Next route'],
+			siblings: ['Grey hills under a pale sun', 'Green hills', 'Blue hills'],
+			indicators: ['Route 1', 'Route 2', 'Route 3'],
+		},
+		{
+			region: 'Carousel',
+			control: 'Next photo',
+			options: ['Previous photo', 'Next photo'],
+			siblings: ['Green hills', 'Blue hills'],
+			indicators: [],
+		},
+		{
+			region: 'Carousel',
+			control: 'Next sketch',
+			options: ['Previous sketch', 'Next sketch'],
+			siblings: ['Pale grey hills', 'Pale grey hills'],
+			indicators: ['Sketch 1', 'Sketch 2'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Next slide',
+			options: ['Previous slide', 'Next slide'],
+			siblings: ['Navigation starts with a clear next step.', 'Go back whenever you need to.'],
+			indicators: [],
+		},
+	].flatMap((specimen) =>
+		specimen.siblings.flatMap((_sentence, from) =>
+			[
+				...(specimen.control === 'Next route'
+					? [
+							'previous:click',
+							'next:click',
+							'previous:{Enter}',
+							'next:{Enter}',
+							'previous: ',
+							'next: ',
+							'{ArrowLeft}',
+							'{ArrowRight}',
+							...specimen.indicators,
+						]
+					: [
+							from === 0 ? 'next:click' : 'previous:click',
+							...specimen.indicators.filter((_name, index) => index === from),
+						]),
+				'{Escape}',
+			].map((event): ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} slide ${from} through ${event}`,
+					from: `${from}`,
+					event,
+					to: `${event === '{Escape}' ? from : specimen.indicators.includes(event) ? specimen.indicators.indexOf(event) : (from + (event.startsWith('previous') || event === '{ArrowLeft}' ? -1 : 1) + specimen.siblings.length) % specimen.siblings.length}`,
+				},
+				arrange: arrangeCarouselSelection,
+				act: actOnCarouselControl,
+				assert: assertCarouselSelection,
+			})),
+		),
+	),
+)
+
+/**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
  * @param scenarios - The complete table, retained without dropping or copying a row.
  * @returns Every row in an order that reduces fixture restoration through the controls.
@@ -2202,6 +2390,12 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readAccordionSelection,
 	},
 	{ family: 'toast', variant: 'dark-1280', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
+	{
+		family: 'carousel',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(CAROUSEL_SCENARIOS),
+		state: readCarouselSelection,
+	},
 ])
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */
