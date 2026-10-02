@@ -606,7 +606,7 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	bar.append(brand, controls)
 	header.append(bar)
 
-	const body = buildElement(document, 'div', 'container-xxl py-5')
+	const body = buildElement(document, 'div', 'container-xxl px-4 py-5')
 	const row = buildElement(document, 'div', 'row g-5')
 	const contents = buildElement(document, 'section', 'col-lg-3')
 	contents.setAttribute('aria-label', 'Contents')
