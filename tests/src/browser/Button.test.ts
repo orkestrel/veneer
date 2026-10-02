@@ -1,0 +1,171 @@
+import type { ComponentEvent, ToggleDetail } from '@src/browser'
+import type { OracleStep } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
+import { createRecorder, requireValue } from '@orkestrel/test'
+import { build, render } from '@orkestrel/test/browser'
+import { createButton, createEngine } from '@src/browser'
+import { describe, expect, it } from 'vitest'
+import { readDepartures } from '../../setup.js'
+import { buildButton, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
+
+/** Drives identical toggles and requires the notification departure at every step. */
+export async function compareButton(steps: readonly OracleStep[], anchor = false, planted = false) {
+	const root = build('div')
+	const fixture = buildButton({}, anchor)
+	root.append(fixture.element)
+	const oracle = await createOracle({ plugin: 'Button', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	document.body.append(root)
+	const engine = createEngine(root)
+	const button = createButton(fixture.element)
+	const events = createRecorder<readonly [Event]>()
+	fixture.element.addEventListener('toggle.vn.button', events.handler)
+	if (planted)
+		fixture.element.addEventListener('toggle.vn.button', () =>
+			fixture.element.classList.add('planted'),
+		)
+	const rows = readDepartures(guide, 'Engine departures').filter(
+		(row) =>
+			row.scenario.startsWith('button') && row.path.startsWith(anchor ? '$/a[1]' : '$/button[1]'),
+	)
+	try {
+		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+		const actual = await runSteps(
+			{
+				root,
+				call() {
+					button.toggle()
+				},
+			},
+			steps,
+		)
+		return {
+			events: events.count,
+			comparisons: expected.map((checkpoint, index) =>
+				compareTranscripts(
+					[{ ...checkpoint, label: 'button-toggle' }],
+					[{ ...requireValue(actual[index]), label: 'button-toggle' }],
+					rows,
+				),
+			),
+			missing: compareTranscripts(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
+				rows.slice(1),
+			),
+			orphan: compareTranscripts(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				rows,
+			),
+			wrong: compareTranscripts(
+				[{ ...requireValue(expected[0]), label: 'button-toggle' }],
+				[{ ...requireValue(actual[0]), label: 'button-toggle' }],
+				rows.map((row, index) => (index === 0 ? { ...row, engine: 'wrong.vn.button' } : row)),
+			),
+		}
+	} finally {
+		button.destroy()
+		engine.destroy()
+		createEngine().destroy()
+		root.remove()
+		oracle.destroy()
+	}
+}
+
+describe('Button', () => {
+	it.each(['button', 'span', 'a', 'repeat', 'method'])(
+		'matches button, nested child, anchor, repeat, and method toggles: %s',
+		async (scenario) => {
+			const result = await compareButton(
+				scenario === 'method'
+					? [{ action: 'call', selector: 'button', method: 'toggle' }]
+					: scenario === 'repeat'
+						? [
+								{ action: 'click', selector: 'button' },
+								{ action: 'click', selector: 'button' },
+							]
+						: [{ action: 'click', selector: scenario }],
+				scenario === 'a',
+			)
+			expect(result.comparisons).toEqual(
+				scenario === 'repeat'
+					? [
+							{ differences: [], unused: [] },
+							{ differences: [], unused: [] },
+						]
+					: [{ differences: [], unused: [] }],
+			)
+			expect(result.events).toBe(scenario === 'repeat' ? 2 : 1)
+			expect(result.missing.differences).toHaveLength(1)
+			expect(result.orphan.unused).toHaveLength(8)
+			expect(result.wrong.unused).toHaveLength(1)
+			expect(result.wrong.differences).toHaveLength(2)
+		},
+	)
+	it('reddens a planted class write', async () => {
+		const result = await compareButton([{ action: 'click', selector: 'button' }], false, true)
+		expect(result.comparisons[0]?.differences.length).toBeGreaterThan(0)
+	})
+	it('binds typed hooks after writes and tears them down', () => {
+		const fixture = buildButton()
+		fixture.element.setAttribute('data-bs-config', '{"active":true}')
+		fixture.element.setAttribute('data-bs-active', 'true')
+		const events = createRecorder<readonly [ComponentEvent<ToggleDetail>]>()
+		const button = createButton(fixture.element, {
+			on: {
+				toggle: (event) => {
+					expect(event.detail.active).toBe(fixture.element.classList.contains('active'))
+					expect(fixture.element.getAttribute('aria-pressed')).toBe(String(event.detail.active))
+					event.preventDefault()
+					events.handler(event)
+				},
+			},
+		})
+		try {
+			expect(button.active).toBe(false)
+			expect(createButton(fixture.element)).toBe(button)
+			button.toggle()
+			expect(button.active).toBe(true)
+			expect(events.calls[0]?.[0].detail).toEqual({ active: true })
+			button.toggle()
+			expect(events.calls[1]?.[0].detail).toEqual({ active: false })
+			fixture.element.classList.add('active')
+			expect(button.active).toBe(true)
+			button.destroy()
+			button.destroy()
+			button.toggle()
+			fixture.element.dispatchEvent(new Event('toggle.vn.button'))
+			expect(events.count).toBe(2)
+			expect(button.destroyed).toBe(true)
+			expect(button.active).toBe(true)
+			expect(createButton(fixture.element)).not.toBe(button)
+		} finally {
+			createEngine().destroy()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render('<button id="configured" data-bs-toggle="button">Toggle</button>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			requireValue(root.querySelector<HTMLElement>('button')).click()
+			const automatic = createButton(host)
+			const configured = createButton(host, { on: { toggle: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createButton(host, { on: { toggle: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('toggle.vn.button'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+})

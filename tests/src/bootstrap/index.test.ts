@@ -641,8 +641,8 @@ describe('bootstrap entry', () => {
 			/(\|\s*Selector\s*\|[^\n]*\n[^\n]*\n)/u,
 			'$1| .control | color | all | planted proof |\n',
 		)
-		expect(readDepartures(guide)).toEqual([])
-		expect(readDepartures(planted)).toHaveLength(1)
+		expect(readDepartures(guide, 'Departures')).toEqual([])
+		expect(readDepartures(planted, 'Departures')).toHaveLength(1)
 		const baseline = adoptSheet(sheet)
 		let moved = ''
 		let exemption = ''
@@ -690,7 +690,7 @@ describe('bootstrap entry', () => {
 		].map(({ text: css, markdown }) => {
 			const adopted = adoptSheet(css)
 			try {
-				const recorded = readDepartures(markdown)
+				const recorded = readDepartures(markdown, 'Departures')
 				const exceptions = readLayerExceptions(adopted.sheet)
 				return {
 					covered: exceptions.every(

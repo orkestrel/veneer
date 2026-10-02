@@ -2,6 +2,7 @@ import engineSource from '../../fixtures/bootstrap/engine.json?raw'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
+	DIALOG_STATUS,
 	ENGINE_ROWS,
 	ENGINE_SECTION,
 	FACES,
@@ -102,8 +103,20 @@ describe('SECTIONS', () => {
 			'Helpers',
 			'Utilities',
 			'Engine states',
+			'Interactions',
 			'Bootstrap with Tailwind',
 		])
+		const titles = new Set(SECTIONS.map((section) => section.title))
+		expect(GROUPS.filter((group) => titles.has(group.title))).toStrictEqual([])
+	})
+
+	it('routes no registry class to a section of the interactions group', () => {
+		const live = SECTIONS.filter((section) => section.group === 'interactions').map(
+			(section) => section.id,
+		)
+		expect(live).toStrictEqual(['live-components'])
+		expect(Object.hasOwn(FRAGMENTS, 'live-components')).toBe(true)
+		expect(OWNERSHIP.filter((owner) => live.includes(owner.section))).toStrictEqual([])
 	})
 
 	it('lists sections group by group, in group order', () => {
@@ -199,5 +212,7 @@ describe('choices', () => {
 			{ value: 'dark', label: 'Dark' },
 		])
 		expect(TITLE).toBe('Veneer showcase')
+		expect(DIALOG_STATUS).toStrictEqual({ open: 'Dialog is open.', close: 'Dialog is closed.' })
+		expect(Object.isFrozen(DIALOG_STATUS)).toBe(true)
 	})
 })

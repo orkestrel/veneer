@@ -1,5 +1,6 @@
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import { FACES, THEMES, TITLE } from './constants.js'
+import { WIRE_EVENTS, createToast } from '@src/browser'
+import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
 import { describeState } from './helpers.js'
 import { recipe } from './recipe.json'
@@ -11,7 +12,9 @@ import { recipe } from './recipe.json'
  * The Bootstrap face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
  * Tailwind face adds the committed Tailwind compile of the three-line recipe, as
  * `style#veneer-tailwindcss`, directly before that sheet. The Stylesheets and Color mode buttons
- * select the face and the `data-bs-theme` value of the root element.
+ * select the face and the `data-bs-theme` value of the root element. In the Live components section,
+ * the Show notification button shows the example toast through the engine, and the dialog status
+ * sentence follows the example dialog as it opens and closes.
  *
  * @example
  * ```ts
@@ -50,8 +53,10 @@ export class Showcase {
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
-	 * appends the page to the body, and listens to the header's buttons. The title and the root
-	 * element's `data-bs-theme` value in place before the first start are what `destroy` restores.
+	 * appends the page to the body, and listens to the header's buttons, the Show notification button,
+	 * and the example dialog's open and close events. A `pagehide` event on the document's window
+	 * destroys the mount. The title and the root element's `data-bs-theme` value in place before
+	 * the first start are what `destroy` restores.
 	 *
 	 * @example
 	 * ```ts
@@ -69,9 +74,14 @@ export class Showcase {
 		document.documentElement.setAttribute('data-bs-theme', 'light')
 		const page = createShell(document, 'bootstrap', 'light')
 		const controller = new AbortController()
+		const signal = controller.signal
 		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
-			signal: controller.signal,
+			signal,
 		})
+		page.addEventListener('click', (event) => this.#notify(event.target), { signal })
+		for (const name of [WIRE_EVENTS.modal.open, WIRE_EVENTS.modal.close])
+			page.addEventListener(name, (event) => this.#report(event), { signal })
+		document.defaultView?.addEventListener('pagehide', () => this.destroy(), { once: true, signal })
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
@@ -104,6 +114,22 @@ export class Showcase {
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
 		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
+	}
+
+	// Shows the example toast when the Show notification button is clicked.
+	#notify(target: EventTarget | null): void {
+		if (!(target instanceof Element) || target.closest('#show-notification') === null) return
+		const toast = this.#page?.querySelector('#example-toast')
+		if (toast instanceof HTMLElement) createToast(toast).show()
+	}
+
+	// Writes the dialog status sentence after the example dialog opens or closes.
+	#report(event: Event): void {
+		if (!(event.target instanceof Element) || event.target.id !== 'example-modal') return
+		const status = this.#page?.querySelector('#dialog-status')
+		if (status)
+			status.textContent =
+				event.type === WIRE_EVENTS.modal.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
 	// Applies the value of a clicked Stylesheets or Color mode button, then repaints the header.

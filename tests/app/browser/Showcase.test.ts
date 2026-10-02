@@ -1,8 +1,10 @@
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { clickAccessible, readContrast, readPerception } from '@orkestrel/test/browser'
+import { createEngine, createModal, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { TITLE } from '../../../app/browser/constants.js'
+import { page } from 'vitest/browser'
+import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 import { recipe } from '../../../app/browser/recipe.json'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
@@ -258,6 +260,56 @@ describe('Showcase', () => {
 			).toStrictEqual(['veneer-bootstrap'])
 			showcase.destroy()
 			expect(document.title).toBe(title)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('shows the example toast and follows the example dialog through the engine until destroyed', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const status = requireValue(document.getElementById('dialog-status'))
+			expect(status.textContent).toBe(DIALOG_STATUS.close)
+			const modal = createModal(requireValue(document.getElementById('example-modal')))
+			modal.show()
+			await waitForCondition(
+				'the status reports the open dialog',
+				() => status.textContent === DIALOG_STATUS.open,
+			)
+			modal.hide()
+			await waitForCondition(
+				'the status reports the closed dialog',
+				() => status.textContent === DIALOG_STATUS.close,
+			)
+
+			const trigger = requireValue(document.getElementById('show-notification'))
+			const toast = createToast(requireValue(document.getElementById('example-toast')))
+			expect(toast.visible).toBe(false)
+			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
+			expect(toast.visible).toBe(true)
+			toast.hide()
+			expect(toast.visible).toBe(false)
+			showcase.destroy()
+			trigger.click()
+			expect(toast.visible).toBe(false)
+		} finally {
+			showcase.destroy()
+			createEngine(document).destroy()
+		}
+	})
+
+	it('destroys the mount on pagehide and listens again after the next start', () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+			expect(document.querySelectorAll('main#content')).toHaveLength(0)
+			expect(document.getElementById('veneer-bootstrap')).toBeNull()
+			showcase.start()
+			expect(document.querySelectorAll('main#content')).toHaveLength(1)
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+			expect(document.querySelectorAll('main#content')).toHaveLength(0)
 		} finally {
 			showcase.destroy()
 		}

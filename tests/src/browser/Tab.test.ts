@@ -1,0 +1,388 @@
+import type { OracleStep } from '../../setupBrowser.js'
+import type { TabInterface } from '../../../src/browser/types.js'
+import { render } from '@orkestrel/test/browser'
+import guide from '../../../guides/veneer.md?raw'
+import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { createEngine, createTab } from '../../../src/browser/factories.js'
+import { Engine } from '../../../src/browser/Engine.js'
+import { readDepartures } from '../../setup.js'
+import {
+	buildTabs,
+	compareTranscripts,
+	createKeyboardEvent,
+	createOracle,
+	recordTranscript,
+	runSteps,
+} from '../../setupBrowser.js'
+import { afterEach, describe, expect, it } from 'vitest'
+import 'bootstrap/dist/css/bootstrap.css'
+
+describe('Tab oracle', () => {
+	afterEach(() => Engine.resolve(document).destroy())
+	it.each(['tab', 'pill', 'list'])(
+		'matches disabled anchors and AREA default prevention for %s',
+		async (toggle) => {
+			const fixture = buildTabs()
+			fixture.element.innerHTML = `<div class="nav"><a id="disabled" class="nav-link disabled" href="#panel" data-bs-toggle="${toggle}">Disabled</a><area id="first" href="#panel" data-bs-toggle="${toggle}"></div><div id="panel" class="tab-pane">Pane</div>`
+			const oracle = await createOracle({ plugin: 'Tab', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const engine = createEngine(fixture.element)
+			try {
+				const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+				const cancellations: boolean[] = []
+				const expected = await recordTranscript(expectedRoot, (checkpoint) => {
+					for (const selector of ['#disabled', '#first']) {
+						const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+						requireValue(expectedRoot.querySelector(selector)).dispatchEvent(event)
+						cancellations.push(event.defaultPrevented)
+						checkpoint(selector)
+					}
+				})
+				const actual = await recordTranscript(fixture.element, (checkpoint) => {
+					for (const selector of ['#disabled', '#first']) {
+						const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+						requireValue(fixture.element.querySelector(selector)).dispatchEvent(event)
+						cancellations.push(event.defaultPrevented)
+						checkpoint(selector)
+					}
+				})
+				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(cancellations).toEqual([true, true, true, true])
+				expect(fixture.element.querySelector('#disabled')?.classList.contains('active')).toBe(false)
+			} finally {
+				engine.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it('compares destruction before a fading pane completes', async () => {
+		const fixture = buildTabs(false, true)
+		fixture.element.innerHTML =
+			'<div class="nav" role="tablist"><button id="first" class="nav-link" role="tab" aria-selected="false" tabindex="-1" data-bs-toggle="tab" data-bs-target="#first-pane">First</button></div><div id="first-pane" class="tab-pane fade" role="tabpanel" aria-labelledby="first">First pane</div>'
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+		let tab: TabInterface | undefined
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+				const element = requireValue(expectedRoot.querySelector('#first'))
+				oracle.call(element, 'show')
+				checkpoint('tab-destroy-pending')
+				oracle.call(element, 'dispose')
+				checkpoint('tab-destroy')
+				await waitForDelay(200)
+				checkpoint('tab-destroyed')
+			})
+			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
+				tab = createTab(host)
+				tab.show()
+				checkpoint('tab-destroy-pending')
+				tab.destroy()
+				checkpoint('tab-destroy')
+				await waitForDelay(200)
+				checkpoint('tab-destroyed')
+			})
+			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
+				row.scenario.startsWith('tab'),
+			)
+			expect(rows).toHaveLength(18)
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences.length,
+				).toBeGreaterThan(0)
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.map((candidate) =>
+							candidate === row ? { ...row, bootstrap: 'wrong' } : candidate,
+						),
+					).differences.length,
+				).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(expected, actual, [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+		} finally {
+			tab?.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('matches click construction with absent roles and no active sibling', async () => {
+		const fixture = buildTabs()
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
+				{ action: 'click', selector: '#first' },
+			])
+			const actual = await runSteps({ ...oracle, root: fixture.element }, [
+				{ action: 'click', selector: '#first' },
+			])
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(fixture.element.querySelector('ul')?.getAttribute('role')).toBe('tablist')
+			expect(actual[0]?.readings).toContainEqual({
+				path: '$/ul[1]/li[1]/a[1]',
+				property: 'events[0].relatedTarget',
+				value: '<absent>',
+			})
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('matches disabled neighbours and wrapped arrow Home and End keys', async () => {
+		const fixture = buildTabs(true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const steps: readonly OracleStep[] = [
+				{ action: 'key', selector: '#first', key: 'ArrowRight' },
+				{ action: 'key', selector: '#last', key: 'ArrowRight' },
+				{ action: 'key', selector: '#first', key: 'ArrowLeft' },
+				{ action: 'key', selector: '#last', key: 'Home' },
+				{ action: 'key', selector: '#first', key: 'End' },
+				{ action: 'key', selector: '#last', key: 'ArrowDown' },
+				{ action: 'key', selector: '#first', key: 'ArrowUp' },
+			]
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(document.activeElement?.id).toBe('last')
+			expect(fixture.element.querySelector('#disabled')?.classList.contains('active')).toBe(false)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('matches dropdown tab coupling in both directions', async () => {
+		const fixture = buildTabs(true, false, true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const steps: readonly OracleStep[] = [
+				{ action: 'call', selector: '#last', method: 'show' },
+				{ action: 'call', selector: '#first', method: 'show' },
+			]
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root: fixture.element,
+					call(element) {
+						if (!(element instanceof HTMLElement)) throw new Error('Missing tab')
+						createTab(element).show()
+					},
+				},
+				steps,
+			)
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(
+				actual[0]?.readings.some(
+					(reading) =>
+						reading.property === 'class' &&
+						reading.value === '["active","dropdown-toggle","nav-link"]',
+				),
+			).toBe(true)
+			expect(fixture.element.querySelector('.dropdown-menu')?.classList.contains('show')).toBe(
+				false,
+			)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it.each(['show', 'hide'])('matches the %s veto on its dispatch host', async (name) => {
+		const fixture = buildTabs(true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			for (const root of [expectedRoot, fixture.element])
+				requireValue(root.querySelector(name === 'show' ? '#last' : '#first')).addEventListener(
+					`${name}.bs.tab`,
+					(event) => event.preventDefault(),
+				)
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
+				{ action: 'click', selector: '#last' },
+			])
+			const actual = await runSteps({ ...oracle, root: fixture.element }, [
+				{ action: 'click', selector: '#last' },
+			])
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(fixture.element.querySelector('#first')?.classList.contains('active')).toBe(true)
+			expect(
+				actual[0]?.readings
+					.filter((reading) => reading.property.endsWith('.name'))
+					.map((reading) => reading.value),
+			).toEqual(['hide.bs.tab', 'show.bs.tab'])
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('matches active-toggle boot initialization without selection events', async () => {
+		const fixture = buildTabs(true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await recordTranscript(expectedRoot, (checkpoint) => checkpoint('boot'))
+			const actual = await recordTranscript(fixture.element, (checkpoint) => checkpoint('boot'))
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+			expect(Engine.resolve(fixture.element).component(host, 'tab')?.element).toBe(host)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('matches fade panes independently of synchronous trigger events', async () => {
+		const fixture = buildTabs(true, true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+				oracle.call(requireValue(expectedRoot.querySelector('#last')), 'show')
+				checkpoint('tab-fade-pending')
+				await waitForDelay(200)
+				checkpoint('tab-fade-settled')
+			})
+			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
+				createTab(requireValue(fixture.element.querySelector<HTMLElement>('#last'))).show()
+				checkpoint('tab-fade-pending')
+				await waitForDelay(200)
+				checkpoint('tab-fade-settled')
+			})
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(
+				actual[0]?.readings
+					.filter((reading) => reading.property.endsWith('.name'))
+					.map((reading) => reading.value),
+			).toEqual(['hide.bs.tab', 'show.bs.tab', 'hidden.bs.tab', 'shown.bs.tab'])
+			expect(actual[0]?.readings).toContainEqual({
+				path: '$/div[1]/div[3]',
+				property: 'class',
+				value: '["active","fade","tab-pane"]',
+			})
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('binds typed hooks, retains nullable legacy payloads, and releases a destroyed lifetime', () => {
+		const fixture = buildTabs()
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+		const hooks = createRecorder<readonly [Event]>()
+		const tab = createTab(host, { on: { show: hooks.handler, open: hooks.handler } })
+		try {
+			expect(createTab(host)).toBe(tab)
+			expect(tab.panel?.id).toBe('first-pane')
+			tab.show()
+			expect(tab.active).toBe(true)
+			expect(hooks.count).toBe(2)
+			for (const [event] of hooks.calls) {
+				expect(Object.hasOwn(event, 'relatedTarget')).toBe(true)
+				expect(Reflect.get(event, 'relatedTarget')).toBeNull()
+				expect(Reflect.get(event, 'detail')).toEqual({})
+			}
+			tab.destroy()
+			expect(tab.destroyed).toBe(true)
+			expect(tab.element).toBe(host)
+			expect(tab.active).toBe(false)
+			host.dispatchEvent(new Event('show.bs.tab'))
+			const key = createKeyboardEvent('keydown', { key: 'ArrowRight' })
+			host.dispatchEvent(key)
+			expect(key.defaultPrevented).toBe(false)
+			tab.show()
+			tab.destroy()
+			expect(hooks.count).toBe(2)
+			expect(fixture.element.outerHTML).toBe(fixture.markup)
+			const replacement = createTab(host)
+			expect(replacement).not.toBe(tab)
+			replacement.destroy()
+		} finally {
+			tab.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('prevents handled keys, stops their propagation, and leaves unrelated keys alone', () => {
+		const fixture = buildTabs(true)
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		const bubbled = createRecorder<readonly [Event]>()
+		fixture.element.addEventListener('keydown', bubbled.handler)
+		try {
+			const first = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+			const handled = createKeyboardEvent('keydown', { key: 'ArrowRight' })
+			first.dispatchEvent(handled)
+			expect(handled.defaultPrevented).toBe(true)
+			expect(bubbled.count).toBe(0)
+			const unrelated = createKeyboardEvent('keydown', { key: 'Escape' })
+			first.dispatchEvent(unrelated)
+			expect(unrelated.defaultPrevented).toBe(false)
+			expect(bubbled.count).toBe(1)
+		} finally {
+			engine.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<nav class="nav"><button id="configured" class="nav-link active" data-bs-toggle="tab" data-bs-target="#configured-pane">Tab</button></nav><div id="configured-pane" class="tab-pane active">Panel</div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
+
+		const scope = createEngine(document)
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		try {
+			const automatic = createTab(host)
+			const configured = createTab(host, { on: { open: first.handler } })
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).not.toBe(automatic)
+			expect(createTab(host, { on: { open: second.handler } })).toBe(configured)
+			host.dispatchEvent(new Event('shown.bs.tab'))
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+})

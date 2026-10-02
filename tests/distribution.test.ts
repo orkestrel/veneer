@@ -654,6 +654,28 @@ async function bundleEntry(stage: Stage, entry: Entry): Promise<string> {
 		configFile: false,
 		logLevel: 'error',
 		root: page,
+		plugins: [
+			{
+				name: 'browser-graph-evidence',
+				generateBundle() {
+					const modules = Array.from(this.getModuleIds())
+					this.emitFile({
+						type: 'asset',
+						fileName: 'browser-graph.json',
+						source: JSON.stringify(
+							modules.flatMap((id) => {
+								const module = this.getModuleInfo(id)
+								return [
+									id,
+									...(module?.importedIds ?? []),
+									...(module?.dynamicallyImportedIds ?? []),
+								]
+							}),
+						),
+					})
+				},
+			},
+		],
 	})
 	return join(page, 'bundle')
 }
@@ -1126,6 +1148,37 @@ for (const entry of STAGE?.entries ?? []) {
 					checkSurface(stage, { entry, extension: 'cts', published, driver }),
 				)
 				expect(reported).toStrictEqual([])
+			},
+		)
+
+		it.runIf(entry.browsable)(
+			'carries no Bootstrap, Popper, or Vue in the packed browser graph',
+			async (context) => {
+				const stage = requireStage(context)
+				const target = resolveTarget(entry.mapping, RUNTIME_CONDITIONS.browser)
+				if (target === undefined || !target.startsWith(BROWSER_OUTPUT))
+					throw new Error('Expected a browser output target')
+				const bundle = await bundleEntry(stage, entry)
+				const graph = readJson(join(bundle, 'browser-graph.json'))
+				const map = readJson(join(stage.installed, `${target}.map`))
+				if (!isNames(graph) || !isRecord(map) || !isNames(map.sources))
+					throw new Error('Expected module graph and packed source-map sources')
+				expect(graph).not.toEqual([])
+				expect(map.sources).not.toEqual([])
+				expect(
+					graph.some((id) => id.replaceAll('\\', '/').endsWith('/dist/src/browser/index.js')),
+				).toBe(true)
+				const forbidden = /(?:^|[/\\])(?:bootstrap|@popperjs[/\\]core|vue|@vue)(?:[/\\]|$)/u
+				expect([...graph, ...map.sources].filter((id) => forbidden.test(id))).toEqual([])
+				for (const dependency of ['bootstrap', '@popperjs/core', 'vue']) {
+					const path = join(bundle, 'planted-graph.json')
+					writeFileSync(path, JSON.stringify([...graph, `/node_modules/${dependency}/index.js`]))
+					const planted = readJson(path)
+					if (!isNames(planted)) throw new Error('Expected planted module graph')
+					expect(planted.filter((id) => forbidden.test(id))).toEqual([
+						`/node_modules/${dependency}/index.js`,
+					])
+				}
 			},
 		)
 

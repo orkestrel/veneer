@@ -646,36 +646,61 @@ describe('inventory projections', () => {
 })
 
 describe('pure CSS text helpers', () => {
+	it('selects the sheet and engine tables independently and refuses an unknown section', () => {
+		const markdown =
+			'## Departures\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |\n| .alert | color | all | Sheet proof |\n## Browser entry\n### Engine departures\n| Scenario | Path | Bootstrap | Engine | Reason | Proof |\n| --- | --- | --- | --- | --- | --- |\n| 1:click | $::class | <absent> | ["active"] | Button event | button proof |\n### Next\n| ignored |'
+		expect(readDepartures(markdown, 'Departures')).toEqual([
+			{ selector: '.alert', property: 'color', condition: 'all', reason: 'Sheet proof' },
+		])
+		expect(readDepartures(markdown, 'Engine departures')).toEqual([
+			{
+				scenario: '1:click',
+				path: '$::class',
+				bootstrap: '<absent>',
+				engine: '["active"]',
+				reason: 'Button event',
+				proof: 'button proof',
+			},
+		])
+		expect(() => readDepartures(markdown, 'Unknown')).toThrow('Missing Unknown heading')
+		expect(() => readDepartures(markdown.replace('button proof', ''), 'Engine departures')).toThrow(
+			'Incomplete row',
+		)
+	})
 	it('reads populated and empty departure tables and refuses missing or incomplete records', () => {
 		const empty =
 			'## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |\n'
-		expect(readDepartures(empty)).toEqual([])
+		expect(readDepartures(empty, 'Departures')).toEqual([])
 		expect(
 			readDepartures(
 				empty +
 					'| `.alpha` | `color` | `all` | `alpha proof` |\n| `.beta` | `display` | `@media print` | beta proof |\n## Next\n| ignored |',
+				'Departures',
 			),
 		).toEqual([
 			{ selector: '.alpha', property: 'color', condition: 'all', reason: 'alpha proof' },
 			{ selector: '.beta', property: 'display', condition: '@media print', reason: 'beta proof' },
 		])
-		expect(readDepartures(empty.replaceAll('\n', '\r\n'))).toEqual([])
-		expect(() => readDepartures('')).toThrow('Missing Departures heading')
+		expect(readDepartures(empty.replaceAll('\n', '\r\n'), 'Departures')).toEqual([])
+		expect(() => readDepartures('', 'Departures')).toThrow('Missing Departures heading')
 		expect(() =>
-			readDepartures('## Departures\n## Next\n' + empty.split('\n').slice(1).join('\n')),
+			readDepartures(
+				'## Departures\n## Next\n' + empty.split('\n').slice(1).join('\n'),
+				'Departures',
+			),
 		).toThrow('Missing Departures table columns')
-		expect(() => readDepartures(empty.replace('| --- | --- | --- | --- |', ''))).toThrow(
-			'Missing Departures table separator',
-		)
-		expect(() => readDepartures(empty + '| .alpha | color | all | |')).toThrow(
+		expect(() =>
+			readDepartures(empty.replace('| --- | --- | --- | --- |', ''), 'Departures'),
+		).toThrow('Missing Departures table separator')
+		expect(() => readDepartures(empty + '| .alpha | color | all | |', 'Departures')).toThrow(
 			'Incomplete row in the Bootstrap departure table',
 		)
-		expect(() => readDepartures(empty + '| .alpha | color | all | because')).toThrow(
+		expect(() => readDepartures(empty + '| .alpha | color | all | because', 'Departures')).toThrow(
 			'Unterminated row in the Bootstrap departure table',
 		)
-		expect(() => readDepartures(empty + empty.split('\n').slice(2).join('\n'))).toThrow(
-			'Second Departures table',
-		)
+		expect(() =>
+			readDepartures(empty + empty.split('\n').slice(2).join('\n'), 'Departures'),
+		).toThrow('Second Departures table')
 	})
 	it('pins the frozen layer tuple and its order statement', () => {
 		expect(Object.isFrozen(LAYER_ORDER)).toBe(true)

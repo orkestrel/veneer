@@ -15,6 +15,8 @@ import { ICONS } from '../../../../app/browser/templates.js'
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
 const TAILWIND_SECTION = 'tailwindcss'
+// A live section shows registry classes its static specimens own, so it owns no row itself.
+const LIVE_GROUP = 'interactions'
 const ICON_TOKENS: ReadonlySet<string> = new Set(
 	Object.values(ICONS).flatMap((markup) => {
 		const template = document.createElement('template')
@@ -32,7 +34,7 @@ describe('section census', () => {
 				.filter(([owner]) => owner.section === section.id)
 				.flatMap(([, names]) => names)
 			const required = section.id === TAILWIND_SECTION ? [...owned, ...TAILWIND_CLASSES] : owned
-			expect(required.length).toBeGreaterThan(0)
+			expect(required.length > 0).toBe(section.group !== LIVE_GROUP)
 			const matrix = OWNERSHIP.some(
 				(owner) => owner.section === section.id && owner.template !== undefined,
 			)

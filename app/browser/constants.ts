@@ -54,7 +54,8 @@ export const BREAKPOINTS: readonly Breakpoint[] = Object.freeze([
 ])
 
 /**
- * Lists the page groups in Bootstrap's documentation order, then the engine and Tailwind groups.
+ * Lists the page groups in Bootstrap's documentation order, then the engine-state, interaction, and
+ * Tailwind groups.
  *
  * @example
  * ```ts
@@ -69,6 +70,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({ id: 'helpers', title: 'Helpers' }),
 	Object.freeze({ id: 'utilities', title: 'Utilities' }),
 	Object.freeze({ id: 'engine', title: 'Engine states' }),
+	Object.freeze({ id: 'interactions', title: 'Interactions' }),
 	Object.freeze({ id: 'tailwindcss', title: 'Bootstrap with Tailwind' }),
 ])
 
@@ -78,7 +80,9 @@ export const GROUPS: readonly Group[] = Object.freeze([
  * @remarks
  * A section is a matrix section when every `OWNERSHIP` row routed to it carries a template, and a
  * fragment section otherwise; a fragment section reads its markup from
- * `app/browser/sections/ID.html`.
+ * `app/browser/sections/ID.html`. A section of the `interactions` group owns no `OWNERSHIP` row,
+ * because every registry class already belongs to its static specimen; its fragment carries the
+ * `data-bs-*` wiring the engine drives.
  *
  * @example
  * ```ts
@@ -424,7 +428,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 	}),
 	Object.freeze({
 		id: 'interactions',
-		title: 'Interactions',
+		title: 'Interaction utilities',
 		group: 'utilities',
 		lead: 'Text selection and pointer events.',
 	}),
@@ -505,6 +509,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Engine-set states',
 		group: 'engine',
 		lead: "Classes Bootstrap's JavaScript writes, shown as static states; the engine also writes modal-open and hide, which no Bootstrap rule styles.",
+	}),
+	Object.freeze({
+		id: 'live-components',
+		title: 'Live components',
+		group: 'interactions',
+		lead: 'Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.',
 	}),
 	Object.freeze({
 		id: 'tailwindcss',
@@ -876,3 +886,13 @@ export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
  */
 export const SPECIMEN_IMAGE =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%236c757d'/%3E%3Ccircle cx='80' cy='40' r='28' fill='%23dee2e6'/%3E%3C/svg%3E"
+
+/**
+ * Holds the dialog status sentence of the Live components section for each state of its dialog.
+ *
+ * @example
+ * ```ts
+ * DIALOG_STATUS.open // 'Dialog is open.'
+ * ```
+ */
+export const DIALOG_STATUS = Object.freeze({ open: 'Dialog is open.', close: 'Dialog is closed.' })

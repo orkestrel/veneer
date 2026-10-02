@@ -5,6 +5,7 @@ describe('app browser entry', () => {
 	it('exports the showcase constants, templates, helpers, factories, and entity', () => {
 		expect(Object.keys(entry)).toStrictEqual([
 			'BREAKPOINTS',
+			'DIALOG_STATUS',
 			'ENGINE_ROWS',
 			'ENGINE_SECTION',
 			'FACES',
