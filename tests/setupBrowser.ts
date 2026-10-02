@@ -586,6 +586,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 						? 'left'
 						: scenario.placement
 				: scenario.placement
+		const fallback = dropdown ? undefined : resolveTipOptions(input).position?.fallback
 		const options: PlacementOptions = {
 			reference:
 				scenario.reference === 'parent'
@@ -596,7 +597,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			element: panel,
 			placement: requested,
 			...(arrow ? { arrow } : {}),
-			...(!dropdown ? { fallback: resolveTipOptions(input).position?.fallback } : {}),
+			...(fallback ? { fallback } : {}),
 			...(position?.offset ? { offset: position.offset } : {}),
 			...(position?.config ? { config: position.config } : {}),
 			...(scenario.boundary ? { boundary: wrapper } : {}),
