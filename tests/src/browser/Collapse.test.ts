@@ -1,30 +1,16 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { createCollapse, createEngine } from '../../../src/browser/factories.js'
-import { compareTranscripts, createOracle, recordTranscript, runSteps } from '../../setupBrowser.js'
+import {
+	buildAccordion,
+	buildCollapse,
+	compareTranscripts,
+	createOracle,
+	recordTranscript,
+	runSteps,
+} from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
-
-// Local fixture copy pending integration of the report's setupBrowser patch.
-function buildCollapse(horizontal = false, parent = '') {
-	const element = document.createElement('div')
-	element.id = 'fixture'
-	element.tabIndex = -1
-	element.style.cssText = 'width:600px'
-	element.innerHTML = `<a href="#panel" data-bs-toggle="collapse">Toggle</a><div style="${parent}"><div id="panel" class="collapse${horizontal ? ' collapse-horizontal' : ''}" data-bs-toggle="false"><div style="width:240px;height:48px">Disclosure content</div></div></div>`
-	return { element, markup: element.outerHTML }
-}
-
-// Local fixture copy pending integration of the report's setupBrowser patch.
-function buildAccordion() {
-	const element = document.createElement('div')
-	element.id = 'fixture'
-	element.tabIndex = -1
-	element.style.width = '600px'
-	element.innerHTML =
-		'<div id="accordion"><button data-bs-toggle="collapse" data-bs-target="#first">First</button><div id="first" class="collapse show" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">First content</div><div id="nested" class="collapse show" data-bs-parent="#first"><div style="height:24px">Nested content</div></div></div><button data-bs-toggle="collapse" data-bs-target="#second">Second</button><div id="second" class="collapse" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">Second content</div></div></div>'
-	return { element, markup: element.outerHTML }
-}
 
 describe('Collapse oracle', () => {
 	it.each([false, true])(

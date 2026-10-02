@@ -11,6 +11,7 @@ describe('src browser entry', () => {
 			[
 				'BROWSER_DEFAULTS',
 				'Backdrop',
+				'Collapse',
 				'ENGINE_ROUTES',
 				'Engine',
 				'HTML_ALLOWLIST',

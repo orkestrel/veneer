@@ -261,6 +261,29 @@ export function buildModal(options: BootstrapFixtureOptions = {}) {
 	return { element, markup: element.outerHTML }
 }
 
+/** Builds a fixed-geometry disclosure fixture.
+ * @param horizontal - If true, measures width; if false, measures height.
+ * @param parent - Inline declarations constraining the parent.
+ * @returns Detached fixture element and serialized markup.
+ */
+export function buildCollapse(horizontal = false, parent = '') {
+	const element = build('div', { attributes: { id: 'fixture', tabindex: '-1' } })
+	element.style.cssText = 'width:600px'
+	element.innerHTML = `<a href="#panel" data-bs-toggle="collapse">Toggle</a><div style="${parent}"><div id="panel" class="collapse${horizontal ? ' collapse-horizontal' : ''}" data-bs-toggle="false"><div style="width:240px;height:48px">Disclosure content</div></div></div>`
+	return { element, markup: element.outerHTML }
+}
+
+/** Builds an accordion with an expanded nested panel.
+ * @returns Detached fixture element and serialized markup.
+ */
+export function buildAccordion() {
+	const element = build('div', { attributes: { id: 'fixture', tabindex: '-1' } })
+	element.style.width = '600px'
+	element.innerHTML =
+		'<div id="accordion"><button data-bs-toggle="collapse" data-bs-target="#first">First</button><div id="first" class="collapse show" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">First content</div><div id="nested" class="collapse show" data-bs-parent="#first"><div style="height:24px">Nested content</div></div></div><button data-bs-toggle="collapse" data-bs-target="#second">Second</button><div id="second" class="collapse" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">Second content</div></div></div>'
+	return { element, markup: element.outerHTML }
+}
+
 /** Creates a bubbling cancelable keyboard event for synthetic boundary proofs.
  * @param name - DOM event name.
  * @param options - Keyboard fields, overriding the bubbling and cancellation defaults.

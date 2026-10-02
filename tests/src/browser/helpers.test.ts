@@ -287,6 +287,10 @@ describe('component events', () => {
 		const unbind = bindEventMap(host, WIRE_EVENTS.modal, { unknown: recorder.handler })
 		try {
 			expect(emitEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe('legacy')
+			const absent = emitEvent(host, 'show.bs.tab', {}, { relatedTarget: null })
+			expect(absent.relatedTarget).toBeNull()
+			expect(Object.hasOwn(absent, 'relatedTarget')).toBe(true)
+			expect(Object.hasOwn(emitEvent(host, 'show.bs.tab', {}), 'relatedTarget')).toBe(false)
 			emitEvent(host, 'unknown')
 			expect(recorder.count).toBe(0)
 		} finally {

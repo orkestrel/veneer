@@ -566,26 +566,32 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
  * @param element - Event host.
  * @param name - Full wire name.
  * @param detail - Detail record; related and click also hydrate relatedTarget and clickEvent.
+ * @param legacy - Own properties written as given after the derived ones, for a value Bootstrap's wire shape carries that the typed detail cannot, such as a `null` relatedTarget.
  * @returns The dispatched event, including its final defaultPrevented value.
  * @example
  * emitEvent(document.body, 'show.bs.modal', { related: document.body })
  */
 export function emitEvent(element: Element, name: string): ComponentEvent
-export function emitEvent<T>(element: Element, name: string, detail: T): ComponentEvent<T>
+export function emitEvent<T>(
+	element: Element,
+	name: string,
+	detail: T,
+	legacy?: Readonly<Record<string, unknown>>,
+): ComponentEvent<T>
 export function emitEvent(
 	element: Element,
 	name: string,
 	detail: unknown = null,
+	legacy: Readonly<Record<string, unknown>> = {},
 ): ComponentEvent<unknown> {
 	const event = new CustomEvent(name, { bubbles: true, cancelable: true, detail })
-	if (typeof detail === 'object' && detail !== null) {
-		for (const [key, value] of Object.entries(detail)) {
-			const property = key === 'related' ? 'relatedTarget' : key === 'click' ? 'clickEvent' : key
-			try {
-				if (!Reflect.set(event, property, value)) throw new TypeError('Readonly event property')
-			} catch {
-				Object.defineProperty(event, property, { configurable: true, get: () => value })
-			}
+	const derived = typeof detail === 'object' && detail !== null ? Object.entries(detail) : []
+	for (const [key, value] of [...derived, ...Object.entries(legacy)]) {
+		const property = key === 'related' ? 'relatedTarget' : key === 'click' ? 'clickEvent' : key
+		try {
+			if (!Reflect.set(event, property, value)) throw new TypeError('Readonly event property')
+		} catch {
+			Object.defineProperty(event, property, { configurable: true, get: () => value })
 		}
 	}
 	element.dispatchEvent(event)
