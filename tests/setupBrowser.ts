@@ -398,7 +398,7 @@ export class TranscriptRecorder {
 	/** Drains pending writes and snapshots the entire observed subtree.
 	 * @param label - Scenario/checkpoint identity used by departure rows.
 	 */
-	checkpoint(label: string): void {
+	checkpoint(label: string, extra: readonly TranscriptReading[] = []): void {
 		this.#collect(this.#observer.takeRecords())
 		this.#relationships()
 		const readings: TranscriptReading[] = []
@@ -475,12 +475,23 @@ export class TranscriptRecorder {
 						value: this.#attribute(attribute.name, attribute.value),
 					})
 			}
+			if (element.scrollTop || element.scrollLeft)
+				readings.push({
+					path,
+					property: 'scroll',
+					value: `${element.scrollTop},${element.scrollLeft}`,
+				})
 		}
+		// Chromium clears focus from an element that stopped rendering in a later task, so the reading settles it.
+		const active = this.#root.ownerDocument.activeElement
 		readings.push({
 			path: '$',
 			property: 'focus',
-			value: this.#path(this.#root.ownerDocument.activeElement),
+			value: this.#path(
+				active && active.getClientRects().length === 0 ? this.#root.ownerDocument.body : active,
+			),
 		})
+		readings.push(...extra)
 		this.#checkpoints.push({ label, readings })
 		this.#mutations = []
 		this.#events = []
@@ -590,11 +601,13 @@ export class TranscriptRecorder {
  */
 export async function recordTranscript(
 	root: HTMLElement,
-	run: (checkpoint: (label: string) => void) => void | Promise<void>,
+	run: (
+		checkpoint: (label: string, extra?: readonly TranscriptReading[]) => void,
+	) => void | Promise<void>,
 ): Promise<readonly TranscriptCheckpoint[]> {
 	const recorder = new TranscriptRecorder(root)
 	try {
-		await run((label) => recorder.checkpoint(label))
+		await run((label, extra) => recorder.checkpoint(label, extra))
 		return recorder.checkpoints
 	} finally {
 		recorder.destroy()
@@ -649,14 +662,20 @@ export async function runSteps(
 						{ signal: controller.signal },
 					)
 				: undefined
+			const extra: TranscriptReading[] = []
 			try {
 				switch (step.action) {
 					case 'click':
 						for (const name of ['pointerdown', 'mousedown'])
 							element.dispatchEvent(createPointerEvent(name))
 						element.focus()
-						for (const name of ['pointerup', 'mouseup', 'click'])
+						for (const name of ['pointerup', 'mouseup'])
 							element.dispatchEvent(createPointerEvent(name))
+						extra.push({
+							path: '$',
+							property: 'prevented',
+							value: String(!element.dispatchEvent(createPointerEvent('click'))),
+						})
 						break
 					case 'hover':
 						for (const name of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter'])
@@ -696,7 +715,7 @@ export async function runSteps(
 				}
 				if (completion) await completion
 				else await waitForDelay(0)
-				checkpoint(`${index + 1}:${step.action}`)
+				checkpoint(`${index + 1}:${step.action}`, extra)
 			} finally {
 				controller.abort()
 				await completion?.catch(() => undefined)

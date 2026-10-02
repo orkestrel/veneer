@@ -220,6 +220,9 @@ export class Engine implements EngineInterface {
 			if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
 			const adapter = Engine.#adapters.get(route.plugin)
 			if (!adapter) continue
+			const hosts = this.#targets(trigger, route)
+			const gate = route.gate
+			if (gate !== undefined && !hosts.some((host) => host.matches(gate))) continue
 			if (
 				event.type === 'click' &&
 				(isTrigger(trigger, 'A') ||
@@ -230,7 +233,7 @@ export class Engine implements EngineInterface {
 			)
 				event.preventDefault()
 			if (isDisabled(trigger)) continue
-			for (const host of this.#targets(trigger, route)) this.#dispatch(host, route, trigger, event)
+			for (const host of hosts) this.#dispatch(host, route, trigger, event)
 		}
 	}
 

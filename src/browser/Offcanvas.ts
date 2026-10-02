@@ -10,7 +10,6 @@ import { WIRE_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent } from './helpers.js'
 import { Lock } from './Lock.js'
 import { Trap } from './Trap.js'
-import { isVisible } from './validators.js'
 
 /**
  * Composes panel dismissal, responsive hiding, focus, and document compensation.
@@ -143,27 +142,6 @@ export class Offcanvas implements OffcanvasInterface {
 	toggle(related?: HTMLElement): void {
 		if (this.visible) this.hide()
 		else this.show(related)
-	}
-
-	/**
-	 * Routes a data API toggle and restores a visible opener after hiding.
-	 * @param trigger - Control that opened or toggled this panel.
-	 */
-	activate(trigger: HTMLElement): void {
-		this.#element.addEventListener(
-			WIRE_EVENTS.offcanvas.close,
-			() => {
-				if (isVisible(trigger)) trigger.focus()
-			},
-			{ once: true, signal: this.#lifetime.signal },
-		)
-		const opened = this.#element.ownerDocument.querySelector<HTMLElement>(
-			`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-		)
-		const previous =
-			opened && opened !== this.#element ? this.#owner.component(opened, 'offcanvas') : undefined
-		if (previous instanceof Offcanvas) previous.hide()
-		this.toggle(trigger)
 	}
 
 	/** Aborts completions and releases the backdrop, focus, lock, hooks, and registry. */

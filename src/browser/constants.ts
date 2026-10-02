@@ -172,6 +172,7 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		selector: '[data-bs-slide], [data-bs-slide-to]',
 		action: 'slide',
 		target: 'selector',
+		gate: `.${CLASS_NAMES.bootstrap.components.carousel.base}`,
 	}),
 	Object.freeze({
 		plugin: 'dropdown',

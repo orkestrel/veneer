@@ -2091,6 +2091,8 @@ export interface EngineRoute {
 	readonly action: 'toggle' | 'dismiss' | 'slide' | 'key' | 'load'
 	/** Selects the trigger, its selector targets, or a dismiss ancestor as the plugin host. */
 	readonly target: 'self' | 'selector' | 'dismiss' | 'dropdown'
+	/** Selects the hosts the route accepts; when no resolved host matches, the route leaves the event alone, as Bootstrap's carousel does for a target without its class (`node_modules/bootstrap/js/src/carousel.js:433-436`). */
+	readonly gate?: string
 }
 
 /** Carries a routed interaction and its originating trigger to a plugin adapter. */

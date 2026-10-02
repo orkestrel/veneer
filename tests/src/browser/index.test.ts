@@ -30,6 +30,7 @@ describe('src browser entry', () => {
 				'Trap',
 				'UNDECLARED_CLASS_NAMES',
 				'WIRE_EVENTS',
+				'activateOverlay',
 				'awaitTransition',
 				'bindEventMap',
 				'createAlert',
@@ -68,6 +69,7 @@ describe('src browser entry', () => {
 				'resolveTargets',
 				'resolveTipOptions',
 				'resolveToastOptions',
+				'restoreFocus',
 				'sanitizeMarkup',
 			].sort(),
 		)

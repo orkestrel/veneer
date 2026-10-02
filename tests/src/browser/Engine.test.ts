@@ -102,6 +102,33 @@ describe('engine registry and routing', () => {
 		}
 	})
 
+	it('leaves a carousel control alone when its target lacks the carousel class', () => {
+		const root = build('section')
+		const plain = build('div', { attributes: { id: 'plain' } })
+		const carousel = build('div', { classes: 'carousel', attributes: { id: 'deck' } })
+		const stray = build('button', {
+			attributes: { 'data-bs-slide': 'next', 'data-bs-target': '#plain' },
+		})
+		const control = build('button', {
+			attributes: { 'data-bs-slide': 'next', 'data-bs-target': '#deck' },
+		})
+		root.append(plain, carousel, stray, control)
+		document.body.append(root)
+		const scope = Engine.resolve(root)
+		const recorder = buildEngineAdapter()
+		const remove = Engine.install('carousel', recorder.adapter)
+		try {
+			expect(stray.dispatchEvent(createPointerEvent('click'))).toBe(true)
+			expect(recorder.dispatches.count).toBe(0)
+			expect(control.dispatchEvent(createPointerEvent('click'))).toBe(false)
+			expect(recorder.dispatches.count).toBe(1)
+		} finally {
+			remove()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('routes targets, dismiss ancestors, keys, and dropdown clear before toggling', () => {
 		const root = build('section')
 		const modal = build('div', { classes: 'modal', attributes: { id: 'engine-modal' } })

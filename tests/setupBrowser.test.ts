@@ -353,6 +353,51 @@ describe('Bootstrap oracle', () => {
 		}
 	})
 
+	it('records click cancellation, scroll positions, and settled focus', async () => {
+		const root = build('div')
+		const anchor = build('a', { attributes: { href: '#nowhere' }, text: 'Cancel' })
+		const box = build('div', { attributes: { style: 'height:50px;overflow:auto' } })
+		box.append(build('div', { attributes: { style: 'height:300px' }, text: 'Tall' }))
+		const field = build('button', { text: 'Focus' })
+		root.append(anchor, box, field)
+		document.body.append(root)
+		anchor.addEventListener('click', (event) => event.preventDefault())
+		try {
+			const transcript = await runSteps({ root, call: () => undefined }, [
+				{ action: 'click', selector: 'a' },
+				{ action: 'scroll', selector: 'div', arguments: [120, 0] },
+				{ action: 'focus', selector: 'button' },
+				{ action: 'click', selector: 'button' },
+			])
+			expect(transcript[0]?.readings).toContainEqual({
+				path: '$',
+				property: 'prevented',
+				value: 'true',
+			})
+			expect(transcript[1]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'scroll',
+				value: '120,0',
+			})
+			expect(transcript[2]?.readings).toContainEqual({
+				path: '$',
+				property: 'focus',
+				value: '$/button[1]',
+			})
+			expect(transcript[3]?.readings).toContainEqual({
+				path: '$',
+				property: 'prevented',
+				value: 'false',
+			})
+			field.style.display = 'none'
+			const settled = await recordTranscript(root, (checkpoint) => checkpoint('hidden'))
+			const focus = settled[0]?.readings.find((reading) => reading.property === 'focus')
+			expect(focus?.value).toMatch(/body\[1\]$/)
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('resizes the oracle frame through the resize step and refuses a bad dimension', async () => {
 		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
 		try {

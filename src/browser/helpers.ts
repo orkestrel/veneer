@@ -5,7 +5,9 @@ import type {
 	ComponentEvent,
 	DropdownOptions,
 	FloatingOffset,
+	ModalInterface,
 	ModalOptions,
+	OffcanvasInterface,
 	OffcanvasOptions,
 	PopoverOptions,
 	PopperInput,
@@ -596,6 +598,54 @@ export function emitEvent(
 	}
 	element.dispatchEvent(event)
 	return event
+}
+
+/**
+ * Toggles an overlay from its data API trigger as Bootstrap does: hides another open overlay, restores focus to the trigger after the overlay closes while the trigger is visible, and relates the trigger to the open.
+ * @param component - Modal or offcanvas the trigger targets.
+ * @param trigger - Control the data API routed.
+ * @param names - The plugin's wire names; show and close are read.
+ * @param previous - Open overlay of the same plugin to hide first, when one exists.
+ * @param deferred - If `true`, arms the focus restoration only after a show event nobody prevented, as Bootstrap's modal does; if `false`, arms it at once, as Bootstrap's offcanvas does.
+ * @example
+ * activateOverlay(modal, trigger, WIRE_EVENTS.modal, undefined, true)
+ */
+export function activateOverlay(
+	component: ModalInterface | OffcanvasInterface,
+	trigger: HTMLElement,
+	names: { readonly show: string; readonly close: string },
+	previous: ModalInterface | OffcanvasInterface | undefined,
+	deferred: boolean,
+): void {
+	if (deferred)
+		component.element.addEventListener(
+			names.show,
+			(event) => {
+				if (!event.defaultPrevented) restoreFocus(component.element, names.close, trigger)
+			},
+			{ once: true },
+		)
+	else restoreFocus(component.element, names.close, trigger)
+	previous?.hide()
+	component.toggle(trigger)
+}
+
+/**
+ * Focuses a trigger after an element's next named event, while the trigger is still visible.
+ * @param element - Host whose event completes the overlay's close.
+ * @param name - Wire name of the completion event.
+ * @param trigger - Control that regains focus.
+ * @example
+ * restoreFocus(modal, 'hidden.bs.modal', opener)
+ */
+export function restoreFocus(element: Element, name: string, trigger: HTMLElement): void {
+	element.addEventListener(
+		name,
+		() => {
+			if (isVisible(trigger)) trigger.focus()
+		},
+		{ once: true },
+	)
 }
 
 /**

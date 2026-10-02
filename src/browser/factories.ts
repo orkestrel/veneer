@@ -23,7 +23,10 @@ import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
+import { CLASS_NAMES } from '../core/constants.js'
+import { WIRE_EVENTS } from './constants.js'
 import {
+	activateOverlay,
 	readInput,
 	resolveCollapseOptions,
 	resolveModalOptions,
@@ -37,7 +40,23 @@ Engine.install('offcanvas', {
 		if (!(component instanceof Offcanvas)) return
 		if (interaction.route.action === 'dismiss') component.hide()
 		else if (interaction.route.action === 'load') component.show()
-		else component.activate(interaction.trigger)
+		else {
+			// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:272-285).
+			const opened = component.element.ownerDocument.querySelector<HTMLElement>(
+				`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+			)
+			const previous =
+				opened && opened !== component.element
+					? Engine.resolve(component.element.ownerDocument).component(opened, 'offcanvas')
+					: undefined
+			activateOverlay(
+				component,
+				interaction.trigger,
+				WIRE_EVENTS.offcanvas,
+				previous instanceof Offcanvas ? previous : undefined,
+				false,
+			)
+		}
 	},
 })
 
@@ -47,7 +66,22 @@ Engine.install('modal', {
 	dispatch(component, interaction) {
 		if (!(component instanceof Modal)) return
 		if (interaction.route.action === 'dismiss') component.hide()
-		else component.activate(interaction.trigger)
+		else {
+			// Bootstrap hides any open modal, this one included, before it toggles (modal.js:352-370).
+			const opened = component.element.ownerDocument.querySelector<HTMLElement>(
+				`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+			)
+			const previous = opened
+				? Engine.resolve(component.element.ownerDocument).component(opened, 'modal')
+				: undefined
+			activateOverlay(
+				component,
+				interaction.trigger,
+				WIRE_EVENTS.modal,
+				previous instanceof Modal ? previous : undefined,
+				true,
+			)
+		}
 	},
 })
 

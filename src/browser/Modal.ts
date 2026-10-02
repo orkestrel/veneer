@@ -10,7 +10,6 @@ import { UNDECLARED_CLASS_NAMES, WIRE_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent, reflow } from './helpers.js'
 import { Lock } from './Lock.js'
 import { Trap } from './Trap.js'
-import { isVisible } from './validators.js'
 
 /**
  * Composes modal dismissal, transitions, focus, and document compensation.
@@ -160,33 +159,6 @@ export class Modal implements ModalInterface {
 			this.#element.style[rtl ? 'paddingLeft' : 'paddingRight'] = `${width}px`
 		if (width === 0 && overflowing)
 			this.#element.style[rtl ? 'paddingRight' : 'paddingLeft'] = `${width}px`
-	}
-
-	/**
-	 * Routes a data API toggle and restores a visible opener after hiding.
-	 * @param trigger - Control that opened or toggled this modal.
-	 */
-	activate(trigger: HTMLElement): void {
-		this.#element.addEventListener(
-			WIRE_EVENTS.modal.show,
-			(event) => {
-				if (event.defaultPrevented) return
-				this.#element.addEventListener(
-					WIRE_EVENTS.modal.close,
-					() => {
-						if (isVisible(trigger)) trigger.focus()
-					},
-					{ once: true, signal: this.#lifetime.signal },
-				)
-			},
-			{ once: true, signal: this.#lifetime.signal },
-		)
-		const opened = this.#element.ownerDocument.querySelector<HTMLElement>(
-			`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-		)
-		const previous = opened ? this.#owner.component(opened, 'modal') : undefined
-		if (previous instanceof Modal) previous.hide()
-		this.toggle(trigger)
 	}
 
 	/** Aborts completion work and releases the backdrop, focus, lock, hooks, and registry. */

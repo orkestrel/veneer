@@ -22,6 +22,8 @@ import {
 	emitEvent,
 	reflow,
 	awaitTransition,
+	activateOverlay,
+	restoreFocus,
 } from '../../../src/browser/helpers.js'
 import { describe, expect, it } from 'vitest'
 import { WIRE_EVENTS } from '../../../src/browser/constants.js'
@@ -389,6 +391,57 @@ describe('transition completion', () => {
 			await pending
 		} finally {
 			root.remove()
+		}
+	})
+})
+
+describe('overlay activation', () => {
+	it('hides the previous overlay, relates the trigger, and restores focus after close', () => {
+		const trigger = build('button', { text: 'Open' })
+		const host = build('div')
+		const other = build('div')
+		document.body.append(trigger, host, other)
+		const toggles = createRecorder<readonly [HTMLElement | undefined]>()
+		const hides = createRecorder<readonly []>()
+		const overlay = {
+			element: host,
+			destroyed: false,
+			visible: false,
+			phase: 'hidden',
+			show: () => undefined,
+			hide: () => undefined,
+			toggle: (related?: HTMLElement) => toggles.handler(related),
+			update: () => undefined,
+			destroy: () => undefined,
+		} as const
+		const previous = { ...overlay, element: other, hide: () => hides.handler() } as const
+		try {
+			activateOverlay(overlay, trigger, WIRE_EVENTS.modal, previous, true)
+			expect(hides.count).toBe(1)
+			expect(toggles.calls[0]?.[0]).toBe(trigger)
+			host.dispatchEvent(new Event('hidden.bs.modal'))
+			expect(document.activeElement).not.toBe(trigger)
+			host.dispatchEvent(new Event('show.bs.modal'))
+			host.dispatchEvent(new Event('hidden.bs.modal'))
+			expect(document.activeElement).toBe(trigger)
+			trigger.blur()
+			activateOverlay(overlay, trigger, WIRE_EVENTS.offcanvas, undefined, false)
+			expect(hides.count).toBe(1)
+			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
+			expect(document.activeElement).toBe(trigger)
+			trigger.blur()
+			restoreFocus(other, 'closed.vn.test', trigger)
+			other.dispatchEvent(new Event('closed.vn.test'))
+			expect(document.activeElement).toBe(trigger)
+			trigger.blur()
+			trigger.hidden = true
+			activateOverlay(overlay, trigger, WIRE_EVENTS.offcanvas, undefined, false)
+			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
+			expect(document.activeElement).not.toBe(trigger)
+		} finally {
+			trigger.remove()
+			host.remove()
+			other.remove()
 		}
 	})
 })
