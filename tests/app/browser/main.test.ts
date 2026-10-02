@@ -27,6 +27,14 @@ describe('application browser entry', () => {
 			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 })
 			expect(isRendered(heading.element())).toBe(true)
 			expect(document.getElementById('veneer-bootstrap')?.parentElement).toBe(document.head)
+			// A static specimen keeps its backdrop inside its frame; a page-wide backdrop on arrival shows
+			// the engine opened a static specimen.
+			expect(
+				document.querySelectorAll(
+					'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
+				),
+			).toHaveLength(0)
+			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 			const spy = createScrollspy(root)
 			await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click()
 			expect(root.querySelector('#example-alert')).toBeNull()
