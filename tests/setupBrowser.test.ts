@@ -51,6 +51,7 @@ import {
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
+	DIALOG_DROPDOWN_SCENARIOS,
 	sequenceComponentScenarios,
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
@@ -66,6 +67,7 @@ import {
 	buildComponent,
 	buildModal,
 	buildShowcase,
+	clickDialogControl,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -140,6 +142,42 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('opens nested controls before reading their names and retains the region inventory', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const button = requireValue(
+			BUTTON_SCENARIOS.find(({ specimen }) => specimen.region === 'Live examples'),
+		)
+		const region = await buildComponent(button, variant)
+		const nested = await buildComponent(requireValue(DIALOG_DROPDOWN_SCENARIOS[0]), variant)
+		expect(countDialogs('Dialog example')).toBe(1)
+		expect(nested.buttons?.get('Example menu')).toBe(
+			page.getByRole('button', { name: 'Example menu', exact: true }).element(),
+		)
+		expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
+	}, 30_000)
+	it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
+		const root = render(
+			'<div role="dialog" aria-label="Archive"><button>Close</button></div><div role="dialog" aria-label="Review"><button>Close</button></div>',
+		)
+		teardown.add(() => root.remove())
+		const recorder = createRecorder<readonly [Event]>()
+		root.addEventListener('click', recorder.handler)
+		const dialog = page.getByRole('dialog', { name: 'Review', exact: true })
+		const control = dialog.getByRole('button', { name: 'Close', exact: true }).element()
+		await clickDialogControl('Review', 'Close')
+		expect(recorder.calls[0]?.[0].target).toBe(control)
+		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+		const duplicate = build('button', { text: 'Close' })
+		dialog.element().append(duplicate)
+		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+			'Dialog "Review" has 2 reachable buttons named "Close"',
+		)
+		duplicate.remove()
+		control.setAttribute('disabled', '')
+		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+			'Dialog "Review" has 0 reachable buttons named "Close"',
+		)
+	})
 	it('chains compatible rows without losing rows or changing the input order', () => {
 		const rows = [0, 1, 4, 7].map((index) => requireValue(BUTTON_SCENARIOS[index]))
 		const before = [...rows]
@@ -187,6 +225,8 @@ describe('component statechart setup', () => {
 			'accordion',
 			'toast',
 			'carousel',
+			'offcanvas',
+			'modal',
 		])
 		for (const table of COMPONENT_TABLES) {
 			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(

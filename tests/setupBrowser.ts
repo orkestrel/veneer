@@ -6,6 +6,8 @@ import type {
 	TipInterface,
 	ToastInterface,
 	CarouselInterface,
+	ModalInterface,
+	OffcanvasInterface,
 	EngineInterface,
 	ComponentInterface,
 	PluginInput,
@@ -1065,6 +1067,9 @@ export interface ComponentSpecimen {
 	readonly focused?: boolean
 	readonly opener?: string
 	readonly indicators?: readonly string[]
+	readonly dialog?: string
+	readonly role?: string
+	readonly clicks?: number
 }
 
 /** Carries a component's specimen alongside its shared statechart phases. */
@@ -1117,7 +1122,10 @@ export async function buildComponent(
 		await buildJourney(variant)
 	}
 	if (journeyEngine === undefined) startJourneyEngine()
-	const existing = componentRegions.get(scenario.specimen.region)
+	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
+		await openComponentDialog(scenario.specimen)
+	const regionKey = `${scenario.specimen.region}:${scenario.specimen.opener ?? ''}`
+	const existing = componentRegions.get(regionKey)
 	if (existing !== undefined) return { ...scenario.specimen, ...existing }
 	const controls = {
 		buttons: new Map(
@@ -1137,7 +1145,7 @@ export async function buildComponent(
 				.map((element) => [readName(element), element]),
 		),
 	}
-	componentRegions.set(scenario.specimen.region, controls)
+	componentRegions.set(regionKey, controls)
 	return { ...scenario.specimen, ...controls }
 }
 
@@ -1696,6 +1704,7 @@ async function assertDropdownExpansion(context: ComponentSpecimen, state: string
 }
 
 async function arrangeDropdownExpansion(context: ComponentSpecimen, state: string): Promise<void> {
+	if (context.opener !== undefined) await openComponentDialog(context)
 	if (document.activeElement !== context.buttons?.get(context.control))
 		await clickAccessibleWithin(context.region, 'button', context.control)
 	if (readDropdownExpansion(context) !== state)
@@ -1710,9 +1719,11 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 	const before = readDropdownExpansion(context)
 	for (const name of names) host.addEventListener(name, recorder.handler)
 	try {
-		if (event === 'outside') await clickAccessible('button', 'Bootstrap only')
-		else if (requireValue(context.options).includes(event))
-			await clickAccessibleWithin(context.region, 'link', event)
+		if (event === 'outside') {
+			if (context.dialog !== undefined) await clickDialogControl(context.dialog, 'Done')
+			else await clickAccessible('button', 'Bootstrap only')
+		} else if (requireValue(context.options).includes(event))
+			await clickAccessibleWithin(context.region, context.role ?? 'link', event)
 		else await actOnComponentButton(context, event)
 		await waitForFrame()
 		const after = readDropdownExpansion(context)
@@ -1725,7 +1736,7 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 			const destination =
 				event === '{ArrowUp}'
 					? context.options?.at(-1)
-					: context.options?.[event === '{ArrowDown}{ArrowDown}' ? 1 : 0]
+					: context.options?.[event === '{ArrowDown}{ArrowDown}' ? 1 % context.options.length : 0]
 			if (!(focused instanceof HTMLElement) || readName(focused) !== requireValue(destination))
 				throw new Error(`${context.control} arrow did not reach a menu option`)
 		}
@@ -2314,6 +2325,508 @@ export const CAROUSEL_SCENARIOS: ReadonlyArray<
 )
 
 /**
+ * Clicks one reachable button inside the named presented dialog.
+ * @param dialog - The dialog's accessible name.
+ * @param name - The button's exact accessible name.
+ * @returns Completion of the trusted pointer activation.
+ */
+export async function clickDialogControl(dialog: string, name: string): Promise<void> {
+	const matches = page
+		.getByRole('dialog', { name: dialog, exact: true })
+		.getByRole('button', { name, exact: true })
+		.elements()
+		.filter(isReachable)
+	if (matches.length !== 1)
+		throw new Error(`Dialog "${dialog}" has ${matches.length} reachable buttons named "${name}"`)
+	await userEvent.click(requireValue(matches[0]))
+}
+
+/**
+ * Clicks a painted backdrop point outside the named dialog's panel.
+ * @param dialog - The presented dialog's accessible name.
+ * @returns Completion of the trusted backdrop activation.
+ */
+export async function clickDialogBackdrop(dialog: string): Promise<void> {
+	const host = page.getByRole('dialog', { name: dialog, exact: true }).element()
+	const modal = host.classList.contains('modal')
+	// The backdrop and modal-content wrappers have no role; the named dialog scopes these boxes.
+	const panel = modal ? requireValue(host.querySelector('.modal-content')) : host
+	const surface = modal
+		? host
+		: requireValue(
+				collectOverlays().find((overlay) => overlay.classList.contains('offcanvas-backdrop')),
+			)
+	const box = panel.getBoundingClientRect()
+	const cover = surface.getBoundingClientRect()
+	const point = [
+		{ x: cover.width / 4, y: cover.height / 2 },
+		{ x: (cover.width * 3) / 4, y: cover.height / 2 },
+		{ x: 2, y: 2 },
+		{ x: cover.width - 2, y: 2 },
+		{ x: 2, y: cover.height - 2 },
+		{ x: cover.width - 2, y: cover.height - 2 },
+	].find(
+		({ x, y }) =>
+			cover.left + x < box.left ||
+			cover.left + x > box.right ||
+			cover.top + y < box.top ||
+			cover.top + y > box.bottom,
+	)
+	if (point === undefined) throw new Error(`Dialog "${dialog}" exposes no backdrop point`)
+	await userEvent.click(surface, { position: point })
+}
+
+/**
+ * Reads the dialog host controlled by a named modal or offcanvas opener.
+ * @param context - The opener's named specimen.
+ * @returns Its Bootstrap target element.
+ */
+export function readOverlayHost(context: ComponentSpecimen): HTMLElement {
+	const target = requireValue(
+		requireValue(context.buttons?.get(context.control)).getAttribute('data-bs-target'),
+	)
+	return requireValue(document.getElementById(target.slice(1)))
+}
+
+/**
+ * Reads whether the page presents the controlled dialog.
+ * @param context - The named overlay specimen.
+ * @returns Its settled rendered visibility.
+ */
+export function readOverlayVisibility(
+	context: ComponentSpecimen,
+): Extract<ModalInterface['phase'] | OffcanvasInterface['phase'], 'shown' | 'hidden'> {
+	const host = readOverlayHost(context)
+	return readRole(host) === 'dialog' && isRendered(host) ? 'shown' : 'hidden'
+}
+
+async function assertOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = readOverlayHost(context)
+	await waitForCondition(
+		`${context.control} is ${state}`,
+		() => readOverlayVisibility(context) === state,
+	)
+	await waitForAnimations(host)
+	await waitForCondition(
+		`${context.control} backdrop settles`,
+		() => collectOverlays().length === (state === 'shown' ? 1 : 0),
+	)
+	if (
+		state === 'shown' &&
+		(host.getAttribute('aria-modal') !== 'true' ||
+			!readPerception(requireValue(context.dialog)).includes(requireValue(context.text)))
+	)
+		throw new Error(`${context.control} lost its modal announcement or content`)
+}
+
+async function arrangeOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = readOverlayHost(context)
+	for (const open of page.getByRole('dialog').elements()) {
+		if (open === host || !isRendered(open)) continue
+		const dismiss = page
+			.getByRole('dialog', { name: readName(open), exact: true })
+			.getByRole('button')
+			.elements()
+			.find((button) => button.hasAttribute('data-bs-dismiss') && isReachable(button))
+		await clickDialogControl(readName(open), readName(requireValue(dismiss)))
+		await waitForCondition('the preceding dialog closes', () => !isRendered(open))
+		await waitForCondition('the preceding backdrop closes', () => collectOverlays().length === 0)
+	}
+	if (readOverlayVisibility(context) !== state) {
+		if (state === 'shown') await clickAccessibleWithin(context.region, 'button', context.control)
+		else await clickDialogControl(requireValue(context.dialog), requireValue(context.options?.[0]))
+	}
+	await assertOverlayVisibility(context, state)
+}
+
+async function actOnOverlayControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = readOverlayHost(context)
+	const profile = requireValue(
+		requireValue(context.buttons?.get(context.control)).getAttribute('data-bs-toggle'),
+	)
+	const before = readOverlayVisibility(context)
+	const [door, keys] = event.split(':')
+	if (
+		before === 'hidden' &&
+		keys !== 'click' &&
+		document.activeElement !== context.buttons?.get(context.control)
+	) {
+		await clickAccessibleWithin(
+			'Contents',
+			'link',
+			context.region === 'Live examples' ? 'Live components' : context.region,
+		)
+		await traverseAccessibleWithin(context.region, 'button', context.control)
+	}
+	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
+		(name) => `${name}.bs.${profile}`,
+	)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (door === 'open') {
+			if (keys === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
+			else await pressKeys(requireValue(keys))
+		} else if (door === 'backdrop') await clickDialogBackdrop(requireValue(context.dialog))
+		else if (door === 'escape') await pressKeys('{Escape}')
+		else if (door === 'tab') {
+			await pressKeys('{Tab}')
+			if (!host.contains(document.activeElement))
+				throw new Error(`${context.dialog} lost trapped focus`)
+		} else {
+			const control = requireValue(context.options?.[Number(door)])
+			if (keys === 'click') await clickDialogControl(requireValue(context.dialog), control)
+			else {
+				if (
+					!(document.activeElement instanceof HTMLElement) ||
+					readName(document.activeElement) !== control
+				)
+					await traverseFocus('button', control)
+				if (!host.contains(document.activeElement))
+					throw new Error(`${control} is outside its dialog`)
+				await pressKeys(requireValue(keys))
+			}
+		}
+		const refused =
+			(door === 'escape' && host.getAttribute('data-bs-keyboard') === 'false') ||
+			(door === 'backdrop' && host.getAttribute('data-bs-backdrop') === 'static')
+		const expected =
+			door === 'open'
+				? names.slice(0, 2)
+				: before === 'hidden' || door === 'tab'
+					? []
+					: refused
+						? names.slice(4)
+						: names.slice(2, 4)
+		await waitForCondition(
+			`${context.control} completes ${event}`,
+			() => recorder.count === expected.length,
+		)
+		await waitForAnimations(host)
+		await waitForFrame()
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected overlay events`)
+		if (before === 'shown' && !refused && door !== 'tab') {
+			await waitForCondition(
+				'the dialog restores opener focus',
+				() => document.activeElement === context.buttons?.get(context.control),
+			)
+		}
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists edge panel activation, dismissal, focus trapping, and hidden Escape doors. */
+export const OFFCANVAS_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Offcanvas',
+			control: 'Open the start panel',
+			dialog: 'Shipment filters',
+			text: 'Region: Europe',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the end panel',
+			dialog: 'Order summary',
+			text: 'Order 7731 holds two parcels bound for Rotterdam.',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the top panel',
+			dialog: 'Service notice',
+			text: 'The Rotterdam terminal closes early on 2026-10-18.',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the bottom panel',
+			dialog: 'Recent activity',
+			text: 'Mira Patel updated the customs invoice 5 minutes ago.',
+			options: ['Close'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Open side panel',
+			dialog: 'Side panel example',
+			text: 'Supporting information stays within reach.',
+			options: ['Close side panel'],
+		},
+	].flatMap((specimen) =>
+		[
+			'open:click',
+			'0:click',
+			'escape:hidden',
+			'tab:shown',
+			...(specimen.control === 'Open the start panel'
+				? ['open:{Enter}', 'open: ', '0:{Enter}', '0: ', 'escape:shown', 'backdrop:shown']
+				: []),
+		].map((event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen,
+			transition: {
+				name: `${specimen.control} through ${event}`,
+				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+				event,
+				to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
+			},
+			arrange: arrangeOverlayVisibility,
+			act: actOnOverlayControl,
+			assert: assertOverlayVisibility,
+		})),
+	),
+)
+
+/** Lists modal activation, each dismiss control, static refusals, and trapped Tab doors. */
+export const MODAL_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Modal',
+			control: 'Open the archive dialog',
+			dialog: 'Archive the harbor project?',
+			text: 'Archiving moves the 42 project files to cold storage.',
+			options: ['Close', 'Keep the project', 'Archive the project'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the static dialog',
+			dialog: 'Save your changes?',
+			text: 'A click on the backdrop and the Escape key leave this dialog open;',
+			options: ['Save the changes'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the centered dialog',
+			dialog: 'Session ending',
+			text: 'Your session ends in 2 minutes.',
+			options: ['Close', 'Stay signed in to the workspace'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the scrollable dialog',
+			dialog: 'Workspace terms',
+			text: 'These terms cover your use of the Veneer demo workspace.',
+			options: ['Close', 'Accept the terms'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Open dialog',
+			dialog: 'Dialog example',
+			text: 'The menu and hint share this dialog.',
+			options: ['Close dialog', 'Done'],
+		},
+	].flatMap((specimen) =>
+		[
+			'open:click',
+			...specimen.options.map((_control, index) => `${index}:click`),
+			'escape:hidden',
+			'tab:shown',
+			...(specimen.control === 'Open the archive dialog'
+				? [
+						'open:{Enter}',
+						'open: ',
+						'open:{Enter}{Enter}',
+						'0:{Enter}',
+						'0: ',
+						'escape:shown',
+						'backdrop:shown',
+					]
+				: []),
+			...(specimen.control === 'Open the static dialog' ? ['escape:shown', 'backdrop:shown'] : []),
+		].map((event): ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen,
+			transition: {
+				name: `${specimen.control} through ${event}`,
+				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+				event,
+				to:
+					event.startsWith('open') ||
+					event === 'tab:shown' ||
+					(specimen.control === 'Open the static dialog' &&
+						(event === 'escape:shown' || event === 'backdrop:shown'))
+						? 'shown'
+						: 'hidden',
+			},
+			arrange: arrangeOverlayVisibility,
+			act: actOnOverlayControl,
+			assert: assertOverlayVisibility,
+		})),
+	),
+)
+
+/**
+ * Opens the live dialog containing a nested component and waits for its presented state.
+ * @param context - The nested control's named dialog and opener.
+ * @returns Completion after the dialog's paint settles.
+ */
+export async function openComponentDialog(context: ComponentSpecimen): Promise<void> {
+	const dialog = requireValue(context.dialog)
+	if (countDialogs(dialog) === 0)
+		await clickAccessibleWithin(context.region, 'button', requireValue(context.opener))
+	await waitForCondition(`${dialog} presents its nested controls`, () => countDialogs(dialog) === 1)
+	await waitForAnimations(page.getByRole('dialog', { name: dialog, exact: true }).element())
+}
+
+/** Lists the nested menu's wiring, button item, singleton arrow boundaries, and Escape refusal. */
+export const DIALOG_DROPDOWN_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+> = Object.freeze(
+	[
+		{ from: false, event: 'click', to: true },
+		{ from: true, event: 'click', to: false },
+		{ from: false, event: '{Escape}', to: false },
+		{ from: true, event: '{ArrowDown}', to: true },
+		{ from: true, event: '{ArrowUp}', to: true },
+		{ from: true, event: '{ArrowDown}{ArrowDown}', to: true },
+		{ from: true, event: 'Close menu', to: false },
+		{ from: true, event: 'outside', to: false },
+	].map(({ from, event, to }): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
+		specimen: {
+			region: 'Live examples',
+			control: 'Example menu',
+			opener: 'Open dialog',
+			dialog: 'Dialog example',
+			options: ['Close menu'],
+			role: 'button',
+		},
+		transition: {
+			name: `Example menu ${from} through ${event}`,
+			from: `expanded=${from}`,
+			event,
+			to: `expanded=${to}`,
+		},
+		arrange: arrangeDropdownExpansion,
+		act: actOnDropdownControl,
+		assert: assertDropdownExpansion,
+	})),
+)
+
+async function arrangeDialogHint(context: ComponentSpecimen, state: string): Promise<void> {
+	await openComponentDialog(context)
+	if (readTipVisibility(context) === 'shown') {
+		await clickDialogControl(requireValue(context.dialog), 'Close dialog')
+		await waitForCondition(
+			'the hint dialog closes',
+			() => countDialogs(requireValue(context.dialog)) === 0,
+		)
+		await openComponentDialog(context)
+	}
+	await hoverAccessible('button', 'Close dialog')
+	await assertTipVisibility(context, 'hidden')
+	if (state === 'hidden') return
+	if ((context.clicks ?? 0) > 0) {
+		for (let click = 0; click < requireValue(context.clicks); click++)
+			await clickDialogControl(requireValue(context.dialog), context.control)
+		if (context.focused) await hoverAccessible('button', 'Close dialog')
+		else await pressKeys('{Tab}')
+	} else if (context.focused) await traverseFocus('button', context.control)
+	else await hoverAccessible('button', context.control)
+	await assertTipVisibility(context, state)
+}
+
+async function actOnDialogHint(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const names = ['show', 'inserted', 'shown', 'hide', 'hidden'].map((name) => `${name}.bs.tooltip`)
+	const before = readTipVisibility(context)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'hover') await hoverAccessible('button', context.control)
+		else if (event === 'focus') await traverseFocus('button', context.control)
+		else if (event === 'leave') await hoverAccessible('button', 'Close dialog')
+		else if (event === 'blur') await pressKeys('{Tab}')
+		else if (event === 'click')
+			await clickDialogControl(requireValue(context.dialog), context.control)
+		else if (event === 'dismiss')
+			await clickDialogControl(requireValue(context.dialog), 'Close dialog')
+		else await pressKeys(event)
+		await waitForFrame()
+		const expected =
+			before === readTipVisibility(context)
+				? []
+				: before === 'hidden'
+					? names.slice(0, 3)
+					: names.slice(3)
+		await waitForCondition(
+			'the dialog hint completes its events',
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error('The dialog hint emitted unexpected events')
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists the dialog hint's combined hover, focus, click latch, and modal-dismissal doors. */
+export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ door: 'hover', event: 'hover', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'focus', event: 'focus', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'leave', event: 'leave', from: true, to: false, focused: false, clicks: 0 },
+		{ door: 'blur', event: 'blur', from: true, to: false, focused: true, clicks: 0 },
+		{
+			door: 'Escape closes the dialog',
+			event: '{Escape}',
+			from: true,
+			to: false,
+			focused: true,
+			clicks: 0,
+		},
+		{ door: 'hover again', event: 'hover', from: true, to: true, focused: false, clicks: 0 },
+		{ door: 'click', event: 'click', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'click again', event: 'click', from: true, to: true, focused: true, clicks: 1 },
+		{ door: 'blur after click', event: 'blur', from: true, to: true, focused: true, clicks: 1 },
+		{ door: 'leave after click', event: 'leave', from: true, to: true, focused: false, clicks: 1 },
+		{
+			door: 'blur after two clicks',
+			event: 'blur',
+			from: true,
+			to: false,
+			focused: true,
+			clicks: 2,
+		},
+		{ door: 'modal dismissal', event: 'dismiss', from: true, to: false, focused: true, clicks: 1 },
+	].map(
+		({
+			door,
+			event,
+			from,
+			to,
+			focused,
+			clicks,
+		}): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen: {
+				region: 'Live examples',
+				control: 'Show hint',
+				opener: 'Open dialog',
+				dialog: 'Dialog example',
+				text: 'A short example hint',
+				focused,
+				clicks,
+			},
+			transition: {
+				name: `Dialog hint through ${door}`,
+				from: from ? 'shown' : 'hidden',
+				event,
+				to: to ? 'shown' : 'hidden',
+			},
+			arrange: arrangeDialogHint,
+			act: actOnDialogHint,
+			assert: assertTipVisibility,
+		}),
+	),
+)
+
+/**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
  * @param scenarios - The complete table, retained without dropping or copying a row.
  * @returns Every row in an order that reduces fixture restoration through the controls.
@@ -2356,7 +2869,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	{
 		family: 'tooltip',
 		variant: 'dark-390',
-		scenarios: TOOLTIP_SCENARIOS,
+		scenarios: [...TOOLTIP_SCENARIOS, ...DIALOG_TOOLTIP_SCENARIOS],
 		state: readTipVisibility,
 	},
 	{
@@ -2374,7 +2887,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	{
 		family: 'dropdown',
 		variant: 'light-390',
-		scenarios: sequenceComponentScenarios(DROPDOWN_SCENARIOS),
+		scenarios: sequenceComponentScenarios([...DROPDOWN_SCENARIOS, ...DIALOG_DROPDOWN_SCENARIOS]),
 		state: readDropdownExpansion,
 	},
 	{
@@ -2395,6 +2908,18 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(CAROUSEL_SCENARIOS),
 		state: readCarouselSelection,
+	},
+	{
+		family: 'offcanvas',
+		variant: 'dark-1280',
+		scenarios: sequenceComponentScenarios(OFFCANVAS_SCENARIOS),
+		state: readOverlayVisibility,
+	},
+	{
+		family: 'modal',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(MODAL_SCENARIOS),
+		state: readOverlayVisibility,
 	},
 ])
 
