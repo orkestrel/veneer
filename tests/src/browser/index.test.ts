@@ -28,6 +28,7 @@ describe('src browser entry', () => {
 				'HTML_ALLOWLIST',
 				'HTML_URI_ATTRIBUTES',
 				'HTML_URI_PATTERN',
+				'Hold',
 				'LOCK_SELECTORS',
 				'Lock',
 				'MODAL_DEFAULTS',

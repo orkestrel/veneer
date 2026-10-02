@@ -1,4 +1,4 @@
-import { Lock } from '@src/browser'
+import { Hold, Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
 import { DepartureLedger, buildModal, createOracle } from '../../setupBrowser.js'
@@ -7,6 +7,30 @@ import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('body scrollbar lock', () => {
+	it('shares restoration with a generic style hold', () => {
+		const root = document.implementation.createHTMLDocument()
+		root.body.style.overflow = 'auto'
+		const hold = new Hold()
+		const lock = new Lock(root)
+		try {
+			hold.styles.acquire(root.body, 'overflow')
+			root.body.style.overflow = 'scroll'
+			lock.acquire()
+			hold.release()
+			expect(root.body.style.overflow).toBe('hidden')
+			lock.release()
+			expect(root.body.style.overflow).toBe('auto')
+			lock.acquire()
+			hold.styles.acquire(root.body, 'overflow')
+			lock.release()
+			expect(root.body.style.overflow).toBe('hidden')
+			hold.release()
+			expect(root.body.style.overflow).toBe('auto')
+		} finally {
+			hold.release()
+			lock.destroy()
+		}
+	})
 	it('preserves inline priority that Bootstrap drops on release', async () => {
 		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
 		const original = document.body.getAttribute('style')

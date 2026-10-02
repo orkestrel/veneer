@@ -1,5 +1,11 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createOffcanvasPlugin, Registry, createEngine, createOffcanvas } from '@src/browser'
+import {
+	createOffcanvasPlugin,
+	Registry,
+	createEngine,
+	createOffcanvas,
+	createModal,
+} from '@src/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -11,11 +17,75 @@ import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
-import { readTargetEvents, DepartureLedger, createOracle, runSteps } from '../../setupBrowser.js'
+import {
+	buildOverlayHolds,
+	readOverlayHolds,
+	readTargetEvents,
+	DepartureLedger,
+	createOracle,
+	runSteps,
+} from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
+	it.each([false, true])(
+		'keeps the newer modal trap when the older offcanvas releases, modal first %s',
+		async (reverse) => {
+			const fixture = buildOverlayHolds()
+			const oracle = await createOracle({ plugin: 'Offcanvas', markup: fixture.markup })
+			document.body.append(fixture.element)
+			const original = document.body.getAttribute('style')
+			const originalClass = document.body.getAttribute('class')
+			const offcanvas = createOffcanvas(
+				requireValue(fixture.element.querySelector<HTMLElement>('#hold-offcanvas')),
+			)
+			const modal = createModal(
+				requireValue(fixture.element.querySelector<HTMLElement>('#hold-modal')),
+			)
+			const expectedOffcanvas = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-offcanvas')),
+				'Offcanvas',
+			)
+			const expectedModal = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-modal')),
+				'Modal',
+			)
+			try {
+				const expected = await readOverlayHolds(
+					requireValue(oracle.root.querySelector<HTMLElement>('#hold-overlays')),
+					(family, method) => (family === 'modal' ? expectedModal : expectedOffcanvas).call(method),
+					reverse,
+				)
+				const actual = await readOverlayHolds(
+					fixture.element,
+					(family, method) => (family === 'modal' ? modal : offcanvas)[method](),
+					reverse,
+				)
+				const rows = ledger.rows.filter(
+					(row) =>
+						row.scenario.startsWith('trap-owner') &&
+						row.scenario.includes(reverse ? 'modal-first' : 'offcanvas-first'),
+				)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(actual[2]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+					reverse ? 'hold-outside' : 'hold-inside',
+				)
+				expect(actual[3]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+					'hold-outside',
+				)
+			} finally {
+				modal.destroy()
+				offcanvas.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+				if (original === null) document.body.removeAttribute('style')
+				else document.body.setAttribute('style', original)
+				if (originalClass === null) document.body.removeAttribute('class')
+				else document.body.setAttribute('class', originalClass)
+			}
+		},
+	)
 	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')

@@ -1,6 +1,6 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import type { TabInterface } from '@src/browser'
-import { createTabPlugin, Registry, createEngine, createTab } from '@src/browser'
+import { createTabPlugin, Registry, createEngine, createTab, createCollapse } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readDepartures } from '../../setup.js'
@@ -17,6 +17,79 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tab oracle', () => {
+	it.each([false, true])(
+		'keeps counted sibling roles and selection until the last destroy, reverse %s',
+		(reverse) => {
+			const fixture = buildTabs()
+			document.body.append(fixture.element)
+			const first = createTab(requireValue(fixture.element.querySelector<HTMLElement>('#first')))
+			const last = createTab(requireValue(fixture.element.querySelector<HTMLElement>('#last')))
+			try {
+				last.show()
+				const owners = reverse ? [last, first] : [first, last]
+				owners[0]?.destroy()
+				expect(fixture.element.querySelector('ul')?.getAttribute('role')).toBe('tablist')
+				expect(fixture.element.querySelector('#last')?.getAttribute('aria-selected')).toBe('true')
+				expect(fixture.element.querySelector('#last-pane')?.classList.contains('show')).toBe(true)
+				owners[1]?.destroy()
+				expect(fixture.element.querySelector('ul')?.hasAttribute('role')).toBe(false)
+				expect(fixture.element.querySelector('#last')?.hasAttribute('aria-selected')).toBe(false)
+				expect(fixture.element.querySelector('#last-pane')?.classList.contains('show')).toBe(false)
+			} finally {
+				first.destroy()
+				last.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it.each([false, true])(
+		'shares a counted panel show token with collapse, collapse first %s',
+		(collapseFirst) => {
+			const fixture = buildTabs()
+			document.body.append(fixture.element)
+			const panel = requireValue(fixture.element.querySelector<HTMLElement>('#first-pane'))
+			panel.classList.add('collapse')
+			const tab = createTab(requireValue(fixture.element.querySelector<HTMLElement>('#first')))
+			const collapse = createCollapse(panel, { toggle: false })
+			try {
+				tab.show()
+				panel.classList.add('author')
+				const owners = collapseFirst ? [collapse, tab] : [tab, collapse]
+				owners[0]?.destroy()
+				expect(panel.classList.contains('show')).toBe(true)
+				owners[1]?.destroy()
+				expect(panel.classList.contains('show')).toBe(false)
+				expect(panel.classList.contains('author')).toBe(true)
+			} finally {
+				tab.destroy()
+				collapse.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it('leaves counted tab dropdown coupling equal to Bootstrap after destroy', async () => {
+		const fixture = buildTabs(false, false, true)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const tab = createTab(requireValue(fixture.element.querySelector<HTMLElement>('#last')))
+		try {
+			const host = requireValue(oracle.root.querySelector('#last'))
+			oracle.call(host, 'show')
+			tab.show()
+			oracle.call(host, 'dispose')
+			tab.destroy()
+			for (const selector of ['.dropdown', '.dropdown-toggle', '.dropdown-menu']) {
+				const actual = requireValue(fixture.element.querySelector(selector))
+				const expected = requireValue(oracle.root.querySelector(selector))
+				expect(actual.className).toBe(expected.className)
+				expect(actual.getAttribute('aria-expanded')).toBe(expected.getAttribute('aria-expanded'))
+			}
+		} finally {
+			tab.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 	afterEach(() => createEngine(document).destroy())
 	it.each(['tab', 'pill', 'list'])(
 		'matches disabled anchors and AREA default prevention for %s',
@@ -84,7 +157,7 @@ describe('Tab oracle', () => {
 				checkpoint('tab-destroyed')
 			})
 			const rows = ledger.rows.filter((row) => row.scenario.startsWith('tab'))
-			expect(rows).toHaveLength(18)
+			expect(rows).toHaveLength(26)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(

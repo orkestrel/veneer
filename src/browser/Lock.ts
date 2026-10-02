@@ -1,4 +1,5 @@
-import type { LockContext, LockInterface, LockSnapshot } from './types.js'
+import type { LockContext, LockInterface, LockTarget } from './types.js'
+import { Hold } from './Hold.js'
 import { LOCK_SELECTORS } from './constants.js'
 
 /**
@@ -12,6 +13,7 @@ export class Lock implements LockInterface {
 	static #documents = new WeakMap<Document, LockContext>()
 	#document: Document
 	#lifetime = new AbortController()
+	#hold = new Hold()
 
 	/**
 	 * Configures a lock without changing document styles.
@@ -44,6 +46,10 @@ export class Lock implements LockInterface {
 		if (this.destroyed || this.active) return
 		const existing = Lock.#documents.get(this.#document)
 		if (existing) {
+			for (const { element, property } of existing.targets) {
+				this.#hold.attributes.acquire(element, `data-bs-${property}`)
+				this.#hold.styles.acquire(element, property)
+			}
 			Lock.#documents.set(this.#document, {
 				...existing,
 				owners: new Set([...existing.owners, this]),
@@ -51,9 +57,9 @@ export class Lock implements LockInterface {
 			return
 		}
 		const width = this.width
-		const snapshots: LockSnapshot[] = []
+		const targets: LockTarget[] = []
 		const body = this.#document.body
-		this.#write(body, 'overflow', 'hidden', snapshots)
+		this.#write(body, 'overflow', 'hidden', targets)
 		for (const element of [
 			body,
 			...this.#document.querySelectorAll<HTMLElement>(LOCK_SELECTORS.fixed),
@@ -67,7 +73,7 @@ export class Lock implements LockInterface {
 				element,
 				'padding-right',
 				`${Number.parseFloat(getComputedStyle(element).paddingRight) + width}px`,
-				snapshots,
+				targets,
 			)
 		}
 		for (const element of this.#document.querySelectorAll<HTMLElement>(LOCK_SELECTORS.sticky)) {
@@ -76,10 +82,10 @@ export class Lock implements LockInterface {
 				element,
 				'margin-right',
 				`${Number.parseFloat(getComputedStyle(element).marginRight) - width}px`,
-				snapshots,
+				targets,
 			)
 		}
-		Lock.#documents.set(this.#document, { width, snapshots, owners: new Set([this]) })
+		Lock.#documents.set(this.#document, { width, targets, owners: new Set([this]) })
 	}
 
 	/** Restores the original inline values and saved attributes after the final owner releases. */
@@ -88,18 +94,10 @@ export class Lock implements LockInterface {
 		if (!context?.owners.has(this)) return
 		const owners = new Set(context.owners)
 		owners.delete(this)
+		this.#hold.release()
 		if (owners.size > 0) {
 			Lock.#documents.set(this.#document, { ...context, owners })
 			return
-		}
-		// Bootstrap settles the saved attribute before it writes the style back, and the transcript keeps that order.
-		for (const snapshot of context.snapshots) {
-			const name = `data-bs-${snapshot.property}`
-			if (snapshot.attribute === undefined) snapshot.element.removeAttribute(name)
-			else snapshot.element.setAttribute(name, snapshot.attribute)
-			if (snapshot.value)
-				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
-			else snapshot.element.style.removeProperty(snapshot.property)
 		}
 		Lock.#documents.delete(this.#document)
 	}
@@ -110,16 +108,12 @@ export class Lock implements LockInterface {
 		this.#lifetime.abort()
 	}
 
-	#write(element: HTMLElement, property: string, value: string, snapshots: LockSnapshot[]): void {
+	#write(element: HTMLElement, property: string, value: string, targets: LockTarget[]): void {
 		const original = element.style.getPropertyValue(property)
 		const attribute = `data-bs-${property}`
-		snapshots.push({
-			element,
-			property,
-			value: original,
-			priority: element.style.getPropertyPriority(property),
-			attribute: element.getAttribute(attribute) ?? undefined,
-		})
+		targets.push({ element, property })
+		this.#hold.attributes.acquire(element, attribute)
+		this.#hold.styles.acquire(element, property)
 		if (original) element.setAttribute(attribute, original)
 		element.style.setProperty(property, value)
 	}
