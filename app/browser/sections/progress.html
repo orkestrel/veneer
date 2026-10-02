@@ -1,0 +1,220 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure class="card h-100 mb-0" aria-labelledby="progress-values-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+				<div class="vstack gap-3 w-100">
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Upload progress"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar w-25">25%</div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Upload progress"
+						aria-valuenow="50"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar w-50">50%</div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Upload progress"
+						aria-valuenow="75"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar w-75">75%</div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Upload progress"
+						aria-valuenow="100"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar w-100">100%</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-values-title" class="d-block fw-semibold">Values with labels</span>
+				<code class="text-body-secondary">progress progress-bar w-25 w-50 w-75 w-100</code>
+				<span class="d-block mt-1"
+					>Width utilities set each bar in quarter steps, so no style attribute is needed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure class="card h-100 mb-0" aria-labelledby="progress-colors-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+				<div class="vstack gap-3 w-100">
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Tests passed"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar bg-success w-25"></div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Disk used"
+						aria-valuenow="50"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar text-bg-info w-50"></div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Memory used"
+						aria-valuenow="75"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar text-bg-warning w-75"></div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Errors"
+						aria-valuenow="100"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar bg-danger w-100"></div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-colors-title" class="d-block fw-semibold">Colors</span>
+				<code class="text-body-secondary"
+					>progress-bar bg-success text-bg-info text-bg-warning bg-danger</code
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure class="card h-100 mb-0" aria-labelledby="progress-striped-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+				<div class="vstack gap-3 w-100">
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Import"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar progress-bar-striped w-25"></div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Import"
+						aria-valuenow="50"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar progress-bar-striped bg-success w-50"></div>
+					</div>
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Import"
+						aria-valuenow="75"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar progress-bar-striped text-bg-warning w-75"></div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-striped-title" class="d-block fw-semibold">Striped</span>
+				<code class="text-body-secondary">progress-bar progress-bar-striped</code>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure class="card h-100 mb-0" aria-labelledby="progress-animated-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+				<div class="vstack gap-3 w-100">
+					<div
+						class="progress"
+						role="progressbar"
+						aria-label="Video encoding"
+						aria-valuenow="75"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar progress-bar-striped progress-bar-animated w-75"></div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-animated-title" class="d-block fw-semibold">Animated stripes</span>
+				<code class="text-body-secondary">progress-bar-striped progress-bar-animated</code>
+				<span class="d-block mt-1">The stripes move without end.</span>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12">
+		<figure class="card h-100 mb-0" aria-labelledby="progress-stacked-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+				<div class="progress-stacked w-100">
+					<div
+						class="progress w-25"
+						role="progressbar"
+						aria-label="Documents"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar">Documents</div>
+					</div>
+					<div
+						class="progress w-25"
+						role="progressbar"
+						aria-label="Photos"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar bg-success">Photos</div>
+					</div>
+					<div
+						class="progress w-25"
+						role="progressbar"
+						aria-label="Backups"
+						aria-valuenow="25"
+						aria-valuemin="0"
+						aria-valuemax="100"
+					>
+						<div class="progress-bar text-bg-info">Backups</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="progress-stacked-title" class="d-block fw-semibold"
+					>Stacked segments of storage</span
+				>
+				<code class="text-body-secondary">progress-stacked progress w-25 progress-bar</code>
+			</figcaption>
+		</figure>
+	</div>
+</div>
