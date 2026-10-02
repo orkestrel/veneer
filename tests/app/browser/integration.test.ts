@@ -43,7 +43,7 @@ import { createEngine } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
-import { SECTIONS, TAILWIND_CLASSES, TITLE } from '../../../app/browser/constants.js'
+import { GROUPS, SECTIONS, TAILWIND_CLASSES, TITLE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { unexcluded } from '../../../app/browser/recipe.json'
 import { ICONS } from '../../../app/browser/templates.js'
@@ -52,6 +52,7 @@ import {
 	FACE_SCENARIOS,
 	FROZEN_CONTROLS,
 	LEAKED_VALUES,
+	PAIR_SCENARIOS,
 	REFUSED_CONTROLS,
 	TAILWIND_READINGS,
 	THEME_LABELS,
@@ -66,6 +67,7 @@ import {
 	destroyShowcase,
 	parseTheme,
 	readFace,
+	readSelection,
 	readSurface,
 	readTailwind,
 	readTheme,
@@ -524,7 +526,12 @@ describe('showcase matrix', () => {
 
 		const blocks = collectBootstrapGroups()
 		const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
-		expect(images).toHaveLength(2)
+		expect(blocks.map(({ id }) => id)).toEqual(
+			GROUPS.filter(({ id }) => id !== 'tailwindcss').flatMap((group) => [
+				`group-${group.id}`,
+				...SECTIONS.filter((section) => section.group === group.id).map(({ id }) => id),
+			]),
+		)
 		const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
 		for (const face of ['bootstrap', 'tailwindcss'] as const) {
 			await applyFace(face)
@@ -594,6 +601,18 @@ describe('showcase matrix', () => {
 		const adopted = adoptSheet(unexcluded)
 		try {
 			await waitForPaint()
+			const values = TAILWIND_READINGS.map(readTailwind)
+			expect(values).toEqual(
+				TAILWIND_READINGS.map((reading) =>
+					resolveExpectation(reading, 'unexcluded', variant.width),
+				),
+			)
+			rows.push(
+				...TAILWIND_READINGS.map(
+					(reading, index) =>
+						`${variant.name} unexcluded ${reading.specimen} ${reading.subject} ${reading.property}: ${values[index]}`,
+				),
+			)
 			const controlled = collectDepartures(plain, readSurface(collapse))
 			expect(
 				controlled.some(
@@ -652,6 +671,11 @@ describe('showcase statechart', () => {
 				scenarios: THEME_SCENARIOS,
 				build: () => buildJourney(OWN),
 				state: readTheme,
+			}),
+			createHarness({
+				scenarios: PAIR_SCENARIOS,
+				build: () => buildJourney(OWN),
+				state: readSelection,
 			}),
 		]) {
 			try {
