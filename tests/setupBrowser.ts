@@ -1,8 +1,8 @@
 import type {
 	ComponentInterface,
-	EngineAdapter,
-	EngineInteraction,
-	EngineScopeInterface,
+	PluginInput,
+	PluginInteraction,
+	ComponentContext,
 	FloatingPlacement,
 	PlacementOptions,
 } from '../src/browser/types.js'
@@ -40,7 +40,8 @@ import {
 import { page, userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
-import { readInput, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
+import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
+import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { Placement } from '../src/browser/Placement.js'
 import { readLonghands } from './setupStyles.js'
 
@@ -1569,10 +1570,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 				dropdown ? '.dropdown-menu' : `.${scenario.plugin.toLowerCase()}`,
 			),
 		)
-		const input = readInput(
-			toggle,
-			dropdown ? 'dropdown' : scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover',
-		)
+		const input = dropdown ? parseInput(toggle) : parseTipInput(toggle)
 		const position = dropdown
 			? resolveDropdownOptions(input).position
 			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
@@ -2134,21 +2132,32 @@ export function buildComponentLifetime(element: HTMLElement): ComponentInterface
 }
 
 /** Builds a factory-boundary recorder without implementing plugin behavior.
- * @returns The adapter and records of creation, dispatch, and dropdown clearing.
+ * @param input - Consumer plugin construction and routing overrides.
+ * @returns The plugin and records of creation, dispatch, and clearing.
  */
-export function buildEngineAdapter() {
-	const creations = createRecorder<readonly [HTMLElement, EngineScopeInterface]>()
-	const dispatches = createRecorder<readonly [ComponentInterface, EngineInteraction]>()
-	const clears = createRecorder<readonly [Event, EngineScopeInterface]>()
-	const adapter = Object.freeze<EngineAdapter>({
-		create(element, owner) {
-			creations.handler(element, owner)
-			return buildComponentLifetime(element)
+export function buildEnginePlugin(input: Partial<PluginInput<ComponentInterface>> = {}) {
+	const creations = createRecorder<readonly [HTMLElement, ComponentContext<ComponentInterface>]>()
+	const dispatches =
+		createRecorder<readonly [ComponentInterface, PluginInteraction<ComponentInterface>]>()
+	const clears = createRecorder<readonly [Event, ComponentContext<ComponentInterface>]>()
+	const lifetimes = new WeakSet<object>()
+	const plugin = buildPlugin<ComponentInterface>({
+		name: input.name ?? 'notice',
+		is: (value): value is ComponentInterface => isObject(value) && lifetimes.has(value),
+		create(element, registry) {
+			creations.handler(element, registry)
+			const component = input.create?.(element, registry) ?? buildComponentLifetime(element)
+			lifetimes.add(component)
+			registry.own(component)
+			return component
 		},
-		dispatch: dispatches.handler,
-		clear: clears.handler,
+		routes: input.routes ?? [
+			{ event: 'mechanics-route', selector: '[data-notice]', execute: dispatches.handler },
+		],
+		...(input.boot ? { boot: input.boot } : {}),
+		clear: input.clear ?? { events: ['mechanics-clear'], execute: clears.handler },
 	})
-	return { adapter, creations, dispatches, clears }
+	return { plugin, creations, dispatches, clears }
 }
 
 /** Builds identical carousel markup with controls, indicators, and visible item content. */

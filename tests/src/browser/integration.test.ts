@@ -17,9 +17,9 @@ import {
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { buildButton, buildDropdown, buildModal } from '../../setupBrowser.js'
+import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
-import { readDepartures } from '../../setup.js'
 
 describe('browser composition', () => {
 	it('requires every departure scenario to be claimed by its named proof filter', () => {

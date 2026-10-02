@@ -6,7 +6,6 @@ import {
 	isInputAllowlist,
 	isVisible,
 	isDisabled,
-	isTrigger,
 } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -72,9 +71,6 @@ describe('browser input guards', () => {
 			expect(isDisabled(summary)).toBe(false)
 			summary.classList.add('disabled')
 			expect(isDisabled(summary)).toBe(true)
-			expect(isTrigger(build('a'), 'A')).toBe(true)
-			expect(isTrigger(button, 'A')).toBe(false)
-			expect(isVisible(null)).toBe(false)
 		} finally {
 			details.remove()
 		}

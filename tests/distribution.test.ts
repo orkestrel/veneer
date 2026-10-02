@@ -994,6 +994,59 @@ function requireStage(context: TestContext): Stage {
 	return STAGE
 }
 
+describe('source browser consumer', () => {
+	it('keeps every built-in plugin for createEngine and only its own for createModal', async () => {
+		const factories = JSON.stringify(join(ROOT, 'src/browser/factories.ts').replaceAll('\\', '/'))
+		const bundles: string[] = []
+		for (const factory of ['createEngine', 'createModal']) {
+			const entry = join(SCRATCH, `${factory}.js`)
+			writeFileSync(entry, `import { ${factory} } from ${factories}\nconsole.log(${factory})\n`)
+			const result = await build({
+				configFile: false,
+				root: ROOT,
+				logLevel: 'silent',
+				resolve: { alias: { '@src/core': join(ROOT, 'src/core/index.ts') } },
+				build: { write: false, minify: false, rollupOptions: { input: entry } },
+			})
+			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
+			bundles.push(
+				result.output
+					.filter((output) => output.type === 'chunk')
+					.map((output) => output.code)
+					.join('\n'),
+			)
+		}
+		const [engine, modal] = bundles
+		if (engine === undefined || modal === undefined)
+			throw new Error('Expected both consumer bundles')
+		for (const name of [
+			'Alert',
+			'Button',
+			'Carousel',
+			'Collapse',
+			'Dropdown',
+			'Modal',
+			'Offcanvas',
+			'Popover',
+			'Scrollspy',
+			'Tab',
+			'Toast',
+			'Tooltip',
+		])
+			expect.soft(engine).toContain(`function create${name}Plugin(`)
+		expect.soft(engine).toContain('function createBootstrapPlugins(')
+		// A factory-only consumer proves the bundler drops what it does not reach, so the engine
+		// bundle's twelve plugins come from createEngine's list rather than from a kept module.
+		expect.soft(modal).toContain('function createModalPlugin(')
+		expect
+			.soft(modal.includes('function createTooltipPlugin('), 'createModal keeps the tooltip plugin')
+			.toBe(false)
+		expect
+			.soft(modal.includes('function createBootstrapPlugins('), 'createModal keeps the collection')
+			.toBe(false)
+	})
+})
+
 describe('installed package consumer', () => {
 	it('drops the registry a packed consumer does not import', async (context) => {
 		const stage = requireStage(context)

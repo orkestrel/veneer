@@ -40,7 +40,7 @@ export class Placement implements PlacementInterface {
 	#task: number | undefined
 	#name: string
 	#snapshots: PlacementSnapshot[] = []
-	#attribute: string | null
+	#attribute: string | undefined
 	#clippers: HTMLElement[] = []
 
 	/**
@@ -56,7 +56,7 @@ export class Placement implements PlacementInterface {
 		this.#settings = resolvePlacementOptions(options)
 		this.#window = options.element.ownerDocument.defaultView ?? window
 		this.#name = `--vn-placement-${++Placement.#sequence}`
-		this.#attribute = options.element.getAttribute(PLACEMENT_NAMES.attribute)
+		this.#attribute = options.element.getAttribute(PLACEMENT_NAMES.attribute) ?? undefined
 		for (const [element, properties] of [
 			[options.reference, PLACEMENT_PROPERTIES.reference],
 			[options.element, PLACEMENT_PROPERTIES.element],
@@ -145,7 +145,8 @@ export class Placement implements PlacementInterface {
 				snapshot.element.style.setProperty(snapshot.property, snapshot.value, snapshot.priority)
 			else snapshot.element.style.removeProperty(snapshot.property)
 		}
-		if (this.#attribute === null) this.#options.element.removeAttribute(PLACEMENT_NAMES.attribute)
+		if (this.#attribute === undefined)
+			this.#options.element.removeAttribute(PLACEMENT_NAMES.attribute)
 		else this.#options.element.setAttribute(PLACEMENT_NAMES.attribute, this.#attribute)
 		const root = this.#options.element.ownerDocument
 		const context = Placement.#sheets.get(root)

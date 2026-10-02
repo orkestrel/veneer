@@ -10,6 +10,7 @@ import type {
 	DropdownInterface,
 	DropdownOptions,
 	EngineInterface,
+	EngineOptions,
 	ModalInterface,
 	ModalOptions,
 	OffcanvasInterface,
@@ -33,20 +34,26 @@ import { Engine } from './Engine.js'
 import { Dropdown } from './Dropdown.js'
 import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
-import { Popover } from './Popover.js'
 import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
-import { Tooltip } from './Tooltip.js'
 import { Tip } from './Tip.js'
+import { Registry } from './Registry.js'
 import {
-	readInput,
-	resolveCarouselOptions,
-	resolveCollapseOptions,
-	resolveModalOptions,
-	resolveOffcanvasOptions,
-	resolveScrollspyOptions,
-} from './helpers.js'
+	createBootstrapPlugins,
+	createAlertPlugin,
+	createButtonPlugin,
+	createCarouselPlugin,
+	createCollapsePlugin,
+	createDropdownPlugin,
+	createModalPlugin,
+	createOffcanvasPlugin,
+	createPopoverPlugin,
+	createScrollspyPlugin,
+	createTabPlugin,
+	createToastPlugin,
+	createTooltipPlugin,
+} from './plugins.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -59,9 +66,12 @@ export function createPopover(
 	element: HTMLElement,
 	options: PopoverOptions = {},
 ): PopoverInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('popover', element, options, (existing) =>
-		existing instanceof Tip ? existing : new Popover(element, owner, options),
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createPopoverPlugin(),
+		element,
+		options,
+		(context) => new Tip(element, context, options, 'popover'),
 	)
 }
 
@@ -76,9 +86,12 @@ export function createTooltip(
 	element: HTMLElement,
 	options: TooltipOptions = {},
 ): TooltipInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('tooltip', element, options, (existing) =>
-		existing instanceof Tip ? existing : new Tooltip(element, owner, options),
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createTooltipPlugin(),
+		element,
+		options,
+		(context) => new Tip(element, context, options, 'tooltip'),
 	)
 }
 
@@ -95,15 +108,13 @@ export function createScrollspy(
 	element: HTMLElement,
 	options: ScrollspyOptions = {},
 ): ScrollspyInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('scrollspy', element, options, (existing) => {
-		if (existing instanceof Scrollspy) return existing
-		return new Scrollspy(
-			element,
-			owner,
-			resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
-		)
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createScrollspyPlugin(),
+		element,
+		options,
+		(context) => new Scrollspy(element, context, options),
+	)
 }
 
 /**
@@ -118,15 +129,13 @@ export function createCarousel(
 	element: HTMLElement,
 	options: CarouselOptions = {},
 ): CarouselInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('carousel', element, options, (existing) => {
-		if (existing instanceof Carousel) return existing
-		return new Carousel(
-			element,
-			owner,
-			resolveCarouselOptions(readInput(element, 'carousel'), options),
-		)
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createCarouselPlugin(),
+		element,
+		options,
+		(context) => new Carousel(element, context, options),
+	)
 }
 
 /** Creates or returns the registered dropdown with resolved markup and typed options.
@@ -140,22 +149,29 @@ export function createDropdown(
 	element: HTMLElement,
 	options: DropdownOptions = {},
 ): DropdownInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('dropdown', element, options, (existing) =>
-		existing instanceof Dropdown ? existing : new Dropdown(element, owner, options),
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createDropdownPlugin(),
+		element,
+		options,
+		(context) => new Dropdown(element, context, options),
 	)
 }
 
 /**
  * Boots one Bootstrap data API scope per root and returns the existing live scope on repeat calls.
  * @param root - Document or subtree to boot. Default: document.
+ * @param options - Complete plugin list used on first creation. Default: the default collection.
  * @returns The owning scope; destroy tears down only its owned instances.
  * @example
  * const engine = createEngine(document)
  * engine.destroy()
  */
-export function createEngine(root: Document | HTMLElement = document): EngineInterface {
-	return Engine.resolve(root)
+export function createEngine(
+	root: Document | HTMLElement = document,
+	options: EngineOptions = {},
+): EngineInterface {
+	return Engine.resolve(root, options.plugins ?? createBootstrapPlugins())
 }
 
 /**
@@ -168,11 +184,13 @@ export function createEngine(root: Document | HTMLElement = document): EngineInt
  * tab.show()
  */
 export function createTab(element: HTMLElement, options: TabOptions = {}): TabInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('tab', element, options, (existing) => {
-		if (existing instanceof Tab) return existing
-		return new Tab(element, owner, options)
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createTabPlugin(),
+		element,
+		options,
+		(context) => new Tab(element, context, options),
+	)
 }
 
 /**
@@ -188,15 +206,13 @@ export function createCollapse(
 	element: HTMLElement,
 	options: CollapseOptions = {},
 ): CollapseInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('collapse', element, options, (existing) => {
-		if (existing instanceof Collapse) return existing
-		return new Collapse(
-			element,
-			owner,
-			resolveCollapseOptions(readInput(element, 'collapse'), options, element.ownerDocument),
-		)
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createCollapsePlugin(),
+		element,
+		options,
+		(context) => new Collapse(element, context, options),
+	)
 }
 
 /**
@@ -209,12 +225,13 @@ export function createCollapse(
  * alert.close()
  */
 export function createAlert(element: HTMLElement, options: AlertOptions = {}): AlertInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('alert', element, options, (existing) => {
-		if (existing instanceof Alert) return existing
-		const component = new Alert(element, owner, options)
-		return component
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createAlertPlugin(),
+		element,
+		options,
+		(context) => new Alert(element, context, options),
+	)
 }
 
 /**
@@ -227,12 +244,13 @@ export function createAlert(element: HTMLElement, options: AlertOptions = {}): A
  * button.toggle()
  */
 export function createButton(element: HTMLElement, options: ButtonOptions = {}): ButtonInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('button', element, options, (existing) => {
-		if (existing instanceof Button) return existing
-		const component = new Button(element, owner, options)
-		return component
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createButtonPlugin(),
+		element,
+		options,
+		(context) => new Button(element, context, options),
+	)
 }
 
 /**
@@ -245,12 +263,13 @@ export function createButton(element: HTMLElement, options: ButtonOptions = {}):
  * toast.show()
  */
 export function createToast(element: HTMLElement, options: ToastOptions = {}): ToastInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('toast', element, options, (existing) => {
-		if (existing instanceof Toast) return existing
-		const component = new Toast(element, owner, options)
-		return component
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createToastPlugin(),
+		element,
+		options,
+		(context) => new Toast(element, context, options),
+	)
 }
 
 /**
@@ -262,16 +281,13 @@ export function createToast(element: HTMLElement, options: ToastOptions = {}): T
  * createModal(element, { dismiss: { backdrop: 'static' } }).show()
  */
 export function createModal(element: HTMLElement, options: ModalOptions = {}): ModalInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('modal', element, options, (existing) => {
-		if (existing instanceof Modal) return existing
-		const component = new Modal(
-			element,
-			owner,
-			resolveModalOptions(readInput(element, 'modal'), options),
-		)
-		return component
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createModalPlugin(),
+		element,
+		options,
+		(context) => new Modal(element, context, options),
+	)
 }
 
 /**
@@ -286,13 +302,11 @@ export function createOffcanvas(
 	element: HTMLElement,
 	options: OffcanvasOptions = {},
 ): OffcanvasInterface {
-	const owner = Engine.registry(element.ownerDocument)
-	return owner.settle('offcanvas', element, options, (existing) => {
-		if (existing instanceof Offcanvas) return existing
-		return new Offcanvas(
-			element,
-			owner,
-			resolveOffcanvasOptions(readInput(element, 'offcanvas'), options),
-		)
-	})
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createOffcanvasPlugin(),
+		element,
+		options,
+		(context) => new Offcanvas(element, context, options),
+	)
 }

@@ -1,12 +1,11 @@
-import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createModalPlugin, Registry, createEngine, createModal } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { createEngine, createModal } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { buildModal, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
@@ -175,7 +174,7 @@ describe('modal', () => {
 				expect(compareTranscripts(expected, control, []).differences.length).toBeGreaterThan(0)
 			}
 		} finally {
-			Engine.registry(document).component(fixture.element, 'modal')?.destroy()
+			new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
 			engine.destroy()
 			opener.remove()
 			fixture.element.remove()
@@ -421,7 +420,7 @@ describe('modal', () => {
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
-				Engine.registry(document).component(fixture.element, 'modal')?.destroy()
+				new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
 				engine.destroy()
 				opener.remove()
 				fixture.element.remove()
@@ -458,7 +457,7 @@ describe('modal', () => {
 			expect(events).toEqual([])
 			expect(createModal(fixture.element)).not.toBe(modal)
 		} finally {
-			Engine.registry(document).component(fixture.element, 'modal')?.destroy()
+			new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -484,7 +483,7 @@ describe('modal', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'modal')?.destroy()
+			new Registry(document).component(createModalPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

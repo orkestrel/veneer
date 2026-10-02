@@ -1,75 +1,69 @@
 import type {
-	BrowserPlugin,
+	ComponentContext,
 	ComponentInterface,
-	EngineAdapter,
 	EngineInterface,
-	EngineRegistryInterface,
-	EngineRoute,
-	EngineScopeInterface,
+	PluginInterface,
+	RegistryInterface,
 } from './types.js'
-import { DROPDOWN_TOGGLE, ENGINE_ROUTES } from './constants.js'
+import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
-import { resolveTargets } from './helpers.js'
-import { isBrowserElement, isDisabled, isTrigger } from './validators.js'
+import { Registry } from './Registry.js'
+import { resolvePlugins } from './helpers.js'
+import { isBrowserElement } from './validators.js'
 
 /**
- * Owns a boot scope, its components, and capture-phase Bootstrap data API routing.
+ * Owns a boot scope, its components, and capture-phase plugin routing.
  * @example
- * const engine = Engine.resolve(document)
+ * const engine = new Engine(document, [])
  * engine.destroy()
  */
 export class Engine implements EngineInterface {
 	static #scopes = new WeakMap<Document | HTMLElement, Engine>()
-	static #registries = new WeakMap<
-		Document,
-		Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>
-	>()
-	static #adapters = new Map<BrowserPlugin, EngineAdapter>()
-	static #contexts = new WeakMap<Document, EngineRegistryInterface>()
-	static #configured = new WeakSet<ComponentInterface>()
 	#root: Document | HTMLElement
 	#document: Document
+	#plugins: readonly PluginInterface[]
 	#controller = new AbortController()
-	#registry = new Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>()
-	#owned = new Map<ComponentInterface, BrowserPlugin>()
-	#context: EngineScopeInterface
-	#scoped: EngineScopeInterface
+	#owned = new Map<ComponentInterface, PluginInterface>()
+	#context: RegistryInterface
+	#scoped: RegistryInterface
 
 	/**
-	 * Creates a scope over an unbooted root; use resolve for repeated boot.
-	 * @param root - Document or subtree whose interactions this scope owns.
+	 * Creates a scope over an unbooted root with the supplied plugins.
+	 * @param root - Document or subtree whose interactions this scope owns. Default: document.
+	 * @param plugins - Plugins in dispatch order. Default: none.
+	 * @throws Thrown when the root has a live scope: VeneerError with code ENGINE_ROOT.
 	 */
-	constructor(root: Document | HTMLElement = document) {
+	constructor(root: Document | HTMLElement = document, plugins: readonly PluginInterface[] = []) {
+		const existing = Engine.#scopes.get(root)
+		if (existing && !existing.destroyed)
+			throw new VeneerError('ENGINE_ROOT', 'The root has a live scope', { root })
 		this.#root = root
 		this.#document = 'documentElement' in root ? root : root.ownerDocument
-		const signal = this.#controller.signal
-		this.#context = Object.freeze<EngineScopeInterface>({
-			root,
-			get destroyed() {
-				return signal.aborted
-			},
-			component: (element: HTMLElement, plugin: BrowserPlugin) => this.#component(element, plugin),
-			own: (plugin: BrowserPlugin, component: ComponentInterface) => this.#own(plugin, component),
-			release: (plugin: BrowserPlugin, component: ComponentInterface) =>
-				this.#release(plugin, component),
-			settle: (plugin, element, options, build) =>
-				Engine.#settle(this.#context, plugin, element, options, build),
-			destroy: () => this.destroy(),
+		this.#plugins = resolvePlugins(plugins)
+		const registry = new Registry(this.#document)
+		this.#context = Object.freeze<RegistryInterface>({
+			component: (plugin, element) => registry.component(plugin, element),
+			context: (plugin) => this.#componentContext(registry, plugin),
+			settle: (plugin, element, options, build) => registry.settle(plugin, element, options, build),
 		})
-		// A document clear reaches every scope; only the nearest live scope resolves each component.
-		this.#scoped = Object.freeze({
+		this.#scoped = Object.freeze<RegistryInterface>({
 			...this.#context,
-			component: (element: HTMLElement, plugin: BrowserPlugin) => {
-				const component = this.#component(element, plugin)
-				return this.#nearest(element) === this ? component : undefined
-			},
+			component: (plugin, element) =>
+				this.#nearest(element) === this ? registry.component(plugin, element) : undefined,
+			context: (plugin) =>
+				Object.freeze({
+					...this.#context.context(plugin),
+					component: (element: HTMLElement) => this.#scoped.component(plugin, element),
+				}),
 		})
-		const existing = Engine.#scopes.get(root)
-		if (existing && !existing.destroyed) return existing
-		this.#registry = Engine.#registries.get(this.#document) ?? new Map()
-		Engine.#registries.set(this.#document, this.#registry)
 		Engine.#scopes.set(root, this)
-		for (const name of ['click', 'keydown', 'keyup'])
+		const events = new Set(
+			this.#plugins.flatMap((plugin) => [
+				...plugin.routes.map((route) => route.event),
+				...(plugin.clear?.events ?? []),
+			]),
+		)
+		for (const name of events)
 			this.#document.addEventListener(name, (event) => this.#route(event), {
 				capture: true,
 				signal: this.#controller.signal,
@@ -92,136 +86,56 @@ export class Engine implements EngineInterface {
 	}
 
 	/**
-	 * Returns the live scope for a root, creating it when absent.
-	 * @param root - Root to boot. Default: document.
+	 * Returns the live scope for a root, creating it with the plugins when absent.
+	 * @param root - Root to boot.
+	 * @param plugins - Plugins used only when creating a scope.
 	 * @returns The unique live scope for this root.
 	 */
-	static resolve(root: Document | HTMLElement = document): EngineScopeInterface {
+	static resolve(
+		root: Document | HTMLElement,
+		plugins: readonly PluginInterface[],
+	): EngineInterface {
 		const existing = Engine.#scopes.get(root)
-		return (existing && !existing.destroyed ? existing : new Engine(root)).#context
+		return existing && !existing.destroyed ? existing : new Engine(root, plugins)
 	}
 
 	/**
-	 * Returns a document's registry without booting or attaching listeners.
-	 * @param root - Document sharing the registered components.
-	 * @returns The document's registry context.
+	 * Destroys owned components and removes listeners even when a component teardown throws.
+	 * @throws Thrown when component teardown fails: VeneerError with code ENGINE_DESTROY and context containing errors.
 	 */
-	static registry(root: Document): EngineRegistryInterface {
-		const retained = Engine.#contexts.get(root)
-		if (retained) return retained
-		const entries =
-			Engine.#registries.get(root) ?? new Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>()
-		Engine.#registries.set(root, entries)
-		const context: EngineRegistryInterface = Object.freeze<EngineRegistryInterface>({
-			component: (element: HTMLElement, plugin: BrowserPlugin) => {
-				const component = entries.get(element)?.get(plugin)
-				if (component?.destroyed) {
-					context.release(plugin, component)
-					return undefined
-				}
-				return component
-			},
-			own: (plugin: BrowserPlugin, component: ComponentInterface) => {
-				const existing = context.component(component.element, plugin)
-				if (existing) return existing
-				if (component.destroyed) return component
-				const plugins =
-					entries.get(component.element) ?? new Map<BrowserPlugin, ComponentInterface>()
-				plugins.set(plugin, component)
-				entries.set(component.element, plugins)
-				return component
-			},
-			release: (plugin: BrowserPlugin, component: ComponentInterface) => {
-				const plugins = entries.get(component.element)
-				if (plugins?.get(plugin) !== component) return
-				plugins.delete(plugin)
-				if (!plugins.size) entries.delete(component.element)
-			},
-			settle: (plugin, element, options, build) =>
-				Engine.#settle(context, plugin, element, options, build),
-		})
-		Engine.#contexts.set(root, context)
-		return context
-	}
-
-	static #settle<T extends ComponentInterface>(
-		owner: EngineRegistryInterface,
-		plugin: BrowserPlugin,
-		element: HTMLElement,
-		options: object,
-		build: (existing: ComponentInterface | undefined) => T,
-	): T {
-		const existing = owner.component(element, plugin)
-		const explicit = Object.keys(options).length > 0
-		if (existing && (Engine.#configured.has(existing) || !explicit)) return build(existing)
-		existing?.destroy()
-		const component = build(undefined)
-		if (explicit) Engine.#configured.add(component)
-		return component
-	}
-
-	/**
-	 * Installs a family's adapter without attaching document listeners.
-	 * @param plugin - Plugin namespace.
-	 * @param adapter - Family implementation boundary.
-	 * @returns Teardown that restores the previous adapter only while this adapter is still installed.
-	 */
-	static install(plugin: BrowserPlugin, adapter: EngineAdapter): () => void {
-		const previous = Engine.#adapters.get(plugin)
-		Engine.#adapters.set(plugin, adapter)
-		return () => {
-			if (Engine.#adapters.get(plugin) !== adapter) return
-			if (previous) Engine.#adapters.set(plugin, previous)
-			else Engine.#adapters.delete(plugin)
-		}
-	}
-
-	/** Destroys owned components and removes listeners even when a component teardown throws. */
 	destroy(): void {
 		if (this.destroyed) return
+		this.#controller.abort()
 		const errors: unknown[] = []
 		const owned = [...this.#owned]
 		this.#owned.clear()
 		for (const [component, plugin] of owned) {
-			try {
-				component.destroy()
-			} catch (error) {
-				errors.push(error)
-			}
-			this.#release(plugin, component)
+			const result = attempt(() => component.destroy())
+			if (!result.success) errors.push(result.error)
+			this.#context.context(plugin).release(component)
 		}
-		this.#controller.abort()
 		if (Engine.#scopes.get(this.#root) === this) Engine.#scopes.delete(this.#root)
-		if (errors.length) throw new VeneerError('ENGINE_DESTROY', 'Component teardown failed', errors)
+		if (errors.length)
+			throw new VeneerError('ENGINE_DESTROY', 'Component teardown failed', { errors })
 	}
 
-	#component(element: HTMLElement, plugin: BrowserPlugin): ComponentInterface | undefined {
-		const component = this.#registry.get(element)?.get(plugin)
-		if (component?.destroyed) {
-			this.#release(plugin, component)
-			return undefined
-		}
-		return component
-	}
-
-	#own(plugin: BrowserPlugin, component: ComponentInterface): ComponentInterface {
-		const existing = this.#component(component.element, plugin)
-		if (existing) return existing
-		if (this.destroyed || component.destroyed) return component
-		const entries = this.#registry.get(component.element) ?? new Map()
-		entries.set(plugin, component)
-		this.#registry.set(component.element, entries)
-		this.#owned.set(component, plugin)
-		return component
-	}
-
-	#release(plugin: BrowserPlugin, component: ComponentInterface): void {
-		const entries = this.#registry.get(component.element)
-		if (entries?.get(plugin) === component) {
-			entries.delete(plugin)
-			if (entries.size === 0) this.#registry.delete(component.element)
-		}
-		this.#owned.delete(component)
+	#componentContext<T extends ComponentInterface>(
+		registry: RegistryInterface,
+		plugin: PluginInterface<T>,
+	): ComponentContext<T> {
+		const context = registry.context(plugin)
+		return Object.freeze<ComponentContext<T>>({
+			component: (element) => context.component(element),
+			own: (component) => {
+				if (this.destroyed || component.destroyed) return
+				context.own(component)
+				this.#owned.set(component, plugin)
+			},
+			release: (component) => {
+				context.release(component)
+				this.#owned.delete(component)
+			},
+		})
 	}
 
 	#nearest(element: Element): Engine | undefined {
@@ -246,84 +160,42 @@ export class Engine implements EngineInterface {
 	}
 
 	#route(event: Event): void {
+		if (this.destroyed) return
 		const realm = this.#document.defaultView ?? window
 		const target =
 			event.target instanceof realm.Element
 				? event.target
 				: event.target instanceof realm.Node
 					? event.target.parentElement
-					: null
+					: undefined
 		const path = event.composedPath()
-		if (this.destroyed) return
-		// Clearing follows the component's nearest scope independently of the event target and teardown owner.
-		if (event.type === 'click' || event.type === 'keyup')
-			Engine.#adapters.get('dropdown')?.clear?.(event, this.#scoped)
-		if (!target || this.#owner(path, target) !== this) return
-		for (const route of ENGINE_ROUTES) {
-			if (route.event !== event.type) continue
-			const trigger = target.closest(route.selector)
-			if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
-			const adapter = Engine.#adapters.get(route.plugin)
-			if (!adapter) continue
-			const hosts = this.#targets(trigger, route)
-			const gate = route.gate
-			if (gate !== undefined && !hosts.some((host) => host.matches(gate))) continue
-			if (
-				event.type === 'click' &&
-				(isTrigger(trigger, 'A') ||
-					isTrigger(trigger, 'AREA') ||
-					route.plugin === 'button' ||
-					route.plugin === 'dropdown' ||
-					route.plugin === 'carousel')
-			)
-				event.preventDefault()
-			if (route.guard && isDisabled(trigger)) continue
-			for (const host of hosts) this.#dispatch(host, route, trigger, event)
+		for (const plugin of this.#plugins) {
+			if (this.destroyed) return
+			if (plugin.clear?.events.includes(event.type)) plugin.clear.execute(event, this.#scoped)
+			if (!target || this.#owner(path, target) !== this) continue
+			for (const route of plugin.routes) {
+				if (this.destroyed) return
+				if (route.event !== event.type) continue
+				const trigger = target.closest(route.selector)
+				if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
+				route.execute({ trigger, event, registry: this.#context })
+			}
 		}
-	}
-
-	#targets(trigger: HTMLElement, route: EngineRoute): readonly HTMLElement[] {
-		if (route.target === 'self') return [trigger]
-		if (route.target === 'dropdown') {
-			// Bootstrap takes the enabled toggle by previous sibling, next sibling, then the parent (dropdown.js:413-417).
-			if (trigger.matches(DROPDOWN_TOGGLE)) return [trigger]
-			for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
-				for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
-					if (isBrowserElement(sibling) && sibling.matches(DROPDOWN_TOGGLE)) return [sibling]
-			const toggle = trigger.parentElement?.querySelector(DROPDOWN_TOGGLE)
-			return isBrowserElement(toggle) ? [toggle] : []
-		}
-		const targets = resolveTargets(trigger)
-		if (targets.length || route.target === 'selector')
-			return route.plugin === 'collapse' ? targets : targets.slice(0, 1)
-		const ancestor = trigger.closest(`.${route.plugin}`)
-		return isBrowserElement(ancestor) ? [ancestor] : []
-	}
-
-	#dispatch(host: HTMLElement, route: EngineRoute, trigger: HTMLElement, event?: Event): void {
-		const adapter = Engine.#adapters.get(route.plugin)
-		if (!adapter) return
-		const component =
-			this.#component(host, route.plugin) ??
-			this.#own(route.plugin, adapter.create(host, this.#context))
-		adapter.dispatch(component, {
-			owner: this.#context,
-			route,
-			trigger,
-			...(event ? { event } : {}),
-		})
 	}
 
 	#boot(): void {
-		if (this.destroyed) return
-		for (const route of ENGINE_ROUTES) {
-			if (route.event !== 'load') continue
-			const hosts = Array.from(this.#root.querySelectorAll(route.selector))
-			if (isBrowserElement(this.#root) && this.#root.matches(route.selector))
+		for (const plugin of this.#plugins) {
+			if (this.destroyed) return
+			const boot = plugin.boot
+			if (!boot) continue
+			const hosts = Array.from(this.#root.querySelectorAll(boot.selector))
+			if (isBrowserElement(this.#root) && this.#root.matches(boot.selector))
 				hosts.unshift(this.#root)
-			for (const host of hosts)
+			for (const host of hosts) {
+				if (this.destroyed) return
 				if (isBrowserElement(host) && this.#nearest(host) === this)
-					this.#dispatch(host, route, host)
+					boot.execute({ trigger: host, registry: this.#context })
+			}
 		}
 	}
 }

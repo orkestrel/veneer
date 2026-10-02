@@ -34,7 +34,7 @@ export class Backdrop implements BackdropInterface {
 
 	/** Appends and shows the backdrop, resolving after its transition. */
 	async show(): Promise<void> {
-		if (this.destroyed || this.#options.visible === false) return
+		if (this.destroyed || this.#options.enabled === false) return
 		this.#transition?.abort()
 		const transition = new AbortController()
 		this.#transition = transition

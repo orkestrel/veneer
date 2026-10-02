@@ -1,5 +1,11 @@
 import type {
-	BrowserPlugin,
+	ComponentHooks,
+	EngineInteraction,
+	RegistryInterface,
+	PluginInput,
+	PluginInterface,
+	TipRenderOptions,
+	TipProfile,
 	CarouselOptions,
 	CollapseOptions,
 	ComponentEvent,
@@ -18,60 +24,203 @@ import type {
 	OffcanvasInterface,
 	OffcanvasOptions,
 	PopoverOptions,
-	PopperInput,
 	PopperModifierInput,
 	ScrollspyOptions,
 	TipSanitizeOptions,
 	ToastOptions,
 	TooltipOptions,
 } from './types.js'
+import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+import { CLASS_NAMES } from '../core/constants.js'
 import {
-	BROWSER_DEFAULTS,
+	CAROUSEL_DEFAULTS,
+	COLLAPSE_DEFAULTS,
+	DROPDOWN_DEFAULTS,
+	MODAL_DEFAULTS,
+	OFFCANVAS_DEFAULTS,
+	SCROLLSPY_DEFAULTS,
+	TOAST_DEFAULTS,
+	TIP_DEFAULTS,
+	TIP_FALLBACK,
+	DROPDOWN_TOGGLE,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
 	PLACEMENT_NAMES,
 	TIP_TEMPLATES,
 } from './constants.js'
-import { parseDatum } from './parsers.js'
+import { parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
 	isBrowserRecord,
-	isDisabled,
 	isFloatingPlacement,
 	isFloatingSide,
 	isInputAllowlist,
-	isVisible,
 } from './validators.js'
 
 /**
- * Reads Bootstrap config followed by individual attributes, with the tip security exclusions.
- * @param element - Host carrying the attributes.
- * @param plugin - Plugin selecting the tooltip and popover exception.
- * @returns The merged untrusted input record; projection validates each consumed leaf.
+ * Binds typed plugin routes and boot work into executable descriptors.
+ * @param input - Plugin identity, construction, and typed handlers.
+ * @returns A frozen plugin with bound routing and boot work.
  * @example
- * readInput(document.body, 'modal')
+ * const plugin = buildPlugin({ name: 'notice', is: isNotice, create: createNotice })
  */
-export function readInput(
-	element: HTMLElement,
-	plugin: BrowserPlugin,
-): Readonly<Record<string, unknown>> {
-	const tip = plugin === 'tooltip' || plugin === 'popover'
-	const config = tip ? undefined : parseDatum(element.getAttribute('data-bs-config'))
-	const input: Record<string, unknown> = isBrowserRecord(config) ? { ...config } : {}
-	for (const key of Object.keys(element.dataset)) {
-		if (!key.startsWith('bs') || key.startsWith('bsConfig')) continue
-		const stripped = key.slice(2)
-		const name = stripped.charAt(0).toLowerCase() + stripped.slice(1)
-		if (tip && ['allowList', 'sanitize', 'sanitizeFn'].includes(name)) continue
-		Object.defineProperty(input, name, {
-			value: parseDatum(element.dataset[key]),
-			enumerable: true,
-			configurable: true,
-			writable: true,
-		})
+export function buildPlugin<T extends ComponentInterface>(
+	input: PluginInput<T>,
+): PluginInterface<T> {
+	const plugin: PluginInterface<T> = Object.freeze({
+		name: input.name,
+		is: input.is,
+		create: (element: HTMLElement, registry: RegistryInterface) =>
+			input.create(element, registry.context(plugin)),
+		routes: Object.freeze(
+			(input.routes ?? []).map((route) =>
+				Object.freeze({
+					event: route.event,
+					selector: route.selector,
+					execute: (interaction: EngineInteraction) => {
+						const { trigger, event, registry } = interaction
+						const hosts = route.hosts ? route.hosts(trigger) : [trigger]
+						const gate = route.gate
+						if (gate !== undefined && !hosts.some((host) => host.matches(gate))) return
+						if (
+							event?.type === 'click' &&
+							(route.prevent === true || trigger.tagName === 'A' || trigger.tagName === 'AREA')
+						)
+							event.preventDefault()
+						if (route.disabled === false && isDisabled(trigger)) return
+						for (const host of hosts) {
+							const component = registry.component(plugin, host) ?? plugin.create(host, registry)
+							if (!component.destroyed)
+								route.execute?.(component, {
+									trigger,
+									...(event ? { event } : {}),
+									context: registry.context(plugin),
+								})
+						}
+					},
+				}),
+			),
+		),
+		...(input.boot
+			? {
+					boot: Object.freeze({
+						selector: input.boot.selector,
+						execute: (interaction: EngineInteraction) => {
+							const component =
+								interaction.registry.component(plugin, interaction.trigger) ??
+								plugin.create(interaction.trigger, interaction.registry)
+							if (!component.destroyed)
+								input.boot?.execute?.(component, {
+									trigger: interaction.trigger,
+									...(interaction.event ? { event: interaction.event } : {}),
+									context: interaction.registry.context(plugin),
+								})
+						},
+					}),
+				}
+			: {}),
+		...(input.clear
+			? {
+					clear: Object.freeze({
+						events: Object.freeze([...input.clear.events]),
+						execute: (event: Event, registry: RegistryInterface) =>
+							input.clear?.execute(event, registry.context(plugin)),
+					}),
+				}
+			: {}),
+	})
+	return plugin
+}
+
+/**
+ * Resolves duplicate plugin names by replacing each earlier record in its original position.
+ * @param plugins - Records in caller-specified order.
+ * @returns A distinct record per name in first-occurrence order.
+ * @example
+ * resolvePlugins([original, replacement])
+ */
+export function resolvePlugins(plugins: readonly PluginInterface[]): readonly PluginInterface[] {
+	const resolved = new Map<string, PluginInterface>()
+	for (const plugin of plugins) resolved.set(plugin.name, plugin)
+	return Object.freeze([...resolved.values()])
+}
+
+/**
+ * Resolves the first explicit dismiss target or the nearest matching ancestor.
+ * @param trigger - Dismiss trigger.
+ * @param selector - Ancestor selector used without an explicit target.
+ * @returns The resolved host, or an empty collection.
+ * @example
+ * resolveDismiss(trigger, '.alert')
+ */
+export function resolveDismiss(trigger: HTMLElement, selector: string): readonly HTMLElement[] {
+	const targets = resolveTargets(trigger)
+	if (targets.length) return targets.slice(0, 1)
+	const ancestor = trigger.closest(selector)
+	return isBrowserElement(ancestor) ? [ancestor] : []
+}
+
+/**
+ * Resolves an enabled dropdown toggle from itself, siblings, or its parent.
+ * @param trigger - Matched toggle or menu.
+ * @returns The toggle, or an empty collection.
+ * @example
+ * resolveDropdownToggle(menu)
+ */
+export function resolveDropdownToggle(trigger: HTMLElement): readonly HTMLElement[] {
+	if (trigger.matches(DROPDOWN_TOGGLE)) return [trigger]
+	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
+		for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
+			if (isBrowserElement(sibling) && sibling.matches(DROPDOWN_TOGGLE)) return [sibling]
+	const toggle = trigger.parentElement?.querySelector(DROPDOWN_TOGGLE)
+	return isBrowserElement(toggle) ? [toggle] : []
+}
+
+/**
+ * Focuses the next visible enabled dropdown entry under Bootstrap's wrapping rules.
+ * @param menu - Menu containing dropdown entries.
+ * @param target - Element that received the keyboard event.
+ * @param forward - If true, advances; if false, moves backward.
+ * @example
+ * focusDropdownItem(menu, toggle, true)
+ */
+export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forward: boolean): void {
+	const entries = Array.from(
+		menu.querySelectorAll<HTMLElement>(`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`),
+	).filter((element) => isVisible(element) && !isDisabled(element))
+	findNext(entries, target, forward, !entries.includes(target))?.focus()
+}
+
+/**
+ * Renders a detached tip root with sanitized template and selector-addressed content.
+ * @param document - Document that owns the rendered root.
+ * @param options - Template, content, insertion mode, classes, and sanitizer.
+ * @returns A fresh detached root, or undefined when sanitizing removes the template.
+ * @example
+ * renderTip(document, { template: '<div><span></span></div>', content: { span: 'Saved' } })
+ */
+export function renderTip(document: Document, options: TipRenderOptions): HTMLElement | undefined {
+	const wrapper = document.createElement('div')
+	wrapper.innerHTML = sanitizeMarkup(options.template, options.sanitize)
+	for (const [selector, content] of Object.entries(options.content)) {
+		const slot = wrapper.querySelector(selector)
+		if (!slot) continue
+		if (!content) {
+			slot.remove()
+			continue
+		}
+		if (isBrowserElement(content)) {
+			if (options.html) slot.replaceChildren(content)
+			else slot.textContent = content.textContent
+		} else if (options.html) slot.innerHTML = sanitizeMarkup(content, options.sanitize)
+		else slot.textContent = content
 	}
-	return input
+	const root = wrapper.firstElementChild
+	if (!isBrowserElement(root)) return undefined
+	const classes = options.class ? options.class.split(' ') : []
+	if (classes.length) root.classList.add(...classes)
+	return root
 }
 
 /**
@@ -90,9 +239,9 @@ export function resolveScalar(
 	value: unknown,
 	fallback: string | number | boolean,
 ): string | number | boolean {
-	if (typeof value === 'boolean' && typeof fallback === 'boolean') return value
-	if (typeof value === 'number' && typeof fallback === 'number') return value
-	if (typeof value === 'string' && typeof fallback === 'string') return value
+	if (isBoolean(value) && isBoolean(fallback)) return value
+	if (isNumber(value) && isNumber(fallback)) return value
+	if (isString(value) && isString(fallback)) return value
 	return fallback
 }
 
@@ -106,7 +255,7 @@ export function resolveScalar(
  */
 export function resolveElement(value: unknown, root: Document = document): HTMLElement | undefined {
 	if (isBrowserElement(value)) return value
-	if (typeof value !== 'string' || value.length === 0) return undefined
+	if (!isString(value) || value.length === 0) return undefined
 	try {
 		const element = root.querySelector(
 			value.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`),
@@ -130,9 +279,8 @@ export function resolveCarouselOptions(
 	options: CarouselOptions = {},
 ): CarouselOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS.carousel
-	const ride =
-		typeof record.ride === 'string' || typeof record.ride === 'boolean' ? record.ride : false
+	const defaults = CAROUSEL_DEFAULTS
+	const ride = isString(record.ride) || isBoolean(record.ride) ? record.ride : false
 	return {
 		...options,
 		keyboard: options.keyboard ?? resolveScalar(record.keyboard, defaults.keyboard),
@@ -141,15 +289,14 @@ export function resolveCarouselOptions(
 		autoplay: {
 			interval:
 				options.autoplay?.interval ??
-				(typeof record.interval === 'boolean'
+				(isBoolean(record.interval)
 					? Number(record.interval)
 					: resolveScalar(record.interval, defaults.interval)),
 			ride: options.autoplay?.ride ?? (ride === 'carousel' ? 'load' : ride ? 'interaction' : false),
 			hover:
 				options.autoplay?.hover ??
-				(typeof record.pause === 'string' || typeof record.pause === 'boolean'
-					? record.pause
-					: defaults.pause) === 'hover',
+				(isString(record.pause) || isBoolean(record.pause) ? record.pause : defaults.pause) ===
+					'hover',
 		},
 	}
 }
@@ -172,7 +319,7 @@ export function resolveCollapseOptions(
 	const parent = options.parent ?? resolveElement(record.parent, root)
 	return {
 		...options,
-		toggle: options.toggle ?? resolveScalar(record.toggle, BROWSER_DEFAULTS.collapse.toggle),
+		toggle: options.toggle ?? resolveScalar(record.toggle, COLLAPSE_DEFAULTS.toggle),
 		...(parent ? { parent } : {}),
 	}
 }
@@ -187,7 +334,7 @@ export function resolveCollapseOptions(
  */
 export function resolveModalOptions(input: unknown, options: ModalOptions = {}): ModalOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS.modal
+	const defaults = MODAL_DEFAULTS
 	return {
 		...options,
 		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
@@ -196,7 +343,7 @@ export function resolveModalOptions(input: unknown, options: ModalOptions = {}):
 				options.dismiss?.backdrop ??
 				(record.backdrop === 'static'
 					? 'static'
-					: typeof record.backdrop === 'string'
+					: isString(record.backdrop)
 						? Boolean(record.backdrop)
 						: resolveScalar(record.backdrop, true)),
 			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
@@ -217,7 +364,7 @@ export function resolveOffcanvasOptions(
 	options: OffcanvasOptions = {},
 ): OffcanvasOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS.offcanvas
+	const defaults = OFFCANVAS_DEFAULTS
 	return {
 		...options,
 		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
@@ -226,7 +373,7 @@ export function resolveOffcanvasOptions(
 				options.dismiss?.backdrop ??
 				(record.backdrop === 'static'
 					? 'static'
-					: typeof record.backdrop === 'string'
+					: isString(record.backdrop)
 						? Boolean(record.backdrop)
 						: resolveScalar(record.backdrop, true)),
 			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
@@ -244,7 +391,7 @@ export function resolveOffcanvasOptions(
  */
 export function resolveToastOptions(input: unknown, options: ToastOptions = {}): ToastOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS.toast
+	const defaults = TOAST_DEFAULTS
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
@@ -264,46 +411,15 @@ export function resolveToastOptions(input: unknown, options: ToastOptions = {}):
  * resolveOffset('0,8', 2)
  */
 export function resolveOffset(value: unknown, distance: number): FloatingOffset {
-	const values: readonly unknown[] =
-		typeof value === 'string'
-			? value.split(',').map((part) => Number.parseInt(part, 10))
-			: Array.isArray(value)
-				? value
-				: [0, distance]
+	const values: readonly unknown[] = isString(value)
+		? value.split(',').map((part) => Number.parseInt(part, 10))
+		: isArray(value)
+			? value
+			: [0, distance]
 	const [skid, gap] = values
 	return {
-		skid: typeof skid === 'number' && Number.isFinite(skid) ? skid : 0,
-		distance: typeof gap === 'number' && Number.isFinite(gap) ? gap : 0,
-	}
-}
-
-/**
- * Copies serializable Popper configuration while dropping callback leaves.
- * @param value - Untrusted Popper configuration.
- * @returns A callback-free configuration, or undefined for a non-record.
- * @example
- * resolvePopper({ placement: 'bottom-end' })
- */
-export function resolvePopper(value: unknown): PopperInput | undefined {
-	if (!isBrowserRecord(value)) return undefined
-	const modifiers: PopperModifierInput[] = []
-	if (Array.isArray(value.modifiers)) {
-		for (const modifier of value.modifiers) {
-			if (!isBrowserRecord(modifier) || typeof modifier.name !== 'string') continue
-			const options = resolveSerializable(modifier.options)
-			modifiers.push({
-				name: modifier.name,
-				...(typeof modifier.enabled === 'boolean' ? { enabled: modifier.enabled } : {}),
-				...(isBrowserRecord(options) ? { options } : {}),
-			})
-		}
-	}
-	return {
-		...(isFloatingPlacement(value.placement) ? { placement: value.placement } : {}),
-		...(value.strategy === 'absolute' || value.strategy === 'fixed'
-			? { strategy: value.strategy }
-			: {}),
-		...(Array.isArray(value.modifiers) ? { modifiers } : {}),
+		skid: isNumber(skid) && Number.isFinite(skid) ? skid : 0,
+		distance: isNumber(gap) && Number.isFinite(gap) ? gap : 0,
 	}
 }
 
@@ -313,23 +429,23 @@ export function resolvePopper(value: unknown): PopperInput | undefined {
  * @param ancestors - Ancestors used to refuse cycles. Default: empty.
  * @returns An owned serializable value, or undefined for a refused leaf.
  * @example
- * resolveSerializable({ offset: [0, 8] })
+ * valueToSerializable({ offset: [0, 8] })
  */
-export function resolveSerializable(value: unknown, ancestors: readonly unknown[] = []): unknown {
-	if (value === null || typeof value === 'string' || typeof value === 'boolean') return value
-	if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
+export function valueToSerializable(value: unknown, ancestors: readonly unknown[] = []): unknown {
+	if (value === null || isString(value) || isBoolean(value)) return value
+	if (isNumber(value)) return Number.isFinite(value) ? value : undefined
 	if (ancestors.length >= 32 || ancestors.includes(value)) return undefined
 	try {
-		if (Array.isArray(value)) {
+		if (isArray(value)) {
 			const entries = value.map((entry: unknown) =>
-				resolveSerializable(entry, [...ancestors, value]),
+				valueToSerializable(entry, [...ancestors, value]),
 			)
 			return entries.includes(undefined) ? undefined : entries
 		}
 		if (!isBrowserRecord(value)) return undefined
 		return Object.fromEntries(
 			Object.entries(value)
-				.map(([key, entry]) => [key, resolveSerializable(entry, [...ancestors, value])])
+				.map(([key, entry]) => [key, valueToSerializable(entry, [...ancestors, value])])
 				.filter(([, entry]) => entry !== undefined),
 		)
 	} catch {
@@ -354,7 +470,7 @@ export function resolveDropdownOptions(
 	const record = isBrowserRecord(input) ? input : {}
 	const close = record.autoClose
 	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
-	const config = resolvePopper(options.position?.config ?? record.popperConfig)
+	const config = parsePopper(options.position?.config ?? record.popperConfig)
 	return {
 		...options,
 		dismiss: {
@@ -366,7 +482,7 @@ export function resolveDropdownOptions(
 				options.position?.reference ?? (record.reference === 'parent' ? 'parent' : 'toggle'),
 			display: options.position?.display ?? (record.display === 'static' ? 'static' : 'dynamic'),
 			offset: {
-				...resolveOffset(record.offset, BROWSER_DEFAULTS.dropdown.distance),
+				...resolveOffset(record.offset, DROPDOWN_DEFAULTS.distance),
 				...options.position?.offset,
 			},
 			...(boundary ? { boundary } : {}),
@@ -390,15 +506,14 @@ export function resolveScrollspyOptions(
 	root: Document = document,
 ): ScrollspyOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS.scrollspy
-	const threshold: readonly unknown[] =
-		typeof record.threshold === 'string'
-			? record.threshold.split(',').map((part) => Number.parseFloat(part))
-			: Array.isArray(record.threshold)
-				? record.threshold
-				: defaults.threshold
+	const defaults = SCROLLSPY_DEFAULTS
+	const threshold: readonly unknown[] = isString(record.threshold)
+		? record.threshold.split(',').map((part) => Number.parseFloat(part))
+		: isArray(record.threshold)
+			? record.threshold
+			: defaults.threshold
 	const offset =
-		options.intersection?.offset ?? (typeof record.offset === 'number' ? record.offset : undefined)
+		options.intersection?.offset ?? (isNumber(record.offset) ? record.offset : undefined)
 	return {
 		...options,
 		target: options.target ?? resolveElement(record.target, root) ?? root.body,
@@ -409,9 +524,7 @@ export function resolveScrollspyOptions(
 			margin: options.intersection?.margin ?? resolveScalar(record.rootMargin, defaults.margin),
 			threshold:
 				options.intersection?.threshold ??
-				(threshold.every(
-					(entry): entry is number => typeof entry === 'number' && Number.isFinite(entry),
-				)
+				(threshold.every((entry): entry is number => isNumber(entry) && Number.isFinite(entry))
 					? threshold
 					: defaults.threshold),
 			...(offset === undefined ? {} : { offset }),
@@ -432,30 +545,26 @@ export function resolveScrollspyOptions(
 export function resolveTipOptions(
 	input: unknown,
 	options: TooltipOptions | PopoverOptions = {},
-	plugin: 'tooltip' | 'popover' = 'tooltip',
+	plugin: TipProfile = 'tooltip',
 	root: Document = document,
 ): PopoverOptions {
 	const record = isBrowserRecord(input) ? input : {}
-	const defaults = BROWSER_DEFAULTS[plugin]
+	const defaults = TIP_DEFAULTS[plugin]
 	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
-	const delay =
-		typeof record.delay === 'number'
-			? { show: record.delay, hide: record.delay }
-			: isBrowserRecord(record.delay)
-				? record.delay
-				: {}
+	const delay = isNumber(record.delay)
+		? { show: record.delay, hide: record.delay }
+		: isBrowserRecord(record.delay)
+			? record.delay
+			: {}
 	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
-	const config = resolvePopper(options.position?.config ?? record.popperConfig)
-	const selector =
-		options.selector ?? (typeof record.selector === 'string' ? record.selector : undefined)
-	const title =
-		typeof record.title === 'number' ? String(record.title) : resolveScalar(record.title, '')
-	const body =
-		typeof record.content === 'number' ? String(record.content) : resolveScalar(record.content, '')
+	const config = parsePopper(options.position?.config ?? record.popperConfig)
+	const selector = options.selector ?? (isString(record.selector) ? record.selector : undefined)
+	const title = isNumber(record.title) ? String(record.title) : resolveScalar(record.title, '')
+	const body = isNumber(record.content) ? String(record.content) : resolveScalar(record.content, '')
 	const fallback =
-		Array.isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
+		isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
 			? record.fallbackPlacements
-			: BROWSER_DEFAULTS.fallback
+			: TIP_FALLBACK
 	return {
 		...options,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
@@ -567,6 +676,7 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.map((part) => `${part}:not([tabindex^="-"])`)
 		.join(',')
 	return Array.from(element.querySelectorAll(selector))
+		.filter(isBrowserElement)
 		.filter(isVisible)
 		.filter((candidate) => !isDisabled(candidate))
 }
@@ -617,7 +727,7 @@ export function emitEvent(
  * @param previous - Open overlay of the same plugin to hide first, when one exists.
  * @param deferred - If `true`, arms the focus restoration only after a show event nobody prevented, as Bootstrap's modal does; if `false`, arms it at once, as Bootstrap's offcanvas does.
  * @example
- * activateOverlay(modal, trigger, WIRE_EVENTS.modal, undefined, true)
+ * activateOverlay(modal, trigger, MODAL_EVENTS, undefined, true)
  */
 export function activateOverlay(
 	component: ModalInterface | OffcanvasInterface,
@@ -670,16 +780,16 @@ export function restoreFocus(
  * @example
  * bindEventMap(document.body, { show: 'show.bs.modal' }, { show: (event: Event) => event.preventDefault() })
  */
-export function bindEventMap(
+export function bindEventMap<TMap>(
 	element: Element,
-	map: Readonly<Record<string, string>>,
-	hooks: object | undefined,
+	map: Readonly<Record<keyof TMap, string>>,
+	hooks: ComponentHooks<TMap> | undefined,
 ): () => void {
 	const controller = new AbortController()
 	if (hooks) {
 		for (const [key, hook] of Object.entries(hooks)) {
-			const name = Object.hasOwn(map, key) ? map[key] : undefined
-			if (name && typeof hook === 'function')
+			const name = Object.hasOwn(map, key) ? Reflect.get(map, key) : undefined
+			if (isString(name) && isFunction(hook))
 				element.addEventListener(
 					name,
 					(event) => {
@@ -914,10 +1024,10 @@ export function resolvePlacementInsets(value: unknown): PlacementInsets {
 		? value
 		: { top: value, right: value, bottom: value, left: value }
 	return {
-		top: typeof record.top === 'number' && Number.isFinite(record.top) ? record.top : 0,
-		right: typeof record.right === 'number' && Number.isFinite(record.right) ? record.right : 0,
-		bottom: typeof record.bottom === 'number' && Number.isFinite(record.bottom) ? record.bottom : 0,
-		left: typeof record.left === 'number' && Number.isFinite(record.left) ? record.left : 0,
+		top: isNumber(record.top) && Number.isFinite(record.top) ? record.top : 0,
+		right: isNumber(record.right) && Number.isFinite(record.right) ? record.right : 0,
+		bottom: isNumber(record.bottom) && Number.isFinite(record.bottom) ? record.bottom : 0,
+		left: isNumber(record.left) && Number.isFinite(record.left) ? record.left : 0,
 	}
 }
 
@@ -940,12 +1050,12 @@ export function resolvePlacementOverflow(
 	return {
 		enabled: modifier?.enabled !== false,
 		main: options.mainAxis !== false,
-		alternate: typeof options.altAxis === 'boolean' ? options.altAxis : alternate,
+		alternate: isBoolean(options.altAxis) ? options.altAxis : alternate,
 		boundary: isBrowserElement(candidate)
 			? candidate
 			: candidate === 'viewport'
 				? 'viewport'
-				: typeof candidate === 'string' && candidate !== 'clippingParents'
+				: isString(candidate) && candidate !== 'clippingParents'
 					? 'document'
 					: (boundary ?? 'clippingParents'),
 		root: options.rootBoundary === 'document' ? 'document' : 'viewport',
@@ -987,7 +1097,7 @@ export function resolvePlacementOptions(options: PlacementOptions): PlacementSet
 		edge === 'start' ? 'end' : 'start',
 	)
 	const fallback: readonly FloatingPlacement[] =
-		Array.isArray(flip?.options?.fallbackPlacements) &&
+		isArray(flip?.options?.fallbackPlacements) &&
 		flip.options.fallbackPlacements.every(isFloatingPlacement)
 			? flip.options.fallbackPlacements
 			: !replaced && options.fallback
@@ -1012,24 +1122,23 @@ export function resolvePlacementOptions(options: PlacementOptions): PlacementSet
 		overflow: resolvePlacementOverflow(overflow, false, replaced ? undefined : options.boundary),
 		variations: flip?.options?.flipVariations !== false,
 		allowed:
-			Array.isArray(flip?.options?.allowedAutoPlacements) &&
+			isArray(flip?.options?.allowedAutoPlacements) &&
 			flip.options.allowedAutoPlacements.every(isFloatingPlacement)
 				? flip.options.allowedAutoPlacements
 				: PLACEMENT_NAMES.sides,
 		tether: overflow?.options?.tether !== false,
-		shift:
-			typeof tetherOffset === 'number'
-				? { main: tetherOffset, alternate: tetherOffset }
-				: {
-						main:
-							isBrowserRecord(tetherOffset) && typeof tetherOffset.mainAxis === 'number'
-								? tetherOffset.mainAxis
-								: 0,
-						alternate:
-							isBrowserRecord(tetherOffset) && typeof tetherOffset.altAxis === 'number'
-								? tetherOffset.altAxis
-								: 0,
-					},
+		shift: isNumber(tetherOffset)
+			? { main: tetherOffset, alternate: tetherOffset }
+			: {
+					main:
+						isBrowserRecord(tetherOffset) && isNumber(tetherOffset.mainAxis)
+							? tetherOffset.mainAxis
+							: 0,
+					alternate:
+						isBrowserRecord(tetherOffset) && isNumber(tetherOffset.altAxis)
+							? tetherOffset.altAxis
+							: 0,
+				},
 		arrow:
 			Boolean(options.arrow) &&
 			(!replaced || modifiers.has('arrow')) &&
@@ -1096,4 +1205,42 @@ export function computeArrow(
 		floating.start -
 		floating.length / 2
 	return Math.max(0, Math.min(center, floating.client - arrow))
+}
+/**
+ * Checks whether an element occupies visible layout outside a closed details body.
+ * @param value - Candidate DOM value.
+ * @returns True if Bootstrap considers the element visible; false otherwise.
+ * @example
+ * isVisible(document.body)
+ */
+export function isVisible(value: HTMLElement): boolean {
+	try {
+		if (!isBrowserElement(value) || value.getClientRects().length === 0) return false
+		if (getComputedStyle(value).visibility !== 'visible') return false
+		const closed = value.closest('details:not([open])')
+		if (!closed) return true
+		if (closed === value) return true
+		const summary = value.closest('summary')
+		return summary !== null && summary.parentNode === closed
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a DOM candidate has Bootstrap's disabled state.
+ * @param value - Candidate DOM value.
+ * @returns True if missing, not an element, or disabled; false otherwise.
+ * @example
+ * isDisabled(document.body) // false
+ */
+export function isDisabled(value: HTMLElement): boolean {
+	try {
+		if (!isBrowserElement(value)) return true
+		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
+		if ('disabled' in value && isBoolean(value.disabled)) return value.disabled
+		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'
+	} catch {
+		return true
+	}
 }

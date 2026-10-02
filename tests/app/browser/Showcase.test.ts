@@ -134,6 +134,12 @@ describe('Showcase', () => {
 			])
 			await clickAccessible('button', 'Dark')
 			await clickAccessible('button', 'Bootstrap with Tailwind')
+			// A Bootstrap button transitions its colors, so contrast is read after those transitions end.
+			await waitForCondition('the header buttons finish their color transitions', () =>
+				Array.from(document.querySelectorAll('header button')).every(
+					(button) => button.getAnimations().length === 0,
+				),
+			)
 			expect(read()).toStrictEqual([
 				['Bootstrap only', 'false', true],
 				['Bootstrap with Tailwind', 'true', true],

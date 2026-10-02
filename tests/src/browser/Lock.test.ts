@@ -1,11 +1,10 @@
 import { Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { buildModal, createOracle } from '../../setupBrowser.js'
+import { buildModal, createOracle, compareTranscripts } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
-import guide from '../../../guides/veneer.md?raw'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 
 describe('body scrollbar lock', () => {
 	it('preserves inline priority that Bootstrap drops on release', async () => {

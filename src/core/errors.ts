@@ -4,7 +4,7 @@ import { isInstance } from '@orkestrel/contract'
 /** Reports a browser engine failure with its machine-readable code and optional context. */
 export class VeneerError extends Error {
 	readonly code: VeneerErrorCode
-	readonly context?: unknown
+	readonly context?: Readonly<Record<string, unknown>>
 
 	/**
 	 * Creates a coded browser failure.
@@ -12,11 +12,11 @@ export class VeneerError extends Error {
 	 * @param message - Explanation of the failure.
 	 * @param context - Details associated with the failure.
 	 */
-	constructor(code: VeneerErrorCode, message: string, context?: unknown) {
+	constructor(code: VeneerErrorCode, message: string, context?: Readonly<Record<string, unknown>>) {
 		super(message)
 		this.name = 'VeneerError'
 		this.code = code
-		this.context = context
+		if (context !== undefined) this.context = context
 	}
 }
 

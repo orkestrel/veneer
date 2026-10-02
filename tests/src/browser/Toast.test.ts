@@ -1,11 +1,9 @@
-import { Engine } from '@src/browser'
 import type { ComponentEvent } from '@src/browser'
 import type { OracleStep, StepTarget } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createToastPlugin, Registry, createEngine, createToast } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
-import { createEngine, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	buildToast,
@@ -14,6 +12,7 @@ import {
 	recordTranscript,
 	runSteps,
 } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 /** Drives the same real delays and mouseout events through either family method adapter. */
@@ -319,7 +318,7 @@ describe('Toast', () => {
 			expect(events.count).toBe(4)
 			expect(toast.destroyed).toBe(true)
 			expect(createToast(fixture.element)).not.toBe(toast)
-			Engine.registry(document).component(fixture.element, 'toast')?.destroy()
+			new Registry(document).component(createToastPlugin(), fixture.element)?.destroy()
 		} finally {
 			toast.destroy()
 
@@ -413,7 +412,7 @@ describe('Toast', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'toast')?.destroy()
+			new Registry(document).component(createToastPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

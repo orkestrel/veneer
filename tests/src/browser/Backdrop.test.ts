@@ -61,7 +61,7 @@ describe('backdrop', () => {
 		} finally {
 			backdrop.destroy()
 		}
-		const absent = new Backdrop({ visible: false })
+		const absent = new Backdrop({ enabled: false })
 		try {
 			await absent.show()
 			expect(absent.element).toBeUndefined()

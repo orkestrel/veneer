@@ -1,6 +1,5 @@
-import { Engine } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import guide from '../../../guides/veneer.md?raw'
+import { createOffcanvasPlugin, Registry, createEngine, createOffcanvas } from '@src/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -11,9 +10,9 @@ import {
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createEngine, createOffcanvas } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
@@ -274,7 +273,7 @@ describe('offcanvas', () => {
 				)
 			} finally {
 				for (const host of parent.querySelectorAll<HTMLElement>('.offcanvas'))
-					Engine.registry(document).component(host, 'offcanvas')?.destroy()
+					new Registry(document).component(createOffcanvasPlugin(), host)?.destroy()
 				createEngine(document).destroy()
 				opener.remove()
 				parent.remove()
@@ -320,7 +319,7 @@ describe('offcanvas', () => {
 			expect(document.querySelector('.offcanvas-backdrop')).toBeNull()
 			expect(document.body.style.overflow).not.toBe('hidden')
 			expect(createOffcanvas(element)).not.toBe(panel)
-			Engine.registry(document).component(element, 'offcanvas')?.destroy()
+			new Registry(document).component(createOffcanvasPlugin(), element)?.destroy()
 			panel.show()
 			panel.hide()
 			panel.toggle()
@@ -393,7 +392,7 @@ describe('offcanvas', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'offcanvas')?.destroy()
+			new Registry(document).component(createOffcanvasPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}

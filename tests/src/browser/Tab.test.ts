@@ -1,10 +1,8 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import type { TabInterface } from '@src/browser'
+import { createTabPlugin, Registry, createEngine, createTab } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
-import guide from '../../../guides/veneer.md?raw'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { createEngine, createTab } from '@src/browser'
-import { Engine } from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildTabs,
@@ -15,10 +13,11 @@ import {
 	runSteps,
 } from '../../setupBrowser.js'
 import { afterEach, describe, expect, it } from 'vitest'
+import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tab oracle', () => {
-	afterEach(() => Engine.resolve(document).destroy())
+	afterEach(() => createEngine(document).destroy())
 	it.each(['tab', 'pill', 'list'])(
 		'matches disabled anchors and AREA default prevention for %s',
 		async (toggle) => {
@@ -257,7 +256,7 @@ describe('Tab oracle', () => {
 			const actual = await recordTranscript(fixture.element, (checkpoint) => checkpoint('boot'))
 			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
-			expect(Engine.registry(document).component(host, 'tab')?.element).toBe(host)
+			expect(new Registry(document).component(createTabPlugin(), host)?.element).toBe(host)
 		} finally {
 			engine.destroy()
 			oracle.destroy()
@@ -389,7 +388,7 @@ describe('Tab oracle', () => {
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			Engine.registry(document).component(host, 'tab')?.destroy()
+			new Registry(document).component(createTabPlugin(), host)?.destroy()
 			scope.destroy()
 			root.remove()
 		}
