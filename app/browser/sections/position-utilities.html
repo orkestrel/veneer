@@ -1,0 +1,278 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure
+			id="position-utilities-arrange"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-arrange-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-21x9 w-100 border rounded bg-body-tertiary">
+					<div>
+						<span class="position-absolute top-0 start-0 p-2 bg-primary rounded"></span>
+						<span class="position-absolute top-0 end-0 p-2 bg-primary rounded"></span>
+						<span class="position-absolute top-50 start-50 p-2 bg-primary rounded"></span>
+						<span class="position-absolute bottom-50 end-50 p-2 bg-success rounded"></span>
+						<span class="position-absolute bottom-0 start-0 p-2 bg-primary rounded"></span>
+						<span class="position-absolute bottom-0 end-0 p-2 bg-primary rounded"></span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-arrange-title" class="d-block fw-semibold">Edge offsets</span>
+				<code class="text-body-secondary"
+					>position-absolute top-0 top-50 bottom-0 bottom-50 start-0 start-50 end-0 end-50</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Each marker pins a corner to its offsets; the green marker uses bottom-50 end-50, so its
+					lower right corner meets the frame's center.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-center"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-center-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="w-100 p-2">
+					<div class="ratio ratio-21x9 border rounded bg-body-tertiary">
+						<div>
+							<span
+								class="position-absolute top-0 start-0 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-0 start-50 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-0 start-100 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-50 start-0 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-50 start-50 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-50 start-100 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-100 start-0 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-100 start-50 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+							<span
+								class="position-absolute top-100 start-100 translate-middle p-2 bg-primary rounded-circle"
+							></span>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-center-title" class="d-block fw-semibold"
+					>Centered on edges</span
+				>
+				<code class="text-body-secondary"
+					>top-0 top-50 top-100 start-0 start-50 start-100 translate-middle</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>translate-middle moves each dot back by half its size, so its center lands on the corner,
+					edge midpoint, or center it names.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-axis"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-axis-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-21x9 w-100 border rounded bg-body-tertiary">
+					<div>
+						<span class="position-absolute top-0 start-0 p-2 bg-primary rounded"></span>
+						<span
+							class="position-absolute top-0 start-50 translate-middle-x p-2 bg-primary rounded"
+						></span>
+						<span class="position-absolute top-0 end-0 p-2 bg-primary rounded"></span>
+						<span
+							class="position-absolute top-50 start-0 translate-middle-y p-2 bg-primary rounded"
+						></span>
+						<span
+							class="position-absolute top-50 start-50 translate-middle p-2 bg-primary rounded"
+						></span>
+						<span
+							class="position-absolute top-50 end-0 translate-middle-y p-2 bg-primary rounded"
+						></span>
+						<span class="position-absolute bottom-0 start-0 p-2 bg-primary rounded"></span>
+						<span
+							class="position-absolute bottom-0 start-50 translate-middle-x p-2 bg-primary rounded"
+						></span>
+						<span class="position-absolute bottom-0 end-0 p-2 bg-primary rounded"></span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-axis-title" class="d-block fw-semibold"
+					>Centered on one axis</span
+				>
+				<code class="text-body-secondary">translate-middle-x translate-middle-y</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Translating on one axis keeps every square inside the frame.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-outside"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-outside-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="w-100 pt-4 ps-4">
+					<div class="ratio ratio-21x9 border rounded bg-body-tertiary">
+						<div>
+							<span
+								class="position-absolute bottom-100 start-50 translate-middle-x p-2 bg-primary rounded"
+							></span>
+							<span
+								class="position-absolute end-100 top-50 translate-middle-y p-2 bg-primary rounded"
+							></span>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-outside-title" class="d-block fw-semibold"
+					>Outside an edge</span
+				>
+				<code class="text-body-secondary">bottom-100 end-100</code>
+				<span class="d-block text-body-secondary mt-1"
+					>bottom-100 sets a square on the frame's top edge, and end-100 sets one against its start
+					edge.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-badge"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-badge-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="pt-3">
+					<button type="button" class="btn btn-primary position-relative">
+						Inbox
+						<span
+							class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+							>12<span class="visually-hidden"> unread dispatch notes</span></span
+						>
+					</button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-badge-title" class="d-block fw-semibold"
+					>Badge on a relative button</span
+				>
+				<code class="text-body-secondary"
+					>position-relative position-absolute top-0 start-100 translate-middle</code
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-static"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-static-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="position-relative w-100 border rounded bg-body-tertiary pt-5 px-3 pb-3">
+					<div class="position-static border rounded bg-body p-3">
+						Shift roster for Pier 4
+						<span class="position-absolute top-0 end-0 badge text-bg-secondary m-2"
+							>Pinned to the outer frame</span
+						>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-static-title" class="d-block fw-semibold"
+					>Static box in a relative frame</span
+				>
+				<code class="text-body-secondary">position-static position-relative</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The inner box is position-static, so the badge it holds pins to the outer relative
+					frame.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-sticky"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-sticky-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-21x9 w-100 border rounded">
+					<div class="overflow-y-auto">
+						<div
+							class="position-sticky top-0 bg-body-tertiary border-bottom px-3 py-2 small fw-semibold"
+						>
+							Departures
+						</div>
+						<ul class="list-unstyled px-3 py-2 mb-0 small">
+							<li class="py-1">06:10 Truck 14 to Harbor Road depot</li>
+							<li class="py-1">06:40 Truck 11 to Northgate yard</li>
+							<li class="py-1">07:20 Truck 14 to Mill Lane store</li>
+							<li class="py-1">08:00 Truck 22 to Harbor Road depot</li>
+							<li class="py-1">08:35 Truck 31 to Northgate yard</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-sticky-title" class="d-block fw-semibold">Sticky header</span>
+				<code class="text-body-secondary">position-sticky top-0</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The header sticks to the top of the scrolling frame. The frame is inert until the engine
+					lands, so it does not scroll here.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="position-utilities-fixed"
+			class="card h-100 mb-0"
+			aria-labelledby="position-utilities-fixed-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="ratio ratio-21x9 w-100 border rounded overflow-hidden bg-body-tertiary">
+					<div class="start-50 translate-middle-x">
+						<div class="h-100 d-flex align-items-center justify-content-center small">
+							Gate 3 is clear for loading.
+						</div>
+						<span class="position-fixed bottom-0 end-0 badge text-bg-primary m-2">3 waiting</span>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="position-utilities-fixed-title" class="d-block fw-semibold"
+					>Fixed inside a transformed frame</span
+				>
+				<code class="text-body-secondary">position-fixed bottom-0 end-0</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The frame's translate-middle-x transform makes it the containing block, so the badge pins
+					to the frame instead of the window.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

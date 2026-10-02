@@ -1,0 +1,45 @@
+<div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col">
+		<figure id="visibility-space" class="card h-100 mb-0" aria-labelledby="visibility-space-title">
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="d-flex gap-2 w-100">
+					<div class="visible flex-fill border rounded bg-body-tertiary p-3 small">Gate 1</div>
+					<div class="invisible flex-fill border rounded bg-body-tertiary p-3 small">Gate 2</div>
+					<div class="visible flex-fill border rounded bg-body-tertiary p-3 small">Gate 3</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="visibility-space-title" class="d-block fw-semibold"
+					>Invisible keeps its space</span
+				>
+				<code class="text-body-secondary">visible invisible</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Gate 2 is invisible, so the row keeps an empty slot where it stands.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="visibility-override"
+			class="card h-100 mb-0"
+			aria-labelledby="visibility-override-title"
+		>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3" inert>
+				<div class="invisible border rounded bg-body-tertiary p-3 w-100">
+					Closed bays
+					<span class="visible badge text-bg-warning">Bay 6 reopens at 14:00</span>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="visibility-override-title" class="d-block fw-semibold"
+					>Visible inside an invisible parent</span
+				>
+				<code class="text-body-secondary">invisible visible</code>
+				<span class="d-block text-body-secondary mt-1"
+					>The badge is visible inside an invisible panel, so only the badge shows.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>
