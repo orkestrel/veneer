@@ -780,6 +780,206 @@ Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these me
 `::placeholder` pseudo-element on a bare element; see the
 [browser setup proofs](../tests/setupStyles.test.ts).
 
+## Showcase
+
+The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
+two stylesheet sets, the faces. The `app/browser` application builds it, and the
+[browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
+classes alone: it carries no stylesheet of its own and no `style` attribute, as the
+`%s shows every class it owns and only admitted classes` case pins for each section; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts). The Contents index reaches
+every section through a native hash link, as the `J3 browses every section through the contents`
+case pins.
+
+Build the package before the page, because the page reads the built Bootstrap sheet:
+
+```sh
+npm run build
+npm run build:showcase
+```
+
+The `build:showcase` script writes one self-contained file. Its `build-id` stamp is the SHA-256 of
+the page with the stamp line omitted, so you can recompute it from the page alone.
+
+### Faces
+
+The Stylesheets buttons in the page header select the face. Both faces render the same markup and
+differ only in the `style` elements the document holds, as the following table states:
+
+| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                                                             |
+| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, apart from the image departure, and only the Tailwind group's classes gain rules |
+
+The compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
+`properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The
+`inserts the Tailwind compile directly before the Bootstrap sheet under the Tailwind face` case pins
+that order; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The Color mode
+buttons set the `data-bs-theme` attribute of the root element to `light` or `dark`, as the
+`writes the selected color mode to data-bs-theme on the root element` case pins. The
+`drives the stylesheet-set and color-mode tables through the header buttons` case drives both
+switches as statecharts through the header buttons; see the
+[browser journeys](../tests/app/browser/integration.test.ts).
+
+The `reads the resolved values under every declared variant and both stylesheet sets` case proves
+that the faces agree on Bootstrap markup. In the `light-1280`, `dark-1280`, `light-390`, and
+`dark-390` variants, it reads under each face the computed longhands of every element that precedes
+the Bootstrap with Tailwind group, those of its `::before`, `::after`, `::marker`, `::placeholder`,
+and `::file-selector-button` pseudo-elements, and each box's size and position inside its section.
+Both faces must read the same, except for the image departure that the following paragraph names.
+Adding the compile without the Veneer import is the control: it reports `visibility: collapse` on
+the `collapse show` specimen.
+
+Under the recipe, an `img` element that carries a `height` attribute beside a width rule renders at
+its intrinsic aspect ratio. The mirror's `height: revert` declaration rolls the cascade back to the
+user origin, past the attribute's presentational hint, so the Object fit and Stretched link sections
+depart in the size and position of their image boxes alone. The `IMAGE_DEPARTURES` set in
+`tests/setupBrowser.ts` names those sections, and the same case refuses a departure anywhere else.
+
+The Bootstrap with Tailwind group places Tailwind utilities beside Bootstrap classes. Each specimen
+caption states its readings, and the `J4 compares the two stylesheet sets through the Stylesheets buttons`
+case reads them through the buttons in every variant, as the following table states:
+
+| Specimen                                | Reading                                                 | Bootstrap only     | Bootstrap with Tailwind |
+| --------------------------------------- | ------------------------------------------------------- | ------------------ | ----------------------- |
+| Tailwind padding on a Bootstrap button  | `padding-left` of `btn btn-primary px-8`                | `12px`             | `32px`                  |
+| Bootstrap spacing keeps its scale       | `margin-top` of `mt-3`, `column-gap` of `gap-4`         | `16px`, `24px`     | `16px`, `24px`          |
+| Collapse stays visible                  | `display` and `visibility` of `collapse show`           | `block`, `visible` | `block`, `visible`      |
+| Container keeps Bootstrap's widths      | `max-width` of `container` at 1280 px and 390 px        | `1140px`, `none`   | `1140px`, `none`        |
+| Pill radius beside rounded-full         | `border-top-left-radius` of `rounded-pill rounded-full` | `800px`            | `800px`                 |
+| Tailwind grid in a card body            | `display` of `card-body grid grid-cols-3`               | `block`            | `grid`                  |
+| Tailwind variant at the md breakpoint   | `display` of `md:flex` at 1280 px and 390 px            | `block`, `block`   | `flex`, `block`         |
+| Arbitrary margin value                  | `margin-top` of `mt-[1rem]`                             | `0px`              | `16px`                  |
+| Bare image and list                     | `display` of `img`, `list-style-type` of `ul`           | `inline`, `disc`   | `inline`, `disc`        |
+| Hidden attribute with a display utility | `display` of `<div hidden class="d-flex">`              | `flex`             | `none`                  |
+
+The last row is the `[hidden]` departure that the Tailwind compatibility sheet section names, and
+its specimen sets the `hidden` attribute.
+
+### Class coverage
+
+The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name to
+one section. A row matches a name equal to its prefix or followed by a hyphen, and the first
+matching row owns the name, so a narrower prefix such as `btn-check` precedes `btn`. A row with a
+template generates its family as a matrix: one figure holding a table whose columns are the base
+column and each infix the family ships among `sm`, `md`, `lg`, `xl`, `xxl`, and `print`, with one
+specimen per cell. A row without a template leaves its names to the section's hand-written fragment,
+`app/browser/sections/ID.html`. Every general engine-set name, such as `show` or `fade`, belongs to
+the Engine-set states section.
+
+The following cases pin the coverage at three levels:
+
+- The `routes every registry leaf to a first-matching row` case reads 2025 registry names, each
+  with an owner, and a planted unknown name without one. The
+  `gives every row at least one leaf it wins` case refuses a dead prefix and a row that a broader
+  row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
+- The `%s shows every class it owns and only admitted classes` case renders each section and finds
+  every name it owns, no class outside the registry, the icon tokens, and the Tailwind group's
+  classes, no `style` attribute, and a `hidden` attribute only on the departure specimen. The
+  `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
+  its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
+- The `reads the resolved values under every declared variant and both stylesheet sets` case reads
+  the class tokens of the whole rendered page equal to the registry, the `TAILWIND_CLASSES`
+  constant, and the icon tokens, with a planted census fixture as the control; see the
+  [browser journeys](../tests/app/browser/integration.test.ts).
+
+The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
+links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
+The `bootstrap-icons` package is pinned at exactly `1.13.1` as a development dependency, like
+`bootstrap` and `tailwindcss`. The `ICONS` constant in `app/browser/templates.ts` inlines each
+`icons/NAME.svg` file the page uses as an `svg.bi` element sized `1em` and hidden from the
+accessibility tree, so Bootstrap's `.bi` selectors, such as `.icon-link > .bi`, match without the
+icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page census lists every
+`bi-NAME` token as undeclared under both faces.
+
+### Tailwind record
+
+The Bootstrap with Tailwind face loads a committed compile, never the `tailwindcss` package: app
+code imports neither `tailwindcss` nor `bootstrap`. The `app/browser/recipe.json` record holds the
+following fields:
+
+- `tailwindcss`: the installed package's version, lockfile integrity, and tree digest.
+- `sheet`: the SHA-256 of the built `./tailwindcss` sheet.
+- `candidates`: the sorted union of the `CLASS_NAMES.bootstrap` names and the `TAILWIND_CLASSES`
+  constant.
+- `recipe`: the three-line recipe compiled over those candidates.
+- `unexcluded`: the same compile without the Veneer import, which the face-invariance control
+  reads.
+
+The page imports the `recipe` field alone. The
+`pins the showcase recipe record to live compiles over the registry and the Tailwind specimens`
+case reads the record equal to the installed package, the built sheet, the computed candidates,
+and two live compiles. It reads the `recipe` field's classes equal to the `TAILWIND_CLASSES`
+constant and none of the registry, and the `unexcluded` field's classes including `collapse`,
+`container`, and `mt-3`; a planted rule appended to either compile is its control; see the
+[conformance proofs](../tests/conformance.test.ts). When the `TAILWIND_CLASSES` constant, the
+`tailwindcss` version, or the built `./tailwindcss` sheet changes, that case fails; regenerate
+the record from the same two compiles and rebuild the page.
+
+### Census limit
+
+Under Bootstrap with Tailwind, the page census reads the `md:flex` and `mt-[1rem]` classes as
+undeclared, although the compile declares both and the face readings show both rules applying. The
+`readCascade` function of `@orkestrel/test` 0.0.24 collects a class from a selector with the
+pattern `\.([a-zA-Z][\w-]*)`, which stops at an escaped character, so the `.md\:flex` selector
+yields `md` and the `.mt-\[1rem\]` selector yields `mt-`. The
+`reads the resolved values under every declared variant and both stylesheet sets` case asserts that
+exact list: under Bootstrap only, the undeclared tokens are the `TAILWIND_CLASSES` constant and the
+icon tokens; under Bootstrap with Tailwind, they are `md:flex`, `mt-[1rem]`, and the icon tokens.
+A `readCascade` function that parses escaped selectors fails that case, and the expected list then
+drops both names.
+
+### Color mode limit
+
+Under the exact three-line recipe, Tailwind 4.3.3 compiles a `dark:` utility inside
+`@media (prefers-color-scheme: dark)`, so the utility follows the operating system's color scheme,
+not the `data-bs-theme` attribute that the Color mode buttons set. The recipe stays exact, so the
+page uses no `dark:` utility: the `TAILWIND_CLASSES` constant holds none, and the page census pins
+the page's class tokens to that constant. The Color mode buttons switch Bootstrap's color modes
+alone. See [dark mode](https://tailwindcss.com/docs/dark-mode) in Tailwind's documentation for the
+variant.
+
+### Engine states
+
+Every interactive component is a static skin. The class that Bootstrap's JavaScript would write,
+such as `show` on an open dropdown menu or `active` on a selected tab, is written into the markup,
+and every specimen preview carries the `inert` attribute, so tab order and the role engine reach
+only the page's own controls. The `withholds every specimen control inside an inert preview` case
+reads each listed specimen control as `Interactive target "NAME" is not visible and focus-reachable`
+and the Bootstrap with Tailwind button as reachable; see the
+[browser journeys](../tests/app/browser/integration.test.ts). A hover or focus state, such as the
+focus ring or the `icon-link-hover` arrow, cannot show inside an inert preview, and its caption
+says so.
+
+The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
+in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,
+Offcanvas, Popover, Scrollspy, Tab, Toast, and Tooltip modules and the backdrop and swipe utilities.
+The section's lead names `modal-open` and `hide`, which the engine writes and no Bootstrap rule
+styles. The `writes exactly the registry classes the engine fixture records, in both directions`
+case pins the union of the table's class cells to the registry names that
+`tests/fixtures/bootstrap/engine.json` records as written, with an appended and a dropped name as
+controls, and the `names written classes no registry rule reacts to only in the engine lead` case
+pins the lead.
+The fixture cites one witness site per name, so the case pins the union and never a module's own
+row; see the [constant proofs](../tests/app/browser/constants.test.ts).
+
+The What the engine adds column states each module's behavior for the browser engine chunk of the
+roadmap. When that chunk lands a module, the frames of its family drop the `inert` attribute, and
+its row becomes a component statechart in the journeys.
+
+### Serve the page for browse
+
+When you inspect the rendered page with the `browse` MCP server, serve the built page over HTTP;
+`browse` refuses a `file:` URL. Build the page as the earlier fence shows, then serve the
+`showcase/` directory:
+
+```sh
+npx vite preview --config configs/app/vite.showcase.config.ts
+```
+
+Open `/browser.html` at the local URL that the command prints. A `browse` session is exploratory:
+the journeys accept the page, and the repository commits no browse recording.
+
 ## Tests
 
 See the [core proofs](../tests/src/core), [browser proofs](../tests/src/browser),
@@ -787,5 +987,6 @@ See the [core proofs](../tests/src/core), [browser proofs](../tests/src/browser)
 [Tailwind proofs](../tests/src/tailwindcss), [styles proofs](../tests/src/styles),
 [composition proofs](../tests/integration.test.ts),
 [conformance proofs](../tests/conformance.test.ts),
-[browser journeys](../tests/app/browser/integration.test.ts), and
+[browser journeys](../tests/app/browser/integration.test.ts),
+[showcase proofs](../tests/app/browser), and
 [Vue journeys](../tests/app/vue/integration.test.ts).
