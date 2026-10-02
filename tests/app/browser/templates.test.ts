@@ -14,6 +14,7 @@ const INSTALLED: ReadonlySet<string> = new Set(
 describe('ICONS', () => {
 	it('ships the icons the showcase places, in name order', () => {
 		expect(Object.keys(ICONS)).toStrictEqual([
+			'arrow-left-right',
 			'arrow-right',
 			'bell',
 			'box-seam',

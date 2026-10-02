@@ -617,15 +617,16 @@ export interface SurfaceDeparture {
 }
 
 /**
- * Collects the top-level blocks of the main region that precede the Bootstrap with Tailwind group.
+ * Collects the blocks of the main region that precede the Bootstrap with Tailwind group.
  *
  * @returns The group headings and sections in page order.
  * @throws Thrown when the page renders no main region or no Bootstrap with Tailwind heading.
  *
  * @remarks
- * The population is the main region's direct children, a population that carries no single role,
- * so it is walked through the platform's child list. The Tailwind group is the one part of the page
- * meant to change between stylesheet sets, so the walk stops at its heading.
+ * The population is the children of each group block the main region holds, a population that
+ * carries no single role, so it is walked through the platform's child lists. The Tailwind group is
+ * the one part of the page meant to change between stylesheet sets, so the walk stops at its
+ * heading.
  *
  * @example
  * ```ts
@@ -637,7 +638,7 @@ export function collectBootstrapGroups(): readonly Element[] {
 	const heading = page
 		.getByRole('heading', { name: 'Bootstrap with Tailwind', exact: true, level: 2 })
 		.element()
-	const blocks = [...main.children]
+	const blocks = [...main.children].flatMap((group) => [...group.children])
 	return Object.freeze(blocks.slice(0, blocks.indexOf(heading)))
 }
 

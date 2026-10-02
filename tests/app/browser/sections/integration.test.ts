@@ -59,7 +59,11 @@ describe('section census', () => {
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
 			expect(
 				[...element.querySelectorAll('figure.card')].filter(
-					(figure) => figure.className !== 'card mb-0',
+					(figure) =>
+						figure.className !==
+						(figure.parentElement?.matches('.row > .col, .row > .col-xl-12') === true
+							? 'card h-100 mb-0'
+							: 'card mb-0'),
 				),
 			).toStrictEqual([])
 			expect(

@@ -1,4 +1,14 @@
-import type { Breakpoint, Choice, EngineRow, Face, Group, Owner, Section, Theme } from './types.js'
+import type {
+	Breakpoint,
+	Choice,
+	EngineRow,
+	Face,
+	Group,
+	Owner,
+	Section,
+	Template,
+	Theme,
+} from './types.js'
 
 /**
  * Holds the document title the showcase sets.
@@ -406,7 +416,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'borders',
 		title: 'Borders',
 		group: 'utilities',
-		lead: 'Border sides, colors, widths, opacity, and corner radius.',
+		lead: 'Border opacity, widths, sides, and colors, then corner sizes on every corner and on each side.',
 	}),
 	Object.freeze({
 		id: 'display',
@@ -484,7 +494,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'text',
 		title: 'Text',
 		group: 'utilities',
-		lead: 'Text alignment, wrapping, transform, decoration, color, size, weight, and line height.',
+		lead: 'Text alignment, transform, decoration, wrapping, style, opacity, line height, size, weight, color, and family.',
 	}),
 	Object.freeze({
 		id: 'vertical-align',
@@ -528,11 +538,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
  * Routes every Bootstrap registry class to one section, in match order.
  *
  * @remarks
- * A row matches a name equal to its prefix or followed by a hyphen, and the first matching row
- * owns the name, so a narrower prefix precedes the broader one it would otherwise lose to
- * (`btn-check` before `btn`, `row-gap` before `row`, `link-underline-opacity` before
- * `link-underline`). A row with a template generates a matrix; a row without one leaves the name to
- * its section's fragment.
+ * A row matches a name equal to its prefix or followed by a hyphen, and a row with `values` only
+ * the names whose value it lists. The first matching row owns the name, so a narrower row precedes
+ * the broader one it would otherwise lose to (`btn-check` before `btn`, `row-gap` before `row`,
+ * `link-underline-opacity` before `link-underline`, the border widths before the subtle border
+ * colors). A row with a template generates one matrix titled for its concept; a row without one
+ * leaves the name to its section's fragment.
  *
  * @example
  * ```ts
@@ -541,15 +552,55 @@ export const SECTIONS: readonly Section[] = Object.freeze([
  */
 export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'container', section: 'containers' }),
-	Object.freeze({ prefix: 'row-gap', section: 'spacing', template: 'container' }),
-	Object.freeze({ prefix: 'row-cols', section: 'grid', template: 'row' }),
-	Object.freeze({ prefix: 'row', section: 'grid', template: 'row' }),
+	Object.freeze({
+		prefix: 'row-gap',
+		section: 'spacing',
+		template: 'stack',
+		title: 'Row gap',
+	}),
+	Object.freeze({
+		prefix: 'row-cols',
+		section: 'grid',
+		template: 'row',
+		title: 'Row columns',
+	}),
+	Object.freeze({
+		prefix: 'row',
+		section: 'grid',
+		template: 'row',
+		title: 'Row',
+	}),
 	Object.freeze({ prefix: 'col-form-label', section: 'form-layout' }),
-	Object.freeze({ prefix: 'col', section: 'columns', template: 'column' }),
-	Object.freeze({ prefix: 'offset', section: 'columns', template: 'offset' }),
-	Object.freeze({ prefix: 'g', section: 'gutters', template: 'gutter' }),
-	Object.freeze({ prefix: 'gx', section: 'gutters', template: 'gutter' }),
-	Object.freeze({ prefix: 'gy', section: 'gutters', template: 'gutter' }),
+	Object.freeze({
+		prefix: 'col',
+		section: 'columns',
+		template: 'column',
+		title: 'Column widths',
+	}),
+	Object.freeze({
+		prefix: 'offset',
+		section: 'columns',
+		template: 'offset',
+		title: 'Column offsets',
+	}),
+	Object.freeze({
+		prefix: 'g',
+		section: 'gutters',
+		template: 'gutter',
+		title: 'Gutters on both axes',
+	}),
+	Object.freeze({
+		prefix: 'gx',
+		section: 'gutters',
+		template: 'gutter',
+		title: 'Horizontal gutters',
+	}),
+	Object.freeze({
+		prefix: 'gy',
+		section: 'gutters',
+		template: 'gutter',
+		title: 'Vertical gutters',
+	}),
 	Object.freeze({ prefix: 'h1', section: 'typography' }),
 	Object.freeze({ prefix: 'h2', section: 'typography' }),
 	Object.freeze({ prefix: 'h3', section: 'typography' }),
@@ -617,10 +668,30 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'bs-tooltip', section: 'tooltips' }),
 	Object.freeze({ prefix: 'clearfix', section: 'clearfix' }),
 	Object.freeze({ prefix: 'text-bg', section: 'color-background' }),
-	Object.freeze({ prefix: 'link-opacity', section: 'link-utilities', template: 'link' }),
-	Object.freeze({ prefix: 'link-underline-opacity', section: 'link-utilities', template: 'link' }),
-	Object.freeze({ prefix: 'link-offset', section: 'link-utilities', template: 'link' }),
-	Object.freeze({ prefix: 'link-underline', section: 'link-utilities', template: 'link' }),
+	Object.freeze({
+		prefix: 'link-opacity',
+		section: 'link-utilities',
+		template: 'link',
+		title: 'Link opacity',
+	}),
+	Object.freeze({
+		prefix: 'link-underline-opacity',
+		section: 'link-utilities',
+		template: 'link',
+		title: 'Underline opacity',
+	}),
+	Object.freeze({
+		prefix: 'link-offset',
+		section: 'link-utilities',
+		template: 'link',
+		title: 'Underline offset',
+	}),
+	Object.freeze({
+		prefix: 'link-underline',
+		section: 'link-utilities',
+		template: 'link',
+		title: 'Underline colors',
+	}),
 	Object.freeze({ prefix: 'link', section: 'colored-links' }),
 	Object.freeze({ prefix: 'focus-ring', section: 'focus-ring' }),
 	Object.freeze({ prefix: 'icon-link', section: 'icon-link' }),
@@ -634,63 +705,432 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'text-truncate', section: 'text-truncation' }),
 	Object.freeze({ prefix: 'vr', section: 'vertical-rule' }),
 	Object.freeze({ prefix: 'visually-hidden', section: 'visually-hidden' }),
-	Object.freeze({ prefix: 'bg-opacity', section: 'background', template: 'tint' }),
-	Object.freeze({ prefix: 'bg', section: 'background', template: 'swatch' }),
-	Object.freeze({ prefix: 'border-opacity', section: 'borders', template: 'stroke' }),
-	Object.freeze({ prefix: 'border', section: 'borders', template: 'edge' }),
-	Object.freeze({ prefix: 'rounded', section: 'borders', template: 'corner' }),
-	Object.freeze({ prefix: 'd', section: 'display', template: 'display' }),
-	Object.freeze({ prefix: 'flex', section: 'flex', template: 'container' }),
-	Object.freeze({ prefix: 'justify-content', section: 'flex', template: 'container' }),
-	Object.freeze({ prefix: 'align-items', section: 'flex', template: 'container' }),
-	Object.freeze({ prefix: 'align-content', section: 'flex', template: 'container' }),
-	Object.freeze({ prefix: 'align-self', section: 'flex', template: 'item' }),
-	Object.freeze({ prefix: 'order', section: 'flex', template: 'item' }),
-	Object.freeze({ prefix: 'float', section: 'float', template: 'float' }),
+	Object.freeze({
+		prefix: 'bg-opacity',
+		section: 'background',
+		template: 'tint',
+		title: 'Background opacity',
+	}),
+	Object.freeze({
+		prefix: 'bg',
+		section: 'background',
+		template: 'swatch',
+		title: 'Background colors',
+	}),
+	Object.freeze({
+		prefix: 'border-opacity',
+		section: 'borders',
+		template: 'stroke',
+		title: 'Border opacity',
+	}),
+	Object.freeze({
+		prefix: 'border',
+		values: Object.freeze(['1', '2', '3', '4', '5']),
+		section: 'borders',
+		template: 'edge',
+		title: 'Border widths',
+	}),
+	Object.freeze({
+		prefix: 'border',
+		values: Object.freeze([
+			'',
+			'0',
+			'top',
+			'top-0',
+			'end',
+			'end-0',
+			'bottom',
+			'bottom-0',
+			'start',
+			'start-0',
+		]),
+		section: 'borders',
+		template: 'edge',
+		title: 'Border sides',
+	}),
+	Object.freeze({
+		prefix: 'border',
+		values: Object.freeze([
+			'primary',
+			'secondary',
+			'success',
+			'danger',
+			'warning',
+			'info',
+			'light',
+			'dark',
+			'black',
+			'white',
+		]),
+		section: 'borders',
+		template: 'edge',
+		title: 'Fixed border colors',
+	}),
+	Object.freeze({
+		prefix: 'border',
+		section: 'borders',
+		template: 'edge',
+		title: 'Subtle border colors',
+	}),
+	Object.freeze({
+		prefix: 'rounded',
+		values: Object.freeze(['', '0', '1', '2', '3', '4', '5', 'circle', 'pill']),
+		section: 'borders',
+		template: 'corner',
+		title: 'Corner sizes',
+	}),
+	Object.freeze({
+		prefix: 'rounded-top',
+		section: 'borders',
+		template: 'corner',
+		title: 'Top corners',
+	}),
+	Object.freeze({
+		prefix: 'rounded-end',
+		section: 'borders',
+		template: 'corner',
+		title: 'End corners',
+	}),
+	Object.freeze({
+		prefix: 'rounded-bottom',
+		section: 'borders',
+		template: 'corner',
+		title: 'Bottom corners',
+	}),
+	Object.freeze({
+		prefix: 'rounded-start',
+		section: 'borders',
+		template: 'corner',
+		title: 'Start corners',
+	}),
+	Object.freeze({
+		prefix: 'd',
+		section: 'display',
+		template: 'display',
+		title: 'Display values',
+	}),
+	Object.freeze({
+		prefix: 'flex',
+		values: Object.freeze(['row', 'row-reverse', 'column', 'column-reverse']),
+		section: 'flex',
+		template: 'container',
+		title: 'Flex direction',
+	}),
+	Object.freeze({
+		prefix: 'flex',
+		values: Object.freeze(['wrap', 'nowrap', 'wrap-reverse']),
+		section: 'flex',
+		template: 'container',
+		title: 'Flex wrap',
+	}),
+	Object.freeze({
+		prefix: 'flex',
+		section: 'flex',
+		template: 'item',
+		title: 'Grow, shrink, and fill',
+	}),
+	Object.freeze({
+		prefix: 'justify-content',
+		section: 'flex',
+		template: 'container',
+		title: 'Justify content',
+	}),
+	Object.freeze({
+		prefix: 'align-items',
+		section: 'flex',
+		template: 'container',
+		title: 'Align items',
+	}),
+	Object.freeze({
+		prefix: 'align-content',
+		section: 'flex',
+		template: 'container',
+		title: 'Align content',
+	}),
+	Object.freeze({
+		prefix: 'align-self',
+		section: 'flex',
+		template: 'item',
+		title: 'Align self',
+	}),
+	Object.freeze({
+		prefix: 'order',
+		section: 'flex',
+		template: 'item',
+		title: 'Order',
+	}),
+	Object.freeze({
+		prefix: 'float',
+		section: 'float',
+		template: 'float',
+		title: 'Float values',
+	}),
 	Object.freeze({ prefix: 'user-select', section: 'interactions' }),
 	Object.freeze({ prefix: 'pe-none', section: 'interactions' }),
 	Object.freeze({ prefix: 'pe-auto', section: 'interactions' }),
-	Object.freeze({ prefix: 'object-fit', section: 'object-fit', template: 'image' }),
-	Object.freeze({ prefix: 'opacity', section: 'opacity', template: 'tint' }),
-	Object.freeze({ prefix: 'overflow', section: 'overflow', template: 'scroll' }),
+	Object.freeze({
+		prefix: 'object-fit',
+		section: 'object-fit',
+		template: 'image',
+		title: 'Object fit values',
+	}),
+	Object.freeze({
+		prefix: 'opacity',
+		section: 'opacity',
+		template: 'tint',
+		title: 'Opacity values',
+	}),
+	Object.freeze({
+		prefix: 'overflow',
+		section: 'overflow',
+		template: 'scroll',
+		title: 'Overflow values',
+	}),
 	Object.freeze({ prefix: 'position', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'top', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'bottom', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'start', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'end', section: 'position-utilities' }),
 	Object.freeze({ prefix: 'translate', section: 'position-utilities' }),
-	Object.freeze({ prefix: 'shadow', section: 'shadows', template: 'raise' }),
-	Object.freeze({ prefix: 'w', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'h', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'mw', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'mh', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'vw', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'vh', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'min', section: 'sizing', template: 'size' }),
-	Object.freeze({ prefix: 'm', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'mt', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'mb', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'ms', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'me', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'mx', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'my', section: 'spacing', template: 'margin' }),
-	Object.freeze({ prefix: 'p', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'pt', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'pb', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'ps', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'pe', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'px', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'py', section: 'spacing', template: 'padding' }),
-	Object.freeze({ prefix: 'gap', section: 'spacing', template: 'container' }),
-	Object.freeze({ prefix: 'column-gap', section: 'spacing', template: 'container' }),
-	Object.freeze({ prefix: 'text-opacity', section: 'text', template: 'tone' }),
-	Object.freeze({ prefix: 'text', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'fs', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'fw', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'fst', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'lh', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'font', section: 'text', template: 'text' }),
-	Object.freeze({ prefix: 'align', section: 'vertical-align', template: 'inline' }),
+	Object.freeze({
+		prefix: 'shadow',
+		section: 'shadows',
+		template: 'raise',
+		title: 'Shadow sizes',
+	}),
+	Object.freeze({
+		prefix: 'w',
+		section: 'sizing',
+		template: 'size',
+		title: 'Width',
+	}),
+	Object.freeze({
+		prefix: 'h',
+		section: 'sizing',
+		template: 'size',
+		title: 'Height',
+	}),
+	Object.freeze({
+		prefix: 'mw',
+		section: 'sizing',
+		template: 'size',
+		title: 'Maximum width',
+	}),
+	Object.freeze({
+		prefix: 'mh',
+		section: 'sizing',
+		template: 'size',
+		title: 'Maximum height',
+	}),
+	Object.freeze({
+		prefix: 'vw',
+		section: 'sizing',
+		template: 'size',
+		title: 'Viewport width',
+	}),
+	Object.freeze({
+		prefix: 'vh',
+		section: 'sizing',
+		template: 'size',
+		title: 'Viewport height',
+	}),
+	Object.freeze({
+		prefix: 'min',
+		section: 'sizing',
+		template: 'size',
+		title: 'Minimum viewport size',
+	}),
+	Object.freeze({
+		prefix: 'm',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Margin on every side',
+	}),
+	Object.freeze({
+		prefix: 'mt',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Top margin',
+	}),
+	Object.freeze({
+		prefix: 'mb',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Bottom margin',
+	}),
+	Object.freeze({
+		prefix: 'ms',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Start margin',
+	}),
+	Object.freeze({
+		prefix: 'me',
+		section: 'spacing',
+		template: 'margin',
+		title: 'End margin',
+	}),
+	Object.freeze({
+		prefix: 'mx',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Horizontal margin',
+	}),
+	Object.freeze({
+		prefix: 'my',
+		section: 'spacing',
+		template: 'margin',
+		title: 'Vertical margin',
+	}),
+	Object.freeze({
+		prefix: 'p',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Padding on every side',
+	}),
+	Object.freeze({
+		prefix: 'pt',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Top padding',
+	}),
+	Object.freeze({
+		prefix: 'pb',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Bottom padding',
+	}),
+	Object.freeze({
+		prefix: 'ps',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Start padding',
+	}),
+	Object.freeze({
+		prefix: 'pe',
+		section: 'spacing',
+		template: 'padding',
+		title: 'End padding',
+	}),
+	Object.freeze({
+		prefix: 'px',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Horizontal padding',
+	}),
+	Object.freeze({
+		prefix: 'py',
+		section: 'spacing',
+		template: 'padding',
+		title: 'Vertical padding',
+	}),
+	Object.freeze({
+		prefix: 'gap',
+		section: 'spacing',
+		template: 'container',
+		title: 'Gap',
+	}),
+	Object.freeze({
+		prefix: 'column-gap',
+		section: 'spacing',
+		template: 'container',
+		title: 'Column gap',
+	}),
+	Object.freeze({
+		prefix: 'text',
+		values: Object.freeze(['start', 'center', 'end']),
+		section: 'text',
+		template: 'align',
+		title: 'Text alignment',
+	}),
+	Object.freeze({
+		prefix: 'text',
+		values: Object.freeze(['lowercase', 'uppercase', 'capitalize']),
+		section: 'text',
+		template: 'text',
+		title: 'Text transform',
+	}),
+	Object.freeze({
+		prefix: 'text-decoration',
+		section: 'text',
+		template: 'text',
+		title: 'Text decoration',
+	}),
+	Object.freeze({
+		prefix: 'text',
+		values: Object.freeze(['wrap', 'nowrap', 'break']),
+		section: 'text',
+		template: 'text',
+		title: 'Wrapping and breaking',
+	}),
+	Object.freeze({
+		prefix: 'fst',
+		section: 'text',
+		template: 'text',
+		title: 'Font styles',
+	}),
+	Object.freeze({
+		prefix: 'text-opacity',
+		section: 'text',
+		template: 'tone',
+		title: 'Text opacity',
+	}),
+	Object.freeze({
+		prefix: 'lh',
+		section: 'text',
+		template: 'text',
+		title: 'Line heights',
+	}),
+	Object.freeze({
+		prefix: 'fs',
+		section: 'text',
+		template: 'text',
+		title: 'Font sizes',
+	}),
+	Object.freeze({
+		prefix: 'fw',
+		section: 'text',
+		template: 'text',
+		title: 'Font weights',
+	}),
+	Object.freeze({
+		prefix: 'text',
+		values: Object.freeze([
+			'primary',
+			'secondary',
+			'success',
+			'danger',
+			'warning',
+			'info',
+			'light',
+			'dark',
+			'black',
+			'black-50',
+			'white',
+			'white-50',
+		]),
+		section: 'text',
+		template: 'text',
+		title: 'Fixed text colors',
+	}),
+	Object.freeze({
+		prefix: 'text',
+		section: 'text',
+		template: 'text',
+		title: 'Adaptive text colors',
+	}),
+	Object.freeze({
+		prefix: 'font',
+		section: 'text',
+		template: 'text',
+		title: 'Font family',
+	}),
+	Object.freeze({
+		prefix: 'align',
+		section: 'vertical-align',
+		template: 'inline',
+		title: 'Vertical alignment',
+	}),
 	Object.freeze({ prefix: 'visible', section: 'visibility' }),
 	Object.freeze({ prefix: 'invisible', section: 'visibility' }),
 	Object.freeze({ prefix: 'z', section: 'z-index' }),
@@ -703,6 +1143,46 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'show', section: 'engine-states' }),
 	Object.freeze({ prefix: 'showing', section: 'engine-states' }),
 ])
+
+/**
+ * Lists the specimen shapes that show the class they carry as their text.
+ *
+ * @remarks
+ * A matrix of one of these shapes with no infix column hides its Value column below the `sm`
+ * breakpoint, because each specimen already reads its whole class name.
+ *
+ * @example
+ * ```ts
+ * NAMED_TEMPLATES.has('edge') // true
+ * ```
+ */
+export const NAMED_TEMPLATES: ReadonlySet<Template> = new Set<Template>([
+	'edge',
+	'stroke',
+	'corner',
+	'raise',
+	'link',
+	'scroll',
+	'size',
+	'text',
+	'tone',
+	'inline',
+	'column',
+	'offset',
+])
+
+/**
+ * Lists the specimen shapes whose grid columns shrink to any width the matrix cell gives them.
+ *
+ * @remarks
+ * A matrix of one of these shapes fits a narrow viewport, so it carries no scroll hint.
+ *
+ * @example
+ * ```ts
+ * FLUID_TEMPLATES.has('gutter') // true
+ * ```
+ */
+export const FLUID_TEMPLATES: ReadonlySet<Template> = new Set<Template>(['row', 'gutter'])
 
 /**
  * Names the section whose body opens with the engine table.

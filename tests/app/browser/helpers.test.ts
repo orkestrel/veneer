@@ -10,6 +10,7 @@ import {
 	matchOwner,
 	parseUtility,
 	renderPattern,
+	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
 
@@ -57,6 +58,53 @@ describe('matchOwner', () => {
 		expect(matchOwner('btnx', owners)).toBeUndefined()
 		expect(matchOwner('', owners)).toBeUndefined()
 		expect(matchOwner('btn', [])).toBeUndefined()
+	})
+
+	it('lets a row with values own only those values, at any infix', () => {
+		const widths = { prefix: 'border', section: 'borders', values: ['1', '2'] }
+		const sides = { prefix: 'border', section: 'borders', values: ['', 'top', 'top-0'] }
+		const colors = { prefix: 'border', section: 'utilities' }
+		const rows = [widths, sides, colors]
+		expect(
+			['border-1', 'border-2', 'border', 'border-top', 'border-top-0', 'border-primary'].map(
+				(name) => matchOwner(name, rows),
+			),
+		).toStrictEqual([widths, widths, sides, sides, sides, colors])
+		const alignment = { prefix: 'text', section: 'text', values: ['center'] }
+		expect(matchOwner('text-md-center', [alignment])).toBe(alignment)
+		expect(matchOwner('text-center', [alignment])).toBe(alignment)
+		expect(matchOwner('text-centered', [alignment])).toBeUndefined()
+		expect(matchOwner('text-md-end', [alignment])).toBeUndefined()
+		expect(matchOwner('border-3', [widths])).toBeUndefined()
+	})
+})
+
+describe('selectSurface', () => {
+	it('puts a fixed white or light token on a dark surface and a black or dark one on a light surface', () => {
+		expect(
+			['text-white', 'text-white-50', 'text-light', 'border-white', 'link-underline-light'].map(
+				selectSurface,
+			),
+		).toStrictEqual(['dark', 'dark', 'dark', 'dark', 'dark'])
+		expect(
+			['text-black', 'text-black-50', 'text-dark', 'border-black', 'link-underline-dark'].map(
+				selectSurface,
+			),
+		).toStrictEqual(['light', 'light', 'light', 'light', 'light'])
+	})
+
+	it('leaves adaptive and colored tokens on the page surface', () => {
+		expect(
+			[
+				'text-light-emphasis',
+				'border-dark-subtle',
+				'text-primary',
+				'text-body',
+				'border',
+				'text-bg-dark',
+				'lightbox',
+			].map(selectSurface),
+		).toStrictEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined])
 	})
 })
 

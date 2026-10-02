@@ -86,9 +86,13 @@ const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
+	'contents-index',
 	...SECTIONS.map(({ id }) => id),
+	'group-rhythm',
 	'tailwindcss-face',
 ])
+// The Helpers group runs many short sections back to back, so its block shows the page's rhythm.
+const RHYTHM_GROUP = 'Helpers'
 const PORTFOLIO = createPortfolio({
 	states: STATES,
 	variants: VARIANTS,
@@ -143,6 +147,15 @@ describe('showcase journeys', () => {
 		JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
 		placed.add('arrival')
 		await PORTFOLIO.place('arrival', page.getByRole('banner').element())
+		const index = [
+			...page
+				.getByRole('region', { name: 'Contents', exact: true })
+				.element()
+				.querySelectorAll('nav'),
+		].filter((navigation) => isRendered(navigation))
+		expect(index).toHaveLength(1)
+		placed.add('contents-index')
+		await PORTFOLIO.place('contents-index', requireValue(index[0]))
 		proven.add('Journey')
 	})
 
@@ -193,12 +206,24 @@ describe('showcase journeys', () => {
 				{ budget: 5000 },
 			)
 			JOURNAL.record('click', section.title, location.hash)
+			const region = page.getByRole('region', { name: section.title, exact: true }).element()
+			const unhinted = [...region.querySelectorAll('figure [role="region"]')]
+				.filter((scroller) => scroller.scrollWidth > scroller.clientWidth)
+				.filter((scroller) => {
+					const hint = scroller.previousElementSibling
+					return hint === null || hint.localName !== 'p' || !isRendered(hint)
+				})
+				.map((scroller) => scroller.getAttribute('aria-labelledby'))
+			expect(unhinted).toEqual([])
 			placed.add(section.id)
-			await PORTFOLIO.place(
-				section.id,
-				page.getByRole('region', { name: section.title, exact: true }).element(),
-			)
+			await PORTFOLIO.place(section.id, region)
 		}
+		const rhythm = page
+			.getByRole('heading', { name: RHYTHM_GROUP, exact: true, level: 2 })
+			.element().parentElement
+		expect(rhythm?.querySelectorAll(':scope > section').length).toBeGreaterThan(1)
+		placed.add('group-rhythm')
+		await PORTFOLIO.place('group-rhythm', requireValue(rhythm))
 		proven.add('Journey')
 	}, 240_000)
 
@@ -355,8 +380,11 @@ describe('showcase live components', () => {
 				'Escape closes the archive dialog',
 				() => countDialogs('Archive the harbor project?') === 0,
 			)
-			await waitForPaint()
-			expect(readFocus()).toBe('Open the archive dialog')
+			// Focus returns on the hidden event, which follows the backdrop's fade.
+			await waitForCondition(
+				'focus returns to the archive trigger',
+				() => readFocus() === 'Open the archive dialog',
+			)
 			await clickAccessible('button', 'Open the archive dialog')
 			await waitForCondition(
 				'the archive dialog opens again',

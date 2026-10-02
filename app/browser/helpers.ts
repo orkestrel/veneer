@@ -22,12 +22,14 @@ export function collectNames(tree: unknown): readonly string[] {
 }
 
 /**
- * Returns the first ownership row whose prefix matches a class name.
+ * Returns the first ownership row whose prefix, and values when the row lists them, match a class
+ * name.
  *
  * @param name - The class name to route.
  * @param owners - The ownership rows in match order.
- * @returns The first row whose prefix equals the name or precedes a hyphen in it, or `undefined`
- * when no row matches.
+ * @returns The first row whose prefix equals the name or precedes a hyphen in it and, for a row
+ * with `values`, whose values hold the name's value as `parseUtility` reads it with no family; or
+ * `undefined` when no row matches.
  *
  * @example
  * ```ts
@@ -37,10 +39,39 @@ export function collectNames(tree: unknown): readonly string[] {
  * ]
  * matchOwner('btn-check', owners)?.section // 'checks-radios'
  * matchOwner('btn', owners)?.section // 'buttons'
+ * matchOwner('text-md-end', [{ prefix: 'text', values: ['end'], section: 'text' }])?.section // 'text'
  * ```
  */
 export function matchOwner(name: string, owners: readonly Owner[]): Owner | undefined {
-	return owners.find((owner) => name === owner.prefix || name.startsWith(`${owner.prefix}-`))
+	return owners.find((owner) => {
+		const variant = parseUtility(name, owner.prefix, [])
+		return variant !== undefined && (owner.values?.includes(variant.value) ?? true)
+	})
+}
+
+/**
+ * Selects the fixed surface a white, light, black, or dark color token needs to show on.
+ *
+ * @param name - A class name.
+ * @returns `dark` for a `text-`, `border-`, or `link-underline-` token in white, half-opaque
+ * white, or light; `light` for one in black, half-opaque black, or dark; `undefined` for every other
+ * name, adaptive and subtle tokens included.
+ *
+ * @remarks
+ * The returned value is a color mode, so a frame can carry it as `data-bs-theme` and pair it with
+ * the matching `text-bg-*` helper. Those six tokens read the same in both modes and vanish on a page
+ * surface of their own tone.
+ *
+ * @example
+ * ```ts
+ * selectSurface('text-white-50') // 'dark'
+ * selectSurface('border-dark-subtle') // undefined
+ * ```
+ */
+export function selectSurface(name: string): Theme | undefined {
+	const tone = /^(?:text|border|link-underline)-(white|light|black|dark)(?:-50)?$/u.exec(name)?.[1]
+	if (tone === undefined) return undefined
+	return tone === 'white' || tone === 'light' ? 'dark' : 'light'
 }
 
 /**

@@ -1,3 +1,4 @@
+import arrowLeftRight from 'bootstrap-icons/icons/arrow-left-right.svg?raw'
 import arrowRight from 'bootstrap-icons/icons/arrow-right.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxSeam from 'bootstrap-icons/icons/box-seam.svg?raw'
@@ -33,6 +34,7 @@ import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
 export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries({
+			'arrow-left-right': arrowLeftRight,
 			'arrow-right': arrowRight,
 			bell,
 			'box-seam': boxSeam,

@@ -1516,6 +1516,19 @@ classes alone: it carries no stylesheet of its own and no `style` attribute, as 
 every section through a native hash link, as the `J3 browses every section through the contents`
 case pins.
 
+Paired specimen cards in one grid row share one height, because each figure carries `card h-100`.
+Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
+two classes and never inside one, as the
+`lists each caption class as its own unbreakable token in every figure` case pins; see the
+[factory proofs](../tests/app/browser/factories.test.ts). Value tokens in matrices and in the engine
+table take the caption's `text-body-secondary` tone. A white, light, black, or dark color token
+renders on a fixed frame of the opposite tone, so it shows in both color modes, as the
+`keeps every fixed text color readable in the %s color mode` case measures. In every variant, the
+J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
+above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px. The
+`contents-index` and `group-rhythm` captures show the Contents index and the Helpers group in each
+variant when you run the journeys with `CAPTURE=1`.
+
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
 ```sh
@@ -1583,11 +1596,14 @@ its specimen sets the `hidden` attribute.
 ### Class coverage
 
 The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name to
-one section. A row matches a name equal to its prefix or followed by a hyphen, and the first
-matching row owns the name, so a narrower prefix such as `btn-check` precedes `btn`. A row with a
-template generates its family as a matrix: one figure holding a table whose columns are the base
-column and each infix the family ships among `sm`, `md`, `lg`, `xl`, `xxl`, and `print`, with one
-specimen per cell. A row without a template leaves its names to the section's hand-written fragment,
+one section. A row matches a name equal to its prefix or followed by a hyphen, and a row with
+`values` only the names whose value it lists. The first matching row owns the name, so a narrower
+row such as `btn-check` precedes `btn`. A row with a template generates its family as a matrix
+titled for one concept, such as Border widths, Border sides, or Text alignment: one figure holding
+a table whose columns are the base column and each infix the family ships among `sm`, `md`, `lg`,
+`xl`, `xxl`, and `print`, with one specimen per cell. The
+`splits borders, corners, text, and flex into one concept per matrix` case pins those concepts; see
+the [constant proofs](../tests/app/browser/constants.test.ts). A row without a template leaves its names to the section's hand-written fragment,
 `app/browser/sections/ID.html`. Every general engine-set name, such as `show` or `fade`, belongs to
 the Engine-set states section.
 

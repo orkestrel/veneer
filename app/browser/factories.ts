@@ -15,8 +15,10 @@ import {
 	ENGINE_ROWS,
 	ENGINE_SECTION,
 	FACES,
+	FLUID_TEMPLATES,
 	FRAGMENTS,
 	GROUPS,
+	NAMED_TEMPLATES,
 	OWNERSHIP,
 	SECTIONS,
 	SPECIMEN_IMAGE,
@@ -29,6 +31,7 @@ import {
 	collectNames,
 	describeState,
 	renderPattern,
+	selectSurface,
 } from './helpers.js'
 import { ICONS } from './templates.js'
 
@@ -56,33 +59,74 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
 }
 
 /**
- * Creates the specimen one matrix cell shows for one class.
+ * Creates the specimen one matrix cell shows for one class, on a fixed surface where the class needs
+ * one.
  *
  * @param document - The document that owns the specimen.
  * @param template - The specimen shape.
  * @param name - The class the specimen carries.
- * @returns The detached specimen element.
+ * @returns The shape `createShape` draws, or, for a name `selectSurface` puts on a fixed surface, a
+ * `div.text-bg-SURFACE.rounded.p-1` frame whose `data-bs-theme` is `SURFACE` holding that shape.
  *
  * @remarks
- * The `swatch`, `tint`, `image`, `container`, `row`, and `gutter` shapes draw no label, because
- * the matrix headers name their class; every other shape shows the class name as its text. The
- * `item`, `float`,
- * `scroll`, `size`, `margin`, `inline`, `column`, `offset`, and `gutter` shapes place the class on
- * an element inside the frame they draw; every other shape places it on the returned element.
+ * A white or light token shows on a dark frame and a black or dark token on a light frame, so each
+ * one stays visible in both color modes.
  *
  * @example
  * ```ts
  * createSpecimen(document, 'padding', 'p-3').classList.contains('p-3') // true
+ * createSpecimen(document, 'text', 'text-white').className // 'text-bg-dark rounded p-1'
  * ```
  */
 export function createSpecimen(document: Document, template: Template, name: string): HTMLElement {
+	const shape = createShape(document, template, name)
+	const surface = selectSurface(name)
+	if (surface === undefined) return shape
+	const frame = buildElement(document, 'div', `text-bg-${surface} rounded p-1`)
+	frame.setAttribute('data-bs-theme', surface)
+	frame.append(shape)
+	return frame
+}
+
+/**
+ * Creates the bare shape one matrix cell draws for one class.
+ *
+ * @param document - The document that owns the shape.
+ * @param template - The specimen shape.
+ * @param name - The class the shape carries.
+ * @returns The detached shape element.
+ *
+ * @remarks
+ * A shape `NAMED_TEMPLATES` lists shows the class name as its text. Every other shape draws a fixed
+ * label or none, because the matrix headers name its class: `display` reads `Box`, `align` reads
+ * `Text`, `item` numbers its three children, and `float` floats a `Float` label beside a sentence
+ * that wraps. Those labels keep a matrix with six infix columns narrow enough to fit a card at
+ * 1280 px. The `item`, `float`, `scroll`, `size`, `margin`, `inline`, `column`, `offset`, and
+ * `gutter` shapes place the class on an element inside the frame they draw; every other shape
+ * places it on the returned element. The `edge` shape draws a side class such as `border-top` on
+ * its own, and every other border class beside `border`, which supplies the style a width, color,
+ * or removal class needs.
+ *
+ * @example
+ * ```ts
+ * createShape(document, 'text', 'text-white').className // 'text-white'
+ * ```
+ */
+export function createShape(document: Document, template: Template, name: string): HTMLElement {
 	switch (template) {
 		case 'swatch':
 			return buildElement(document, 'div', `${name} border rounded p-3`)
 		case 'tint':
 			return buildElement(document, 'div', `bg-primary ${name} rounded p-3`)
 		case 'edge':
-			return buildElement(document, 'div', `border ${name} p-2 small`, name)
+			return buildElement(
+				document,
+				'div',
+				/^border-(?:top|end|bottom|start)$/u.test(name)
+					? `${name} p-2 small`
+					: `border ${name} p-2 small`,
+				name,
+			)
 		case 'stroke':
 			return buildElement(document, 'div', `border border-3 border-primary ${name} p-2 small`, name)
 		case 'corner':
@@ -94,31 +138,46 @@ export function createSpecimen(document: Document, template: Template, name: str
 				document,
 				'div',
 				`${name} border rounded bg-body-tertiary px-2 small`,
-				name,
+				'Box',
 			)
 		case 'container': {
 			const container = buildElement(document, 'div', `d-flex w-100 border rounded p-1 ${name}`)
 			container.append(
-				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '1'),
-				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 py-2 small', '2'),
-				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '3'),
+				buildElement(document, 'span', 'border rounded bg-body-tertiary px-1 small', '1'),
+				buildElement(document, 'span', 'border rounded bg-body-tertiary px-1 py-2 small', '2'),
 			)
 			return container
 		}
+		case 'stack': {
+			const stack = buildElement(document, 'div', `d-flex flex-column border rounded p-1 ${name}`)
+			stack.append(
+				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '1'),
+				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '2'),
+				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '3'),
+			)
+			return stack
+		}
+		case 'align':
+			return buildElement(
+				document,
+				'div',
+				`${name} border rounded bg-body-tertiary px-2 small`,
+				'Text',
+			)
 		case 'item': {
 			const container = buildElement(document, 'div', 'd-flex w-100 border rounded p-1')
 			container.append(
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 py-2 small', '1'),
-				buildElement(document, 'span', `${name} border rounded bg-primary-subtle px-2 small`, name),
+				buildElement(document, 'span', `${name} border rounded bg-primary-subtle px-2 small`, '2'),
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 small', '3'),
 			)
 			return container
 		}
 		case 'float': {
-			const frame = buildElement(document, 'div', 'clearfix border rounded p-1 small')
+			const frame = buildElement(document, 'div', 'clearfix text-wrap border rounded p-1 small')
 			frame.append(
-				buildElement(document, 'span', `${name} border rounded bg-body-tertiary px-2`, name),
-				'Text wraps beside the floated label.',
+				buildElement(document, 'span', `${name} border rounded bg-body-tertiary px-2`, 'Float'),
+				'Text wraps beside the float.',
 			)
 			return frame
 		}
@@ -170,7 +229,7 @@ export function createSpecimen(document: Document, template: Template, name: str
 		}
 		case 'margin': {
 			const band = buildElement(document, 'div', 'bg-primary-subtle border border-primary-subtle')
-			band.append(buildElement(document, 'div', `bg-body w-75 ${name} px-1 small`, name))
+			band.append(buildElement(document, 'div', `bg-body w-75 ${name} p-2`))
 			return band
 		}
 		case 'padding': {
@@ -179,7 +238,7 @@ export function createSpecimen(document: Document, template: Template, name: str
 				'div',
 				`d-inline-block bg-primary-subtle border border-primary-subtle ${name}`,
 			)
-			band.append(buildElement(document, 'div', 'bg-body px-1 small', name))
+			band.append(buildElement(document, 'div', 'bg-body p-1'))
 			return band
 		}
 		case 'text':
@@ -250,6 +309,10 @@ export function createSpecimen(document: Document, template: Template, name: str
  * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding a
  * `table` whose header row names each column and whose header cells name each value.
  *
+ * @remarks
+ * A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
+ * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
+ *
  * @example
  * ```ts
  * const matrix = { columns: [undefined], rows: [{ value: 'sm', names: ['shadow-sm'] }] }
@@ -267,8 +330,11 @@ export function createMatrix(
 	scroller.setAttribute('aria-labelledby', label)
 	scroller.tabIndex = 0
 	const table = buildElement(document, 'table', 'table table-sm align-middle text-nowrap mb-0')
+	const named =
+		NAMED_TEMPLATES.has(template) && matrix.columns.every((column) => column === undefined)
+	const value = named ? 'd-none d-sm-table-cell' : ''
 	const heading = buildElement(document, 'tr')
-	heading.append(buildElement(document, 'th', '', 'Value'))
+	heading.append(buildElement(document, 'th', value, 'Value'))
 	for (const column of matrix.columns) {
 		heading.append(buildElement(document, 'th', '', column ?? 'Base'))
 	}
@@ -278,9 +344,16 @@ export function createMatrix(
 	const body = buildElement(document, 'tbody')
 	for (const row of matrix.rows) {
 		const line = buildElement(document, 'tr')
-		const header = buildElement(document, 'th', 'fw-normal')
+		const header = buildElement(document, 'th', `fw-normal ${value}`)
 		header.setAttribute('scope', 'row')
-		header.append(buildElement(document, 'code', '', row.value === '' ? 'default' : row.value))
+		header.append(
+			buildElement(
+				document,
+				'code',
+				'text-body-secondary',
+				row.value === '' ? 'default' : row.value,
+			),
+		)
 		line.append(header)
 		for (const name of row.names) {
 			const cell = buildElement(document, 'td')
@@ -295,15 +368,40 @@ export function createMatrix(
 }
 
 /**
+ * Creates a class list whose lines break between classes and never inside one.
+ *
+ * @param document - The document that owns the list.
+ * @param classes - The classes, separated by whitespace.
+ * @returns A `div.d-flex.flex-wrap.column-gap-2` holding one `code.text-body-secondary.text-nowrap`
+ * per class, in order; an empty or blank string gives an empty list.
+ *
+ * @example
+ * ```ts
+ * createClassList(document, 'btn btn-primary').childElementCount // 2
+ * ```
+ */
+export function createClassList(document: Document, classes: string): HTMLElement {
+	const list = buildElement(document, 'div', 'd-flex flex-wrap column-gap-2')
+	list.append(
+		...classes
+			.split(/\s+/u)
+			.filter((name) => name !== '')
+			.map((name) => buildElement(document, 'code', 'text-body-secondary text-nowrap', name)),
+	)
+	return list
+}
+
+/**
  * Creates one specimen figure in the showcase's card convention.
  *
  * @param document - The document that owns the figure.
  * @param input - The figure's id, title, class list, and body.
- * @returns A `figure.card` labelled by its caption title, holding the body in a card body and the
- * title and class list in a footer caption.
+ * @returns A `figure.card.h-100` labelled by its caption title, holding the body in a card body and
+ * the title and the `createClassList` list of `input.code` in a footer caption.
  *
  * @remarks
- * `input.id` is the figure id, and the caption's title span takes the id `ID-title`.
+ * `input.id` is the figure id, and the caption's title span takes the id `ID-title`. The figure
+ * fills its grid column, so two figures in one grid row share one height.
  *
  * @example
  * ```ts
@@ -313,7 +411,7 @@ export function createMatrix(
  * ```
  */
 export function createFigure(document: Document, input: FigureInput): HTMLElement {
-	const figure = buildElement(document, 'figure', 'card mb-0')
+	const figure = buildElement(document, 'figure', 'card h-100 mb-0')
 	figure.id = input.id
 	figure.setAttribute('aria-labelledby', `${input.id}-title`)
 	const body = buildElement(document, 'div', 'card-body')
@@ -321,7 +419,7 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
 	const caption = buildElement(document, 'figcaption', 'card-footer bg-transparent small')
 	const title = buildElement(document, 'span', 'd-block fw-semibold', input.title)
 	title.id = `${input.id}-title`
-	caption.append(title, buildElement(document, 'code', 'text-body-secondary', input.code))
+	caption.append(title, createClassList(document, input.code))
 	figure.append(body, caption)
 	return figure
 }
@@ -362,12 +460,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 		const subject = buildElement(document, 'th', '', row.module)
 		subject.setAttribute('scope', 'row')
 		const classes = buildElement(document, 'td')
-		classes.append(
-			...row.classes.flatMap((name, index) => [
-				...(index === 0 ? [] : [' ']),
-				buildElement(document, 'code', '', name),
-			]),
-		)
+		classes.append(createClassList(document, row.classes.join(' ')))
 		const shown = row.sections.map(
 			(id) => SECTIONS.find((section) => section.id === id)?.title ?? id,
 		)
@@ -395,8 +488,12 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  *
  * @remarks
  * The engine section opens with the engine table. Each templated row the section owns adds one
- * matrix figure, spanning the grid when the matrix has an infix column. The section's fragment
- * markup from `FRAGMENTS` follows when it exists; a fragment section whose file is absent renders
+ * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
+ * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
+ * the grid, and unless its shape is one of `FLUID_TEMPLATES` it opens with a hint, shown below the
+ * `xl` breakpoint, that the table scrolls sideways.
+ * The section's fragment markup from `FRAGMENTS` follows when it exists, each class list a figure
+ * caption holds rendered through `createClassList`; a fragment section whose file is absent renders
  * its heading and lead alone.
  *
  * @example
@@ -419,21 +516,29 @@ export function createSection(
 	if (section.id === ENGINE_SECTION) element.append(createEngineTable(document, ENGINE_ROWS))
 	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-xl-2 g-4')
 	for (const [owner, names] of families) {
-		if (owner.section !== section.id || owner.template === undefined || names.length === 0) continue
+		const { template, title } = owner
+		if (owner.section !== section.id || template === undefined || title === undefined) continue
+		if (names.length === 0) continue
 		const matrix = collectMatrix(names, owner.prefix)
-		const id = `${section.id}-${owner.prefix}`
-		const cell = buildElement(
-			document,
-			'div',
-			matrix.columns.some((column) => column !== undefined) ? 'col-xl-12' : 'col',
-		)
+		const id = `${section.id}-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
+		const responsive = matrix.columns.some((column) => column !== undefined)
+		const body = document.createDocumentFragment()
+		if (responsive && !FLUID_TEMPLATES.has(template)) {
+			const hint = buildElement(
+				document,
+				'p',
+				'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+			)
+			hint.append(
+				createIcon(document, 'arrow-left-right'),
+				'Scroll sideways when the table runs past the card.',
+			)
+			body.append(hint)
+		}
+		body.append(createMatrix(document, template, matrix, `${id}-title`))
+		const cell = buildElement(document, 'div', responsive ? 'col-xl-12' : 'col')
 		cell.append(
-			createFigure(document, {
-				id,
-				title: `${owner.prefix}-*`,
-				code: renderPattern(owner.prefix, matrix),
-				body: createMatrix(document, owner.template, matrix, `${id}-title`),
-			}),
+			createFigure(document, { id, title, code: renderPattern(owner.prefix, matrix), body }),
 		)
 		grid.append(cell)
 	}
@@ -442,6 +547,9 @@ export function createSection(
 	if (markup !== undefined) {
 		const template = document.createElement('template')
 		template.innerHTML = markup
+		for (const code of template.content.querySelectorAll('figcaption.card-footer > code')) {
+			code.replaceWith(createClassList(document, code.textContent))
+		}
 		element.append(template.content)
 	}
 	return element
@@ -546,7 +654,7 @@ export function createChoices<TValue extends string>(
 
 /**
  * Creates the whole showcase page: skip link, header with controls and status, contents, and every
- * group of sections.
+ * group of sections, each group a `div` holding its `h2` heading and its sections.
  *
  * @param document - The document that owns the page.
  * @param face - The selected stylesheet set, pressed in the Stylesheets group.
@@ -635,7 +743,9 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 			group.title,
 		)
 		heading.id = `group-${group.id}`
-		main.append(heading, ...members.map((section) => createSection(document, section, families)))
+		const block = buildElement(document, 'div')
+		block.append(heading, ...members.map((section) => createSection(document, section, families)))
+		main.append(block)
 	}
 	row.append(contents, main)
 	body.append(row)

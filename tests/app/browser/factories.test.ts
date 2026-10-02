@@ -1,12 +1,15 @@
 import type { Template } from '../../../app/browser/types.js'
+import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { mount, readClasses, readName, readRole } from '@orkestrel/test/browser'
+import { mount, readClasses, readContrast, readName, readRole } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	ENGINE_ROWS,
 	ENGINE_SECTION,
+	FLUID_TEMPLATES,
 	GROUPS,
+	NAMED_TEMPLATES,
 	OWNERSHIP,
 	SECTIONS,
 	SPECIMEN_IMAGE,
@@ -15,12 +18,14 @@ import {
 } from '../../../app/browser/constants.js'
 import {
 	createChoices,
+	createClassList,
 	createContents,
 	createEngineTable,
 	createFigure,
 	createIcon,
 	createMatrix,
 	createSection,
+	createShape,
 	createShell,
 	createSpecimen,
 } from '../../../app/browser/factories.js'
@@ -31,6 +36,7 @@ import {
 	describeState,
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
+import { adoptSheet } from '../../setupStyles.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -58,6 +64,8 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'column',
 	'offset',
 	'gutter',
+	'stack',
+	'align',
 ])
 const INNER: readonly Template[] = Object.freeze([
 	'item',
@@ -77,6 +85,13 @@ const TEXTLESS: readonly Template[] = Object.freeze([
 	'container',
 	'row',
 	'gutter',
+	'stack',
+	'align',
+	'display',
+	'item',
+	'float',
+	'margin',
+	'padding',
 ])
 const ICON_TOKENS: ReadonlySet<string> = new Set(
 	Object.values(ICONS).flatMap((markup) => {
@@ -131,6 +146,13 @@ describe('createSpecimen', () => {
 		)
 	})
 
+	it('names exactly the shapes that show their class as text', () => {
+		expect([...NAMED_TEMPLATES].sort()).toStrictEqual(
+			TEMPLATES.filter((template) => !TEXTLESS.includes(template)).sort(),
+		)
+		expect([...FLUID_TEMPLATES].sort()).toStrictEqual(['gutter', 'row'])
+	})
+
 	it('draws textless fills and labels a box with its class', () => {
 		expect(createSpecimen(document, 'swatch', 'bg-primary').textContent).toBe('')
 		expect(createSpecimen(document, 'tint', 'opacity-50').textContent).toBe('')
@@ -161,8 +183,92 @@ describe('createSpecimen', () => {
 		)
 		const container = createSpecimen(document, 'container', 'justify-content-end')
 		expect(container.classList.contains('d-flex')).toBe(true)
-		expect(container.children).toHaveLength(3)
+		expect(container.children).toHaveLength(2)
 		expect(createSpecimen(document, 'row', 'row').outerHTML.match(/\brow\b/gu)).toHaveLength(1)
+		const stack = createSpecimen(document, 'stack', 'row-gap-3')
+		expect([...stack.classList]).toContain('flex-column')
+		expect(stack.children).toHaveLength(3)
+		const align = createSpecimen(document, 'align', 'text-md-end')
+		expect(align.classList.contains('text-md-end')).toBe(true)
+		expect(align.textContent).toBe('Text')
+	})
+
+	it('draws a side on its own and a width, color, or removal beside the full border', () => {
+		expect(
+			['border-top', 'border-top-0', 'border-3', 'border-primary', 'border'].map((name) =>
+				createSpecimen(document, 'edge', name).classList.contains('border'),
+			),
+		).toStrictEqual([false, true, true, true, true])
+	})
+
+	it('frames a fixed white, light, black, or dark token on the opposite fixed surface', () => {
+		const framed = [
+			['text', 'text-white', 'dark'],
+			['text', 'text-black-50', 'light'],
+			['edge', 'border-light', 'dark'],
+			['edge', 'border-dark', 'light'],
+			['link', 'link-underline-light', 'dark'],
+		] as const
+		expect(
+			framed.map(([template, name]) => {
+				const frame = createSpecimen(document, template, name)
+				return [
+					frame.className,
+					frame.getAttribute('data-bs-theme'),
+					frame.firstElementChild?.classList.contains(name),
+				]
+			}),
+		).toStrictEqual(
+			framed.map(([, , surface]) => [`text-bg-${surface} rounded p-1`, surface, true]),
+		)
+		expect(createSpecimen(document, 'text', 'text-primary').className).toBe('text-primary')
+		expect(
+			createSpecimen(document, 'edge', 'border-light-subtle').hasAttribute('data-bs-theme'),
+		).toBe(false)
+	})
+
+	it.each(['light', 'dark'] as const)(
+		'keeps every fixed text color readable in the %s color mode',
+		(theme) => {
+			const before = document.documentElement.getAttribute('data-bs-theme')
+			const adopted = adoptSheet(sheet)
+			document.documentElement.setAttribute('data-bs-theme', theme)
+			const text = requireValue(SECTIONS.find((section) => section.id === 'text'))
+			const host = mount(createSection(document, text, FAMILIES))
+			try {
+				const names = [
+					'text-white',
+					'text-white-50',
+					'text-light',
+					'text-black',
+					'text-black-50',
+					'text-dark',
+				]
+				const ratios = names.map((name) =>
+					readContrast(requireValue(host.querySelector(`div.${name}`))),
+				)
+				expect(names.filter((_name, index) => (ratios[index] ?? 0) < 3)).toStrictEqual([])
+			} finally {
+				host.remove()
+				adopted.release()
+				if (before === null) document.documentElement.removeAttribute('data-bs-theme')
+				else document.documentElement.setAttribute('data-bs-theme', before)
+			}
+		},
+	)
+})
+
+describe('createShape', () => {
+	it('draws the bare shape that a framed specimen holds', () => {
+		const shape = createShape(document, 'text', 'text-white')
+		expect([shape.className, shape.textContent]).toStrictEqual(['text-white', 'text-white'])
+		expect(shape.hasAttribute('data-bs-theme')).toBe(false)
+		expect(createSpecimen(document, 'text', 'text-white').firstElementChild?.outerHTML).toBe(
+			shape.outerHTML,
+		)
+		expect(createShape(document, 'swatch', 'bg-primary').outerHTML).toBe(
+			createSpecimen(document, 'swatch', 'bg-primary').outerHTML,
+		)
 	})
 })
 
@@ -202,16 +308,25 @@ describe('createMatrix', () => {
 		const rows = [...table.querySelectorAll('tbody th')]
 		expect(rows.every((cell) => cell.getAttribute('scope') === 'row')).toBe(true)
 		expect(rows.map((cell) => cell.textContent)).toContain('inline-flex')
+		expect(
+			[...table.querySelectorAll('tbody th code')].filter(
+				(code) => code.className !== 'text-body-secondary',
+			),
+		).toStrictEqual([])
 	})
 
 	it('renders every family name once, in the cell of its value and infix', () => {
-		const shown = [...table.querySelectorAll('td > *')].map((cell) => cell.textContent)
+		const shown = [...table.querySelectorAll('td > *')].flatMap((cell) =>
+			[...cell.classList].filter((token) => names.includes(token)),
+		)
 		expect([...shown].sort()).toStrictEqual([...names].sort())
 		const none = [...table.querySelectorAll('tbody tr')].find(
 			(row) => row.querySelector('th')?.textContent === 'none',
 		)
 		expect(
-			[...requireValue(none).querySelectorAll('td')].map((cell) => cell.textContent),
+			[...requireValue(none).querySelectorAll('td > *')].map((cell) =>
+				[...cell.classList].find((token) => names.includes(token)),
+			),
 		).toStrictEqual([
 			'd-none',
 			'd-sm-none',
@@ -221,6 +336,29 @@ describe('createMatrix', () => {
 			'd-xxl-none',
 			'd-print-none',
 		])
+	})
+
+	it('hides the Value column below sm only where a base-only specimen reads its whole class', () => {
+		const shown = (
+			template: Template,
+			family: readonly string[],
+			prefix: string,
+		): readonly string[] =>
+			[
+				...createMatrix(
+					document,
+					template,
+					collectMatrix(family, prefix),
+					'veneer-title',
+				).querySelectorAll('th:first-child'),
+			].map((cell) => cell.className)
+		expect(shown('text', ['text-body', 'text-reset'], 'text')).toStrictEqual([
+			'd-none d-sm-table-cell',
+			'fw-normal d-none d-sm-table-cell',
+			'fw-normal d-none d-sm-table-cell',
+		])
+		expect(shown('swatch', ['bg-body'], 'bg')).toStrictEqual(['', 'fw-normal'])
+		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['', 'fw-normal'])
 	})
 
 	it('labels the empty value and leaves an absent cell empty', () => {
@@ -254,13 +392,15 @@ describe('createFigure', () => {
 		try {
 			host.append(figure)
 			expect(figure.id).toBe('veneer-figure')
-			expect([...figure.classList]).toStrictEqual(['card', 'mb-0'])
+			expect([...figure.classList]).toStrictEqual(['card', 'h-100', 'mb-0'])
 			expect(figure.tagName).toBe('FIGURE')
 			expect(readName(figure)).toBe('p-*')
 			expect(body.parentElement?.classList.contains('card-body')).toBe(true)
 			const caption = requireValue(figure.querySelector('figcaption'))
 			expect(requireValue(caption.querySelector('#veneer-figure-title')).textContent).toBe('p-*')
-			expect(caption.querySelector('code')?.textContent).toBe('p-{value}')
+			expect([...caption.querySelectorAll('code')].map((code) => code.textContent)).toStrictEqual([
+				'p-{value}',
+			])
 			expect(figure.lastElementChild).toBe(caption)
 		} finally {
 			host.remove()
@@ -288,6 +428,11 @@ describe('createEngineTable', () => {
 			expect(
 				rows.map((row) => [...row.querySelectorAll('td code')].map((code) => code.textContent)),
 			).toStrictEqual(ENGINE_ROWS.map((row) => row.classes))
+			expect(
+				[...host.querySelectorAll('td code')].filter(
+					(code) => code.className !== 'text-body-secondary text-nowrap',
+				),
+			).toStrictEqual([])
 			const collapse = rows[ENGINE_ROWS.findIndex((row) => row.module === 'Collapse')]
 			expect(requireValue(collapse).querySelectorAll('td')[1]?.textContent).toBe(
 				'Collapse, Accordion',
@@ -311,10 +456,10 @@ describe('createSection', () => {
 			expect(host.querySelector('h3')?.textContent).toBe('Display')
 			expect(host.querySelector('h3 + p')?.textContent).toBe(display.lead)
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
-				'display-d',
+				'display-display-values',
 			])
 			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12')
-			expect(readName(requireValue(host.querySelector('figure')))).toBe('d-*')
+			expect(readName(requireValue(host.querySelector('figure')))).toBe('Display values')
 		} finally {
 			host.remove()
 		}
@@ -325,12 +470,82 @@ describe('createSection', () => {
 		const rows = OWNERSHIP.filter((owner) => owner.section === 'spacing')
 		const element = createSection(document, spacing, FAMILIES)
 		expect([...element.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual(
-			rows.map((owner) => `spacing-${owner.prefix}`),
+			rows.map(
+				(owner) => `spacing-${requireValue(owner.title).toLowerCase().replaceAll(' ', '-')}`,
+			),
 		)
 		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
 		expect(
 			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
 		).toBe('col')
+	})
+
+	it('hints that a matrix with infix columns scrolls below the xl breakpoint, and no other', () => {
+		const host = mount(createSection(document, display, FAMILIES))
+		try {
+			const hints = [...host.querySelectorAll('figure p')]
+			expect(hints.map((hint) => [hint.className, hint.textContent.trim()])).toStrictEqual([
+				[
+					'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+					'Scroll sideways when the table runs past the card.',
+				],
+			])
+			expect(requireValue(hints[0]).querySelector('svg.bi-arrow-left-right')).not.toBeNull()
+			expect(
+				requireValue(hints[0]).nextElementSibling?.classList.contains('table-responsive'),
+			).toBe(true)
+		} finally {
+			host.remove()
+		}
+		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
+		expect(createSection(document, shadows, FAMILIES).querySelectorAll('figure p')).toHaveLength(0)
+		const gutters = requireValue(SECTIONS.find((section) => section.id === 'gutters'))
+		const fluid = createSection(document, gutters, FAMILIES)
+		expect(fluid.querySelectorAll('figure .table-responsive')).toHaveLength(3)
+		expect(fluid.querySelectorAll('figure p')).toHaveLength(0)
+	})
+
+	it('draws a different row gap in every row of the row-gap matrix', () => {
+		const adopted = adoptSheet(sheet)
+		const spacing = requireValue(SECTIONS.find((section) => section.id === 'spacing'))
+		const host = mount(createSection(document, spacing, FAMILIES))
+		try {
+			const figure = requireValue(host.querySelector('#spacing-row-gap'))
+			const heights = [...figure.querySelectorAll('tbody tr')].map(
+				(row) => requireValue(row.querySelector('td > *')).getBoundingClientRect().height,
+			)
+			expect(heights).toHaveLength(6)
+			expect(new Set(heights).size).toBe(heights.length)
+		} finally {
+			host.remove()
+			adopted.release()
+		}
+	})
+
+	it('lists each caption class as its own unbreakable token in every figure', () => {
+		const captions = SECTIONS.flatMap((section) => [
+			...createSection(document, section, FAMILIES).querySelectorAll('figure.card > figcaption'),
+		])
+		expect(captions.length).toBeGreaterThan(SECTIONS.length)
+		expect(
+			captions.filter((caption) => caption.querySelector(':scope > code') !== null),
+		).toStrictEqual([])
+		const codes = captions.flatMap((caption) => [...caption.querySelectorAll('code')])
+		expect(codes.length).toBeGreaterThan(captions.length)
+		expect(
+			codes.filter(
+				(code) =>
+					code.className !== 'text-body-secondary text-nowrap' || /\s/u.test(code.textContent),
+			),
+		).toStrictEqual([])
+		const alerts = requireValue(SECTIONS.find((section) => section.id === 'alerts'))
+		const dismissible = requireValue(
+			createSection(document, alerts, FAMILIES).querySelector('#alerts-dismissible-title')
+				?.parentElement,
+		)
+		expect([...dismissible.querySelectorAll('code')].map((code) => code.textContent)).toStrictEqual(
+			['alert', 'alert-warning', 'alert-dismissible', 'fade', 'show', 'btn-close'],
+		)
 	})
 
 	it('opens the engine section with the engine table', () => {
@@ -347,6 +562,21 @@ describe('createSection', () => {
 			FAMILIES,
 		)
 		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H3', 'P'])
+	})
+})
+
+describe('createClassList', () => {
+	it('renders each class as its own unbreakable code token in a wrapping row', () => {
+		const list = createClassList(document, ' alert  alert-warning\n\tbtn-close ')
+		expect(list.className).toBe('d-flex flex-wrap column-gap-2')
+		expect(
+			[...list.children].map((child) => [child.tagName, child.className, child.textContent]),
+		).toStrictEqual([
+			['CODE', 'text-body-secondary text-nowrap', 'alert'],
+			['CODE', 'text-body-secondary text-nowrap', 'alert-warning'],
+			['CODE', 'text-body-secondary text-nowrap', 'btn-close'],
+		])
+		expect(createClassList(document, ' ').childElementCount).toBe(0)
 	})
 })
 
@@ -466,14 +696,17 @@ describe('createShell', () => {
 	it('heads every group and renders every section in page order', () => {
 		const page = createShell(document, 'bootstrap', 'light')
 		const main = requireValue(page.querySelector('main'))
+		expect(main.querySelectorAll(':scope > div')).toHaveLength(GROUPS.length)
 		expect(
-			[...main.querySelectorAll(':scope > h2')].map((heading) => heading.textContent),
+			[...main.querySelectorAll(':scope > div > h2:first-child')].map(
+				(heading) => heading.textContent,
+			),
 		).toStrictEqual(GROUPS.map((group) => group.title))
 		expect(
-			[...main.querySelectorAll(':scope > section')].map((section) => section.id),
+			[...main.querySelectorAll(':scope > div > section')].map((section) => section.id),
 		).toStrictEqual(SECTIONS.map((section) => section.id))
-		expect(main.querySelector(':scope > h2')?.classList.contains('mt-5')).toBe(false)
-		expect(main.querySelectorAll(':scope > h2.mt-5')).toHaveLength(GROUPS.length - 1)
+		expect(main.querySelector(':scope > div > h2')?.classList.contains('mt-5')).toBe(false)
+		expect(main.querySelectorAll(':scope > div > h2.mt-5')).toHaveLength(GROUPS.length - 1)
 	})
 
 	it('carries only registry, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {

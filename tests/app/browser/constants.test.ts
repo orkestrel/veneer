@@ -59,6 +59,99 @@ describe('OWNERSHIP', () => {
 		expect(matchOwner('btn', OWNERSHIP)?.section).not.toBe(ENGINE_SECTION)
 	})
 
+	it('titles every matrix row for its concept, uniquely within its section, and no fragment row', () => {
+		expect(
+			OWNERSHIP.filter((owner) => (owner.template === undefined) !== (owner.title === undefined)),
+		).toStrictEqual([])
+		const keys = OWNERSHIP.flatMap((owner) =>
+			owner.title === undefined ? [] : [`${owner.section} ${owner.title}`],
+		)
+		expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toStrictEqual([])
+		expect(
+			OWNERSHIP.filter((owner) => owner.values !== undefined && owner.title === undefined),
+		).toStrictEqual([])
+	})
+
+	it('splits borders, corners, text, and flex into one concept per matrix', () => {
+		const titles = (section: string): readonly string[] =>
+			OWNERSHIP.filter((owner) => owner.section === section).flatMap((owner) => owner.title ?? [])
+		expect(titles('borders')).toStrictEqual([
+			'Border opacity',
+			'Border widths',
+			'Border sides',
+			'Fixed border colors',
+			'Subtle border colors',
+			'Corner sizes',
+			'Top corners',
+			'End corners',
+			'Bottom corners',
+			'Start corners',
+		])
+		expect(titles('text')).toStrictEqual([
+			'Text alignment',
+			'Text transform',
+			'Text decoration',
+			'Wrapping and breaking',
+			'Font styles',
+			'Text opacity',
+			'Line heights',
+			'Font sizes',
+			'Font weights',
+			'Fixed text colors',
+			'Adaptive text colors',
+			'Font family',
+		])
+		expect(titles('flex')).toStrictEqual([
+			'Flex direction',
+			'Flex wrap',
+			'Grow, shrink, and fill',
+			'Justify content',
+			'Align items',
+			'Align content',
+			'Align self',
+			'Order',
+		])
+		const families = collectFamilies(REGISTRY, OWNERSHIP)
+		const named = (section: string, title: string): readonly string[] =>
+			[...families].find(([owner]) => owner.section === section && owner.title === title)?.[1] ?? []
+		expect(named('borders', 'Border widths')).toStrictEqual([
+			'border-1',
+			'border-2',
+			'border-3',
+			'border-4',
+			'border-5',
+		])
+		expect([...named('borders', 'Border sides')].sort()).toStrictEqual(
+			[
+				'border',
+				'border-0',
+				'border-top',
+				'border-top-0',
+				'border-end',
+				'border-end-0',
+				'border-bottom',
+				'border-bottom-0',
+				'border-start',
+				'border-start-0',
+			].sort(),
+		)
+		expect(named('borders', 'Subtle border colors').every((name) => name.endsWith('-subtle'))).toBe(
+			true,
+		)
+		expect(
+			named('text', 'Text alignment').every((name) => /-(?:start|center|end)$/u.test(name)),
+		).toBe(true)
+		expect(named('text', 'Text alignment')).toHaveLength(18)
+		expect([...named('text', 'Wrapping and breaking')].sort()).toStrictEqual([
+			'text-break',
+			'text-nowrap',
+			'text-wrap',
+		])
+		expect(named('text', 'Adaptive text colors')).toContain('text-body-secondary')
+		expect(named('text', 'Adaptive text colors')).not.toContain('text-white')
+		expect(named('text', 'Fixed text colors')).toContain('text-white-50')
+	})
+
 	it('names only declared sections, and never mixes matrix and fragment rows in one section', () => {
 		const ids = new Set(SECTIONS.map((section) => section.id))
 		expect(OWNERSHIP.filter((owner) => !ids.has(owner.section))).toStrictEqual([])

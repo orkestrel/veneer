@@ -46,8 +46,9 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'print'
  * `item` place the class on a flex container or its middle child, `float` floats a label beside
  * text, `link` styles an anchor, `image` fits a data-URI image, `scroll` clips a long frame, `size`
  * sizes a box inside a ratio frame, `margin` and `padding` show spacing against a subtle band,
- * `text` and `tone` style a label, `inline` aligns a label within a larger line, and `row`,
- * `column`, `offset`, and `gutter` lay out grid columns.
+ * `text` and `tone` style a label, `inline` aligns a label within a larger line, `row`,
+ * `column`, `offset`, and `gutter` lay out grid columns, `stack` spaces three items in a vertical
+ * flex container, and `align` aligns a short label within a full-width box.
  *
  * @example
  * ```ts
@@ -78,6 +79,8 @@ export type Template =
 	| 'column'
 	| 'offset'
 	| 'gutter'
+	| 'stack'
+	| 'align'
 
 /**
  * Pairs a selectable value with the visible label of the button that selects it.
@@ -130,19 +133,29 @@ export interface Section {
  * Routes registry class names to the section that shows them.
  *
  * @remarks
- * `prefix` matches a name equal to it or followed by a hyphen. `section` names the owning section's
- * id. `template` is present when the section generates the family as a matrix, and absent when a
- * hand-written fragment shows it.
+ * `prefix` matches a name equal to it or followed by a hyphen. `values`, when present, narrows the
+ * match to the names whose value, read after the prefix and any infix, it lists; the empty string
+ * stands for the prefix alone. `section` names the owning section's id. `template` and `title` are
+ * present together when the section generates the family as a matrix, `title` naming the one
+ * concept that matrix shows, and both are absent when a hand-written fragment shows the family.
  *
  * @example
  * ```ts
- * const owner: Owner = { prefix: 'd', section: 'display', template: 'display' }
+ * const owner: Owner = {
+ * 	prefix: 'border',
+ * 	values: ['1', '2', '3', '4', '5'],
+ * 	section: 'borders',
+ * 	template: 'edge',
+ * 	title: 'Border widths',
+ * }
  * ```
  */
 export interface Owner {
 	readonly prefix: string
+	readonly values?: readonly string[]
 	readonly section: string
 	readonly template?: Template
+	readonly title?: string
 }
 
 /**
