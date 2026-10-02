@@ -60,6 +60,7 @@ export class Engine implements EngineInterface {
 	#registry = new Map<HTMLElement, Map<BrowserPlugin, ComponentInterface>>()
 	#owned = new Map<ComponentInterface, BrowserPlugin>()
 	#context: EngineScopeInterface
+	#scoped: EngineScopeInterface
 
 	/**
 	 * Creates a scope over an unbooted root; use resolve for repeated boot.
@@ -79,6 +80,14 @@ export class Engine implements EngineInterface {
 			release: (plugin: BrowserPlugin, component: ComponentInterface) =>
 				this.#release(plugin, component),
 			destroy: () => this.destroy(),
+		})
+		// A document clear reaches every scope, so each one resolves only the components it owns.
+		this.#scoped = Object.freeze({
+			...this.#context,
+			component: (element: HTMLElement, plugin: BrowserPlugin) => {
+				const component = this.#component(element, plugin)
+				return component && this.#owned.has(component) ? component : undefined
+			},
 		})
 		const existing = Engine.#scopes.get(root)
 		if (existing && !existing.destroyed) return existing
@@ -211,9 +220,11 @@ export class Engine implements EngineInterface {
 					? event.target.parentElement
 					: null
 		const path = event.composedPath()
-		if (!target || this.#owner(path, target) !== this || this.destroyed) return
+		if (this.destroyed) return
+		// Bootstrap clears open dropdowns on every document click and key release, so each scope clears its own before the target's scope is known.
 		if (event.type === 'click' || event.type === 'keyup')
-			Engine.#adapters.get('dropdown')?.clear?.(event, this.#context)
+			Engine.#adapters.get('dropdown')?.clear?.(event, this.#scoped)
+		if (!target || this.#owner(path, target) !== this) return
 		for (const route of ENGINE_ROUTES) {
 			if (route.event !== event.type) continue
 			const trigger = target.closest(route.selector)

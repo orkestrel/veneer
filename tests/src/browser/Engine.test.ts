@@ -102,6 +102,36 @@ describe('engine registry and routing', () => {
 		}
 	})
 
+	it('clears every scope on a document click and resolves only the clearing scope', () => {
+		const root = build('section')
+		const inner = build('section')
+		const toggle = build('button', { attributes: { 'data-bs-toggle': 'dropdown' } })
+		const outside = build('button', { text: 'Elsewhere' })
+		inner.append(toggle)
+		root.append(inner)
+		document.body.append(root, outside)
+		const outer = Engine.resolve(root)
+		const nested = Engine.resolve(inner)
+		const recorder = buildEngineAdapter()
+		const remove = Engine.install('dropdown', recorder.adapter)
+		try {
+			const component = nested.own('dropdown', buildComponentLifetime(toggle))
+			outside.dispatchEvent(createPointerEvent('click'))
+			const owners = recorder.clears.calls.map(([, owner]) => owner)
+			expect(owners.map((owner) => owner.root)).toEqual(expect.arrayContaining([root, inner]))
+			expect(owners).toHaveLength(2)
+			const resolved = owners.map((owner) => owner.component(toggle, 'dropdown'))
+			expect(resolved.filter((entry) => entry === component)).toHaveLength(1)
+			expect(recorder.dispatches.count).toBe(0)
+		} finally {
+			remove()
+			nested.destroy()
+			outer.destroy()
+			root.remove()
+			outside.remove()
+		}
+	})
+
 	it('routes a disabled trigger only where Bootstrap routes one', () => {
 		const root = build('section')
 		const panel = build('div', { classes: 'collapse', attributes: { id: 'panel' } })
