@@ -80,9 +80,18 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
  */
 export function createSpecimen(document: Document, template: Template, name: string): HTMLElement {
 	const shape = createShape(document, template, name)
-	const surface = selectSurface(name)
+	const surface =
+		template === 'raise'
+			? 'light'
+			: template === 'text' && /^text-(?:primary|secondary|success|danger)$/u.test(name)
+				? 'light'
+				: template === 'text' && /^text-(?:warning|info)$/u.test(name)
+					? 'dark'
+					: selectSurface(name)
 	if (surface === undefined) return shape
 	const frame = buildElement(document, 'div', `text-bg-${surface} rounded p-1`)
+	if (surface === 'light') frame.classList.add('bg-white')
+	if (template === 'raise') frame.classList.replace('p-1', 'p-3')
 	frame.setAttribute('data-bs-theme', surface)
 	frame.append(shape)
 	return frame
@@ -262,26 +271,26 @@ export function createShape(document: Document, template: Template, name: string
 			return row
 		}
 		case 'column': {
+			const frame = buildElement(document, 'div', 'small')
+			frame.append(buildElement(document, 'div', 'mb-1 text-nowrap', name))
 			const row = buildElement(document, 'div', 'row g-1')
 			const shown = buildElement(document, 'div', name)
-			shown.append(
-				buildElement(document, 'div', 'border rounded bg-primary-subtle px-1 small', name),
-			)
+			shown.append(buildElement(document, 'div', 'border rounded bg-primary-subtle py-2'))
 			const rest = buildElement(document, 'div', 'col')
-			rest.append(
-				buildElement(document, 'div', 'border rounded bg-body-tertiary px-1 small', 'col'),
-			)
+			rest.append(buildElement(document, 'div', 'border rounded bg-body-tertiary py-2'))
 			row.append(shown, rest)
-			return row
+			frame.append(row)
+			return frame
 		}
 		case 'offset': {
+			const frame = buildElement(document, 'div', 'small')
+			frame.append(buildElement(document, 'div', 'mb-1 text-nowrap', name))
 			const row = buildElement(document, 'div', 'row g-1')
 			const shown = buildElement(document, 'div', `col ${name}`)
-			shown.append(
-				buildElement(document, 'div', 'border rounded bg-primary-subtle px-1 small', name),
-			)
+			shown.append(buildElement(document, 'div', 'border rounded bg-primary-subtle py-2'))
 			row.append(shown)
-			return row
+			frame.append(row)
+			return frame
 		}
 		case 'gutter': {
 			const frame = buildElement(document, 'div', 'overflow-hidden')
@@ -336,7 +345,14 @@ export function createMatrix(
 	const heading = buildElement(document, 'tr')
 	heading.append(buildElement(document, 'th', value, 'Value'))
 	for (const column of matrix.columns) {
-		heading.append(buildElement(document, 'th', '', column ?? 'Base'))
+		heading.append(
+			buildElement(
+				document,
+				'th',
+				FLUID_TEMPLATES.has(template) || template === 'float' ? 'px-5' : '',
+				column ?? 'Base',
+			),
+		)
 	}
 	for (const cell of heading.children) cell.setAttribute('scope', 'col')
 	const head = buildElement(document, 'thead')
@@ -357,7 +373,12 @@ export function createMatrix(
 		line.append(header)
 		for (const name of row.names) {
 			const cell = buildElement(document, 'td')
-			if (name !== undefined) cell.append(createSpecimen(document, template, name))
+			if (name !== undefined) {
+				if (template === 'tone' || name.startsWith('link-opacity-')) {
+					cell.append(buildElement(document, 'code', 'd-block text-body-secondary mb-1', name))
+				}
+				cell.append(createSpecimen(document, template, name))
+			}
 			line.append(cell)
 		}
 		body.append(line)
@@ -490,8 +511,8 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * The engine section opens with the engine table. Each templated row the section owns adds one
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
- * the grid, and unless its shape is one of `FLUID_TEMPLATES` it opens with a hint, shown below the
- * `xl` breakpoint, that the table scrolls sideways.
+ * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
+ * Background and overflow matrices also span the grid to keep swatches and labels clear.
  * The section's fragment markup from `FRAGMENTS` follows when it exists, each class list a figure
  * caption holds rendered through `createClassList`; a fragment section whose file is absent renders
  * its heading and lead alone.
@@ -523,7 +544,7 @@ export function createSection(
 		const id = `${section.id}-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
 		const responsive = matrix.columns.some((column) => column !== undefined)
 		const body = document.createDocumentFragment()
-		if (responsive && !FLUID_TEMPLATES.has(template)) {
+		if (responsive) {
 			const hint = buildElement(
 				document,
 				'p',
@@ -536,7 +557,11 @@ export function createSection(
 			body.append(hint)
 		}
 		body.append(createMatrix(document, template, matrix, `${id}-title`))
-		const cell = buildElement(document, 'div', responsive ? 'col-xl-12' : 'col')
+		const cell = buildElement(
+			document,
+			'div',
+			responsive || section.id === 'background' || template === 'scroll' ? 'col-xl-12' : 'col',
+		)
 		cell.append(
 			createFigure(document, { id, title, code: renderPattern(owner.prefix, matrix), body }),
 		)

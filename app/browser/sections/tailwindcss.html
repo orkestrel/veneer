@@ -46,8 +46,8 @@
 				>
 				<code class="text-body-secondary">d-flex gap-4 mt-3</code>
 				<span class="d-block mt-1"
-					>Both stylesheet sets: mt-3 reads 16 px and gap-4 reads 24 px, where Tailwind alone would
-					read 12 px and 16 px.</span
+					>Both stylesheet sets: mt-3 reads 16 px and gap-4 reads 24 px. Bootstrap's spacing
+					utilities hold through their own !important declarations, not the exclusion.</span
 				>
 			</figcaption>
 		</figure>
@@ -98,7 +98,10 @@
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-radius-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<button type="button" class="btn btn-outline-primary rounded-pill rounded-full">
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis rounded-pill rounded-full"
+				>
 					Subscribe
 				</button>
 			</div>
@@ -140,8 +143,7 @@
 				>
 				<code class="text-body-secondary">card-body grid grid-cols-3 gap-3</code>
 				<span class="d-block mt-1"
-					>Bootstrap only: the three figures stack, because card-body is a block. Bootstrap with
-					Tailwind: three columns.</span
+					>Bootstrap only: the figures stack in a block. Bootstrap with Tailwind: a grid.</span
 				>
 			</figcaption>
 		</figure>
@@ -161,8 +163,8 @@
 				>
 				<code class="text-body-secondary">md:flex gap-3</code>
 				<span class="d-block mt-1"
-					>Bootstrap only: three stacked blocks at every width. Bootstrap with Tailwind: a flex row
-					from 768 px and stacked blocks below it.</span
+					>Bootstrap only: stacked blocks. Bootstrap with Tailwind: a flex row from the md
+					breakpoint and stacked blocks below it.</span
 				>
 			</figcaption>
 		</figure>
@@ -236,8 +238,8 @@
 				>
 				<span class="d-block mt-1"
 					>Bootstrap only: none of these classes has a rule, so the disc has no size and the name is
-					plain text. Bootstrap with Tailwind: a 48 px sky disc with a shadow, and a ringed,
-					letter-spaced name.</span
+					plain text. Bootstrap with Tailwind: a sky disc with a shadow, and a ringed, letter-spaced
+					name.</span
 				>
 			</figcaption>
 		</figure>
@@ -264,7 +266,7 @@
 				<code class="text-body-secondary">divide-y space-y-2</code>
 				<span class="d-block mt-1"
 					>Bootstrap only: no rules between the invoices and no space between the steps. Bootstrap
-					with Tailwind: 1 px rules and 8 px between steps.</span
+					with Tailwind: rules between invoices and space between steps.</span
 				>
 			</figcaption>
 		</figure>
@@ -291,7 +293,7 @@
 				<span class="d-block mt-1"
 					>Bootstrap only: display flex, because d-flex outranks Bootstrap's [hidden] rule.
 					Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
-					outranks d-flex. This is the recipe's one named departure.</span
+					outranks d-flex. This is the recipe's named departure.</span
 				>
 			</figcaption>
 		</figure>

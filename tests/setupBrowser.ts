@@ -40,6 +40,8 @@ import {
 import { page, userEvent } from 'vitest/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
+import preflight from '../node_modules/tailwindcss/preflight.css?raw'
+import { FACES, THEMES } from '../app/browser/constants.js'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { Placement } from '../src/browser/Placement.js'
@@ -69,7 +71,7 @@ import {
 	createTooltipPlugin,
 	createPopoverPlugin,
 } from '../src/browser/index.js'
-import { readLonghands } from './setupStyles.js'
+import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
 
 /** Records update requests while executing the real placement lifetime. */
 export class PlacementRecorder extends Placement {
@@ -98,13 +100,14 @@ declare module 'vitest' {
  * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
  * role a person reaches them by. `values` holds the expected value per stylesheet set, and
  * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
+ * `unexcluded` reads the compile without the Veneer import beside the Bootstrap sheet.
  */
 export interface TailwindReading {
 	readonly specimen: string
 	readonly subject: string
 	readonly property: string
-	readonly values: Readonly<Record<Face, string>>
-	readonly narrow?: Readonly<Record<Face, string>>
+	readonly values: Readonly<Record<Face | 'unexcluded', string>>
+	readonly narrow?: Readonly<Record<Face | 'unexcluded', string>>
 }
 
 /**
@@ -176,87 +179,87 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		specimen: 'Tailwind padding on a Bootstrap button',
 		subject: 'button',
 		property: 'padding-left',
-		values: Object.freeze({ bootstrap: '12px', tailwindcss: '32px' }),
+		values: Object.freeze({ bootstrap: '12px', tailwindcss: '32px', unexcluded: '32px' }),
 	}),
 	Object.freeze({
 		specimen: 'Bootstrap spacing keeps its scale',
 		subject: '.mt-3',
 		property: 'margin-top',
-		values: Object.freeze({ bootstrap: '16px', tailwindcss: '16px' }),
+		values: Object.freeze({ bootstrap: '16px', tailwindcss: '16px', unexcluded: '16px' }),
 	}),
 	Object.freeze({
 		specimen: 'Bootstrap spacing keeps its scale',
 		subject: '.gap-4',
 		property: 'column-gap',
-		values: Object.freeze({ bootstrap: '24px', tailwindcss: '24px' }),
+		values: Object.freeze({ bootstrap: '24px', tailwindcss: '24px', unexcluded: '24px' }),
 	}),
 	Object.freeze({
 		specimen: 'Collapse stays visible',
 		subject: '.collapse',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'block' }),
+		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'block', unexcluded: 'block' }),
 	}),
 	Object.freeze({
 		specimen: 'Collapse stays visible',
 		subject: '.collapse',
 		property: 'visibility',
-		values: Object.freeze({ bootstrap: 'visible', tailwindcss: 'visible' }),
+		values: Object.freeze({ bootstrap: 'visible', tailwindcss: 'visible', unexcluded: 'collapse' }),
 	}),
 	Object.freeze({
 		specimen: "Container keeps Bootstrap's widths",
 		subject: '.container',
 		property: 'padding-left',
-		values: Object.freeze({ bootstrap: '12px', tailwindcss: '12px' }),
+		values: Object.freeze({ bootstrap: '12px', tailwindcss: '12px', unexcluded: '12px' }),
 	}),
 	Object.freeze({
 		specimen: "Container keeps Bootstrap's widths",
 		subject: '.container',
 		property: 'max-width',
-		values: Object.freeze({ bootstrap: '1140px', tailwindcss: '1140px' }),
-		narrow: Object.freeze({ bootstrap: 'none', tailwindcss: 'none' }),
+		values: Object.freeze({ bootstrap: '1140px', tailwindcss: '1140px', unexcluded: '1280px' }),
+		narrow: Object.freeze({ bootstrap: 'none', tailwindcss: 'none', unexcluded: 'none' }),
 	}),
 	Object.freeze({
 		specimen: 'Pill radius beside rounded-full',
 		subject: 'button',
 		property: 'border-top-left-radius',
-		values: Object.freeze({ bootstrap: '800px', tailwindcss: '800px' }),
+		values: Object.freeze({ bootstrap: '800px', tailwindcss: '800px', unexcluded: '800px' }),
 	}),
 	Object.freeze({
 		specimen: 'Tailwind grid in a card body',
 		subject: '.grid',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'grid' }),
+		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'grid', unexcluded: 'grid' }),
 	}),
 	Object.freeze({
 		specimen: 'Tailwind variant at the md breakpoint',
 		subject: '.md\\:flex',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'flex' }),
-		narrow: Object.freeze({ bootstrap: 'block', tailwindcss: 'block' }),
+		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'flex', unexcluded: 'flex' }),
+		narrow: Object.freeze({ bootstrap: 'block', tailwindcss: 'block', unexcluded: 'block' }),
 	}),
 	Object.freeze({
 		specimen: 'Arbitrary margin value',
 		subject: '.mt-\\[1rem\\]',
 		property: 'margin-top',
-		values: Object.freeze({ bootstrap: '0px', tailwindcss: '16px' }),
+		values: Object.freeze({ bootstrap: '0px', tailwindcss: '16px', unexcluded: '16px' }),
 	}),
 	Object.freeze({
 		specimen: 'Bare image and list',
 		subject: 'img',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'inline', tailwindcss: 'inline' }),
+		values: Object.freeze({ bootstrap: 'inline', tailwindcss: 'inline', unexcluded: 'block' }),
 	}),
 	Object.freeze({
 		specimen: 'Bare image and list',
 		subject: 'ul',
 		property: 'list-style-type',
-		values: Object.freeze({ bootstrap: 'disc', tailwindcss: 'disc' }),
+		values: Object.freeze({ bootstrap: 'disc', tailwindcss: 'disc', unexcluded: 'none' }),
 	}),
 	Object.freeze({
 		specimen: 'Hidden attribute with a display utility',
 		subject: '[hidden]',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'flex', tailwindcss: 'none' }),
+		values: Object.freeze({ bootstrap: 'flex', tailwindcss: 'none', unexcluded: 'none' }),
 	}),
 ])
 
@@ -637,7 +640,7 @@ export function resolveSpecimen(title: string): HTMLElement {
  * Resolves the value one Tailwind reading expects under a stylesheet set at a viewport width.
  *
  * @param reading - The reading.
- * @param face - The selected stylesheet set.
+ * @param face - The selected stylesheet set or the unexcluded control compile.
  * @param width - The viewport width in pixels.
  * @returns The `narrow` value below `TAILWIND_MEDIUM` where the reading declares one, and the
  * `values` entry otherwise.
@@ -647,7 +650,11 @@ export function resolveSpecimen(title: string): HTMLElement {
  * resolveExpectation(reading, 'tailwindcss', 390)
  * ```
  */
-export function resolveExpectation(reading: TailwindReading, face: Face, width: number): string {
+export function resolveExpectation(
+	reading: TailwindReading,
+	face: Face | 'unexcluded',
+	width: number,
+): string {
 	const values = width < TAILWIND_MEDIUM ? (reading.narrow ?? reading.values) : reading.values
 	return values[face]
 }
@@ -725,12 +732,16 @@ export function collectBootstrapGroups(): readonly Element[] {
 	return Object.freeze(blocks.slice(0, blocks.indexOf(heading)))
 }
 
+/** Lists the candidate pseudo-elements named by the installed Tailwind preflight. */
+export const PREFLIGHT_PSEUDOS: readonly string[] = Object.freeze(
+	collectPreflightPseudos(preflight),
+)
+
 /**
- * Collects the pseudo-elements of one element that generate a box.
+ * Collects the readable preflight pseudo-elements one mounted element generates, plus list markers.
  *
  * @param element - A mounted element.
- * @returns `::before` and `::after` where their `content` generates one, `::marker` on a list item,
- * `::placeholder` on a field showing placeholder text, and `::file-selector-button` on a file input.
+ * @returns Generated content, visible placeholders, file buttons, top-layer backdrops, and list markers.
  *
  * @example
  * ```ts
@@ -739,20 +750,28 @@ export function collectBootstrapGroups(): readonly Element[] {
  */
 export function collectPseudos(element: Element): readonly string[] {
 	const pseudos: string[] = []
-	for (const pseudo of ['::before', '::after']) {
-		const content = getComputedStyle(element, pseudo).content
-		if (content !== 'none' && content !== 'normal') pseudos.push(pseudo)
+	if (!element.isConnected || element.getClientRects().length === 0) return Object.freeze(pseudos)
+	for (const pseudo of PREFLIGHT_PSEUDOS) {
+		// Chromium aliases search-decoration computed styles to the input, even under a pseudo-only rule.
+		if (pseudo === '::-webkit-search-decoration') continue
+		if (pseudo === '::before' || pseudo === '::after') {
+			const style = getComputedStyle(element, pseudo)
+			if (style.content !== 'none' && style.content !== 'normal' && style.display !== 'none') {
+				pseudos.push(pseudo)
+			}
+		} else if (pseudo === '::placeholder' && element.matches(':placeholder-shown')) {
+			pseudos.push(pseudo)
+		} else if (
+			pseudo === '::file-selector-button' &&
+			element instanceof HTMLInputElement &&
+			element.type === 'file'
+		) {
+			pseudos.push(pseudo)
+		} else if (pseudo === '::backdrop' && element.matches(':modal, :popover-open')) {
+			pseudos.push(pseudo)
+		}
 	}
 	if (getComputedStyle(element).display.includes('list-item')) pseudos.push('::marker')
-	if (
-		(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
-		element.placeholder !== ''
-	) {
-		pseudos.push('::placeholder')
-	}
-	if (element instanceof HTMLInputElement && element.type === 'file') {
-		pseudos.push('::file-selector-button')
-	}
 	return Object.freeze(pseudos)
 }
 
@@ -1061,6 +1080,54 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
 		assert: assertTheme,
 	}),
 ])
+
+/** Names a stylesheet set and color mode selected together in the showcase header. */
+export type ShowcaseSelection = `${Face}:${Theme}`
+
+/**
+ * Reads both axes from the pressed header buttons.
+ * @returns The selected stylesheet set and color mode.
+ * @example
+ * ```ts
+ * readSelection() // 'bootstrap:light' on arrival
+ * ```
+ */
+export function readSelection(): ShowcaseSelection {
+	return `${readFace()}:${readTheme()}`
+}
+
+// Both buttons are pressed even when one axis already holds its destination.
+async function applySelection(_showcase: Showcase, selection: ShowcaseSelection): Promise<void> {
+	await applyFace(selection.startsWith('bootstrap:') ? 'bootstrap' : 'tailwindcss')
+	await applyTheme(selection.endsWith(':light') ? 'light' : 'dark')
+}
+
+// Each axis must preserve the other axis's announced state and resolved witness.
+async function assertSelection(showcase: Showcase, selection: ShowcaseSelection): Promise<void> {
+	await assertFace(showcase, selection.startsWith('bootstrap:') ? 'bootstrap' : 'tailwindcss')
+	await assertTheme(showcase, selection.endsWith(':light') ? 'light' : 'dark')
+}
+
+/** Lists the face and theme cross-product, reached from the opposite pair through both buttons. */
+export const PAIR_SCENARIOS: ReadonlyArray<
+	StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>
+> = Object.freeze(
+	FACES.flatMap(({ value: face }) =>
+		THEMES.map(({ value: theme }) =>
+			Object.freeze<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>>({
+				transition: Object.freeze({
+					name: `${face} and ${theme} through both header buttons`,
+					from: `${face === 'bootstrap' ? 'tailwindcss' : 'bootstrap'}:${theme === 'light' ? 'dark' : 'light'}`,
+					event: `${face}:${theme}`,
+					to: `${face}:${theme}`,
+				}),
+				arrange: applySelection,
+				act: applySelection,
+				assert: assertSelection,
+			}),
+		),
+	),
+)
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */
 export interface OracleOptions {

@@ -1,4 +1,5 @@
 import type { TailwindReading } from './setupBrowser.js'
+import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { Registry, createButtonPlugin } from '@src/browser'
 import { buildEnginePlugin, buildConflict } from './setupBrowser.js'
 import {
@@ -62,6 +63,8 @@ import {
 	FACE_SCENARIOS,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
+	PAIR_SCENARIOS,
+	PREFLIGHT_PSEUDOS,
 	TAILWIND_MEDIUM,
 	TAILWIND_READINGS,
 	THEME_SCENARIOS,
@@ -87,6 +90,7 @@ import {
 	readFace,
 	readPlacementGeometry,
 	readPressed,
+	readSelection,
 	readSurface,
 	readTailwind,
 	readTheme,
@@ -98,7 +102,7 @@ import {
 	traverseFocus,
 	waitForPaint,
 } from './setupBrowser.js'
-import { adoptSheet } from './setupStyles.js'
+import { adoptSheet, collectPreflightPseudos } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(async () => {
@@ -334,15 +338,53 @@ describe('population readings', () => {
 	})
 
 	it('collects only the pseudo-elements that generate a box', () => {
+		expect(PREFLIGHT_PSEUDOS).toEqual(collectPreflightPseudos(preflight))
+		expect(PREFLIGHT_PSEUDOS).toContain('::-webkit-search-decoration')
 		const sheet = adoptSheet('.veneer-probe::before { content: "" }')
 		teardown.add(() => sheet.release())
 		const container = render(
-			'<div class="veneer-probe"></div><div></div><ul><li>Pallet</li></ul><input placeholder="Port"><input type="file"><textarea></textarea>',
+			'<div class="veneer-probe"></div><div></div><ul><li>Pallet</li></ul><input placeholder="Port"><input type="file"><textarea></textarea><input type="search" placeholder="Find"><input placeholder="Port" value="Rotterdam">',
 		)
 		teardown.add(() => container.remove())
 		expect([...container.querySelectorAll('div, li, input, textarea')].map(collectPseudos)).toEqual(
-			[['::before'], [], ['::marker'], ['::placeholder'], ['::file-selector-button'], []],
+			[
+				['::before'],
+				[],
+				['::marker'],
+				['::placeholder'],
+				['::file-selector-button'],
+				[],
+				['::placeholder'],
+				[],
+			],
 		)
+	})
+
+	it('excludes search decoration when Chromium returns the input style for its pseudo', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		await page.viewport(1280, 800)
+		await buildShowcase()
+		const sheet = adoptSheet('input[type="search"]::-webkit-search-decoration { opacity: 0.123 }')
+		teardown.add(() => sheet.release())
+		for (const name of ['Search shipments', 'Tracking number']) {
+			const field = page.getByRole('searchbox', { name, exact: true }).element()
+			expect(getComputedStyle(field, '::-webkit-search-decoration').opacity).toBe('1')
+			expect(collectPseudos(field)).toEqual(['::placeholder'])
+		}
+	})
+
+	it('excludes detached and hidden boxes and reads a backdrop only in the top layer', () => {
+		expect(collectPseudos(build('li'))).toEqual([])
+		const container = render('<input type="file" hidden><dialog>Manifest</dialog>')
+		teardown.add(() => container.remove())
+		expect(collectPseudos(requireValue(container.querySelector('input')))).toEqual([])
+		const dialog = requireValue(container.querySelector('dialog'))
+		expect(collectPseudos(dialog)).toEqual([])
+		dialog.showModal()
+		expect(collectPseudos(dialog)).toEqual(['::backdrop'])
+		dialog.close()
+		expect(collectPseudos(dialog)).toEqual([])
 	})
 
 	it('reads block-relative boxes that a growing earlier block does not move', () => {
@@ -467,6 +509,14 @@ describe('statechart tables', () => {
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
 		await executeScenarios(FACE_SCENARIOS, buildShowcase)
 		await executeScenarios(THEME_SCENARIOS, buildShowcase)
+		await executeScenarios(PAIR_SCENARIOS, buildShowcase)
+		expect(PAIR_SCENARIOS.map(({ transition }) => transition.to)).toEqual([
+			'bootstrap:light',
+			'bootstrap:dark',
+			'tailwindcss:light',
+			'tailwindcss:dark',
+		])
+		expect(readSelection()).toBe('tailwindcss:dark')
 		expect(FACE_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
 			'tailwindcss',
 			'bootstrap',
