@@ -112,7 +112,8 @@ export class Placement implements PlacementInterface {
 	get placement(): FloatingPlacement | undefined {
 		if (this.#controller.signal.aborted) return undefined
 		const resolved = readPlacement(this.#options.element)
-		if (resolved) this.#options.element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
+		if (resolved && this.#options.element.getAttribute(PLACEMENT_NAMES.attribute) !== resolved)
+			this.#options.element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
 		return resolved
 	}
 
@@ -196,7 +197,8 @@ export class Placement implements PlacementInterface {
 		element.style.setProperty('position-try-fallbacks', fallback.value)
 		this.#margin(requested)
 		const initial = readPlacement(element)
-		if (initial) element.setAttribute(PLACEMENT_NAMES.attribute, initial)
+		if (initial && element.getAttribute(PLACEMENT_NAMES.attribute) !== initial)
+			element.setAttribute(PLACEMENT_NAMES.attribute, initial)
 		// CSS fallback fitting cannot rank partially fitting candidates by Popper's axis checks.
 		const selected = settings.flip.enabled ? this.#select([requested, ...candidates]) : requested
 		if (selected !== initial) {
@@ -206,7 +208,8 @@ export class Placement implements PlacementInterface {
 		}
 		const resolved = readPlacement(element)
 		if (!resolved) return
-		element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
+		if (element.getAttribute(PLACEMENT_NAMES.attribute) !== resolved)
+			element.setAttribute(PLACEMENT_NAMES.attribute, resolved)
 		const box = element.getBoundingClientRect()
 		const target = computePlacementBox(
 			reference.getBoundingClientRect(),

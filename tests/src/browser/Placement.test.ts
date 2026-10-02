@@ -485,7 +485,7 @@ describe('Placement controls', () => {
 		},
 	)
 
-	it('coalesces a scroll burst into one correction and stays idle after destroy', async () => {
+	it('records every request of a scroll burst, rewrites no unchanged placement, and stays idle after destroy', async () => {
 		const fixture = await createPlacementFixture({
 			name: 'burst',
 			plugin: 'Dropdown',
@@ -507,7 +507,8 @@ describe('Placement controls', () => {
 				fixture.toggle.dispatchEvent(new Event('scroll', { bubbles: true }))
 			await waitForFrame()
 			await waitForFrame()
-			expect(recorder.calls.flatMap(([records]) => records)).toHaveLength(2)
+			// Bootstrap writes the placement attribute once per open, so a correction rewrites it only when the side changes.
+			expect(recorder.calls.flatMap(([records]) => records)).toHaveLength(0)
 			expect(placement.requests.count).toBe(20)
 			recorder.clear()
 			await waitForFrame()
