@@ -1192,7 +1192,7 @@ describe('Tailwind compatibility recipe', () => {
 		).toBe(roundTrip(mirror))
 		const dropped = built.replace(/\s*small\s*\{[^}]*\}/u, '')
 		expect(roundTrip(dropped)).not.toBe(roundTrip(mirror))
-		const changed = built.replace('box-sizing: revert', 'box-sizing: border-box')
+		const changed = built.replace('box-sizing: revert-layer', 'box-sizing: border-box')
 		expect(roundTrip(changed)).not.toBe(roundTrip(mirror))
 		const planted = await collectMirror(preflight, [
 			...exemptions,
@@ -1204,7 +1204,7 @@ describe('Tailwind compatibility recipe', () => {
 			},
 		])
 		expect(roundTrip(built)).not.toBe(roundTrip(planted))
-		const unnamed = built.replace('font-size: revert;', '')
+		const unnamed = built.replace('font-size: revert-layer;', '')
 		expect(roundTrip(unnamed)).not.toBe(roundTrip(mirror))
 	})
 	it('excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion', async () => {

@@ -505,37 +505,6 @@ export function readTailwind(reading: TailwindReading): string {
 }
 
 /**
- * Names the blocks holding an image whose `height` attribute the recipe drops.
- *
- * @remarks
- * Under the recipe, an `img` carrying a `height` attribute beside a width rule renders at its
- * intrinsic aspect ratio: the recipe's `height: revert` rolls the cascade back to the user origin,
- * past the attribute's presentational hint. These blocks depart in size and position alone.
- *
- * @example
- * ```ts
- * IMAGE_DEPARTURES.has('stretched-link') // true
- * ```
- */
-export const IMAGE_DEPARTURES: ReadonlySet<string> = new Set(['object-fit', 'stretched-link'])
-
-/**
- * Names the computed properties a box that changes height departs in.
- *
- * @example
- * ```ts
- * IMAGE_PROPERTIES.has('height') // true
- * ```
- */
-export const IMAGE_PROPERTIES: ReadonlySet<string> = new Set([
-	'box',
-	'height',
-	'block-size',
-	'perspective-origin',
-	'transform-origin',
-])
-
-/**
  * Lists words the interface never prints: the leaked JavaScript values a template can render.
  *
  * @example
@@ -739,29 +708,6 @@ export function collectDepartures(
 		}
 	}
 	return Object.freeze(departures)
-}
-
-/**
- * Filters the departures the recipe's dropped image height does not account for.
- *
- * @param departures - The departures between the two stylesheet sets.
- * @returns Every departure outside an `IMAGE_DEPARTURES` block, and every departure inside one in a
- * property outside `IMAGE_PROPERTIES`, in their given order.
- *
- * @example
- * ```ts
- * filterUnexplained([{ block: 'object-fit', element: '3 img', property: 'height', before: '64px', after: '33px' }])
- * // []
- * ```
- */
-export function filterUnexplained(
-	departures: readonly SurfaceDeparture[],
-): readonly SurfaceDeparture[] {
-	return Object.freeze(
-		departures.filter(
-			({ block, property }) => !IMAGE_DEPARTURES.has(block) || !IMAGE_PROPERTIES.has(property),
-		),
-	)
 }
 
 // Splits one `name: value` line of a surface entry at its first separator.

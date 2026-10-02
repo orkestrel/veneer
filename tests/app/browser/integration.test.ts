@@ -46,7 +46,6 @@ import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
 	FACE_SCENARIOS,
-	IMAGE_DEPARTURES,
 	LEAKED_VALUES,
 	TAILWIND_READINGS,
 	THEME_LABELS,
@@ -59,7 +58,6 @@ import {
 	collectContrastSubjects,
 	collectDepartures,
 	destroyShowcase,
-	filterUnexplained,
 	parseTheme,
 	readFace,
 	readSurface,
@@ -269,7 +267,8 @@ describe('showcase matrix', () => {
 				).toBe(true)
 
 				const blocks = collectBootstrapGroups()
-				expect(blocks.map(({ id }) => id)).toEqual(expect.arrayContaining([...IMAGE_DEPARTURES]))
+				const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
+				expect(images).toHaveLength(2)
 				const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
 				for (const face of ['bootstrap', 'tailwindcss'] as const) {
 					await applyFace(face)
@@ -311,16 +310,28 @@ describe('showcase matrix', () => {
 					}
 					surfaces.set(face, readSurface(blocks))
 				}
+				const sized = readSurface(images)
+				const reverted = adoptSheet('@layer base { img { height: revert } }')
+				try {
+					await waitForPaint()
+					const dropped = collectDepartures(sized, readSurface(images))
+					expect(
+						new Set(
+							dropped.filter(({ property }) => property === 'height').map(({ block }) => block),
+						),
+					).toEqual(new Set(['object-fit', 'stretched-link']))
+				} finally {
+					reverted.release()
+				}
 				await applyFace('bootstrap')
 
 				const departures = collectDepartures(
 					requireValue(surfaces.get('bootstrap')),
 					requireValue(surfaces.get('tailwindcss')),
 				)
-				expect(filterUnexplained(departures)).toEqual([])
-				expect(new Set(departures.map(({ block }) => block))).toEqual(IMAGE_DEPARTURES)
+				expect(departures).toEqual([])
 				rows.push(
-					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures in ${[...new Set(departures.map(({ block }) => block))].join(', ')}`,
+					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures`,
 				)
 
 				const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')

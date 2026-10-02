@@ -19,7 +19,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
 	FACE_SCENARIOS,
-	IMAGE_DEPARTURES,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
 	TAILWIND_MEDIUM,
@@ -39,7 +38,6 @@ import {
 	createOracle,
 	createPlacementFixture,
 	destroyShowcase,
-	filterUnexplained,
 	isDimension,
 	parseTheme,
 	readFace,
@@ -338,23 +336,6 @@ describe('collectDepartures', () => {
 				after: 'box: 1 1',
 			},
 		])
-	})
-})
-
-describe('filterUnexplained', () => {
-	it('keeps every departure the dropped image height does not account for', () => {
-		const height = {
-			block: 'object-fit',
-			element: '3 img in #object-fit-object-fit',
-			property: 'height',
-			before: '64px',
-			after: '33px',
-		}
-		const color = { ...height, property: 'color', before: 'rgb(0, 0, 0)', after: 'rgb(1, 1, 1)' }
-		const elsewhere = { ...height, block: 'images' }
-		expect(filterUnexplained([height])).toEqual([])
-		expect(filterUnexplained([height, color, elsewhere])).toEqual([color, elsewhere])
-		expect(IMAGE_DEPARTURES).toEqual(new Set(['object-fit', 'stretched-link']))
 	})
 })
 

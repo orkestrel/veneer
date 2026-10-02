@@ -340,7 +340,8 @@ describe('preflight reset drift', () => {
 		const cascade = `${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} }`
 		const counters = preflightRecord.rows
 			.map(
-				(row) => `${row.element}${'pseudo' in row ? row.pseudo : ''} { ${row.longhand}: revert }`,
+				(row) =>
+					`${row.element}${'pseudo' in row ? row.pseudo : ''} { ${row.longhand}: revert-layer }`,
 			)
 			.join('\n')
 		const restored = readPreflightValues(
@@ -356,7 +357,7 @@ describe('preflight reset drift', () => {
 	})
 	it('keeps the thumbnail max-width beside a counter and lets an unlayered consumer win', () => {
 		const frame = createPreflightFrame(
-			`${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} img { max-width: revert } }`,
+			`${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} img { max-width: revert-layer } }`,
 		)
 		try {
 			const img = frame.document.createElement('img')
@@ -458,6 +459,58 @@ describe('compiled Tailwind compatibility recipe', () => {
 		expect(readings[1]).toEqual(readings[0])
 		expect(readings[2]).toEqual({ image: 'block', list: 'none' })
 		expect(readings[2]).not.toEqual(readings[0])
+	})
+	it('keeps the height attribute of a sized image under the recipe and rejects a revert mirror', () => {
+		const readings = []
+		for (const text of [
+			built,
+			built + '\n' + recipeRecord.recipe,
+			built + '\n' + recipeRecord.recipe + '\n@layer base { img { height: revert } }',
+		]) {
+			const adopted = adoptSheet(text + '\n@layer bootstrap { .attribute-image { width: 96px } }')
+			const fixture = render(
+				`<img class="attribute-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3C/svg%3E" alt="Grey hills" width="48" height="24">`,
+			)
+			try {
+				readings.push(readStyle(requireValue(fixture.querySelector('img')), 'height'))
+			} finally {
+				fixture.remove()
+				adopted.release()
+			}
+		}
+		expect(readings).toEqual(['24px', '24px', '48px'])
+	})
+	it('keeps a reset layer value under the recipe and rejects a revert mirror', () => {
+		const earlier = '\n@layer reset { img { display: block } ul { list-style-type: square } }'
+		const readings = []
+		for (const text of [
+			built + earlier,
+			built + '\n' + recipeRecord.recipe + earlier,
+			built +
+				'\n' +
+				recipeRecord.recipe +
+				earlier +
+				'\n@layer base { img { display: revert } ul { list-style: revert } }',
+		]) {
+			const adopted = adoptSheet(text)
+			const image = render('img', '')
+			const list = render('ul', '')
+			try {
+				readings.push({
+					image: readStyle(image, 'display'),
+					list: readStyle(list, 'list-style-type'),
+				})
+			} finally {
+				image.remove()
+				list.remove()
+				adopted.release()
+			}
+		}
+		expect(readings).toEqual([
+			{ image: 'block', list: 'square' },
+			{ image: 'block', list: 'square' },
+			{ image: 'inline', list: 'disc' },
+		])
 	})
 })
 

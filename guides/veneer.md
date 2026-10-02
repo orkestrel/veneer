@@ -1101,29 +1101,39 @@ planted `.btn` rule and a planted `.collapse` rule as controls; see the
 
 The preflight mirror in the `_reset.scss` partial repeats every normal declaration of Tailwind's
 compiled preflight inside the `base` layer, in preflight's order, with every value replaced by
-`revert`. An important declaration is never mirrored because a layered important declaration
-outranks every unlayered one. The exemption table names preflight's `[hidden]` rule and its
-departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the recipe
-the mirror follows preflight in the same layer and wins by source order. Its normal declarations
-lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
+`revert-layer`. An important declaration is never mirrored because a layered important
+declaration outranks every unlayered one. The exemption table names preflight's `[hidden]` rule
+and its departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the
+recipe the mirror follows preflight in the same layer and wins by source order. Its normal
+declarations lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
 `pins the complete mirror after one Sass round trip with exemptions read both ways` case pins the
 mirror to the record's preflight, with a dropped rule, a changed value, and an unnamed omission as
 controls; see the [conformance proofs](../tests/conformance.test.ts). The
 `keeps the thumbnail max-width beside a counter and lets an unlayered consumer win` case reads an
-`.img-thumbnail` image keeping `max-width: 100%` beside a `revert` declaration in the `base` layer,
-and an unlayered `img` rule winning with `50%`; see the
+`.img-thumbnail` image keeping `max-width: 100%` beside a `revert-layer` declaration in the `base`
+layer, and an unlayered `img` rule winning with `50%`; see the
 [composition proofs](../tests/integration.test.ts).
 
-A `revert` value rolls back to the user origin, so a user style sheet, where the browser applies
-one, supplies the value instead of the user-agent sheet. Every proof in this section runs without a
-user style sheet.
+A `revert-layer` value rolls the cascade back to the layers before `base`, so a value from the
+`reset` layer and the presentational hint of an HTML attribute survive the mirror, where a `revert`
+value rolls back to the user origin and discards both. The
+`keeps a reset layer value under the recipe and rejects a revert mirror` case reads an `img`
+element's `display: block` and a `ul` element's `list-style-type: square` from the `reset` layer
+under the recipe. The
+`keeps the height attribute of a sized image under the recipe and rejects a revert mirror` case
+reads `24px` from an image's `height` attribute beside a `96px` width rule. A `revert` declaration
+in the `base` layer is the control of each and reads `inline`, `disc`, and `48px`; see the
+[composition proofs](../tests/integration.test.ts). Where no earlier layer and no attribute sets a
+value, the rollback reaches the user origin, so a user style sheet, where the browser applies one,
+supplies the value instead of the user-agent sheet. Every proof in this section runs without a user
+style sheet.
 
 The mirror omits only a declaration that the following exemption table names, and each row keeps
 that preflight declaration in force. The table records the departure for Tailwind 4.3.3:
 
-| Selector                                     | Property  | Condition | Reason                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[hidden]:where(:not([hidden=until-found]))` | `display` |           | preflight's important declaration outranks Bootstrap's unlayered `[hidden]` and `.d-*` important rules whatever a mirrored value says, and a mirrored `revert` unhides every hidden element (Chromium reads `block`); kept, so a hidden element stays hidden under the recipe and a `.d-*` utility on a hidden element shows nothing where Bootstrap alone shows it |
+| Selector                                     | Property  | Condition | Reason                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------- | --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[hidden]:where(:not([hidden=until-found]))` | `display` |           | preflight's important declaration outranks Bootstrap's unlayered `[hidden]` and `.d-*` important rules whatever a mirrored value says, and an important `revert` in its place unhides every hidden element (Chromium reads `block`); kept, so a hidden element stays hidden under the recipe and a `.d-*` utility on a hidden element shows nothing where Bootstrap alone shows it |
 
 The `pins the complete mirror after one Sass round trip with exemptions read both ways` case reads
 the table in both directions: a planted `small` `font-size` row changes the expected mirror, and a
@@ -1497,10 +1507,10 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 The Stylesheets buttons in the page header select the face. Both faces render the same markup and
 differ only in the `style` elements the document holds, as the following table states:
 
-| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                                                             |
-| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, apart from the image departure, and only the Tailwind group's classes gain rules |
+| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                             |
+| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, and only the Tailwind group's classes gain rules |
 
 The compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
 `properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The
@@ -1517,15 +1527,14 @@ that the faces agree on Bootstrap markup. In the `light-1280`, `dark-1280`, `lig
 `dark-390` variants, it reads under each face the computed longhands of every element that precedes
 the Bootstrap with Tailwind group, those of its `::before`, `::after`, `::marker`, `::placeholder`,
 and `::file-selector-button` pseudo-elements, and each box's size and position inside its section.
-Both faces must read the same, except for the image departure that the following paragraph names.
-Adding the compile without the Veneer import is the control: it reports `visibility: collapse` on
-the `collapse show` specimen.
+Both faces must read the same, with no departure in any section. Adding the compile without the
+Veneer import is the control: it reports `visibility: collapse` on the `collapse show` specimen.
 
-Under the recipe, an `img` element that carries a `height` attribute beside a width rule renders at
-its intrinsic aspect ratio. The mirror's `height: revert` declaration rolls the cascade back to the
-user origin, past the attribute's presentational hint, so the Object fit and Stretched link sections
-depart in the size and position of their image boxes alone. The `IMAGE_DEPARTURES` set in
-`tests/setupBrowser.ts` names those sections, and the same case refuses a departure anywhere else.
+Under the recipe, an `img` element that carries a `height` attribute beside a width rule keeps the
+attribute's height, as it does under Bootstrap alone, because the mirror's `height: revert-layer`
+declaration keeps the attribute's presentational hint. The same case adds a `height: revert`
+declaration in the `base` layer under the Bootstrap with Tailwind face as the control: the image
+boxes of the Object fit and Stretched link sections then depart in height.
 
 The Bootstrap with Tailwind group places Tailwind utilities beside Bootstrap classes. Each specimen
 caption states its readings, and the `J4 compares the two stylesheet sets through the Stylesheets buttons`
