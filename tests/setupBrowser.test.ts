@@ -251,8 +251,10 @@ describe('component statechart setup', () => {
 			'carousel',
 			'offcanvas',
 			'modal',
+			'scrollspy-390',
 			'navbar-390',
 			'responsive-offcanvas-390',
+			'scrollspy-1280',
 			'navbar-1280',
 			'responsive-offcanvas-1280',
 		])

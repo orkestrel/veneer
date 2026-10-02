@@ -2916,6 +2916,185 @@ export const RESPONSIVE_OFFCANVAS_SCENARIOS: ReadonlyArray<
 )
 
 /**
+ * Reads the active scrollspy navigation link from the rendered navigation landmark.
+ * @param context - The named scroll container and navigation.
+ * @returns The selected link name, or none before the observer's first reading.
+ */
+export function readScrollspySelection(context: ComponentSpecimen): string {
+	const links = page
+		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
+		.getByRole('link')
+		.elements()
+		.filter((link) => link.classList.contains('active'))
+	if (links.length > 1) throw new Error('Scrollspy marks more than one link active')
+	return links[0] === undefined ? 'none' : readName(links[0])
+}
+
+async function waitForComponentScroll(context: ComponentSpecimen): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	let previous = -1
+	let settled = 0
+	await waitForCondition('the scroll container settles', () => {
+		settled = previous === region.scrollTop ? settled + 1 : 0
+		previous = region.scrollTop
+		return settled >= 8
+	})
+	await waitForFrame()
+}
+
+async function scrollComponentTo(
+	context: ComponentSpecimen,
+	destination: string,
+	key: string,
+): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	for (
+		let attempt = 0;
+		attempt < 100 && readScrollspySelection(context) !== destination;
+		attempt++
+	) {
+		const before = region.scrollTop
+		await pressKeys(key)
+		await waitForComponentScroll(context)
+		if (region.scrollTop === before && readScrollspySelection(context) !== destination)
+			throw new Error(
+				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
+			)
+	}
+}
+
+async function assertScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`Scrollspy selects ${state}`,
+		() => readScrollspySelection(context) === state,
+	)
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	const link = page
+		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
+		.getByRole('link', { name: state, exact: true })
+		.element()
+	const section = requireValue(
+		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
+	)
+	const box = section.getBoundingClientRect()
+	const viewport = region.getBoundingClientRect()
+	if (box.bottom <= viewport.top || box.top >= viewport.bottom)
+		throw new Error(`Scrollspy selects ${state} outside its scroll viewport`)
+}
+
+async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	if (document.activeElement !== region) {
+		await clickAccessibleWithin('Contents', 'link', 'Live components')
+		await traverseAccessibleWithin('Live components', 'region', context.region)
+		await waitForComponentScroll(context)
+	}
+	// Active-link identity alone does not capture the observer's direction and intersection history.
+	// Restore the same boundary and approach for every row, including an already selected section.
+	await pressKeys(
+		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
+	)
+	await waitForComponentScroll(context)
+	if (state !== 'Feedback' && state !== 'Motion')
+		await scrollComponentTo(
+			context,
+			state,
+			innerWidth === 1280 && state === 'Disclosure' ? '{ArrowUp}' : '{ArrowDown}',
+		)
+	await assertScrollspySelection(context, state)
+}
+
+async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	const recorder = createRecorder<readonly [Event]>()
+	const before = readScrollspySelection(context)
+	const top = region.scrollTop
+	region.addEventListener('activate.bs.scrollspy', recorder.handler)
+	try {
+		const [door, destination] = event.split(':')
+		if (door === 'down' || door === 'up')
+			await scrollComponentTo(
+				context,
+				requireValue(destination),
+				door === 'down' ? '{ArrowDown}' : '{ArrowUp}',
+			)
+		else await pressKeys(event)
+		await waitForComponentScroll(context)
+		await waitForCondition(
+			'scrollspy completes the input',
+			() =>
+				readScrollspySelection(context) ===
+				(destination ?? (event === '{Home}' ? 'Feedback' : event === '{End}' ? 'Motion' : before)),
+		)
+		if (readScrollspySelection(context) !== before && recorder.count === 0)
+			throw new Error('Scrollspy changed without an activation event')
+		if (readScrollspySelection(context) !== before && top === region.scrollTop)
+			throw new Error('Scrollspy changed without keyboard scrolling')
+		if (event === '{Escape}' && (recorder.count !== 0 || top !== region.scrollTop))
+			throw new Error('Escape changed scrollspy')
+	} finally {
+		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
+	}
+}
+
+/** Lists the width-dependent observer paths, boundary keys, and unchanged Escape through scrolling. */
+export const SCROLLSPY_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[390, 1280].flatMap((width) =>
+		['Feedback', 'Disclosure', 'Overlays', 'Motion'].flatMap((from, index, sections) =>
+			[
+				{ event: '{Home}', to: 'Feedback' },
+				{ event: '{End}', to: 'Motion' },
+				{ event: '{Escape}', to: from },
+				...(index < sections.length - 1
+					? [
+							{
+								event: 'down',
+								to:
+									width === 1280
+										? from === 'Feedback'
+											? 'Overlays'
+											: 'Motion'
+										: requireValue(sections[index + 1]),
+							},
+						]
+					: []),
+				...(index > 0
+					? [
+							{
+								event: 'up',
+								to:
+									width === 1280
+										? from === 'Motion'
+											? 'Disclosure'
+											: 'Feedback'
+										: from === 'Overlays'
+											? 'Feedback'
+											: requireValue(sections[index - 1]),
+							},
+						]
+					: []),
+			].map(({ event, to }): ComponentScenario => ({
+				specimen: {
+					region: 'Live examples',
+					control: 'Live examples',
+					navigation: 'Examples',
+					widths: [width],
+				},
+				transition: {
+					name: `Scrollspy ${from} through ${event}`,
+					from,
+					event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
+					to,
+				},
+				arrange: arrangeScrollspySelection,
+				act: actOnScrollspyControl,
+				assert: assertScrollspySelection,
+			})),
+		),
+	),
+)
+
+/**
  * Chains rows whose destination supplies the next row's starting state on the same specimen.
  * @param scenarios - The complete table, retained without dropping or copying a row.
  * @returns Every row in an order that reduces fixture restoration through the controls.
@@ -3012,6 +3191,16 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		state: readOverlayVisibility,
 	},
 	...['light-390', 'light-1280'].flatMap((variant) => [
+		{
+			family: `scrollspy-${variant.split('-')[1]}`,
+			variant,
+			scenarios: sequenceComponentScenarios(
+				SCROLLSPY_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readScrollspySelection,
+		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
 			variant,
