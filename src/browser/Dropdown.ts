@@ -123,7 +123,7 @@ export class Dropdown implements DropdownInterface {
 		}
 		if (
 			'ontouchstart' in this.#element.ownerDocument.documentElement &&
-			!parent?.closest(`.${classes.navbar.nav}`)
+			!parent?.closest(`.${classes.navbar.nav.base}`)
 		) {
 			this.#touch = new AbortController()
 			for (const child of this.#element.ownerDocument.body.children)
