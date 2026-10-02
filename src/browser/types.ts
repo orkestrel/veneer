@@ -2320,3 +2320,32 @@ export interface PlacementSnapshot {
 	readonly value: string
 	readonly priority: string
 }
+
+/**
+ * Configures callbacks for Bootstrap's horizontal touch and pen gesture recognizer.
+ * @remarks
+ * A displacement greater than 40 CSS pixels invokes its physical direction callback before
+ * the end callback. Mouse pointer releases invoke only the end callback unless an earlier
+ * gesture left a displacement, as Bootstrap 5.3.8 `util/swipe.js:82-121` specifies.
+ * @example
+ * const options: SwipeOptions = { left: () => carousel.next() }
+ */
+export interface SwipeOptions {
+	/** Receives a swipe toward the physical left. Default: absent. */
+	readonly left?: () => void
+	/** Receives a swipe toward the physical right. Default: absent. */
+	readonly right?: () => void
+	/** Receives each pointer or touch release after direction recognition. Default: absent. */
+	readonly end?: () => void
+}
+
+/**
+ * Describes a touch-capable host's horizontal gesture lifetime.
+ * @remarks
+ * Construction binds pointer events when available and touch events otherwise, only when
+ * the host document exposes touch support. Destruction removes owned listeners and the
+ * pointer-event class when this lifetime added it.
+ * @example
+ * function releaseSwipe(swipe: SwipeInterface): void { swipe.destroy() }
+ */
+export interface SwipeInterface extends ComponentInterface {}

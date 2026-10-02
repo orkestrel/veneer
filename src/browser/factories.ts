@@ -3,6 +3,8 @@ import type {
 	AlertOptions,
 	ButtonInterface,
 	ButtonOptions,
+	CarouselInterface,
+	CarouselOptions,
 	CollapseInterface,
 	CollapseOptions,
 	EngineInterface,
@@ -19,6 +21,7 @@ import type {
 } from './types.js'
 import { Alert } from './Alert.js'
 import { Button } from './Button.js'
+import { Carousel } from './Carousel.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
 import { Modal } from './Modal.js'
@@ -28,9 +31,11 @@ import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { WIRE_EVENTS } from './constants.js'
+import { parseDatum } from './parsers.js'
 import {
 	activateOverlay,
 	readInput,
+	resolveCarouselOptions,
 	resolveCollapseOptions,
 	resolveModalOptions,
 	resolveOffcanvasOptions,
@@ -67,6 +72,42 @@ export function createScrollspy(
 		element,
 		resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
 		owner,
+	)
+}
+
+Engine.install('carousel', {
+	create: (element, owner) =>
+		new Carousel(element, owner, resolveCarouselOptions(readInput(element, 'carousel'))),
+	dispatch(component, interaction) {
+		if (!(component instanceof Carousel) || interaction.route.action === 'load') return
+		const index = interaction.trigger.getAttribute('data-bs-slide-to')
+		if (index) component.select(Number(index))
+		else if (parseDatum(interaction.trigger.getAttribute('data-bs-slide')) === 'next')
+			component.next()
+		else component.previous()
+		component.resume()
+	},
+})
+
+/**
+ * Creates or returns the registered carousel with resolved markup and typed options.
+ * @param element - Bootstrap carousel host.
+ * @param options - Typed leaves overriding markup on first creation.
+ * @returns The host's live carousel controller.
+ * @example
+ * createCarousel(document.body).next()
+ */
+export function createCarousel(
+	element: HTMLElement,
+	options: CarouselOptions = {},
+): CarouselInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'carousel')
+	if (existing instanceof Carousel) return existing
+	return new Carousel(
+		element,
+		owner,
+		resolveCarouselOptions(readInput(element, 'carousel'), options),
 	)
 }
 

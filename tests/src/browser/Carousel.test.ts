@@ -1,0 +1,623 @@
+import type { OracleStep } from '../../setupBrowser.js'
+import departures from './Carousel.departures.md?raw'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { build, createPointerEvent } from '@orkestrel/test/browser'
+import { cdp } from 'vitest/browser'
+import { describe, expect, it } from 'vitest'
+import { createCarousel, createEngine } from '../../../src/browser/factories.js'
+import { readDepartures } from '../../setup.js'
+import { compareTranscripts, createOracle, recordTranscript, runSteps } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
+
+/** Builds identical carousel markup with controls, indicators, and visible item content. */
+export function buildCarousel(animated = true, count = 3) {
+	const element = build('div', { attributes: { id: 'fixture' } })
+	const host = build('div', {
+		classes: animated ? 'carousel slide' : 'carousel',
+		attributes: { id: 'carousel', tabindex: '0' },
+	})
+	const indicators = build('div', { classes: 'carousel-indicators' })
+	const inner = build('div', { classes: 'carousel-inner' })
+	for (let index = 0; index < count; index++) {
+		indicators.append(
+			build('button', {
+				classes: index === 0 ? 'active' : '',
+				attributes: {
+					'data-bs-target': '#carousel',
+					'data-bs-slide-to': String(index),
+					...(index === 0 ? { 'aria-current': 'true' } : {}),
+				},
+				text: String(index),
+			}),
+		)
+		inner.append(
+			build('div', {
+				classes: index === 0 ? 'carousel-item active' : 'carousel-item',
+				attributes: { style: 'height:80px' },
+				text: `Panel ${index}`,
+			}),
+		)
+	}
+	if (count) host.append(indicators)
+	host.append(inner, build('input'), build('textarea'))
+	element.append(
+		host,
+		build('a', {
+			attributes: { href: '#carousel', 'data-bs-slide': 'next', id: 'next' },
+			text: 'Next',
+		}),
+		build('a', {
+			attributes: { href: '#carousel', 'data-bs-slide': 'prev', id: 'previous' },
+			text: 'Previous',
+		}),
+	)
+	return { element, host, markup: element.outerHTML }
+}
+
+/** Compares matching carousel actions against the Bootstrap realm. */
+export async function compareCarousel(scenario: string, steps: readonly OracleStep[]) {
+	const fixture = buildCarousel(scenario !== 'synchronous', scenario === 'empty' ? 0 : 3)
+	if (scenario === 'wrap') fixture.host.setAttribute('data-bs-wrap', 'false')
+	if (scenario === 'gate') {
+		fixture.host.classList.remove('carousel')
+		requireValue(fixture.element.querySelector('#next')).replaceWith(
+			build('button', {
+				attributes: { id: 'next', 'data-bs-target': '#carousel', 'data-bs-slide': 'next' },
+				text: 'Next',
+			}),
+		)
+	}
+	if (scenario === 'disabled')
+		requireValue(fixture.element.querySelector('#next')).classList.add('disabled')
+	if (scenario === 'encoded')
+		requireValue(fixture.element.querySelector('#next')).setAttribute('data-bs-slide', '%22next%22')
+	if (scenario === 'reduced')
+		await cdp().send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+		})
+	const oracle = await createOracle({
+		plugin: 'Carousel',
+		markup: fixture.element.outerHTML,
+		frame: { direction: scenario === 'rtl' ? 'rtl' : 'ltr' },
+	})
+	const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+	const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+	const previousDirection = document.documentElement.dir
+	if (scenario === 'rtl') document.documentElement.dir = 'rtl'
+	document.body.append(fixture.element)
+	const engine = createEngine(fixture.element)
+	const carousel = createCarousel(fixture.host)
+	const events = createRecorder<readonly [Event]>()
+	fixture.host.addEventListener('slide.bs.carousel', events.handler)
+	if (scenario === 'veto')
+		for (const host of [expectedHost, fixture.host])
+			host.addEventListener('slide.bs.carousel', (event) => event.preventDefault())
+	try {
+		oracle.call(expectedHost, 'pause')
+		const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+		const actual = await runSteps(
+			{
+				root: fixture.element,
+				call(_element, method, args) {
+					if (method === 'next') carousel.next()
+					else if (method === 'prev') carousel.previous()
+					else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
+					else if (method === 'pause') carousel.pause()
+					else if (method === 'cycle') carousel.start()
+					else throw new Error(`Unknown carousel operation ${method}`)
+				},
+			},
+			steps,
+		)
+		return {
+			expected,
+			actual,
+			index: carousel.index,
+			events: events.calls,
+			comparison: compareTranscripts(expected, actual, []),
+		}
+	} finally {
+		carousel.destroy()
+		engine.destroy()
+		oracle.destroy()
+		fixture.element.remove()
+		document.documentElement.dir = previousDirection
+		if (scenario === 'reduced') await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+	}
+}
+
+describe('Carousel oracle', () => {
+	it('matches load-time ride initialization through createEngine', async () => {
+		const fixture = buildCarousel()
+		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
+		fixture.host.setAttribute('data-bs-interval', '30')
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		expectedHost.setAttribute('data-bs-ride', 'carousel')
+		fixture.host.setAttribute('data-bs-ride', 'carousel')
+		document.body.append(fixture.element)
+		try {
+			const changes = createRecorder<readonly [Event]>()
+			expectedHost.addEventListener('slid.bs.carousel', changes.handler)
+			expectedHost.addEventListener('slid.bs.carousel', () => oracle.call(expectedHost, 'pause'), {
+				once: true,
+			})
+			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
+				oracle.window.dispatchEvent(new Event('load'))
+				await waitForCondition('oracle load cycling', () => changes.count === 1)
+				checkpoint('carousel-load')
+			})
+			changes.clear()
+			fixture.host.addEventListener('slid.bs.carousel', changes.handler)
+			fixture.host.addEventListener(
+				'slid.bs.carousel',
+				() => createCarousel(fixture.host).pause(),
+				{ once: true },
+			)
+			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
+				createEngine(fixture.element)
+				await waitForCondition('engine load cycling', () => changes.count === 1)
+				checkpoint('carousel-load')
+			})
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(createCarousel(fixture.host).index).toBe(1)
+		} finally {
+			createEngine(fixture.element).destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('derives state, binds typed detail, completes pause, and returns registry identity', async () => {
+		const fixture = buildCarousel()
+		document.body.append(fixture.element)
+		const details: unknown[] = []
+		const carousel = createCarousel(fixture.host, {
+			on: {
+				slide: (event) => details.push(event.detail),
+				change: (event) => details.push(event.detail),
+			},
+		})
+		try {
+			expect(createCarousel(fixture.host)).toBe(carousel)
+			expect(carousel.element).toBe(fixture.host)
+			expect(carousel.index).toBe(0)
+			carousel.next()
+			expect(carousel.sliding).toBe(true)
+			expect(carousel.index).toBe(0)
+			await waitForDelay(20)
+			expect(carousel.sliding).toBe(true)
+			expect(carousel.index).toBe(0)
+			carousel.pause()
+			expect(carousel.sliding).toBe(false)
+			expect(carousel.index).toBe(1)
+			expect(details).toEqual([
+				{
+					related: fixture.host.querySelectorAll('.carousel-item')[1],
+					direction: 'left',
+					from: 0,
+					to: 1,
+				},
+				{
+					related: fixture.host.querySelectorAll('.carousel-item')[1],
+					direction: 'left',
+					from: 0,
+					to: 1,
+				},
+			])
+			await waitForDelay(20)
+			expect(details).toHaveLength(2)
+			carousel.resume()
+			expect(carousel.cycling).toBe(false)
+			carousel.start()
+			expect(carousel.cycling).toBe(true)
+			carousel.pause()
+			expect(carousel.cycling).toBe(false)
+			carousel.destroy()
+			expect(carousel.destroyed).toBe(true)
+			expect(carousel.index).toBe(0)
+			const replacement = createCarousel(fixture.host)
+			expect(replacement).not.toBe(carousel)
+			replacement.destroy()
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('aborts pending selection, ride callbacks, intervals, touch timeout, drag handlers, and hooks on destroy', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const fixture = buildCarousel()
+		const image = build('img')
+		requireValue(fixture.host.querySelector('.carousel-item')).append(image)
+		document.body.append(fixture.element)
+		const hooks = createRecorder<readonly [Event]>()
+		const carousel = createCarousel(fixture.host, {
+			autoplay: { interval: 20, ride: 'interaction' },
+			on: { change: hooks.handler },
+		})
+		try {
+			expect(image.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(false)
+			carousel.start()
+			fixture.host.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+			)
+			fixture.host.dispatchEvent(
+				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 100 }),
+			)
+			carousel.next()
+			carousel.select(2)
+			carousel.resume()
+			expect(carousel.sliding).toBe(true)
+			carousel.destroy()
+			carousel.destroy()
+			carousel.next()
+			carousel.previous()
+			carousel.select(1)
+			carousel.start()
+			carousel.pause()
+			carousel.resume()
+			fixture.host.dispatchEvent(new Event('slid.bs.carousel'))
+			await waitForDelay(650)
+			expect(hooks.count).toBe(0)
+			expect(carousel.index).toBe(0)
+			expect(carousel.sliding).toBe(false)
+			expect(carousel.cycling).toBe(false)
+			expect(fixture.host.classList.contains('pointer-event')).toBe(false)
+			expect(image.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it('records pause, typed detail, and destruction departures in both directions', async () => {
+		const fixture = buildCarousel()
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.markup })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		document.body.append(fixture.element)
+		const carousel = createCarousel(fixture.host)
+		const errors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener('error', (event) => {
+			errors.handler(event.message)
+			event.preventDefault()
+		})
+		const transcripts = []
+		try {
+			for (const target of [
+				{
+					root: expectedRoot,
+					host: expectedHost,
+					call: (method: string) => oracle.call(expectedHost, method),
+				},
+				{
+					root: fixture.element,
+					host: fixture.host,
+					call(method: string) {
+						if (method === 'next') carousel.next()
+						else if (method === 'pause') carousel.pause()
+						else if (method === 'dispose') carousel.destroy()
+					},
+				},
+			]) {
+				const synthetic = createRecorder<readonly [Event]>()
+				const changes = createRecorder<readonly [Event]>()
+				const slides = createRecorder<readonly [Event]>()
+				target.host.addEventListener('transitionend', (event) => {
+					if (!event.isTrusted && event.target === target.host) synthetic.handler(event)
+				})
+				target.host.addEventListener('slid.bs.carousel', changes.handler)
+				target.host.addEventListener('slide.bs.carousel', slides.handler)
+				transcripts.push(
+					await recordTranscript(target.root, async (checkpoint) => {
+						target.call('next')
+						checkpoint('carousel-pending')
+						target.call('pause')
+						await waitForCondition('pause completion', () => changes.count === 1)
+						const slide = requireValue(slides.calls[0]?.[0])
+						checkpoint('carousel-pause', [
+							{ path: '$', property: 'synthetic-transitionend', value: String(synthetic.count) },
+							{ path: '$', property: 'typed-detail', value: String('detail' in slide) },
+						])
+						target.call('next')
+						checkpoint('carousel-destroy-pending')
+						target.call('dispose')
+						checkpoint('carousel-destroy')
+						await waitForDelay(660)
+						checkpoint('carousel-destroyed')
+					}),
+				)
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = readDepartures(departures, 'Engine departures')
+			expect(rows).toHaveLength(37)
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences.length,
+				).toBeGreaterThan(0)
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.map((candidate) =>
+							candidate === row ? { ...row, engine: 'incorrect' } : candidate,
+						),
+					).differences.length,
+				).toBeGreaterThan(0)
+			}
+			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(rows.length)
+			expect(
+				compareTranscripts(expected, actual, [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+			expect(errors.count).toBe(1)
+			expect(carousel.sliding).toBe(false)
+		} finally {
+			carousel.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(
+		'matches next, previous, and indicators through controls: %s',
+		async (scenario) => {
+			const result = await compareCarousel(scenario, [
+				{ action: 'click', selector: '#next', until: 'slid.bs.carousel' },
+				{ action: 'click', selector: '#previous', until: 'slid.bs.carousel' },
+				{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
+			])
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.index).toBe(2)
+			for (const instrument of [
+				'class',
+				'aria-current',
+				'focus',
+				'prevented',
+				'events[0].name',
+				'events[0].relatedTarget',
+				'events[0].direction',
+				'events[0].from',
+				'events[0].to',
+				'writes[0].class.after',
+			]) {
+				const checkpoint = requireValue(result.actual[0])
+				const reading = requireValue(
+					checkpoint.readings.find((candidate) => candidate.property === instrument),
+				)
+				const control = [
+					{
+						...checkpoint,
+						readings: checkpoint.readings.map((candidate) =>
+							candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
+						),
+					},
+					...result.actual.slice(1),
+				]
+				expect(compareTranscripts(result.expected, control, []).differences.length).toBeGreaterThan(
+					0,
+				)
+			}
+		},
+	)
+	it('matches method movement, selection, bounds, and same-index refusal', async () => {
+		const result = await compareCarousel('animated', [
+			{ action: 'call', selector: '#carousel', method: 'next', until: 'slid.bs.carousel' },
+			{ action: 'call', selector: '#carousel', method: 'prev', until: 'slid.bs.carousel' },
+			{
+				action: 'call',
+				selector: '#carousel',
+				method: 'to',
+				arguments: [2],
+				until: 'slid.bs.carousel',
+			},
+			{ action: 'call', selector: '#carousel', method: 'to', arguments: [2] },
+			{ action: 'call', selector: '#carousel', method: 'to', arguments: [-1] },
+			{ action: 'call', selector: '#carousel', method: 'to', arguments: [3] },
+		])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.events).toHaveLength(3)
+	})
+	it('matches wrap refusal at both ends', async () => {
+		const result = await compareCarousel('wrap', [
+			{ action: 'click', selector: '#previous' },
+			{ action: 'click', selector: '[data-bs-slide-to="2"]', until: 'slid.bs.carousel' },
+			{ action: 'click', selector: '#next' },
+		])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.events).toHaveLength(1)
+	})
+	it.each(['ltr', 'rtl'])(
+		'matches physical keyboard arrows and editable exemptions: %s',
+		async (scenario) => {
+			const result = await compareCarousel(scenario, [
+				{ action: 'key', selector: '#carousel', key: 'ArrowRight', until: 'slid.bs.carousel' },
+				{ action: 'key', selector: '#carousel', key: 'ArrowLeft', until: 'slid.bs.carousel' },
+				{ action: 'key', selector: 'input', key: 'ArrowRight' },
+				{ action: 'key', selector: 'textarea', key: 'ArrowLeft' },
+			])
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.events).toHaveLength(2)
+		},
+	)
+	it.each(['gate', 'veto', 'empty'])('matches an unchanged carousel for %s', async (scenario) => {
+		const result = await compareCarousel(scenario, [{ action: 'click', selector: '#next' }])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.events).toHaveLength(scenario === 'gate' ? 0 : 1)
+	})
+	it.each([
+		'queue',
+		'hover',
+		'hover disabled',
+		'interaction',
+		'interval',
+		'hidden',
+		'swipe short',
+		'swipe left',
+		'swipe right',
+		'touch hold',
+	])('matches controlled motion for %s', async (scenario) => {
+		const touch = scenario.startsWith('swipe') || scenario === 'touch hold'
+		if (touch)
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const fixture = buildCarousel()
+		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
+		fixture.host.setAttribute('data-bs-interval', '30')
+		fixture.host.setAttribute('data-bs-ride', 'true')
+		if (scenario === 'hover disabled' || scenario.startsWith('swipe'))
+			fixture.host.setAttribute('data-bs-pause', 'false')
+		if (scenario === 'interval') {
+			fixture.host.setAttribute('data-bs-interval', '1000')
+			requireValue(fixture.host.querySelector('.active.carousel-item')).setAttribute(
+				'data-bs-interval',
+				'20',
+			)
+		}
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		document.body.append(fixture.element)
+		const engine = createEngine(fixture.element)
+		const carousel = createCarousel(fixture.host)
+		const transcripts = []
+		const holds: number[] = []
+		try {
+			oracle.call(expectedHost, 'pause')
+			if (scenario === 'hidden') {
+				await cdp().send('Runtime.evaluate', {
+					expression:
+						"for (const frame of document.querySelectorAll('iframe')) { const root = frame.contentDocument; if (!root) continue; for (const target of [root, ...Array.from(root.querySelectorAll('iframe'), child => child.contentDocument)]) if (target) Object.defineProperty(target, 'hidden', { configurable: true, value: true }); }",
+				})
+			}
+			expect([document.hidden, oracle.document.hidden]).toEqual([
+				scenario === 'hidden',
+				scenario === 'hidden',
+			])
+			for (const target of [
+				{
+					root: expectedRoot,
+					host: expectedHost,
+					call: (method: string, args: readonly unknown[] = []) =>
+						oracle.call(expectedHost, method, args),
+				},
+				{
+					root: fixture.element,
+					host: fixture.host,
+					call(method: string, args: readonly unknown[] = []) {
+						if (method === 'next') carousel.next()
+						else if (method === 'cycle') carousel.start()
+						else if (method === 'pause') carousel.pause()
+						else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
+					},
+				},
+			]) {
+				const changed = createRecorder<readonly [Event]>()
+				target.host.addEventListener('slid.bs.carousel', changed.handler)
+				transcripts.push(
+					await recordTranscript(target.root, async (checkpoint) => {
+						if (scenario === 'queue') {
+							target.call('next')
+							target.call('to', [2])
+							await waitForCondition('queued selection', () => changed.count === 2)
+						} else if (touch) {
+							const displacement =
+								scenario === 'swipe short' ? 40 : scenario === 'swipe right' ? 80 : -80
+							if (scenario === 'touch hold') target.call('cycle')
+							target.host.dispatchEvent(
+								createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+							)
+							target.host.dispatchEvent(
+								createPointerEvent('pointerup', {
+									pointerType: 'touch',
+									clientX: 100 + displacement,
+								}),
+							)
+							await waitForDelay(15)
+							if (scenario === 'touch hold') {
+								checkpoint(scenario + ':held')
+								await waitForDelay(60)
+								holds.push(changed.count)
+								target.host.addEventListener('slid.bs.carousel', () => target.call('pause'), {
+									once: true,
+								})
+								await waitForCondition('touch hold expiry', () => changed.count === 2, {
+									budget: 1500,
+								})
+							}
+						} else if (scenario === 'hidden') {
+							target.call('cycle')
+							await waitForDelay(80)
+							holds.push(changed.count)
+							target.call('pause')
+						} else {
+							target.host.addEventListener('slid.bs.carousel', () => target.call('pause'), {
+								once: scenario !== 'interaction',
+							})
+							if (scenario === 'interaction')
+								requireValue(target.root.querySelector('#next')).dispatchEvent(
+									createPointerEvent('click'),
+								)
+							else target.call('cycle')
+							if (scenario === 'hover' || scenario === 'hover disabled') {
+								target.host.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
+								target.host.dispatchEvent(createPointerEvent('mouseover'))
+								await waitForDelay(80)
+								holds.push(changed.count)
+								checkpoint(scenario + ':held')
+								target.host.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
+								target.host.dispatchEvent(createPointerEvent('mouseout'))
+							}
+							await waitForCondition(
+								'timer slide',
+								() => changed.count === (scenario === 'interaction' ? 2 : 1),
+								{ budget: 250 },
+							)
+						}
+						await waitForDelay(10)
+						checkpoint(
+							scenario,
+							scenario === 'hidden'
+								? [
+										{
+											path: '$',
+											property: 'hidden',
+											value: String(target.host.ownerDocument.hidden),
+										},
+									]
+								: [],
+						)
+					}),
+				)
+				target.call('pause')
+			}
+			expect(
+				compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+			).toEqual({ differences: [], unused: [] })
+			expect(holds).toEqual(
+				['hidden', 'hover'].includes(scenario)
+					? [0, 0]
+					: ['touch hold', 'hover disabled'].includes(scenario)
+						? [1, 1]
+						: [],
+			)
+		} finally {
+			carousel.destroy()
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+			if (scenario === 'hidden')
+				await cdp().send('Runtime.evaluate', {
+					expression:
+						"for (const frame of document.querySelectorAll('iframe')) if (frame.contentDocument) delete frame.contentDocument.hidden",
+				})
+			if (touch) await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+})
