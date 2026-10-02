@@ -1,0 +1,236 @@
+import sheet from '../../../dist/src/bootstrap/index.css?raw'
+import { requireValue } from '@orkestrel/test'
+import { clickAccessible, readPerception } from '@orkestrel/test/browser'
+import { describe, expect, it } from 'vitest'
+import { TITLE } from '../../../app/browser/constants.js'
+import { recipe } from '../../../app/browser/recipe.json'
+import { Showcase } from '../../../app/browser/Showcase.js'
+
+describe('Showcase', () => {
+	it('mounts the page under the Bootstrap face and the light color mode', () => {
+		const showcase = new Showcase(document)
+		try {
+			expect(document.getElementById('veneer-bootstrap')).toBeNull()
+			showcase.start()
+			expect(document.title).toBe(TITLE)
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+			const style = requireValue(document.getElementById('veneer-bootstrap'))
+			expect(style.parentElement).toBe(document.head)
+			expect(style.textContent).toBe(sheet)
+			expect(document.getElementById('veneer-tailwindcss')).toBeNull()
+			expect(document.querySelectorAll('main#content')).toHaveLength(1)
+			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
+			expect(
+				Array.from(document.querySelectorAll('header button'), (button) => [
+					button.textContent,
+					button.getAttribute('aria-pressed'),
+					button.classList.contains('active'),
+				]),
+			).toStrictEqual([
+				['Bootstrap only', 'true', true],
+				['Bootstrap with Tailwind', 'false', false],
+				['Light', 'true', true],
+				['Dark', 'false', false],
+			])
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('inserts the Tailwind compile directly before the Bootstrap sheet under the Tailwind face', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-bootstrap'])
+
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+			const tailwindcss = requireValue(document.getElementById('veneer-tailwindcss'))
+			expect(tailwindcss.nextElementSibling?.id).toBe('veneer-bootstrap')
+			expect(tailwindcss.textContent).toBe(recipe)
+			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
+			expect(
+				Array.from(
+					document.querySelectorAll('header button[aria-pressed="true"]'),
+					(button) => button.textContent,
+				),
+			).toStrictEqual(['Bootstrap with Tailwind', 'Light'])
+
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+
+			await clickAccessible('button', 'Bootstrap only')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-bootstrap'])
+			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
+
+			await clickAccessible('button', 'Bootstrap only')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-bootstrap'])
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('writes the selected color mode to data-bs-theme on the root element', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await clickAccessible('button', 'Dark')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+			expect(readPerception('Showcase state')).toBe('Bootstrap only, dark color mode')
+			expect(
+				Array.from(
+					document.querySelectorAll('header button[aria-pressed="true"]'),
+					(button) => button.textContent,
+				),
+			).toStrictEqual(['Bootstrap only', 'Dark'])
+
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, dark color mode')
+
+			await clickAccessible('button', 'Dark')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+
+			await clickAccessible('button', 'Light')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it.each([
+		['absent', undefined],
+		['dark', 'dark'],
+	])(
+		'restores the title, a %s data-bs-theme, the head, and the body on destroy',
+		async (_label, attribute) => {
+			const root = document.documentElement
+			const title = document.title
+			const prior = root.getAttribute('data-bs-theme')
+			document.title = 'Fictional host page'
+			if (attribute === undefined) root.removeAttribute('data-bs-theme')
+			else root.setAttribute('data-bs-theme', attribute)
+			const showcase = new Showcase(document)
+			try {
+				const before = [
+					document.title,
+					root.getAttribute('data-bs-theme'),
+					Array.from(document.head.children),
+					Array.from(document.body.children),
+				]
+				showcase.start()
+				await clickAccessible('button', 'Bootstrap with Tailwind')
+				await clickAccessible('button', attribute === 'dark' ? 'Light' : 'Dark')
+				expect([
+					document.title,
+					root.getAttribute('data-bs-theme'),
+					Array.from(document.head.children),
+					Array.from(document.body.children),
+				]).not.toStrictEqual(before)
+				showcase.destroy()
+				expect([
+					document.title,
+					root.getAttribute('data-bs-theme'),
+					Array.from(document.head.children),
+					Array.from(document.body.children),
+				]).toStrictEqual(before)
+				expect(document.title).toBe('Fictional host page')
+				expect(root.getAttribute('data-bs-theme')).toBe(attribute ?? null)
+				showcase.destroy()
+				expect([
+					document.title,
+					root.getAttribute('data-bs-theme'),
+					Array.from(document.head.children),
+					Array.from(document.body.children),
+				]).toStrictEqual(before)
+			} finally {
+				showcase.destroy()
+				document.title = title
+				if (prior === null) root.removeAttribute('data-bs-theme')
+				else root.setAttribute('data-bs-theme', prior)
+			}
+		},
+	)
+
+	it('ignores a click on the header of a destroyed mount, also after a second start', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const stale = requireValue(
+				Array.from(document.querySelectorAll('header button')).find(
+					(button) => button.textContent === 'Bootstrap with Tailwind',
+				),
+			)
+			if (!(stale instanceof HTMLButtonElement)) throw new Error('The face button is not a button')
+			showcase.destroy()
+			stale.click()
+			expect(document.getElementById('veneer-tailwindcss')).toBeNull()
+
+			showcase.start()
+			stale.click()
+			expect(document.getElementById('veneer-tailwindcss')).toBeNull()
+			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
+
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(document.getElementById('veneer-tailwindcss')).not.toBeNull()
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('mounts a fresh page under the defaults on a second start after destroy', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Dark')
+			showcase.destroy()
+			expect(document.querySelectorAll('main#content')).toHaveLength(0)
+
+			showcase.start()
+			expect(document.title).toBe(TITLE)
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-bootstrap'])
+			expect(document.querySelectorAll('main#content')).toHaveLength(1)
+			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
+
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('restarts a mounted page instead of mounting a second one', async () => {
+		const showcase = new Showcase(document)
+		const title = document.title
+		try {
+			showcase.start()
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			showcase.start()
+			expect(document.querySelectorAll('main#content')).toHaveLength(1)
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-bootstrap'])
+			showcase.destroy()
+			expect(document.title).toBe(title)
+		} finally {
+			showcase.destroy()
+		}
+	})
+})

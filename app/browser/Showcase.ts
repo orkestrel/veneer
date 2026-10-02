@@ -1,0 +1,132 @@
+import sheet from '../../dist/src/bootstrap/index.css?raw'
+import { FACES, THEMES, TITLE } from './constants.js'
+import { createShell } from './factories.js'
+import { describeState } from './helpers.js'
+import { recipe } from './recipe.json'
+
+/**
+ * Mounts the showcase page into a document and switches its stylesheet set and color mode.
+ *
+ * @remarks
+ * The Bootstrap face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
+ * Tailwind face adds the committed Tailwind compile of the three-line recipe, as
+ * `style#veneer-tailwindcss`, directly before that sheet. The Stylesheets and Color mode buttons
+ * select the face and the `data-bs-theme` value of the root element.
+ *
+ * @example
+ * ```ts
+ * const showcase = new Showcase(document)
+ * showcase.start()
+ * document.title // 'Veneer showcase'
+ * showcase.destroy()
+ * ```
+ */
+export class Showcase {
+	readonly #document: Document
+	readonly #bootstrap: HTMLStyleElement
+	readonly #tailwindcss: HTMLStyleElement
+	#page: HTMLElement | undefined
+	#controller: AbortController | undefined
+	#title = ''
+	#attribute: string | undefined
+
+	/**
+	 * Prepares a showcase for one document without changing it.
+	 *
+	 * @param document - The document the showcase mounts into.
+	 */
+	constructor(document: Document) {
+		this.#document = document
+		this.#bootstrap = document.createElement('style')
+		this.#bootstrap.id = 'veneer-bootstrap'
+		this.#bootstrap.textContent = sheet
+		this.#tailwindcss = document.createElement('style')
+		this.#tailwindcss.id = 'veneer-tailwindcss'
+		this.#tailwindcss.textContent = recipe
+	}
+
+	/**
+	 * Mounts the page under the Bootstrap face and the light color mode, restarting a mounted page.
+	 *
+	 * @remarks
+	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
+	 * appends the page to the body, and listens to the header's buttons. The title and the root
+	 * element's `data-bs-theme` value in place before the first start are what `destroy` restores.
+	 *
+	 * @example
+	 * ```ts
+	 * new Showcase(document).start()
+	 * document.documentElement.dataset.bsTheme // 'light'
+	 * ```
+	 */
+	start(): void {
+		this.destroy()
+		const document = this.#document
+		this.#title = document.title
+		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
+		document.head.append(this.#bootstrap)
+		document.title = TITLE
+		document.documentElement.setAttribute('data-bs-theme', 'light')
+		const page = createShell(document, 'bootstrap', 'light')
+		const controller = new AbortController()
+		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
+			signal: controller.signal,
+		})
+		document.body.append(page)
+		this.#page = page
+		this.#controller = controller
+	}
+
+	/**
+	 * Removes the page and both sheets, and restores the title and the `data-bs-theme` value.
+	 *
+	 * @remarks
+	 * Does nothing when the showcase is not mounted. A later `start` mounts the page again.
+	 *
+	 * @example
+	 * ```ts
+	 * const showcase = new Showcase(document)
+	 * showcase.start()
+	 * showcase.destroy()
+	 * document.getElementById('veneer-bootstrap') // null
+	 * ```
+	 */
+	destroy(): void {
+		const page = this.#page
+		if (page === undefined) return
+		this.#controller?.abort()
+		this.#controller = undefined
+		page.remove()
+		this.#page = undefined
+		this.#tailwindcss.remove()
+		this.#bootstrap.remove()
+		const document = this.#document
+		document.title = this.#title
+		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
+		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
+	}
+
+	// Applies the value of a clicked Stylesheets or Color mode button, then repaints the header.
+	#select(target: EventTarget | null): void {
+		const page = this.#page
+		if (page === undefined || !(target instanceof Element)) return
+		const button = target.closest('button')
+		if (button === null) return
+		const face = FACES.find((choice) => choice.value === button.value)?.value
+		const theme = THEMES.find((choice) => choice.value === button.value)?.value
+		if (face === 'tailwindcss') this.#bootstrap.before(this.#tailwindcss)
+		else if (face === 'bootstrap') this.#tailwindcss.remove()
+		if (theme !== undefined) this.#document.documentElement.setAttribute('data-bs-theme', theme)
+		const selected = this.#tailwindcss.isConnected ? 'tailwindcss' : 'bootstrap'
+		const mode =
+			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
+		for (const choice of page.querySelectorAll('header button')) {
+			if (!(choice instanceof HTMLButtonElement)) continue
+			const pressed = choice.value === selected || choice.value === mode
+			choice.classList.toggle('active', pressed)
+			choice.setAttribute('aria-pressed', String(pressed))
+		}
+		const status = page.querySelector('header [role="status"]')
+		if (status !== null) status.textContent = describeState(selected, mode)
+	}
+}
