@@ -668,10 +668,10 @@ describe('pure CSS text helpers', () => {
 			'Missing Departures table separator',
 		)
 		expect(() => readDepartures(empty + '| .alpha | color | all | |')).toThrow(
-			'Incomplete Departures row',
+			'Incomplete row in the Bootstrap departure table',
 		)
 		expect(() => readDepartures(empty + '| .alpha | color | all | because')).toThrow(
-			'Unterminated Departures row',
+			'Unterminated row in the Bootstrap departure table',
 		)
 		expect(() => readDepartures(empty + empty.split('\n').slice(2).join('\n'))).toThrow(
 			'Second Departures table',
@@ -861,7 +861,13 @@ describe('preflight record binding', () => {
 
 import { createHash } from 'node:crypto'
 import { createHostileValues } from '@orkestrel/test'
-import { COMPARISON_SAMPLE, digestSimilar, isComparisonRecord, isSimilarRecord } from './setup.js'
+import {
+	COMPARISON_SAMPLE,
+	collectSimilarSites,
+	digestSimilar,
+	isComparisonRecord,
+	isSimilarRecord,
+} from './setup.js'
 
 describe('Tailwind comparison shapes', () => {
 	it('accepts the handwritten comparison and refuses malformed bindings and rows', () => {
@@ -914,6 +920,60 @@ describe('Tailwind comparison shapes', () => {
 		expect(await digestSimilar(sites, `${text} `)).not.toBe(expected)
 		expect(await digestSimilar([], '')).toBe(createHash('sha256').update('\n').digest('hex'))
 	})
+	it('projects token declarations separately and binds one level of referenced values', async () => {
+		const inventory = {
+			...INVENTORY_SAMPLE,
+			nodes: [
+				{
+					kind: 'rule',
+					line: 1,
+					selector: ':root, [data-bs-theme=light]',
+					declarations: [
+						{ property: '--bs-radius', value: 'var(--bs-other)', important: false },
+						{ property: '--bs-other', value: '2rem', important: false },
+					],
+				},
+				{
+					kind: 'rule',
+					line: 2,
+					selector: '.rounded',
+					declarations: [{ property: 'border-radius', value: 'var(--bs-radius)', important: true }],
+				},
+			],
+		} as const
+		expect(collectSimilarSites(inventory, '--bs-radius')).toEqual(['--bs-radius: var(--bs-other)'])
+		expect(collectSimilarSites(inventory, 'missing')).toEqual([])
+		const sites = collectSimilarSites(inventory, 'rounded')
+		expect(sites).toEqual(['.rounded { border-radius: var(--bs-radius) !important; }'])
+		const record = {
+			...TAILWIND_SAMPLE,
+			theme: {
+				...TAILWIND_SAMPLE.theme,
+				entries: [
+					{ name: '--radius', value: 'var(--other)', options: [] },
+					{ name: '--other', value: '3rem', options: [] },
+				],
+			},
+		}
+		const text = '.round { border-radius: var(--radius); }'
+		const expected = createHash('sha256')
+			.update(
+				'.rounded { border-radius: var(--bs-radius) !important; }\n.round { border-radius: var(--radius); }\n--bs-radius: var(--bs-other)\n--radius: var(--other)',
+			)
+			.digest('hex')
+		expect(await digestSimilar(sites, text, inventory, record)).toBe(expected)
+		expect(
+			await digestSimilar(sites, text, inventory, {
+				...record,
+				theme: {
+					...record.theme,
+					entries: record.theme.entries.map((entry) =>
+						entry.name === '--other' ? { ...entry, value: '99rem' } : entry,
+					),
+				},
+			}),
+		).toBe(expected)
+	})
 })
 import { isRecipeRecord, readExemptions } from './setup.js'
 
@@ -955,6 +1015,9 @@ describe('compatibility recipe guards and exemptions', () => {
 		expect(readExemptions(text + '| `img` | `display` | `all` | Image proof |\n')).toEqual([
 			{ selector: 'img', property: 'display', condition: 'all', reason: 'Image proof' },
 		])
+		expect(readExemptions(text + '| `[hidden]` | `display` | | Hidden proof |\n')).toEqual([
+			{ selector: '[hidden]', property: 'display', condition: '', reason: 'Hidden proof' },
+		])
 		expect(readExemptions(text + '\n| Override | Result |\n| --- | --- |\n')).toEqual([])
 		expect(() => readExemptions('')).toThrow('Missing Tailwind compatibility sheet heading')
 		expect(() => readExemptions('## Tailwind compatibility sheet\n## Next\n' + table)).toThrow(
@@ -962,10 +1025,10 @@ describe('compatibility recipe guards and exemptions', () => {
 		)
 		expect(() => readExemptions(text + table)).toThrow('Expected one preflight exemption table')
 		expect(() => readExemptions(text + '| img | display | all | proof')).toThrow(
-			'Unterminated Departures row',
+			'Unterminated row in the Tailwind exemption table',
 		)
 		expect(() => readExemptions(text + '| img | display | all | |')).toThrow(
-			'Incomplete Departures row',
+			'Incomplete row in the Tailwind exemption table',
 		)
 	})
 })

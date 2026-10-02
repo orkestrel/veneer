@@ -17,6 +17,8 @@ import {
 	scanEngineEvidence,
 	collectTailwindNames,
 	collectTailwindProperties,
+	collectSimilarSites,
+	digestSimilar,
 } from './setup.js'
 import {
 	BROWSER_SURFACE_PATH,
@@ -70,7 +72,16 @@ describe('Tailwind artifact conformance', () => {
 		expect(record.version).toBe('4.3.3')
 		expect(record.version).toBe(manifest.version)
 		expect(record.integrity).toBe(lock.packages['node_modules/tailwindcss'].integrity)
-		expect({ ...record, version: '0.0.0' }.version).not.toBe(manifest.version)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			expect(() =>
+				readTailwindInventory(
+					scratch.write('version.json', JSON.stringify({ ...record, version: '0.0.0' })),
+				),
+			).toThrow('Tailwind version does not match')
+		} finally {
+			scratch.destroy()
+		}
 	})
 	it('pins the complete record and rejects renamed, appended, and changed-css classes', async () => {
 		const record = readTailwindInventory()
@@ -921,6 +932,40 @@ describe('Tailwind comparison conformance', () => {
 			readComparison().correspondences,
 		)
 	}, 20000)
+	it('credits only an exact class selector and refuses contextual candidate contributions', async () => {
+		const inventory = readBootstrapInventory()
+		const system = await loadTailwindSystem()
+		const rows = collectCorrespondences(inventory, system)
+		expect(rows.find(({ bootstrap }) => bootstrap === 'btn')?.candidates ?? []).not.toContain(
+			'w-full',
+		)
+		expect(rows.find(({ bootstrap }) => bootstrap === 'show')?.candidates ?? []).not.toContain(
+			'hidden',
+		)
+		expect(rows.find(({ bootstrap }) => bootstrap === 'd-flex')?.candidates).toEqual(['flex'])
+		expect(rows.find(({ bootstrap }) => bootstrap === 'mt-3')?.candidates).toEqual(['mt-4'])
+		for (const selector of [
+			'.btn.control',
+			'.btn:hover',
+			'.control > .btn',
+			'.btn, .d-flex',
+			'.collapse:not(.show)',
+		]) {
+			const planted = {
+				...inventory,
+				nodes: [
+					...inventory.nodes,
+					{
+						kind: 'rule',
+						line: 1,
+						selector,
+						declarations: [{ property: 'width', value: '100%', important: false }],
+					} as const,
+				],
+			}
+			expect(collectCorrespondences(planted, system)).toEqual(rows)
+		}
+	}, 20000)
 
 	it('detects a changed correspondence candidate', async () => {
 		const record = readComparison()
@@ -965,11 +1010,50 @@ describe('Tailwind comparison conformance', () => {
 })
 
 describe('Tailwind similar-pair conformance', () => {
+	it('binds class digests to directly referenced theme and Bootstrap root values', async () => {
+		const inventory = readBootstrapInventory()
+		const record = readTailwindInventory()
+		const sites = collectSimilarSites(inventory, 'fs-5')
+		const text = requireValue(record.classes.find(({ name }) => name === 'text-xl')?.css)
+		const before = await digestSimilar(sites, text, inventory, record)
+		const changed = {
+			...record,
+			theme: {
+				...record.theme,
+				entries: record.theme.entries.map((entry) =>
+					entry.name === '--text-xl' ? { ...entry, value: '2rem' } : entry,
+				),
+			},
+		}
+		expect(await digestSimilar(sites, text, inventory, changed)).not.toBe(before)
+		const rounded = collectSimilarSites(inventory, 'rounded')
+		const radius = requireValue(record.classes.find(({ name }) => name === 'rounded-md')?.css)
+		const altered = {
+			...inventory,
+			nodes: [
+				...inventory.nodes,
+				{
+					kind: 'rule',
+					line: 1,
+					selector: ':root',
+					declarations: [{ property: '--bs-border-radius', value: '2rem', important: false }],
+				} as const,
+			],
+		}
+		expect(await digestSimilar(rounded, radius, altered, record)).not.toBe(
+			await digestSimilar(rounded, radius, inventory, record),
+		)
+		const ordered = ['.sample { color: red; background: blue; }']
+		const reordered = ['.sample { background: blue; color: red; }']
+		expect(await digestSimilar(ordered, text, inventory, record)).not.toBe(
+			await digestSimilar(reordered, text, inventory, record),
+		)
+	})
 	it('pins the committed similar table and accepts a current nonmechanical class pair', async () => {
 		const similar = await readSimilar()
-		expect(similar.rows).toHaveLength(121)
-		expect(similar.rows.filter(({ bootstrap }) => !bootstrap.startsWith('--bs-'))).toHaveLength(75)
-		expect(similar.rows.filter(({ bootstrap }) => bootstrap.startsWith('--bs-'))).toHaveLength(46)
+		expect(similar.rows).toHaveLength(139)
+		expect(similar.rows.filter(({ bootstrap }) => !bootstrap.startsWith('--bs-'))).toHaveLength(84)
+		expect(similar.rows.filter(({ bootstrap }) => bootstrap.startsWith('--bs-'))).toHaveLength(55)
 		const record = readTailwindInventory()
 		const text = requireValue(record.classes.find(({ name }) => name === 'block')?.css)
 		const row = {
@@ -990,22 +1074,18 @@ describe('Tailwind similar-pair conformance', () => {
 		}
 	})
 
-	it('accepts token pairs pinned to declaring rules and the exact theme value', async () => {
+	it('accepts token pairs pinned to their own declaration and the exact theme value', async () => {
 		const inventory = readBootstrapInventory()
 		const record = readTailwindInventory()
-		const sites = collectInventoryRules(inventory)
-			.filter(({ rule }) => rule.declarations.some(({ property }) => property === '--bs-blue'))
-			.map(
-				({ rule }) =>
-					`${rule.selector} { ${rule.declarations.map(({ property, value, important }) => `${property}: ${value}${important ? ' !important' : ''};`).join(' ')} }`,
-			)
+		const sites = collectSimilarSites(inventory, '--bs-blue')
+		expect(sites).toEqual(['--bs-blue: #0d6efd'])
 		const theme = requireValue(record.theme.entries.find(({ name }) => name === '--color-blue-500'))
 		const row = {
 			bootstrap: '--bs-blue',
 			tailwindcss: theme.name,
 			reason: 'Blue palette tokens',
 			digest: createHash('sha256')
-				.update(`${sites.join('\n')}\n${theme.name}: ${theme.value}`)
+				.update(`--bs-blue: #0d6efd\n${theme.name}: ${theme.value}`)
 				.digest('hex'),
 		}
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
@@ -1089,9 +1169,20 @@ describe('Tailwind compatibility recipe', () => {
 		const exemptions = readExemptions(
 			readFileSync(resolve(WORKSPACE_ROOT, 'guides/veneer.md'), 'utf8'),
 		)
-		expect(exemptions).toEqual([])
+		expect(exemptions).toEqual([
+			{
+				selector: '[hidden]:where(:not([hidden=until-found]))',
+				property: 'display',
+				condition: '',
+				reason: expect.any(String),
+			},
+		])
 		const preflight = readTailwindInventory().preflight
 		const mirror = await collectMirror(preflight, exemptions)
+		expect(mirror).not.toContain('!important')
+		await expect(collectMirror(preflight, [])).rejects.toThrow(
+			'Preflight important declaration without an exemption row:',
+		)
 		const built = sheet.slice(sheet.indexOf('@layer base {'))
 		expect(sheet.match(/@layer base\s*\{/gu)).toHaveLength(1)
 		expect(roundTrip(built)).toBe(roundTrip(mirror))
@@ -1103,6 +1194,7 @@ describe('Tailwind compatibility recipe', () => {
 		const changed = built.replace('box-sizing: revert', 'box-sizing: border-box')
 		expect(roundTrip(changed)).not.toBe(roundTrip(mirror))
 		const planted = await collectMirror(preflight, [
+			...exemptions,
 			{
 				selector: 'small',
 				property: 'font-size',
@@ -1149,6 +1241,19 @@ describe('Tailwind compatibility recipe', () => {
 		expect(unexcluded).toEqual(['bg-primary', 'btn', 'px-8'])
 		expect(unexcluded).not.toEqual(included)
 	})
+	it('excludes exact candidates while preserving authored selectors and variant and arbitrary names', async () => {
+		const css = await compileRecipe(
+			RECIPE_INPUT + '\n@utility escape { .mt-3 { margin-top: 99px } }\n@source inline("mt-3");',
+			['escape', 'mt-3', 'md:mt-3', 'mt-[1rem]'],
+		)
+		expect(css).toContain('.escape .mt-3 {\n    margin-top: 99px;')
+		expect(collectRecipeClasses(css)).toEqual(['escape', 'md:mt-3', 'mt-3', 'mt-[1rem]'])
+		const exact = await compileRecipe(RECIPE_INPUT + '\n@source inline("mt-3");', ['mt-3'])
+		expect(collectRecipeClasses(exact)).toEqual([])
+		expect(await compileRecipe(RECIPE_INPUT + '\n.evidence { @apply md:mt-3; }', [])).toContain(
+			'margin-top:',
+		)
+	})
 	it('pins the unexcluded Bootstrap census to accepted selector identities in the inventory', async () => {
 		const inventory = readTailwindInventory()
 		const names = collectLeaves(CLASS_NAMES.bootstrap)
@@ -1194,9 +1299,15 @@ describe('Tailwind compatibility recipe', () => {
 				collectStatements(readTailwindInventory().preflight).length,
 		)
 		const mirror = collectStatements(
-			compileString(await collectMirror(readTailwindInventory().preflight, []), {
-				style: 'expanded',
-			}).css,
+			compileString(
+				await collectMirror(
+					readTailwindInventory().preflight,
+					readExemptions(readFileSync(resolve(WORKSPACE_ROOT, 'guides/veneer.md'), 'utf8')),
+				),
+				{
+					style: 'expanded',
+				},
+			).css,
 		)
 		const base = statements.indexOf('@layer base {')
 		expect(statements.slice(base + 1, base + 1 + preflight.length)).toEqual(preflight)
@@ -1214,6 +1325,20 @@ describe('Tailwind compatibility recipe', () => {
 		)
 		expect(collectStatements(withoutOrder).slice(0, 3)).not.toEqual(statements.slice(0, 3))
 		expect(collectStatements(withoutOrder)[1]).toBe('@layer theme, base, components, utilities;')
+		const reversed = collectStatements(
+			await compileRecipe(
+				RECIPE_INPUT.replace(
+					"@import 'tailwindcss';\n@import '@orkestrel/veneer/tailwindcss';",
+					"@import '@orkestrel/veneer/tailwindcss';\n@import 'tailwindcss';",
+				),
+				record.candidates,
+			),
+		)
+		expect(reversed.slice(0, 2)).toEqual(statements.slice(0, 2))
+		const firstBase = reversed.indexOf('@layer base {')
+		const secondBase = reversed.indexOf('@layer base {', firstBase + 1)
+		expect(reversed.slice(firstBase, firstBase + mirror.length)).toEqual(mirror)
+		expect(reversed.slice(secondBase + 1, secondBase + 1 + preflight.length)).toEqual(preflight)
 	})
 	it('pins the recipe record to live compiles, candidate membership, and the built-sheet digest', async () => {
 		const record = readRecipe()

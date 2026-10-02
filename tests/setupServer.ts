@@ -76,6 +76,7 @@ export function digestPackage(root: string): {
  * @param id - The import specifier.
  * @param base - The importing file's directory.
  * @returns The resolved path, directory, and unchanged stylesheet text.
+ * @remarks Resolves the bare stylesheet through the exported index.css subpath. Does not confine an import to the root; relative imports resolve against the importing directory.
  * @example
  * ```ts
  * readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss', TAILWIND_ROOT).content.includes('@theme') // true
@@ -87,11 +88,9 @@ export function readTailwindStylesheet(
 	base: string,
 ): { readonly path: string; readonly base: string; readonly content: string } {
 	const path =
-		id === 'tailwindcss'
-			? resolve(root, 'index.css')
-			: id.startsWith('tailwindcss/')
-				? resolve(root, id.slice('tailwindcss/'.length))
-				: resolve(base, id)
+		id === 'tailwindcss' || id.startsWith('tailwindcss/')
+			? fileURLToPath(import.meta.resolve(id === 'tailwindcss' ? 'tailwindcss/index.css' : id))
+			: resolve(base || root, id)
 	return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
 }
 
@@ -105,7 +104,7 @@ export function readTailwindStylesheet(
  * ```
  */
 export async function loadTailwindSystem(root = TAILWIND_ROOT): Promise<TailwindSystem> {
-	return __unstable__loadDesignSystem(TAILWIND_INPUT, {
+	return __unstable__loadDesignSystem("@import './index.css';", {
 		base: root,
 		loadStylesheet: async (id, base) => readTailwindStylesheet(root, id, base),
 	})
@@ -767,6 +766,7 @@ import {
 	collectInventoryRules,
 	collectSelectorClasses,
 	collectTailwindNames,
+	collectSimilarSites,
 	digestSimilar,
 	isComparisonRecord,
 	isSimilarRecord,
@@ -806,7 +806,7 @@ export function collectSharedNames(
  * @param inventory - The Bootstrap rule inventory.
  * @param system - The loaded Tailwind design system.
  * @returns Rows sorted by Bootstrap name with flat, sorted, distinct candidate unions.
- * @remarks Drops importance and variable-valued declarations. Refuses custom declarations, unsupported contexts, empty results, and any result retaining an arbitrary bracket.
+ * @remarks Takes only an exact .NAME selector. Drops importance and variable-valued declarations. Refuses custom declarations, unsupported contexts, empty results, and any result retaining an arbitrary bracket.
  * @example
  * ```ts
  * collectCorrespondences(readBootstrapInventory(), await loadTailwindSystem()).find((row) => row.bootstrap === 'd-flex')
@@ -819,6 +819,8 @@ export function collectCorrespondences(
 	const names = new Set(collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name))
 	const rows = new Map<string, Set<string>>()
 	for (const { rule, context } of collectInventoryRules(inventory)) {
+		const name = rule.selector.startsWith('.') ? rule.selector.slice(1) : ''
+		if (!names.has(name)) continue
 		if (context.length > 1 || rule.declarations.some(({ property }) => property.startsWith('--')))
 			continue
 		const media =
@@ -836,13 +838,10 @@ export function collectCorrespondences(
 			collapse: true,
 			logicalToPhysical: false,
 		})
-		if (canonical.length === 0 || canonical.some((name) => name.includes('['))) continue
-		for (const name of collectSelectorClasses(rule.selector)) {
-			if (!names.has(name)) continue
-			const union = rows.get(name) ?? new Set<string>()
-			for (const candidate of canonical) union.add(candidate)
-			rows.set(name, union)
-		}
+		if (canonical.length === 0 || canonical.some((candidate) => candidate.includes('['))) continue
+		const union = rows.get(name) ?? new Set<string>()
+		for (const candidate of canonical) union.add(candidate)
+		rows.set(name, union)
 	}
 	return [...rows.keys()]
 		.sort()
@@ -882,7 +881,7 @@ export function readComparison(
  * @param path - The pair-table path relative to the workspace or absolute. Default: the committed table.
  * @returns The validated similar-pair table.
  * @throws Thrown when a pair is malformed, unresolved, mechanical, self-paired, unordered, duplicated, or stale.
- * @remarks Class sites retain complete declaring rules in inventory order. Token sites retain complete rules declaring the token. Context is not part of the specified site statement projection.
+ * @remarks Class sites retain complete declaring rules in inventory order. Token sites retain only the token's own declarations. Digests also bind directly referenced root and theme values.
  * @example
  * ```ts
  * (await readSimilar()).rows // []
@@ -905,9 +904,6 @@ export async function readSimilar(
 		...collectTailwindNames(tailwind),
 		...tailwind.theme.entries.map(({ name }) => name),
 	])
-	const rules = collectInventoryRules(inventory).filter(
-		({ context }) => !context.some((header) => header.startsWith('@keyframes ')),
-	)
 	let previous: SimilarRecord['rows'][number] | undefined
 	for (const row of record.rows) {
 		if (!bootstrapNames.has(row.bootstrap) || !tailwindNames.has(row.tailwindcss))
@@ -927,16 +923,7 @@ export async function readSimilar(
 				(previous.bootstrap === row.bootstrap && previous.tailwindcss >= row.tailwindcss))
 		)
 			throw new Error('Similar rows are not sorted and unique')
-		const sites = rules
-			.filter(({ rule }) =>
-				row.bootstrap.startsWith('--bs-')
-					? rule.declarations.some(({ property }) => property === row.bootstrap)
-					: collectSelectorClasses(rule.selector).includes(row.bootstrap),
-			)
-			.map(
-				({ rule }) =>
-					`${rule.selector} { ${rule.declarations.map(({ property, value, important }) => `${property}: ${value}${important ? ' !important' : ''};`).join(' ')} }`,
-			)
+		const sites = collectSimilarSites(inventory, row.bootstrap)
 		const theme = tailwind.theme.entries.find(({ name }) => name === row.tailwindcss)
 		const text = theme
 			? `${theme.name}: ${theme.value}`
@@ -944,14 +931,14 @@ export async function readSimilar(
 					({ name, css }) => name === row.tailwindcss && css,
 				)?.css
 		if (sites.length === 0 || !text) throw new Error('Similar sites do not resolve')
-		if (row.digest !== (await digestSimilar(sites, text)))
+		if (row.digest !== (await digestSimilar(sites, text, inventory, tailwind)))
 			throw new Error('Similar digest does not match')
 		previous = row
 	}
 	return record
 }
 
-import type { BootstrapDeparture, MirrorFrame, RecipeRecord } from './setup.js'
+import type { Departure, MirrorFrame, RecipeRecord } from './setup.js'
 import { isRecipeRecord, LAYER_STATEMENT } from './setup.js'
 
 /** Names the consumer entry whose import order preserves the compatibility mirror. */
@@ -1013,9 +1000,9 @@ export function readRecipe(path = 'tests/fixtures/tailwindcss/recipe.json'): Rec
 /**
  * Projects compiled preflight into a base-layer mirror through Tailwind's own CSS parser.
  * @param preflight - The record's compiled preflight text.
- * @param exemptions - Exact selector, property, and condition rows to omit; `all` names an unconditional declaration.
- * @returns Plain CSS with every retained value replaced by revert and importance preserved.
- * @throws Thrown when an exemption matches no declaration or the compiler refuses the text.
+ * @param exemptions - Exact selector, property, and condition rows to omit; empty or `all` names an unconditional declaration.
+ * @returns Plain CSS with every retained normal value replaced by revert.
+ * @throws Thrown when an important declaration has no exemption, an exemption matches no declaration, or the compiler refuses the text.
  * @remarks A temporary theme keyframe exposes the compiler AST without implementing another CSS parser. Nested conditions join with ` and `, as in the sheet placement reader.
  * @example
  * ```ts
@@ -1024,7 +1011,7 @@ export function readRecipe(path = 'tests/fixtures/tailwindcss/recipe.json'): Rec
  */
 export async function collectMirror(
 	preflight: string,
-	exemptions: readonly BootstrapDeparture[],
+	exemptions: readonly Departure[],
 ): Promise<string> {
 	const system = await __unstable__loadDesignSystem(
 		`@theme { @keyframes veneer-preflight { ${preflight} } }`,
@@ -1035,27 +1022,33 @@ export async function collectMirror(
 	const pending: MirrorFrame[] = root.nodes
 		.toReversed()
 		.map((node) => ({ node, selector: '', context: [], depth: 1, closing: false }))
-	const matched = new Set<BootstrapDeparture>()
+	const matched = new Set<Departure>()
 	const lines = ['@layer base {']
 	while (pending.length > 0) {
 		const frame = requireValue(pending.pop())
 		const { node, selector, context, depth, closing } = frame
 		const indent = '  '.repeat(depth)
 		if (closing) {
-			lines.push(`${indent}}`)
+			if (lines.at(-1)?.endsWith(' {')) lines.pop()
+			else lines.push(`${indent}}`)
 			continue
 		}
 		if (node.kind === 'comment') continue
 		if (node.kind === 'declaration') {
 			const omissions = exemptions.filter(
 				(row) =>
-					row.selector === selector &&
+					(row.selector === selector ||
+						roundTrip(`${row.selector} { ${row.property}: revert; }`) ===
+							roundTrip(`${selector} { ${node.property}: revert; }`)) &&
 					row.property === node.property &&
-					row.condition === (context.join(' and ') || 'all'),
+					(row.condition || 'all') === (context.join(' and ') || 'all'),
 			)
 			for (const row of omissions) matched.add(row)
-			if (omissions.length === 0)
-				lines.push(`${indent}${node.property}: revert${node.important ? ' !important' : ''};`)
+			if (node.important && omissions.length === 0)
+				throw new Error(
+					`Preflight important declaration without an exemption row: ${selector} ${node.property}`,
+				)
+			if (omissions.length === 0) lines.push(`${indent}${node.property}: revert;`)
 			continue
 		}
 		if (node.kind !== 'rule' && node.kind !== 'at-rule')

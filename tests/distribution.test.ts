@@ -26,7 +26,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
-import { roundTrip } from './setupServer.js'
+import { readRecipe, RECIPE_INPUT, roundTrip } from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -847,6 +847,51 @@ describe('packed Bootstrap Sass', () => {
 				loadPaths: [join(stage.consumer, 'node_modules')],
 			}),
 		).toThrow("Can't find stylesheet")
+	})
+})
+
+describe('packed Tailwind recipe', () => {
+	it('compiles the recipe from the packed install and refuses a mutated sheet [requires the registry]', (context) => {
+		const stage = requireStage(context)
+		const record = readRecipe()
+		const installed = runNpm(
+			[
+				'install',
+				'--ignore-scripts',
+				'--no-audit',
+				'--no-fund',
+				`tailwindcss@${record.tailwindcss.version}`,
+			],
+			stage.consumer,
+		)
+		if (installed.status !== 0) throw new Error(readOutput(installed))
+		const driver = join(stage.consumer, 'tailwind-recipe.ts')
+		writeFileSync(driver, readFileSync(join(ROOT, 'tests/fixtures/integration/tailwind-recipe.ts')))
+		writeFileSync(
+			join(stage.consumer, 'recipe-request.json'),
+			JSON.stringify({ input: RECIPE_INPUT, sheet: record.sheet, candidates: record.candidates }),
+		)
+		const compiled = spawnSync(process.execPath, [driver], {
+			cwd: stage.consumer,
+			encoding: 'utf8',
+			windowsHide: true,
+		})
+		if (compiled.status !== 0) throw new Error(compiled.stderr)
+		expect(compiled.stdout).toBe(record.recipe)
+		const sheet = join(stage.installed, 'dist/src/tailwindcss/index.css')
+		const original = readFileSync(sheet)
+		try {
+			writeFileSync(sheet, Buffer.concat([original, Buffer.from('\n.control { display: block }')]))
+			const changed = spawnSync(process.execPath, [driver], {
+				cwd: stage.consumer,
+				encoding: 'utf8',
+				windowsHide: true,
+			})
+			expect(changed.status).toBe(1)
+			expect(changed.stderr).toContain('Packed recipe sheet digest does not match')
+		} finally {
+			writeFileSync(sheet, original)
+		}
 	})
 })
 

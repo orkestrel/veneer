@@ -183,7 +183,4 @@
 	::-webkit-outer-spin-button {
 		height: revert;
 	}
-	[hidden]:where(:not([hidden='until-found'])) {
-		display: revert !important;
-	}
 }

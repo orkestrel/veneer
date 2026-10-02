@@ -367,6 +367,11 @@ Import the built sheet from CSS:
 @import '@orkestrel/veneer/tailwindcss';
 ```
 
+The exclusion takes effect only when Tailwind compiles the Veneer sheet inside your Tailwind
+entry. A built sheet you link beside a separately compiled Tailwind sheet, or compile through
+Sass, carries an `@source` statement the browser drops, so Tailwind's `collapse` rule hides
+`.collapse.show` there.
+
 Compile it from Sass:
 
 ```scss
@@ -385,7 +390,8 @@ Tailwind reads the statement and generates none of those names, so a Bootstrap c
 Bootstrap's rule. The
 `excludes every Bootstrap name in one directive and exposes no source rule in CSSOM` case reads the
 statement's names equal to the registry, with a dropped and an appended name as controls, and finds
-no `@source` rule in the adopted sheet. The
+no `@source` rule in the adopted sheet; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
 `pins the exclusion statement byte for byte directly after the order statement` case pins the same
 25082-byte statement in the `_tokens.scss` partial and in the built sheet; see the
 [conformance proofs](../tests/conformance.test.ts).
@@ -402,12 +408,13 @@ and is not a style rule. The `declares no class name` case reads an empty CSSOM 
 planted `.btn` rule and a planted `.collapse` rule as controls; see the
 [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
 
-The preflight mirror in the `_reset.scss` partial repeats every rule of Tailwind's compiled
-preflight inside the `base` layer, in preflight's order, with every value replaced by `revert` and
-every property and importance kept. Under the recipe the mirror follows preflight in the same
-layer, so it wins by source order and rolls each preflight declaration back to the value lifted
-Bootstrap alone leaves on that longhand. It still loses to every `bootstrap` layer rule and to every
-unlayered rule of yours. The
+The preflight mirror in the `_reset.scss` partial repeats every normal declaration of Tailwind's
+compiled preflight inside the `base` layer, in preflight's order, with every value replaced by
+`revert`. An important declaration is never mirrored because a layered important declaration
+outranks every unlayered one. The exemption table names preflight's `[hidden]` rule and its
+departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the recipe
+the mirror follows preflight in the same layer and wins by source order. Its normal declarations
+lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
 `pins the complete mirror after one Sass round trip with exemptions read both ways` case pins the
 mirror to the record's preflight, with a dropped rule, a changed value, and an unnamed omission as
 controls; see the [conformance proofs](../tests/conformance.test.ts). The
@@ -421,15 +428,20 @@ one, supplies the value instead of the user-agent sheet. Every proof in this sec
 user style sheet.
 
 The mirror omits only a declaration that the following exemption table names, and each row keeps
-that preflight declaration in force and names its proof in the Reason cell. The table is empty for
-Tailwind 4.3.3:
+that preflight declaration in force. The table records the departure for Tailwind 4.3.3:
 
-| Selector | Property | Condition | Reason |
-| -------- | -------- | --------- | ------ |
+| Selector                                     | Property  | Condition | Reason                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[hidden]:where(:not([hidden=until-found]))` | `display` |           | preflight's important declaration outranks Bootstrap's unlayered `[hidden]` and `.d-*` important rules whatever a mirrored value says, and a mirrored `revert` unhides every hidden element (Chromium reads `block`); kept, so a hidden element stays hidden under the recipe and a `.d-*` utility on a hidden element shows nothing where Bootstrap alone shows it |
 
 The `pins the complete mirror after one Sass round trip with exemptions read both ways` case reads
 the table in both directions: a planted `small` `font-size` row changes the expected mirror, and a
-built mirror missing a declaration that no row names fails. The
+built mirror missing a declaration that no row names fails. Removing the `[hidden]` exemption
+row makes the mirror collector refuse the important declaration. The
+`keeps hidden elements hidden and records the display utility departure` case reads `none` on a
+hidden element under the recipe and Bootstrap alone, `none` under the recipe against `flex` alone
+on a hidden `.d-flex` element, and `block` with the important mirror restored; see the
+[composition proofs](../tests/integration.test.ts). The
 `reads only the unique preflight table and refuses malformed rows` case reads the cells as the
 Departures table reads them and refuses a second table in this section; see the
 [setup proofs](../tests/setup.test.ts).
@@ -606,17 +618,23 @@ before Tailwind's statement, and its preflight precedes the mirror, as the
 `places properties before the literal order and Tailwind order and preflight before the mirror`
 case pins; see the [conformance proofs](../tests/conformance.test.ts).
 
-Under the recipe Tailwind generates no Bootstrap class name and still generates its other
-utilities: the `px-8` class is emitted and the `mt-3` class is not, and stripping the exclusion
+Under the recipe Tailwind generates no Bootstrap class name as an exact candidate: a variant form
+such as `md:mt-3` and an arbitrary form such as `mt-[1rem]` are other names and compile, and a
+selector you author inside an `@utility` rule is kept as you wrote it, as the
+`excludes exact candidates while preserving authored selectors and variant and arbitrary names`
+case pins; see the [conformance proofs](../tests/conformance.test.ts). Tailwind still generates its
+other utilities: the `px-8` class is emitted and the `mt-3` class is not, and stripping the exclusion
 statement brings the `mt-3` class back, as the
-`excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion` case pins. In
+`excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion` case pins;
+see the [conformance proofs](../tests/conformance.test.ts). In
 Chromium, every shared name computes under lifted Bootstrap and the compiled recipe what lifted
 Bootstrap alone computes, at every measured width, so the `mt-3` class keeps Bootstrap's 16 px top
 margin instead of Tailwind's 12 px. The
 `partitions every shared name, pins incompatible rows both ways, and restores every carrier under the recipe`
 case pins these readings; see the [composition proofs](../tests/integration.test.ts).
 
-An `@apply` rule that names an excluded class, such as `@apply mt-3`, fails the compile with
+An `@apply` rule of the exact excluded name (`@apply md:mt-3` compiles), such as `@apply mt-3`,
+fails the compile with
 Tailwind's error that the utility class has been explicitly disabled, and the same input compiles
 without the Veneer import, as the `refuses apply of an explicitly excluded Bootstrap utility` case
 pins; see the [conformance proofs](../tests/conformance.test.ts).
@@ -689,11 +707,12 @@ still be generated through your `@theme` block or `@utility` rule, which is why 
 sheet excludes every Bootstrap class name.
 
 A correspondence is a Tailwind name that Tailwind's own canonicalizer produces from a Bootstrap
-rule. Each Bootstrap rule outside any context, or inside one `min-width` media query, becomes
+rule whose selector is exactly `.NAME`: one class, no pseudo-class, combinator, or selector list.
+Each such Bootstrap rule outside any context, or inside one `min-width` media query, becomes
 arbitrary-property candidates with importance dropped; a rule that declares a custom property
 yields none, and a value that reads one is dropped. A canonical result without brackets is a
 correspondence: the `d-flex` class corresponds to `flex`, and the `mt-3` class, a `1rem` top
-margin, corresponds to `mt-4`. The `comparison.json` fixture stores correspondences for 389
+margin, corresponds to `mt-4`. The `comparison.json` fixture stores correspondences for 295
 Bootstrap names, measured 2026-10-01. The `pins the correspondence rows to the live canonicalizer`
 case derives them from the installed package, and the
 `joins ten correspondence witnesses by their independently declared longhand names` case checks ten
@@ -702,8 +721,11 @@ of them by their declared properties; see the [conformance proofs](../tests/conf
 A similar pair is a Bootstrap name and a Tailwind name alike in purpose that the canonicalizer does
 not produce, distilled by reading both sides, such as the `visually-hidden` and `sr-only` classes,
 the `rounded-pill` and `rounded-full` classes, and the `--bs-blue` and `--color-blue-500` tokens.
-The `similar.json` fixture stores 121 pairs, 75 class pairs and 46 token pairs, each with its
-reason and a digest over both sides' declaring rules. The
+The `similar.json` fixture stores 139 pairs, 84 class pairs and 55 token pairs, measured 2026-10-01,
+each with its reason and a digest over the ordered declaring rules for classes or the token's own
+declaration. A token's Tailwind side is the theme entry. The digest appends each side's directly
+referenced custom property values from Bootstrap's root declarations and Tailwind's theme entries,
+one level deep. The
 `pins the committed similar table and accepts a current nonmechanical class pair` case pins those
 counts and checks every digest, and the `refuses $label in isolation` case refuses a
 stale digest, a mechanical pair, a shared name paired with itself, an unknown name, and an unsorted
@@ -728,8 +750,9 @@ instruments; see the [browser setup proofs](../tests/setupStyles.test.ts).
 
 An incompatible row names a shared name, a longhand, and a width where Tailwind's rule, compiled
 without the exclusion and loaded beside lifted Bootstrap and the compatibility sheet, moves the
-computed value away from what lifted Bootstrap alone computes; each row is a place where Tailwind
-would fight Bootstrap. The `incompatible.json` fixture stores 2326 rows over 20 names, measured
+computed value away from what lifted Bootstrap alone computes. Rows are read on a bare `div` and
+include derived longhands; a composed use can differ (`border border-2` reads `solid` on both
+sides). The `incompatible.json` fixture stores 2326 rows over 20 names, measured
 2026-10-01, among them the `border-1`, `container`, `table`, and `collapse` classes; Tailwind's
 `collapse` rule sets `visibility: collapse`. Every incompatible name drifts. The partition case
 that the preceding paragraph names pins the stored rows to the live reading in both directions,
@@ -751,7 +774,8 @@ and under the compiled recipe every row reads the value lifted Bootstrap alone c
 `restores every preflight row under the compiled recipe and exposes the row when its mirror is stripped`
 case pins; see the [composition proofs](../tests/integration.test.ts). The other pseudo-elements
 that preflight names, such as `::placeholder` and `::file-selector-button`, have no independent
-reading in Chromium, so their drift is not measured; the
+reading in Chromium, so their drift is not measured. The attribute-only `[hidden]` rule, the
+Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured rows; the
 `requires an independent pseudo reading and restores the probe state` case refuses the
 `::placeholder` pseudo-element on a bare element; see the
 [browser setup proofs](../tests/setupStyles.test.ts).

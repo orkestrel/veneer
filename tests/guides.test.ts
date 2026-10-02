@@ -25,6 +25,7 @@ await new GuideCommand({
 	const { requireValue } = await import('@orkestrel/test')
 	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
 	const { describe, expect, it } = await import('vitest')
+	const { RECIPE_INPUT } = await import('./setupServer.js')
 
 	describe('guides', () => {
 		it('indexes every manifest input', () => {
@@ -79,6 +80,11 @@ await new GuideCommand({
 	})
 
 	describe('guide examples', () => {
+		it('pins the Tailwind recipe fence to the compiler input', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const fence = /### Load real Tailwind\r?\n[\s\S]*?```css\r?\n([\s\S]*?)\r?\n```/u.exec(guide)
+			expect(requireValue(fence?.[1]).replaceAll('\r\n', '\n')).toBe(RECIPE_INPUT)
+		})
 		it('reads the registry names claimed by the flagship fence', () => {
 			expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')
 			expect(TOKEN_NAMES.bootstrap.primary.bg.subtle).toBe('--bs-primary-bg-subtle')

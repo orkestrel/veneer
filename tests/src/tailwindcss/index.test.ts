@@ -16,6 +16,7 @@ describe('tailwindcss entry', () => {
 		const owned = ['base']
 		const adopted = adoptSheet(sheet)
 		try {
+			expect(readPlacement(adopted.sheet).every((entry) => !entry.important)).toBe(true)
 			expect(requireValue(adopted.sheet.cssRules[0]).cssText).toBe(LAYER_STATEMENT)
 			expect(readLayerNames(adopted.sheet).slice(0, LAYER_ORDER.length)).toEqual(LAYER_ORDER)
 			expect(

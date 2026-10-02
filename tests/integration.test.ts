@@ -20,7 +20,7 @@ import layered from './fixtures/integration/consumer-layered.scss?inline'
 import lower from './fixtures/integration/consumer-lower.scss?inline'
 import higher from './fixtures/integration/consumer-higher.scss?inline'
 import same from './fixtures/integration/consumer-bootstrap.scss?inline'
-import { BOOTSTRAP_WITNESSES, LAYER_ORDER } from './setup.js'
+import { BOOTSTRAP_WITNESSES, LAYER_ORDER, SHEET_LAYERS } from './setup.js'
 import { adoptSheet, readLayerNames } from './setupStyles.js'
 
 const teardown = createTeardown()
@@ -382,6 +382,32 @@ import recipeRecord from './fixtures/tailwindcss/recipe.json'
 import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
 
 describe('compiled Tailwind compatibility recipe', () => {
+	it('keeps hidden elements hidden and records the display utility departure', () => {
+		const readings = []
+		for (const text of [
+			built,
+			built + '\n' + recipeRecord.recipe,
+			built +
+				'\n' +
+				recipeRecord.recipe +
+				'\n@layer base { [hidden]:where(:not([hidden=until-found])) { display: revert !important } }',
+		]) {
+			const frame = createPreflightFrame(text)
+			try {
+				const element = frame.document.createElement('div')
+				element.hidden = true
+				frame.document.body.append(element)
+				const plain = readStyle(element, 'display')
+				element.className = 'd-flex'
+				readings.push({ plain, utility: readStyle(element, 'display') })
+			} finally {
+				frame.release()
+			}
+		}
+		expect(readings[0]).toEqual({ plain: 'none', utility: 'flex' })
+		expect(readings[1]).toEqual({ plain: 'none', utility: 'none' })
+		expect(readings[2]).toEqual({ plain: 'block', utility: 'block' })
+	})
 	it('places properties below reset and rejects a separate Veneer sheet loaded first', () => {
 		const readings = [false, true].map((separate) => {
 			const earlier = separate ? adoptSheet(compatibility) : undefined
@@ -438,6 +464,7 @@ describe('compiled Tailwind compatibility recipe', () => {
 import comparisonRecord from './fixtures/tailwindcss/comparison.json'
 import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
 import builtStyles from '/dist/src/styles/index.css?raw'
+import builtThemes from '/dist/src/styles/themes/index.css?raw'
 import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
 import {
 	collectLayerClasses,
@@ -606,23 +633,44 @@ describe('computed Tailwind class relationships', () => {
 		expect(() => expect(exposed).toEqual(alone)).toThrow('to deeply equal')
 	})
 
-	it('keeps the built Tailwind and styles selector populations disjoint in every shared layer', () => {
-		const intersections = [false, true].map((planted) => {
-			const sheets = [compatibility, builtStyles].map((text) => {
-				const sheet = new CSSStyleSheet()
-				sheet.replaceSync(
-					text + (planted ? '\n@layer base { .relations-control { opacity: .5 } }' : ''),
-				)
-				return collectLayerClasses(sheet)
-			})
-			const left = requireValue(sheets[0])
-			const right = requireValue(sheets[1])
-			return [...left].flatMap(([layer, names]) =>
-				names.filter((name) => right.get(layer)?.includes(name)).map((name) => ({ layer, name })),
-			)
+	it('keeps every pair of built sheets disjoint in each shared layer', () => {
+		const sheets = [built, compatibility, builtStyles, builtThemes].map((text, index) => {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(text)
+			return { sheet, layers: collectLayerClasses(sheet), owned: requireValue(SHEET_LAYERS[index]) }
 		})
-		expect(intersections[0]).toEqual([])
-		expect(intersections[1]).toEqual([{ layer: 'base', name: 'relations-control' }])
-		expect(() => expect(intersections[1]).toEqual([])).toThrow('to deeply equal')
+		const measured = []
+		for (const [index, left] of sheets.entries()) {
+			for (const [offset, right] of sheets.slice(index + 1).entries()) {
+				for (const layer of left.owned) {
+					if (!right.owned.includes(layer)) continue
+					const names = left.layers.get(layer) ?? []
+					measured.push({ left: index, right: index + offset + 1, layer })
+					expect(names.filter((name) => right.layers.get(layer)?.includes(name))).toEqual([])
+					const control = `@layer ${layer} { .relations-control { opacity: .5 } }`
+					const a = left.sheet.insertRule(control, left.sheet.cssRules.length)
+					const b = right.sheet.insertRule(control, right.sheet.cssRules.length)
+					const planted = collectLayerClasses(left.sheet)
+						.get(layer)
+						?.filter((name) => collectLayerClasses(right.sheet).get(layer)?.includes(name))
+					expect(planted).toEqual(['relations-control'])
+					left.sheet.deleteRule(a)
+					right.sheet.deleteRule(b)
+				}
+			}
+		}
+		expect(measured).toContainEqual({ left: 2, right: 3, layer: 'theme' })
+	})
+	it('reads a composed border modifier as solid on both sides', () => {
+		const alone = readClassLonghands(['border border-2'], [640], [built])
+		const exposed = readClassLonghands(
+			['border border-2'],
+			[640],
+			[built, recipeRecord.unexcluded, compatibility],
+		)
+		expect(alone[0]?.values.get('border-top-style')).toBe('solid')
+		expect(exposed[0]?.values.get('border-top-style')).toBe('solid')
+		const bare = readClassLonghands(['border-2'], [640], [built])
+		expect(bare[0]?.values.get('border-top-style')).toBe('none')
 	})
 })

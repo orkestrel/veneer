@@ -91,6 +91,28 @@ describe('Tailwind disk inventory', () => {
 			scratch.destroy()
 		}
 	})
+	it('resolves exported extensionless stylesheet subpaths and permits relative imports outside the root', () => {
+		for (const name of ['index', 'theme', 'preflight', 'utilities']) {
+			const actual = readTailwindStylesheet(TAILWIND_ROOT, `tailwindcss/${name}`, TAILWIND_ROOT)
+			expect(actual).toEqual(
+				readTailwindStylesheet(TAILWIND_ROOT, `tailwindcss/${name}.css`, TAILWIND_ROOT),
+			)
+			expect(actual.path).toBe(resolve(TAILWIND_ROOT, `${name}.css`))
+		}
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const path = scratch.write('outside.css', 'img { display: block }')
+			expect(
+				readTailwindStylesheet(
+					resolve(scratch.path, 'nested'),
+					'../outside.css',
+					resolve(scratch.path, 'nested'),
+				).path,
+			).toBe(path)
+		} finally {
+			scratch.destroy()
+		}
+	})
 	it('serializes keyframe AST declarations independently of compiler rendering', () => {
 		expect(
 			renderTailwindNodes([
@@ -993,17 +1015,31 @@ describe('compatibility recipe infrastructure', () => {
 			scratch.destroy()
 		}
 	})
-	it('mirrors values and importance while preserving nested conditions and selector meaning', async () => {
+	it('mirrors normal values and refuses important declarations without exemptions', async () => {
 		const css =
 			"img { display: block; width: 10px !important; @supports (color: red) { color: red; } } [hidden]:where(:not([hidden='until-found'])) { display: none !important; }"
 		const expected =
-			"@layer base { img { display: revert; width: revert !important; @supports (color: red) { color: revert; } } [hidden]:where(:not([hidden='until-found'])) { display: revert !important; } }"
-		const mirror = await collectMirror(css, [])
+			'@layer base { img { display: revert; @supports (color: red) { color: revert; } } }'
+		const exemptions = [
+			{ selector: 'img', property: 'width', condition: '', reason: 'Important width' },
+			{
+				selector: '[hidden]:where(:not([hidden=until-found]))',
+				property: 'display',
+				condition: '',
+				reason: 'Hidden elements',
+			},
+		]
+		const mirror = await collectMirror(css, exemptions)
 		expect(roundTrip(mirror)).toBe(roundTrip(expected))
-		expect(roundTrip(mirror.replace('width: revert !important', 'width: revert'))).not.toBe(
-			roundTrip(expected),
+		expect(mirror).not.toContain('!important')
+		await expect(collectMirror(css, [])).rejects.toThrow(
+			'Preflight important declaration without an exemption row: img width',
+		)
+		await expect(collectMirror(css, exemptions.slice(0, 1))).rejects.toThrow(
+			"Preflight important declaration without an exemption row: [hidden]:where(:not([hidden='until-found'])) display",
 		)
 		const omitted = await collectMirror(css, [
+			...exemptions,
 			{
 				selector: 'img',
 				property: 'color',
@@ -1015,11 +1051,13 @@ describe('compatibility recipe infrastructure', () => {
 		expect(omitted).toContain('display: revert')
 		await expect(
 			collectMirror(css, [
+				...exemptions,
 				{ selector: 'img', property: 'color', condition: 'all', reason: 'Wrong condition' },
 			]),
 		).rejects.toThrow('A preflight exemption matches no declaration')
 		await expect(
 			collectMirror(css, [
+				...exemptions,
 				{ selector: 'absent', property: 'display', condition: 'all', reason: 'Absent selector' },
 			]),
 		).rejects.toThrow('A preflight exemption matches no declaration')

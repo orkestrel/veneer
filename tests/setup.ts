@@ -320,8 +320,25 @@ export const isEngineRecord: Guard<EngineRecord> = whereOf(
 		),
 )
 
-/** Carries an important declaration retained inside the Bootstrap layer with its proof. */
-export interface BootstrapDeparture {
+/** Names each built face's layer ownership from the roadmap's cascade contract. */
+export const SHEET_LAYERS: ReadonlyArray<readonly string[]> = Object.freeze([
+	Object.freeze(['bootstrap']),
+	Object.freeze(['base']),
+	Object.freeze([
+		'theme',
+		'reset',
+		'elements',
+		'components',
+		'surfaces',
+		'composables',
+		'modifiers',
+		'utilities',
+	]),
+	Object.freeze(['theme']),
+])
+
+/** Carries a declaration departure with its selector, condition, and reason. */
+export interface Departure {
 	readonly selector: string
 	readonly property: string
 	readonly condition: string
@@ -388,6 +405,7 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
 /**
  * Reads the declaration departure table under the guide's Departures heading.
  * @param markdown - The complete guide or a fixture carrying the same table.
+ * @param label - The table named in row errors. Default: Bootstrap departure table.
  * @returns Recorded rows in table order, or an empty collection for the baseline table.
  * @throws Thrown when the heading, table columns, separator, or a complete row is missing.
  * @remarks Cells use the guide's pipe-delimited table form without escaped pipes.
@@ -396,7 +414,10 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
  * readDepartures('## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
  * ```
  */
-export function readDepartures(markdown: string): readonly BootstrapDeparture[] {
+export function readDepartures(
+	markdown: string,
+	label = 'Bootstrap departure table',
+): readonly Departure[] {
 	const lines = markdown.split(/\r?\n/u)
 	const heading = lines.findIndex((line) => line.trim() === '## Departures')
 	if (heading < 0) throw new Error('Missing Departures heading')
@@ -406,7 +427,7 @@ export function readDepartures(markdown: string): readonly BootstrapDeparture[] 
 		line.trim().startsWith('|'),
 	)
 	if (table.some((line) => !line.trim().endsWith('|')))
-		throw new Error('Unterminated Departures row')
+		throw new Error(`Unterminated row in the ${label}`)
 	const cells = table.map((line) =>
 		line
 			.trim()
@@ -421,8 +442,14 @@ export function readDepartures(markdown: string): readonly BootstrapDeparture[] 
 		throw new Error('Missing Departures table separator')
 	return cells.slice(2).map((row) => {
 		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error('Second Departures table')
-		if (row.length !== 4 || row.some((cell) => cell.length === 0))
-			throw new Error('Incomplete Departures row')
+		if (
+			row.length !== 4 ||
+			row.some(
+				(cell, index) =>
+					cell.length === 0 && !(index === 2 && label === 'Tailwind exemption table'),
+			)
+		)
+			throw new Error(`Incomplete row in the ${label}`)
 		return {
 			selector: requireValue(row[0]),
 			property: requireValue(row[1]),
@@ -1677,19 +1704,79 @@ export const isSimilarRecord: Guard<SimilarRecord> = recordOf({
 })
 
 /**
- * Hashes ordered Bootstrap site statements and the Tailwind text with one separating newline.
+ * Hashes ordered site statements and their directly referenced theme and root values.
  * @param sites - Bootstrap statements in inventory order, retaining importance.
  * @param text - Exact Tailwind class CSS or a theme entry's `name: value` text.
+ * @param inventory - The Bootstrap inventory supplying root declarations, when references occur.
+ * @param record - The Tailwind record supplying theme entries, when references occur.
  * @returns The lowercase SHA-256 digest, independent of either host's line endings.
  * @example
  * ```ts
  * (await digestSimilar(['.d-flex { display: flex !important; }'], '.flex {}')).length // 64
  * ```
  */
-export async function digestSimilar(sites: readonly string[], text: string): Promise<string> {
-	const bytes = new TextEncoder().encode(`${sites.join('\n')}\n${text}`)
+export async function digestSimilar(
+	sites: readonly string[],
+	text: string,
+	inventory?: InventoryRecord,
+	record?: TailwindRecord,
+): Promise<string> {
+	const dependencies: string[] = []
+	const root = inventory
+		? collectInventoryRules(inventory)
+				.filter(({ rule }) =>
+					rule.selector.split(',').some((selector) => selector.trim() === ':root'),
+				)
+				.flatMap(({ rule }) => rule.declarations)
+		: []
+	for (const [source, entries] of [
+		[sites.join('\n'), root.map(({ property, value }) => ({ name: property, value }))],
+		[text, record?.theme.entries ?? []],
+	] as const) {
+		const names = [
+			...new Set(
+				[...source.matchAll(/var\(\s*(--[\w-]+)/gu)].map((match) => requireValue(match[1])),
+			),
+		].sort()
+		for (const name of names) {
+			for (const entry of entries.filter((candidate) => candidate.name === name))
+				dependencies.push(`${name}: ${entry.value}`)
+		}
+	}
+	const bytes = new TextEncoder().encode(
+		`${sites.join('\n')}\n${text}${dependencies.length ? '\n' + dependencies.join('\n') : ''}`,
+	)
 	const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
 	return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Collects ordered class rules or the named token's own declarations for a similar pair.
+ * @param inventory - The Bootstrap inventory.
+ * @param name - The Bootstrap class or token name.
+ * @returns Ordered statements outside keyframes.
+ * @example
+ * ```ts
+ * collectSimilarSites(inventory, '--bs-blue') // ['--bs-blue: #0d6efd']
+ * ```
+ */
+export function collectSimilarSites(inventory: InventoryRecord, name: string): readonly string[] {
+	return collectInventoryRules(inventory)
+		.filter(({ context }) => !context.some((header) => header.startsWith('@keyframes ')))
+		.flatMap(({ rule }) =>
+			name.startsWith('--bs-')
+				? rule.declarations
+						.filter(({ property }) => property === name)
+						.map(
+							({ property, value, important }) =>
+								`${property}: ${value}${important ? ' !important' : ''}`,
+						)
+				: collectSelectorClasses(rule.selector).includes(name)
+					? [
+							`${rule.selector} { ${rule.declarations.map(({ property, value, important }) => `${property}: ${value}${important ? ' !important' : ''};`).join(' ')} }`,
+						]
+					: [],
+		)
 }
 
 /** Supplies a handwritten comparison independent of package projection. */
@@ -1912,7 +1999,7 @@ export const isIncompatibleRecord: Guard<IncompatibleRecord> = whereOf(
  * readExemptions('## Tailwind compatibility sheet\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
  * ```
  */
-export function readExemptions(markdown: string): readonly BootstrapDeparture[] {
+export function readExemptions(markdown: string): readonly Departure[] {
 	const lines = markdown.split(/\r\n|\n/u)
 	const start = lines.findIndex((line) => line.trim() === '## Tailwind compatibility sheet')
 	if (start < 0) throw new Error('Missing Tailwind compatibility sheet heading')
@@ -1929,5 +2016,6 @@ export function readExemptions(markdown: string): readonly BootstrapDeparture[] 
 	const boundary = table.findIndex((line) => !line.trim().startsWith('|'))
 	return readDepartures(
 		'## Departures\n' + (boundary < 0 ? table : table.slice(0, boundary)).join('\n'),
+		'Tailwind exemption table',
 	)
 }

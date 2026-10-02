@@ -1,9 +1,4 @@
-import type {
-	BootstrapDeparture,
-	ClassReading,
-	ClassRelationship,
-	IncompatibleRow,
-} from './setup.js'
+import type { Departure, ClassReading, ClassRelationship, IncompatibleRow } from './setup.js'
 import { requireValue } from '@orkestrel/test'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
@@ -386,7 +381,7 @@ export function readPlacement(sheet: CSSStyleSheet): readonly SheetPlacement[] {
  */
 export function readLayerExceptions(
 	sheet: CSSStyleSheet,
-): ReadonlyArray<Omit<BootstrapDeparture, 'reason'> & { readonly layer: string }> {
+): ReadonlyArray<Omit<Departure, 'reason'> & { readonly layer: string }> {
 	return scanSheetRules(sheet).flatMap(({ rule, context, layer }) =>
 		rule instanceof CSSStyleRule && layer !== undefined
 			? Array.from(rule.style)
