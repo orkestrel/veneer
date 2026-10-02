@@ -10,6 +10,8 @@ import type {
 	ModalOptions,
 	OffcanvasInterface,
 	OffcanvasOptions,
+	ScrollspyInterface,
+	ScrollspyOptions,
 	TabInterface,
 	TabOptions,
 	ToastInterface,
@@ -21,6 +23,7 @@ import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
 import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
+import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
 import { CLASS_NAMES } from '../core/constants.js'
@@ -31,7 +34,41 @@ import {
 	resolveCollapseOptions,
 	resolveModalOptions,
 	resolveOffcanvasOptions,
+	resolveScrollspyOptions,
 } from './helpers.js'
+
+Engine.install('scrollspy', {
+	create: (element, owner) =>
+		new Scrollspy(
+			element,
+			resolveScrollspyOptions(readInput(element, 'scrollspy'), {}, element.ownerDocument),
+			owner,
+		),
+	dispatch: () => {},
+})
+
+/**
+ * Creates or returns the registered section observer with resolved markup and typed options.
+ * @param element - Container whose descendant sections are observed.
+ * @param options - Explicit options overriding markup leaves on first creation.
+ * @returns The live section observer registered for this container.
+ * @example
+ * const spy = createScrollspy(document.body)
+ * spy.refresh()
+ */
+export function createScrollspy(
+	element: HTMLElement,
+	options: ScrollspyOptions = {},
+): ScrollspyInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'scrollspy')
+	if (existing instanceof Scrollspy) return existing
+	return new Scrollspy(
+		element,
+		resolveScrollspyOptions(readInput(element, 'scrollspy'), options, element.ownerDocument),
+		owner,
+	)
+}
 
 Engine.install('offcanvas', {
 	create: (element, owner) =>
