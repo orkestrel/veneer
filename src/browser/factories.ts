@@ -20,6 +20,8 @@ import type {
 	TabOptions,
 	ToastInterface,
 	ToastOptions,
+	TooltipInterface,
+	TooltipOptions,
 } from './types.js'
 import { Alert } from './Alert.js'
 import { Button } from './Button.js'
@@ -32,6 +34,8 @@ import { Offcanvas } from './Offcanvas.js'
 import { Scrollspy } from './Scrollspy.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
+import { Tip } from './Tip.js'
+import { Tooltip } from './Tooltip.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { DROPDOWN_ROUTES, WIRE_EVENTS } from './constants.js'
 import { parseDatum } from './parsers.js'
@@ -54,6 +58,27 @@ Engine.install('scrollspy', {
 		),
 	dispatch: () => {},
 })
+
+Engine.install('tooltip', {
+	create: (element, owner) => new Tooltip(element, owner),
+	dispatch: () => {},
+})
+
+/** Creates or returns the registered tooltip with resolved markup and typed options.
+ * @param element - Tooltip trigger.
+ * @param options - Explicit leaves and hooks applied on creation.
+ * @returns The trigger's live tooltip.
+ * @example
+ * createTooltip(trigger).show()
+ */
+export function createTooltip(
+	element: HTMLElement,
+	options: TooltipOptions = {},
+): TooltipInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'tooltip')
+	return existing instanceof Tip ? existing : new Tooltip(element, owner, options)
+}
 
 /**
  * Creates or returns the registered section observer with resolved markup and typed options.

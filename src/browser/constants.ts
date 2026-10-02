@@ -170,13 +170,6 @@ export const ENGINE_ROUTES: readonly EngineRoute[] = Object.freeze([
 		guard: true,
 	}),
 	Object.freeze({
-		plugin: 'tooltip',
-		event: 'click',
-		selector: '[data-bs-toggle="tooltip"]',
-		action: 'toggle',
-		target: 'self',
-	}),
-	Object.freeze({
 		plugin: 'popover',
 		event: 'click',
 		selector: '[data-bs-toggle="popover"]',

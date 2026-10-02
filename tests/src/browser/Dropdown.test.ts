@@ -1,9 +1,11 @@
-import type { OracleStep } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { createDropdown, createEngine } from '../../../src/browser/factories.js'
+import { readDepartures } from '../../setup.js'
+import departures from './Dropdown.departures.md?raw'
 import {
 	buildDropdown,
 	compareTranscripts,
@@ -14,6 +16,202 @@ import {
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it('proves placement and typed detail departures in both directions', async () => {
+		const fixture = buildDropdown()
+		fixture.element.style.cssText = 'position:fixed;left:100px;top:100px'
+		fixture.menu.style.cssText = 'position:relative;top:11px'
+		fixture.menu.setAttribute('data-popper-placement', 'original')
+		const oracle = await createOracle({
+			plugin: 'Dropdown',
+			markup: fixture.element.outerHTML,
+			frame: {},
+		})
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
+			for (const root of [expectedRoot, fixture.element]) {
+				const toggle = requireValue(root.querySelector('button'))
+				const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+				const events = createRecorder<readonly [Event]>()
+				toggle.addEventListener('shown.bs.dropdown', events.handler, { once: true })
+				if (root === fixture.element) component.show()
+				else oracle.call(toggle, 'show')
+				await waitForFrame()
+				await waitForFrame()
+				await waitForFrame()
+				const event = requireValue(events.calls[0]?.[0])
+				const opened: TranscriptCheckpoint[] = [
+					{
+						label: 'dropdown:placement',
+						readings: [
+							{
+								path: 'reference',
+								property: 'anchor',
+								value: String(Boolean(toggle.style.getPropertyValue('anchor-name'))),
+							},
+							{ path: 'floating', property: 'position', value: menu.style.position },
+							{
+								path: 'floating',
+								property: 'transform',
+								value: String(Boolean(menu.style.transform)),
+							},
+							{
+								path: 'floating',
+								property: 'area',
+								value: String(Boolean(menu.style.getPropertyValue('position-area'))),
+							},
+						],
+					},
+					{
+						label: 'dropdown:detail',
+						readings: [
+							{
+								path: '$',
+								property: 'typed-detail',
+								value: String('detail' in event && event.detail !== null),
+							},
+						],
+					},
+				]
+				if (root === fixture.element) component.destroy()
+				else oracle.call(toggle, 'dispose')
+				opened.push({
+					label: 'dropdown:restore',
+					readings: [
+						{ path: 'floating', property: 'position', value: menu.style.position || undefined },
+						{ path: 'floating', property: 'top', value: menu.style.top || undefined },
+						{
+							path: 'floating',
+							property: 'placement',
+							value: menu.getAttribute('data-popper-placement') ?? undefined,
+						},
+					],
+				})
+				transcripts.push(opened)
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = readDepartures(departures, 'Engine departures')
+			expect(rows).toHaveLength(8)
+			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					compareTranscripts(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences,
+				).toHaveLength(1)
+				for (const property of ['bootstrap', 'engine'] as const)
+					expect(
+						compareTranscripts(
+							expected,
+							actual,
+							rows.map((candidate) =>
+								candidate === row ? { ...row, [property]: 'wrong' } : candidate,
+							),
+						).differences.length,
+					).toBeGreaterThan(0)
+			}
+			expect(
+				compareTranscripts(expected, actual, [
+					...rows,
+					{ ...requireValue(rows[0]), scenario: 'planted' },
+				]).unused,
+			).toHaveLength(1)
+			expect(
+				compareTranscripts(
+					expected,
+					actual.map((checkpoint) => ({
+						...checkpoint,
+						readings: [
+							...checkpoint.readings,
+							{ path: '$', property: 'undeclared', value: 'mutation' },
+						],
+					})),
+					rows,
+				).differences,
+			).toHaveLength(3)
+		} finally {
+			component.destroy()
+			createEngine(document).destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it.each(['offset', 'boundary', 'parent', 'flip'])(
+		'matches placement inputs through the data API: %s',
+		async (scenario) => {
+			const fixture = buildDropdown()
+			fixture.element.style.cssText = 'position:fixed;left:300px;top:300px'
+			if (scenario === 'offset') fixture.toggle.setAttribute('data-bs-offset', '10,20')
+			if (scenario === 'parent') fixture.toggle.setAttribute('data-bs-reference', 'parent')
+			if (scenario === 'boundary')
+				fixture.toggle.setAttribute(
+					'data-bs-popper-config',
+					'{"modifiers":[{"name":"preventOverflow","options":{"boundary":"viewport","padding":12}}]}',
+				)
+			if (scenario === 'flip') {
+				fixture.element.className = 'dropend'
+				fixture.element.style.cssText = 'position:fixed;right:0;top:300px'
+			}
+			const oracle = await createOracle({
+				plugin: 'Dropdown',
+				markup: fixture.element.outerHTML,
+				frame: {},
+			})
+			document.body.append(fixture.element)
+			const engine = createEngine(fixture.element)
+			try {
+				const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
+				const transcripts = []
+				for (const root of [expectedRoot, fixture.element])
+					transcripts.push(
+						await recordTranscript(root, async (checkpoint) => {
+							await runSteps({ root, call() {} }, [{ action: 'click', selector: 'button' }])
+							await waitForFrame()
+							await waitForFrame()
+							await waitForFrame()
+							checkpoint('dropdown-input')
+						}),
+					)
+				const [expected, actual] = transcripts.map((transcript) =>
+					transcript.map((checkpoint) => ({
+						...checkpoint,
+						readings: checkpoint.readings
+							.filter(
+								(reading) =>
+									reading.property !== 'style' &&
+									!/^writes\[\d+\]\.style\./u.test(reading.property),
+							)
+							.map((reading) => ({
+								...reading,
+								property: reading.property.replace(/^writes\[\d+\]\./u, ''),
+							})),
+					})),
+				)
+				expect(compareTranscripts(requireValue(expected), requireValue(actual), [])).toEqual({
+					differences: [],
+					unused: [],
+				})
+				const [expectedWrites, actualWrites] = transcripts.map((transcript) =>
+					requireValue(transcript[0])
+						.readings.filter((reading) => /^writes\[\d+\]\.(?!style\.)/u.test(reading.property))
+						.map((reading) => ({
+							...reading,
+							property: reading.property.replace(/^writes\[\d+\]\./u, ''),
+						})),
+				)
+				expect(actualWrites).toEqual(expectedWrites)
+			} finally {
+				engine.destroy()
+				fixture.element.remove()
+				oracle.destroy()
+			}
+		},
+	)
 	it.each([
 		'true',
 		'false',
@@ -317,6 +515,12 @@ describe('Dropdown oracle', () => {
 						})),
 				)
 				expect(actualWrites).toEqual(expectedWrites)
+				expect(() =>
+					expect([...requireValue(actualWrites)].reverse()).toEqual(expectedWrites),
+				).toThrow(/expected/u)
+				expect(() =>
+					expect(after.map((reading) => ({ ...reading, value: 'wrong-side' }))).toEqual(before),
+				).toThrow(/expected/u)
 				const [expectedState, actualState] = [expected, actual].map((transcript) =>
 					requireValue(transcript[0]).readings.filter(
 						(reading) => !reading.property.startsWith('writes[') && reading.property !== 'style',
