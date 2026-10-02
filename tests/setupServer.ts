@@ -1001,12 +1001,12 @@ export function readRecipe(path = 'tests/fixtures/tailwindcss/recipe.json'): Rec
  * Projects compiled preflight into a base-layer mirror through Tailwind's own CSS parser.
  * @param preflight - The record's compiled preflight text.
  * @param exemptions - Exact selector, property, and condition rows to omit; empty or `all` names an unconditional declaration.
- * @returns Plain CSS with every retained normal value replaced by revert.
+ * @returns Plain CSS with every retained normal value replaced by the `revert-layer` keyword.
  * @throws Thrown when an important declaration has no exemption, an exemption matches no declaration, or the compiler refuses the text.
  * @remarks A temporary theme keyframe exposes the compiler AST without implementing another CSS parser. Nested conditions join with ` and `, as in the sheet placement reader.
  * @example
  * ```ts
- * await collectMirror('img { display: block; }', []) // '@layer base {\n  img {\n    display: revert;\n  }\n}\n'
+ * await collectMirror('img { display: block; }', []) // '@layer base {\n  img {\n    display: revert-layer;\n  }\n}\n'
  * ```
  */
 export async function collectMirror(
@@ -1038,8 +1038,8 @@ export async function collectMirror(
 			const omissions = exemptions.filter(
 				(row) =>
 					(row.selector === selector ||
-						roundTrip(`${row.selector} { ${row.property}: revert; }`) ===
-							roundTrip(`${selector} { ${node.property}: revert; }`)) &&
+						roundTrip(`${row.selector} { ${row.property}: revert-layer; }`) ===
+							roundTrip(`${selector} { ${node.property}: revert-layer; }`)) &&
 					row.property === node.property &&
 					(row.condition || 'all') === (context.join(' and ') || 'all'),
 			)
@@ -1048,7 +1048,7 @@ export async function collectMirror(
 				throw new Error(
 					`Preflight important declaration without an exemption row: ${selector} ${node.property}`,
 				)
-			if (omissions.length === 0) lines.push(`${indent}${node.property}: revert;`)
+			if (omissions.length === 0) lines.push(`${indent}${node.property}: revert-layer;`)
 			continue
 		}
 		if (node.kind !== 'rule' && node.kind !== 'at-rule')

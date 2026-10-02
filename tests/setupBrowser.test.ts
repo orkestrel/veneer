@@ -19,7 +19,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
 	FACE_SCENARIOS,
-	IMAGE_DEPARTURES,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
 	TAILWIND_MEDIUM,
@@ -33,13 +32,14 @@ import {
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
+	collectOverlays,
 	collectPseudos,
 	compareTranscripts,
+	countDialogs,
 	createKeyboardEvent,
 	createOracle,
 	createPlacementFixture,
 	destroyShowcase,
-	filterUnexplained,
 	isDimension,
 	parseTheme,
 	readFace,
@@ -222,6 +222,18 @@ describe('population readings', () => {
 		])
 	})
 
+	it('counts rendered dialogs and collects only the window-wide backdrops', () => {
+		expect([countDialogs(), collectOverlays()]).toEqual([0, []])
+		const container = render(
+			'<div role="dialog" aria-label="Customs hold"></div><div role="dialog" aria-label="Berth plan" hidden></div><div class="modal-backdrop position-absolute"></div><div class="offcanvas-backdrop"></div>',
+		)
+		teardown.add(() => container.remove())
+		expect([countDialogs(), countDialogs('Customs hold'), countDialogs('Berth plan')]).toEqual([
+			1, 1, 0,
+		])
+		expect(collectOverlays()).toEqual([container.querySelector('.offcanvas-backdrop')])
+	})
+
 	it('collects only the pseudo-elements that generate a box', () => {
 		const sheet = adoptSheet('.veneer-probe::before { content: "" }')
 		teardown.add(() => sheet.release())
@@ -338,23 +350,6 @@ describe('collectDepartures', () => {
 				after: 'box: 1 1',
 			},
 		])
-	})
-})
-
-describe('filterUnexplained', () => {
-	it('keeps every departure the dropped image height does not account for', () => {
-		const height = {
-			block: 'object-fit',
-			element: '3 img in #object-fit-object-fit',
-			property: 'height',
-			before: '64px',
-			after: '33px',
-		}
-		const color = { ...height, property: 'color', before: 'rgb(0, 0, 0)', after: 'rgb(1, 1, 1)' }
-		const elsewhere = { ...height, block: 'images' }
-		expect(filterUnexplained([height])).toEqual([])
-		expect(filterUnexplained([height, color, elsewhere])).toEqual([color, elsewhere])
-		expect(IMAGE_DEPARTURES).toEqual(new Set(['object-fit', 'stretched-link']))
 	})
 })
 

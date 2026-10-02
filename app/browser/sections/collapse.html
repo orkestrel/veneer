@@ -1,14 +1,16 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="collapse-shown-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<button
 					class="btn btn-primary"
 					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#collapse-shown-panel"
 					aria-expanded="true"
 					aria-controls="collapse-shown-panel"
 				>
-					Hide delivery details
+					Depot hours
 				</button>
 				<div class="collapse show w-100" id="collapse-shown-panel">
 					<div class="card card-body">
@@ -20,19 +22,22 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="collapse-shown-title" class="d-block fw-semibold">Shown panel</span>
 				<code class="text-body-secondary">collapse show</code>
+				<span class="d-block mt-1">The button folds the panel away and opens it again.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="collapse-hidden-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<button
 					class="btn btn-outline-primary collapsed"
 					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#collapse-hidden-panel"
 					aria-expanded="false"
 					aria-controls="collapse-hidden-panel"
 				>
-					Show delivery details
+					Delivery details
 				</button>
 				<div class="collapse w-100" id="collapse-hidden-panel">
 					<div class="card card-body">
@@ -45,20 +50,24 @@
 					>Hidden panel and its collapsed trigger</span
 				>
 				<code class="text-body-secondary">collapse collapsed</code>
-				<span class="d-block mt-1">The panel renders nothing until the engine adds show.</span>
+				<span class="d-block mt-1"
+					>The panel renders nothing until the engine adds show on a press of the button.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="collapse-horizontal-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<button
 					class="btn btn-primary"
 					type="button"
+					data-bs-toggle="collapse"
+					data-bs-target="#collapse-horizontal-panel"
 					aria-expanded="true"
 					aria-controls="collapse-horizontal-panel"
 				>
-					Hide filters
+					Order filters
 				</button>
 				<div class="collapse collapse-horizontal show" id="collapse-horizontal-panel">
 					<div class="card card-body">Filters: open orders, this month.</div>

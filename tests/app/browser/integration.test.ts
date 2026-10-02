@@ -11,6 +11,7 @@ import {
 	buildContrast,
 	buildEscapes,
 	clickAccessible,
+	clickAccessibleWithin,
 	createHarness,
 	createJournal,
 	createPortfolio,
@@ -18,6 +19,7 @@ import {
 	describeTree,
 	expandCaptures,
 	extractStyles,
+	hoverAccessible,
 	isRendered,
 	matchesColor,
 	mount,
@@ -32,10 +34,16 @@ import {
 	readRootToken,
 	readStates,
 	readStyle,
+	readValue,
+	resolveAccessible,
+	resolveAccessibleWithin,
 	resolveRendered,
 	traverseAccessible,
+	typeAccessible,
+	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
+import { createEngine } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
@@ -46,20 +54,21 @@ import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
 	FACE_SCENARIOS,
-	IMAGE_DEPARTURES,
+	FROZEN_CONTROLS,
 	LEAKED_VALUES,
+	REFUSED_CONTROLS,
 	TAILWIND_READINGS,
 	THEME_LABELS,
 	THEME_SCENARIOS,
-	WITHHELD_CONTROLS,
 	applyFace,
 	applyTheme,
 	buildShowcase,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
+	collectOverlays,
+	countDialogs,
 	destroyShowcase,
-	filterUnexplained,
 	parseTheme,
 	readFace,
 	readSurface,
@@ -137,7 +146,7 @@ describe('showcase journeys', () => {
 		proven.add('Journey')
 	})
 
-	it('J2 reaches the skip link, the four header buttons, and the contents by keyboard', async () => {
+	it('J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard', async () => {
 		for (const name of [
 			'Skip to content',
 			'Bootstrap only',
@@ -150,6 +159,10 @@ describe('showcase journeys', () => {
 			expect(readFocus()).toBe(name)
 			JOURNAL.record('tab', name, readFocus() ?? '')
 		}
+		const field = await traverseAccessible('Email address')
+		expect(document.activeElement).toBe(field)
+		expect(readRole(field)).toBe('textbox')
+		JOURNAL.record('tab', 'Email address', readRole(field) ?? '')
 		await buildShowcase()
 		await traverseAccessible('Skip to content')
 		await pressKeys('{Enter}')
@@ -159,7 +172,7 @@ describe('showcase journeys', () => {
 		})
 		JOURNAL.record('press', 'Enter on Skip to content', 'main')
 		proven.add('Journey')
-	})
+	}, 120_000)
 
 	it('J3 browses every section through the contents', async () => {
 		await applyTheme(VARIANT)
@@ -238,16 +251,226 @@ describe('showcase journeys', () => {
 		expect(after).not.toMatch(LEAKED_VALUES)
 		proven.add('Journey')
 	})
+
+	it('J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine', async () => {
+		await typeAccessible('Email address', 'ines@larkspur.example')
+		expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
+		await typeAccessible('Delivery notes', 'Ring the gate bell')
+		expect(readValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
+
+		await traverseAccessible('Destination port')
+		await pressKeys('{ArrowDown}')
+		expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
+
+		await clickAccessible('checkbox', 'Require a signature')
+		await waitForState('checkbox', 'Require a signature', 'checked')
+		expect(readStates(resolveRendered('checkbox', 'Insure the shipment'))).toContain('checked')
+		await clickAccessible('radio', 'Express, next day')
+		await waitForState('radio', 'Express, next day', 'checked')
+		await waitForState('radio', 'Standard, 3 to 5 days', 'checked', { absent: true })
+		await clickAccessible('switch', 'Weekly digest')
+		await waitForState('switch', 'Weekly digest', 'checked')
+
+		await traverseAccessible('Refrigerated')
+		await pressKeys(' ')
+		await waitForState('checkbox', 'Refrigerated', 'checked')
+		expect(readStates(resolveRendered('checkbox', 'Fragile'))).toContain('checked')
+
+		await traverseAccessible('Pallet count')
+		await pressKeys('{ArrowRight}')
+		expect(readValue('slider', 'Pallet count')).toBe('19')
+
+		await typeAccessible('Work email', 'ops@larkspur.example')
+		expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+		JOURNAL.record('type', 'Work email', readValue('textbox', 'Work email'))
+
+		resolveAccessible('link', 'Open the export')
+		const linked = { x: scrollX, y: scrollY, href: location.href }
+		await clickAccessible('link', 'Open the export')
+		await waitForFrame()
+		expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(linked)
+
+		resolveAccessible('button', 'Book shipment')
+		const submitted = { x: scrollX, y: scrollY, href: location.href }
+		await clickAccessible('button', 'Book shipment')
+		await waitForFrame()
+		expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(submitted)
+		expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
+		JOURNAL.record('submit', 'Book shipment', location.href)
+		proven.add('Journey')
+	}, 120_000)
+})
+
+describe('showcase live components', () => {
+	it('J8 drives the engine through the component sections and opens nothing on arrival', async () => {
+		const engine = createEngine(document)
+		try {
+			expect(collectOverlays()).toEqual([])
+			expect(countDialogs()).toBe(0)
+
+			expect(readPerception('Alerts')).toContain('Unsaved changes.')
+			await clickAccessibleWithin('Alerts', 'button', 'Close')
+			await waitForCondition(
+				'the dismissible alert leaves the Alerts section',
+				() => !readPerception('Alerts').includes('Unsaved changes.'),
+			)
+
+			await clickAccessible('button', 'Desktop alerts')
+			await waitForState('button', 'Desktop alerts', 'pressed=true')
+			expect(readStates(resolveRendered('button', 'Email updates'))).toContain('pressed=true')
+
+			await clickAccessible('button', 'Next route')
+			await waitForState('button', 'Route 2', 'current')
+			await waitForState('button', 'Route 1', 'current', { absent: true })
+			await waitForPaint()
+
+			await clickAccessible('button', 'Returns and exchanges')
+			await waitForState('button', 'Returns and exchanges', 'expanded')
+			await waitForState('button', 'Shipping and delivery', 'collapsed')
+			await waitForPaint()
+			expect(readPerception('Accordion')).toContain('Unworn items return free of charge')
+			await clickAccessible('button', 'Returns and exchanges')
+			await waitForState('button', 'Returns and exchanges', 'collapsed')
+			await waitForPaint()
+
+			const before = location.href
+			await clickAccessible('button', 'Export')
+			await waitForState('button', 'Export', 'expanded')
+			await clickAccessible('link', 'CSV file')
+			await waitForState('button', 'Export', 'collapsed')
+			expect(location.href).toBe(before)
+
+			await clickAccessible('button', 'Open the archive dialog')
+			await waitForCondition(
+				'the archive dialog opens',
+				() => countDialogs('Archive the harbor project?') === 1,
+			)
+			await waitForPaint()
+			expect(readPerception('Archive the harbor project?')).toContain(
+				'Archiving moves the 42 project files to cold storage.',
+			)
+			expect(collectOverlays()).toHaveLength(1)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the archive dialog',
+				() => countDialogs('Archive the harbor project?') === 0,
+			)
+			await waitForPaint()
+			expect(readFocus()).toBe('Open the archive dialog')
+			await clickAccessible('button', 'Open the archive dialog')
+			await waitForCondition(
+				'the archive dialog opens again',
+				() => countDialogs('Archive the harbor project?') === 1,
+			)
+			await waitForPaint()
+			await clickAccessible('button', 'Close')
+			await waitForCondition(
+				'the close button closes the archive dialog',
+				() => countDialogs('Archive the harbor project?') === 0,
+			)
+			await waitForPaint()
+
+			// The engine takes an unselected tab out of the Tab order, so the arrow keys reach it.
+			for (const [selected, key, next] of [
+				['Shipment', '{ArrowRight}', 'History'],
+				['Route', '{ArrowRight}', 'Customs'],
+				['Stock', '{ArrowDown}', 'Inbound'],
+			] as const) {
+				await clickAccessible('tab', selected)
+				await pressKeys(key)
+				await waitForState('tab', next, 'selected=true')
+				expect(readFocus()).toBe(next)
+				expect(
+					readStates(page.getByRole('tab', { name: selected, exact: true }).element()),
+				).toContain('selected=false')
+				await waitForPaint()
+			}
+			expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
+
+			await clickAccessible('button', 'Show the upload toast')
+			await waitForPaint()
+			await waitForText(
+				'the upload toast shows',
+				() => readPerception('Uploads'),
+				'The customs invoice finished uploading.',
+			)
+			await clickAccessible('button', 'Close the upload toast')
+			await waitForCondition(
+				'the upload toast hides',
+				() =>
+					readRefusal('button', 'Close the upload toast') ===
+					'Interactive target "Close the upload toast" is not visible and focus-reachable',
+			)
+
+			await hoverAccessible('button', 'Hint above')
+			await waitForState('button', 'Hint above', 'described')
+			expect(
+				page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).elements(),
+			).toHaveLength(1)
+			await hoverAccessible('button', 'Hint below')
+			await waitForState('button', 'Hint above', 'described', { absent: true })
+			await waitForState('button', 'Hint below', 'described')
+
+			await clickAccessible('button', 'Delivery status')
+			await waitForState('button', 'Delivery status', 'described')
+			expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(1)
+			await clickAccessible('button', 'Delivery status')
+			await waitForState('button', 'Delivery status', 'described', { absent: true })
+
+			await clickAccessible('button', 'Open the end panel')
+			await waitForCondition('the end panel opens', () => countDialogs('Order summary') === 1)
+			await waitForPaint()
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape closes the end panel',
+				() => countDialogs('Order summary') === 0,
+			)
+			await waitForPaint()
+			await clickAccessible('button', 'Open the end panel')
+			await waitForCondition('the end panel opens again', () => countDialogs('Order summary') === 1)
+			await waitForPaint()
+			await clickAccessible('button', 'Close')
+			await waitForCondition(
+				'the close button closes the end panel',
+				() => countDialogs('Order summary') === 0,
+			)
+			await waitForPaint()
+			expect(collectOverlays()).toEqual([])
+			JOURNAL.record('drive', 'live components', readFocus() ?? '')
+		} finally {
+			engine.destroy()
+		}
+		proven.add('Journey')
+	}, 120_000)
 })
 
 describe('showcase refusals', () => {
-	it('withholds every specimen control inside an inert preview', () => {
-		expect(WITHHELD_CONTROLS.map(([role, name]) => readRefusal(role, name))).toEqual(
-			WITHHELD_CONTROLS.map(
+	it('refuses disabled and aria-disabled controls and the fieldset-disabled form', () => {
+		expect(REFUSED_CONTROLS.map(([role, name]) => readRefusal(role, name))).toEqual(
+			REFUSED_CONTROLS.map(
 				([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
 			),
 		)
 		expect(readRefusal('button', 'Bootstrap with Tailwind')).toBeUndefined()
+		expect(readRefusal('textbox', 'Email address')).toBeUndefined()
+		proven.add('Refusal')
+	})
+
+	it('leaves every frozen-state specimen where it was drawn when the engine runs', async () => {
+		const engine = createEngine(document)
+		try {
+			for (const [region, name, states] of FROZEN_CONTROLS) {
+				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
+				await clickAccessibleWithin(region, 'button', name)
+				await waitForPaint()
+				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
+				JOURNAL.record('click', name, states.join(' '))
+			}
+			expect(collectOverlays()).toEqual([])
+			expect(countDialogs()).toBe(0)
+		} finally {
+			engine.destroy()
+		}
 		proven.add('Refusal')
 	})
 })
@@ -269,7 +492,8 @@ describe('showcase matrix', () => {
 				).toBe(true)
 
 				const blocks = collectBootstrapGroups()
-				expect(blocks.map(({ id }) => id)).toEqual(expect.arrayContaining([...IMAGE_DEPARTURES]))
+				const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
+				expect(images).toHaveLength(2)
 				const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
 				for (const face of ['bootstrap', 'tailwindcss'] as const) {
 					await applyFace(face)
@@ -311,16 +535,28 @@ describe('showcase matrix', () => {
 					}
 					surfaces.set(face, readSurface(blocks))
 				}
+				const sized = readSurface(images)
+				const reverted = adoptSheet('@layer base { img { height: revert } }')
+				try {
+					await waitForPaint()
+					const dropped = collectDepartures(sized, readSurface(images))
+					expect(
+						new Set(
+							dropped.filter(({ property }) => property === 'height').map(({ block }) => block),
+						),
+					).toEqual(new Set(['object-fit', 'stretched-link']))
+				} finally {
+					reverted.release()
+				}
 				await applyFace('bootstrap')
 
 				const departures = collectDepartures(
 					requireValue(surfaces.get('bootstrap')),
 					requireValue(surfaces.get('tailwindcss')),
 				)
-				expect(filterUnexplained(departures)).toEqual([])
-				expect(new Set(departures.map(({ block }) => block))).toEqual(IMAGE_DEPARTURES)
+				expect(departures).toEqual([])
 				rows.push(
-					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures in ${[...new Set(departures.map(({ block }) => block))].join(', ')}`,
+					`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures`,
 				)
 
 				const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')

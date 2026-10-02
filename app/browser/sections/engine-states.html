@@ -1,12 +1,12 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-active-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3">
 				<ul class="nav nav-pills" aria-label="Report period">
 					<li class="nav-item">
-						<a class="nav-link active" aria-current="page" href="#content">Month</a>
+						<a class="nav-link active" aria-current="page" href="#">Month</a>
 					</li>
-					<li class="nav-item"><a class="nav-link" href="#content">Quarter</a></li>
+					<li class="nav-item"><a class="nav-link" href="#">Quarter</a></li>
 				</ul>
 				<div class="btn-group" role="group" aria-label="Layout">
 					<button type="button" class="btn btn-outline-secondary active">Grid</button>
@@ -19,12 +19,15 @@
 				<span class="d-block mt-1"
 					>The Tab, Scrollspy, Button, and Carousel modules move active to the selected item.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state; the Navs and tabs and Buttons sections hold live ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-fade-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="alert alert-info fade show w-100 mb-0">Faded in: fade with show.</div>
 				<div class="border rounded w-100">
 					<div class="alert alert-info fade mb-0">Faded out: fade without show.</div>
@@ -39,12 +42,15 @@
 					>fade alone holds opacity at 0, so the outlined slot keeps the faded alert's space and
 					shows none of it.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state; the dismissible alert in the Alerts section fades out for real.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-collapsed-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="accordion w-100">
 					<div class="accordion-item">
 						<h4 class="accordion-header">
@@ -68,12 +74,15 @@
 				>
 				<code class="text-body-secondary">accordion-button collapsed</code>
 				<span class="d-block mt-1">collapsed turns the chevron and drops the open tint.</span>
+				<span class="d-block mt-1"
+					>A frozen state; the triggers in the Accordion section turn for real.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-collapsing-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<button class="btn btn-outline-primary" type="button" aria-expanded="true">
 					Order notes
 				</button>
@@ -90,12 +99,15 @@
 					>collapsing holds height at 0 and clips the panel while the engine animates the height, so
 					the frame shows the panel's first frame: nothing.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state; the panels in the Collapse section animate for real.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-showing-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -121,12 +133,15 @@
 				<span class="d-block mt-1"
 					>The Offcanvas and Toast modules add showing while an element opens.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state; the Live panels specimen in the Offcanvas section slides for real.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-hiding-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -151,12 +166,15 @@
 					>hiding keeps the panel visible but moves it past the start edge, so the frame shows where
 					the slide ends: off the page.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state; the Live panels specimen in the Offcanvas section slides for real.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="engine-states-pointer-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="carousel pointer-event w-100">
 					<div class="carousel-inner rounded">
 						<div class="carousel-item active">
@@ -177,6 +195,9 @@
 				<span class="d-block mt-1"
 					>pointer-event sets touch-action to pan-y so the engine reads horizontal swipes; it
 					changes no paint.</span
+				>
+				<span class="d-block mt-1"
+					>A frozen state; the carousels in the Carousel section move for real.</span
 				>
 			</figcaption>
 		</figure>

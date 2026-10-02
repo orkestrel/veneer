@@ -1,7 +1,139 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
+	<div class="col-xl-12">
+		<figure class="card mb-0" aria-labelledby="offcanvas-live-title">
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
+				<button
+					type="button"
+					class="btn btn-primary"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-start"
+					aria-controls="offcanvas-live-start"
+				>
+					Open the start panel
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-primary"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-end"
+					aria-controls="offcanvas-live-end"
+				>
+					Open the end panel
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-primary"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-top"
+					aria-controls="offcanvas-live-top"
+				>
+					Open the top panel
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-primary"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-bottom"
+					aria-controls="offcanvas-live-bottom"
+				>
+					Open the bottom panel
+				</button>
+				<div
+					id="offcanvas-live-start"
+					class="offcanvas offcanvas-start"
+					tabindex="-1"
+					aria-labelledby="offcanvas-live-start-heading"
+				>
+					<div class="offcanvas-header">
+						<h4 id="offcanvas-live-start-heading" class="offcanvas-title h5">Shipment filters</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<ul class="list-unstyled mb-0">
+							<li>Region: Europe</li>
+							<li>Channel: Online</li>
+							<li>Period: Q3 2026</li>
+						</ul>
+					</div>
+				</div>
+				<div
+					id="offcanvas-live-end"
+					class="offcanvas offcanvas-end"
+					tabindex="-1"
+					aria-labelledby="offcanvas-live-end-heading"
+				>
+					<div class="offcanvas-header">
+						<h4 id="offcanvas-live-end-heading" class="offcanvas-title h5">Order summary</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p class="mb-0">Order 7731 holds two parcels bound for Rotterdam.</p>
+					</div>
+				</div>
+				<div
+					id="offcanvas-live-top"
+					class="offcanvas offcanvas-top"
+					tabindex="-1"
+					aria-labelledby="offcanvas-live-top-heading"
+				>
+					<div class="offcanvas-header">
+						<h4 id="offcanvas-live-top-heading" class="offcanvas-title h5">Service notice</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p class="mb-0">The Rotterdam terminal closes early on 2026-10-18.</p>
+					</div>
+				</div>
+				<div
+					id="offcanvas-live-bottom"
+					class="offcanvas offcanvas-bottom"
+					tabindex="-1"
+					aria-labelledby="offcanvas-live-bottom-heading"
+				>
+					<div class="offcanvas-header">
+						<h4 id="offcanvas-live-bottom-heading" class="offcanvas-title h5">Recent activity</h4>
+						<button
+							type="button"
+							class="btn-close"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+						></button>
+					</div>
+					<div class="offcanvas-body">
+						<p class="mb-0">Mira Patel updated the customs invoice 5 minutes ago.</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="offcanvas-live-title" class="d-block fw-semibold">Live panels</span>
+				<code class="text-body-secondary"
+					>offcanvas offcanvas-start offcanvas-end offcanvas-top offcanvas-bottom</code
+				>
+				<span class="d-block mt-1"
+					>Each button slides a real panel in over the page; Escape, the close button, and a click
+					on the backdrop close it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="offcanvas-start-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -39,12 +171,15 @@
 					>w-75 and position-absolute hold the panel inside this frame; showing holds it open, where
 					show would let the engine open it over the page.</span
 				>
+				<span class="d-block mt-1"
+					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="offcanvas-end-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -78,12 +213,15 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
 				<span class="d-block mt-1">showing keeps the panel visible while it slides in.</span>
+				<span class="d-block mt-1"
+					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="offcanvas-top-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -111,12 +249,15 @@
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
 				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
+				<span class="d-block mt-1"
+					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="offcanvas-bottom-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
@@ -146,31 +287,54 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
 				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
+				<span class="d-block mt-1"
+					>A frozen state held in this frame; the Live panels specimen above opens real ones.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col-xl-12">
 		<figure class="card mb-0" aria-labelledby="offcanvas-responsive-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="vstack gap-3 w-100">
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from sm<span class="d-sm-none"
-								>; below sm it is a closed drawer, so nothing renders here</span
+								>; below sm it is a drawer that the following button opens</span
 							>
 						</p>
-						<div class="offcanvas-sm offcanvas-start" aria-labelledby="offcanvas-sm-heading">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-primary d-sm-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-sm-panel"
+							aria-controls="offcanvas-sm-panel"
+						>
+							Open the sm drawer
+						</button>
+						<div
+							id="offcanvas-sm-panel"
+							class="offcanvas-sm offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-sm-heading"
+						>
 							<div class="offcanvas-header">
 								<h4 class="offcanvas-title h5" id="offcanvas-sm-heading">Sections</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-sm-panel"
+									aria-label="Close"
+								></button>
 							</div>
 							<div class="offcanvas-body">
 								<ul class="nav nav-pills">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Summary</a>
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#content">Channels</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
 								</ul>
 							</div>
 						</div>
@@ -178,21 +342,41 @@
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from md<span class="d-md-none"
-								>; below md it is a closed drawer, so nothing renders here</span
+								>; below md it is a drawer that the following button opens</span
 							>
 						</p>
-						<div class="offcanvas-md offcanvas-start" aria-labelledby="offcanvas-md-heading">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-primary d-md-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-md-panel"
+							aria-controls="offcanvas-md-panel"
+						>
+							Open the md drawer
+						</button>
+						<div
+							id="offcanvas-md-panel"
+							class="offcanvas-md offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-md-heading"
+						>
 							<div class="offcanvas-header">
 								<h4 class="offcanvas-title h5" id="offcanvas-md-heading">Sections</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-md-panel"
+									aria-label="Close"
+								></button>
 							</div>
 							<div class="offcanvas-body">
 								<ul class="nav nav-pills">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Summary</a>
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#content">Channels</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
 								</ul>
 							</div>
 						</div>
@@ -200,21 +384,41 @@
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from lg<span class="d-lg-none"
-								>; below lg it is a closed drawer, so nothing renders here</span
+								>; below lg it is a drawer that the following button opens</span
 							>
 						</p>
-						<div class="offcanvas-lg offcanvas-start" aria-labelledby="offcanvas-lg-heading">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-primary d-lg-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-lg-panel"
+							aria-controls="offcanvas-lg-panel"
+						>
+							Open the lg drawer
+						</button>
+						<div
+							id="offcanvas-lg-panel"
+							class="offcanvas-lg offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-lg-heading"
+						>
 							<div class="offcanvas-header">
 								<h4 class="offcanvas-title h5" id="offcanvas-lg-heading">Sections</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-lg-panel"
+									aria-label="Close"
+								></button>
 							</div>
 							<div class="offcanvas-body">
 								<ul class="nav nav-pills">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Summary</a>
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#content">Channels</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
 								</ul>
 							</div>
 						</div>
@@ -222,21 +426,41 @@
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from xl<span class="d-xl-none"
-								>; below xl it is a closed drawer, so nothing renders here</span
+								>; below xl it is a drawer that the following button opens</span
 							>
 						</p>
-						<div class="offcanvas-xl offcanvas-start" aria-labelledby="offcanvas-xl-heading">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-primary d-xl-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-xl-panel"
+							aria-controls="offcanvas-xl-panel"
+						>
+							Open the xl drawer
+						</button>
+						<div
+							id="offcanvas-xl-panel"
+							class="offcanvas-xl offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-xl-heading"
+						>
 							<div class="offcanvas-header">
 								<h4 class="offcanvas-title h5" id="offcanvas-xl-heading">Sections</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-xl-panel"
+									aria-label="Close"
+								></button>
 							</div>
 							<div class="offcanvas-body">
 								<ul class="nav nav-pills">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Summary</a>
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#content">Channels</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
 								</ul>
 							</div>
 						</div>
@@ -244,21 +468,41 @@
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from xxl<span class="d-xxl-none"
-								>; below xxl it is a closed drawer, so nothing renders here</span
+								>; below xxl it is a drawer that the following button opens</span
 							>
 						</p>
-						<div class="offcanvas-xxl offcanvas-start" aria-labelledby="offcanvas-xxl-heading">
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-primary d-xxl-none mb-2"
+							data-bs-toggle="offcanvas"
+							data-bs-target="#offcanvas-xxl-panel"
+							aria-controls="offcanvas-xxl-panel"
+						>
+							Open the xxl drawer
+						</button>
+						<div
+							id="offcanvas-xxl-panel"
+							class="offcanvas-xxl offcanvas-start"
+							tabindex="-1"
+							aria-labelledby="offcanvas-xxl-heading"
+						>
 							<div class="offcanvas-header">
 								<h4 class="offcanvas-title h5" id="offcanvas-xxl-heading">Sections</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="offcanvas"
+									data-bs-target="#offcanvas-xxl-panel"
+									aria-label="Close"
+								></button>
 							</div>
 							<div class="offcanvas-body">
 								<ul class="nav nav-pills">
 									<li class="nav-item">
-										<a class="nav-link active" aria-current="page" href="#content">Summary</a>
+										<a class="nav-link active" aria-current="page" href="#">Summary</a>
 									</li>
-									<li class="nav-item"><a class="nav-link" href="#content">Regions</a></li>
-									<li class="nav-item"><a class="nav-link" href="#content">Channels</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Regions</a></li>
+									<li class="nav-item"><a class="nav-link" href="#">Channels</a></li>
 								</ul>
 							</div>
 						</div>

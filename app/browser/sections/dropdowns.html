@@ -1,15 +1,15 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-content-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<ul class="dropdown-menu show position-static">
 					<li><span class="dropdown-header">Account</span></li>
-					<li><a class="dropdown-item active" aria-current="true" href="#content">Profile</a></li>
-					<li><a class="dropdown-item" href="#content">Billing</a></li>
+					<li><a class="dropdown-item active" aria-current="true" href="#">Profile</a></li>
+					<li><a class="dropdown-item" href="#">Billing</a></li>
 					<li><a class="dropdown-item disabled" aria-disabled="true">Team settings</a></li>
 					<li><hr class="dropdown-divider" /></li>
 					<li><span class="dropdown-item-text text-body-secondary">Team plan, 25 seats</span></li>
-					<li><a class="dropdown-item" href="#content">Sign out</a></li>
+					<li><a class="dropdown-item" href="#">Sign out</a></li>
 				</ul>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -24,18 +24,18 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-dark-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<ul class="dropdown-menu dropdown-menu-dark show position-static">
-					<li><a class="dropdown-item active" aria-current="true" href="#content">Overview</a></li>
-					<li><a class="dropdown-item" href="#content">Reports</a></li>
+					<li><a class="dropdown-item active" aria-current="true" href="#">Overview</a></li>
+					<li><a class="dropdown-item" href="#">Reports</a></li>
 					<li><hr class="dropdown-divider" /></li>
-					<li><a class="dropdown-item" href="#content">Export</a></li>
+					<li><a class="dropdown-item" href="#">Export</a></li>
 				</ul>
 				<ul class="dropdown-menu show position-static" data-bs-theme="dark">
-					<li><a class="dropdown-item active" aria-current="true" href="#content">Overview</a></li>
-					<li><a class="dropdown-item" href="#content">Reports</a></li>
+					<li><a class="dropdown-item active" aria-current="true" href="#">Overview</a></li>
+					<li><a class="dropdown-item" href="#">Reports</a></li>
 					<li><hr class="dropdown-divider" /></li>
-					<li><a class="dropdown-item" href="#content">Export</a></li>
+					<li><a class="dropdown-item" href="#">Export</a></li>
 				</ul>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -50,50 +50,56 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-open-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-start pt-3">
 						<div class="dropdown">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Export
 							</button>
-							<ul class="dropdown-menu show" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">CSV file</a></li>
-								<li><a class="dropdown-item" href="#content">Excel workbook</a></li>
-								<li><a class="dropdown-item" href="#content">PDF summary</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">CSV file</a></li>
+								<li><a class="dropdown-item" href="#">Excel workbook</a></li>
+								<li><a class="dropdown-item" href="#">PDF summary</a></li>
 							</ul>
 						</div>
 					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="dropdowns-open-title" class="d-block fw-semibold">Open dropdown</span>
-				<code class="text-body-secondary">dropdown dropdown-toggle show dropdown-menu show</code>
+				<span id="dropdowns-open-title" class="d-block fw-semibold">Dropdown</span>
+				<code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu</code>
+				<span class="d-block mt-1"
+					>The toggle opens the menu below it; choosing an item, Escape, or a click outside closes
+					it.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-split-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-start pt-3">
 						<div class="btn-group">
 							<button type="button" class="btn btn-primary">Publish</button>
 							<button
 								type="button"
-								class="btn btn-primary dropdown-toggle dropdown-toggle-split show"
-								aria-expanded="true"
+								class="btn btn-primary dropdown-toggle dropdown-toggle-split"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								<span class="visually-hidden">More publishing options</span>
 							</button>
-							<ul class="dropdown-menu dropdown-menu-end show" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Schedule</a></li>
-								<li><a class="dropdown-item" href="#content">Publish to staging</a></li>
-								<li><a class="dropdown-item" href="#content">Save as template</a></li>
+							<ul class="dropdown-menu dropdown-menu-end">
+								<li><a class="dropdown-item" href="#">Schedule</a></li>
+								<li><a class="dropdown-item" href="#">Publish to staging</a></li>
+								<li><a class="dropdown-item" href="#">Save as template</a></li>
 							</ul>
 						</div>
 					</div>
@@ -109,21 +115,22 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-dropup-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-center align-items-end pb-3">
 						<div class="dropup">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Status
 							</button>
-							<ul class="dropdown-menu show" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Available</a></li>
-								<li><a class="dropdown-item" href="#content">In a meeting</a></li>
-								<li><a class="dropdown-item" href="#content">Away</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">Available</a></li>
+								<li><a class="dropdown-item" href="#">In a meeting</a></li>
+								<li><a class="dropdown-item" href="#">Away</a></li>
 							</ul>
 						</div>
 					</div>
@@ -137,21 +144,22 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-dropend-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-start align-items-start p-3">
 						<div class="dropend">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Move to
 							</button>
-							<ul class="dropdown-menu show" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Backlog</a></li>
-								<li><a class="dropdown-item" href="#content">In progress</a></li>
-								<li><a class="dropdown-item" href="#content">Done</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">Backlog</a></li>
+								<li><a class="dropdown-item" href="#">In progress</a></li>
+								<li><a class="dropdown-item" href="#">Done</a></li>
 							</ul>
 						</div>
 					</div>
@@ -165,21 +173,22 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-dropstart-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-end align-items-start p-3">
 						<div class="dropstart">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Assign
 							</button>
-							<ul class="dropdown-menu show" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Mira Patel</a></li>
-								<li><a class="dropdown-item" href="#content">Jonas Berg</a></li>
-								<li><a class="dropdown-item" href="#content">Ana Ruiz</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">Mira Patel</a></li>
+								<li><a class="dropdown-item" href="#">Jonas Berg</a></li>
+								<li><a class="dropdown-item" href="#">Ana Ruiz</a></li>
 							</ul>
 						</div>
 					</div>
@@ -193,33 +202,35 @@
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-center-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-16x9 bg-body-tertiary rounded w-100">
 					<div class="d-flex justify-content-around">
 						<div class="dropdown-center align-self-start mt-3">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Sort
 							</button>
-							<ul class="dropdown-menu show start-50 translate-middle-x" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Recent first</a></li>
-								<li><a class="dropdown-item" href="#content">Oldest first</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">Recent first</a></li>
+								<li><a class="dropdown-item" href="#">Oldest first</a></li>
 							</ul>
 						</div>
 						<div class="dropup-center dropup align-self-end mb-3">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Zoom
 							</button>
-							<ul class="dropdown-menu show start-50 translate-middle-x" data-bs-popper="static">
-								<li><a class="dropdown-item" href="#content">Fit to width</a></li>
-								<li><a class="dropdown-item" href="#content">Actual size</a></li>
+							<ul class="dropdown-menu">
+								<li><a class="dropdown-item" href="#">Fit to width</a></li>
+								<li><a class="dropdown-item" href="#">Actual size</a></li>
 							</ul>
 						</div>
 					</div>
@@ -230,48 +241,45 @@
 					>Centered dropdown and dropup</span
 				>
 				<code class="text-body-secondary">dropdown-center dropup-center</code>
-				<span class="d-block mt-1"
-					>The engine centers each menu on its toggle; start-50 and translate-middle-x hold that
-					placement here.</span
-				>
+				<span class="d-block mt-1">The engine centers each menu on its toggle.</span>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card mb-0" aria-labelledby="dropdowns-responsive-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3" inert>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="ratio ratio-1x1 bg-body-tertiary rounded w-100">
 					<div class="d-flex flex-column justify-content-between align-items-center py-3">
 						<div class="dropdown">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Columns
 							</button>
 							<ul
-								class="dropdown-menu dropdown-menu-start dropdown-menu-sm-end dropdown-menu-md-start dropdown-menu-lg-end dropdown-menu-xl-start dropdown-menu-xxl-end show"
-								data-bs-popper="static"
+								class="dropdown-menu dropdown-menu-start dropdown-menu-sm-end dropdown-menu-md-start dropdown-menu-lg-end dropdown-menu-xl-start dropdown-menu-xxl-end"
 							>
-								<li><a class="dropdown-item" href="#content">Owner</a></li>
-								<li><a class="dropdown-item" href="#content">Due date</a></li>
+								<li><a class="dropdown-item" href="#">Owner</a></li>
+								<li><a class="dropdown-item" href="#">Due date</a></li>
 							</ul>
 						</div>
 						<div class="dropup">
 							<button
-								class="btn btn-secondary dropdown-toggle show"
+								class="btn btn-secondary dropdown-toggle"
 								type="button"
-								aria-expanded="true"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								Density
 							</button>
 							<ul
-								class="dropdown-menu dropdown-menu-end dropdown-menu-sm-start dropdown-menu-md-end dropdown-menu-lg-start dropdown-menu-xl-end dropdown-menu-xxl-start show"
-								data-bs-popper="static"
+								class="dropdown-menu dropdown-menu-end dropdown-menu-sm-start dropdown-menu-md-end dropdown-menu-lg-start dropdown-menu-xl-end dropdown-menu-xxl-start"
 							>
-								<li><a class="dropdown-item" href="#content">Compact</a></li>
-								<li><a class="dropdown-item" href="#content">Comfortable</a></li>
+								<li><a class="dropdown-item" href="#">Compact</a></li>
+								<li><a class="dropdown-item" href="#">Comfortable</a></li>
 							</ul>
 						</div>
 					</div>

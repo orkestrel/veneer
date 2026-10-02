@@ -1019,7 +1019,7 @@ describe('compatibility recipe infrastructure', () => {
 		const css =
 			"img { display: block; width: 10px !important; @supports (color: red) { color: red; } } [hidden]:where(:not([hidden='until-found'])) { display: none !important; }"
 		const expected =
-			'@layer base { img { display: revert; @supports (color: red) { color: revert; } } }'
+			'@layer base { img { display: revert-layer; @supports (color: red) { color: revert-layer; } } }'
 		const exemptions = [
 			{ selector: 'img', property: 'width', condition: '', reason: 'Important width' },
 			{
@@ -1047,8 +1047,8 @@ describe('compatibility recipe infrastructure', () => {
 				reason: 'Condition proof',
 			},
 		])
-		expect(omitted).not.toContain('color: revert')
-		expect(omitted).toContain('display: revert')
+		expect(omitted).not.toContain('color: revert-layer')
+		expect(omitted).toContain('display: revert-layer')
 		await expect(
 			collectMirror(css, [
 				...exemptions,

@@ -62,8 +62,8 @@ declare module 'vitest' {
  *
  * @remarks
  * `specimen` is the caption title that names the specimen figure. `subject` selects the element
- * inside that figure the reading is taken on, because an element inside an inert preview is a styled
- * box a person never reaches by role. `values` holds the expected value per stylesheet set, and
+ * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
+ * role a person reaches them by. `values` holds the expected value per stylesheet set, and
  * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
  */
 export interface TailwindReading {
@@ -228,27 +228,112 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 ])
 
 /**
- * Lists specimen controls, by role and accessible name, that the showcase renders inside an inert
- * preview.
+ * Lists specimen controls, by role and accessible name, that the showcase renders and refuses.
  *
  * @remarks
- * Each row names a control class the engine will drive: a button, a text field, a checkbox, a
- * radio, a select, a tab, and a link. A person sees each one and reaches none of them.
+ * Each row names a refusal the markup itself declares: a `disabled` button; a field, a select, and
+ * a submit button inside a `fieldset[disabled]`; a link button carrying `aria-disabled="true"`; and
+ * a link carrying `aria-disabled="true"` and `tabindex="-1"`. A person sees each one and reaches
+ * none.
  *
  * @example
  * ```ts
- * WITHHELD_CONTROLS[0] // ['button', 'Primary']
+ * REFUSED_CONTROLS[0] // ['button', 'Submit order']
  * ```
  */
-export const WITHHELD_CONTROLS: ReadonlyArray<readonly [string, string]> = Object.freeze([
-	Object.freeze<readonly [string, string]>(['button', 'Primary']),
-	Object.freeze<readonly [string, string]>(['textbox', 'Email address']),
-	Object.freeze<readonly [string, string]>(['checkbox', 'Insure the shipment']),
-	Object.freeze<readonly [string, string]>(['radio', 'Express, next day']),
-	Object.freeze<readonly [string, string]>(['combobox', 'Destination port']),
-	Object.freeze<readonly [string, string]>(['tab', 'History']),
-	Object.freeze<readonly [string, string]>(['link', 'View the consolidation']),
+export const REFUSED_CONTROLS: ReadonlyArray<readonly [string, string]> = Object.freeze([
+	Object.freeze<readonly [string, string]>(['button', 'Submit order']),
+	Object.freeze<readonly [string, string]>(['textbox', 'Ship name']),
+	Object.freeze<readonly [string, string]>(['combobox', 'Berth']),
+	Object.freeze<readonly [string, string]>(['button', 'Request a berth']),
+	Object.freeze<readonly [string, string]>(['button', 'Open invoice']),
+	Object.freeze<readonly [string, string]>(['link', 'Manifest LF-0412']),
 ])
+
+/**
+ * Lists the frozen-state specimen buttons, by section and accessible name, with the states each one
+ * announces at rest.
+ *
+ * @remarks
+ * Each button draws an engine state into its markup and carries no `data-bs-*` attribute, so a
+ * press leaves its announced states where they were. A button inside a dialog drawn open in flow
+ * announces none.
+ *
+ * @example
+ * ```ts
+ * FROZEN_CONTROLS[0] // ['Engine-set states', 'Expanded trigger', ['expanded']]
+ * ```
+ */
+export const FROZEN_CONTROLS: ReadonlyArray<readonly [string, string, readonly string[]]> =
+	Object.freeze([
+		Object.freeze<readonly [string, string, readonly string[]]>([
+			'Engine-set states',
+			'Expanded trigger',
+			Object.freeze(['expanded']),
+		]),
+		Object.freeze<readonly [string, string, readonly string[]]>([
+			'Engine-set states',
+			'Collapsed trigger',
+			Object.freeze(['collapsed']),
+		]),
+		Object.freeze<readonly [string, string, readonly string[]]>([
+			'Engine-set states',
+			'Order notes',
+			Object.freeze(['expanded']),
+		]),
+		Object.freeze<readonly [string, string, readonly string[]]>([
+			'Modal',
+			'Archive project',
+			Object.freeze([]),
+		]),
+		Object.freeze<readonly [string, string, readonly string[]]>([
+			'Modal',
+			'Save and close',
+			Object.freeze([]),
+		]),
+	])
+
+/**
+ * Counts the dialogs the accessibility tree presents, optionally only those one name names.
+ *
+ * @param name - The dialog's exact accessible name; every rendered dialog counts when it is
+ * omitted.
+ * @returns The number of rendered elements whose role is `dialog`, a hidden one left out.
+ *
+ * @example
+ * ```ts
+ * await clickAccessible('button', 'Open the archive dialog')
+ * countDialogs('Archive the harbor project?') // 1 once the dialog shows
+ * ```
+ */
+export function countDialogs(name?: string): number {
+	const dialogs = page.getByRole('dialog', name === undefined ? {} : { name, exact: true })
+	return dialogs.elements().length
+}
+
+/**
+ * Collects the backdrops that cover the whole window rather than a specimen frame.
+ *
+ * @returns Every `.modal-backdrop` and `.offcanvas-backdrop` in the document that does not carry
+ * `position-absolute`, in document order.
+ *
+ * @remarks
+ * A backdrop carries no role, so it is selected by class. A frozen specimen holds its backdrop
+ * inside its frame with `position-absolute`; the engine appends an open dialog's or panel's
+ * backdrop to the body without it.
+ *
+ * @example
+ * ```ts
+ * collectOverlays() // [] on arrival
+ * ```
+ */
+export function collectOverlays(): readonly Element[] {
+	return Object.freeze([
+		...document.querySelectorAll(
+			'.modal-backdrop:not(.position-absolute), .offcanvas-backdrop:not(.position-absolute)',
+		),
+	])
+}
 
 /**
  * Collects one text element of each kind the showcase sets in secondary or emphasized color.
@@ -505,37 +590,6 @@ export function readTailwind(reading: TailwindReading): string {
 }
 
 /**
- * Names the blocks holding an image whose `height` attribute the recipe drops.
- *
- * @remarks
- * Under the recipe, an `img` carrying a `height` attribute beside a width rule renders at its
- * intrinsic aspect ratio: the recipe's `height: revert` rolls the cascade back to the user origin,
- * past the attribute's presentational hint. These blocks depart in size and position alone.
- *
- * @example
- * ```ts
- * IMAGE_DEPARTURES.has('stretched-link') // true
- * ```
- */
-export const IMAGE_DEPARTURES: ReadonlySet<string> = new Set(['object-fit', 'stretched-link'])
-
-/**
- * Names the computed properties a box that changes height departs in.
- *
- * @example
- * ```ts
- * IMAGE_PROPERTIES.has('height') // true
- * ```
- */
-export const IMAGE_PROPERTIES: ReadonlySet<string> = new Set([
-	'box',
-	'height',
-	'block-size',
-	'perspective-origin',
-	'transform-origin',
-])
-
-/**
  * Lists words the interface never prints: the leaked JavaScript values a template can render.
  *
  * @example
@@ -739,29 +793,6 @@ export function collectDepartures(
 		}
 	}
 	return Object.freeze(departures)
-}
-
-/**
- * Filters the departures the recipe's dropped image height does not account for.
- *
- * @param departures - The departures between the two stylesheet sets.
- * @returns Every departure outside an `IMAGE_DEPARTURES` block, and every departure inside one in a
- * property outside `IMAGE_PROPERTIES`, in their given order.
- *
- * @example
- * ```ts
- * filterUnexplained([{ block: 'object-fit', element: '3 img', property: 'height', before: '64px', after: '33px' }])
- * // []
- * ```
- */
-export function filterUnexplained(
-	departures: readonly SurfaceDeparture[],
-): readonly SurfaceDeparture[] {
-	return Object.freeze(
-		departures.filter(
-			({ block, property }) => !IMAGE_DEPARTURES.has(block) || !IMAGE_PROPERTIES.has(property),
-		),
-	)
 }
 
 // Splits one `name: value` line of a surface entry at its first separator.

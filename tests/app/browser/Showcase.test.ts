@@ -1,6 +1,11 @@
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { clickAccessible, readContrast, readPerception } from '@orkestrel/test/browser'
+import {
+	clickAccessible,
+	readContrast,
+	readPerception,
+	resolveAccessible,
+} from '@orkestrel/test/browser'
 import { createEngine, createModal, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -290,12 +295,70 @@ describe('Showcase', () => {
 			expect(toast.visible).toBe(true)
 			toast.hide()
 			expect(toast.visible).toBe(false)
+			const upload = createToast(requireValue(document.getElementById('toasts-live-toast')))
+			await clickAccessible('button', 'Show the upload toast')
+			expect(upload.visible).toBe(true)
+			upload.hide()
+			await clickAccessible('button', 'Delivery details')
+			expect([toast.visible, upload.visible]).toStrictEqual([false, false])
 			showcase.destroy()
 			trigger.click()
 			expect(toast.visible).toBe(false)
 		} finally {
 			showcase.destroy()
 			createEngine(document).destroy()
+		}
+	})
+
+	it('keeps the page in place for a placeholder link and a specimen form, and follows an in-page anchor', async () => {
+		const showcase = new Showcase(document)
+		const href = location.href
+		try {
+			showcase.start()
+			resolveAccessible('link', 'Open the export')
+			const linked = { x: scrollX, y: scrollY, href }
+			await clickAccessible('link', 'Open the export')
+			expect({ x: scrollX, y: scrollY, href: location.href }).toStrictEqual(linked)
+			resolveAccessible('button', 'Book shipment')
+			const submitted = { x: scrollX, y: scrollY, href }
+			await clickAccessible('button', 'Book shipment')
+			expect({ x: scrollX, y: scrollY, href: location.href }).toStrictEqual(submitted)
+			await clickAccessible('link', 'Feedback')
+			expect(location.hash).toBe('#feedback')
+		} finally {
+			showcase.destroy()
+			history.replaceState(null, '', href)
+		}
+	})
+
+	it('releases the main-region guard on destroy', () => {
+		const showcase = new Showcase(document)
+		const href = location.href
+		try {
+			showcase.start()
+			const main = requireValue(document.querySelector('main'))
+			const link = requireValue(main.querySelector('a[href="#"]'))
+			const form = requireValue(main.querySelector('form'))
+			const events = [
+				[link, 'click'],
+				[form, 'submit'],
+			] as const
+			expect(
+				events.map(([target, name]) =>
+					target.dispatchEvent(new Event(name, { bubbles: true, cancelable: true })),
+				),
+			).toStrictEqual([false, false])
+			showcase.destroy()
+			document.body.append(main)
+			expect(
+				events.map(([target, name]) =>
+					target.dispatchEvent(new Event(name, { bubbles: true, cancelable: true })),
+				),
+			).toStrictEqual([true, true])
+			main.remove()
+		} finally {
+			showcase.destroy()
+			history.replaceState(null, '', href)
 		}
 	})
 

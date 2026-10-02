@@ -1125,29 +1125,39 @@ planted `.btn` rule and a planted `.collapse` rule as controls; see the
 
 The preflight mirror in the `_reset.scss` partial repeats every normal declaration of Tailwind's
 compiled preflight inside the `base` layer, in preflight's order, with every value replaced by
-`revert`. An important declaration is never mirrored because a layered important declaration
-outranks every unlayered one. The exemption table names preflight's `[hidden]` rule and its
-departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the recipe
-the mirror follows preflight in the same layer and wins by source order. Its normal declarations
-lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
+`revert-layer`. An important declaration is never mirrored because a layered important
+declaration outranks every unlayered one. The exemption table names preflight's `[hidden]` rule
+and its departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the
+recipe the mirror follows preflight in the same layer and wins by source order. Its normal
+declarations lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
 `pins the complete mirror after one Sass round trip with exemptions read both ways` case pins the
 mirror to the record's preflight, with a dropped rule, a changed value, and an unnamed omission as
 controls; see the [conformance proofs](../tests/conformance.test.ts). The
 `keeps the thumbnail max-width beside a counter and lets an unlayered consumer win` case reads an
-`.img-thumbnail` image keeping `max-width: 100%` beside a `revert` declaration in the `base` layer,
-and an unlayered `img` rule winning with `50%`; see the
+`.img-thumbnail` image keeping `max-width: 100%` beside a `revert-layer` declaration in the `base`
+layer, and an unlayered `img` rule winning with `50%`; see the
 [composition proofs](../tests/integration.test.ts).
 
-A `revert` value rolls back to the user origin, so a user style sheet, where the browser applies
-one, supplies the value instead of the user-agent sheet. Every proof in this section runs without a
-user style sheet.
+A `revert-layer` value rolls the cascade back to the layers before `base`, so a value from the
+`reset` layer and the presentational hint of an HTML attribute survive the mirror, where a `revert`
+value rolls back to the user origin and discards both. The
+`keeps a reset layer value under the recipe and rejects a revert mirror` case reads an `img`
+element's `display: block` and a `ul` element's `list-style-type: square` from the `reset` layer
+under the recipe. The
+`keeps the height attribute of a sized image under the recipe and rejects a revert mirror` case
+reads `24px` from an image's `height` attribute beside a `96px` width rule. A `revert` declaration
+in the `base` layer is the control of each and reads `inline`, `disc`, and `48px`; see the
+[composition proofs](../tests/integration.test.ts). Where no earlier layer and no attribute sets a
+value, the rollback reaches the user origin, so a user style sheet, where the browser applies one,
+supplies the value instead of the user-agent sheet. Every proof in this section runs without a user
+style sheet.
 
 The mirror omits only a declaration that the following exemption table names, and each row keeps
 that preflight declaration in force. The table records the departure for Tailwind 4.3.3:
 
-| Selector                                     | Property  | Condition | Reason                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[hidden]:where(:not([hidden=until-found]))` | `display` |           | preflight's important declaration outranks Bootstrap's unlayered `[hidden]` and `.d-*` important rules whatever a mirrored value says, and a mirrored `revert` unhides every hidden element (Chromium reads `block`); kept, so a hidden element stays hidden under the recipe and a `.d-*` utility on a hidden element shows nothing where Bootstrap alone shows it |
+| Selector                                     | Property  | Condition | Reason                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------- | --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[hidden]:where(:not([hidden=until-found]))` | `display` |           | preflight's important declaration outranks Bootstrap's unlayered `[hidden]` and `.d-*` important rules whatever a mirrored value says, and an important `revert` in its place unhides every hidden element (Chromium reads `block`); kept, so a hidden element stays hidden under the recipe and a `.d-*` utility on a hidden element shows nothing where Bootstrap alone shows it |
 
 The `pins the complete mirror after one Sass round trip with exemptions read both ways` case reads
 the table in both directions: a planted `small` `font-size` row changes the expected mirror, and a
@@ -1521,10 +1531,10 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 The Stylesheets buttons in the page header select the face. Both faces render the same markup and
 differ only in the `style` elements the document holds, as the following table states:
 
-| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                                                             |
-| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, apart from the image departure, and only the Tailwind group's classes gain rules |
+| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                             |
+| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, and only the Tailwind group's classes gain rules |
 
 The compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
 `properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The
@@ -1541,15 +1551,14 @@ that the faces agree on Bootstrap markup. In the `light-1280`, `dark-1280`, `lig
 `dark-390` variants, it reads under each face the computed longhands of every element that precedes
 the Bootstrap with Tailwind group, those of its `::before`, `::after`, `::marker`, `::placeholder`,
 and `::file-selector-button` pseudo-elements, and each box's size and position inside its section.
-Both faces must read the same, except for the image departure that the following paragraph names.
-Adding the compile without the Veneer import is the control: it reports `visibility: collapse` on
-the `collapse show` specimen.
+Both faces must read the same, with no departure in any section. Adding the compile without the
+Veneer import is the control: it reports `visibility: collapse` on the `collapse show` specimen.
 
-Under the recipe, an `img` element that carries a `height` attribute beside a width rule renders at
-its intrinsic aspect ratio. The mirror's `height: revert` declaration rolls the cascade back to the
-user origin, past the attribute's presentational hint, so the Object fit and Stretched link sections
-depart in the size and position of their image boxes alone. The `IMAGE_DEPARTURES` set in
-`tests/setupBrowser.ts` names those sections, and the same case refuses a departure anywhere else.
+Under the recipe, an `img` element that carries a `height` attribute beside a width rule keeps the
+attribute's height, as it does under Bootstrap alone, because the mirror's `height: revert-layer`
+declaration keeps the attribute's presentational hint. The same case adds a `height: revert`
+declaration in the `base` layer under the Bootstrap with Tailwind face as the control: the image
+boxes of the Object fit and Stretched link sections then depart in height.
 
 The Bootstrap with Tailwind group places Tailwind utilities beside Bootstrap classes. Each specimen
 caption states its readings, and the `J4 compares the two stylesheet sets through the Stylesheets buttons`
@@ -1654,17 +1663,54 @@ the page's class tokens to that constant. The Color mode buttons switch Bootstra
 alone. See [dark mode](https://tailwindcss.com/docs/dark-mode) in Tailwind's documentation for the
 variant.
 
+### Interaction
+
+Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
+floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges
+change, links and buttons show their hover, active, and focus states, scrolling frames scroll, and
+text selects, with no script involved. The
+`J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine` case drives
+those controls through the interface, and the
+`J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard`
+case reaches a specimen field by Tab; see the
+[browser journeys](../tests/app/browser/integration.test.ts).
+
+The `Showcase` entity guards the main region the way Bootstrap's documentation pages do: a click on
+a link whose `href` is exactly `#` and the submission of a form do not navigate. Every specimen link
+without a real destination carries `href="#"`, and the Contents links and the in-page anchors keep
+their default. The entity adds both listeners when it starts and removes them when it is destroyed,
+as the `keeps the page in place for a placeholder link and a specimen form, and follows an in-page anchor`
+and `releases the main-region guard on destroy` cases pin; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). A button whose `aria-controls` names a
+toast shows that toast, because Bootstrap's data API has no route that shows a toast.
+
+The page refuses what the markup refuses: a `disabled` button, the controls of a
+`fieldset[disabled]`, and a link carrying `aria-disabled="true"`. The
+`refuses disabled and aria-disabled controls and the fieldset-disabled form` case reads each one as
+`Interactive target "NAME" is not visible and focus-reachable`.
+
 ### Engine states
 
-Outside the Live components section, every interactive component is a static skin. The class that Bootstrap's JavaScript would write,
-such as `show` on an open dropdown menu or `active` on a selected tab, is written into the markup,
-and every specimen preview carries the `inert` attribute, so tab order and the role engine reach
-only the page's own controls. The `withholds every specimen control inside an inert preview` case
-reads each listed specimen control as `Interactive target "NAME" is not visible and focus-reachable`
-and the Bootstrap with Tailwind button as reachable; see the
-[browser journeys](../tests/app/browser/integration.test.ts). A hover or focus state, such as the
-focus ring or the `icon-link-hover` arrow, cannot show inside an inert preview, and its caption
-says so.
+The component sections carry Bootstrap's `data-bs-*` attributes, and the `app/browser/main.ts` entry
+boots `createEngine` over the whole document, so the alerts dismiss, the toggle buttons press, the
+carousels slide, the collapses and accordions open, every dropdown opens and closes, the modal and
+offcanvas triggers open real dialogs and panels, the tooltips and popovers show, the tabs, pills,
+and list group tabs switch, and the toast buttons show their toasts. The
+`J8 drives the engine through the component sections and opens nothing on arrival` case drives each
+family through the interface and reads that no window-wide backdrop and no dialog exists on
+arrival. Every id on the page is unique, and every `aria-controls`, `data-bs-target`, and
+`data-bs-parent` reference resolves, as the
+`carries only registry, icon, and Tailwind class tokens, no style attribute, and unique ids` case
+pins; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+A specimen that shows a frozen engine state stays static: a dialog drawn open in flow, a panel drawn
+open in its frame, the `showing`, `hiding`, and `collapsing` transition states, the slide
+transition classes, and the positioned tooltips and popovers, `bs-tooltip-auto` and
+`bs-popover-auto` included. Its controls carry no `data-bs-*` attribute, a frozen panel carries
+`showing` rather than `show` because the engine opens every `.offcanvas.show` on load, and its
+caption says it shows a frozen state while the specimen above or beside it is live. The
+`leaves every frozen-state specimen where it was drawn when the engine runs` case presses the frozen
+buttons with the engine running and reads their announced states unchanged.
 
 The Engine-set states section opens with a table whose columns are Module, What it toggles, Shown
 in, and What the engine adds. Its rows cover the Alert, Button, Carousel, Collapse, Dropdown, Modal,
@@ -1678,21 +1724,17 @@ pins the lead.
 The fixture cites one witness site per name, so the case pins the union and never a module's own
 row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
-The What the engine adds column states each module's behavior for the browser engine chunk of the
-roadmap. When that chunk lands a module, the frames of its family drop the `inert` attribute, and
-its row becomes a component statechart in the journeys.
-
 ### Live components
 
-The Live components section of the Interactions group runs on the engine. The `app/browser/main.ts`
-entry starts the `Showcase` entity and then boots `createEngine` over the same document; a
-`pagehide` event destroys the engine scope and the mount. The section's fragment,
-`app/browser/sections/live-components.html`, carries Bootstrap's markup and `data-bs-*` attributes
-for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal holding a dropdown and
-a tooltip, an offcanvas, a popover, and a carousel. The examples sit in a scrolling frame that a
-scrollspy observes, so the Examples navigation above the frame marks the example in view. The
-`Showcase` entity shows the toast from the Show notification button and writes the dialog status
-sentence when the dialog opens or closes.
+The Live components section of the Interactions group gathers one example of each plugin in a
+scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity and then boots
+`createEngine` over the same document; a `pagehide` event destroys the engine scope and the mount.
+The section's fragment, `app/browser/sections/live-components.html`, carries Bootstrap's markup and
+`data-bs-*` attributes for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal
+holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. A scrollspy observes the
+frame, so the Examples navigation above the frame marks the example in view. The `Showcase` entity
+shows the toast from the Show notification button and writes the dialog status sentence when the
+dialog opens or closes.
 
 The section owns no `OWNERSHIP` row, because each class it shows belongs to a static specimen, and
 the section census reads every class it carries as a registry name. The

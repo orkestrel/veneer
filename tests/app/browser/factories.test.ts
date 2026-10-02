@@ -149,7 +149,7 @@ describe('createSpecimen', () => {
 	it('places the shown class on the element the shape names', () => {
 		const link = createSpecimen(document, 'link', 'link-offset-2')
 		expect(link).toBeInstanceOf(HTMLAnchorElement)
-		expect(link.getAttribute('href')).toBe('#content')
+		expect(link.getAttribute('href')).toBe('#')
 		const image = createSpecimen(document, 'image', 'object-fit-cover')
 		expect(image).toBeInstanceOf(HTMLImageElement)
 		expect(image.getAttribute('src')).toBe(SPECIMEN_IMAGE)
@@ -172,13 +172,11 @@ describe('createMatrix', () => {
 	const scroller = createMatrix(document, 'display', collectMatrix(names, 'd'), 'display-d-title')
 	const table = requireValue(scroller.querySelector('table'))
 
-	it('wraps an inert table in a named, keyboard-scrollable region', () => {
+	it('wraps the table in a named, keyboard-scrollable region', () => {
 		expect(scroller.classList.contains('table-responsive')).toBe(true)
 		expect(scroller.getAttribute('role')).toBe('region')
 		expect(scroller.getAttribute('aria-labelledby')).toBe('display-d-title')
 		expect(scroller.tabIndex).toBe(0)
-		expect(scroller.inert).toBe(false)
-		expect(table.inert).toBe(true)
 		expect([...table.classList]).toStrictEqual([
 			'table',
 			'table-sm',
@@ -413,7 +411,7 @@ describe('createShell', () => {
 	] as const)('presses %s and %s and reads them in the status line', (face, theme) => {
 		const page = mount(createShell(document, face, theme))
 		try {
-			const pressed = [...page.querySelectorAll('button[aria-pressed="true"]')]
+			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([face, theme])
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
@@ -484,6 +482,7 @@ describe('createShell', () => {
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])
 		expect(page.querySelectorAll('[style]')).toHaveLength(0)
+		expect(page.querySelectorAll('[inert]')).toHaveLength(0)
 		const ids = [...page.querySelectorAll('[id]')].map((element) => element.id)
 		expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toStrictEqual([])
 		const references = [...page.querySelectorAll('[aria-labelledby]')].flatMap((element) =>
@@ -491,6 +490,21 @@ describe('createShell', () => {
 		)
 		expect(references.length).toBeGreaterThan(0)
 		expect(references.filter((id) => !ids.includes(id))).toStrictEqual([])
+		const targets = [
+			...page.querySelectorAll('[aria-controls], [data-bs-target], [data-bs-parent]'),
+		].flatMap((element) => [
+			...(element.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean),
+			...[element.getAttribute('data-bs-target'), element.getAttribute('data-bs-parent')].flatMap(
+				(selector) => (selector === null ? [] : [selector.slice(1)]),
+			),
+		])
+		expect(targets.length).toBeGreaterThan(0)
+		expect(targets.filter((id) => !ids.includes(id))).toStrictEqual([])
+		expect(
+			[...page.querySelectorAll('a[href^="#"]')]
+				.map((link) => link.getAttribute('href')?.slice(1) ?? '')
+				.filter((id) => id !== '' && !ids.includes(id)),
+		).toStrictEqual([])
 
 		const planted = page.appendChild(document.createElement('span'))
 		planted.className = 'veneer-planted'
