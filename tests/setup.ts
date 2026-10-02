@@ -402,28 +402,57 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
 	},
 ])
 
+/** Carries a proven browser transcript departure and its evidence. */
+export interface EngineDeparture {
+	readonly scenario: string
+	readonly path: string
+	readonly bootstrap: string
+	readonly engine: string
+	readonly reason: string
+	readonly proof: string
+}
+
 /**
- * Reads the declaration departure table under the guide's Departures heading.
+ * Reads the departure table under the named guide heading.
  * @param markdown - The complete guide or a fixture carrying the same table.
+ * @param section - The exact heading text, without Markdown heading markers.
  * @param label - The table named in row errors. Default: Bootstrap departure table.
  * @returns Recorded rows in table order, or an empty collection for the baseline table.
  * @throws Thrown when the heading, table columns, separator, or a complete row is missing.
  * @remarks Cells use the guide's pipe-delimited table form without escaped pipes.
  * @example
  * ```ts
- * readDepartures('## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
+ * readDepartures('## Departures\n\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |', 'Departures') // []
  * ```
  */
 export function readDepartures(
 	markdown: string,
+	section: 'Engine departures',
+	label?: string,
+): readonly EngineDeparture[]
+export function readDepartures(
+	markdown: string,
+	section: 'Departures',
+	label?: string,
+): readonly Departure[]
+export function readDepartures(
+	markdown: string,
+	section: string,
+	label?: string,
+): readonly Departure[] | readonly EngineDeparture[]
+export function readDepartures(
+	markdown: string,
+	section: string,
 	label = 'Bootstrap departure table',
-): readonly Departure[] {
+): readonly Departure[] | readonly EngineDeparture[] {
 	const lines = markdown.split(/\r?\n/u)
-	const heading = lines.findIndex((line) => line.trim() === '## Departures')
-	if (heading < 0) throw new Error('Missing Departures heading')
-	const section = lines.slice(heading + 1)
-	const end = section.findIndex((line) => /^#{1,2}\s/u.test(line))
-	const table = (end < 0 ? section : section.slice(0, end)).filter((line) =>
+	const heading = lines.findIndex(
+		(line) => /^#{1,6}\s/u.test(line.trim()) && line.trim().replace(/^#{1,6}\s+/u, '') === section,
+	)
+	if (heading < 0) throw new Error(`Missing ${section} heading`)
+	const remaining = lines.slice(heading + 1)
+	const end = remaining.findIndex((line) => /^#{1,6}\s/u.test(line.trim()))
+	const table = (end < 0 ? remaining : remaining.slice(0, end)).filter((line) =>
 		line.trim().startsWith('|'),
 	)
 	if (table.some((line) => !line.trim().endsWith('|')))
@@ -435,21 +464,37 @@ export function readDepartures(
 			.split('|')
 			.map((cell) => cell.trim().replace(/^`(.*)`$/u, '$1')),
 	)
-	if (JSON.stringify(cells[0]) !== JSON.stringify(['Selector', 'Property', 'Condition', 'Reason']))
-		throw new Error('Missing Departures table columns')
+	const columns =
+		section === 'Engine departures'
+			? ['Scenario', 'Path', 'Bootstrap', 'Engine', 'Reason', 'Proof']
+			: ['Selector', 'Property', 'Condition', 'Reason']
+	if (JSON.stringify(cells[0]) !== JSON.stringify(columns))
+		throw new Error(`Missing ${section} table columns`)
 	const separator = cells[1]
-	if (separator?.length !== 4 || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
-		throw new Error('Missing Departures table separator')
-	return cells.slice(2).map((row) => {
-		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error('Second Departures table')
+	if (separator?.length !== columns.length || !separator.every((cell) => /^:?-{3,}:?$/u.test(cell)))
+		throw new Error(`Missing ${section} table separator`)
+	const rows = cells.slice(2)
+	for (const row of rows) {
+		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error(`Second ${section} table`)
 		if (
-			row.length !== 4 ||
+			row.length !== columns.length ||
 			row.some(
 				(cell, index) =>
 					cell.length === 0 && !(index === 2 && label === 'Tailwind exemption table'),
 			)
 		)
 			throw new Error(`Incomplete row in the ${label}`)
+	}
+	if (section === 'Engine departures')
+		return rows.map((row) => ({
+			scenario: requireValue(row[0]),
+			path: requireValue(row[1]),
+			bootstrap: requireValue(row[2]),
+			engine: requireValue(row[3]),
+			reason: requireValue(row[4]),
+			proof: requireValue(row[5]),
+		}))
+	return rows.map((row) => {
 		return {
 			selector: requireValue(row[0]),
 			property: requireValue(row[1]),
@@ -2016,6 +2061,7 @@ export function readExemptions(markdown: string): readonly Departure[] {
 	const boundary = table.findIndex((line) => !line.trim().startsWith('|'))
 	return readDepartures(
 		'## Departures\n' + (boundary < 0 ? table : table.slice(0, boundary)).join('\n'),
+		'Departures',
 		'Tailwind exemption table',
 	)
 }
