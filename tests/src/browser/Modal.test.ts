@@ -15,6 +15,29 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
+	it('O2 writes nothing after destruction from hidePrevented', async () => {
+		const originalClass = document.body.getAttribute('class')
+		const originalStyle = document.body.getAttribute('style')
+		const fixture = buildModal()
+		document.body.append(fixture.element)
+		const modal = createModal(fixture.element, { dismiss: { escape: false } })
+		try {
+			modal.show()
+			await waitForCondition('modal shown', () => modal.phase === 'shown')
+			fixture.element.addEventListener('hidePrevented.bs.modal', () => modal.destroy())
+			fixture.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+			expect(modal.destroyed).toBe(true)
+			expect(fixture.element.classList.contains('modal-static')).toBe(false)
+			expect(fixture.element.style.overflowY).toBe('')
+		} finally {
+			modal.destroy()
+			fixture.element.remove()
+			if (originalClass === null) document.body.removeAttribute('class')
+			else document.body.setAttribute('class', originalClass)
+			if (originalStyle === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', originalStyle)
+		}
+	})
 	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')

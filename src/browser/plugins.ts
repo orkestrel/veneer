@@ -39,7 +39,7 @@ export function createAlertPlugin(): PluginInterface<Alert> {
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="alert"]',
-				disabled: false,
+				restricted: true,
 				hosts: (trigger) => resolveDismiss(trigger, '.alert'),
 				execute: (component) => component.close(),
 			},
@@ -62,7 +62,7 @@ export function createButtonPlugin(): PluginInterface<Button> {
 			{
 				event: 'click',
 				selector: '[data-bs-toggle="button"]',
-				prevent: true,
+				prevent: () => true,
 				execute: (component) => component.toggle(),
 			},
 		],
@@ -85,7 +85,7 @@ export function createCarouselPlugin(): PluginInterface<Carousel> {
 				event: 'click',
 				selector: '[data-bs-slide], [data-bs-slide-to]',
 				gate: '.carousel',
-				prevent: true,
+				prevent: () => true,
 				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
 				execute: (component, interaction) => {
 					const index = interaction.trigger.getAttribute('data-bs-slide-to')
@@ -116,6 +116,9 @@ export function createCollapsePlugin(): PluginInterface<Collapse> {
 			{
 				event: 'click',
 				selector: '[data-bs-toggle="collapse"]',
+				prevent: (trigger, event) =>
+					trigger.tagName === 'A' ||
+					(isBrowserElement(event.target) && event.target.tagName === 'A'),
 				hosts: resolveTargets,
 				execute: (component) => component.toggle(),
 			},
@@ -172,7 +175,7 @@ export function createDropdownPlugin(): PluginInterface<Dropdown> {
 			{
 				event: 'click',
 				selector: DROPDOWN_TOGGLE,
-				prevent: true,
+				prevent: () => true,
 				execute: (component) => component.toggle(),
 			},
 		],
@@ -207,7 +210,7 @@ export function createModalPlugin(): PluginInterface<Modal> {
 				selector: '[data-bs-toggle="modal"]',
 				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
 				execute: (component, interaction) => {
-					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:352-370).
+					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:339-368).
 					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
 						`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
 					)
@@ -218,7 +221,7 @@ export function createModalPlugin(): PluginInterface<Modal> {
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="modal"]',
-				disabled: false,
+				restricted: true,
 				hosts: (trigger) => resolveDismiss(trigger, '.modal'),
 				execute: (component) => component.hide(),
 			},
@@ -241,10 +244,10 @@ export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
 			{
 				event: 'click',
 				selector: '[data-bs-toggle="offcanvas"]',
-				disabled: false,
+				restricted: true,
 				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
 				execute: (component, interaction) => {
-					// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:272-285).
+					// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:232-258).
 					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
 						`.${CLASS_NAMES.bootstrap.components.offcanvas.base}.${CLASS_NAMES.bootstrap.composables.show}`,
 					)
@@ -258,7 +261,7 @@ export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="offcanvas"]',
-				disabled: false,
+				restricted: true,
 				hosts: (trigger) => resolveDismiss(trigger, '.offcanvas'),
 				execute: (component) => component.hide(),
 			},
@@ -313,7 +316,7 @@ export function createTabPlugin(): PluginInterface<Tab> {
 			{
 				event: 'click',
 				selector: '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
-				disabled: false,
+				restricted: true,
 				execute: (component) => component.show(),
 			},
 		],
@@ -339,7 +342,7 @@ export function createToastPlugin(): PluginInterface<Toast> {
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="toast"]',
-				disabled: false,
+				restricted: true,
 				hosts: (trigger) => resolveDismiss(trigger, '.toast'),
 				execute: (component) => component.hide(),
 			},

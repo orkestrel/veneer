@@ -1,5 +1,9 @@
 import {
 	Button,
+	createAlert,
+	createButton,
+	createPopover,
+	createTooltipPlugin,
 	Toast,
 	Registry,
 	buildPlugin,
@@ -10,6 +14,39 @@ import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('document component contexts', () => {
+	it('G3 refuses foreign components and null before reading them', () => {
+		const host = build('button')
+		const alert = createAlert(host)
+		const context = new Registry(document).context(createButtonPlugin())
+		try {
+			expect(() => Reflect.apply(context.own, context, [alert])).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+			)
+			expect(() => Reflect.apply(context.own, context, [null])).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+			)
+			expect(context.component(host)).toBeUndefined()
+			expect(alert.destroyed).toBe(false)
+			const button = createButton(host)
+			expect(context.component(host)).toBe(button)
+			button.destroy()
+		} finally {
+			alert.destroy()
+		}
+	})
+	it('G3 refuses a popover in a tooltip context', () => {
+		const host = build('button')
+		const popover = createPopover(host)
+		const context = new Registry(document).context(createTooltipPlugin())
+		try {
+			expect(() => Reflect.apply(context.own, context, [popover])).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+			)
+			expect(context.component(host)).toBeUndefined()
+		} finally {
+			popover.destroy()
+		}
+	})
 	it('shares lookup by name and host and narrows it through the guard', () => {
 		const host = build('button')
 		const plugin = createButtonPlugin()

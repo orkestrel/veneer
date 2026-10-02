@@ -231,6 +231,7 @@ export class Modal implements ModalInterface {
 
 	async #prevent(): Promise<void> {
 		if (this.destroyed || emitEvent(this.#element, MODAL_EVENTS.prevent).defaultPrevented) return
+		if (this.destroyed) return
 		const element = this.#element
 		if (
 			element.style.overflowY === 'hidden' ||

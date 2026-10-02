@@ -68,50 +68,65 @@ import {
 export function buildPlugin<T extends ComponentInterface>(
 	input: PluginInput<T>,
 ): PluginInterface<T> {
+	const { create, boot, clear } = input
+	const bootSelector = boot?.selector
+	const bootExecute = boot?.execute
+	const clearEvents = clear?.events
+	const clearExecute = clear?.execute
 	const plugin: PluginInterface<T> = Object.freeze({
 		name: input.name,
 		is: input.is,
 		create: (element: HTMLElement, registry: RegistryInterface) =>
-			input.create(element, registry.context(plugin)),
+			create(element, registry.context(plugin)),
 		routes: Object.freeze(
-			(input.routes ?? []).map((route) =>
-				Object.freeze({
-					event: route.event,
-					selector: route.selector,
-					execute: (interaction: EngineInteraction) => {
-						const { trigger, event, registry } = interaction
-						const hosts = route.hosts ? route.hosts(trigger) : [trigger]
-						const gate = route.gate
-						if (gate !== undefined && !hosts.some((host) => host.matches(gate))) return
-						if (
-							event?.type === 'click' &&
-							(route.prevent === true || trigger.tagName === 'A' || trigger.tagName === 'AREA')
-						)
-							event.preventDefault()
-						if (route.disabled === false && isDisabled(trigger)) return
-						for (const host of hosts) {
-							const component = registry.component(plugin, host) ?? plugin.create(host, registry)
-							if (!component.destroyed)
-								route.execute?.(component, {
-									trigger,
-									...(event ? { event } : {}),
-									context: registry.context(plugin),
-								})
-						}
-					},
-				}),
+			(input.routes ?? []).map(
+				({ event: name, selector, gate, prevent, restricted, hosts: resolve, execute }) =>
+					Object.freeze({
+						event: name,
+						selector,
+						execute: (interaction: EngineInteraction) => {
+							const { trigger, event, registry, signal } = interaction
+							if (signal?.aborted) return
+							const hosts = resolve ? resolve(trigger) : [trigger]
+							if (signal?.aborted) return
+							if (gate !== undefined && !hosts.some((host) => host.matches(gate))) return
+							if (event?.type === 'click') {
+								const prevented = prevent
+									? prevent(trigger, event)
+									: trigger.tagName === 'A' || trigger.tagName === 'AREA'
+								if (signal?.aborted) return
+								if (prevented) event.preventDefault()
+							}
+							if (restricted === true && isDisabled(trigger)) return
+							for (const host of hosts) {
+								if (signal?.aborted) return
+								const existing = registry.component(plugin, host)
+								if (signal?.aborted) return
+								const component = existing ?? plugin.create(host, registry)
+								if (signal?.aborted) return
+								if (!component.destroyed)
+									execute?.(component, {
+										trigger,
+										...(event ? { event } : {}),
+										context: registry.context(plugin),
+									})
+							}
+						},
+					}),
 			),
 		),
-		...(input.boot
+		...(bootSelector !== undefined
 			? {
 					boot: Object.freeze({
-						selector: input.boot.selector,
+						selector: bootSelector,
 						execute: (interaction: EngineInteraction) => {
-							const component =
-								interaction.registry.component(plugin, interaction.trigger) ??
-								plugin.create(interaction.trigger, interaction.registry)
+							if (interaction.signal?.aborted) return
+							const existing = interaction.registry.component(plugin, interaction.trigger)
+							if (interaction.signal?.aborted) return
+							const component = existing ?? plugin.create(interaction.trigger, interaction.registry)
+							if (interaction.signal?.aborted) return
 							if (!component.destroyed)
-								input.boot?.execute?.(component, {
+								bootExecute?.(component, {
 									trigger: interaction.trigger,
 									...(interaction.event ? { event: interaction.event } : {}),
 									context: interaction.registry.context(plugin),
@@ -120,12 +135,12 @@ export function buildPlugin<T extends ComponentInterface>(
 					}),
 				}
 			: {}),
-		...(input.clear
+		...(clearEvents && clearExecute
 			? {
 					clear: Object.freeze({
-						events: Object.freeze([...input.clear.events]),
+						events: Object.freeze([...clearEvents]),
 						execute: (event: Event, registry: RegistryInterface) =>
-							input.clear?.execute(event, registry.context(plugin)),
+							clearExecute(event, registry.context(plugin)),
 					}),
 				}
 			: {}),

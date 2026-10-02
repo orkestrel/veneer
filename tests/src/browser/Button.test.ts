@@ -9,6 +9,35 @@ import { DepartureLedger, buildButton, createOracle, runSteps } from '../../setu
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
+describe('button route restriction', () => {
+	it.each(['a', 'button'])('G5 pins a CSS-disabled %s toggle against Bootstrap', async (tag) => {
+		const root = render(
+			`<${tag} class="btn disabled" href="#" data-bs-toggle="button" aria-pressed="false"><span>Toggle</span></${tag}>`,
+		)
+		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
+		const scope = createEngine(root, { plugins: [createButtonPlugin()] })
+		const readings: unknown[] = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+				requireValue(container.querySelector('span')).dispatchEvent(event)
+				const host = requireValue(container.querySelector('.btn'))
+				readings.push([
+					host.classList.contains('active'),
+					host.getAttribute('aria-pressed'),
+					event.defaultPrevented,
+				])
+			}
+			expect(readings[1]).toEqual(readings[0])
+			expect(readings[0]).toEqual([true, 'true', true])
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+})
+
 /** Drives identical toggles and requires the notification departure at every step. */
 export async function compareButton(steps: readonly OracleStep[], anchor = false, planted = false) {
 	const root = build('div')

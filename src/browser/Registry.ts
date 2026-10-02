@@ -55,6 +55,10 @@ export class Registry implements RegistryInterface {
 		return Object.freeze<ComponentContext<T>>({
 			component: (element) => this.component(plugin, element),
 			own: (component) => {
+				if (!plugin.is(component))
+					throw new VeneerError('REGISTRY_COMPONENT', 'The plugin rejects this component', {
+						plugin: plugin.name,
+					})
 				if (component.destroyed) return
 				const entries =
 					this.#entries.get(component.element) ?? new Map<string, ComponentInterface>()

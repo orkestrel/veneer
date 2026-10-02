@@ -1,4 +1,4 @@
-import type { ModalEventMap } from '@src/browser'
+import type { ComponentContext, ModalEventMap } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
 import { readDepartures } from '../../setup.js'
 import {
@@ -68,6 +68,121 @@ import {
 import { render } from '@orkestrel/test/browser'
 
 describe('plugin binding helpers', () => {
+	it('G4 pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
+		const host = build('a')
+		const calls = createRecorder<readonly [HTMLElement, Event]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create: (element, context) => new Button(element, context),
+			routes: [
+				{
+					event: 'click',
+					selector: 'a',
+					prevent: (trigger, event) => {
+						calls.handler(trigger, event)
+						return false
+					},
+				},
+			],
+		})
+		const registry = new Registry(document)
+		try {
+			const event = new MouseEvent('click', { cancelable: true })
+			const route = requireValue(plugin.routes[0])
+			route.execute({ trigger: host, event, registry })
+			expect(event.defaultPrevented).toBe(false)
+			expect(calls.calls).toEqual([[host, event]])
+			route.execute({ trigger: host, event: new Event('keydown'), registry })
+			expect(calls.count).toBe(1)
+		} finally {
+			registry.component(plugin, host)?.destroy()
+		}
+	})
+	it.each([false, undefined])(
+		'G5 pins unrestricted disabled triggers, restricted=%s',
+		(restricted) => {
+			const host = build('button', { classes: 'disabled' })
+			const plugin = buildPlugin({
+				name: 'button',
+				is: createButtonPlugin().is,
+				create: (element, context) => new Button(element, context),
+				routes: [
+					{
+						event: 'click',
+						selector: 'button',
+						...(restricted === undefined ? {} : { restricted }),
+						execute: (component) => component.toggle(),
+					},
+				],
+			})
+			const registry = new Registry(document)
+			try {
+				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
+				expect(host.classList.contains('active')).toBe(true)
+			} finally {
+				registry.component(plugin, host)?.destroy()
+			}
+		},
+	)
+	it('G3 captures route, construction, boot, and clear leaves without freezing caller input', () => {
+		const host = build('button', { classes: 'disabled' })
+		const calls = createRecorder<readonly [string]>()
+		const registry = new Registry(document)
+		const input = Object.assign({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create: (element: HTMLElement, context: ComponentContext<Button>) =>
+				new Button(element, context),
+			routes: [
+				{
+					event: 'click',
+					selector: 'button',
+					gate: 'button',
+					restricted: false,
+					prevent: () => false,
+					hosts: () => [host],
+					execute: () => calls.handler('route'),
+				},
+			],
+			boot: { selector: 'button', execute: () => calls.handler('boot') },
+			clear: { events: ['click'], execute: () => calls.handler('clear') },
+		})
+		const plugin = buildPlugin(input)
+		Object.assign(requireValue(input.routes[0]), {
+			event: 'changed',
+			selector: '.changed',
+			gate: '.missing',
+			restricted: true,
+			prevent: () => true,
+			hosts: () => [],
+			execute: () => calls.handler('mutated'),
+		})
+		Object.assign(input, {
+			create: () => {
+				throw new Error('Mutated constructor')
+			},
+		})
+		Object.assign(input.boot, { selector: '.changed', execute: () => calls.handler('mutated') })
+		Object.assign(input.clear, { execute: () => calls.handler('mutated') })
+		input.clear.events.push('changed')
+		try {
+			expect(plugin.routes[0]).toMatchObject({ event: 'click', selector: 'button' })
+			expect(plugin.boot?.selector).toBe('button')
+			expect(plugin.clear?.events).toEqual(['click'])
+			const event = new MouseEvent('click', { cancelable: true })
+			requireValue(plugin.routes[0]).execute({ trigger: host, event, registry })
+			plugin.boot?.execute({ trigger: host, registry })
+			plugin.clear?.execute(event, registry)
+			expect(calls.calls).toEqual([['route'], ['boot'], ['clear']])
+			expect(event.defaultPrevented).toBe(false)
+			expect(Object.isFrozen(input)).toBe(false)
+			for (const value of [plugin, plugin.routes, ...plugin.routes, plugin.boot, plugin.clear])
+				expect(Object.isFrozen(value)).toBe(true)
+		} finally {
+			registry.component(plugin, host)?.destroy()
+		}
+	})
 	it.each(['tooltip', 'popover'] as const)(
 		'S3 pins the resolved %s delegate override boundary',
 		(profile) => {
@@ -126,7 +241,7 @@ describe('plugin binding helpers', () => {
 					event: 'click',
 					selector: 'a',
 					gate: '.accepted',
-					disabled: false,
+					restricted: true,
 					hosts: () => {
 						calls.handler('hosts')
 						return [host]

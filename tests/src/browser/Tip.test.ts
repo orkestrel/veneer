@@ -236,7 +236,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		} finally {
 			const child = requireValue(root.querySelector<HTMLElement>('button'))
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					child,
 				)
@@ -567,22 +567,40 @@ describe('Tip profile contracts', () => {
 			const root = render(
 				'<section id="scoped"><button class="child" title="Scoped">Host</button></section><section id="factory"><button class="child" title="Factory">Host</button></section>',
 			)
-			const plugin = buildPlugin<Tip>({
-				name: profile,
-				is: profile === 'tooltip' ? createTooltipPlugin().is : createPopoverPlugin().is,
-				create: (element, context) =>
-					new Tip(
-						element,
-						context,
-						{
-							selector: '.child',
-							animation: false,
-							trigger: { hover: true, click: false, focus: false },
-						},
-						profile,
-					),
-				boot: { selector: '#scoped' },
-			})
+			const plugin: ReturnType<typeof buildPlugin<Tip<'tooltip'> | Tip<'popover'>>> =
+				profile === 'tooltip'
+					? buildPlugin<Tip<'tooltip'>>({
+							name: profile,
+							is: createTooltipPlugin().is,
+							create: (element, context) =>
+								new Tip(
+									element,
+									context,
+									{
+										selector: '.child',
+										animation: false,
+										trigger: { hover: true, click: false, focus: false },
+									},
+									'tooltip',
+								),
+							boot: { selector: '#scoped' },
+						})
+					: buildPlugin<Tip<'popover'>>({
+							name: profile,
+							is: createPopoverPlugin().is,
+							create: (element, context) =>
+								new Tip(
+									element,
+									context,
+									{
+										selector: '.child',
+										animation: false,
+										trigger: { hover: true, click: false, focus: false },
+									},
+									'popover',
+								),
+							boot: { selector: '#scoped' },
+						})
 			const scope = createEngine(root, { plugins: [plugin] })
 			const parent = (profile === 'tooltip' ? createTooltip : createPopover)(
 				requireValue(root.querySelector<HTMLElement>('#factory')),
@@ -693,14 +711,16 @@ describe('Tip profile contracts', () => {
 			try {
 				child.click()
 				await waitForDelay(20)
-				const delegated = requireValue(registry.component<Tip>(plugin, child))
+				const delegated = requireValue(
+					registry.component<Tip<'tooltip'> | Tip<'popover'>>(plugin, child),
+				)
 				expect(delegated.visible).toBe(true)
 				expect(delegated.panel?.classList.contains('child-panel')).toBe(true)
 				expect(delegated.panel?.classList.contains('fade')).toBe(false)
 				expect(delegated.panel?.textContent).toBe(profile === 'tooltip' ? 'Child' : 'ChildBody')
 				expect(hook.count).toBe(1)
 			} finally {
-				registry.component<Tip>(plugin, child)?.destroy()
+				registry.component<Tip<'tooltip'> | Tip<'popover'>>(plugin, child)?.destroy()
 				tip.destroy()
 				host.remove()
 			}
@@ -787,13 +807,13 @@ describe('Tip profile contracts', () => {
 				expect(retained.destroyed).toBe(false)
 				const registry = new Registry(document)
 				expect(
-					registry.component<Tip>(
+					registry.component<Tip<'tooltip'> | Tip<'popover'>>(
 						profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 						host,
 					),
 				).toBeUndefined()
 				expect(
-					registry.component<Tip>(
+					registry.component<Tip<'tooltip'> | Tip<'popover'>>(
 						profile === 'tooltip' ? createPopoverPlugin() : createTooltipPlugin(),
 						host,
 					),
@@ -826,7 +846,9 @@ describe('Tip profile contracts', () => {
 			const plugin = profile === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin()
 			try {
 				child.click()
-				const delegated = requireValue(registry.component<Tip>(plugin, child))
+				const delegated = requireValue(
+					registry.component<Tip<'tooltip'> | Tip<'popover'>>(plugin, child),
+				)
 				expect(delegated.profile).toBe(parent.profile)
 				expect(delegated.profile).toBe(profile)
 				await waitForCondition(
@@ -835,13 +857,13 @@ describe('Tip profile contracts', () => {
 				)
 				expect(delegated.visible).toBe(true)
 				expect(
-					registry.component<Tip>(
+					registry.component<Tip<'tooltip'> | Tip<'popover'>>(
 						profile === 'tooltip' ? createPopoverPlugin() : createTooltipPlugin(),
 						child,
 					),
 				).toBeUndefined()
 			} finally {
-				registry.component<Tip>(plugin, child)?.destroy()
+				registry.component<Tip<'tooltip'> | Tip<'popover'>>(plugin, child)?.destroy()
 				parent.destroy()
 				host.remove()
 			}
@@ -870,7 +892,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.visible).toBe(false)
 		} finally {
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				)
@@ -884,7 +906,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const engine = createEngine(document)
 		const owner = new Registry(document)
 		const boot = requireValue(
-			owner.component<Tip>(
+			owner.component<Tip<'tooltip'> | Tip<'popover'>>(
 				plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 				fixture.element,
 			),
@@ -908,7 +930,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			)
 		} finally {
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				)
@@ -940,7 +962,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.phase).toBe('shown')
 		} finally {
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				)
@@ -1014,7 +1036,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(tip.placement).toBeUndefined()
 		} finally {
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				)
@@ -1045,14 +1067,14 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				expect(opened.count).toBe(0)
 				expect(tip.panel).toBeUndefined()
 				expect(
-					new Registry(document).component<Tip>(
+					new Registry(document).component<Tip<'tooltip'> | Tip<'popover'>>(
 						plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 						fixture.element,
 					),
 				).toBeUndefined()
 			} finally {
 				new Registry(document)
-					.component<Tip>(
+					.component<Tip<'tooltip'> | Tip<'popover'>>(
 						plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 						fixture.element,
 					)
@@ -1065,17 +1087,32 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const owner = new Registry(document)
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
-		const component = new Tip(
-			fixture.element,
-			owner.context<Tip>(plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin()),
-			{
-				content: { html: true },
-				sanitize: {
-					transform: (html) => (html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>'),
-				},
-			},
-			plugin,
-		)
+		const component =
+			plugin === 'tooltip'
+				? new Tip(
+						fixture.element,
+						owner.context(createTooltipPlugin()),
+						{
+							content: { html: true },
+							sanitize: {
+								transform: (html) =>
+									html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
+							},
+						},
+						'tooltip',
+					)
+				: new Tip(
+						fixture.element,
+						owner.context(createPopoverPlugin()),
+						{
+							content: { html: true },
+							sanitize: {
+								transform: (html) =>
+									html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
+							},
+						},
+						'popover',
+					)
 		try {
 			component.show()
 			expect(requireValue(component.panel).querySelector('em')?.textContent).toBe('Replacement')
@@ -1085,7 +1122,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			expect(component.destroyed).toBe(true)
 			expect(component.panel).toBeUndefined()
 			expect(
-				owner.component<Tip>(
+				owner.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				),
@@ -1121,7 +1158,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			component.destroy()
 			scope?.destroy()
 			new Registry(document)
-				.component<Tip>(
+				.component<Tip<'tooltip'> | Tip<'popover'>>(
 					plugin === 'tooltip' ? createTooltipPlugin() : createPopoverPlugin(),
 					fixture.element,
 				)
