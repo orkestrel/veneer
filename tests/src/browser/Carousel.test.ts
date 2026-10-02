@@ -6,53 +6,14 @@ import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { createCarousel, createEngine } from '../../../src/browser/factories.js'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts, createOracle, recordTranscript, runSteps } from '../../setupBrowser.js'
+import {
+	buildCarousel,
+	compareTranscripts,
+	createOracle,
+	recordTranscript,
+	runSteps,
+} from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
-
-/** Builds identical carousel markup with controls, indicators, and visible item content. */
-export function buildCarousel(animated = true, count = 3) {
-	const element = build('div', { attributes: { id: 'fixture' } })
-	const host = build('div', {
-		classes: animated ? 'carousel slide' : 'carousel',
-		attributes: { id: 'carousel', tabindex: '0' },
-	})
-	const indicators = build('div', { classes: 'carousel-indicators' })
-	const inner = build('div', { classes: 'carousel-inner' })
-	for (let index = 0; index < count; index++) {
-		indicators.append(
-			build('button', {
-				classes: index === 0 ? 'active' : '',
-				attributes: {
-					'data-bs-target': '#carousel',
-					'data-bs-slide-to': String(index),
-					...(index === 0 ? { 'aria-current': 'true' } : {}),
-				},
-				text: String(index),
-			}),
-		)
-		inner.append(
-			build('div', {
-				classes: index === 0 ? 'carousel-item active' : 'carousel-item',
-				attributes: { style: 'height:80px' },
-				text: `Panel ${index}`,
-			}),
-		)
-	}
-	if (count) host.append(indicators)
-	host.append(inner, build('input'), build('textarea'))
-	element.append(
-		host,
-		build('a', {
-			attributes: { href: '#carousel', 'data-bs-slide': 'next', id: 'next' },
-			text: 'Next',
-		}),
-		build('a', {
-			attributes: { href: '#carousel', 'data-bs-slide': 'prev', id: 'previous' },
-			text: 'Previous',
-		}),
-	)
-	return { element, host, markup: element.outerHTML }
-}
 
 /** Compares matching carousel actions against the Bootstrap realm. */
 export async function compareCarousel(scenario: string, steps: readonly OracleStep[]) {

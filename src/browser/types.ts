@@ -2348,4 +2348,7 @@ export interface SwipeOptions {
  * @example
  * function releaseSwipe(swipe: SwipeInterface): void { swipe.destroy() }
  */
-export interface SwipeInterface extends ComponentInterface {}
+export interface SwipeInterface extends ComponentInterface {
+	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
+	destroy(): void
+}
