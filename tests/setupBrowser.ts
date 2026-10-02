@@ -239,6 +239,55 @@ export function buildAlert(options: BootstrapFixtureOptions = {}) {
 	return { element, markup: element.outerHTML }
 }
 
+/**
+ * Builds a button or anchor toggle with a nested click target.
+ * @param options - Identity and text.
+ * @param anchor - If true, builds an anchor; if false, builds a button.
+ * @returns The host and its serialized markup.
+ */
+export function buildButton(options: BootstrapFixtureOptions = {}, anchor = false) {
+	const element = build(anchor ? 'a' : 'button', {
+		classes: 'btn btn-primary',
+		attributes: {
+			id: options.id ?? 'button',
+			'data-bs-toggle': 'button',
+			'aria-pressed': 'false',
+			...(anchor ? { href: '#button', role: 'button' } : { type: 'button' }),
+		},
+	})
+	element.append(build('span', { text: options.text ?? 'Toggle' }))
+	return { element, markup: element.outerHTML }
+}
+
+/**
+ * Builds a toast with dismiss and focus controls and a short real autohide delay.
+ * @param options - Identity, text, and animation switch.
+ * @param automatic - If true, enables autohide; if false, leaves dismissal to the caller.
+ * @returns The host and its serialized markup.
+ */
+export function buildToast(options: BootstrapFixtureOptions = {}, automatic = false) {
+	const element = build('div', {
+		classes: 'toast hide',
+		attributes: {
+			id: options.id ?? 'toast',
+			role: 'status',
+			'data-bs-animation': String(options.fade ?? false),
+			'data-bs-autohide': String(automatic),
+			'data-bs-delay': '30',
+		},
+	})
+	element.append(
+		build('div', { classes: 'toast-body', text: options.text ?? 'Saved' }),
+		build('button', {
+			attributes: { type: 'button', 'data-bs-dismiss': 'toast' },
+			text: 'Dismiss',
+		}),
+		build('input', { attributes: { id: 'first', 'aria-label': 'First' } }),
+		build('input', { attributes: { id: 'second', 'aria-label': 'Second' } }),
+	)
+	return { element, markup: element.outerHTML }
+}
+
 /** Builds modal dialog/content markup with a dismiss control.
  * @param options - Identity, message, and fade switch; fade defaults to false.
  * @returns Detached markup in both DOM and string form.

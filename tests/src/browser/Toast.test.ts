@@ -1,40 +1,17 @@
 import type { ComponentEvent } from '@src/browser'
-import type { BootstrapFixtureOptions, OracleStep, StepTarget } from '../../setupBrowser.js'
+import type { OracleStep, StepTarget } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { createEngine, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { compareTranscripts, createOracle, recordTranscript, runSteps } from '../../setupBrowser.js'
+import {
+	buildToast,
+	compareTranscripts,
+	createOracle,
+	recordTranscript,
+	runSteps,
+} from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
-
-/**
- * Builds a toast with dismiss and focus controls and a short real autohide delay.
- * @param options - Identity, text, and animation switch.
- * @param automatic - If true, enables autohide; if false, leaves dismissal to the caller.
- * @returns The host and its serialized markup.
- */
-export function buildToast(options: BootstrapFixtureOptions = {}, automatic = false) {
-	const element = build('div', {
-		classes: 'toast hide',
-		attributes: {
-			id: options.id ?? 'toast',
-			role: 'status',
-			'data-bs-animation': String(options.fade ?? false),
-			'data-bs-autohide': String(automatic),
-			'data-bs-delay': '30',
-		},
-	})
-	element.append(
-		build('div', { classes: 'toast-body', text: options.text ?? 'Saved' }),
-		build('button', {
-			attributes: { type: 'button', 'data-bs-dismiss': 'toast' },
-			text: 'Dismiss',
-		}),
-		build('input', { attributes: { id: 'first', 'aria-label': 'First' } }),
-		build('input', { attributes: { id: 'second', 'aria-label': 'Second' } }),
-	)
-	return { element, markup: element.outerHTML }
-}
 
 /** Drives the same real delays and mouseout events through either family method adapter. */
 export async function driveToast(

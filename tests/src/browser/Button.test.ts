@@ -1,32 +1,12 @@
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
-import type { BootstrapFixtureOptions, OracleStep } from '../../setupBrowser.js'
+import type { OracleStep } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
 import { createButton, createEngine } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import { buildButton, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
 import 'bootstrap/dist/css/bootstrap.css'
-
-/**
- * Builds a button or anchor toggle with a nested click target.
- * @param options - Identity and text.
- * @param anchor - If true, builds an anchor; if false, builds a button.
- * @returns The host and its serialized markup.
- */
-export function buildButton(options: BootstrapFixtureOptions = {}, anchor = false) {
-	const element = build(anchor ? 'a' : 'button', {
-		classes: 'btn btn-primary',
-		attributes: {
-			id: options.id ?? 'button',
-			'data-bs-toggle': 'button',
-			'aria-pressed': 'false',
-			...(anchor ? { href: '#button', role: 'button' } : { type: 'button' }),
-		},
-	})
-	element.append(build('span', { text: options.text ?? 'Toggle' }))
-	return { element, markup: element.outerHTML }
-}
 
 /** Drives identical toggles and requires the notification departure at every step. */
 export async function compareButton(steps: readonly OracleStep[], anchor = false, planted = false) {
