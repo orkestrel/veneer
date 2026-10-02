@@ -1138,6 +1138,7 @@ describe('Tailwind similar-pair conformance', () => {
 		}
 	})
 })
+import { TAILWIND_CLASSES } from '../app/browser/constants.js'
 import { readExemptions } from './setup.js'
 import {
 	collectMirror,
@@ -1373,5 +1374,34 @@ describe('Tailwind compatibility recipe', () => {
 		expect(record.recipe + '\n.planted { color: red }').not.toBe(
 			await compileRecipe(RECIPE_INPUT, record.candidates),
 		)
+	})
+	it('pins the showcase recipe record to live compiles over the registry and the Tailwind specimens', async () => {
+		const record = readRecipe('app/browser/recipe.json')
+		const inventory = readTailwindInventory()
+		const registry = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
+		expect(record.tailwindcss).toEqual({
+			version: inventory.version,
+			integrity: inventory.integrity,
+			digest: inventory.digest,
+		})
+		expect(record.sheet).toBe(
+			createHash('sha256').update(readFileSync(TAILWIND_SHEET_PATH)).digest('hex'),
+		)
+		expect(record.candidates).toEqual([...new Set([...registry, ...TAILWIND_CLASSES])].sort())
+		const recipe = await compileRecipe(RECIPE_INPUT, record.candidates)
+		const unexcluded = await compileRecipe(
+			RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''),
+			record.candidates,
+		)
+		expect(record.recipe).toBe(recipe)
+		expect(record.unexcluded).toBe(unexcluded)
+		const registered = new Set(registry)
+		expect(collectRecipeClasses(record.recipe).filter((name) => registered.has(name))).toEqual([])
+		expect(collectRecipeClasses(record.recipe)).toEqual([...TAILWIND_CLASSES].sort())
+		expect(collectRecipeClasses(record.unexcluded)).toEqual(
+			expect.arrayContaining(['collapse', 'container', 'mt-3']),
+		)
+		expect(record.recipe + '\n.planted { color: red }').not.toBe(recipe)
+		expect(record.unexcluded + '\n.planted { color: red }').not.toBe(unexcluded)
 	})
 })
