@@ -21716,7 +21716,7 @@
 							type="button"
 							class="btn-close"
 							data-bs-dismiss="toast"
-							aria-label="Close"
+							aria-label="Close the build pipeline toast"
 						></button>
 					</div>
 					<div class="toast-body">Release 4.2.0 deployed to the staging cluster.</div>
@@ -21755,7 +21755,7 @@
 							type="button"
 							class="btn-close btn-close-white me-2 m-auto"
 							data-bs-dismiss="toast"
-							aria-label="Close"
+							aria-label="Close the invoice toast"
 						></button>
 					</div>
 				</div>
@@ -21796,7 +21796,7 @@
 								type="button"
 								class="btn-close"
 								data-bs-dismiss="toast"
-								aria-label="Close"
+								aria-label="Close the Mira Patel toast"
 							></button>
 						</div>
 						<div class="toast-body">The draft contract is ready for your review.</div>
@@ -21826,7 +21826,7 @@
 								type="button"
 								class="btn-close"
 								data-bs-dismiss="toast"
-								aria-label="Close"
+								aria-label="Close the calendar toast"
 							></button>
 						</div>
 						<div class="toast-body">Design review starts at 14:00 in room 3.</div>
@@ -23016,7 +23016,7 @@
   }
 }
 `;new class{#e;#t;#n;#r;#i;#a=new Set;#o=``;#s;constructor(e){this.#e=e,this.#t=e.createElement(`style`),this.#t.id=`veneer-bootstrap`,this.#t.textContent=Nn,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=mi}start(){this.destroy();let e=this.#e;this.#o=e.title,this.#s=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=Fr,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=pi(e,`bootstrap`,`light`),n=new AbortController,r=n.signal;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#d(e.target),{signal:r});let i=t.querySelector(`main`);i?.addEventListener(`click`,e=>this.#c(e),{signal:r}),i?.addEventListener(`click`,e=>this.#l(e.target),{signal:r}),i?.addEventListener(`submit`,e=>e.preventDefault(),{signal:r});for(let e of[u.open,u.close])t.addEventListener(e,e=>this.#u(e),{signal:r});e.defaultView?.addEventListener(`pagehide`,()=>this.destroy(),{once:!0,signal:r}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0;for(let e of this.#a)e.destroy();this.#a.clear(),e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#o,this.#s===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#s)}#c(e){let t=e.target;t instanceof Element&&t.closest(`a`)?.getAttribute(`href`)===`#`&&e.preventDefault()}#l(t){if(!(t instanceof Element))return;let n=t.closest(`button[aria-controls]`)?.getAttribute(`aria-controls`);if(n==null)return;let r=this.#r?.querySelector(`#${CSS.escape(n)}`);if(!(r instanceof HTMLElement)||!r.classList.contains(e.bootstrap.components.toast.base))return;let i=Mn(r);this.#a.add(i),i.show()}#u(e){if(!(e.target instanceof Element)||e.target.id!==`example-modal`)return;let t=this.#r?.querySelector(`#dialog-status`);t&&(t.textContent=e.type===u.open?qr.open:qr.close)}#d(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=Ir.find(e=>e.value===n.value)?.value,i=Lr.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.classList.toggle(`text-body-emphasis`,!t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=Qr(a,o))}}(document).start(),jn(document),window.addEventListener(`pagehide`,()=>jn(document).destroy(),{once:!0});</script>
-		<meta name="build-id" content="7b277fbab19abdc69d75e8c91699c2277f3e0179f1f25312c4f0a86b9304efec" />
+		<meta name="build-id" content="f4bae7f9c42ee5530cc722838762d0e7a6eb5810fe9987bfe1454da0bd0586b0" />
 	</head>
 	<body>
 	</body>

@@ -1,4 +1,14 @@
 import type {
+	ButtonInterface,
+	AlertInterface,
+	CollapseInterface,
+	DropdownInterface,
+	TipInterface,
+	ToastInterface,
+	CarouselInterface,
+	ModalInterface,
+	OffcanvasInterface,
+	EngineInterface,
 	ComponentInterface,
 	PluginInput,
 	PluginInteraction,
@@ -22,6 +32,8 @@ import {
 	FOCUSABLE_SELECTOR,
 	build,
 	clickAccessible,
+	clickAccessibleWithin,
+	hoverAccessible,
 	createPointerEvent,
 	isReachable,
 	isRendered,
@@ -33,11 +45,14 @@ import {
 	readStates,
 	readStyle,
 	resolveRendered,
+	resolveAccessibleWithin,
+	traverseAccessibleWithin,
 	waitForAnimations,
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
+import { createEngine } from '@src/browser'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
@@ -393,7 +408,7 @@ let mounted: Showcase | undefined
  */
 export async function buildShowcase(): Promise<Showcase> {
 	const { Showcase } = await import('@app/browser')
-	mounted?.destroy()
+	destroyShowcase()
 	const showcase = new Showcase(document)
 	showcase.start()
 	mounted = showcase
@@ -459,6 +474,9 @@ export async function traverseFocus(role: string, name: string): Promise<HTMLEle
  * ```
  */
 export function destroyShowcase(): void {
+	componentRegions.clear()
+	journeyEngine?.destroy()
+	journeyEngine = undefined
 	mounted?.destroy()
 	mounted = undefined
 }
@@ -1102,6 +1120,2177 @@ export const PAIR_SCENARIOS: ReadonlyArray<
 		),
 	),
 )
+
+/** Describes the named control and rendered reading a component row drives. */
+export interface ComponentSpecimen {
+	readonly region: string
+	readonly control: string
+	readonly text?: string
+	readonly siblings?: readonly string[]
+	readonly buttons?: ReadonlyMap<string, HTMLElement>
+	readonly tabs?: ReadonlyMap<string, HTMLElement>
+	readonly content?: Readonly<Record<string, string>>
+	readonly options?: readonly string[]
+	readonly focused?: boolean
+	readonly opener?: string
+	readonly indicators?: readonly string[]
+	readonly dialog?: string
+	readonly role?: string
+	readonly clicks?: number
+	readonly navigation?: string
+	readonly widths?: readonly number[]
+}
+
+/** Carries a component's specimen alongside its shared statechart phases. */
+export interface ComponentScenario<S extends string = string> extends StateScenario<
+	S,
+	string,
+	ComponentSpecimen
+> {
+	readonly specimen: ComponentSpecimen
+}
+
+/** Describes a component table and the variant that owns its interface readings. */
+export interface ComponentTable {
+	readonly family: string
+	readonly variant: string
+	readonly scenarios: readonly ComponentScenario[]
+	readonly state: (context: ComponentSpecimen) => string
+}
+
+let journeyEngine: EngineInterface | undefined
+const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
+
+/**
+ * Boots the page's engine and releases the preceding journey scope.
+ * @returns The engine owned by showcase cleanup.
+ */
+export function startJourneyEngine(): EngineInterface {
+	journeyEngine?.destroy()
+	journeyEngine = createEngine(document)
+	return journeyEngine
+}
+
+/**
+ * Reuses the mounted showcase, restoring a specimen removed by alert dismissal.
+ * @param scenario - The table row whose specimen is required.
+ * @param variant - The journey project's theme and viewport.
+ * @returns The specimen shared by the row's phases.
+ */
+export async function buildComponent(
+	scenario: ComponentScenario,
+	variant: JourneyVariant,
+): Promise<ComponentSpecimen> {
+	if (
+		mounted === undefined ||
+		((scenario.arrange === arrangeAlertVisibility ||
+			(scenario.arrange === arrangeToastVisibility && scenario.specimen.opener === undefined)) &&
+			scenario.specimen.text !== undefined &&
+			!readPerception(scenario.specimen.region).includes(scenario.specimen.text))
+	) {
+		await buildJourney(variant)
+	}
+	if (journeyEngine === undefined) startJourneyEngine()
+	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
+		await openComponentDialog(scenario.specimen)
+	const regionKey = `${scenario.specimen.region}:${scenario.specimen.navigation ?? scenario.specimen.opener ?? ''}`
+	const existing = componentRegions.get(regionKey)
+	if (existing !== undefined) return { ...scenario.specimen, ...existing }
+	const scope =
+		scenario.specimen.navigation === undefined
+			? page.getByRole('region', { name: scenario.specimen.region, exact: true })
+			: page.getByRole('navigation', { name: scenario.specimen.navigation, exact: true })
+	const controls = {
+		buttons: new Map(
+			scope
+				.getByRole('button', { includeHidden: true })
+				.elements()
+				.filter((element): element is HTMLElement => element instanceof HTMLElement)
+				.map((element) => [readName(element), element]),
+		),
+		tabs: new Map(
+			scope
+				.getByRole('tab', { includeHidden: true })
+				.elements()
+				.filter((element): element is HTMLElement => element instanceof HTMLElement)
+				.map((element) => [readName(element), element]),
+		),
+	}
+	componentRegions.set(regionKey, controls)
+	return { ...scenario.specimen, ...controls }
+}
+
+/**
+ * Reads a toggle button's announced pressed state inside its named section.
+ * @param context - The specimen's region and accessible control name.
+ * @returns The state announced by aria-pressed.
+ */
+export function readButtonSelection(
+	context: ComponentSpecimen,
+): `pressed=${ButtonInterface['active']}` {
+	return readStates(resolveAccessibleWithin(context.region, 'button', context.control)).includes(
+		'pressed=true',
+	)
+		? 'pressed=true'
+		: 'pressed=false'
+}
+
+async function arrangeButtonSelection(
+	context: ComponentSpecimen,
+	state: `pressed=${ButtonInterface['active']}`,
+): Promise<void> {
+	if (document.activeElement !== context.buttons?.get(context.control))
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	if (readButtonSelection(context) !== state)
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertButtonSelection(context, state)
+}
+
+async function actOnComponentButton(context: ComponentSpecimen, event: string): Promise<void> {
+	if (event === 'click' && context.navigation !== undefined)
+		await clickNavigationControl(context.navigation, context.control)
+	else if (event === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
+	else await pressKeys(event)
+}
+
+async function assertButtonSelection(
+	context: ComponentSpecimen,
+	state: `pressed=${ButtonInterface['active']}`,
+): Promise<void> {
+	await waitForCondition(
+		`${context.region} ${context.control} announces ${state}`,
+		() => readButtonSelection(context) === state,
+	)
+}
+
+/** Lists click, keyboard activation, and unchanged Escape doors on every live toggle button. */
+export const BUTTON_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`pressed=${ButtonInterface['active']}`>
+> = Object.freeze(
+	[
+		{ region: 'Buttons', control: 'Email updates' },
+		{ region: 'Buttons', control: 'Desktop alerts' },
+		{ region: 'Live examples', control: 'Toggle selection' },
+	]
+		.flatMap((specimen) =>
+			[false, true].flatMap((pressed) =>
+				['click', '{Enter}', ' ', '{Escape}'].map(
+					(event): ComponentScenario<`pressed=${ButtonInterface['active']}`> => ({
+						specimen,
+						transition: {
+							name: `${specimen.control} ${pressed} through ${event}`,
+							from: `pressed=${pressed}`,
+							event,
+							to: `pressed=${event === '{Escape}' ? pressed : !pressed}`,
+						},
+						arrange: arrangeButtonSelection,
+						act: actOnComponentButton,
+						assert: assertButtonSelection,
+					}),
+				),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Email updates' ||
+				transition.from === transition.to ||
+				transition.event === 'click',
+		),
+)
+
+/**
+ * Reads alert visibility from the sentence painted in its containing region.
+ * @param context - The specimen and its alert sentence.
+ * @returns The settled alert state.
+ */
+export function readAlertVisibility(
+	context: ComponentSpecimen,
+): Extract<AlertInterface['phase'], 'shown' | 'hidden'> {
+	return readPerception(context.region).includes(requireValue(context.text)) ? 'shown' : 'hidden'
+}
+
+async function arrangeAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await clickAccessibleWithin(
+		'Contents',
+		'link',
+		context.region === 'Alerts' ? 'Alerts' : 'Live components',
+	)
+	await traverseAccessibleWithin(context.region, 'button', context.control)
+	await assertAlertVisibility(context, state)
+}
+
+async function assertAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.region} alert reads ${state}`,
+		() => readAlertVisibility(context) === state,
+	)
+}
+
+async function actOnAlertDismissal(context: ComponentSpecimen, event: string): Promise<void> {
+	// The section alert has no role; its dismiss control identifies the Bootstrap event host.
+	const host = requireValue(
+		resolveAccessibleWithin(context.region, 'button', context.control).closest('.alert'),
+	)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of ['close.bs.alert', 'closed.bs.alert'])
+		host.addEventListener(name, recorder.handler)
+	try {
+		await actOnComponentButton(context, event)
+		if (event !== '{Escape}')
+			await waitForCondition('the dismissed alert is detached', () => !host.isConnected)
+		await waitForFrame()
+		const expected = event === '{Escape}' ? '' : 'close.bs.alert,closed.bs.alert'
+		const actual = recorder.calls.map(([recorded]) => recorded.type).join(',')
+		if (actual !== expected)
+			throw new Error(`Alert events: expected ${expected}; received ${actual}`)
+	} finally {
+		for (const name of ['close.bs.alert', 'closed.bs.alert'])
+			host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists the dismiss and unchanged Escape doors on both live alerts. */
+export const ALERT_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ region: 'Alerts', control: 'Close', text: 'Unsaved changes.' },
+		{ region: 'Live examples', control: 'Dismiss notice', text: 'This is an example notice.' },
+	]
+		.flatMap((specimen) =>
+			['{Escape}', 'click', '{Enter}', ' '].map(
+				(event): ComponentScenario<Extract<AlertInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} through ${event}`,
+						from: 'shown',
+						event,
+						to: event === '{Escape}' ? 'shown' : 'hidden',
+					},
+					arrange: arrangeAlertVisibility,
+					act: actOnAlertDismissal,
+					assert: assertAlertVisibility,
+				}),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Close' ||
+				transition.from === transition.to ||
+				transition.event === 'click',
+		),
+)
+
+/**
+ * Reads the expanded state a collapse trigger announces.
+ * @param context - The named trigger.
+ * @returns The settled Bootstrap visibility state.
+ */
+export function readDisclosureVisibility(
+	context: ComponentSpecimen,
+): Extract<CollapseInterface['phase'], 'shown' | 'hidden'> {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
+		? 'shown'
+		: 'hidden'
+}
+
+async function assertDisclosureVisibility(
+	context: ComponentSpecimen,
+	state: string,
+): Promise<void> {
+	await waitForCondition(
+		`${context.control} announces ${state}`,
+		() => readDisclosureVisibility(context) === state,
+	)
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const panel = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+	)
+	await waitForAnimations(panel)
+	await waitForCondition(
+		`${context.control} panel paints ${state}`,
+		() => isRendered(panel) === (state === 'shown'),
+	)
+	if (
+		state === 'shown' &&
+		!panel.innerText.replaceAll(/\s+/g, ' ').includes(requireValue(context.text))
+	)
+		throw new Error(`${context.control} lost its panel sentence`)
+}
+
+async function arrangeDisclosureVisibility(
+	context: ComponentSpecimen,
+	state: string,
+): Promise<void> {
+	if (document.activeElement !== context.buttons?.get(context.control)) {
+		await actOnComponentButton(context, 'click')
+		await assertDisclosureVisibility(context, readDisclosureVisibility(context))
+	}
+	if (readDisclosureVisibility(context) !== state) {
+		await actOnComponentButton(context, 'click')
+		await assertDisclosureVisibility(context, state)
+	}
+}
+
+async function actOnDisclosureControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const panel = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+	)
+	const shown = readDisclosureVisibility(context) === 'shown'
+	const expected =
+		event === '{Escape}'
+			? []
+			: shown
+				? ['hide.bs.collapse', 'hidden.bs.collapse']
+				: ['show.bs.collapse', 'shown.bs.collapse']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of expected) panel.addEventListener(name, recorder.handler)
+	try {
+		await actOnComponentButton(context, event)
+		await waitForCondition(
+			`${context.control} completes ${event}`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted collapse events out of order`)
+	} finally {
+		for (const name of expected) panel.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists both directions and Escape on vertical, horizontal, and live-example disclosures. */
+export const COLLAPSE_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Collapse',
+			control: 'Depot hours',
+			text: 'Deliveries to the Riverside depot arrive between 07:00 and 09:00 and need a signature at the gate.',
+		},
+		{
+			region: 'Collapse',
+			control: 'Delivery details',
+			text: 'Deliveries to the Riverside depot arrive between 07:00 and 09:00.',
+		},
+		{ region: 'Collapse', control: 'Order filters', text: 'Filters: open orders, this month.' },
+		{
+			region: 'Live examples',
+			control: 'Expand details',
+			text: 'This panel opens and closes without replacing its content.',
+		},
+	]
+		.flatMap((specimen) =>
+			[false, true].flatMap((shown) =>
+				['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}'].map(
+					(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+						specimen,
+						transition: {
+							name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
+							from: shown ? 'shown' : 'hidden',
+							event,
+							to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+						},
+						arrange: arrangeDisclosureVisibility,
+						act: actOnDisclosureControl,
+						assert: assertDisclosureVisibility,
+					}),
+				),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Depot hours' ||
+				transition.from === transition.to ||
+				transition.event === '{Enter}{Enter}' ||
+				transition.event === 'click',
+		),
+)
+
+/**
+ * Reads the expanded header in an accordion, refusing simultaneous expanded siblings.
+ * @param context - The accordion's accessible header names.
+ * @returns The expanded header name, or none.
+ */
+export function readAccordionSelection(context: ComponentSpecimen): string {
+	const expanded = requireValue(context.siblings).filter(
+		(control) => readDisclosureVisibility({ ...context, control }) === 'shown',
+	)
+	if (expanded.length > 1)
+		throw new Error(`Accordion has expanded siblings: ${expanded.join(', ')}`)
+	return expanded[0] ?? 'none'
+}
+
+async function assertAccordionSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`Accordion selects ${state}`,
+		() => readAccordionSelection(context) === state,
+	)
+	for (const control of requireValue(context.siblings)) {
+		const trigger = requireValue(context.buttons?.get(control))
+		const panel = requireValue(
+			document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+		)
+		await waitForAnimations(panel)
+		await waitForCondition(
+			`${control} panel visibility`,
+			() => isRendered(panel) === (control === state),
+		)
+		if (control === state && panel.innerText.trim() === '')
+			throw new Error(`${control} renders an empty panel`)
+	}
+}
+
+async function arrangeAccordionSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const selected = readAccordionSelection(context)
+	if (selected !== state) {
+		await clickAccessibleWithin(context.region, 'button', state === 'none' ? selected : state)
+		await assertAccordionSelection(context, state)
+	}
+	if (document.activeElement !== context.buttons?.get(context.control)) {
+		const siblings = requireValue(context.siblings)
+		const focused = siblings.findIndex(
+			(name) => document.activeElement === context.buttons?.get(name),
+		)
+		const distance = siblings.indexOf(context.control) - focused
+		if (focused < 0) {
+			await clickAccessibleWithin('Contents', 'link', 'Accordion')
+			await traverseAccessibleWithin(context.region, 'button', context.control)
+		} else {
+			await pressKeys(
+				distance < 0 ? `{Shift>}${'{Tab}'.repeat(-distance)}{/Shift}` : '{Tab}'.repeat(distance),
+			)
+			if (document.activeElement !== context.buttons?.get(context.control))
+				throw new Error(`Accordion traversal did not reach ${context.control}`)
+		}
+	}
+	await assertAccordionSelection(context, state)
+}
+
+/** Lists each accordion header's open, close, sibling-switch, and unchanged Escape doors. */
+export const ACCORDION_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[
+		['Shipping and delivery', 'Returns and exchanges', 'Warranty coverage'],
+		['Billing cycle', 'Adding seats', 'Cancelling a plan'],
+	]
+		.flatMap((siblings) =>
+			['none', ...siblings].flatMap((from) =>
+				siblings.flatMap((control) =>
+					['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}'].map((event) => ({
+						specimen: { region: 'Accordion', control, siblings },
+						transition: {
+							name: `${from} through ${control} ${event}`,
+							from,
+							event,
+							to: event === '{Escape}' ? from : from === control ? 'none' : control,
+						},
+						arrange: arrangeAccordionSelection,
+						act: actOnDisclosureControl,
+						assert: assertAccordionSelection,
+					})),
+				),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.siblings?.[0] === 'Shipping and delivery' ||
+				transition.from === transition.to ||
+				transition.event === '{Enter}{Enter}' ||
+				(transition.event === 'click' &&
+					specimen.control === 'Billing cycle' &&
+					(transition.from === 'none' || transition.from === specimen.control)),
+		),
+)
+
+/**
+ * Reads the selected tab within one tab, pill, or list specimen.
+ * @param context - The specimen's tab names and rendered controls.
+ * @returns The selected tab's accessible name.
+ * @throws Thrown when the specimen announces no selected tab or several.
+ */
+export function readTabSelection(context: ComponentSpecimen): string {
+	const selected = requireValue(context.siblings).filter((name) =>
+		readStates(requireValue(context.tabs?.get(name))).includes('selected=true'),
+	)
+	if (selected.length !== 1) throw new Error(`Tabs announce ${selected.length} selected controls`)
+	return requireValue(selected[0])
+}
+
+async function assertTabSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(`Tabs select ${state}`, () => readTabSelection(context) === state)
+	for (const name of requireValue(context.siblings)) {
+		const tab = requireValue(context.tabs?.get(name))
+		const panel = requireValue(
+			document.getElementById(requireValue(tab.getAttribute('aria-controls'))),
+		)
+		await waitForAnimations(panel)
+		await waitForCondition(
+			`${name} panel and selection agree`,
+			() =>
+				isRendered(panel) === (name === state) &&
+				readStates(tab).includes(`selected=${name === state}`),
+		)
+	}
+	const sentence = requireValue(context.content?.[state])
+	if (!readPerception(state).includes(sentence))
+		throw new Error(`${state} does not paint ${sentence}`)
+}
+
+async function arrangeTabSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const selected = readTabSelection(context)
+	if (document.activeElement !== context.tabs?.get(selected))
+		await clickAccessibleWithin(context.region, 'tab', selected)
+	const siblings = requireValue(context.siblings)
+	const steps =
+		(siblings.indexOf(state) - siblings.indexOf(selected) + siblings.length) % siblings.length
+	for (let step = 0; step < steps; step++) await pressKeys('{ArrowRight}')
+	await assertTabSelection(context, state)
+}
+
+async function actOnTabSelection(context: ComponentSpecimen, event: string): Promise<void> {
+	const selected = readTabSelection(context)
+	const host = requireValue(requireValue(context.tabs?.get(selected)).closest('[role="tablist"]'))
+	const names = ['hide.bs.tab', 'show.bs.tab', 'hidden.bs.tab', 'shown.bs.tab']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'click') await clickAccessibleWithin(context.region, 'tab', selected)
+		else await pressKeys(event)
+		await waitForFrame()
+		const expected = readTabSelection(context) === selected ? [] : names
+		await waitForCondition('tab transition completes', () => recorder.count === expected.length)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error('Tab events depart from hide, show, hidden, shown order')
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists arrow, boundary, selected-click, and Escape doors for tab, pill, list, and live-example panes. */
+export const TAB_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[
+		{
+			region: 'Navs and tabs',
+			content: {
+				Shipment: 'Order 7731 ships from Rotterdam on 2026-10-06 in two parcels.',
+				History: 'Created on 2026-09-29 and paid on 2026-09-30.',
+			},
+		},
+		{
+			region: 'Navs and tabs',
+			content: {
+				Route: 'Rotterdam to Lisbon by sea, then by road to the Évora depot.',
+				Customs: 'Cleared at Rotterdam on 2026-10-04 under declaration CD-55120.',
+			},
+		},
+		{
+			region: 'List group',
+			content: {
+				Stock: '1,240 pallets on hand across aisles A to F.',
+				Inbound: 'Three trucks arrive at Gate 3 before noon.',
+				Outbound: 'Order 7731 leaves on the Tuesday sailing.',
+			},
+		},
+		{
+			region: 'Live examples',
+			content: {
+				Details: 'Expand details',
+				Notes: 'Tab selection keeps the panel and its accessible state together.',
+			},
+		},
+	]
+		.flatMap(({ region, content }) =>
+			Object.keys(content).flatMap((from, index, siblings) =>
+				[
+					'click',
+					'{ArrowLeft}',
+					'{ArrowRight}',
+					'{ArrowUp}',
+					'{ArrowDown}',
+					'{Home}',
+					'{End}',
+					'{Escape}',
+				].map((event) => ({
+					specimen: { region, control: from, siblings, content },
+					transition: {
+						name: `${region} ${from} through ${event}`,
+						from,
+						event,
+						to:
+							event === 'click' || event === '{Escape}'
+								? from
+								: requireValue(
+										siblings[
+											event === '{Home}'
+												? 0
+												: event === '{End}'
+													? siblings.length - 1
+													: (index +
+															(event === '{ArrowLeft}' || event === '{ArrowUp}' ? -1 : 1) +
+															siblings.length) %
+														siblings.length
+										],
+									),
+					},
+					arrange: arrangeTabSelection,
+					act: actOnTabSelection,
+					assert: assertTabSelection,
+				})),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.region === 'List group' ||
+				transition.from === transition.to ||
+				transition.event === '{ArrowRight}',
+		),
+)
+
+/**
+ * Reads the dropdown toggle's announced expansion.
+ * @param context - The named menu toggle and its rendered control.
+ * @returns The expansion announced by aria-expanded.
+ */
+export function readDropdownExpansion(
+	context: ComponentSpecimen,
+): `expanded=${DropdownInterface['visible']}` {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('expanded')
+		? 'expanded=true'
+		: 'expanded=false'
+}
+
+async function assertDropdownExpansion(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} announces ${state}`,
+		() => readDropdownExpansion(context) === state,
+	)
+	// Bootstrap places this roleless list next to the toggle; the control owns its DOM contract.
+	const menu = requireValue(requireValue(context.buttons?.get(context.control)).nextElementSibling)
+	await waitForCondition(
+		`${context.control} menu visibility`,
+		() => isRendered(menu) === (state === 'expanded=true'),
+	)
+	if (state === 'expanded=true' && menu instanceof HTMLElement) {
+		for (const choice of requireValue(context.options))
+			if (!menu.innerText.includes(choice)) throw new Error(`${context.control} lost ${choice}`)
+	}
+}
+
+async function arrangeDropdownExpansion(context: ComponentSpecimen, state: string): Promise<void> {
+	if (context.opener !== undefined) await openComponentDialog(context)
+	if (document.activeElement !== context.buttons?.get(context.control))
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	if (readDropdownExpansion(context) !== state)
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	await assertDropdownExpansion(context, state)
+}
+
+async function actOnDropdownControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const names = ['show.bs.dropdown', 'shown.bs.dropdown', 'hide.bs.dropdown', 'hidden.bs.dropdown']
+	const recorder = createRecorder<readonly [Event]>()
+	const before = readDropdownExpansion(context)
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'outside') {
+			if (context.dialog !== undefined) await clickDialogControl(context.dialog, 'Done')
+			else await clickAccessible('button', 'Bootstrap only')
+		} else if (requireValue(context.options).includes(event))
+			await clickAccessibleWithin(context.region, context.role ?? 'link', event)
+		else await actOnComponentButton(context, event)
+		await waitForFrame()
+		const after = readDropdownExpansion(context)
+		const expected =
+			before === after ? [] : after === 'expanded=true' ? names.slice(0, 2) : names.slice(2)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected dropdown events`)
+		if (event.startsWith('{Arrow')) {
+			const focused = document.activeElement
+			const destination =
+				event === '{ArrowUp}'
+					? context.options?.at(-1)
+					: context.options?.[event === '{ArrowDown}{ArrowDown}' ? 1 % context.options.length : 0]
+			if (!(focused instanceof HTMLElement) || readName(focused) !== requireValue(destination))
+				throw new Error(`${context.control} arrow did not reach a menu option`)
+		}
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists each live section menu's opening, closing, item, outside-click, and keyboard refusal doors. */
+export const DROPDOWN_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+> = Object.freeze(
+	[
+		{
+			region: 'Dropdowns',
+			control: 'Export',
+			options: ['CSV file', 'Excel workbook', 'PDF summary'],
+		},
+		{
+			region: 'Dropdowns',
+			control: 'More publishing options',
+			options: ['Schedule', 'Publish to staging', 'Save as template'],
+		},
+		{ region: 'Dropdowns', control: 'Status', options: ['Available', 'In a meeting', 'Away'] },
+		{ region: 'Dropdowns', control: 'Move to', options: ['Backlog', 'In progress', 'Done'] },
+		{ region: 'Dropdowns', control: 'Assign', options: ['Mira Patel', 'Jonas Berg', 'Ana Ruiz'] },
+		{ region: 'Dropdowns', control: 'Sort', options: ['Recent first', 'Oldest first'] },
+		{ region: 'Dropdowns', control: 'Zoom', options: ['Fit to width', 'Actual size'] },
+		{ region: 'Dropdowns', control: 'Columns', options: ['Owner', 'Due date'] },
+		{ region: 'Dropdowns', control: 'Density', options: ['Compact', 'Comfortable'] },
+		{ region: 'Navbar', control: 'Notebooks', options: ['Birds', 'Wildflowers'] },
+	]
+		.flatMap((specimen) =>
+			[false, true].flatMap((expanded) =>
+				[
+					'click',
+					'{Enter}',
+					'{ArrowDown}',
+					'{ArrowUp}',
+					'{ArrowDown}{ArrowDown}',
+					'{Escape}',
+					'outside',
+					...(expanded ? specimen.options : []),
+				].map((event): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
+					specimen,
+					transition: {
+						name: `${specimen.control} ${expanded} through ${event}`,
+						from: `expanded=${expanded}`,
+						event,
+						to: `expanded=${event === 'click' || event === '{Enter}' ? !expanded : event.startsWith('{Arrow')}`,
+					},
+					arrange: arrangeDropdownExpansion,
+					act: actOnDropdownControl,
+					assert: assertDropdownExpansion,
+				})),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Export' ||
+				transition.from === transition.to ||
+				transition.event === 'click',
+		),
+)
+
+/**
+ * Reads whether a tooltip or popover trigger announces a description.
+ * @param context - The trigger's named specimen.
+ * @returns The tip's settled visibility state.
+ */
+export function readTipVisibility(
+	context: ComponentSpecimen,
+): Extract<TipInterface['phase'], 'shown' | 'hidden'> {
+	return readStates(requireValue(context.buttons?.get(context.control))).includes('described')
+		? 'shown'
+		: 'hidden'
+}
+
+async function assertTipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} description is ${state}`,
+		() => readTipVisibility(context) === state,
+	)
+	if (state === 'hidden') return
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const tip = requireValue(
+		document.getElementById(requireValue(trigger.getAttribute('aria-describedby'))),
+	)
+	await waitForAnimations(tip)
+	await waitForCondition(
+		`${context.control} paints its description`,
+		() =>
+			isRendered(tip) && tip.innerText.replaceAll(/\s+/g, ' ').includes(requireValue(context.text)),
+	)
+	if (readRole(tip) !== 'tooltip')
+		throw new Error(`${context.control} description has no tooltip role`)
+}
+
+async function arrangeTooltipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await clickAccessible('button', 'Bootstrap only')
+	await assertTipVisibility(context, 'hidden')
+	if (state === 'shown') {
+		if (context.focused) {
+			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await traverseAccessibleWithin(context.region, 'button', context.control)
+		} else await hoverAccessible('button', context.control)
+		await assertTipVisibility(context, state)
+	}
+}
+
+async function actOnTipControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const profile = requireValue(trigger.getAttribute('data-bs-toggle'))
+	const names = ['show', 'inserted', 'shown', 'hide', 'hidden'].map(
+		(name) => `${name}.bs.${profile}`,
+	)
+	const before = readTipVisibility(context)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) trigger.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'hover') await hoverAccessible('button', context.control)
+		else if (event === 'leave') await hoverAccessible('button', 'Bootstrap only')
+		else if (event === 'focus') {
+			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await traverseAccessibleWithin(context.region, 'button', context.control)
+		} else if (event === 'blur') await pressKeys('{Tab}')
+		else await actOnComponentButton(context, event)
+		await waitForFrame()
+		const changes =
+			event === 'hover' || event === 'focus'
+				? before === 'hidden'
+				: event === 'leave' || event === 'blur'
+					? before === 'shown'
+					: event !== '{Escape}'
+		const expected = !changes ? [] : before === 'hidden' ? names.slice(0, 3) : names.slice(3)
+		await waitForCondition(
+			`${context.control} finishes its ${event} events`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected tip events`)
+	} finally {
+		for (const name of names) trigger.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists hover, focus, leave, blur, and unchanged doors on each live section tooltip. */
+export const TOOLTIP_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ control: 'Hint above', text: 'Tooltip on top' },
+		{ control: 'Hint to the right', text: 'Tooltip on the right' },
+		{ control: 'Hint below', text: 'Tooltip below' },
+		{ control: 'Hint to the left', text: 'Tooltip on the left' },
+	]
+		.flatMap((specimen) =>
+			['hover', 'focus', 'leave', 'blur', '{Escape}', 'hover again'].map(
+				(door): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen: {
+						...specimen,
+						region: 'Tooltips',
+						focused: door === 'blur' || door === '{Escape}',
+					},
+					transition: {
+						name: `${specimen.control} through ${door}`,
+						from: door === 'hover' || door === 'focus' ? 'hidden' : 'shown',
+						event: door === 'hover again' ? 'hover' : door,
+						to: door === 'leave' || door === 'blur' ? 'hidden' : 'shown',
+					},
+					arrange: arrangeTooltipVisibility,
+					act: actOnTipControl,
+					assert: assertTipVisibility,
+				}),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Hint above' ||
+				transition.from === transition.to ||
+				transition.event === 'hover' ||
+				transition.event === 'leave',
+		),
+)
+
+async function arrangePopoverVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const shown = readTipVisibility(context) === 'shown'
+	if (document.activeElement !== context.buttons?.get(context.control)) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await assertTipVisibility(context, shown ? 'hidden' : 'shown')
+	}
+	if (readTipVisibility(context) !== state) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await assertTipVisibility(context, state)
+	}
+}
+
+/** Lists pointer and keyboard toggles and unchanged Escape on every live popover. */
+export const POPOVER_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Popovers',
+			control: 'Customs status',
+			text: 'Held at customs Upload a commercial invoice before 2026-10-09 to release the parcel.',
+		},
+		{
+			region: 'Popovers',
+			control: 'Delivery status',
+			text: 'Out for delivery The courier expects to arrive between 14:00 and 16:00.',
+		},
+		{
+			region: 'Popovers',
+			control: 'Billing status',
+			text: 'Invoice paid Payment for invoice INV-2048 cleared on 2026-09-30.',
+		},
+		{
+			region: 'Live examples',
+			control: 'More context',
+			text: 'More context Click this button again to close the example.',
+		},
+	]
+		.flatMap((specimen) =>
+			[false, true].flatMap((shown) =>
+				['click', '{Enter}', ' ', '{Escape}'].map(
+					(event): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+						specimen,
+						transition: {
+							name: `${specimen.control} ${shown} through ${event}`,
+							from: shown ? 'shown' : 'hidden',
+							event,
+							to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+						},
+						arrange: arrangePopoverVisibility,
+						act: actOnTipControl,
+						assert: assertTipVisibility,
+					}),
+				),
+			),
+		)
+		.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Customs status' ||
+				transition.from === transition.to ||
+				transition.event === 'click',
+		),
+)
+
+/**
+ * Reads a toast through its dismiss control and the box the page paints.
+ * @param context - The toast's named dismiss control.
+ * @returns The rendered toast visibility.
+ */
+export function readToastVisibility(
+	context: ComponentSpecimen,
+): Extract<ToastInterface['phase'], 'shown' | 'hidden'> {
+	// The dismiss-only specimens have no role; their named controls identify the toast host.
+	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
+	return isRendered(host) ? 'shown' : 'hidden'
+}
+
+async function assertToastVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
+	await waitForAnimations(host)
+	await waitForCondition(
+		`${context.control} toast is ${state}`,
+		() => readToastVisibility(context) === state,
+	)
+	if (state === 'shown' && !readPerception(context.region).includes(requireValue(context.text)))
+		throw new Error(`${context.control} lost its toast sentence`)
+	if (context.opener !== undefined) {
+		const trigger = requireValue(context.buttons?.get(context.opener))
+		if (trigger.getAttribute('aria-controls') !== host.id || readRole(host) !== 'status')
+			throw new Error(`${context.opener} does not control its toast status`)
+	}
+}
+
+async function arrangeToastVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	if (readToastVisibility(context) !== state) {
+		await clickAccessibleWithin(
+			context.region,
+			'button',
+			state === 'shown' ? requireValue(context.opener) : context.control,
+		)
+	}
+	await assertToastVisibility(context, state)
+}
+
+async function actOnToastControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const [door, keys] = event.split(':')
+	const control =
+		door === 'show' || readToastVisibility(context) === 'hidden'
+			? requireValue(context.opener)
+			: context.control
+	if (keys !== 'click' && document.activeElement !== context.buttons?.get(control)) {
+		await clickAccessibleWithin(
+			'Contents',
+			'link',
+			context.region === 'Toasts' ? 'Toasts' : 'Live components',
+		)
+		await traverseAccessibleWithin(context.region, 'button', control)
+	}
+	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
+	const names = ['show.bs.toast', 'shown.bs.toast', 'hide.bs.toast', 'hidden.bs.toast']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (keys === 'click') await clickAccessibleWithin(context.region, 'button', control)
+		else await pressKeys(requireValue(keys))
+		const expected = door === 'escape' ? [] : door === 'show' ? names.slice(0, 2) : names.slice(2)
+		await waitForAnimations(host)
+		await waitForFrame()
+		await waitForCondition(
+			`${control} completes its toast events`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(
+				`${control} emitted unexpected toast events: ${recorder.calls.map(([recorded]) => recorded.type).join(',')}`,
+			)
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists show, repeated-show, dismiss, and Escape doors on the page's toasts. */
+export const TOAST_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze([
+	...[
+		{
+			region: 'Toasts',
+			control: 'Close the upload toast',
+			opener: 'Show the upload toast',
+			text: 'The customs invoice finished uploading.',
+		},
+		{
+			region: 'Live examples',
+			control: 'Dismiss notification',
+			opener: 'Show notification',
+			text: 'The notification stays until you dismiss it.',
+		},
+	].flatMap((specimen) =>
+		[false, true].flatMap((shown) =>
+			[
+				'show:click',
+				...(specimen.region === 'Toasts' ? ['show:{Enter}', 'show: '] : []),
+				'escape:{Escape}',
+				...(shown
+					? [
+							'dismiss:click',
+							...(specimen.region === 'Toasts' ? ['dismiss:{Enter}', 'dismiss: '] : []),
+						]
+					: []),
+			].map((event): ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} ${shown ? 'shown' : 'hidden'} through ${event}`,
+					from: shown ? 'shown' : 'hidden',
+					event,
+					to: event.startsWith('escape')
+						? shown
+							? 'shown'
+							: 'hidden'
+						: event.startsWith('show')
+							? 'shown'
+							: 'hidden',
+				},
+				arrange: arrangeToastVisibility,
+				act: actOnToastControl,
+				assert: assertToastVisibility,
+			})),
+		),
+	),
+	...[
+		{
+			control: 'Close the build pipeline toast',
+			text: 'Release 4.2.0 deployed to the staging cluster.',
+		},
+		{ control: 'Close the invoice toast', text: 'Invoice INV-2048 sent to the client.' },
+		{ control: 'Close the Mira Patel toast', text: 'The draft contract is ready for your review.' },
+		{ control: 'Close the calendar toast', text: 'Design review starts at 14:00 in room 3.' },
+	].flatMap((specimen) =>
+		['escape:{Escape}', 'dismiss:click'].map(
+			(event): ComponentScenario<Extract<ToastInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen: { ...specimen, region: 'Toasts' },
+				transition: {
+					name: `${specimen.control} through ${event}`,
+					from: 'shown',
+					event,
+					to: event.startsWith('escape') ? 'shown' : 'hidden',
+				},
+				arrange: arrangeToastVisibility,
+				act: actOnToastControl,
+				assert: assertToastVisibility,
+			}),
+		),
+	),
+])
+
+/**
+ * Reads the roleless slide boxes controlled by a named carousel button.
+ * @param context - The next button and its rendered region.
+ * @returns The slide boxes in the page's declared order.
+ */
+export function readCarouselItems(context: ComponentSpecimen): readonly HTMLElement[] {
+	const trigger = requireValue(context.buttons?.get(context.control))
+	const host = requireValue(
+		document.querySelector(requireValue(trigger.getAttribute('data-bs-target'))),
+	)
+	// Bootstrap's slide wrappers have no role; the named button owns their target and order.
+	return [...host.querySelectorAll<HTMLElement>('.carousel-item')]
+}
+
+/**
+ * Reads the painted active slide's index from the carousel's DOM contract.
+ * @param context - The named carousel specimen.
+ * @returns The index of its rendered active slide.
+ */
+export function readCarouselSelection(
+	context: ComponentSpecimen,
+): `${Exclude<CarouselInterface['index'], undefined>}` {
+	const selected = readCarouselItems(context).findIndex(
+		(slide) => slide.classList.contains('active') && isRendered(slide),
+	)
+	if (selected < 0) throw new Error(`${context.control} has no painted active slide`)
+	return `${selected}`
+}
+
+async function assertCarouselSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`${context.control} selects slide ${state}`,
+		() => readCarouselSelection(context) === state,
+	)
+	const slides = readCarouselItems(context)
+	for (const [index, slide] of slides.entries()) {
+		await waitForAnimations(slide)
+		if (isRendered(slide) !== (String(index) === state))
+			throw new Error(`${context.control} paints the wrong slide population`)
+	}
+	for (const [index, name] of (context.indicators ?? []).entries()) {
+		if (
+			readStates(requireValue(context.buttons?.get(name))).includes('current') !==
+			(String(index) === state)
+		)
+			throw new Error(`${name} disagrees with the painted slide`)
+	}
+	const slide = requireValue(slides[Number(state)])
+	const sentence = requireValue(context.siblings?.[Number(state)])
+	if (
+		!slide.innerText.includes(sentence) &&
+		!page
+			.getByRole('img', { name: sentence, exact: true })
+			.elements()
+			.some((image) => slide.contains(image) && isRendered(image))
+	)
+		throw new Error(`${context.control} lost the slide content ${sentence}`)
+}
+
+async function arrangeCarouselSelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const slides = readCarouselItems(context)
+	const host = requireValue(slides[0]?.parentElement?.parentElement)
+	if (!host.contains(document.activeElement))
+		await clickAccessibleWithin(context.region, 'button', context.control)
+	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
+		await clickAccessibleWithin(context.region, 'button', context.control)
+		await waitForAnimations(host)
+	}
+	await assertCarouselSelection(context, state)
+}
+
+async function actOnCarouselControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(readCarouselItems(context)[0]?.parentElement?.parentElement)
+	const before = readCarouselSelection(context)
+	const names = ['slide.bs.carousel', 'slid.bs.carousel']
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event.startsWith('{')) await pressKeys(event)
+		else if (context.indicators?.includes(event))
+			await clickAccessibleWithin(context.region, 'button', event)
+		else {
+			const [direction, keys] = event.split(':')
+			const control = requireValue(context.options?.[direction === 'previous' ? 0 : 1])
+			if (keys === 'click') await clickAccessibleWithin(context.region, 'button', control)
+			else {
+				const controls = [...(context.indicators ?? []), ...requireValue(context.options)]
+				const focused = controls.findIndex(
+					(name) => document.activeElement === context.buttons?.get(name),
+				)
+				if (focused < 0) throw new Error(`${context.control} has no focused carousel control`)
+				const distance = controls.indexOf(control) - focused
+				if (distance !== 0)
+					await pressKeys(
+						distance < 0
+							? `{Shift>}${'{Tab}'.repeat(-distance)}{/Shift}`
+							: '{Tab}'.repeat(distance),
+					)
+				if (document.activeElement !== context.buttons?.get(control))
+					throw new Error(`Carousel traversal did not reach ${control}`)
+				await pressKeys(requireValue(keys))
+			}
+		}
+		await waitForAnimations(host)
+		await waitForFrame()
+		const expected = before === readCarouselSelection(context) ? [] : names
+		await waitForCondition(
+			`${context.control} completes its carousel events`,
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected carousel events`)
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists carousel wrapping, directional keys, indicators, and unchanged selection doors. */
+export const CAROUSEL_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`>
+> = Object.freeze(
+	[
+		{
+			region: 'Carousel',
+			control: 'Next route',
+			options: ['Previous route', 'Next route'],
+			siblings: ['Grey hills under a pale sun', 'Green hills', 'Blue hills'],
+			indicators: ['Route 1', 'Route 2', 'Route 3'],
+		},
+		{
+			region: 'Carousel',
+			control: 'Next photo',
+			options: ['Previous photo', 'Next photo'],
+			siblings: ['Green hills', 'Blue hills'],
+			indicators: [],
+		},
+		{
+			region: 'Carousel',
+			control: 'Next sketch',
+			options: ['Previous sketch', 'Next sketch'],
+			siblings: ['Pale grey hills', 'Pale grey hills'],
+			indicators: ['Sketch 1', 'Sketch 2'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Next slide',
+			options: ['Previous slide', 'Next slide'],
+			siblings: ['Navigation starts with a clear next step.', 'Go back whenever you need to.'],
+			indicators: [],
+		},
+	].flatMap((specimen) =>
+		specimen.siblings.flatMap((_sentence, from) =>
+			[
+				...(specimen.control === 'Next route'
+					? [
+							'previous:click',
+							'next:click',
+							'previous:{Enter}',
+							'next:{Enter}',
+							'previous: ',
+							'next: ',
+							'{ArrowLeft}',
+							'{ArrowRight}',
+							...specimen.indicators,
+						]
+					: [
+							from === 0 ? 'next:click' : 'previous:click',
+							...specimen.indicators.filter((_name, index) => index === from),
+						]),
+				'{Escape}',
+			].map((event): ComponentScenario<`${Exclude<CarouselInterface['index'], undefined>}`> => ({
+				specimen,
+				transition: {
+					name: `${specimen.control} slide ${from} through ${event}`,
+					from: `${from}`,
+					event,
+					to: `${event === '{Escape}' ? from : specimen.indicators.includes(event) ? specimen.indicators.indexOf(event) : (from + (event.startsWith('previous') || event === '{ArrowLeft}' ? -1 : 1) + specimen.siblings.length) % specimen.siblings.length}`,
+				},
+				arrange: arrangeCarouselSelection,
+				act: actOnCarouselControl,
+				assert: assertCarouselSelection,
+			})),
+		),
+	),
+)
+
+/**
+ * Clicks one reachable button inside the named presented dialog.
+ * @param dialog - The dialog's accessible name.
+ * @param name - The button's exact accessible name.
+ * @returns Completion of the trusted pointer activation.
+ */
+export async function clickDialogControl(dialog: string, name: string): Promise<void> {
+	const matches = page
+		.getByRole('dialog', { name: dialog, exact: true })
+		.getByRole('button', { name, exact: true })
+		.elements()
+		.filter(isReachable)
+	if (matches.length !== 1)
+		throw new Error(`Dialog "${dialog}" has ${matches.length} reachable buttons named "${name}"`)
+	await userEvent.click(requireValue(matches[0]))
+}
+
+/**
+ * Clicks a painted backdrop point outside the named dialog's panel.
+ * @param dialog - The presented dialog's accessible name.
+ * @returns Completion of the trusted backdrop activation.
+ */
+export async function clickDialogBackdrop(dialog: string): Promise<void> {
+	const host = page.getByRole('dialog', { name: dialog, exact: true }).element()
+	const modal = host.classList.contains('modal')
+	// The backdrop and modal-content wrappers have no role; the named dialog scopes these boxes.
+	const panel = modal ? requireValue(host.querySelector('.modal-content')) : host
+	const surface = modal
+		? host
+		: requireValue(
+				collectOverlays().find((overlay) => overlay.classList.contains('offcanvas-backdrop')),
+			)
+	const box = panel.getBoundingClientRect()
+	const cover = surface.getBoundingClientRect()
+	const point = [
+		{ x: cover.width / 4, y: cover.height / 2 },
+		{ x: (cover.width * 3) / 4, y: cover.height / 2 },
+		{ x: 2, y: 2 },
+		{ x: cover.width - 2, y: 2 },
+		{ x: 2, y: cover.height - 2 },
+		{ x: cover.width - 2, y: cover.height - 2 },
+	].find(
+		({ x, y }) =>
+			cover.left + x < box.left ||
+			cover.left + x > box.right ||
+			cover.top + y < box.top ||
+			cover.top + y > box.bottom,
+	)
+	if (point === undefined) throw new Error(`Dialog "${dialog}" exposes no backdrop point`)
+	await userEvent.click(surface, { position: point })
+}
+
+/**
+ * Reads the dialog host controlled by a named modal or offcanvas opener.
+ * @param context - The opener's named specimen.
+ * @returns Its Bootstrap target element.
+ */
+export function readOverlayHost(context: ComponentSpecimen): HTMLElement {
+	const target = requireValue(
+		requireValue(context.buttons?.get(context.control)).getAttribute('data-bs-target'),
+	)
+	return requireValue(document.getElementById(target.slice(1)))
+}
+
+/**
+ * Reads whether the page presents the controlled dialog.
+ * @param context - The named overlay specimen.
+ * @returns Its settled rendered visibility.
+ */
+export function readOverlayVisibility(
+	context: ComponentSpecimen,
+): Extract<ModalInterface['phase'] | OffcanvasInterface['phase'], 'shown' | 'hidden'> {
+	const host = readOverlayHost(context)
+	return readRole(host) === 'dialog' && isRendered(host) ? 'shown' : 'hidden'
+}
+
+async function assertOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = readOverlayHost(context)
+	await waitForCondition(
+		`${context.control} is ${state}`,
+		() => readOverlayVisibility(context) === state,
+	)
+	await waitForAnimations(host)
+	await waitForCondition(
+		`${context.control} backdrop settles`,
+		() => collectOverlays().length === (state === 'shown' ? 1 : 0),
+	)
+	if (
+		state === 'shown' &&
+		(host.getAttribute('aria-modal') !== 'true' ||
+			!readPerception(requireValue(context.dialog)).includes(requireValue(context.text)))
+	)
+		throw new Error(`${context.control} lost its modal announcement or content`)
+}
+
+async function arrangeOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = readOverlayHost(context)
+	for (const open of page.getByRole('dialog').elements()) {
+		if (open === host || !isRendered(open)) continue
+		const dismiss = page
+			.getByRole('dialog', { name: readName(open), exact: true })
+			.getByRole('button')
+			.elements()
+			.find((button) => button.hasAttribute('data-bs-dismiss') && isReachable(button))
+		await clickDialogControl(readName(open), readName(requireValue(dismiss)))
+		await waitForCondition('the preceding dialog closes', () => !isRendered(open))
+		await waitForCondition('the preceding backdrop closes', () => collectOverlays().length === 0)
+	}
+	if (readOverlayVisibility(context) !== state) {
+		if (state === 'shown') await clickAccessibleWithin(context.region, 'button', context.control)
+		else await clickDialogControl(requireValue(context.dialog), requireValue(context.options?.[0]))
+	}
+	await assertOverlayVisibility(context, state)
+}
+
+async function actOnOverlayControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = readOverlayHost(context)
+	const profile = requireValue(
+		requireValue(context.buttons?.get(context.control)).getAttribute('data-bs-toggle'),
+	)
+	const before = readOverlayVisibility(context)
+	const [door, keys] = event.split(':')
+	if (
+		before === 'hidden' &&
+		keys !== 'click' &&
+		document.activeElement !== context.buttons?.get(context.control)
+	) {
+		await clickAccessibleWithin(
+			'Contents',
+			'link',
+			context.region === 'Live examples' ? 'Live components' : context.region,
+		)
+		await traverseAccessibleWithin(context.region, 'button', context.control)
+	}
+	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
+		(name) => `${name}.bs.${profile}`,
+	)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (door === 'open') {
+			if (keys === 'click') await clickAccessibleWithin(context.region, 'button', context.control)
+			else await pressKeys(requireValue(keys))
+		} else if (door === 'backdrop') await clickDialogBackdrop(requireValue(context.dialog))
+		else if (door === 'escape') await pressKeys('{Escape}')
+		else if (door === 'tab') {
+			await pressKeys('{Tab}')
+			if (!host.contains(document.activeElement))
+				throw new Error(`${context.dialog} lost trapped focus`)
+		} else {
+			const control = requireValue(context.options?.[Number(door)])
+			if (keys === 'click') await clickDialogControl(requireValue(context.dialog), control)
+			else {
+				if (
+					!(document.activeElement instanceof HTMLElement) ||
+					readName(document.activeElement) !== control
+				)
+					await traverseFocus('button', control)
+				if (!host.contains(document.activeElement))
+					throw new Error(`${control} is outside its dialog`)
+				await pressKeys(requireValue(keys))
+			}
+		}
+		const refused =
+			(door === 'escape' && host.getAttribute('data-bs-keyboard') === 'false') ||
+			(door === 'backdrop' && host.getAttribute('data-bs-backdrop') === 'static')
+		const expected =
+			door === 'open'
+				? names.slice(0, 2)
+				: before === 'hidden' || door === 'tab'
+					? []
+					: refused
+						? names.slice(4)
+						: names.slice(2, 4)
+		await waitForCondition(
+			`${context.control} completes ${event}`,
+			() => recorder.count === expected.length,
+		)
+		await waitForAnimations(host)
+		await waitForFrame()
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error(`${context.control} emitted unexpected overlay events`)
+		if (before === 'shown' && !refused && door !== 'tab') {
+			await waitForCondition(
+				'the dialog restores opener focus',
+				() => document.activeElement === context.buttons?.get(context.control),
+			)
+		}
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists edge panel activation, dismissal, focus trapping, and hidden Escape doors. */
+export const OFFCANVAS_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Offcanvas',
+			control: 'Open the start panel',
+			dialog: 'Shipment filters',
+			text: 'Region: Europe',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the end panel',
+			dialog: 'Order summary',
+			text: 'Order 7731 holds two parcels bound for Rotterdam.',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the top panel',
+			dialog: 'Service notice',
+			text: 'The Rotterdam terminal closes early on 2026-10-18.',
+			options: ['Close'],
+		},
+		{
+			region: 'Offcanvas',
+			control: 'Open the bottom panel',
+			dialog: 'Recent activity',
+			text: 'Mira Patel updated the customs invoice 5 minutes ago.',
+			options: ['Close'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Open side panel',
+			dialog: 'Side panel example',
+			text: 'Supporting information stays within reach.',
+			options: ['Close side panel'],
+		},
+	].flatMap((specimen) =>
+		[
+			'open:click',
+			'0:click',
+			'escape:hidden',
+			'tab:shown',
+			...(specimen.control === 'Open the start panel'
+				? ['open:{Enter}', 'open: ', '0:{Enter}', '0: ', 'escape:shown', 'backdrop:shown']
+				: []),
+		].map((event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen,
+			transition: {
+				name: `${specimen.control} through ${event}`,
+				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+				event,
+				to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
+			},
+			arrange: arrangeOverlayVisibility,
+			act: actOnOverlayControl,
+			assert: assertOverlayVisibility,
+		})),
+	),
+)
+
+/** Lists modal activation, each dismiss control, static refusals, and trapped Tab doors. */
+export const MODAL_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{
+			region: 'Modal',
+			control: 'Open the archive dialog',
+			dialog: 'Archive the harbor project?',
+			text: 'Archiving moves the 42 project files to cold storage.',
+			options: ['Close', 'Keep the project', 'Archive the project'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the static dialog',
+			dialog: 'Save your changes?',
+			text: 'A click on the backdrop and the Escape key leave this dialog open;',
+			options: ['Save the changes'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the centered dialog',
+			dialog: 'Session ending',
+			text: 'Your session ends in 2 minutes.',
+			options: ['Close', 'Stay signed in to the workspace'],
+		},
+		{
+			region: 'Modal',
+			control: 'Open the scrollable dialog',
+			dialog: 'Workspace terms',
+			text: 'These terms cover your use of the Veneer demo workspace.',
+			options: ['Close', 'Accept the terms'],
+		},
+		{
+			region: 'Live examples',
+			control: 'Open dialog',
+			dialog: 'Dialog example',
+			text: 'The menu and hint share this dialog.',
+			options: ['Close dialog', 'Done'],
+		},
+	].flatMap((specimen) =>
+		[
+			'open:click',
+			...specimen.options.map((_control, index) => `${index}:click`),
+			'escape:hidden',
+			'tab:shown',
+			...(specimen.control === 'Open the archive dialog'
+				? [
+						'open:{Enter}',
+						'open: ',
+						'open:{Enter}{Enter}',
+						'0:{Enter}',
+						'0: ',
+						'escape:shown',
+						'backdrop:shown',
+					]
+				: []),
+			...(specimen.control === 'Open the static dialog' ? ['escape:shown', 'backdrop:shown'] : []),
+		].map((event): ComponentScenario<Extract<ModalInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen,
+			transition: {
+				name: `${specimen.control} through ${event}`,
+				from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+				event,
+				to:
+					event.startsWith('open') ||
+					event === 'tab:shown' ||
+					(specimen.control === 'Open the static dialog' &&
+						(event === 'escape:shown' || event === 'backdrop:shown'))
+						? 'shown'
+						: 'hidden',
+			},
+			arrange: arrangeOverlayVisibility,
+			act: actOnOverlayControl,
+			assert: assertOverlayVisibility,
+		})),
+	),
+)
+
+/**
+ * Opens the live dialog containing a nested component and waits for its presented state.
+ * @param context - The nested control's named dialog and opener.
+ * @returns Completion after the dialog's paint settles.
+ */
+export async function openComponentDialog(context: ComponentSpecimen): Promise<void> {
+	const dialog = requireValue(context.dialog)
+	if (countDialogs(dialog) === 0)
+		await clickAccessibleWithin(context.region, 'button', requireValue(context.opener))
+	await waitForCondition(`${dialog} presents its nested controls`, () => countDialogs(dialog) === 1)
+	await waitForAnimations(page.getByRole('dialog', { name: dialog, exact: true }).element())
+}
+
+/** Lists the nested menu's wiring, button item, singleton arrow boundaries, and Escape refusal. */
+export const DIALOG_DROPDOWN_SCENARIOS: ReadonlyArray<
+	ComponentScenario<`expanded=${DropdownInterface['visible']}`>
+> = Object.freeze(
+	[
+		{ from: false, event: 'click', to: true },
+		{ from: true, event: 'click', to: false },
+		{ from: false, event: '{Escape}', to: false },
+		{ from: true, event: '{ArrowDown}', to: true },
+		{ from: true, event: '{ArrowUp}', to: true },
+		{ from: true, event: '{ArrowDown}{ArrowDown}', to: true },
+		{ from: true, event: 'Close menu', to: false },
+		{ from: true, event: 'outside', to: false },
+	].map(({ from, event, to }): ComponentScenario<`expanded=${DropdownInterface['visible']}`> => ({
+		specimen: {
+			region: 'Live examples',
+			control: 'Example menu',
+			opener: 'Open dialog',
+			dialog: 'Dialog example',
+			options: ['Close menu'],
+			role: 'button',
+		},
+		transition: {
+			name: `Example menu ${from} through ${event}`,
+			from: `expanded=${from}`,
+			event,
+			to: `expanded=${to}`,
+		},
+		arrange: arrangeDropdownExpansion,
+		act: actOnDropdownControl,
+		assert: assertDropdownExpansion,
+	})),
+)
+
+async function arrangeDialogHint(context: ComponentSpecimen, state: string): Promise<void> {
+	await openComponentDialog(context)
+	if (readTipVisibility(context) === 'shown') {
+		await clickDialogControl(requireValue(context.dialog), 'Close dialog')
+		await waitForCondition(
+			'the hint dialog closes',
+			() => countDialogs(requireValue(context.dialog)) === 0,
+		)
+		await openComponentDialog(context)
+	}
+	await hoverAccessible('button', 'Close dialog')
+	await assertTipVisibility(context, 'hidden')
+	if (state === 'hidden') return
+	if ((context.clicks ?? 0) > 0) {
+		for (let click = 0; click < requireValue(context.clicks); click++)
+			await clickDialogControl(requireValue(context.dialog), context.control)
+		if (context.focused) await hoverAccessible('button', 'Close dialog')
+		else await pressKeys('{Tab}')
+	} else if (context.focused) await traverseFocus('button', context.control)
+	else await hoverAccessible('button', context.control)
+	await assertTipVisibility(context, state)
+}
+
+async function actOnDialogHint(context: ComponentSpecimen, event: string): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const names = ['show', 'inserted', 'shown', 'hide', 'hidden'].map((name) => `${name}.bs.tooltip`)
+	const before = readTipVisibility(context)
+	const recorder = createRecorder<readonly [Event]>()
+	for (const name of names) host.addEventListener(name, recorder.handler)
+	try {
+		if (event === 'hover') await hoverAccessible('button', context.control)
+		else if (event === 'focus') await traverseFocus('button', context.control)
+		else if (event === 'leave') await hoverAccessible('button', 'Close dialog')
+		else if (event === 'blur') await pressKeys('{Tab}')
+		else if (event === 'click')
+			await clickDialogControl(requireValue(context.dialog), context.control)
+		else if (event === 'dismiss')
+			await clickDialogControl(requireValue(context.dialog), 'Close dialog')
+		else await pressKeys(event)
+		await waitForFrame()
+		const expected =
+			before === readTipVisibility(context)
+				? []
+				: before === 'hidden'
+					? names.slice(0, 3)
+					: names.slice(3)
+		await waitForCondition(
+			'the dialog hint completes its events',
+			() => recorder.count === expected.length,
+		)
+		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
+			throw new Error('The dialog hint emitted unexpected events')
+	} finally {
+		for (const name of names) host.removeEventListener(name, recorder.handler)
+	}
+}
+
+/** Lists the dialog hint's combined hover, focus, click latch, and modal-dismissal doors. */
+export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ door: 'hover', event: 'hover', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'focus', event: 'focus', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'leave', event: 'leave', from: true, to: false, focused: false, clicks: 0 },
+		{ door: 'blur', event: 'blur', from: true, to: false, focused: true, clicks: 0 },
+		{
+			door: 'Escape closes the dialog',
+			event: '{Escape}',
+			from: true,
+			to: false,
+			focused: true,
+			clicks: 0,
+		},
+		{ door: 'hover again', event: 'hover', from: true, to: true, focused: false, clicks: 0 },
+		{ door: 'click', event: 'click', from: false, to: true, focused: false, clicks: 0 },
+		{ door: 'click again', event: 'click', from: true, to: true, focused: true, clicks: 1 },
+		{ door: 'blur after click', event: 'blur', from: true, to: true, focused: true, clicks: 1 },
+		{ door: 'leave after click', event: 'leave', from: true, to: true, focused: false, clicks: 1 },
+		{
+			door: 'blur after two clicks',
+			event: 'blur',
+			from: true,
+			to: false,
+			focused: true,
+			clicks: 2,
+		},
+		{ door: 'modal dismissal', event: 'dismiss', from: true, to: false, focused: true, clicks: 1 },
+	].map(
+		({
+			door,
+			event,
+			from,
+			to,
+			focused,
+			clicks,
+		}): ComponentScenario<Extract<TipInterface['phase'], 'shown' | 'hidden'>> => ({
+			specimen: {
+				region: 'Live examples',
+				control: 'Show hint',
+				opener: 'Open dialog',
+				dialog: 'Dialog example',
+				text: 'A short example hint',
+				focused,
+				clicks,
+			},
+			transition: {
+				name: `Dialog hint through ${door}`,
+				from: from ? 'shown' : 'hidden',
+				event,
+				to: to ? 'shown' : 'hidden',
+			},
+			arrange: arrangeDialogHint,
+			act: actOnDialogHint,
+			assert: assertTipVisibility,
+		}),
+	),
+)
+
+/**
+ * Clicks one reachable button in a named navigation landmark.
+ * @param navigation - The landmark's exact accessible name.
+ * @param name - The button's exact accessible name.
+ * @returns Completion of the trusted pointer activation.
+ */
+export async function clickNavigationControl(navigation: string, name: string): Promise<void> {
+	const matches = page
+		.getByRole('navigation', { name: navigation, exact: true })
+		.getByRole('button', { name, exact: true })
+		.elements()
+		.filter(isReachable)
+	if (matches.length !== 1)
+		throw new Error(
+			`Navigation "${navigation}" has ${matches.length} reachable buttons named "${name}"`,
+		)
+	await userEvent.click(requireValue(matches[0]))
+}
+
+/** Lists responsive navigation controls only at widths where their togglers render. */
+export const NAVBAR_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	[
+		{ navigation: 'Field notes', text: 'Today', widths: [390, 1280] },
+		{ navigation: 'Harborline', text: 'Shipments', widths: [390] },
+		...['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => ({
+			navigation: `Expands from ${breakpoint}`,
+			text: 'Orders',
+			widths: breakpoint === 'xxl' ? [390, 1280] : [390],
+		})),
+	].flatMap((specimen) =>
+		[false, true].flatMap((shown) =>
+			(specimen.navigation === 'Field notes'
+				? ['click', '{Enter}', ' ', '{Escape}', '{Enter}{Enter}']
+				: ['click', '{Escape}']
+			).map(
+				(event): ComponentScenario<Extract<CollapseInterface['phase'], 'shown' | 'hidden'>> => ({
+					specimen: { ...specimen, region: 'Navbar', control: 'Toggle navigation' },
+					transition: {
+						name: `${specimen.navigation} ${shown ? 'shown' : 'hidden'} through ${event}`,
+						from: shown ? 'shown' : 'hidden',
+						event,
+						to: event === '{Escape}' ? (shown ? 'shown' : 'hidden') : shown ? 'hidden' : 'shown',
+					},
+					arrange: arrangeDisclosureVisibility,
+					act: actOnDisclosureControl,
+					assert: assertDisclosureVisibility,
+				}),
+			),
+		),
+	),
+)
+
+/** Lists the responsive drawer wiring, hidden Escape, and trapped Tab at each rendered width. */
+export const RESPONSIVE_OFFCANVAS_SCENARIOS: ReadonlyArray<
+	ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>>
+> = Object.freeze(
+	['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+		['open:click', '0:click', 'escape:hidden', 'tab:shown'].map(
+			(event): ComponentScenario<Extract<OffcanvasInterface['phase'], 'shown' | 'hidden'>> => ({
+				specimen: {
+					region: 'Offcanvas',
+					control: `Open the ${breakpoint} drawer`,
+					dialog: 'Sections',
+					text: 'Summary',
+					options: ['Close'],
+					widths: breakpoint === 'xxl' ? [390, 1280] : [390],
+				},
+				transition: {
+					name: `${breakpoint} drawer through ${event}`,
+					from: event.startsWith('open') || event === 'escape:hidden' ? 'hidden' : 'shown',
+					event,
+					to: event.startsWith('open') || event === 'tab:shown' ? 'shown' : 'hidden',
+				},
+				arrange: arrangeOverlayVisibility,
+				act: actOnOverlayControl,
+				assert: assertOverlayVisibility,
+			}),
+		),
+	),
+)
+
+/**
+ * Reads the active scrollspy navigation link from the rendered navigation landmark.
+ * @param context - The named scroll container and navigation.
+ * @returns The selected link name, or none before the observer's first reading.
+ */
+export function readScrollspySelection(context: ComponentSpecimen): string {
+	const links = page
+		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
+		.getByRole('link')
+		.elements()
+		.filter((link) => link.classList.contains('active'))
+	if (links.length > 1) throw new Error('Scrollspy marks more than one link active')
+	return links[0] === undefined ? 'none' : readName(links[0])
+}
+
+async function waitForComponentScroll(context: ComponentSpecimen): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	let previous = -1
+	let settled = 0
+	await waitForCondition('the scroll container settles', () => {
+		settled = previous === region.scrollTop ? settled + 1 : 0
+		previous = region.scrollTop
+		return settled >= 8
+	})
+	await waitForFrame()
+}
+
+async function scrollComponentTo(
+	context: ComponentSpecimen,
+	destination: string,
+	key: string,
+): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	for (
+		let attempt = 0;
+		attempt < 100 && readScrollspySelection(context) !== destination;
+		attempt++
+	) {
+		const before = region.scrollTop
+		await pressKeys(key)
+		await waitForComponentScroll(context)
+		if (region.scrollTop === before && readScrollspySelection(context) !== destination)
+			throw new Error(
+				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
+			)
+	}
+}
+
+async function assertScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await waitForCondition(
+		`Scrollspy selects ${state}`,
+		() => readScrollspySelection(context) === state,
+	)
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	const link = page
+		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
+		.getByRole('link', { name: state, exact: true })
+		.element()
+	const section = requireValue(
+		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
+	)
+	const box = section.getBoundingClientRect()
+	const viewport = region.getBoundingClientRect()
+	if (box.bottom <= viewport.top || box.top >= viewport.bottom)
+		throw new Error(`Scrollspy selects ${state} outside its scroll viewport`)
+}
+
+async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	if (document.activeElement !== region) {
+		await clickAccessibleWithin('Contents', 'link', 'Live components')
+		await traverseAccessibleWithin('Live components', 'region', context.region)
+		await waitForComponentScroll(context)
+	}
+	// Active-link identity alone does not capture the observer's direction and intersection history.
+	// Restore the same boundary and approach for every row, including an already selected section.
+	await pressKeys(
+		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
+	)
+	await waitForComponentScroll(context)
+	if (state !== 'Feedback' && state !== 'Motion')
+		await scrollComponentTo(
+			context,
+			state,
+			innerWidth === 1280 && state === 'Disclosure' ? '{ArrowUp}' : '{ArrowDown}',
+		)
+	await assertScrollspySelection(context, state)
+}
+
+async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	const recorder = createRecorder<readonly [Event]>()
+	const before = readScrollspySelection(context)
+	const top = region.scrollTop
+	region.addEventListener('activate.bs.scrollspy', recorder.handler)
+	try {
+		const [door, destination] = event.split(':')
+		if (door === 'down' || door === 'up')
+			await scrollComponentTo(
+				context,
+				requireValue(destination),
+				door === 'down' ? '{ArrowDown}' : '{ArrowUp}',
+			)
+		else await pressKeys(event)
+		await waitForComponentScroll(context)
+		await waitForCondition(
+			'scrollspy completes the input',
+			() =>
+				readScrollspySelection(context) ===
+				(destination ?? (event === '{Home}' ? 'Feedback' : event === '{End}' ? 'Motion' : before)),
+		)
+		if (readScrollspySelection(context) !== before && recorder.count === 0)
+			throw new Error('Scrollspy changed without an activation event')
+		if (readScrollspySelection(context) !== before && top === region.scrollTop)
+			throw new Error('Scrollspy changed without keyboard scrolling')
+		if (event === '{Escape}' && (recorder.count !== 0 || top !== region.scrollTop))
+			throw new Error('Escape changed scrollspy')
+	} finally {
+		region.removeEventListener('activate.bs.scrollspy', recorder.handler)
+	}
+}
+
+/** Lists the width-dependent observer paths, boundary keys, and unchanged Escape through scrolling. */
+export const SCROLLSPY_SCENARIOS: readonly ComponentScenario[] = Object.freeze(
+	[390, 1280].flatMap((width) =>
+		['Feedback', 'Disclosure', 'Overlays', 'Motion'].flatMap((from, index, sections) =>
+			[
+				{ event: '{Home}', to: 'Feedback' },
+				{ event: '{End}', to: 'Motion' },
+				{ event: '{Escape}', to: from },
+				...(index < sections.length - 1
+					? [
+							{
+								event: 'down',
+								to:
+									width === 1280
+										? from === 'Feedback'
+											? 'Overlays'
+											: 'Motion'
+										: requireValue(sections[index + 1]),
+							},
+						]
+					: []),
+				...(index > 0
+					? [
+							{
+								event: 'up',
+								to:
+									width === 1280
+										? from === 'Motion'
+											? 'Disclosure'
+											: 'Feedback'
+										: from === 'Overlays'
+											? 'Feedback'
+											: requireValue(sections[index - 1]),
+							},
+						]
+					: []),
+			].map(({ event, to }): ComponentScenario => ({
+				specimen: {
+					region: 'Live examples',
+					control: 'Live examples',
+					navigation: 'Examples',
+					widths: [width],
+				},
+				transition: {
+					name: `Scrollspy ${from} through ${event}`,
+					from,
+					event: event === 'down' || event === 'up' ? `${event}:${to}` : event,
+					to,
+				},
+				arrange: arrangeScrollspySelection,
+				act: actOnScrollspyControl,
+				assert: assertScrollspySelection,
+			})),
+		),
+	),
+)
+
+/**
+ * Chains rows whose destination supplies the next row's starting state on the same specimen.
+ * @param scenarios - The complete table, retained without dropping or copying a row.
+ * @returns Every row in an order that reduces fixture restoration through the controls.
+ */
+export function sequenceComponentScenarios(
+	scenarios: readonly ComponentScenario[],
+): readonly ComponentScenario[] {
+	const remaining = [...scenarios]
+	const ordered: ComponentScenario[] = []
+	while (remaining.length > 0) {
+		const previous = ordered.at(-1)
+		const continuation = remaining.findIndex(
+			(row) =>
+				previous !== undefined &&
+				row.transition.from === previous.transition.to &&
+				row.specimen.region === previous.specimen.region &&
+				row.specimen.navigation === previous.specimen.navigation &&
+				(row.specimen.siblings?.join('\n') ?? row.specimen.control) ===
+					(previous.specimen.siblings?.join('\n') ?? previous.specimen.control),
+		)
+		ordered.push(requireValue(remaining.splice(Math.max(0, continuation), 1)[0]))
+	}
+	return ordered
+}
+
+/** Distributes invariant component tables over the journey projects on the Bootstrap face. */
+export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
+	// Measured tables balance J3's extra 23s at 390px; wide overlays retain exposed backdrops.
+	{
+		family: 'button',
+		variant: 'dark-1280',
+		scenarios: sequenceComponentScenarios(BUTTON_SCENARIOS),
+		state: readButtonSelection,
+	},
+	{
+		family: 'alert',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(ALERT_SCENARIOS),
+		state: readAlertVisibility,
+	},
+	{
+		family: 'tooltip',
+		variant: 'dark-390',
+		scenarios: [...TOOLTIP_SCENARIOS, ...DIALOG_TOOLTIP_SCENARIOS],
+		state: readTipVisibility,
+	},
+	{
+		family: 'popover',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(POPOVER_SCENARIOS),
+		state: readTipVisibility,
+	},
+	{
+		family: 'tab',
+		variant: 'dark-1280',
+		scenarios: sequenceComponentScenarios(TAB_SCENARIOS),
+		state: readTabSelection,
+	},
+	{
+		family: 'dropdown',
+		variant: 'dark-1280',
+		scenarios: sequenceComponentScenarios([...DROPDOWN_SCENARIOS, ...DIALOG_DROPDOWN_SCENARIOS]),
+		state: readDropdownExpansion,
+	},
+	{
+		family: 'collapse',
+		variant: 'dark-390',
+		scenarios: sequenceComponentScenarios(COLLAPSE_SCENARIOS),
+		state: readDisclosureVisibility,
+	},
+	{
+		family: 'accordion',
+		variant: 'light-390',
+		scenarios: sequenceComponentScenarios(ACCORDION_SCENARIOS),
+		state: readAccordionSelection,
+	},
+	{ family: 'toast', variant: 'light-390', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
+	{
+		family: 'carousel',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(CAROUSEL_SCENARIOS),
+		state: readCarouselSelection,
+	},
+	{
+		family: 'offcanvas',
+		variant: 'dark-1280',
+		scenarios: sequenceComponentScenarios(OFFCANVAS_SCENARIOS),
+		state: readOverlayVisibility,
+	},
+	{
+		family: 'modal',
+		variant: 'light-1280',
+		scenarios: sequenceComponentScenarios(MODAL_SCENARIOS),
+		state: readOverlayVisibility,
+	},
+	...['light-390', 'light-1280'].flatMap((variant) => [
+		{
+			family: `scrollspy-${variant.split('-')[1]}`,
+			variant,
+			scenarios: sequenceComponentScenarios(
+				SCROLLSPY_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readScrollspySelection,
+		},
+		{
+			family: `navbar-${variant.split('-')[1]}`,
+			variant: variant.replace('light', 'dark'),
+			scenarios: sequenceComponentScenarios(
+				NAVBAR_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readDisclosureVisibility,
+		},
+		{
+			family: `responsive-offcanvas-${variant.split('-')[1]}`,
+			variant: variant.replace('light', 'dark'),
+			scenarios: sequenceComponentScenarios(
+				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(({ specimen }) =>
+					specimen.widths?.includes(Number(variant.split('-')[1])),
+				),
+			),
+			state: readOverlayVisibility,
+		},
+	]),
+])
 
 /** Configures an isolated Bootstrap realm and its plugin driver. */
 export interface OracleOptions {
