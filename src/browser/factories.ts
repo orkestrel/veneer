@@ -6,6 +6,8 @@ import type {
 	CollapseInterface,
 	CollapseOptions,
 	EngineInterface,
+	ModalInterface,
+	ModalOptions,
 	TabInterface,
 	TabOptions,
 	ToastInterface,
@@ -15,9 +17,20 @@ import { Alert } from './Alert.js'
 import { Button } from './Button.js'
 import { Collapse } from './Collapse.js'
 import { Engine } from './Engine.js'
+import { Modal } from './Modal.js'
 import { Tab } from './Tab.js'
 import { Toast } from './Toast.js'
-import { readInput, resolveCollapseOptions } from './helpers.js'
+import { readInput, resolveCollapseOptions, resolveModalOptions } from './helpers.js'
+
+Engine.install('modal', {
+	create: (element, owner) =>
+		new Modal(element, owner, resolveModalOptions(readInput(element, 'modal'))),
+	dispatch(component, interaction) {
+		if (!(component instanceof Modal)) return
+		if (interaction.route.action === 'dismiss') component.hide()
+		else component.activate(interaction.trigger)
+	},
+})
 
 /**
  * Boots one Bootstrap data API scope per root and returns the existing live scope on repeat calls.
@@ -142,5 +155,26 @@ export function createToast(element: HTMLElement, options: ToastOptions = {}): T
 	if (existing instanceof Toast) return existing
 	const component = new Toast(element, owner, options)
 	owner.own('toast', component)
+	return component
+}
+
+/**
+ * Creates or returns the registered modal with resolved markup and typed options.
+ * @param element - Bootstrap modal host.
+ * @param options - Explicit options overriding markup leaves.
+ * @returns The live modal registered in the document scope.
+ * @example
+ * createModal(element, { dismiss: { backdrop: 'static' } }).show()
+ */
+export function createModal(element: HTMLElement, options: ModalOptions = {}): ModalInterface {
+	const owner = Engine.resolve(element.ownerDocument)
+	const existing = owner.component(element, 'modal')
+	if (existing instanceof Modal) return existing
+	const component = new Modal(
+		element,
+		owner,
+		resolveModalOptions(readInput(element, 'modal'), options),
+	)
+	owner.own('modal', component)
 	return component
 }
