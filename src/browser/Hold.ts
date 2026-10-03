@@ -1,4 +1,4 @@
-import type { HoldEntry, HoldInterface, HoldRecord, HoldSlotInterface, HoldSlots } from './types.js'
+import type { HoldEntry, HoldInterface, HoldRecord, HoldSlotInterface, HoldGroup } from './types.js'
 
 /**
  * Restores single-valued DOM slots when their last owner releases them.
@@ -9,7 +9,7 @@ import type { HoldEntry, HoldInterface, HoldRecord, HoldSlotInterface, HoldSlots
  * hold.release()
  */
 export class Hold implements HoldInterface {
-	static #elements = new WeakMap<HTMLElement, HoldSlots>()
+	static #elements = new WeakMap<HTMLElement, HoldGroup>()
 	#records: HoldRecord[] = []
 	#attributes: HoldSlotInterface
 	#classes: HoldSlotInterface
@@ -19,15 +19,20 @@ export class Hold implements HoldInterface {
 	constructor() {
 		this.#attributes = Object.freeze({
 			acquire: (element: HTMLElement, name: string): void => {
+				const attribute =
+					element.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
+					element.ownerDocument.contentType === 'text/html'
+						? name.replace(/[A-Z]/gu, (letter) => letter.toLowerCase())
+						: name
 				const slots = this.#slots(element)
 				Hold.#elements.set(element, {
 					...slots,
 					attributes: this.#retain(
 						element,
-						name,
+						attribute,
 						'attributes',
 						slots.attributes,
-						element.getAttribute(name) ?? undefined,
+						element.getAttribute(attribute) ?? undefined,
 					),
 				})
 			},
@@ -115,7 +120,7 @@ export class Hold implements HoldInterface {
 		this.#records = []
 	}
 
-	#slots(element: HTMLElement): HoldSlots {
+	#slots(element: HTMLElement): HoldGroup {
 		return (
 			Hold.#elements.get(element) ?? {
 				attributes: new Map(),
@@ -127,7 +132,7 @@ export class Hold implements HoldInterface {
 	#retain<V>(
 		element: HTMLElement,
 		name: string,
-		shape: keyof HoldSlots,
+		shape: keyof HoldGroup,
 		slots: ReadonlyMap<string, HoldEntry<V>>,
 		original: V,
 	): ReadonlyMap<string, HoldEntry<V>> {

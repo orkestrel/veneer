@@ -1,5 +1,5 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createModalPlugin, Registry, createEngine, createModal } from '@src/browser'
+import { createModalPlugin, Registry, createEngine, createModal, Hold } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -15,6 +15,67 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
+	it('serves a disabled modal toggle as Bootstrap does', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const root = render(
+			'<a class="disabled" href="#disabled-modal" data-bs-toggle="modal">Open</a><div id="disabled-modal" class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
+		const scope = createEngine(root, { plugins: [createModalPlugin()] })
+		try {
+			for (const container of [oracle.root, root]) {
+				const trigger = requireValue(container.querySelector<HTMLElement>('a'))
+				const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+				trigger.dispatchEvent(click)
+				expect(click.defaultPrevented).toBe(true)
+				expect(container.querySelector('.modal')?.classList.contains('show')).toBe(true)
+			}
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+			hold.release()
+		}
+	})
+	it.each([false, true])(
+		'releases focus wrapping when autofocus destroys the modal: %s',
+		async (during) => {
+			const hold = new Hold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<div class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div><button id="outside-autofocus">Outside</button>',
+			)
+			const element = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const outside = requireValue(root.querySelector<HTMLElement>('#outside-autofocus'))
+			const modal = createModal(element)
+			element.addEventListener(
+				'focus',
+				() => {
+					if (during) modal.destroy()
+				},
+				{ once: true },
+			)
+			try {
+				modal.show()
+				await waitForCondition(
+					'modal autofocus completes',
+					() => modal.destroyed || modal.phase === 'shown',
+				)
+				if (!during) modal.destroy()
+				expect(modal.destroyed).toBe(true)
+				element.style.display = 'block'
+				outside.focus()
+				expect(document.activeElement).toBe(outside)
+			} finally {
+				modal.destroy()
+				root.remove()
+				hold.release()
+			}
+		},
+	)
 	it('O2 writes nothing after destruction from hidePrevented', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')

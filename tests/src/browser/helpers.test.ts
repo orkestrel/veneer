@@ -68,6 +68,64 @@ import {
 import { render } from '@orkestrel/test/browser'
 
 describe('plugin binding helpers', () => {
+	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {
+		const host = build('button')
+		const calls = createRecorder<readonly [string, unknown]>()
+		const registry = new Registry(document)
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create(this: unknown, element, context) {
+				calls.handler('create', this)
+				return new Button(element, context)
+			},
+			routes: [
+				{
+					event: 'click',
+					selector: 'button',
+					hosts(this: unknown, trigger) {
+						calls.handler('hosts', this)
+						return [trigger]
+					},
+					prevent(this: unknown) {
+						calls.handler('prevent', this)
+						return false
+					},
+					execute(this: unknown) {
+						calls.handler('route', this)
+					},
+				},
+			],
+			boot: {
+				selector: 'button',
+				execute(this: unknown) {
+					calls.handler('boot', this)
+				},
+			},
+			clear: {
+				events: ['click'],
+				execute(this: unknown) {
+					calls.handler('clear', this)
+				},
+			},
+		})
+		try {
+			const event = new MouseEvent('click')
+			requireValue(plugin.routes[0]).execute({ trigger: host, event, registry })
+			plugin.boot?.execute({ trigger: host, registry })
+			plugin.clear?.execute(event, registry)
+			expect(calls.calls).toEqual([
+				['hosts', undefined],
+				['prevent', undefined],
+				['create', undefined],
+				['route', undefined],
+				['boot', undefined],
+				['clear', undefined],
+			])
+		} finally {
+			registry.component(plugin, host)?.destroy()
+		}
+	})
 	it('pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
 		const host = build('a')
 		const calls = createRecorder<readonly [HTMLElement, Event]>()

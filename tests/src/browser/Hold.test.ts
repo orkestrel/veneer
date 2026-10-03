@@ -3,6 +3,47 @@ import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('counted DOM holds', () => {
+	it.each(['ROLE', 'role'])('coalesces HTML attribute aliases: %s', (name) => {
+		const element = build('div')
+		element.setAttribute('role', 'region')
+		const first = new Hold()
+		const second = new Hold()
+		try {
+			first.attributes.acquire(element, name)
+			element.setAttribute('role', 'dialog')
+			second.attributes.acquire(element, 'role')
+			element.setAttribute('role', 'tab')
+			first.release()
+			expect(element.getAttribute('role')).toBe('tab')
+			second.release()
+			expect(element.getAttribute('role')).toBe('region')
+		} finally {
+			first.release()
+			second.release()
+		}
+	})
+	it('keeps XHTML attribute names case sensitive', () => {
+		const root = document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'html')
+		const element = root.createElementNS('http://www.w3.org/1999/xhtml', 'div')
+		element.setAttribute('ROLE', 'upper')
+		element.setAttribute('role', 'lower')
+		const first = new Hold()
+		const second = new Hold()
+		try {
+			first.attributes.acquire(element, 'ROLE')
+			element.setAttribute('ROLE', 'dialog')
+			second.attributes.acquire(element, 'role')
+			element.setAttribute('role', 'tab')
+			first.release()
+			expect(element.getAttribute('ROLE')).toBe('upper')
+			expect(element.getAttribute('role')).toBe('tab')
+			second.release()
+			expect(element.getAttribute('role')).toBe('lower')
+		} finally {
+			first.release()
+			second.release()
+		}
+	})
 	it('records the first value for every shape and writes only on the last release', () => {
 		const element = build('div')
 		element.setAttribute('role', 'region')

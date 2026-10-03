@@ -18,6 +18,58 @@ import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Placement population', () => {
+	it.each(['ANCHOR-NAME', 'anchor\\2d name'])(
+		'reserves an inline anchor with CSS property spelling: %s',
+		(property) => {
+			const root = build('div')
+			const reference = build('button')
+			const panel = build('div')
+			root.append(reference, panel)
+			document.body.append(root)
+			const first = new Placement({ reference, element: panel })
+			const previous = panel.style.getPropertyValue('position-anchor')
+			first.destroy()
+			const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
+			const foreign = build('div')
+			foreign.setAttribute('style', `${property}: ${next}`)
+			root.append(foreign)
+			expect(foreign.style.getPropertyValue('anchor-name')).toBe(next)
+			const second = new Placement({ reference, element: panel })
+			try {
+				expect(panel.style.getPropertyValue('position-anchor')).not.toBe(next)
+			} finally {
+				second.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('reserves inline anchor names without scanning stylesheet names', () => {
+		const root = build('div')
+		const reference = build('button')
+		const panel = build('div')
+		root.append(reference, panel)
+		document.body.append(root)
+		const first = new Placement({ reference, element: panel })
+		const previous = panel.style.getPropertyValue('position-anchor')
+		first.destroy()
+		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
+		const stylesheet = build('style', { text: `#foreign-sheet-anchor { anchor-name: ${next} }` })
+		const foreign = build('div', { attributes: { id: 'foreign-sheet-anchor' } })
+		root.append(stylesheet, foreign)
+		expect(getComputedStyle(foreign).getPropertyValue('anchor-name')).toBe(next)
+		const second = new Placement({ reference, element: panel })
+		try {
+			expect(panel.style.getPropertyValue('position-anchor')).toBe(next)
+		} finally {
+			second.destroy()
+			root.remove()
+		}
+	})
+	it('keeps only populated placement restoration groups', () => {
+		expect(Object.keys(PLACEMENT_PROPERTIES)).toEqual(['element', 'arrow'])
+		expect(PLACEMENT_PROPERTIES.element.length).toBeGreaterThan(0)
+		expect(PLACEMENT_PROPERTIES.arrow.length).toBeGreaterThan(0)
+	})
 	it('hides a stylesheet anchor with the inline list and reveals it after release', () => {
 		const root = build('div')
 		root.innerHTML =
@@ -649,7 +701,6 @@ describe('Placement controls', () => {
 			})
 			const arrow = requireValue(fixture.arrow)
 			const groups = [
-				[fixture.toggle, PLACEMENT_PROPERTIES.reference],
 				[fixture.panel, PLACEMENT_PROPERTIES.element],
 				[arrow, PLACEMENT_PROPERTIES.arrow],
 			] as const

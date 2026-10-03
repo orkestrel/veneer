@@ -5,6 +5,30 @@ import { describe, expect, it } from 'vitest'
 import { Swipe } from '@src/browser'
 
 describe('Swipe', () => {
+	it.each([false, true])(
+		'retains a shared pointer class until the last owner: author=%s',
+		async (author) => {
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			const host = build('div', { classes: author ? 'pointer-event' : '' })
+			const first = new Swipe(host)
+			const end = createRecorder<readonly []>()
+			const second = new Swipe(host, { end: end.handler })
+			try {
+				expect(host.classList.contains('pointer-event')).toBe(true)
+				first.destroy()
+				expect(second.destroyed).toBe(false)
+				expect(host.classList.contains('pointer-event')).toBe(true)
+				host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
+				expect(end.count).toBe(1)
+				second.destroy()
+				expect(host.classList.contains('pointer-event')).toBe(author)
+			} finally {
+				first.destroy()
+				second.destroy()
+				await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			}
+		},
+	)
 	it.each([
 		['touch', 40, false],
 		['touch', 41, true],

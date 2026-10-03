@@ -56,8 +56,12 @@ export class Placement implements PlacementInterface {
 		this.#settings = resolvePlacementOptions(options)
 		this.#window = options.element.ownerDocument.defaultView ?? window
 		const anchors = new Set(
-			Array.from(options.element.ownerDocument.querySelectorAll('*'), (element) =>
-				getComputedStyle(element).getPropertyValue('anchor-name').split(/,\s*/u),
+			Array.from(
+				// Escaped CSS property names also require the browser's declaration parser.
+				options.element.ownerDocument.querySelectorAll<HTMLElement>(
+					'[style*="anchor-name" i], [style*="\\\\"]',
+				),
+				(element) => element.style?.getPropertyValue('anchor-name').split(/,\s*/u) ?? [],
 			).flat(),
 		)
 		do {
@@ -65,7 +69,6 @@ export class Placement implements PlacementInterface {
 		} while (anchors.has(this.#name))
 		this.#attribute = options.element.getAttribute(PLACEMENT_NAMES.attribute) ?? undefined
 		for (const [element, properties] of [
-			[options.reference, PLACEMENT_PROPERTIES.reference],
 			[options.element, PLACEMENT_PROPERTIES.element],
 			[options.arrow, PLACEMENT_PROPERTIES.arrow],
 		] as const) {
