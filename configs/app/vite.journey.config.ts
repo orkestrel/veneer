@@ -1,4 +1,6 @@
 import type { JourneyVariant } from '@orkestrel/test'
+import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import { appJourney } from '../../vite.config.ts'
 
@@ -15,10 +17,25 @@ export default defineConfig(({ mode }) => ({
 	test: {
 		projects: VARIANTS.map((variant, index) => () => {
 			const project = appJourney(variant, VARIANTS, mode)
+			const capture = process.env['CAPTURE'] === '1'
+			mkdirSync(resolve('tmp/captures'), { recursive: true })
+			const directory = capture
+				? resolve('tmp/captures/states')
+				: mkdtempSync(resolve(`tmp/captures/no-capture-${variant.name}-`))
 			return {
 				...project,
 				test: {
 					...project.test,
+					provide: { ...project.test?.provide, directory },
+					browser: {
+						...project.test?.browser,
+						commands: {
+							showcaseFiles: () =>
+								readdirSync(directory)
+									.filter((name) => name.endsWith('.png'))
+									.sort(),
+						},
+					},
 					// Browser projects need their own execution groups to bound simultaneous renderers.
 					sequence: { groupOrder: Math.floor(index / 4) + 1 },
 				},

@@ -1,7 +1,7 @@
 import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
-import { Registry, createButtonPlugin } from '@src/browser'
+import { Registry, createButtonPlugin, createCollapse } from '@src/browser'
 import {
 	buildEnginePlugin,
 	buildConflict,
@@ -13,6 +13,20 @@ import {
 	readCDPField,
 	countCDPListeners,
 	BROWSER_PROOFS,
+	parkShowcasePointer,
+	collectMissingShowcaseClasses,
+	collectShowcaseReferences,
+	collectShowcaseScrollers,
+	collectFrozenShowcase,
+	readFrozenShowcase,
+	guardShowcaseScenarios,
+	readShowcaseChrome,
+	readOpenShowcase,
+	collectShowcaseControls,
+	collectShowcaseTabStops,
+	walkShowcaseFocus,
+	readShowcasePointer,
+	settleShowcaseScroll,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -28,6 +42,9 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
+	hoverAccessible,
+	waitForFrame,
+	isOutsideViewport,
 	createHarness,
 	createPointerEvent,
 	matchesColor,
@@ -198,67 +215,84 @@ import { adoptSheet, collectPreflightPseudos } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(async () => {
-	await teardown.destroy()
-	destroyShowcase()
+	try {
+		await teardown.destroy()
+		destroyShowcase()
+	} finally {
+		await parkShowcasePointer()
+	}
 })
 
 const PADDING: TailwindReading = requireValue(TAILWIND_READINGS[0])
 
 describe('showcase mount', () => {
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
-		const original = { width: innerWidth, height: innerHeight }
 		try {
-			await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
-			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
-				390,
-				844,
-				'dark',
-				'bootstrap',
-			])
-			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
-			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
-				1280,
-				800,
-				'light',
-				'bootstrap',
-			])
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
+				expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
+					390,
+					844,
+					'dark',
+					'bootstrap',
+				])
+				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
+				expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
+					1280,
+					800,
+					'light',
+					'bootstrap',
+				])
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
 		} finally {
-			await page.viewport(original.width, original.height)
+			await parkShowcasePointer()
 		}
 	})
 
 	it.each([false, true])('declares motion %s before mounting the engine page', async (motion) => {
 		try {
-			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
-			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
-			startJourneyVeneer()
-			const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
-			const panel = requireValue(
-				document.getElementById(requireValue(button.getAttribute('aria-controls'))),
-			)
-			await clickAccessible('button', 'Depot hours')
-			expect(
-				panel
-					.getAnimations()
-					.some(
-						(animation) => animation instanceof CSSTransition && animation.playState === 'running',
-					),
-			).toBe(motion)
+			try {
+				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
+				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
+				startJourneyVeneer()
+				const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
+				const panel = requireValue(
+					document.getElementById(requireValue(button.getAttribute('aria-controls'))),
+				)
+				await clickAccessible('button', 'Depot hours')
+				expect(
+					panel
+						.getAnimations()
+						.some(
+							(animation) =>
+								animation instanceof CSSTransition && animation.playState === 'running',
+						),
+				).toBe(motion)
+			} finally {
+				destroyShowcase()
+				if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+			}
 		} finally {
-			destroyShowcase()
-			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+			await parkShowcasePointer()
 		}
 	})
 
 	it('refuses default motion while a reduced stage holds', async () => {
 		try {
-			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
-			await expect(
-				buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true),
-			).rejects.toThrow('Default-motion journey found reduced motion')
+			try {
+				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+				await expect(
+					buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true),
+				).rejects.toThrow('Default-motion journey found reduced motion')
+			} finally {
+				destroyShowcase()
+				if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+			}
 		} finally {
-			destroyShowcase()
-			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+			await parkShowcasePointer()
 		}
 	})
 
@@ -278,150 +312,180 @@ describe('showcase mount', () => {
 	})
 
 	it('mounts one page per build and removes it on destroy', async () => {
-		const first = await buildShowcase()
-		expect(document.querySelectorAll('main')).toHaveLength(1)
-		expect(document.title).toBe('Veneer showcase')
-		const second = await buildShowcase()
-		expect(second).not.toBe(first)
-		expect(document.querySelectorAll('main')).toHaveLength(1)
-		destroyShowcase()
-		expect(document.querySelectorAll('main')).toHaveLength(0)
-		destroyShowcase()
-		expect(document.querySelectorAll('main')).toHaveLength(0)
+		try {
+			const first = await buildShowcase()
+			expect(document.querySelectorAll('main')).toHaveLength(1)
+			expect(document.title).toBe('Veneer showcase')
+			const second = await buildShowcase()
+			expect(second).not.toBe(first)
+			expect(document.querySelectorAll('main')).toHaveLength(1)
+			destroyShowcase()
+			expect(document.querySelectorAll('main')).toHaveLength(0)
+			destroyShowcase()
+			expect(document.querySelectorAll('main')).toHaveLength(0)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 })
 
 describe('component statechart setup', () => {
 	it('waits for a component animation beyond the default condition budget', async () => {
-		const root = render('<div>Settling component</div>')
-		const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
 		try {
-			await waitForCondition(
-				'the component animation finishes beyond the default budget',
-				() => animation.playState === 'finished',
-				COMPONENT_WAIT,
-			)
-			expect(animation.playState).toBe('finished')
+			const root = render('<div>Settling component</div>')
+			const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
+			try {
+				await waitForCondition(
+					'the component animation finishes beyond the default budget',
+					() => animation.playState === 'finished',
+					COMPONENT_WAIT,
+				)
+				expect(animation.playState).toBe('finished')
+			} finally {
+				animation.cancel()
+				root.remove()
+			}
 		} finally {
-			animation.cancel()
-			root.remove()
+			await parkShowcasePointer()
 		}
 	})
 	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
-		await buildShowcase()
-		const markup = page.getByRole('region', { name: 'Accordion', exact: true }).element().innerHTML
-		const oracle = await createOracle({ plugin: 'Collapse', markup })
 		try {
-			const first = requireValue(
-				oracle.document.querySelector<HTMLButtonElement>(
-					'[data-bs-target="#accordion-default-shipping"]',
-				),
-			)
-			const second = requireValue(
-				oracle.document.querySelector<HTMLButtonElement>(
-					'[data-bs-target="#accordion-default-returns"]',
-				),
-			)
-			const panel = requireValue(oracle.document.getElementById('accordion-default-shipping'))
-			second.click()
-			await waitForCondition(
-				'Bootstrap closes its initial panel',
-				() => panel.classList.contains('collapse') && !panel.classList.contains('show'),
-			)
-			const secondPanel = requireValue(oracle.document.getElementById('accordion-default-returns'))
-			await waitForCondition(
-				'Bootstrap opens the second panel',
-				() => secondPanel.classList.contains('collapse') && secondPanel.classList.contains('show'),
-			)
-			second.click()
-			await waitForCondition(
-				'Bootstrap closes the second panel',
-				() => secondPanel.classList.contains('collapse') && !secondPanel.classList.contains('show'),
-			)
-			const recorder = createRecorder<readonly [Event]>()
-			for (const name of [
-				'show.bs.collapse',
-				'shown.bs.collapse',
-				'hide.bs.collapse',
-				'hidden.bs.collapse',
-			])
-				oracle.root.addEventListener(name, recorder.handler)
-			first.click()
-			second.click()
-			await waitForCondition(
-				'Bootstrap finishes both rapid activations',
-				() => recorder.count === 4,
-			)
-			expect(recorder.calls.map(([event]) => event.type)).toEqual([
-				'show.bs.collapse',
-				'show.bs.collapse',
-				'shown.bs.collapse',
-				'shown.bs.collapse',
-			])
-			expect(first.getAttribute('aria-expanded')).toBe('true')
-			expect(second.getAttribute('aria-expanded')).toBe('true')
+			await buildShowcase()
+			const markup = page
+				.getByRole('region', { name: 'Accordion', exact: true })
+				.element().innerHTML
+			const oracle = await createOracle({ plugin: 'Collapse', markup })
+			try {
+				const first = requireValue(
+					oracle.document.querySelector<HTMLButtonElement>(
+						'[data-bs-target="#accordion-default-shipping"]',
+					),
+				)
+				const second = requireValue(
+					oracle.document.querySelector<HTMLButtonElement>(
+						'[data-bs-target="#accordion-default-returns"]',
+					),
+				)
+				const panel = requireValue(oracle.document.getElementById('accordion-default-shipping'))
+				second.click()
+				await waitForCondition(
+					'Bootstrap closes its initial panel',
+					() => panel.classList.contains('collapse') && !panel.classList.contains('show'),
+				)
+				const secondPanel = requireValue(
+					oracle.document.getElementById('accordion-default-returns'),
+				)
+				await waitForCondition(
+					'Bootstrap opens the second panel',
+					() =>
+						secondPanel.classList.contains('collapse') && secondPanel.classList.contains('show'),
+				)
+				second.click()
+				await waitForCondition(
+					'Bootstrap closes the second panel',
+					() =>
+						secondPanel.classList.contains('collapse') && !secondPanel.classList.contains('show'),
+				)
+				const recorder = createRecorder<readonly [Event]>()
+				for (const name of [
+					'show.bs.collapse',
+					'shown.bs.collapse',
+					'hide.bs.collapse',
+					'hidden.bs.collapse',
+				])
+					oracle.root.addEventListener(name, recorder.handler)
+				first.click()
+				second.click()
+				await waitForCondition(
+					'Bootstrap finishes both rapid activations',
+					() => recorder.count === 4,
+				)
+				expect(recorder.calls.map(([event]) => event.type)).toEqual([
+					'show.bs.collapse',
+					'show.bs.collapse',
+					'shown.bs.collapse',
+					'shown.bs.collapse',
+				])
+				expect(first.getAttribute('aria-expanded')).toBe('true')
+				expect(second.getAttribute('aria-expanded')).toBe('true')
+			} finally {
+				oracle.destroy()
+			}
 		} finally {
-			oracle.destroy()
+			await parkShowcasePointer()
 		}
 	}, 30_000)
 	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
-		const root = render(
-			'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
-		)
-		teardown.add(() => root.remove())
-		const recorder = createRecorder<readonly [Event]>()
-		root.addEventListener('click', recorder.handler)
-		const navigation = page.getByRole('navigation', { name: 'Notes', exact: true })
-		const control = navigation.getByRole('button').element()
-		await clickNavigationControl('Notes', 'Toggle navigation')
-		expect(recorder.calls[0]?.[0].target).toBe(control)
-		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
-		const duplicate = build('button', { text: 'Toggle navigation' })
-		navigation.element().append(duplicate)
-		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
-			'Navigation "Notes" has 2 reachable buttons named "Toggle navigation"',
-		)
-		duplicate.remove()
-		control.setAttribute('hidden', '')
-		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
-			'Navigation "Notes" has 0 reachable buttons named "Toggle navigation"',
-		)
+		try {
+			const root = render(
+				'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
+			)
+			teardown.add(() => root.remove())
+			const recorder = createRecorder<readonly [Event]>()
+			root.addEventListener('click', recorder.handler)
+			const navigation = page.getByRole('navigation', { name: 'Notes', exact: true })
+			const control = navigation.getByRole('button').element()
+			await clickNavigationControl('Notes', 'Toggle navigation')
+			expect(recorder.calls[0]?.[0].target).toBe(control)
+			expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+			const duplicate = build('button', { text: 'Toggle navigation' })
+			navigation.element().append(duplicate)
+			await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+				'Navigation "Notes" has 2 reachable buttons named "Toggle navigation"',
+			)
+			duplicate.remove()
+			control.setAttribute('hidden', '')
+			await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+				'Navigation "Notes" has 0 reachable buttons named "Toggle navigation"',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 	it('opens nested controls before reading their names and retains the region inventory', async () => {
-		const variant = { name: 'light-1280', width: 1280, height: 800 }
-		const button = requireValue(
-			BUTTON_SCENARIOS.find(({ specimen }) => specimen.region === 'Live examples'),
-		)
-		const region = await buildComponent(button, variant)
-		const nested = await buildComponent(requireValue(DIALOG_DROPDOWN_SCENARIOS[0]), variant)
-		expect(countDialogs('Dialog example')).toBe(1)
-		expect(nested.buttons?.get('Example menu')).toBe(
-			page.getByRole('button', { name: 'Example menu', exact: true }).element(),
-		)
-		expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			const button = requireValue(
+				BUTTON_SCENARIOS.find(({ specimen }) => specimen.region === 'Live examples'),
+			)
+			const region = await buildComponent(button, variant)
+			const nested = await buildComponent(requireValue(DIALOG_DROPDOWN_SCENARIOS[0]), variant)
+			expect(countDialogs('Dialog example')).toBe(1)
+			expect(nested.buttons?.get('Example menu')).toBe(
+				page.getByRole('button', { name: 'Example menu', exact: true }).element(),
+			)
+			expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
+		} finally {
+			await parkShowcasePointer()
+		}
 	}, 30_000)
 	it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
-		const root = render(
-			'<div role="dialog" aria-label="Archive"><button>Close</button></div><div role="dialog" aria-label="Review"><button>Close</button></div>',
-		)
-		teardown.add(() => root.remove())
-		const recorder = createRecorder<readonly [Event]>()
-		root.addEventListener('click', recorder.handler)
-		const dialog = page.getByRole('dialog', { name: 'Review', exact: true })
-		const control = dialog.getByRole('button', { name: 'Close', exact: true }).element()
-		await clickDialogControl('Review', 'Close')
-		expect(recorder.calls[0]?.[0].target).toBe(control)
-		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
-		const duplicate = build('button', { text: 'Close' })
-		dialog.element().append(duplicate)
-		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
-			'Dialog "Review" has 2 reachable buttons named "Close"',
-		)
-		duplicate.remove()
-		control.setAttribute('disabled', '')
-		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
-			'Dialog "Review" has 0 reachable buttons named "Close"',
-		)
+		try {
+			const root = render(
+				'<div role="dialog" aria-label="Archive"><button>Close</button></div><div role="dialog" aria-label="Review"><button>Close</button></div>',
+			)
+			teardown.add(() => root.remove())
+			const recorder = createRecorder<readonly [Event]>()
+			root.addEventListener('click', recorder.handler)
+			const dialog = page.getByRole('dialog', { name: 'Review', exact: true })
+			const control = dialog.getByRole('button', { name: 'Close', exact: true }).element()
+			await clickDialogControl('Review', 'Close')
+			expect(recorder.calls[0]?.[0].target).toBe(control)
+			expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+			const duplicate = build('button', { text: 'Close' })
+			dialog.element().append(duplicate)
+			await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+				'Dialog "Review" has 2 reachable buttons named "Close"',
+			)
+			duplicate.remove()
+			control.setAttribute('disabled', '')
+			await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+				'Dialog "Review" has 0 reachable buttons named "Close"',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 	it('chains compatible rows without losing rows or changing the input order', () => {
 		const rows = [0, 1, 4, 7].map((index) => requireValue(BUTTON_SCENARIOS[index]))
@@ -434,28 +498,32 @@ describe('component statechart setup', () => {
 		)
 	})
 	it('reuses one engine mount and restores a dismissed specimen before the next row', async () => {
-		const variant = { name: 'light-1280', width: 1280, height: 800 }
-		const button = requireValue(BUTTON_SCENARIOS[0])
-		const alert = requireValue(ALERT_SCENARIOS[0])
-		const first = await buildComponent(button, variant)
-		const reused = await buildComponent(button, variant)
-		expect(reused.buttons).toBe(first.buttons)
-		expect(reused.tabs).toBe(first.tabs)
-		const original = page.getByRole('main').element()
-		const before = await buildComponent(alert, variant)
-		expect(page.getByRole('main').element()).toBe(original)
-		await clickAccessibleWithin('Alerts', 'button', 'Close')
-		await waitForCondition(
-			'alert leaves the page',
-			() => !readPerception('Alerts').includes('Unsaved changes.'),
-		)
-		const after = await buildComponent(alert, variant)
-		expect(after.buttons).not.toBe(before.buttons)
-		expect(page.getByRole('main').element()).not.toBe(original)
-		expect(readPerception('Alerts')).toContain('Unsaved changes.')
-		destroyShowcase()
-		expect(original.isConnected).toBe(false)
-		expect(page.getByRole('main').elements()).toHaveLength(0)
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			const button = requireValue(BUTTON_SCENARIOS[0])
+			const alert = requireValue(ALERT_SCENARIOS[0])
+			const first = await buildComponent(button, variant)
+			const reused = await buildComponent(button, variant)
+			expect(reused.buttons).toBe(first.buttons)
+			expect(reused.tabs).toBe(first.tabs)
+			const original = page.getByRole('main').element()
+			const before = await buildComponent(alert, variant)
+			expect(page.getByRole('main').element()).toBe(original)
+			await clickAccessibleWithin('Alerts', 'button', 'Close')
+			await waitForCondition(
+				'alert leaves the page',
+				() => !readPerception('Alerts').includes('Unsaved changes.'),
+			)
+			const after = await buildComponent(alert, variant)
+			expect(after.buttons).not.toBe(before.buttons)
+			expect(page.getByRole('main').element()).not.toBe(original)
+			expect(readPerception('Alerts')).toContain('Unsaved changes.')
+			destroyShowcase()
+			expect(original.isConnected).toBe(false)
+			expect(page.getByRole('main').elements()).toHaveLength(0)
+		} finally {
+			await parkShowcasePointer()
+		}
 	}, 30_000)
 
 	it('declares distinct doors and an unchanged state in every component table', () => {
@@ -506,72 +574,95 @@ describe('component statechart setup', () => {
 	})
 
 	it('restores a dismissed toast only when the requested specimen has no show door', async () => {
-		const variant = { name: 'light-1280', width: 1280, height: 800 }
-		const dismiss = requireValue(
-			TOAST_SCENARIOS.find(({ specimen }) => specimen.opener === undefined),
-		)
-		const show = requireValue(TOAST_SCENARIOS.find(({ specimen }) => specimen.opener !== undefined))
-		const before = await buildComponent(dismiss, variant)
-		const original = page.getByRole('main').element()
-		await clickAccessibleWithin(dismiss.specimen.region, 'button', dismiss.specimen.control)
-		await waitForCondition(
-			'the dismissed toast leaves the reading',
-			() => !readPerception(dismiss.specimen.region).includes(requireValue(dismiss.specimen.text)),
-		)
-		await buildComponent(show, variant)
-		expect(page.getByRole('main').element()).toBe(original)
-		const after = await buildComponent(dismiss, variant)
-		expect(page.getByRole('main').element()).not.toBe(original)
-		expect(after.buttons).not.toBe(before.buttons)
-		expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
-		destroyShowcase()
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			const dismiss = requireValue(
+				TOAST_SCENARIOS.find(({ specimen }) => specimen.opener === undefined),
+			)
+			const show = requireValue(
+				TOAST_SCENARIOS.find(({ specimen }) => specimen.opener !== undefined),
+			)
+			const before = await buildComponent(dismiss, variant)
+			const original = page.getByRole('main').element()
+			await clickAccessibleWithin(dismiss.specimen.region, 'button', dismiss.specimen.control)
+			await waitForCondition(
+				'the dismissed toast leaves the reading',
+				() =>
+					!readPerception(dismiss.specimen.region).includes(requireValue(dismiss.specimen.text)),
+			)
+			await buildComponent(show, variant)
+			expect(page.getByRole('main').element()).toBe(original)
+			const after = await buildComponent(dismiss, variant)
+			expect(page.getByRole('main').element()).not.toBe(original)
+			expect(after.buttons).not.toBe(before.buttons)
+			expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
+			destroyShowcase()
+		} finally {
+			await parkShowcasePointer()
+		}
 	}, 30_000)
 })
 
 describe('traverseFocus', () => {
 	it('reads role and name at each real Tab stop, passing a same-name control of another role', async () => {
-		const root = render(
-			'<button>Begin</button><button>Destination</button><input aria-label="Destination">',
-		)
-		teardown.add(() => root.remove())
-		await clickAccessible('button', 'Begin')
-		const reached = await traverseFocus('textbox', 'Destination')
-		expect(document.activeElement).toBe(reached)
-		expect([readRole(reached), readName(reached)]).toEqual(['textbox', 'Destination'])
+		try {
+			const root = render(
+				'<button>Begin</button><button>Destination</button><input aria-label="Destination">',
+			)
+			teardown.add(() => root.remove())
+			await clickAccessible('button', 'Begin')
+			const reached = await traverseFocus('textbox', 'Destination')
+			expect(document.activeElement).toBe(reached)
+			expect([readRole(reached), readName(reached)]).toEqual(['textbox', 'Destination'])
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('refuses a hidden Tab stop before the destination', async () => {
-		const root = render(
-			'<button>Begin</button><button aria-hidden="true">Hidden</button><input aria-label="Destination">',
-		)
-		teardown.add(() => root.remove())
-		await clickAccessible('button', 'Begin')
-		await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
-			'Tab reached a hidden or disabled stop',
-		)
+		try {
+			const root = render(
+				'<button>Begin</button><button aria-hidden="true">Hidden</button><input aria-label="Destination">',
+			)
+			teardown.add(() => root.remove())
+			await clickAccessible('button', 'Begin')
+			await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
+				'Tab reached a hidden or disabled stop',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('refuses a missing destination after the available Tab order', async () => {
-		const root = render('<button>Begin</button><button>End</button>')
-		teardown.add(() => root.remove())
-		await clickAccessible('button', 'Begin')
-		await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
-			'Tab never reached textbox "Destination":',
-		)
+		try {
+			const root = render('<button>Begin</button><button>End</button>')
+			teardown.add(() => root.remove())
+			await clickAccessible('button', 'Begin')
+			await expect(traverseFocus('textbox', 'Destination')).rejects.toThrow(
+				'Tab never reached textbox "Destination":',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 })
 
 describe('pressed readings', () => {
 	it('reads the stylesheet set and color mode the header buttons announce', async () => {
-		await buildShowcase()
-		expect(readPressed('Bootstrap only')).toBe(true)
-		expect(readPressed('Bootstrap with Tailwind')).toBe(false)
-		expect(readFace()).toBe('bootstrap')
-		expect(readTheme()).toBe('light')
-		await clickAccessible('button', 'Bootstrap with Tailwind')
-		await clickAccessible('button', 'Dark')
-		expect(readFace()).toBe('tailwindcss')
-		expect(readTheme()).toBe('dark')
+		try {
+			await buildShowcase()
+			expect(readPressed('Bootstrap only')).toBe(true)
+			expect(readPressed('Bootstrap with Tailwind')).toBe(false)
+			expect(readFace()).toBe('bootstrap')
+			expect(readTheme()).toBe('light')
+			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Dark')
+			expect(readFace()).toBe('tailwindcss')
+			expect(readTheme()).toBe('dark')
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('refuses a pair that announces both or neither, and an absent button', () => {
@@ -604,56 +695,72 @@ describe('parseTheme', () => {
 
 describe('waitForPaint', () => {
 	it('waits for a running finite animation to finish', async () => {
-		const element = render('div', 'd-block')
-		teardown.add(() => element.remove())
-		const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 40 })
-		expect(animation.playState).toBe('running')
-		await waitForPaint()
-		expect(animation.playState).toBe('finished')
+		try {
+			const element = render('div', 'd-block')
+			teardown.add(() => element.remove())
+			const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 40 })
+			expect(animation.playState).toBe('running')
+			await waitForPaint()
+			expect(animation.playState).toBe('finished')
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 })
 
 describe('applyFace and applyTheme', () => {
 	it('select a stylesheet set and a color mode through the header buttons', async () => {
-		await buildShowcase()
-		await applyFace('tailwindcss')
-		expect(readFace()).toBe('tailwindcss')
-		expect(readTailwind(PADDING)).toBe('32px')
-		await applyTheme('dark-390')
-		expect(readTheme()).toBe('dark')
-		expect(matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark)).toBe(
-			true,
-		)
-		await applyFace('bootstrap')
-		await applyTheme('light')
-		expect(readTailwind(PADDING)).toBe('12px')
-		expect(matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light)).toBe(
-			true,
-		)
+		try {
+			await buildShowcase()
+			await applyFace('tailwindcss')
+			expect(readFace()).toBe('tailwindcss')
+			expect(readTailwind(PADDING)).toBe('32px')
+			await applyTheme('dark-390')
+			expect(readTheme()).toBe('dark')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+			).toBe(true)
+			await applyFace('bootstrap')
+			await applyTheme('light')
+			expect(readTailwind(PADDING)).toBe('12px')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light),
+			).toBe(true)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('refuses a name that selects no theme and a page that renders no button', async () => {
-		await expect(applyTheme('desktop')).rejects.toThrow('The name desktop selects no color mode')
-		await expect(applyFace('tailwindcss')).rejects.toThrow(
-			'No interactive element has the accessible name "Bootstrap with Tailwind"',
-		)
+		try {
+			await expect(applyTheme('desktop')).rejects.toThrow('The name desktop selects no color mode')
+			await expect(applyFace('tailwindcss')).rejects.toThrow(
+				'No interactive element has the accessible name "Bootstrap with Tailwind"',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 })
 
 describe('specimen readings', () => {
 	it('resolves a specimen figure by its caption title and refuses an absent or doubled one', async () => {
-		await buildShowcase()
-		expect(resolveSpecimen('Collapse stays visible').localName).toBe('figure')
-		expect(() => resolveSpecimen('Shipping manifest')).toThrow(
-			'Specimen "Shipping manifest" names 0 figures',
-		)
-		const twin = render(
-			'<figure aria-labelledby="twin-title"><figcaption id="twin-title">Collapse stays visible</figcaption></figure>',
-		)
-		teardown.add(() => twin.remove())
-		expect(() => resolveSpecimen('Collapse stays visible')).toThrow(
-			'Specimen "Collapse stays visible" names 2 figures',
-		)
+		try {
+			await buildShowcase()
+			expect(resolveSpecimen('Collapse stays visible').localName).toBe('figure')
+			expect(() => resolveSpecimen('Shipping manifest')).toThrow(
+				'Specimen "Shipping manifest" names 0 figures',
+			)
+			const twin = render(
+				'<figure aria-labelledby="twin-title"><figcaption id="twin-title">Collapse stays visible</figcaption></figure>',
+			)
+			teardown.add(() => twin.remove())
+			expect(() => resolveSpecimen('Collapse stays visible')).toThrow(
+				'Specimen "Collapse stays visible" names 2 figures',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('resolves the narrow value below the md breakpoint and the default value from it', () => {
@@ -668,40 +775,48 @@ describe('specimen readings', () => {
 	})
 
 	it('reads every Tailwind reading the caption claims under both stylesheet sets', async () => {
-		await buildShowcase()
-		for (const face of ['bootstrap', 'tailwindcss'] as const) {
-			await applyFace(face)
-			expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
-				TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, innerWidth)),
+		try {
+			await buildShowcase()
+			for (const face of ['bootstrap', 'tailwindcss'] as const) {
+				await applyFace(face)
+				expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
+					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, innerWidth)),
+				)
+			}
+			expect(readTailwind(PADDING)).not.toBe(PADDING.values.bootstrap)
+			expect(() => readTailwind({ ...PADDING, subject: '.absent' })).toThrow(
+				`Specimen "${PADDING.specimen}" holds no .absent`,
 			)
+		} finally {
+			await parkShowcasePointer()
 		}
-		expect(readTailwind(PADDING)).not.toBe(PADDING.values.bootstrap)
-		expect(() => readTailwind({ ...PADDING, subject: '.absent' })).toThrow(
-			`Specimen "${PADDING.specimen}" holds no .absent`,
-		)
 	})
 })
 
 describe('population readings', () => {
 	it('collects the Bootstrap groups up to the Tailwind group and the contrast subjects', async () => {
-		expect(() => collectBootstrapGroups()).toThrow(
-			"Cannot find element with locator: getByRole('main')",
-		)
-		expect(() => collectContrastSubjects()).toThrow(
-			"Cannot find element with locator: getByRole('region', { name: 'Containers', exact: true })",
-		)
-		await buildShowcase()
-		const blocks = collectBootstrapGroups()
-		expect(blocks[0]?.id).toBe('group-layout')
-		expect(blocks.map(({ id }) => id)).toContain('engine-states')
-		expect(blocks.map(({ id }) => id)).not.toContain('group-tailwindcss')
-		expect(blocks.map(({ id }) => id)).not.toContain('tailwindcss')
-		expect(collectContrastSubjects().map(({ localName }) => localName)).toEqual([
-			'h1',
-			'p',
-			'span',
-			'a',
-		])
+		try {
+			expect(() => collectBootstrapGroups()).toThrow(
+				"Cannot find element with locator: getByRole('main')",
+			)
+			expect(() => collectContrastSubjects()).toThrow(
+				"Cannot find element with locator: getByRole('region', { name: 'Containers', exact: true })",
+			)
+			await buildShowcase()
+			const blocks = collectBootstrapGroups()
+			expect(blocks[0]?.id).toBe('group-layout')
+			expect(blocks.map(({ id }) => id)).toContain('engine-states')
+			expect(blocks.map(({ id }) => id)).not.toContain('group-tailwindcss')
+			expect(blocks.map(({ id }) => id)).not.toContain('tailwindcss')
+			expect(collectContrastSubjects().map(({ localName }) => localName)).toEqual([
+				'h1',
+				'p',
+				'span',
+				'a',
+			])
+		} finally {
+			await parkShowcasePointer()
+		}
 	})
 
 	it('counts rendered dialogs and collects only the window-wide backdrops', () => {
@@ -729,7 +844,7 @@ describe('population readings', () => {
 			[
 				['::before'],
 				[],
-				['::marker'],
+				['::marker', '::first-letter', '::first-line'],
 				['::placeholder'],
 				['::file-selector-button'],
 				[],
@@ -740,16 +855,20 @@ describe('population readings', () => {
 	})
 
 	it('excludes search decoration when Chromium returns the input style for its pseudo', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		teardown.add(() => page.viewport(original.width, original.height))
-		await page.viewport(1280, 800)
-		await buildShowcase()
-		const sheet = adoptSheet('input[type="search"]::-webkit-search-decoration { opacity: 0.123 }')
-		teardown.add(() => sheet.release())
-		for (const name of ['Search shipments', 'Tracking number']) {
-			const field = page.getByRole('searchbox', { name, exact: true }).element()
-			expect(getComputedStyle(field, '::-webkit-search-decoration').opacity).toBe('1')
-			expect(collectPseudos(field)).toEqual(['::placeholder'])
+		try {
+			const original = { width: innerWidth, height: innerHeight }
+			teardown.add(() => page.viewport(original.width, original.height))
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			const sheet = adoptSheet('input[type="search"]::-webkit-search-decoration { opacity: 0.123 }')
+			teardown.add(() => sheet.release())
+			for (const name of ['Search shipments', 'Tracking number']) {
+				const field = page.getByRole('searchbox', { name, exact: true }).element()
+				expect(getComputedStyle(field, '::-webkit-search-decoration').opacity).toBe('1')
+				expect(collectPseudos(field)).toEqual(['::placeholder'])
+			}
+		} finally {
+			await parkShowcasePointer()
 		}
 	})
 
@@ -761,7 +880,7 @@ describe('population readings', () => {
 		const dialog = requireValue(container.querySelector('dialog'))
 		expect(collectPseudos(dialog)).toEqual([])
 		dialog.showModal()
-		expect(collectPseudos(dialog)).toEqual(['::backdrop'])
+		expect(collectPseudos(dialog)).toEqual(['::backdrop', '::first-letter', '::first-line'])
 		dialog.close()
 		expect(collectPseudos(dialog)).toEqual([])
 	})
@@ -778,6 +897,8 @@ describe('population readings', () => {
 		expect([...second.keys()]).toEqual([
 			'0 section in #veneer-second',
 			'1 p in #veneer-second',
+			'1 p in #veneer-second::first-letter',
+			'1 p in #veneer-second::first-line',
 			'2 span in #veneer-second',
 		])
 		expect(second.get('2 span in #veneer-second')?.split('\n')[0]).toBe('box: none')
@@ -798,6 +919,8 @@ describe('population readings', () => {
 			'veneer-first 0 section in #veneer-first perspective-origin',
 			'veneer-first 0 section in #veneer-first transform-origin',
 			'veneer-first 2 p in #veneer-first box',
+			'veneer-first 2 p in #veneer-first::first-letter box',
+			'veneer-first 2 p in #veneer-first::first-line box',
 		])
 		expect(grown.at(-1)?.before).toBeUndefined()
 	})
@@ -885,67 +1008,294 @@ describe('LEAKED_VALUES', () => {
 })
 
 describe('statechart tables', () => {
-	it('retains each failing row name and the error recorded by the harness', async () => {
-		const row = requireValue(FACE_SCENARIOS[0])
-		const harness = createHarness({
-			scenarios: [
-				{
-					...row,
-					assert: () => {
-						throw new Error('Deliberately broken showcase row')
-					},
-				},
-				requireValue(FACE_SCENARIOS[1]),
-			],
-			build: buildShowcase,
-			state: readFace,
-		})
+	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the outer page', async () => {
 		try {
-			const failures = await executeShowcaseHarness(harness)
-			expect(failures).toHaveLength(1)
-			expect(failures[0]).toContain(`${row.transition.name}:`)
-			expect(failures[0]).toContain('Deliberately broken showcase row')
-			expect(harness.failures).toEqual([row.transition.name])
-			expect(harness.passed).toBe(1)
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			startJourneyVeneer()
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
+			for (const row of table.scenarios.slice(0, 3)) {
+				await row.arrange(row.specimen, row.transition.from)
+				const region = page.getByRole('region', { name: 'Live examples', exact: true }).element()
+				expect(document.activeElement).toBe(region)
+				expect(isOutsideViewport(region.getBoundingClientRect())).toBe(false)
+				await row.act(row.specimen, row.transition.event)
+				await row.assert(row.specimen, row.transition.to)
+			}
 		} finally {
-			harness.destroy()
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	}, 30_000)
+	it('detects a style departure on an inserted open popover', async () => {
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await buildJourney(variant, false)
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'popover'))
+			const row = requireValue(table.scenarios.find(({ transition }) => transition.to === 'shown'))
+			const context = await buildComponent(row, variant)
+			await row.arrange(context, row.transition.from)
+			await row.act(context, row.transition.event)
+			await row.assert(context, row.transition.to)
+			const before = await readOpenShowcase(context)
+			const sheet = adoptSheet('.popover-body { outline-color: rgb(1, 2, 3) }')
+			try {
+				expect(
+					collectDepartures(before, await readOpenShowcase(context)).some(
+						({ block, property }) => block === 'inserted-tip' && property === 'outline-color',
+					),
+				).toBe(true)
+			} finally {
+				sheet.release()
+			}
+		} finally {
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	})
+	it('detects chrome changes outside the specimen sections and restores normalization', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			try {
+				const before = await readShowcaseChrome('bootstrap')
+				const markup = document.body.innerHTML
+				const sheet = adoptSheet('header { outline-color: rgb(1, 2, 3) }')
+				try {
+					expect(
+						collectDepartures(before, await readShowcaseChrome('bootstrap')).some(
+							({ block, property }) => block === 'chrome-banner' && property === 'outline-color',
+						),
+					).toBe(true)
+					expect(document.body.innerHTML).toBe(markup)
+				} finally {
+					sheet.release()
+				}
+			} finally {
+				await releaseMedia()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('censuses controls, detects an occluded pointer route, and parks real hover', async () => {
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			try {
+				startJourneyVeneer()
+				const stops = collectShowcaseTabStops()
+				expect(stops.length).toBeGreaterThan(0)
+				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
+				const reached = await walkShowcaseFocus()
+				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
+				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
+				expect(await readShowcasePointer(control)).toBe(true)
+				const cover = render('<div style="position:fixed;inset:0;z-index:999999"></div>')
+				try {
+					expect(await readShowcasePointer(control)).toBe(false)
+				} finally {
+					cover.remove()
+				}
+				await hoverAccessible('button', 'Light')
+				expect(control.matches(':hover')).toBe(true)
+				await parkShowcasePointer()
+				expect(control.matches(':hover')).toBe(false)
+				const destination = page
+					.getByRole('heading', { name: 'Images', exact: true, level: 3 })
+					.element()
+				const initial = scrollY
+				destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
+				await waitForCondition('smooth scrolling begins', () => scrollY !== initial)
+				await settleShowcaseScroll()
+				expect(Math.abs(destination.getBoundingClientRect().top)).toBeLessThan(1)
+				const position = scrollY
+				await waitForFrame()
+				expect(scrollY).toBe(position)
+			} finally {
+				await parkShowcasePointer()
+				await releaseMedia()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 120_000)
+	it('rejects a delayed collapse reaction during an unchanged row', async () => {
+		try {
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'collapse'))
+			const row = requireValue(
+				table.scenarios.find(
+					({ transition }) => transition.from === 'shown' && transition.event === '{Escape}',
+				),
+			)
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await buildJourney(variant, true)
+			const context = await buildComponent(row, variant)
+			await row.arrange(context, row.transition.from)
+			const trigger = requireValue(context.buttons?.get(context.control))
+			const panel = requireValue(
+				document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+			)
+			const controller = new AbortController()
+			const delayed = createRecorder<readonly []>()
+			trigger.addEventListener(
+				'keydown',
+				() => {
+					setTimeout(() => {
+						createCollapse(panel).hide()
+						delayed.handler()
+					}, 150)
+				},
+				{ signal: controller.signal, once: true },
+			)
+			try {
+				const guarded = requireValue(guardShowcaseScenarios({ ...table, scenarios: [row] })[0])
+				await expect(guarded.act(context, row.transition.event)).rejects.toThrow(
+					/Refusal (changed state|emitted a delayed lifecycle event)/u,
+				)
+				expect(delayed.count).toBe(1)
+			} finally {
+				controller.abort()
+				await parkShowcasePointer()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 30_000)
+
+	it('detects missing leaves, global duplicate ids, and dangling inserted-tip references', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
+			startJourneyVeneer()
+			expect(await collectMissingShowcaseClasses()).toEqual([])
+			expect(collectShowcaseReferences()).toEqual([])
+			for (const element of [...document.getElementsByClassName('alert-dismissible')])
+				element.classList.remove('alert-dismissible')
+			expect(await collectMissingShowcaseClasses()).toContain('alert-dismissible')
+			const planted = render(
+				'<span id="content"></span><button aria-describedby="missing-tip">Probe</button>',
+			)
+			try {
+				expect(collectShowcaseReferences()).toContain('duplicate: content')
+				expect(collectShowcaseReferences()).toContain('button aria-describedby: missing-tip')
+			} finally {
+				planted.remove()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('includes roleless computed scrollers and static active tabs in its census', async () => {
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			try {
+				const overflow = requireValue(document.getElementById('overflow'))
+				const scroller = requireValue(collectShowcaseScrollers(overflow)[0])
+				scroller.removeAttribute('role')
+				expect(collectShowcaseScrollers(overflow)).toContain(scroller)
+				const frozen = collectFrozenShowcase()
+				const active = requireValue(frozen.find((element) => element.matches('.nav-link.active')))
+				const before = readFrozenShowcase(frozen)
+				active.classList.remove('active')
+				expect(readFrozenShowcase(frozen)).not.toEqual(before)
+			} finally {
+				await releaseMedia()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('detects a generated first-letter outside the preflight pseudo population', () => {
+		const host = render('<section id="pseudo-control"><p>Manifest</p></section>')
+		const root = requireValue(host.firstElementChild)
+		const before = readSurface([root])
+		const sheet = adoptSheet('#pseudo-control p::first-letter { color: rgb(1, 2, 3) }')
+		try {
+			expect(PREFLIGHT_PSEUDOS).not.toContain('::first-letter')
+			expect(
+				collectDepartures(before, readSurface([root])).some(
+					({ element, property, after }) =>
+						element.endsWith('::first-letter') && property === 'color' && after === 'rgb(1, 2, 3)',
+				),
+			).toBe(true)
+		} finally {
+			sheet.release()
+			host.remove()
+		}
+	})
+	it('retains each failing row name and the error recorded by the harness', async () => {
+		try {
+			const row = requireValue(FACE_SCENARIOS[0])
+			const harness = createHarness({
+				scenarios: [
+					{
+						...row,
+						assert: () => {
+							throw new Error('Deliberately broken showcase row')
+						},
+					},
+					requireValue(FACE_SCENARIOS[1]),
+				],
+				build: buildShowcase,
+				state: readFace,
+			})
+			try {
+				const failures = await executeShowcaseHarness(harness)
+				expect(failures).toHaveLength(1)
+				expect(failures[0]).toContain(`${row.transition.name}:`)
+				expect(failures[0]).toContain('Deliberately broken showcase row')
+				expect(harness.failures).toEqual([row.transition.name])
+				expect(harness.passed).toBe(1)
+			} finally {
+				harness.destroy()
+			}
+		} finally {
+			await parkShowcasePointer()
 		}
 	}, 30_000)
 
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
-		await executeScenarios(FACE_SCENARIOS, buildShowcase)
-		await executeScenarios(THEME_SCENARIOS, buildShowcase)
-		const pairs = buildPairScenarios(FACES, THEMES)
-		await executeScenarios(pairs, buildShowcase)
-		expect(pairs.map(({ transition }) => transition.to)).toEqual([
-			'bootstrap:light',
-			'bootstrap:dark',
-			'tailwindcss:light',
-			'tailwindcss:dark',
-		])
-		expect(readSelection()).toBe('tailwindcss:dark')
-		expect(FACE_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
-			'tailwindcss',
-			'bootstrap',
-			'bootstrap',
-			'tailwindcss',
-		])
-		expect(THEME_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
-			'dark',
-			'light',
-			'light',
-			'dark',
-		])
+		try {
+			await executeScenarios(FACE_SCENARIOS, buildShowcase)
+			await executeScenarios(THEME_SCENARIOS, buildShowcase)
+			const pairs = buildPairScenarios(FACES, THEMES)
+			await executeScenarios(pairs, buildShowcase)
+			expect(pairs.map(({ transition }) => transition.to)).toEqual([
+				'bootstrap:light',
+				'bootstrap:dark',
+				'tailwindcss:light',
+				'tailwindcss:dark',
+			])
+			expect(readSelection()).toBe('tailwindcss:dark')
+			expect(FACE_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
+				'tailwindcss',
+				'bootstrap',
+				'bootstrap',
+				'tailwindcss',
+			])
+			expect(THEME_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
+				'dark',
+				'light',
+				'light',
+				'dark',
+			])
+		} finally {
+			await parkShowcasePointer()
+		}
 	}, 60_000)
 
 	it('names the row whose assertion reads a state the button did not reach', async () => {
-		const row = requireValue(FACE_SCENARIOS[0])
-		await expect(
-			executeScenarios(
-				[{ ...row, transition: { ...row.transition, to: 'bootstrap' } }],
-				buildShowcase,
-			),
-		).rejects.toThrow(row.transition.name)
+		try {
+			const row = requireValue(FACE_SCENARIOS[0])
+			await expect(
+				executeScenarios(
+					[{ ...row, transition: { ...row.transition, to: 'bootstrap' } }],
+					buildShowcase,
+				),
+			).rejects.toThrow(row.transition.name)
+		} finally {
+			await parkShowcasePointer()
+		}
 	}, 30_000)
 })
 

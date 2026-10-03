@@ -1,4 +1,4 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { isRendered } from '@orkestrel/test/browser'
 import {
 	createBootstrapPlugins,
@@ -18,12 +18,29 @@ import {
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
+import { parkShowcasePointer } from '../../setupBrowser.js'
 
 describe('application browser entry', () => {
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		await import('../../../app/browser/main.js')
 		const root = requireValue(document.getElementById('engine-demo'))
+		const main = requireValue(root.closest('main'))
+		const guarded = createRecorder<readonly [boolean]>()
+		const listening = new AbortController()
+		main.addEventListener(
+			'click',
+			(event) => {
+				if (
+					event.target instanceof Element &&
+					event.target.closest('a')?.getAttribute('href') === '#'
+				)
+					guarded.handler(event.defaultPrevented)
+			},
+			{ signal: listening.signal },
+		)
 		try {
+			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
+			expect(guarded.calls).toEqual([[true]])
 			expect(document.title).toBe(TITLE)
 			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 })
 			expect(isRendered(heading.element())).toBe(true)
@@ -107,15 +124,19 @@ describe('application browser entry', () => {
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			// The departed showcase removes its page, so the controls are mounted again to prove that
 			// neither the engine nor the showcase still answers them.
-			document.body.append(root)
+			document.body.append(main)
+			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
+			expect(guarded.calls).toEqual([[true], [false]])
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
 			expect(button.active).toBe(true)
 			await page.getByRole('button', { name: 'Show notification', exact: true }).click()
 			expect(toast.visible).toBe(false)
 		} finally {
+			listening.abort()
+			await parkShowcasePointer()
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
-			root.remove()
+			main.remove()
 		}
 	})
 })

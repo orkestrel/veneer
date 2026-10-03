@@ -40,6 +40,7 @@ import {
 	createPointerEvent,
 	isReachable,
 	isRendered,
+	isOutsideViewport,
 	matchesColor,
 	pressKeys,
 	readName,
@@ -47,6 +48,7 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	readClasses,
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
@@ -92,6 +94,7 @@ import {
 	createBootstrapPlugins,
 } from '../src/browser/index.js'
 import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
+import { CLASS_NAMES } from '../src/core/constants.js'
 
 /** Supplies authored family proof text, including the composition proof itself. */
 export const BROWSER_PROOFS = Object.freeze(
@@ -114,6 +117,13 @@ declare module 'vitest' {
 		readonly variant: string
 		readonly variants: readonly JourneyVariant[]
 		readonly capture: boolean
+		readonly directory: string
+	}
+}
+
+declare module 'vitest/browser' {
+	interface BrowserCommands {
+		showcaseFiles(): Promise<readonly string[]>
 	}
 }
 
@@ -834,6 +844,15 @@ export function collectPseudos(element: Element): readonly string[] {
 		}
 	}
 	if (getComputedStyle(element).display.includes('list-item')) pseudos.push('::marker')
+	if (
+		['block', 'list-item', 'inline-block', 'table-cell', 'table-caption'].includes(
+			getComputedStyle(element).display,
+		) &&
+		[...element.childNodes].some(
+			(node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '',
+		)
+	)
+		pseudos.push('::first-letter', '::first-line')
 	return Object.freeze(pseudos)
 }
 
@@ -841,6 +860,7 @@ export function collectPseudos(element: Element): readonly string[] {
  * Reads the computed longhands and the block-relative box of every element in a set of blocks.
  *
  * @param blocks - The mounted top-level blocks, each carrying an id.
+ * @param labels - Optional stable names for anonymous chrome and generated tip roots.
  * @returns One reading per block, keyed by the block's id. Each reading holds one entry for the
  * block, one per descendant in document order, and one per box-generating pseudo-element, keyed by
  * the descendant's position, tag, and nearest identified ancestor. Each entry lists `name: value`
@@ -864,6 +884,7 @@ export function collectPseudos(element: Element): readonly string[] {
  */
 export function readSurface(
 	blocks: readonly Element[],
+	labels?: readonly string[],
 ): ReadonlyMap<string, ReadonlyMap<string, string>> {
 	window.scrollTo(0, 0)
 	const running = document.getAnimations().filter((animation) => animation.playState === 'running')
@@ -873,8 +894,9 @@ export function readSurface(
 	}
 	try {
 		const surface = new Map<string, ReadonlyMap<string, string>>()
-		for (const block of blocks) {
-			if (block.id === '') throw new Error(`A ${block.localName} block carries no id`)
+		for (const [blockIndex, block] of blocks.entries()) {
+			const label = labels?.[blockIndex] ?? block.id
+			if (label === '') throw new Error(`A ${block.localName} block carries no id`)
 			const origin = block.getBoundingClientRect()
 			const reading = new Map<string, string>()
 			const fixed = new Set<Element>()
@@ -908,12 +930,95 @@ export function readSurface(
 					)
 				}
 			}
-			surface.set(block.id, reading)
+			surface.set(label, reading)
 		}
 		return surface
 	} finally {
 		for (const animation of running) animation.play()
 	}
+}
+
+/** Reads the page chrome with identical selected-face announcements under each sheet set.
+ * @remarks The intentional Tailwind-only examples are excluded from the grid's height during
+ * this reading, as they are from the Bootstrap section comparison. Their own matrix reads them.
+ * @param face - The announced face whose selected buttons and status are normalized for comparison.
+ * @returns Every chrome element and generated pseudo, with the page's authored attributes restored.
+ */
+export async function readShowcaseChrome(face: Face): Promise<ReturnType<typeof readSurface>> {
+	const choices = page
+		.getByRole('group', { name: 'Stylesheets', exact: true })
+		.getByRole('button')
+		.elements()
+	const saved = choices.map((element) => ({
+		element,
+		classes: element.getAttribute('class'),
+		pressed: element.getAttribute('aria-pressed'),
+	}))
+	const status = page.getByRole('status', { name: 'Showcase state', exact: true }).element()
+	const text = status.textContent
+	const tailwind = requireValue(document.getElementById('tailwindcss'))
+	const hidden = tailwind.getAttribute('hidden')
+	try {
+		tailwind.hidden = true
+		for (const element of choices) {
+			const selected = element instanceof HTMLButtonElement && element.value === face
+			element.classList.toggle('active', selected)
+			element.classList.toggle('text-body-emphasis', !selected)
+			element.setAttribute('aria-pressed', String(selected))
+		}
+		status.textContent = `${FACE_LABELS[face]}, ${readTheme()} color mode`
+		await waitForAnimations(page.getByRole('banner').element())
+		await waitForPaint()
+		return readSurface(
+			[
+				page.getByRole('banner').element(),
+				page.getByRole('link', { name: 'Skip to content', exact: true }).element(),
+				page.getByRole('region', { name: 'Contents', exact: true }).element(),
+			],
+			['chrome-banner', 'chrome-skip', 'chrome-contents'],
+		)
+	} finally {
+		for (const { element, classes, pressed } of saved) {
+			if (classes === null) element.removeAttribute('class')
+			else element.setAttribute('class', classes)
+			if (pressed === null) element.removeAttribute('aria-pressed')
+			else element.setAttribute('aria-pressed', pressed)
+		}
+		status.textContent = text
+		if (hidden === null) tailwind.removeAttribute('hidden')
+		else tailwind.setAttribute('hidden', hidden)
+		await waitForAnimations(page.getByRole('banner').element())
+	}
+}
+
+/** Reads a live component section and its inserted description, normalizing generated identifiers.
+ * @param context - The specimen driven through its interface.
+ * @returns Computed longhands, pseudos, and geometry for the section and inserted tip.
+ */
+export async function readOpenShowcase(
+	context: ComponentSpecimen,
+): Promise<ReturnType<typeof readSurface>> {
+	window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+	await settleShowcaseScroll()
+	await waitForPaint()
+	const roots = [page.getByRole('region', { name: context.region, exact: true }).element()]
+	const description = context.buttons?.get(context.control)?.getAttribute('aria-describedby')
+	if (description) roots.push(requireValue(document.getElementById(description)))
+	const surface = readSurface(
+		roots,
+		roots.map((root, index) => (index === 0 ? root.id : 'inserted-tip')),
+	)
+	return new Map(
+		[...surface].map(([block, values]) => [
+			block,
+			new Map(
+				[...values].map(([key, value]) => [
+					key.replace(/(?:tooltip|popover)\d+/gu, 'inserted-tip'),
+					value.replace(/--vn-placement-\d+/gu, '--vn-placement-normalized'),
+				]),
+			),
+		]),
+	)
 }
 
 /**
@@ -1247,6 +1352,338 @@ export interface ComponentTable {
 // The slowest settle measured 774.5 ms of the 1,000 ms default in a passing four-project run.
 export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
 
+/** Names the shipped disabled routes, their sections, targets, and optional opener. */
+export const DISABLED_SPECIMENS = Object.freeze([
+	{ id: 'alerts-disabled-dismiss', region: 'Alerts', target: 'alerts-refusal-alert' },
+	{ id: 'toasts-disabled-dismiss', region: 'Toasts', target: 'toasts-refusal-toast' },
+	{
+		id: 'modal-disabled-dismiss',
+		region: 'Modal',
+		target: 'modal-live-archive',
+		opener: 'Open the archive dialog',
+	},
+	{
+		id: 'offcanvas-disabled-dismiss',
+		region: 'Offcanvas',
+		target: 'offcanvas-live-start',
+		opener: 'Open the start panel',
+	},
+	{ id: 'offcanvas-disabled-toggle', region: 'Offcanvas', target: 'offcanvas-live-start' },
+	{
+		id: 'navs-tabs-disabled-tab',
+		region: 'Navs and tabs',
+		target: 'navs-tabs-tab-refusal-unavailable',
+	},
+	{
+		id: 'navs-tabs-disabled-pill',
+		region: 'Navs and tabs',
+		target: 'navs-tabs-pill-refusal-unavailable',
+	},
+	{
+		id: 'list-group-disabled-list',
+		region: 'List group',
+		target: 'list-group-list-refusal-unavailable',
+	},
+	{ id: 'dropdowns-disabled-toggle', region: 'Dropdowns', target: 'dropdowns-refusal-menu' },
+])
+
+/** Reaches a class-disabled trigger with real forward Tab presses.
+ * @param trigger - The shipped trigger whose native keyboard order is being measured.
+ * @returns The number of Tab presses needed to reach it.
+ */
+export async function traverseDisabledTrigger(trigger: HTMLElement): Promise<number> {
+	const visited = new Set<Element>()
+	for (let count = 0; count <= document.querySelectorAll(FOCUSABLE_SELECTOR).length; count++) {
+		if (document.activeElement === trigger) {
+			if (!isRendered(trigger) || trigger.tabIndex !== 0)
+				throw new Error(`Disabled trigger is not rendered in the Tab order: ${trigger.id}`)
+			return count
+		}
+		const focused = document.activeElement
+		if (focused === null || visited.has(focused)) break
+		visited.add(focused)
+		await pressKeys('{Tab}')
+	}
+	throw new Error(`Tab never reached disabled trigger ${trigger.id}`)
+}
+
+/** Reads a disabled route's target and trigger without relying on component getters.
+ * @param specimen - The shipped route being observed.
+ * @returns Connection, classes, and ARIA values on both nodes.
+ */
+export function readDisabledSpecimen(specimen: (typeof DISABLED_SPECIMENS)[number]): string {
+	return [specimen.id, specimen.target]
+		.map((id) => {
+			const element = document.getElementById(id)
+			return element === null
+				? `${id}: detached`
+				: `${id}: ${[...element.attributes]
+						.filter(({ name }) => name === 'class' || name.startsWith('aria-'))
+						.map(({ name, value }) => `${name}=${value}`)
+						.join(';')}`
+		})
+		.join('\n')
+}
+
+/** Parks Chromium's real pointer outside the next mounted page. */
+export async function parkShowcasePointer(): Promise<void> {
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
+	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
+
+/** Collects rendered controls across the showcase's mixed native and ARIA roles.
+ * @returns The mounted controls, including withheld controls and roving siblings.
+ */
+export function collectShowcaseControls(): readonly HTMLElement[] {
+	return [...document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isRendered)
+}
+
+/** Collects the native sequential focus population, accounting for radio-group selection.
+ * @returns The controls that a forward Tab walk must reach.
+ */
+export function collectShowcaseTabStops(): readonly HTMLElement[] {
+	const controls = collectShowcaseControls()
+	return controls.filter(
+		(control) =>
+			control.tabIndex >= 0 &&
+			!control.matches(':disabled') &&
+			!(
+				control instanceof HTMLInputElement &&
+				control.type === 'radio' &&
+				control.name !== '' &&
+				!control.checked &&
+				controls.some(
+					(sibling) =>
+						sibling instanceof HTMLInputElement &&
+						sibling.type === 'radio' &&
+						sibling.name === control.name &&
+						sibling.checked,
+				)
+			),
+	)
+}
+
+/** Walks the document from its skip link to its last sequential focus stop.
+ * @returns Every node Chromium reached, including automatically focusable scroll regions.
+ */
+export async function walkShowcaseFocus(): Promise<readonly HTMLElement[]> {
+	await clickAccessible('button', 'Light')
+	await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
+	const reached = new Set<HTMLElement>()
+	for (let count = 0; count <= document.querySelectorAll('*').length; count++) {
+		const active = document.activeElement
+		if (!(active instanceof HTMLElement) || active === document.body || reached.has(active))
+			return [...reached]
+		reached.add(active)
+		await pressKeys('{Tab}')
+	}
+	throw new Error('Showcase focus traversal did not end')
+}
+
+/** Reads hit testing at each inline fragment after bringing its control into view.
+ * @param control - The rendered control whose pointer route is measured.
+ * @returns True if a painted fragment receives the pointer; false otherwise.
+ */
+export async function readShowcasePointer(control: Element): Promise<boolean> {
+	control.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' })
+	await waitForFrame()
+	// readHit uses the union-box centre, which can fall between a wrapped link's painted fragments.
+	return [...control.getClientRects()].some((rect) => {
+		const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+		return hit === control || (hit !== null && control.contains(hit))
+	})
+}
+
+/** Reads duplicate identifiers and dangling references throughout the mounted document. */
+export function collectShowcaseReferences(): readonly string[] {
+	const ids = [...document.querySelectorAll('[id]')].map((element) => element.id)
+	const findings = ids
+		.filter((id, index) => ids.indexOf(id) !== index)
+		.map((id) => `duplicate: ${id}`)
+	for (const element of document.querySelectorAll('*')) {
+		for (const attribute of [
+			'aria-controls',
+			'aria-labelledby',
+			'aria-describedby',
+			'data-bs-target',
+			'data-bs-parent',
+			'href',
+		]) {
+			const value = element.getAttribute(attribute)
+			if (!value || (attribute === 'href' && !value.startsWith('#'))) continue
+			const targets = attribute.startsWith('aria-')
+				? value.split(/\s+/u)
+				: value.split(',').map((target) => target.trim().replace(/^#/u, ''))
+			for (const target of targets)
+				if (target && !ids.includes(target))
+					findings.push(`${element.id || element.localName} ${attribute}: ${target}`)
+		}
+	}
+	return findings
+}
+
+/** Reads absent registry leaves after a real dismissal or close. */
+export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
+	const { collectNames } = await import('@app/browser')
+	const tokens = readClasses(document.body)
+	return collectNames(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
+}
+
+/** Collects horizontal scrollers from their resolved overflow and geometry.
+ * @param root - The rendered section, including section-level recipe and table scrollers.
+ * @returns Every rendered auto or scroll overflow box wider than its viewport.
+ */
+export function collectShowcaseScrollers(root: Element): readonly Element[] {
+	return [root, ...root.querySelectorAll('*')].filter(
+		(element) =>
+			isRendered(element) &&
+			['auto', 'scroll'].includes(getComputedStyle(element).overflowX) &&
+			element.scrollWidth > element.clientWidth,
+	)
+}
+
+/** Derives frozen engine states from the shipped markup, including static active navigation.
+ * @returns Frozen roots in document order, without live toggle or dismissal routes.
+ */
+export function collectFrozenShowcase(): readonly HTMLElement[] {
+	return [
+		...document.querySelectorAll<HTMLElement>(
+			'#engine-states figure, figure .btn.active, figure .accordion, figure .carousel, figure .modal.show, figure .offcanvas.show, figure .offcanvas.showing, figure .offcanvas.hiding, figure .collapsing, figure .carousel-item-next, figure .carousel-item-prev, figure .tooltip.show, figure .popover.show, figure .dropdown-menu.show, figure .nav-link.active, figure .list-group-item.active, figure .alert-dismissible',
+		),
+	].filter(
+		(element) =>
+			!element.matches('[data-bs-toggle]') &&
+			element.querySelector(
+				'[data-bs-toggle], [data-bs-dismiss], [data-bs-slide], [data-bs-slide-to]',
+			) === null,
+	)
+}
+
+/** Serializes frozen classes and ARIA attributes byte for byte.
+ * @param roots - The pre-boot population, retained through every interaction.
+ * @returns The attributes of each root and descendant in markup order.
+ */
+export function readFrozenShowcase(roots: readonly HTMLElement[]): readonly string[] {
+	return roots.flatMap((root) =>
+		[root, ...root.querySelectorAll('*')].map(
+			(element) =>
+				`${element.isConnected}:` +
+				[...element.attributes]
+					.filter(({ name }) => name === 'class' || name.startsWith('aria-'))
+					.map(({ name, value }) => `${name}=${value}`)
+					.join('\n'),
+		),
+	)
+}
+
+/** Waits for the window's scroll position to remain settled across consecutive painted frames. */
+export async function settleShowcaseScroll(): Promise<void> {
+	const deadline = performance.now() + 5000
+	let previous = `${scrollX}:${scrollY}`
+	let stable = 0
+	await waitForCondition(
+		'showcase scroll settles',
+		async () => {
+			await waitForFrame()
+			const current = `${scrollX}:${scrollY}`
+			stable = current === previous ? stable + 1 : 0
+			previous = current
+			return stable >= 4
+		},
+		{ budget: deadline - performance.now() },
+	)
+}
+
+/** Observes a refusal through the longest shipped component transition and its lifecycle events.
+ * @param scenario - The unchanged transition to observe.
+ * @param context - The mounted specimen.
+ * @param state - The independent rendered-state reader.
+ * @param family - The component family whose lifecycle events are recorded.
+ */
+export async function observeShowcaseRefusal(
+	scenario: ComponentScenario,
+	context: ComponentSpecimen,
+	state: ComponentTable['state'],
+	family: string,
+): Promise<void> {
+	const recorder = createRecorder<readonly [Event]>()
+	const controller = new AbortController()
+	const profile =
+		family === 'accordion' || family.startsWith('navbar')
+			? 'collapse'
+			: family.startsWith('responsive-offcanvas')
+				? 'offcanvas'
+				: family.split('-')[0]
+	const names = [
+		'show',
+		'shown',
+		'hide',
+		'hidden',
+		'close',
+		'closed',
+		'slide',
+		'slid',
+		'activate',
+		'hidePrevented',
+	].map((event) => `${event}.bs.${profile}`)
+	for (const name of names)
+		document.addEventListener(name, recorder.handler, { capture: true, signal: controller.signal })
+	try {
+		await scenario.act(context, scenario.transition.event)
+		const expected = recorder.calls.map(([event]) => event.type)
+		const deadline = performance.now() + 650
+		await waitForCondition(
+			'unchanged state and lifecycle remain stable',
+			async () => {
+				await waitForFrame()
+				if (state(context) !== scenario.transition.to)
+					throw new Error(`Refusal changed state: ${scenario.transition.name}`)
+				if (recorder.count !== expected.length)
+					throw new Error(`Refusal emitted a delayed lifecycle event: ${scenario.transition.name}`)
+				return performance.now() >= deadline
+			},
+			COMPONENT_WAIT,
+		)
+	} finally {
+		controller.abort()
+	}
+}
+
+/** Wraps unchanged rows in a lifecycle stability observation without changing their acts.
+ * @param table - The table and its independent state reader.
+ * @returns Rows with the original arrangement and assertions.
+ */
+export function guardShowcaseScenarios(table: ComponentTable): readonly ComponentScenario[] {
+	return table.scenarios.map((row) => {
+		const scenario = row
+		return {
+			...scenario,
+			act: async (context, event) => {
+				if (scenario.transition.from === scenario.transition.to)
+					await observeShowcaseRefusal(scenario, context, table.state, table.family)
+				else await scenario.act(context, event)
+			},
+			assert: async (context, state) => {
+				const repeated =
+					scenario.transition.event === '{Enter}{Enter}' && disclosureBursts.get(context) === 2
+				const destination = repeated
+					? table.family === 'accordion'
+						? scenario.transition.from === context.control
+							? context.control
+							: 'none'
+						: scenario.transition.from
+					: state
+				await scenario.assert(context, destination)
+				const references = collectShowcaseReferences()
+				if (references.length > 0) throw new Error(`Showcase references: ${references.join(', ')}`)
+				const missing = await collectMissingShowcaseClasses()
+				if (missing.length > 0) throw new Error(`Showcase missing leaves: ${missing.join(', ')}`)
+			},
+		}
+	})
+}
+
 /**
  * Executes a showcase table and retains the errors its announcer records for failing rows.
  * @param harness - The mounted table whose rows and announcer report the same run.
@@ -1278,6 +1715,7 @@ export async function executeShowcaseHarness(
 
 let journeyVeneer: VeneerInterface | undefined
 const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
+const disclosureBursts = new WeakMap<ComponentSpecimen, number>()
 
 /**
  * Boots the page's engine and releases the preceding journey scope.
@@ -1577,9 +2015,28 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 				? ['hide.bs.collapse', 'hidden.bs.collapse']
 				: ['show.bs.collapse', 'shown.bs.collapse']
 	const recorder = createRecorder<readonly [Event]>()
-	for (const name of expected) panel.addEventListener(name, recorder.handler)
+	const inputs = createRecorder<readonly [boolean]>()
+	const listening = new AbortController()
+	const names = ['show.bs.collapse', 'shown.bs.collapse', 'hide.bs.collapse', 'hidden.bs.collapse']
+	for (const name of names) panel.addEventListener(name, recorder.handler)
+	trigger.addEventListener('click', () => inputs.handler(!panel.classList.contains('collapsing')), {
+		capture: true,
+		signal: listening.signal,
+	})
 	try {
 		await actOnComponentButton(context, event)
+		if (event === '{Enter}{Enter}') {
+			if (inputs.count !== 2)
+				throw new Error(`${context.control} did not receive both burst activations`)
+			const accepted = inputs.calls.filter(([available]) => available).length
+			disclosureBursts.set(context, accepted)
+			if (accepted === 2)
+				expected.push(
+					...(shown
+						? ['show.bs.collapse', 'shown.bs.collapse']
+						: ['hide.bs.collapse', 'hidden.bs.collapse']),
+				)
+		}
 		await waitForCondition(
 			`${context.control} completes ${event}`,
 			() => recorder.count === expected.length,
@@ -1588,7 +2045,8 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted collapse events out of order`)
 	} finally {
-		for (const name of expected) panel.removeEventListener(name, recorder.handler)
+		for (const name of names) panel.removeEventListener(name, recorder.handler)
+		listening.abort()
 	}
 }
 
@@ -2037,9 +2495,15 @@ export function readTipVisibility(
 }
 
 async function assertTipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const registry = new Registry(document)
+	const component =
+		host.getAttribute('data-bs-toggle') === 'popover'
+			? registry.component(createPopoverPlugin(), host)
+			: registry.component(createTooltipPlugin(), host)
 	await waitForCondition(
 		`${context.control} description is ${state}`,
-		() => readTipVisibility(context) === state,
+		() => readTipVisibility(context) === state && component?.phase === state,
 		COMPONENT_WAIT,
 	)
 	if (state === 'hidden') return
@@ -2431,11 +2895,21 @@ async function arrangeCarouselSelection(context: ComponentSpecimen, state: strin
 	if (!host.contains(document.activeElement)) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
 		await waitForAnimations(host)
+		await waitForCondition(
+			'carousel focusing slide settles',
+			() => slides.filter(isRendered).length === 1,
+			COMPONENT_WAIT,
+		)
 		await waitForFrame()
 	}
 	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
 		await waitForAnimations(host)
+		await waitForCondition(
+			'carousel arrangement slide settles',
+			() => slides.filter(isRendered).length === 1,
+			COMPONENT_WAIT,
+		)
 		await waitForFrame()
 	}
 	await assertCarouselSelection(context, state)
@@ -2457,7 +2931,7 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 				const slides = readCarouselItems(context)
 				frames.handler(
 					slides.filter((slide) => isRendered(slide)).length,
-					slides.some((slide) => Number.parseFloat(getComputedStyle(slide).transitionDuration) > 0),
+					!recorder.calls.some(([recorded]) => recorded.type === 'slid.bs.carousel'),
 				)
 			}),
 		{ signal: listening.signal },
@@ -2490,7 +2964,8 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 		}
 		await waitForAnimations(host)
 		await waitForFrame()
-		const expected = before === readCarouselSelection(context) ? [] : names
+		const expected =
+			event === '{Escape}' || context.indicators?.indexOf(event) === Number(before) ? [] : names
 		await waitForCondition(
 			`${context.control} completes its carousel events`,
 			() => recorder.count === expected.length,
@@ -2658,9 +3133,15 @@ export function readOverlayVisibility(
 
 async function assertOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
 	const host = readOverlayHost(context)
+	const registry = new Registry(document)
+	const component = host.classList.contains('modal')
+		? registry.component(createModalPlugin(), host)
+		: registry.component(createOffcanvasPlugin(), host)
 	await waitForCondition(
 		`${context.control} is ${state}`,
-		() => readOverlayVisibility(context) === state,
+		() =>
+			readOverlayVisibility(context) === state &&
+			(component === undefined || component.phase === state),
 		COMPONENT_WAIT,
 	)
 	await waitForAnimations(host)
@@ -3251,19 +3732,27 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 		throw new Error(`Scrollspy selects ${state} outside its scroll viewport`)
 }
 
-async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	if (document.activeElement !== region) {
+	if (document.activeElement !== region || isOutsideViewport(region.getBoundingClientRect())) {
 		await clickAccessibleWithin('Contents', 'link', 'Live components')
 		await traverseAccessibleWithin('Live components', 'region', context.region)
+		await settleShowcaseScroll()
 		await waitForComponentScroll(context)
 	}
+}
+
+async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
+	await revealScrollspy(context)
 	// Active-link identity alone does not capture the observer's direction and intersection history.
 	// Restore the same boundary and approach for every row, including an already selected section.
 	await pressKeys(
 		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
 	)
 	await waitForComponentScroll(context)
+	// A boundary Home/End can scroll the outer page while focus stays in the inner scroller.
+	// Restore its visible keyboard route before the next input.
+	await revealScrollspy(context)
 	if (state !== 'Feedback' && state !== 'Motion')
 		await scrollComponentTo(
 			context,

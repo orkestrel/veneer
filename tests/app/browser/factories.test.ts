@@ -2,7 +2,7 @@ import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { mount, readClasses, readContrast, readName, readRole } from '@orkestrel/test/browser'
-import { UNDECLARED_CLASS_NAMES } from '@src/browser'
+import { UNDECLARED_CLASS_NAMES, createVeneer, createBootstrapPlugins } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page as browserPage } from 'vitest/browser'
@@ -471,8 +471,9 @@ describe('createEngineTable', () => {
 
 describe('createSection', () => {
 	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
-	it('keeps disabled engine triggers focusable and the frozen dismissible alert off the dismiss route', () => {
+	it('keeps disabled engine triggers in their Bootstrap focus order after boot and the frozen alert off the dismiss route', () => {
 		const host = mount(createShell(document, 'bootstrap', 'light'))
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		try {
 			const ids = [
 				'alerts-disabled-dismiss',
@@ -493,12 +494,19 @@ describe('createSection', () => {
 				expect(trigger.getAttribute('aria-disabled')).toBe('true')
 				expect(trigger).toBeInstanceOf(HTMLButtonElement)
 				if (!(trigger instanceof HTMLButtonElement)) throw new Error('The trigger is not a button')
-				expect(trigger.tabIndex).toBe(0)
+				expect(trigger.tabIndex).toBe(
+					trigger.matches(
+						'[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
+					)
+						? -1
+						: 0,
+				)
 			}
 			const alert = requireValue(host.querySelector('#alerts-frozen-dismissible'))
 			expect(alert.matches('.alert.alert-dismissible')).toBe(true)
 			expect(alert.querySelector('button')?.hasAttribute('data-bs-dismiss')).toBe(false)
 		} finally {
+			engine.destroy()
 			host.remove()
 		}
 	})
