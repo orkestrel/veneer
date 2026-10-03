@@ -13,14 +13,20 @@ import {
 	createTeardown,
 	executeScenarios,
 	requireValue,
+	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	MEDIA_STAGE,
+	releaseMedia,
 	build,
 	clickAccessible,
+	clickAccessibleWithin,
+	createHarness,
 	createPointerEvent,
 	matchesColor,
 	readName,
+	readPerception,
 	readRole,
 	readStyle,
 	render,
@@ -66,20 +72,33 @@ describe('consumer plugin recorder', () => {
 })
 import {
 	BODY_BACKGROUNDS,
+	BUTTON_SCENARIOS,
+	ALERT_SCENARIOS,
+	COMPONENT_TABLES,
+	COMPONENT_WAIT,
+	DIALOG_DROPDOWN_SCENARIOS,
+	sequenceComponentScenarios,
 	FACE_SCENARIOS,
+	executeShowcaseHarness,
 	LEAKED_VALUES,
 	ORACLE_EVENTS,
 	PREFLIGHT_PSEUDOS,
 	TAILWIND_MEDIUM,
 	TAILWIND_READINGS,
 	THEME_SCENARIOS,
+	TOAST_SCENARIOS,
 	applyFace,
 	applyTheme,
 	buildAlert,
 	buildJourney,
+	indexByName,
+	startJourneyEngine,
+	buildComponent,
 	buildModal,
 	buildPairScenarios,
 	buildShowcase,
+	clickDialogControl,
+	clickNavigationControl,
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
@@ -128,14 +147,14 @@ describe('showcase mount', () => {
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			await buildJourney({ name: 'dark-390', width: 390, height: 844 })
+			await buildJourney({ name: 'dark-390', width: 390, height: 844 }, true)
 			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
 				390,
 				844,
 				'dark',
 				'bootstrap',
 			])
-			await buildJourney({ name: 'light-1280', width: 1280, height: 800 })
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
 			expect([innerWidth, innerHeight, readTheme(), readFace()]).toEqual([
 				1280,
 				800,
@@ -144,6 +163,56 @@ describe('showcase mount', () => {
 			])
 		} finally {
 			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([false, true])('declares motion %s before mounting the engine page', async (motion) => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
+			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
+			startJourneyEngine()
+			const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
+			const panel = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-controls'))),
+			)
+			await clickAccessible('button', 'Depot hours')
+			expect(
+				panel
+					.getAnimations()
+					.some(
+						(animation) => animation instanceof CSSTransition && animation.playState === 'running',
+					),
+			).toBe(motion)
+		} finally {
+			destroyShowcase()
+			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+		}
+	})
+
+	it('refuses default motion while a reduced stage holds', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			await expect(
+				buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true),
+			).rejects.toThrow('Default-motion journey found reduced motion')
+		} finally {
+			destroyShowcase()
+			if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
+		}
+	})
+
+	it('indexes names while refusing missing and requested repeated names', () => {
+		const root = render('<h3>Unique</h3><h3>Repeated</h3><h3>Repeated</h3><h3 hidden>Hidden</h3>')
+		try {
+			const lookup = indexByName('heading', { level: 3 })
+			expect(readName(lookup('Unique'))).toBe('Unique')
+			expect(() => lookup('Missing')).toThrow('Role heading name "Missing" resolves to 0 elements')
+			expect(() => lookup('Repeated')).toThrow(
+				'Role heading name "Repeated" resolves to 2 elements',
+			)
+			expect(() => lookup('Hidden')).toThrow('Role heading name "Hidden" resolves to 0 elements')
+		} finally {
+			root.remove()
 		}
 	})
 
@@ -159,6 +228,243 @@ describe('showcase mount', () => {
 		destroyShowcase()
 		expect(document.querySelectorAll('main')).toHaveLength(0)
 	})
+})
+
+describe('component statechart setup', () => {
+	it('waits for a component animation beyond the default condition budget', async () => {
+		const root = render('<div>Settling component</div>')
+		const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
+		try {
+			await waitForCondition(
+				'the component animation finishes beyond the default budget',
+				() => animation.playState === 'finished',
+				COMPONENT_WAIT,
+			)
+			expect(animation.playState).toBe('finished')
+		} finally {
+			animation.cancel()
+			root.remove()
+		}
+	})
+	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
+		await buildShowcase()
+		const markup = page.getByRole('region', { name: 'Accordion', exact: true }).element().innerHTML
+		const oracle = await createOracle({ plugin: 'Collapse', markup })
+		try {
+			const first = requireValue(
+				oracle.document.querySelector<HTMLButtonElement>(
+					'[data-bs-target="#accordion-default-shipping"]',
+				),
+			)
+			const second = requireValue(
+				oracle.document.querySelector<HTMLButtonElement>(
+					'[data-bs-target="#accordion-default-returns"]',
+				),
+			)
+			const panel = requireValue(oracle.document.getElementById('accordion-default-shipping'))
+			second.click()
+			await waitForCondition(
+				'Bootstrap closes its initial panel',
+				() => panel.classList.contains('collapse') && !panel.classList.contains('show'),
+			)
+			const secondPanel = requireValue(oracle.document.getElementById('accordion-default-returns'))
+			await waitForCondition(
+				'Bootstrap opens the second panel',
+				() => secondPanel.classList.contains('collapse') && secondPanel.classList.contains('show'),
+			)
+			second.click()
+			await waitForCondition(
+				'Bootstrap closes the second panel',
+				() => secondPanel.classList.contains('collapse') && !secondPanel.classList.contains('show'),
+			)
+			const recorder = createRecorder<readonly [Event]>()
+			for (const name of [
+				'show.bs.collapse',
+				'shown.bs.collapse',
+				'hide.bs.collapse',
+				'hidden.bs.collapse',
+			])
+				oracle.root.addEventListener(name, recorder.handler)
+			first.click()
+			second.click()
+			await waitForCondition(
+				'Bootstrap finishes both rapid activations',
+				() => recorder.count === 4,
+			)
+			expect(recorder.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.collapse',
+				'show.bs.collapse',
+				'shown.bs.collapse',
+				'shown.bs.collapse',
+			])
+			expect(first.getAttribute('aria-expanded')).toBe('true')
+			expect(second.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			oracle.destroy()
+		}
+	}, 30_000)
+	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
+		const root = render(
+			'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
+		)
+		teardown.add(() => root.remove())
+		const recorder = createRecorder<readonly [Event]>()
+		root.addEventListener('click', recorder.handler)
+		const navigation = page.getByRole('navigation', { name: 'Notes', exact: true })
+		const control = navigation.getByRole('button').element()
+		await clickNavigationControl('Notes', 'Toggle navigation')
+		expect(recorder.calls[0]?.[0].target).toBe(control)
+		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+		const duplicate = build('button', { text: 'Toggle navigation' })
+		navigation.element().append(duplicate)
+		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+			'Navigation "Notes" has 2 reachable buttons named "Toggle navigation"',
+		)
+		duplicate.remove()
+		control.setAttribute('hidden', '')
+		await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
+			'Navigation "Notes" has 0 reachable buttons named "Toggle navigation"',
+		)
+	})
+	it('opens nested controls before reading their names and retains the region inventory', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const button = requireValue(
+			BUTTON_SCENARIOS.find(({ specimen }) => specimen.region === 'Live examples'),
+		)
+		const region = await buildComponent(button, variant)
+		const nested = await buildComponent(requireValue(DIALOG_DROPDOWN_SCENARIOS[0]), variant)
+		expect(countDialogs('Dialog example')).toBe(1)
+		expect(nested.buttons?.get('Example menu')).toBe(
+			page.getByRole('button', { name: 'Example menu', exact: true }).element(),
+		)
+		expect((await buildComponent(button, variant)).buttons).toBe(region.buttons)
+	}, 30_000)
+	it('scopes a dialog activation and refuses a duplicate or unreachable control', async () => {
+		const root = render(
+			'<div role="dialog" aria-label="Archive"><button>Close</button></div><div role="dialog" aria-label="Review"><button>Close</button></div>',
+		)
+		teardown.add(() => root.remove())
+		const recorder = createRecorder<readonly [Event]>()
+		root.addEventListener('click', recorder.handler)
+		const dialog = page.getByRole('dialog', { name: 'Review', exact: true })
+		const control = dialog.getByRole('button', { name: 'Close', exact: true }).element()
+		await clickDialogControl('Review', 'Close')
+		expect(recorder.calls[0]?.[0].target).toBe(control)
+		expect(recorder.calls[0]?.[0].isTrusted).toBe(true)
+		const duplicate = build('button', { text: 'Close' })
+		dialog.element().append(duplicate)
+		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+			'Dialog "Review" has 2 reachable buttons named "Close"',
+		)
+		duplicate.remove()
+		control.setAttribute('disabled', '')
+		await expect(clickDialogControl('Review', 'Close')).rejects.toThrow(
+			'Dialog "Review" has 0 reachable buttons named "Close"',
+		)
+	})
+	it('chains compatible rows without losing rows or changing the input order', () => {
+		const rows = [0, 1, 4, 7].map((index) => requireValue(BUTTON_SCENARIOS[index]))
+		const before = [...rows]
+		expect(sequenceComponentScenarios(rows)).toEqual([rows[0], rows[2], rows[1], rows[3]])
+		expect(rows).toEqual(before)
+		expect(sequenceComponentScenarios([])).toEqual([])
+		expect(sequenceComponentScenarios([requireValue(rows[0]), requireValue(rows[0])])).toHaveLength(
+			2,
+		)
+	})
+	it('reuses one engine mount and restores a dismissed specimen before the next row', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const button = requireValue(BUTTON_SCENARIOS[0])
+		const alert = requireValue(ALERT_SCENARIOS[0])
+		const first = await buildComponent(button, variant)
+		const reused = await buildComponent(button, variant)
+		expect(reused.buttons).toBe(first.buttons)
+		expect(reused.tabs).toBe(first.tabs)
+		const original = page.getByRole('main').element()
+		const before = await buildComponent(alert, variant)
+		expect(page.getByRole('main').element()).toBe(original)
+		await clickAccessibleWithin('Alerts', 'button', 'Close')
+		await waitForCondition(
+			'alert leaves the page',
+			() => !readPerception('Alerts').includes('Unsaved changes.'),
+		)
+		const after = await buildComponent(alert, variant)
+		expect(after.buttons).not.toBe(before.buttons)
+		expect(page.getByRole('main').element()).not.toBe(original)
+		expect(readPerception('Alerts')).toContain('Unsaved changes.')
+		destroyShowcase()
+		expect(original.isConnected).toBe(false)
+		expect(page.getByRole('main').elements()).toHaveLength(0)
+	}, 30_000)
+
+	it('declares distinct doors and an unchanged state in every component table', () => {
+		expect(COMPONENT_TABLES.map(({ family }) => family)).toEqual([
+			'button',
+			'alert',
+			'tooltip',
+			'popover',
+			'tab',
+			'dropdown',
+			'collapse',
+			'accordion',
+			'toast',
+			'carousel',
+			'offcanvas',
+			'modal',
+			'scrollspy-390',
+			'navbar-390',
+			'responsive-offcanvas-390',
+			'scrollspy-1280',
+			'navbar-1280',
+			'responsive-offcanvas-1280',
+		])
+		for (const table of COMPONENT_TABLES) {
+			expect(new Set(table.scenarios.map(({ transition }) => transition.name)).size).toBe(
+				table.scenarios.length,
+			)
+			expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(true)
+		}
+	})
+	it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
+		expect(
+			requireValue(COMPONENT_TABLES.find(({ family }) => family === 'navbar-1280'))
+				.scenarios.map(({ transition }) => transition.name)
+				.sort(),
+		).toEqual([
+			'Expands from xxl hidden through click',
+			'Expands from xxl shown through click',
+			'Field notes hidden through click',
+			'Field notes hidden through {Escape}',
+			'Field notes shown through click',
+		])
+		expect(
+			requireValue(COMPONENT_TABLES.find(({ family }) => family === 'responsive-offcanvas-1280'))
+				.scenarios.map(({ transition }) => transition.event)
+				.sort(),
+		).toEqual(['0:click', 'escape:hidden', 'open:click'])
+	})
+
+	it('restores a dismissed toast only when the requested specimen has no show door', async () => {
+		const variant = { name: 'light-1280', width: 1280, height: 800 }
+		const dismiss = requireValue(
+			TOAST_SCENARIOS.find(({ specimen }) => specimen.opener === undefined),
+		)
+		const show = requireValue(TOAST_SCENARIOS.find(({ specimen }) => specimen.opener !== undefined))
+		const before = await buildComponent(dismiss, variant)
+		const original = page.getByRole('main').element()
+		await clickAccessibleWithin(dismiss.specimen.region, 'button', dismiss.specimen.control)
+		await waitForCondition(
+			'the dismissed toast leaves the reading',
+			() => !readPerception(dismiss.specimen.region).includes(requireValue(dismiss.specimen.text)),
+		)
+		await buildComponent(show, variant)
+		expect(page.getByRole('main').element()).toBe(original)
+		const after = await buildComponent(dismiss, variant)
+		expect(page.getByRole('main').element()).not.toBe(original)
+		expect(after.buttons).not.toBe(before.buttons)
+		expect(readPerception(dismiss.specimen.region)).toContain(dismiss.specimen.text)
+		destroyShowcase()
+	}, 30_000)
 })
 
 describe('traverseFocus', () => {
@@ -518,6 +824,33 @@ describe('LEAKED_VALUES', () => {
 })
 
 describe('statechart tables', () => {
+	it('retains each failing row name and the error recorded by the harness', async () => {
+		const row = requireValue(FACE_SCENARIOS[0])
+		const harness = createHarness({
+			scenarios: [
+				{
+					...row,
+					assert: () => {
+						throw new Error('Deliberately broken showcase row')
+					},
+				},
+				requireValue(FACE_SCENARIOS[1]),
+			],
+			build: buildShowcase,
+			state: readFace,
+		})
+		try {
+			const failures = await executeShowcaseHarness(harness)
+			expect(failures).toHaveLength(1)
+			expect(failures[0]).toContain(`${row.transition.name}:`)
+			expect(failures[0]).toContain('Deliberately broken showcase row')
+			expect(harness.failures).toEqual([row.transition.name])
+			expect(harness.passed).toBe(1)
+		} finally {
+			harness.destroy()
+		}
+	}, 30_000)
+
 	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
 		await executeScenarios(FACE_SCENARIOS, buildShowcase)
 		await executeScenarios(THEME_SCENARIOS, buildShowcase)
