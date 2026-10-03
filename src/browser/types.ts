@@ -2235,7 +2235,9 @@ export interface HoldSlotInterface {
 	 * @param name - Attribute, class token, or CSS property selected by this group.
 	 * @remarks
 	 * Acquire the owner's whole known footprint before its first write, including
-	 * absent-only writes. Repeated acquisition by the same owner does nothing.
+	 * absent-only writes. Repeated acquisition by the same owner does nothing. The attributes
+	 * group folds ASCII case in a name for an element in the HTML namespace whose document's
+	 * `contentType` is `text/html`; every other name keeps its case.
 	 */
 	acquire(element: HTMLElement, name: string): void
 }

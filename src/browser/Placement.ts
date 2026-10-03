@@ -61,7 +61,15 @@ export class Placement implements PlacementInterface {
 				options.element.ownerDocument.querySelectorAll<HTMLElement>(
 					'[style*="anchor-name" i], [style*="\\\\"]',
 				),
-				(element) => element.style?.getPropertyValue('anchor-name').split(/,\s*/u) ?? [],
+				(element) => {
+					const value = element.style?.getPropertyValue('anchor-name') ?? ''
+					// A substitution function such as var() or attr() resolves only in the computed value.
+					return (
+						value.includes('(')
+							? this.#window.getComputedStyle(element).getPropertyValue('anchor-name')
+							: value
+					).split(/,\s*/u)
+				},
 			).flat(),
 		)
 		do {

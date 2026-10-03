@@ -43,6 +43,29 @@ describe('Placement population', () => {
 			}
 		},
 	)
+	it('reserves an inline anchor name supplied through a custom property', () => {
+		const root = build('div')
+		const reference = build('button')
+		const panel = build('div')
+		root.append(reference, panel)
+		document.body.append(root)
+		const first = new Placement({ reference, element: panel })
+		const previous = panel.style.getPropertyValue('position-anchor')
+		first.destroy()
+		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
+		const foreign = build('div')
+		foreign.setAttribute('style', `--alias: ${next}; anchor-name: var(--alias)`)
+		root.append(foreign)
+		expect(foreign.style.getPropertyValue('anchor-name')).toBe('var(--alias)')
+		expect(getComputedStyle(foreign).getPropertyValue('anchor-name')).toBe(next)
+		const second = new Placement({ reference, element: panel })
+		try {
+			expect(panel.style.getPropertyValue('position-anchor')).not.toBe(next)
+		} finally {
+			second.destroy()
+			root.remove()
+		}
+	})
 	it('reserves inline anchor names without scanning stylesheet names', () => {
 		const root = build('div')
 		const reference = build('button')
