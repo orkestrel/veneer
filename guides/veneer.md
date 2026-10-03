@@ -1631,6 +1631,12 @@ classes alone: it carries no stylesheet of its own and no `style` attribute, as 
 every section through a native hash link, as the `J3 browses every section through the contents`
 case pins.
 
+The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
+Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Bootstrap with
+Tailwind. The `SECTIONS` constant lists every section of those groups in page order, and the
+`reads the resolved values under its declared variant and both stylesheet sets` case reads the
+rendered groups that precede the Bootstrap with Tailwind group, and their sections, in that order.
+
 Paired specimen cards in one grid row share one height, because each figure carries `card h-100`.
 Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
 two classes and never inside one, as the
@@ -1640,9 +1646,7 @@ table take the caption's `text-body-secondary` tone. A white, light, black, or d
 renders on a fixed frame of the opposite tone, so it shows in both color modes, as the
 `keeps every fixed text color readable in the %s color mode` case measures. In every variant, the
 J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
-above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px. The
-`contents-index` and `group-rhythm` captures show the Contents index and the Helpers group in each
-variant when you run the journeys with `CAPTURE=1`.
+above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -1669,12 +1673,11 @@ The compiled Tailwind sheet loads first, as the Load real Tailwind section requi
 `inserts the Tailwind compile directly before the Bootstrap sheet under the Tailwind face` case pins
 that order; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The Color mode
 buttons set the `data-bs-theme` attribute of the root element to `light` or `dark`, as the
-`writes the selected color mode to data-bs-theme on the root element` case pins. The
-`drives the stylesheet-set and color-mode tables through the header buttons` case drives both
-switches as statecharts through the header buttons; see the
+`writes the selected color mode to data-bs-theme on the root element` case pins. The later
+Statecharts subsection covers the header tables that drive both switches; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
-The `reads the resolved values under every declared variant and both stylesheet sets` case proves
+The `reads the resolved values under its declared variant and both stylesheet sets` case proves
 that the faces agree on Bootstrap markup. In the `light-1280`, `dark-1280`, `light-390`, and
 `dark-390` variants, it reads under each face the computed longhands of every element that precedes
 the Bootstrap with Tailwind group, those of its `::before`, `::after`, `::marker`, `::placeholder`,
@@ -1692,18 +1695,18 @@ The Bootstrap with Tailwind group places Tailwind utilities beside Bootstrap cla
 caption states its readings, and the `J4 compares the two stylesheet sets through the Stylesheets buttons`
 case reads them through the buttons in every variant, as the following table states:
 
-| Specimen                                | Reading                                                 | Bootstrap only     | Bootstrap with Tailwind |
-| --------------------------------------- | ------------------------------------------------------- | ------------------ | ----------------------- |
-| Tailwind padding on a Bootstrap button  | `padding-left` of `btn btn-primary px-8`                | `12px`             | `32px`                  |
-| Bootstrap spacing keeps its scale       | `margin-top` of `mt-3`, `column-gap` of `gap-4`         | `16px`, `24px`     | `16px`, `24px`          |
-| Collapse stays visible                  | `display` and `visibility` of `collapse show`           | `block`, `visible` | `block`, `visible`      |
-| Container keeps Bootstrap's widths      | `max-width` of `container` at 1280 px and 390 px        | `1140px`, `none`   | `1140px`, `none`        |
-| Pill radius beside rounded-full         | `border-top-left-radius` of `rounded-pill rounded-full` | `800px`            | `800px`                 |
-| Tailwind grid in a card body            | `display` of `card-body grid grid-cols-3`               | `block`            | `grid`                  |
-| Tailwind variant at the md breakpoint   | `display` of `md:flex` at 1280 px and 390 px            | `block`, `block`   | `flex`, `block`         |
-| Arbitrary margin value                  | `margin-top` of `mt-[1rem]`                             | `0px`              | `16px`                  |
-| Bare image and list                     | `display` of `img`, `list-style-type` of `ul`           | `inline`, `disc`   | `inline`, `disc`        |
-| Hidden attribute with a display utility | `display` of `<div hidden class="d-flex">`              | `flex`             | `none`                  |
+| Specimen                                | Reading                                                                  | Bootstrap only           | Bootstrap with Tailwind  |
+| --------------------------------------- | ------------------------------------------------------------------------ | ------------------------ | ------------------------ |
+| Tailwind padding on a Bootstrap button  | `padding-left` of `btn btn-primary px-8`                                 | `12px`                   | `32px`                   |
+| Bootstrap spacing keeps its scale       | `margin-top` of `mt-3`, `column-gap` of `gap-4`                          | `16px`, `24px`           | `16px`, `24px`           |
+| Collapse stays visible                  | `display` and `visibility` of `collapse show`                            | `block`, `visible`       | `block`, `visible`       |
+| Container keeps Bootstrap's widths      | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px | `12px`, `1140px`, `none` | `12px`, `1140px`, `none` |
+| Pill radius beside rounded-full         | `border-top-left-radius` of `rounded-pill rounded-full`                  | `800px`                  | `800px`                  |
+| Tailwind grid in a card body            | `display` of `card-body grid grid-cols-3`                                | `block`                  | `grid`                   |
+| Tailwind variant at the md breakpoint   | `display` of `md:flex` at 1280 px and 390 px                             | `block`, `block`         | `flex`, `block`          |
+| Arbitrary margin value                  | `margin-top` of `mt-[1rem]`                                              | `0px`                    | `16px`                   |
+| Bare image and list                     | `display` of `img`, `list-style-type` of `ul`                            | `inline`, `disc`         | `inline`, `disc`         |
+| Hidden attribute with a display utility | `display` of `<div hidden class="d-flex">`                               | `flex`                   | `none`                   |
 
 The last row is the `[hidden]` departure that the Tailwind compatibility sheet section names, and
 its specimen sets the `hidden` attribute.
@@ -1733,7 +1736,7 @@ The following cases pin the coverage at three levels:
   classes, no `style` attribute, and a `hidden` attribute only on the departure specimen. The
   `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
   its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
-- The `reads the resolved values under every declared variant and both stylesheet sets` case reads
+- The `reads the resolved values under its declared variant and both stylesheet sets` case reads
   the class tokens of the whole rendered page equal to the registry, the `TAILWIND_CLASSES`
   constant, and the icon tokens, with a planted census fixture as the control; see the
   [browser journeys](../tests/app/browser/integration.test.ts).
@@ -1778,7 +1781,7 @@ undeclared, although the compile declares both and the face readings show both r
 `readCascade` function of `@orkestrel/test` 0.0.24 collects a class from a selector with the
 pattern `\.([a-zA-Z][\w-]*)`, which stops at an escaped character, so the `.md\:flex` selector
 yields `md` and the `.mt-\[1rem\]` selector yields `mt-`. The
-`reads the resolved values under every declared variant and both stylesheet sets` case asserts that
+`reads the resolved values under its declared variant and both stylesheet sets` case asserts that
 exact list: under Bootstrap only, the undeclared tokens are the `TAILWIND_CLASSES` constant and the
 icon tokens; under Bootstrap with Tailwind, they are `md:flex`, `mt-[1rem]`, and the icon tokens.
 A `readCascade` function that parses escaped selectors fails that case, and the expected list then
@@ -1873,6 +1876,258 @@ the section census reads every class it carries as a registry name. The
 case drives each plugin through the section's controls by role and name, then reads every component
 destroyed after the page departs and the controls unanswered; see the
 [entry proof](../tests/app/browser/main.test.ts).
+
+### Variants
+
+The `configs/app/vite.journey.config.ts` file declares the `light-1280` and `dark-1280` variants at
+1280 by 800 px and the `light-390` and `dark-390` variants at 390 by 844 px. Each variant is a
+Vitest project named `journey:VARIANT`, where `VARIANT` is the variant name, that runs the browser journeys in headless Chromium at the
+variant's viewport, and each journey selects the variant's color mode through the Color mode
+buttons. The projects share one execution group, so they run concurrently. The journey config
+provides every declared variant to each project.
+
+The first hyphen-separated segment of a variant name is its color mode, `light` or `dark`; the
+browser journeys throw for a name whose first segment names neither. Build the package before any journey
+run, as the earlier fence shows, because the `Showcase` entity that the journeys mount imports the
+built Bootstrap sheet.
+
+### Journey families
+
+The browser journeys group their cases into families, and each passing case adds its family to
+a proven set. The `places every registered state and writes the variant artifact` case, the
+portfolio case, requires that set to equal the declared families, as the following table states;
+see the [browser journeys](../tests/app/browser/integration.test.ts):
+
+| Family     | Cases                                                                                                                                                         | What the family proves                                                         | Declared when                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Journey    | The J1, J2, J3, J4, J6, J7, and J8 cases                                                                                                                      | A person reaches, reads, and operates the page by role, name, and key          | Always                                         |
+| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                         | Always                                         |
+| Matrix     | `reads the resolved values under its declared variant and both stylesheet sets`                                                                               | The variant resolves its color mode, face readings, class census, and contrast | The journey config declares 2 or more variants |
+| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls`                                              | Every row of a transition table passes through the interface                   | Always                                         |
+| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                            | The `CAPTURE` environment variable is `1`      |
+
+In a statechart case title, Vitest replaces the `$family` placeholder with each table's family name, so the
+`modal` table's case is `drives the modal table through its controls`. Because each project reads
+every declared variant, a `--project` run of one variant still declares the Matrix family. The
+later Capture portfolio subsection states what the `CAPTURE` environment variable writes.
+
+The `J1 arrives on the showcase and reads its header, state, and contents` case reads the level-1
+`Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence
+`Bootstrap only, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
+It also reads the pressed state of the Stylesheets and Color mode buttons and exactly one rendered
+navigation in the Contents region. The J2 case tabs from the Skip to content link through the
+Bootstrap only, Bootstrap with Tailwind, Light, and Dark buttons to the Containers contents link,
+and moves focus to the main region by `{Enter}` on the skip link. The
+`J6 speaks no engine vocabulary under either stylesheet set` case reads the page text under each
+face and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and
+the Faces, Interaction, and Engine states subsections cover the other journeys and both refusal
+cases.
+
+Besides the face readings that the Faces and Census limit subsections state, the
+`reads the resolved values under its declared variant and both stylesheet sets` case, the matrix
+case, reads the viewport equal to the variant's size, and the `--bs-body-bg` token and the body
+background equal to `#fff` under `light` and `#212529` under `dark`, never the other mode's value.
+It also proves the page's lack of `style` attributes, which the Showcase introduction states, and
+reads no `style` element in the body, with a planted inline attribute and planted `style` elements
+as the control. It reads a contrast ratio of at least 4.5 for the page heading, the Containers
+lead, the Container widths caption title, and the Containers contents link, with one fixture under
+4.5 and one at or over it as the control.
+
+When the portfolio case runs and its placement checks pass, it writes the
+`tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the banner and the Contents region, the focus
+order of the banner, the matrix case's resolved values, the journal of journey steps and the
+page's console output and uncaught errors, and the names of the captures the run wrote.
+
+### Statecharts
+
+A statechart row names a transition, its `from` state, its event, and its `to` state, and drives
+it through an arrange, an act, and an assert phase, in that order. The `createHarness` function of
+the `@orkestrel/test/browser` entry renders a table on the page, runs every row even past a
+failing one, and renders where each row left the entity. Both statechart cases require the harness
+to read the `idle` status with every row counted before the run, and the `passed` status with no
+failed row after it.
+When a row fails, the case reports the sentence the harness announces for it, which starts with
+the row's name.
+
+Each `drives the $family header table through the header buttons` case drives one of the `face`,
+`theme`, and `pair` tables:
+
+- The `face` table presses the Stylesheets buttons and reads the pressed pair, the
+  `Showcase state` sentence, and the `padding-left` reading of the Tailwind padding specimen.
+- The `theme` table presses the Color mode buttons and reads the pressed pair, the sentence, and
+  the body background.
+- The `pair` table presses both buttons from the opposite pair and reads both axes.
+
+In the `face` and `theme` tables, the rows that press the button already selected leave the state
+unchanged.
+
+Each `drives the $family table through its controls` case drives one table that the
+`COMPONENT_TABLES` constant lists, as the following table states:
+
+| Family                                                     | Specimens                                                                                                                                    | Events                                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `button`                                                   | The Email updates and Desktop alerts buttons in the Buttons section, and Toggle selection in the Live examples                               | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `alert`                                                    | The Close button in the Alerts section, and Dismiss notice in the Live examples                                                              | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `tooltip`                                                  | The Hint above, Hint to the right, Hint below, and Hint to the left buttons in the Tooltips section, and Show hint inside the Dialog example | Hover, focus, leave, blur, `{Escape}`, and click                                               |
+| `popover`                                                  | The Customs status, Delivery status, and Billing status buttons in the Popovers section, and More context in the Live examples               | Click, `{Enter}`, Space, and `{Escape}`                                                        |
+| `tab`                                                      | The tabs in the Navs and tabs and List group sections, and the tabs in the Live examples                                                     | Click, the arrow keys, `{Home}`, `{End}`, and `{Escape}`                                       |
+| `dropdown`                                                 | The menus in the Dropdowns section, the Notebooks menu in the Navbar section, and the Example menu inside the Dialog example                 | Click, `{Enter}`, `{ArrowDown}`, `{ArrowUp}`, `{Escape}`, an outside click, and each menu item |
+| `collapse`                                                 | The Depot hours, Delivery details, and Order filters buttons in the Collapse section, and Expand details in the Live examples                | Click, `{Enter}`, Space, `{Escape}`, and `{Enter}{Enter}`                                      |
+| `accordion`                                                | The headers of both accordions in the Accordion section                                                                                      | Click, `{Enter}`, Space, `{Escape}`, and `{Enter}{Enter}`                                      |
+| `toast`                                                    | The toasts in the Toasts section, and the notification in the Live examples                                                                  | Show and dismiss actions by click, `{Enter}`, or Space, and `{Escape}`                         |
+| `carousel`                                                 | The Next route, Next photo, and Next sketch carousels in the Carousel section, and Next slide in the Live examples                           | The previous and next controls, the indicators, `{ArrowLeft}`, `{ArrowRight}`, and `{Escape}`  |
+| `offcanvas`                                                | The start, end, top, and bottom panels in the Offcanvas section, and Open side panel in the Live examples                                    | Open, the close control, `{Escape}`, a backdrop click, and Tab                                 |
+| `modal`                                                    | The archive, static, centered, and scrollable dialogs in the Modal section, and Open dialog in the Live examples                             | Open, each dismiss control, `{Escape}`, a backdrop click, and Tab                              |
+| `scrollspy-390` and `scrollspy-1280`                       | The Examples navigation over the Live examples frame                                                                                         | Scrolling down and up, `{Home}`, `{End}`, and `{Escape}`                                       |
+| `navbar-390` and `navbar-1280`                             | The togglers of the Field notes, Harborline, and Expands from `sm` to `xxl` navigation in the Navbar section                                 | Click and `{Escape}`, and for Field notes `{Enter}`, Space, and `{Enter}{Enter}`               |
+| `responsive-offcanvas-390` and `responsive-offcanvas-1280` | The `sm` to `xxl` drawer openers in the Offcanvas section                                                                                    | Open, the close control, `{Escape}` while hidden, and Tab                                      |
+
+A state is what the table's reader reports: the announced `pressed`, `expanded`, `selected`, or
+`described` state for the `button`, `dropdown`, `collapse`, `accordion`, `navbar`, `tab`,
+`tooltip`, and `popover` tables; a rendered element with the dialog role for the `modal`,
+`offcanvas`, and `responsive-offcanvas` tables; a rendered box or sentence for the `toast` and
+`alert` tables; and the `active` class of the slide or link for the `carousel` and `scrollspy`
+tables. An event is an input a person makes, such as a click, a key like `{Enter}` or `{Escape}`,
+a hover, or an overlay action like `open:click` or `escape:hidden`.
+
+In the `button` table, the act phase records no event. In the `scrollspy` tables, it requires an
+`activate.bs.scrollspy` event when the active link changes and none on `{Escape}`, and compares no
+order. In every other table, it records the Bootstrap lifecycle events the component dispatches
+and compares their order with the expected order. The `collapse`, `accordion`, and `navbar` tables
+listen only for the events a row expects, so their refusal rows prove the refusal through the
+assert phase alone. The assert phase waits for the state within the `COMPONENT_WAIT` budget of
+5000 ms.
+
+A row whose `from` state equals its `to` state leaves the state unchanged. A refusal is such a row
+whose input the component declines, such as `{Escape}` on a hidden overlay: its act phase records
+no event, or only the `hidePrevented` event, for `{Escape}` on a dialog whose `data-bs-keyboard`
+attribute is `false` and for a backdrop click on a dialog whose `data-bs-backdrop` attribute is
+`static`, and its assert phase reads the state
+unchanged. Unchanged rows that refuse nothing include a toast shown again, which records the `show`
+and `shown` events, a `tab:shown` row, which reads focus kept inside the dialog, and an arrow row on
+an open menu, which reads focus on a menu option.
+
+The rows of a component table share one mount and one engine, which the `startJourneyEngine`
+function boots in place of the `app/browser/main.ts` entry. The `sequenceComponentScenarios`
+function orders the rows of every table except the `tooltip` and `toast` tables so that a row
+starts, where it can, in the state the preceding row on the same specimen left, and each row's
+arrange phase drives its specimen to the row's `from` state. When a row fails, read the row before
+it too, because both rows act on one mount. The table remounts the page only when an alert row, or
+a toast row without an opener, finds its specimen sentence gone, as the
+`reuses one engine mount and restores a dismissed specimen before the next row` case pins; see the
+[setup proofs](../tests/setupBrowser.test.ts). The following Variant placement subsection places
+each table.
+
+### Variant placement
+
+A case runs in every variant unless the `JOURNEY_PLACEMENTS` or `COMPONENT_TABLES` constant places
+it, as the following table states; see the [journey setup](../tests/setupBrowser.ts):
+
+| Variant      | Header tables               | Component tables                                                                         | Shared cases                      |
+| ------------ | --------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| `light-1280` | None                        | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                              |
+| `dark-1280`  | `face`                      | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, and the frozen-state case |
+| `light-390`  | `face`, `theme`, and `pair` | `accordion` and `scrollspy-390`                                                          | J7, J8, and the frozen-state case |
+| `dark-390`   | None                        | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                              |
+
+The `face` rows run in one light and one dark variant, because the status sentence names the
+variant's color mode; no face reading takes the width. The `theme` and `pair` rows read neither the
+width nor the variant's color mode, so one variant runs each. The shared cases read nothing that a
+color mode changes, so each width runs them once, in opposite color modes. The component tables
+read no color mode and run on the Bootstrap only face, spread over the variants to balance run
+time. The `offcanvas` table runs at 1280 px because its 400 px start panel covers a 390 px viewport
+and leaves no backdrop point; the `modal` table runs at 1280 px to balance run time. The `navbar`
+and `responsive-offcanvas` tables keep only the rows whose specimen renders at their width, because
+a responsive navbar toggler or drawer opener renders only below its breakpoint; the Field notes
+navbar carries no `navbar-expand` class, so its toggler renders at both widths. At 1280 px, the
+`navbar-1280` table keeps the click rows and the `Field notes hidden through {Escape}` row, and the
+`responsive-offcanvas-1280` table drops the `tab:shown` rows. The 390 px tables carry every event,
+so the 1280 px tables keep only the rows that prove the control is available there, as the
+`keeps wide navbar and drawer availability with an unchanged row in each table` case pins; see the
+[setup proofs](../tests/setupBrowser.test.ts).
+
+The `scrollspy` tables hold the destinations the observer reaches at their width. At 1280 px,
+scrolling down from Feedback activates Overlays and other down rows land on Motion, and scrolling
+up from Motion activates Disclosure and other up rows land on Feedback. At 390 px, each row moves
+one section, except that scrolling up from Overlays lands on Feedback.
+
+When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and every
+`COMPONENT_TABLES` row that names it, because a placement under an undeclared name runs in no
+variant and no case refuses it.
+
+### Reduced motion
+
+The `motion` argument of the `buildJourney` function in the journey setup declares each case's
+motion preference; no project setting declares one. With the `false` value, the function stages the
+`prefers-reduced-motion: reduce` media feature through the `stageMedia` function of the
+`@orkestrel/test/browser` entry. With the `true` value, it requires default motion and throws the
+`Default-motion journey found reduced motion` error when reduced motion matches, as the
+`refuses default motion while a reduced stage holds` case pins. Under reduced motion, the Depot
+hours collapse panel runs no CSS transition, and under default motion it runs one, as the
+`declares motion %s before mounting the engine page` case reads; see the
+[setup proofs](../tests/setupBrowser.test.ts). After each case, the journeys release a staged
+preference. The following table states each case's motion:
+
+| Motion      | Cases                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Reduced     | J2, J6, J7, both refusal cases, every header table, and the portfolio case; J1, J3, and J4 without the `CAPTURE=1` setting |
+| Default     | The matrix case, every component table, and J1, J3, and J4 under the `CAPTURE=1` setting                                   |
+| Per variant | J8: default in the `light-390` variant and reduced in the `dark-1280` variant, as the case reads                           |
+
+In every run, the J3 case requires each clicked section's heading to land in the upper quarter of
+the viewport within 5000 ms. Without the `CAPTURE=1` setting, the J3 case also reads each heading
+after the first at or below the upper quarter before its click and records the minimum margin. It
+then releases the staged preference before the last section, Tailwind on Bootstrap markup, and
+reads the `scroll-behavior: smooth` declaration on the root element, which Bootstrap's sheet sets only under the
+`prefers-reduced-motion: no-preference` media feature. A component table that remounts the page
+keeps the preference in force.
+
+### Capture portfolio
+
+With the `CAPTURE` environment variable set to `1`, the journeys write one PNG capture per state
+and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`, where `STATE` is
+the state name. Without that setting, the journeys write no PNG capture. The following table lists
+the states and the case that places each:
+
+| State                                 | Element captured                                                               | Placed by |
+| ------------------------------------- | ------------------------------------------------------------------------------ | --------- |
+| `arrival`                             | The page banner                                                                | J1        |
+| `contents-index`                      | The rendered navigation of the Contents region                                 | J1        |
+| Each section id, such as `containers` | The section region                                                             | J3        |
+| `group-rhythm`                        | The Helpers group block, which holds more than one section                     | J3        |
+| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the Bootstrap with Tailwind face | J4        |
+
+The portfolio case requires one file name per state and variant and every state placed in the run.
+With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the
+variant's names; without that setting, the case reads no capture written. After building the
+package as the Variants subsection states, run every variant with captures through the following
+command:
+
+```sh
+CAPTURE=1 npm run test:journey
+```
+
+### Run one variant
+
+Build the package as the Variants subsection states. Then select one variant's project, and narrow
+it to cases whose title matches `CASE_TITLE`, a title or a part of one such as the `J3 browses` fragment,
+through the following commands:
+
+```sh
+npm run test:journey -- --project journey:VARIANT
+npm run test:journey -- --project journey:VARIANT -t "CASE_TITLE"
+```
+
+For a statechart case, write the family name in place of the `$family` placeholder, and select the
+variant that the Variant placement subsection places the table in; a project that does not hold the
+table runs no case for it. The following command selects the `modal` table:
+
+```sh
+npm run test:journey -- --project journey:light-1280 -t 'drives the modal table'
+```
+
+When a `-t` pattern selects the portfolio case, also select every case that places a capture state
+or proves a family, as the preceding Journey families and Capture portfolio subsections require.
 
 ### Serve the page for browse
 
