@@ -289,7 +289,7 @@ export const PLACEMENT_NAMES = Object.freeze({
 
 /** Lists inline properties restored after a floating lifetime ends. */
 export const PLACEMENT_PROPERTIES = Object.freeze({
-	reference: Object.freeze(['anchor-name']),
+	reference: Object.freeze([]),
 	element: Object.freeze([
 		'position',
 		'position-anchor',

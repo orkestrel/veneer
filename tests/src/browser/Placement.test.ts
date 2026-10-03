@@ -1,7 +1,7 @@
 import type { PlacementScenario } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import {
-	compareTranscripts,
+	DepartureLedger,
 	createOracle,
 	createPlacementFixture,
 	PlacementRecorder,
@@ -9,7 +9,7 @@ import {
 	runSteps,
 } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { waitForFrame } from '@orkestrel/test/browser'
+import { build, waitForFrame } from '@orkestrel/test/browser'
 import { page } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { Placement, PLACEMENT_PROPERTIES } from '@src/browser'
@@ -18,6 +18,82 @@ import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Placement population', () => {
+	it('hides a stylesheet anchor with the inline list and reveals it after release', () => {
+		const root = build('div')
+		root.innerHTML =
+			'<style>#hold-sheet-anchor { anchor-name: --author-sheet }</style><button id="hold-sheet-anchor">Anchor</button><div>Panel</div>'
+		document.body.append(root)
+		const reference = requireValue(root.querySelector('button'))
+		const panel = requireValue(root.querySelector('div'))
+		expect(getComputedStyle(reference).getPropertyValue('anchor-name')).toBe('--author-sheet')
+		const placement = new Placement({ reference, element: panel })
+		try {
+			expect(getComputedStyle(reference).getPropertyValue('anchor-name')).toBe(
+				panel.style.getPropertyValue('position-anchor'),
+			)
+			placement.destroy()
+			expect(getComputedStyle(reference).getPropertyValue('anchor-name')).toBe('--author-sheet')
+		} finally {
+			placement.destroy()
+			root.remove()
+		}
+	})
+	it('anchors a dropdown and tooltip through both comma-separated names', async () => {
+		const root = build('div')
+		root.innerHTML =
+			'<button>Anchor</button><div class="dropdown-menu show">Menu</div><div class="tooltip show">Tip</div>'
+		const reference = requireValue(root.querySelector('button'))
+		const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+		const tip = requireValue(root.querySelector<HTMLElement>('.tooltip'))
+		reference.style.cssText =
+			'position:fixed;left:120px;top:180px;width:100px;height:40px;anchor-name:--hold-menu, --hold-tip'
+		menu.style.cssText =
+			'position:fixed;position-anchor:--hold-menu;left:anchor(left);top:anchor(bottom);width:80px;height:30px;min-width:0;margin:0;padding:0'
+		tip.style.cssText =
+			'position:fixed;position-anchor:--hold-tip;left:anchor(center);top:anchor(top);width:60px;height:20px;transform:translate(-50%,-100%);margin:0;padding:0'
+		document.body.append(root)
+		try {
+			await waitForFrame()
+			expect(menu.getBoundingClientRect().left).toBe(120)
+			expect(menu.getBoundingClientRect().top).toBe(220)
+			expect(tip.getBoundingClientRect().left).toBe(140)
+			expect(tip.getBoundingClientRect().top).toBe(160)
+			reference.style.setProperty('anchor-name', '--hold-menu')
+			await waitForFrame()
+			expect(menu.getBoundingClientRect().top).toBe(220)
+			expect(tip.getBoundingClientRect().top).not.toBe(160)
+			reference.style.setProperty('anchor-name', '--hold-tip')
+			await waitForFrame()
+			expect(tip.getBoundingClientRect().top).toBe(160)
+			expect(menu.getBoundingClientRect().top).not.toBe(220)
+		} finally {
+			root.remove()
+		}
+	})
+	it('avoids document anchor names allocated by another entry copy', () => {
+		const root = build('div')
+		const reference = build('button')
+		const panel = build('div')
+		root.append(reference, panel)
+		document.body.append(root)
+		const first = new Placement({ reference, element: panel })
+		const previous = panel.style.getPropertyValue('position-anchor')
+		first.destroy()
+		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
+		const foreign = build('div')
+		foreign.style.setProperty('anchor-name', `${next}, --foreign`)
+		root.append(foreign)
+		const second = new Placement({ reference, element: panel })
+		try {
+			expect(panel.style.getPropertyValue('position-anchor')).not.toBe(next)
+			expect(reference.style.getPropertyValue('anchor-name')).toBe(
+				panel.style.getPropertyValue('position-anchor'),
+			)
+		} finally {
+			second.destroy()
+			root.remove()
+		}
+	})
 	it.each<PlacementScenario>([
 		{
 			name: 'scaled',
@@ -280,7 +356,7 @@ describe('Placement controls', () => {
 				[box.x, box.y, box.width, box.height, box.right, box.bottom].join(','),
 			)
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'config-popover-flip',
@@ -299,9 +375,7 @@ describe('Placement controls', () => {
 							readings: [{ path: 'floating', property: 'box', value: `Settled (${boxes[2]})` }],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'config-popover-flip',
-					),
+					ledger.rows.filter((row) => row.scenario === 'config-popover-flip'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -342,7 +416,7 @@ describe('Placement controls', () => {
 		// The preceding assertions measure each declaration before teardown.
 
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'anchor-placement',
@@ -368,14 +442,12 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'anchor-placement',
-				),
+				ledger.rows.filter((row) => row.scenario === 'anchor-placement'),
 			),
 		).toEqual({ differences: [], unused: [] })
 
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'inline-arrow',
@@ -400,7 +472,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter((row) => row.scenario === 'inline-arrow'),
+				ledger.rows.filter((row) => row.scenario === 'inline-arrow'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -443,7 +515,7 @@ describe('Placement controls', () => {
 			oracle.destroy()
 		}
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'placement-restore',
@@ -468,9 +540,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'placement-restore',
-				),
+				ledger.rows.filter((row) => row.scenario === 'placement-restore'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -727,7 +797,7 @@ describe('Placement controls', () => {
 			fixture.destroy()
 		}
 		expect(
-			compareTranscripts(
+			ledger.compare(
 				[
 					{
 						label: 'popper-visibility-attributes',
@@ -753,9 +823,7 @@ describe('Placement controls', () => {
 						],
 					},
 				],
-				readDepartures(guide, 'Engine departures').filter(
-					(row) => row.scenario === 'popper-visibility-attributes',
-				),
+				ledger.rows.filter((row) => row.scenario === 'popper-visibility-attributes'),
 			),
 		).toEqual({ differences: [], unused: [] })
 	})
@@ -816,4 +884,10 @@ describe('Placement moving geometry', () => {
 			await page.viewport(414, 896)
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Placement')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

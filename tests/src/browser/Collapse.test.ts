@@ -10,9 +10,9 @@ import {
 } from '@orkestrel/test'
 import { readDepartures } from '../../setup.js'
 import {
+	DepartureLedger,
 	buildAccordion,
 	buildCollapse,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -22,6 +22,151 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it.each([false, true])(
+		'keeps a counted shared trigger until the last destroy, reverse %s',
+		(reverse) => {
+			const root = render(
+				'<button data-bs-toggle="collapse" data-bs-target=".shared">Both</button><div id="one" class="collapse shared"></div><div id="two" class="collapse shared"></div>',
+			)
+			document.body.append(root)
+			const trigger = requireValue(root.querySelector('button'))
+			const first = createCollapse(requireValue(root.querySelector<HTMLElement>('#one')), {
+				toggle: false,
+			})
+			const second = createCollapse(requireValue(root.querySelector<HTMLElement>('#two')), {
+				toggle: false,
+			})
+			try {
+				const owners = reverse ? [second, first] : [first, second]
+				owners[0]?.destroy()
+				expect(trigger.getAttribute('aria-expanded')).toBe('false')
+				expect(trigger.classList.contains('collapsed')).toBe(true)
+				owners[1]?.destroy()
+				expect(trigger.hasAttribute('aria-expanded')).toBe(false)
+				expect(trigger.classList.contains('collapsed')).toBe(false)
+			} finally {
+				first.destroy()
+				second.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(['anchor-child', 'area', 'span-child', 'empty-anchor'] as const)(
+		'pins collapse prevention for %s',
+		async (shape) => {
+			const root = render(
+				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><div id="prevent-panel" class="collapse"></div>',
+			)
+			const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
+			const scope = createEngine(root, { plugins: [createCollapsePlugin()] })
+			const readings: boolean[] = []
+			try {
+				for (const container of [oracle.root, root]) {
+					const target = requireValue(
+						container.querySelector<HTMLElement>(
+							shape === 'anchor-child'
+								? '#toggle a'
+								: shape === 'area'
+									? 'area'
+									: shape === 'span-child'
+										? 'span'
+										: '#empty',
+						),
+					)
+					const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+					target.dispatchEvent(event)
+					readings.push(event.defaultPrevented)
+				}
+				expect(readings[1]).toBe(readings[0])
+				expect(readings[0]).toBe(shape === 'anchor-child' || shape === 'empty-anchor')
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('keeps counted accordion sibling triggers equal to Bootstrap when the middle owner is destroyed', async () => {
+		const fixture = buildAccordion()
+		const parent = requireValue(fixture.element.querySelector('#accordion'))
+		parent.insertAdjacentHTML(
+			'beforeend',
+			'<button data-bs-toggle="collapse" data-bs-target="#third">Third</button><div id="third" class="collapse" data-bs-parent="#accordion" data-bs-toggle="false"></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const owners = ['#first', '#second', '#third'].map((selector) =>
+			createCollapse(requireValue(fixture.element.querySelector<HTMLElement>(selector)), {
+				toggle: false,
+			}),
+		)
+		try {
+			for (const selector of ['#first', '#second', '#third'])
+				oracle.construct(requireValue(oracle.root.querySelector(selector)), 'Collapse', {
+					toggle: false,
+				})
+			oracle.call(requireValue(oracle.root.querySelector('#third')), 'show')
+			owners[2]?.show()
+			await waitForCondition(
+				'third accordion panel shown in both realms',
+				() =>
+					requireValue(owners[2]).phase === 'shown' &&
+					requireValue(oracle.root.querySelector('#third')).classList.contains('show'),
+			)
+			owners[1]?.destroy()
+			oracle.call(requireValue(oracle.root.querySelector('#second')), 'dispose')
+			expect(
+				Array.from(fixture.element.querySelectorAll('button'), (element) => [
+					element.className,
+					element.getAttribute('aria-expanded'),
+				]),
+			).toEqual(
+				Array.from(oracle.root.querySelectorAll('button'), (element) => [
+					element.className,
+					element.getAttribute('aria-expanded'),
+				]),
+			)
+		} finally {
+			for (const owner of owners) owner.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each([false, true])(
+		'stops writes after a sibling callback destroys the opener, sibling only %s',
+		(siblingOnly) => {
+			const fixture = buildAccordion()
+			document.body.append(fixture.element)
+			const first = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+			const second = requireValue(fixture.element.querySelector<HTMLElement>('#second'))
+			const sibling = createCollapse(first, { toggle: false })
+			const opener = createCollapse(second, { toggle: false })
+			const observer = new MutationObserver(() => undefined)
+			observer.observe(second, { attributes: true })
+			first.addEventListener('hide.bs.collapse', () => {
+				if (siblingOnly) sibling.destroy()
+				else opener.destroy()
+				observer.takeRecords()
+			})
+			try {
+				opener.show()
+				expect(opener.destroyed).toBe(!siblingOnly)
+				expect(observer.takeRecords().length > 0).toBe(siblingOnly)
+				expect(second.className).toBe(siblingOnly ? 'collapsing' : 'collapse')
+				expect(second.style.height).toBe(siblingOnly ? `${second.scrollHeight}px` : '')
+				expect(
+					fixture.element
+						.querySelector('[data-bs-target="#second"]')
+						?.getAttribute('aria-expanded'),
+				).toBe(String(siblingOnly))
+			} finally {
+				observer.disconnect()
+				opener.destroy()
+				sibling.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
 	it('matches creation with toggle false before any method changes the panel', async () => {
 		const fixture = buildCollapse()
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
@@ -37,7 +182,7 @@ describe('Collapse oracle', () => {
 				createCollapse(host, { toggle: false })
 				checkpoint('collapse-create')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(host.className).toBe('collapse')
 		} finally {
 			createCollapse(host, { toggle: false }).destroy()
@@ -76,21 +221,19 @@ describe('Collapse oracle', () => {
 				await waitForDelay(400)
 				checkpoint('collapse-destroyed')
 			})
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('collapse'),
-			)
-			expect(rows).toHaveLength(16)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('collapse'))
+			expect(rows).toHaveLength(14)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
 					).differences.length,
 				).toBeGreaterThan(0)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.map((candidate) => (candidate === row ? { ...row, engine: 'wrong' } : candidate)),
@@ -98,7 +241,7 @@ describe('Collapse oracle', () => {
 				).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -131,7 +274,7 @@ describe('Collapse oracle', () => {
 				const actual = await runSteps({ ...oracle, root: fixture.element }, [
 					{ action: 'click', selector: '[data-bs-target="#second"]', until: 'shown.bs.collapse' },
 				])
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(fixture.element.querySelector('#nested')?.className).toBe('collapse show')
 				expect(fixture.element.querySelector('#first')?.classList.contains('show')).toBe(veto)
 			} finally {
@@ -161,7 +304,7 @@ describe('Collapse oracle', () => {
 				const actual = await runSteps({ ...oracle, root: fixture.element }, [
 					{ action: 'click', selector: 'a' },
 				])
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(actual[0]?.readings).toContainEqual({
 					path: '$/div[1]/div[1]',
 					property: 'events[0].defaultPrevented',
@@ -212,7 +355,7 @@ describe('Collapse oracle', () => {
 				)
 				checkpoint('settled')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			engine.destroy()
 			oracle.destroy()
@@ -259,7 +402,7 @@ describe('Collapse oracle', () => {
 					},
 					steps,
 				)
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(
 					expected[0]?.readings.some(
 						(reading) =>
@@ -334,10 +477,10 @@ describe('Collapse oracle', () => {
 			expect(events.count).toBe(1)
 			expect(collapse.phase).toBe('showing')
 			collapse.destroy()
-			expect(host.getAttribute('style')).toBeNull()
+			expect(host.style.height).toBe('')
 			await waitForDelay(400)
 			expect(host.className).toBe('collapse')
-			expect(host.getAttribute('style')).toBeNull()
+			expect(host.style.height).toBe('')
 		} finally {
 			veto.abort()
 			collapse.destroy()
@@ -354,7 +497,7 @@ describe('Collapse oracle', () => {
 			host.removeAttribute('style')
 			checkpoint('control')
 		})
-		expect(compareTranscripts(expected, actual, []).differences.length).toBeGreaterThan(0)
+		expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
 	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
@@ -382,4 +525,10 @@ describe('Collapse oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Collapse')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

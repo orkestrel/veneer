@@ -6,10 +6,76 @@ import {
 	createBootstrapPlugins,
 	createButtonPlugin,
 } from '@src/browser'
-import { build } from '@orkestrel/test/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
+import { requireValue } from '@orkestrel/test'
+import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
+	it('pins the restricted route list and prevents disabled dismisses before refusing them', () => {
+		const restricted = createBootstrapPlugins().flatMap((plugin) =>
+			plugin.routes
+				.filter(
+					(route) =>
+						route.selector.includes('data-bs-dismiss') ||
+						plugin.name === 'offcanvas' ||
+						plugin.name === 'tab',
+				)
+				.map((route) => ({ plugin, route })),
+		)
+		expect(restricted.map(({ plugin, route }) => [plugin.name, route.selector])).toEqual([
+			['alert', '[data-bs-dismiss="alert"]'],
+			['modal', '[data-bs-dismiss="modal"]'],
+			['offcanvas', '[data-bs-toggle="offcanvas"]'],
+			['offcanvas', '[data-bs-dismiss="offcanvas"]'],
+			['tab', '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]'],
+			['toast', '[data-bs-dismiss="toast"]'],
+		])
+		for (const { plugin, route } of restricted) {
+			const root = render(
+				'<div id="restricted-host" class="alert modal offcanvas toast"><div class="modal-dialog"></div></div><div class="nav"><a class="disabled" href="#restricted-host" data-bs-target="#restricted-host">Trigger</a></div>',
+			)
+			const trigger = requireValue(root.querySelector<HTMLElement>('a'))
+			const host =
+				plugin.name === 'tab'
+					? trigger
+					: requireValue(root.querySelector<HTMLElement>('#restricted-host'))
+			const registry = new Registry(document)
+			try {
+				const refused = new MouseEvent('click', { cancelable: true })
+				route.execute({ trigger, event: refused, registry })
+				expect(refused.defaultPrevented).toBe(true)
+				expect(registry.component(plugin, host)).toBeUndefined()
+				expect(host.isConnected).toBe(true)
+				trigger.classList.remove('disabled')
+				route.execute({ trigger, event: new MouseEvent('click', { cancelable: true }), registry })
+				expect(
+					plugin.name === 'alert'
+						? !host.isConnected
+						: registry.component(plugin, host) !== undefined,
+				).toBe(true)
+			} finally {
+				registry.component(plugin, host)?.destroy()
+				root.remove()
+			}
+		}
+	})
+	it('matches every route and boot to the cited Bootstrap creation sites with tip-boot as the exception', () => {
+		const plugins = createBootstrapPlugins()
+		expect(plugins.map((plugin) => plugin.name)).toEqual(
+			BOOTSTRAP_PLUGIN_SITES.map((site) => site.name),
+		)
+		for (const site of BOOTSTRAP_PLUGIN_SITES) {
+			const plugin = requireValue(plugins.find((candidate) => candidate.name === site.name))
+			expect(plugin.routes.map(({ event, selector }) => ({ event, selector }))).toEqual(site.routes)
+			expect(plugin.boot?.selector).toBe(site.boot)
+		}
+		expect(
+			BOOTSTRAP_PLUGIN_SITES.filter((site) => site.exception === 'tip-boot').map(
+				(site) => site.name,
+			),
+		).toEqual(['popover', 'tooltip'])
+	})
 	it('returns named frozen plugins whose guards accept their class and refuse another', () => {
 		const registry = new Registry(document)
 		const other = new Button(build('button'), registry.context(createButtonPlugin()))

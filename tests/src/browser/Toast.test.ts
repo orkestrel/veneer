@@ -6,8 +6,8 @@ import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkes
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import {
+	DepartureLedger,
 	buildToast,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -104,12 +104,10 @@ export async function compareToast(
 		return {
 			expected,
 			actual,
-			comparison: compareTranscripts(
+			comparison: ledger.compare(
 				expected,
 				actual,
-				readDepartures(guide, 'Engine departures').filter((row) =>
-					row.scenario.startsWith('toast'),
-				),
+				ledger.rows.filter((row) => row.scenario.startsWith('toast')),
 			),
 		}
 	} finally {
@@ -417,4 +415,10 @@ describe('Toast', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Toast')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

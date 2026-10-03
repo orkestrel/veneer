@@ -58,14 +58,15 @@ export class Engine implements EngineInterface {
 		})
 		Engine.#scopes.set(root, this)
 		const events = new Set(
-			this.#plugins.flatMap((plugin) => [
-				...plugin.routes.map((route) => route.event),
-				...(plugin.clear?.events ?? []),
-			]),
+			this.#plugins.flatMap((plugin) => plugin.routes.map((route) => route.event)),
 		)
 		for (const name of events)
 			this.#document.addEventListener(name, (event) => this.#route(event), {
 				capture: true,
+				signal: this.#controller.signal,
+			})
+		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.clear?.events ?? [])))
+			this.#document.addEventListener(name, (event) => this.#clear(event), {
 				signal: this.#controller.signal,
 			})
 		if (this.#document.readyState === 'complete') this.#boot()
@@ -127,8 +128,14 @@ export class Engine implements EngineInterface {
 		return Object.freeze<ComponentContext<T>>({
 			component: (element) => context.component(element),
 			own: (component) => {
-				if (this.destroyed || component.destroyed) return
+				if (this.destroyed)
+					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
 				context.own(component)
+				if (this.destroyed) {
+					context.release(component)
+					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
+				}
+				if (component.destroyed) return
 				this.#owned.set(component, plugin)
 			},
 			release: (component) => {
@@ -171,19 +178,46 @@ export class Engine implements EngineInterface {
 		const path = event.composedPath()
 		for (const plugin of this.#plugins) {
 			if (this.destroyed) return
-			if (plugin.clear?.events.includes(event.type)) plugin.clear.execute(event, this.#scoped)
 			if (!target || this.#owner(path, target) !== this) continue
 			for (const route of plugin.routes) {
 				if (this.destroyed) return
 				if (route.event !== event.type) continue
 				const trigger = target.closest(route.selector)
 				if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
-				route.execute({ trigger, event, registry: this.#context })
+				const result = attempt(() =>
+					route.execute({
+						trigger,
+						event,
+						registry: this.#context,
+						signal: this.#controller.signal,
+					}),
+				)
+				if (!result.success) realm.reportError(result.error)
 			}
 		}
 	}
 
+	#clear(event: Event): void {
+		for (const plugin of this.#plugins) {
+			if (this.destroyed) return
+			const clear = plugin.clear
+			if (!clear?.events.includes(event.type)) continue
+			const result = attempt(() => clear.execute(event, this.#scoped))
+			if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
+		}
+	}
+
 	#boot(): void {
+		try {
+			this.#initialize()
+		} catch (error) {
+			const result = attempt(() => this.destroy())
+			if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
+			throw error
+		}
+	}
+
+	#initialize(): void {
 		for (const plugin of this.#plugins) {
 			if (this.destroyed) return
 			const boot = plugin.boot
@@ -194,7 +228,7 @@ export class Engine implements EngineInterface {
 			for (const host of hosts) {
 				if (this.destroyed) return
 				if (isBrowserElement(host) && this.#nearest(host) === this)
-					boot.execute({ trigger: host, registry: this.#context })
+					boot.execute({ trigger: host, registry: this.#context, signal: this.#controller.signal })
 			}
 		}
 	}

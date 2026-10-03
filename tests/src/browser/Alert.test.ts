@@ -5,8 +5,8 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import {
+	DepartureLedger,
 	buildAlert,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -62,7 +62,7 @@ export async function compareAlert(
 			},
 			steps,
 		)
-		return { expected, actual, comparison: compareTranscripts(expected, actual, []) }
+		return { expected, actual, comparison: ledger.compare(expected, actual, []) }
 	} finally {
 		alert.destroy()
 		engine.destroy()
@@ -232,12 +232,10 @@ describe('Alert', () => {
 				await waitForDelay(60)
 				checkpoint('alert-destroy')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(errors.count).toBe(1)
 			expect(errors.calls[0]?.[0]).toContain('remove')
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('alert-destroy'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('alert-destroy'))
 			const bootstrap = [
 				{
 					label: 'alert-destroy',
@@ -250,9 +248,9 @@ describe('Alert', () => {
 					readings: [{ path: '$', property: 'errors', value: String(engineErrors.count) }],
 				},
 			]
-			expect(compareTranscripts(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
-			expect(compareTranscripts(bootstrap, engine, []).differences).toHaveLength(1)
-			expect(compareTranscripts(engine, engine, rows).unused).toHaveLength(1)
+			expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
+			expect(ledger.compare(engine, engine, rows).unused).toHaveLength(1)
 			expect(expectedHost.isConnected).toBe(true)
 			expect(fixture.element.isConnected).toBe(true)
 		} finally {
@@ -284,9 +282,7 @@ describe('Alert', () => {
 			alert.close()
 			await waitForCondition('alert removed', () => alert.phase === 'hidden')
 			expect(synthetic.calls[0]?.[0].isTrusted).toBe(false)
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('alert-reduced'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('alert-reduced'))
 			const expected = [
 				{
 					label: 'alert-reduced',
@@ -303,9 +299,9 @@ describe('Alert', () => {
 					],
 				},
 			]
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
-			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
 			alert.destroy()
 
@@ -339,4 +335,10 @@ describe('Alert', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Alert')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

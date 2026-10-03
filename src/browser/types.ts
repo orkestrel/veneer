@@ -461,7 +461,7 @@ export interface ComponentInterface {
  * Describes the boot scope that serves Bootstrap's data API over a document or a subtree and owns the components it creates.
  *
  * @remarks
- * `createEngine` returns one. The scope listens for Bootstrap's delegated clicks and keys in the capture phase, runs Bootstrap's load-time initialization (carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, active tab toggles), and starts the `[data-bs-toggle="tooltip"]` and `[data-bs-toggle="popover"]` triggers present at boot. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created.
+ * `createEngine` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
  *
  * @example
  * ```ts
@@ -708,7 +708,12 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
 	/** Recomputes the shown tip's placement. */
 	update(): void
 	/**
-	 * Replaces the tip's content; a shown tip renders again with it.
+	 * Stores the map used by subsequent renders and renders a shown tip again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Showing still requires configured content, regardless of the written map.
 	 *
 	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
 	 */
@@ -724,7 +729,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
  * ```
  */
 export interface TooltipContent {
-	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; absent leaves the slot as the template renders it. */
+	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission retains the last rendered value, or is empty before the first render. */
 	readonly title?: string | HTMLElement
 }
 
@@ -737,7 +742,7 @@ export interface TooltipContent {
  * ```
  */
 export interface PopoverContent extends TooltipContent {
-	/** Supplies the text or element the `.popover-body` slot shows; absent leaves the slot as the template renders it. */
+	/** Supplies the text or element the `.popover-body` slot shows; omission retains the last rendered value, or is empty before the first render. */
 	readonly body?: string | HTMLElement
 }
 
@@ -753,7 +758,12 @@ export interface PopoverContent extends TooltipContent {
  */
 export interface TooltipInterface extends TipInterface<'tooltip'> {
 	/**
-	 * Replaces the tooltip's title; a shown tooltip renders again with it.
+	 * Stores the map used by subsequent renders and renders a shown tooltip again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * An omitted title is empty on the first render and retains its last rendered content afterward.
+	 * Showing still requires a configured title, regardless of the written map.
 	 *
 	 * @param content - The title the tooltip shows from this call on.
 	 */
@@ -772,7 +782,12 @@ export interface TooltipInterface extends TipInterface<'tooltip'> {
  */
 export interface PopoverInterface extends TipInterface<'popover'> {
 	/**
-	 * Replaces the popover's header and body; a shown popover renders again with them.
+	 * Stores the map used by subsequent renders and renders a shown popover again.
+	 *
+	 * @remarks
+	 * The first render takes that map whole; later renders merge it into the last rendered map.
+	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Showing still requires a configured title or body, regardless of the written map.
 	 *
 	 * @param content - The header and body the popover shows from this call on.
 	 */
@@ -1957,6 +1972,8 @@ export interface EngineInteraction {
 	readonly event?: Event
 	/** Supplies document lookup and creator ownership for this interaction. */
 	readonly registry: RegistryInterface
+	/** Cancels work belonging to the dispatching scope; absent for dispatch without a scope. */
+	readonly signal?: AbortSignal
 }
 
 /** Carries a component's view of its own kind in the document registry. */
@@ -1971,13 +1988,15 @@ export interface ComponentContext<T extends ComponentInterface> {
 	 * Registers a live component on its host.
 	 * @param component - Component to register.
 	 * @throws Thrown when a different live component holds the entry: VeneerError with code REGISTRY_CONFLICT.
+	 * @throws Thrown when the plugin guard rejects the component: VeneerError with code REGISTRY_COMPONENT.
+	 * @throws Thrown when the owning scope is destroyed: VeneerError with code ENGINE_DESTROYED. Plain registry contexts remain usable.
 	 */
-	own(component: T): void
+	readonly own: (component: T) => void
 	/**
 	 * Releases a component only while it holds the entry.
 	 * @param component - Component to release.
 	 */
-	release(component: T): void
+	readonly release: (component: T) => void
 }
 
 /** Carries a routed trigger, its native event, and the plugin's context to a typed handler. */
@@ -2006,10 +2025,18 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	readonly selector: string
 	/** Selects an accepted host; a route with no matching host leaves the event alone. */
 	readonly gate?: string
-	/** If true, serves disabled triggers; if false, skips them. Default: true. */
-	readonly disabled?: boolean
-	/** If true, prevents every click's default; if false, prevents only anchor and area clicks. Default: false. */
-	readonly prevent?: boolean
+	/** If true, skips disabled triggers after prevention; if false, serves them. Default: false. */
+	readonly restricted?: boolean
+	/**
+	 * Decides whether to prevent a click after host resolution and the gate, before disabled filtering.
+	 * @remarks
+	 * An explicit predicate replaces the fallback. When absent, clicks on A and AREA triggers are prevented.
+	 * Non-click events never invoke the predicate. An empty host list still reaches prevention.
+	 * @param trigger - Matched trigger.
+	 * @param event - Native click with its original target.
+	 * @returns True if the default is prevented; false otherwise.
+	 */
+	readonly prevent?: (trigger: HTMLElement, event: Event) => boolean
 	/** Resolves component hosts from the trigger. Default: the trigger itself. */
 	readonly hosts?: (trigger: HTMLElement) => readonly HTMLElement[]
 	/** Performs work on each resolved component. Default: creation only. */
@@ -2028,15 +2055,19 @@ export interface PluginBootInput<T extends ComponentInterface> {
 export interface PluginClearInterface {
 	/** Lists the native events that request clearing. */
 	readonly events: readonly string[]
-	/** Clears components through a registry filtered to the nearest live scope; must remain throw-free. */
+	/** Clears components through a registry filtered to the nearest live scope; the engine reports failures and continues. */
 	readonly execute: (event: Event, registry: RegistryInterface) => void
 }
 
 /** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
 export interface PluginInput<T extends ComponentInterface> {
-	/** Names the registry key and Bootstrap event namespace. */
+	/** Names the registry key. */
 	readonly name: string
-	/** Checks whether a registered component belongs to this implementation. */
+	/**
+	 * Checks component identity at registration and lookup.
+	 * @remarks
+	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
+	 */
 	readonly is: Guard<T>
 	/** Creates a component that registers with the supplied context. */
 	readonly create: (element: HTMLElement, context: ComponentContext<T>) => T
@@ -2044,7 +2075,7 @@ export interface PluginInput<T extends ComponentInterface> {
 	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInput<T>
-	/** Describes clearing before this plugin's routes. Default: absent. */
+	/** Describes bubble-phase clearing after capture routes. Default: absent. */
 	readonly clear?: PluginClearInput<T>
 }
 
@@ -2068,9 +2099,13 @@ export interface PluginBootInterface {
 
 /** Describes a built plugin that a scope routes and a registry keys. */
 export interface PluginInterface<T extends ComponentInterface = ComponentInterface> {
-	/** Names the registry key and Bootstrap event namespace. */
+	/** Names the registry key. */
 	readonly name: string
-	/** Checks whether a registered component belongs to this implementation. */
+	/**
+	 * Checks component identity at registration and lookup.
+	 * @remarks
+	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
+	 */
 	readonly is: Guard<T>
 	/** Creates a component that registers with the supplied registry. */
 	readonly create: (element: HTMLElement, registry: RegistryInterface) => T
@@ -2078,7 +2113,7 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 	readonly routes: readonly PluginRouteInterface[]
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInterface
-	/** Describes clearing before this plugin's routes. Default: absent. */
+	/** Describes bubble-phase clearing after capture routes. Default: absent. */
 	readonly clear?: PluginClearInterface
 }
 
@@ -2191,18 +2226,78 @@ export interface LockInterface {
 	destroy(): void
 }
 
-/** Carries an inline style and saved-attribute snapshot owned by a scroll lock. */
-export interface LockSnapshot {
+/** Acquires counted holds on one shape of single-valued DOM slot. */
+export interface HoldSlotInterface {
+	/**
+	 * Retains a slot without changing its live value.
+	 * @param element - Element carrying the slot.
+	 * @param name - Attribute, class token, or CSS property selected by this group.
+	 * @remarks
+	 * Acquire the owner's whole known footprint before its first write, including
+	 * absent-only writes. Repeated acquisition by the same owner does nothing.
+	 */
+	acquire(element: HTMLElement, name: string): void
+}
+
+/** Retains single-valued DOM slots until their last owner releases them. */
+export interface HoldInterface {
+	/** Retains attribute values, distinguishing an absent attribute from an empty one. */
+	readonly attributes: HoldSlotInterface
+	/** Retains individual class tokens without retaining the whole class attribute. */
+	readonly classes: HoldSlotInterface
+	/** Retains inline properties together with their priorities. */
+	readonly styles: HoldSlotInterface
+	/**
+	 * Releases this owner's holds in acquisition order, restoring only slots with no remaining owner.
+	 * @remarks
+	 * A repeated release does nothing. Acquisition after release records again.
+	 * List slots such as aria-describedby and anchor-name stay outside this store.
+	 */
+	release(): void
+}
+
+/** Carries a slot's recorded value and its live owners. */
+export interface HoldEntry<V> {
+	/** Carries the value preceding the first acquisition. */
+	readonly original: V
+	/** Lists the owners retaining the slot. */
+	readonly owners: ReadonlySet<HoldInterface>
+}
+
+/** Carries an inline property's recorded value and priority. */
+export interface HoldStyle {
+	/** Carries the inline value, empty when absent. */
+	readonly value: string
+	/** Carries the inline priority. */
+	readonly priority: string
+}
+
+/** Groups the held slots on one element by their shape. */
+export interface HoldSlots {
+	/** Maps attribute names to their held values. */
+	readonly attributes: ReadonlyMap<string, HoldEntry<string | undefined>>
+	/** Maps class tokens to their held membership. */
+	readonly classes: ReadonlyMap<string, HoldEntry<boolean>>
+	/** Maps inline property names to their held declarations. */
+	readonly styles: ReadonlyMap<string, HoldEntry<HoldStyle>>
+}
+
+/** Names an owner's acquisition for ordered release. */
+export interface HoldRecord {
+	/** Names the element carrying the slot. */
+	readonly element: HTMLElement
+	/** Selects the slot map. */
+	readonly shape: keyof HoldSlots
+	/** Names the slot within its map. */
+	readonly name: string
+}
+
+/** Names a compensated scroll-lock property without retaining its original value. */
+export interface LockTarget {
 	/** Names the compensated node. */
 	readonly element: HTMLElement
 	/** Names the CSS property. */
 	readonly property: string
-	/** Carries the original inline value. */
-	readonly value: string
-	/** Carries the original inline priority. */
-	readonly priority: string
-	/** Carries a pre-existing Bootstrap save attribute, or undefined when absent. */
-	readonly attribute: string | undefined
 }
 
 /** Carries the shared document compensation and the lifetimes holding it. */
@@ -2211,8 +2306,8 @@ export interface LockContext {
 	readonly width: number
 	/** Lists the lifetimes holding the lock. */
 	readonly owners: ReadonlySet<LockInterface>
-	/** Lists the writes restored after the last release. */
-	readonly snapshots: readonly LockSnapshot[]
+	/** Lists the first owner's compensation footprint in write order. */
+	readonly targets: readonly LockTarget[]
 }
 
 /** Configures the markup a tip renders. */

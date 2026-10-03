@@ -1,12 +1,36 @@
-import { Lock } from '@src/browser'
+import { Hold, Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { buildModal, createOracle, compareTranscripts } from '../../setupBrowser.js'
+import { DepartureLedger, buildModal, createOracle } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('body scrollbar lock', () => {
+	it('shares restoration with a generic style hold', () => {
+		const root = document.implementation.createHTMLDocument()
+		root.body.style.overflow = 'auto'
+		const hold = new Hold()
+		const lock = new Lock(root)
+		try {
+			hold.styles.acquire(root.body, 'overflow')
+			root.body.style.overflow = 'scroll'
+			lock.acquire()
+			hold.release()
+			expect(root.body.style.overflow).toBe('hidden')
+			lock.release()
+			expect(root.body.style.overflow).toBe('auto')
+			lock.acquire()
+			hold.styles.acquire(root.body, 'overflow')
+			lock.release()
+			expect(root.body.style.overflow).toBe('hidden')
+			hold.release()
+			expect(root.body.style.overflow).toBe('auto')
+		} finally {
+			hold.release()
+			lock.destroy()
+		}
+	})
 	it('preserves inline priority that Bootstrap drops on release', async () => {
 		const oracle = await createOracle({ plugin: 'Modal', markup: buildModal().markup })
 		const original = document.body.getAttribute('style')
@@ -20,7 +44,7 @@ describe('body scrollbar lock', () => {
 			lock.acquire()
 			lock.release()
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'lock-priority',
@@ -45,9 +69,7 @@ describe('body scrollbar lock', () => {
 							],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'lock-priority',
-					),
+					ledger.rows.filter((row) => row.scenario === 'lock-priority'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -157,7 +179,7 @@ describe('body scrollbar lock', () => {
 				oracle.call(host, 'show')
 				oracle.call(requireValue(oracle.document.getElementById('second')), 'show')
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						[
 							{
 								label: 'overlapping-locks',
@@ -188,9 +210,7 @@ describe('body scrollbar lock', () => {
 								],
 							},
 						],
-						readDepartures(guide, 'Engine departures').filter(
-							(row) => row.scenario === 'overlapping-locks',
-						),
+						ledger.rows.filter((row) => row.scenario === 'overlapping-locks'),
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
@@ -235,7 +255,7 @@ describe('body scrollbar lock', () => {
 				oracle.call(host, 'show')
 				oracle.call(host, 'hide')
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						[
 							{
 								label: 'saved-attributes',
@@ -265,9 +285,7 @@ describe('body scrollbar lock', () => {
 								],
 							},
 						],
-						readDepartures(guide, 'Engine departures').filter(
-							(row) => row.scenario === 'saved-attributes',
-						),
+						ledger.rows.filter((row) => row.scenario === 'saved-attributes'),
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
@@ -277,4 +295,10 @@ describe('body scrollbar lock', () => {
 			lock.destroy()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Lock')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

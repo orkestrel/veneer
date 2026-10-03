@@ -1,5 +1,11 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createOffcanvasPlugin, Registry, createEngine, createOffcanvas } from '@src/browser'
+import {
+	createOffcanvasPlugin,
+	Registry,
+	createEngine,
+	createOffcanvas,
+	createModal,
+} from '@src/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -11,12 +17,76 @@ import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
-import { compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import {
+	buildOverlayHolds,
+	readOverlayHolds,
+	readTargetEvents,
+	DepartureLedger,
+	createOracle,
+	runSteps,
+} from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
-	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it.each([false, true])(
+		'keeps the newer modal trap when the older offcanvas releases, modal first %s',
+		async (reverse) => {
+			const fixture = buildOverlayHolds()
+			const oracle = await createOracle({ plugin: 'Offcanvas', markup: fixture.markup })
+			document.body.append(fixture.element)
+			const original = document.body.getAttribute('style')
+			const originalClass = document.body.getAttribute('class')
+			const offcanvas = createOffcanvas(
+				requireValue(fixture.element.querySelector<HTMLElement>('#hold-offcanvas')),
+			)
+			const modal = createModal(
+				requireValue(fixture.element.querySelector<HTMLElement>('#hold-modal')),
+			)
+			const expectedOffcanvas = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-offcanvas')),
+				'Offcanvas',
+			)
+			const expectedModal = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-modal')),
+				'Modal',
+			)
+			try {
+				const expected = await readOverlayHolds(
+					requireValue(oracle.root.querySelector<HTMLElement>('#hold-overlays')),
+					(family, method) => (family === 'modal' ? expectedModal : expectedOffcanvas).call(method),
+					reverse,
+				)
+				const actual = await readOverlayHolds(
+					fixture.element,
+					(family, method) => (family === 'modal' ? modal : offcanvas)[method](),
+					reverse,
+				)
+				const rows = ledger.rows.filter(
+					(row) =>
+						row.scenario.startsWith('trap-owner') &&
+						row.scenario.includes(reverse ? 'modal-first' : 'offcanvas-first'),
+				)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(actual[2]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+					reverse ? 'hold-outside' : 'hold-inside',
+				)
+				expect(actual[3]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
+					'hold-outside',
+				)
+			} finally {
+				modal.destroy()
+				offcanvas.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+				if (original === null) document.body.removeAttribute('style')
+				else document.body.setAttribute('style', original)
+				if (originalClass === null) document.body.removeAttribute('class')
+				else document.body.setAttribute('class', originalClass)
+			}
+		},
+	)
+	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(
@@ -216,15 +286,15 @@ describe('offcanvas', () => {
 					})),
 				)
 
-				const departures = readDepartures(guide, 'Engine departures')
+				const departures = ledger.rows
 					.filter((row) => row.scenario.startsWith('offcanvas'))
 					.filter((row) => row.scenario.startsWith(`offcanvas:${scenario}:`))
-				expect(compareTranscripts(expected, actual, departures)).toEqual({
+				expect(ledger.compare(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
 				})
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						actual,
 						expected,
 						departures.map((row) => ({ ...row, bootstrap: row.engine, engine: row.bootstrap })),
@@ -232,14 +302,14 @@ describe('offcanvas', () => {
 				).toEqual({ differences: [], unused: [] })
 				for (const row of departures) {
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.filter((candidate) => candidate !== row),
 						).differences.length,
 					).toBeGreaterThan(0)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.map((candidate) =>
@@ -253,7 +323,7 @@ describe('offcanvas', () => {
 					checkpoint.readings.find((candidate) => candidate.property === 'events[0].name'),
 				)
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						[
 							{
@@ -397,4 +467,14 @@ describe('offcanvas', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Offcanvas')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
+})
+
+it('routes a class-selector target to only the first host', async () => {
+	expect(await readTargetEvents('offcanvas')).toEqual({ bootstrap: 1, engine: 1 })
 })

@@ -1,4 +1,47 @@
 import { describe, expect, it } from 'vitest'
+import guide from '../guides/veneer.md?raw'
+import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+
+it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
+	const row = {
+		scenario: 'proof',
+		path: '$::title',
+		bootstrap: 'Before',
+		engine: 'After',
+		reason: 'Title control',
+		proof: 'Tip.test.ts: preserves the title, profile=%s',
+	}
+	expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
+	expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
+	expect(matchesDepartureProof({ ...row, proof: 'Tip.test.ts: $name' }, 'anything')).toBe(false)
+	expect(matchesDepartureProof({ ...row, proof: 'Tip.test.ts:' }, 'anything')).toBe(false)
+	expect(
+		matchesDepartureProof(
+			{ ...row, proof: 'Tip.test.ts: preserves the title' },
+			'preserves the title',
+		),
+	).toBe(true)
+})
+
+it('assigns every Engine departure to exactly one proof family', () => {
+	const families = createDepartureFamilies()
+	const rows = readDepartures(guide, 'Engine departures')
+	expect(rows.length).toBeGreaterThan(0)
+	for (const row of rows)
+		expect(
+			Object.values(families).filter((select) => select(row)),
+			`${row.scenario} ${row.path}`,
+		).toHaveLength(1)
+	const planted = {
+		scenario: 'unclaimed',
+		path: '$::title',
+		bootstrap: '<unset>',
+		engine: 'Title',
+		reason: 'Control',
+		proof: 'unknown.test.ts: no family',
+	}
+	expect(Object.values(families).filter((select) => select(planted))).toHaveLength(0)
+})
 import {
 	TAILWIND_SAMPLE,
 	isTailwindRecord,

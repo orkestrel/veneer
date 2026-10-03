@@ -4,12 +4,41 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
-import { buildModal, compareTranscripts, createOracle, runSteps } from '../../setupBrowser.js'
+import {
+	readTargetEvents,
+	DepartureLedger,
+	buildModal,
+	createOracle,
+	runSteps,
+} from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
-	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it('O2 writes nothing after destruction from hidePrevented', async () => {
+		const originalClass = document.body.getAttribute('class')
+		const originalStyle = document.body.getAttribute('style')
+		const fixture = buildModal()
+		document.body.append(fixture.element)
+		const modal = createModal(fixture.element, { dismiss: { escape: false } })
+		try {
+			modal.show()
+			await waitForCondition('modal shown', () => modal.phase === 'shown')
+			fixture.element.addEventListener('hidePrevented.bs.modal', () => modal.destroy())
+			fixture.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+			expect(modal.destroyed).toBe(true)
+			expect(fixture.element.classList.contains('modal-static')).toBe(false)
+			expect(fixture.element.style.overflowY).toBe('')
+		} finally {
+			modal.destroy()
+			fixture.element.remove()
+			if (originalClass === null) document.body.removeAttribute('class')
+			else document.body.setAttribute('class', originalClass)
+			if (originalStyle === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', originalStyle)
+		}
+	})
+	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(
@@ -43,7 +72,7 @@ describe('modal', () => {
 	})
 
 	it.each([false, true])(
-		'P4 matches same-task show/hide and toggle/toggle; fade: %s',
+		'matches same-task show/hide and toggle/toggle; fade: %s',
 		async (fade) => {
 			const originalClass = document.body.getAttribute('class')
 			const originalStyle = document.body.getAttribute('style')
@@ -149,7 +178,7 @@ describe('modal', () => {
 				},
 				steps,
 			)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			for (const instrument of [
 				'class',
 				'style',
@@ -171,7 +200,7 @@ describe('modal', () => {
 					},
 					...actual.slice(1),
 				]
-				expect(compareTranscripts(expected, control, []).differences.length).toBeGreaterThan(0)
+				expect(ledger.compare(expected, control, []).differences.length).toBeGreaterThan(0)
 			}
 		} finally {
 			new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
@@ -387,23 +416,23 @@ describe('modal', () => {
 					})),
 				)
 
-				const departures = readDepartures(guide, 'Engine departures')
+				const departures = ledger.rows
 					.filter((row) => row.scenario.startsWith('modal'))
 					.filter((row) => row.scenario.startsWith(`modal:${scenario}:`))
-				expect(compareTranscripts(expected, actual, departures)).toEqual({
+				expect(ledger.compare(expected, actual, departures)).toEqual({
 					differences: [],
 					unused: [],
 				})
 				for (const row of departures) {
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.filter((candidate) => candidate !== row),
 						).differences.length,
 					).toBeGreaterThan(0)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							departures.map((candidate) =>
@@ -413,7 +442,7 @@ describe('modal', () => {
 					).toBeGreaterThan(0)
 				}
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						actual,
 						expected,
 						departures.map((row) => ({ ...row, bootstrap: row.engine, engine: row.bootstrap })),
@@ -488,4 +517,14 @@ describe('modal', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Modal')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
+})
+
+it('routes a class-selector target to only the first host', async () => {
+	expect(await readTargetEvents('modal')).toEqual({ bootstrap: 1, engine: 1 })
 })

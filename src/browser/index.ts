@@ -24,3 +24,4 @@ export * from './Swipe.js'
 export * from './Registry.js'
 
 export * from './plugins.js'
+export * from './Hold.js'

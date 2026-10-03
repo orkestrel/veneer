@@ -2,7 +2,12 @@ import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
 import { Registry, createButtonPlugin } from '@src/browser'
-import { buildEnginePlugin, buildConflict } from './setupBrowser.js'
+import {
+	buildEnginePlugin,
+	buildConflict,
+	buildOverlayHolds,
+	readOverlayHolds,
+} from './setupBrowser.js'
 import {
 	createRecorder,
 	createTeardown,
@@ -30,7 +35,7 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('consumer plugin recorder', () => {
-	it('S10 constructs a real registered family and rejects an unknown family', () => {
+	it('constructs a real registered family and rejects an unknown family', () => {
 		const host = build('button')
 		const hook = createRecorder<readonly [Event]>()
 		const component = buildConflict('button', host, hook.handler)
@@ -100,6 +105,9 @@ import {
 	collectOverlays,
 	collectPseudos,
 	compareTranscripts,
+	DepartureLedger,
+	matchesTipAnchors,
+	TIP_TRANSCRIPT_SAMPLE,
 	countDialogs,
 	createKeyboardEvent,
 	createOracle,
@@ -116,6 +124,9 @@ import {
 	readTheme,
 	recordTranscript,
 	readTipTranscript,
+	normalizeTipTranscript,
+	dropTipPlacement,
+	renderTranscriptReading,
 	resolveExpectation,
 	resolveSpecimen,
 	runSteps,
@@ -878,7 +889,199 @@ describe('statechart tables', () => {
 })
 
 describe('Bootstrap oracle', () => {
-	it('C2 separates placement styles while retaining per-panel writes and event controls', () => {
+	it('records overlay fixture focus and lock writes through real method drivers', async () => {
+		const fixture = buildOverlayHolds()
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup: fixture.markup })
+		try {
+			const offcanvas = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-offcanvas')),
+				'Offcanvas',
+			)
+			const modal = oracle.construct(
+				requireValue(oracle.root.querySelector('#hold-modal')),
+				'Modal',
+			)
+			const transcript = await readOverlayHolds(
+				requireValue(oracle.root.querySelector<HTMLElement>('#hold-overlays')),
+				(family, method) => (family === 'modal' ? modal : offcanvas).call(method),
+				true,
+			)
+			expect(transcript.map((checkpoint) => checkpoint.label)).toEqual([
+				'trap-owner:modal-first:offcanvas:show',
+				'trap-owner:modal-first:modal:show',
+				'trap-owner:modal-first:modal:hide',
+				'trap-owner:modal-first:offcanvas:hide',
+			])
+			expect(transcript[0]?.readings).toContainEqual({
+				path: '$',
+				property: 'trap',
+				value: 'hold-opener',
+			})
+			expect(transcript[1]?.readings).toContainEqual({
+				path: 'body',
+				property: 'saved',
+				value: 'hidden',
+			})
+			expect(transcript[3]?.readings).toContainEqual({
+				path: 'body',
+				property: 'overflow',
+				value: '',
+			})
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('keeps raw placement order, normalizes each panel, and drops only placement writes', () => {
+		const raw = readTipTranscript(TIP_TRANSCRIPT_SAMPLE)
+		expect(raw[0]?.readings.map((reading) => reading.value)).toEqual([
+			'["tooltip","show"]',
+			'top',
+			'top',
+			'["popover","show"]',
+			'right',
+			'bottom',
+			'top',
+			'top',
+			'shown.bs.tooltip',
+		])
+		const normalized = normalizeTipTranscript(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))
+		expect(
+			normalized[0]?.readings
+				.filter(
+					(reading) =>
+						reading.path === 'hint' && reading.property.endsWith('.data-popper-placement.after'),
+				)
+				.map((reading) => reading.value),
+		).toEqual(['top', 'bottom', 'top'])
+		expect(normalized[0]?.readings).toEqual([
+			{ path: 'hint', property: 'writes[0].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'writes[1].class.after', value: '["tooltip","show"]' },
+			{ path: 'detail', property: 'writes[2].data-popper-placement.after', value: 'right' },
+			{ path: 'detail', property: 'writes[3].class.after', value: '["popover","show"]' },
+			{ path: 'hint', property: 'writes[4].data-popper-placement.after', value: 'bottom' },
+			{ path: 'hint', property: 'writes[5].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
+			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
+		])
+		expect(dropTipPlacement(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))[0]?.readings).toEqual([
+			{ path: 'hint', property: 'writes[0].class.after', value: '["tooltip","show"]' },
+			{ path: 'detail', property: 'writes[1].class.after', value: '["popover","show"]' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
+			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
+		])
+		expect(readTipTranscript(TIP_TRANSCRIPT_SAMPLE)).toEqual(raw)
+		expect(TIP_TRANSCRIPT_SAMPLE[0]?.readings[0]?.property).toBe('writes[3].style.after')
+	})
+	it('consumes only owned rows from successful comparisons and keeps ledgers independent', ({
+		task,
+	}) => {
+		const row = {
+			scenario: 'ledger',
+			path: '$::title',
+			bootstrap: 'Before',
+			engine: 'After',
+			reason: 'Control',
+			proof: 'Tip.test.ts: ledger control',
+		}
+		const foreign = { ...row, proof: 'Engine.test.ts: foreign control' }
+		const cited = { ...row, proof: `Tip.test.ts: ${task.name}` }
+		const ledger = new DepartureLedger([row, cited, foreign], 'Tip')
+		const separate = new DepartureLedger([row], 'Tip')
+		const expected = [
+			{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'Before' }] },
+		]
+		const actual = [
+			{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'After' }] },
+		]
+		expect(ledger.rows).toEqual([row, cited])
+		expect(ledger.unproven).toEqual([row, cited])
+		expect(ledger.consumers(row)).toEqual([])
+		expect(ledger.compare(expected, expected, [row]).unused).toEqual([row])
+		expect(ledger.unused).toEqual([row, cited])
+		expect(ledger.compare(expected, actual, [foreign])).toEqual({ differences: [], unused: [] })
+		expect(ledger.unused).toEqual([row, cited])
+		expect(ledger.compare(expected, actual, [row])).toEqual({ differences: [], unused: [] })
+		expect(ledger.unused).toEqual([cited])
+		expect(ledger.consumers(row)).toEqual([task.name])
+		expect(ledger.unproven).toEqual([row, cited])
+		expect(ledger.compare(expected, actual, [cited])).toEqual({ differences: [], unused: [] })
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([row])
+		expect(ledger.consumers(foreign)).toEqual([])
+		expect(separate.consumers(row)).toEqual([])
+		expect(separate.unused).toEqual([row])
+	})
+	it('matches each panel to its described host and refuses swapped or absent anchors', () => {
+		const root = render(
+			'<button aria-describedby="author hint" style="anchor-name: --hint, --other">Hint</button><button aria-describedby="detail" style="anchor-name: --detail">Detail</button><div id="hint" class="tooltip" style="position-anchor: --hint"></div><div id="detail" class="popover" style="position-anchor: --detail"></div>',
+		)
+		try {
+			expect(matchesTipAnchors(root)).toBe(true)
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			host.style.setProperty('anchor-name', '--detail')
+			expect(matchesTipAnchors(root)).toBe(false)
+			host.style.setProperty('anchor-name', '--hint')
+			host.removeAttribute('aria-describedby')
+			expect(matchesTipAnchors(root)).toBe(false)
+			root.replaceChildren()
+			expect(matchesTipAnchors(root)).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
+	it('distinguishes a null node from an omitted reading when matching departures', async () => {
+		const root = render('<button>Host</button>')
+		try {
+			const transcript = await recordTranscript(root, (checkpoint) => {
+				root.dispatchEvent(new MouseEvent('show.bs.tab', { relatedTarget: null }))
+				checkpoint('node')
+			})
+			const reading = requireValue(
+				transcript[0]?.readings.find((entry) => entry.property === 'events[0].relatedTarget'),
+			)
+			expect(reading.value).toBe('<none>')
+			const expected = [{ label: 'node', readings: [reading] }]
+			const missing = [{ label: 'node', readings: [] }]
+			const actual = [{ label: 'node', readings: [{ ...reading, value: '$/button[1]' }] }]
+			const row = {
+				scenario: 'node',
+				path: `${reading.path}::${reading.property}`,
+				bootstrap: '<none>',
+				engine: '$/button[1]',
+				reason: 'Null node control',
+				proof: 'setupBrowser.test.ts: distinguishes a null node',
+			}
+			expect(compareTranscripts(expected, actual, [row])).toEqual({ differences: [], unused: [] })
+			expect(compareTranscripts(missing, actual, [row]).differences).toHaveLength(2)
+			expect(compareTranscripts(missing, actual, [row]).unused).toEqual([row])
+		} finally {
+			root.remove()
+		}
+	})
+	it('distinguishes an omitted reading from a recorded valueless reading in either direction', () => {
+		const reading = { path: '$', property: 'writes[0].title.before', value: undefined }
+		expect(renderTranscriptReading(undefined)).toBe('<absent>')
+		expect(renderTranscriptReading(reading)).toBe('<unset>')
+		expect(renderTranscriptReading({ ...reading, value: 'Title' })).toBe('Title')
+		const expected = [{ label: 'presence', readings: [] }]
+		const actual = [{ label: 'presence', readings: [reading] }]
+		const row = {
+			scenario: 'presence',
+			path: '$::writes[0].title.before',
+			bootstrap: '<absent>',
+			engine: '<unset>',
+			reason: 'Presence control',
+			proof: 'recorded valueless reading',
+		}
+		expect(compareTranscripts(expected, actual, [row])).toEqual({ differences: [], unused: [] })
+		expect(compareTranscripts(actual, expected, [row]).differences).toHaveLength(2)
+		expect(
+			compareTranscripts(expected, actual, [
+				{ ...row, bootstrap: row.engine, engine: row.bootstrap },
+			]).unused,
+		).toHaveLength(1)
+	})
+	it('separates placement styles while retaining per-panel writes and event controls', () => {
 		const expected = [
 			{
 				label: 'both',
@@ -904,7 +1107,7 @@ describe('Bootstrap oracle', () => {
 		])
 		expect(compareTranscripts(normalized, control, []).differences).toHaveLength(3)
 	})
-	it('S1 constructs both profiles and calls their retained handles', async () => {
+	it('constructs both profiles and calls their retained handles', async () => {
 		const oracle = await createOracle({
 			plugin: 'Tooltip',
 			markup: '<button title="Hint" data-bs-content="Body">Host</button>',
@@ -925,7 +1128,7 @@ describe('Bootstrap oracle', () => {
 			oracle.destroy()
 		}
 	})
-	it('S1 records the frame console refusal without creating another instance on a handle call', async () => {
+	it('records the frame console refusal without creating another instance on a handle call', async () => {
 		const oracle = await createOracle({
 			plugin: 'Tooltip',
 			markup: '<button title="Hint">Host</button>',
@@ -948,7 +1151,7 @@ describe('Bootstrap oracle', () => {
 			oracle.destroy()
 		}
 	})
-	it('C1 rejects a swapped shared-host description and normalizes unreferenced panels', async () => {
+	it('rejects a swapped shared-host description and normalizes unreferenced panels', async () => {
 		const root = build('section')
 		root.innerHTML =
 			'<button aria-describedby="tooltip123">Host</button><div class="tooltip" id="tooltip123"></div><div class="popover" id="popover123"></div>'
@@ -977,7 +1180,7 @@ describe('Bootstrap oracle', () => {
 		const renamed = await recordTranscript(root, (checkpoint) => checkpoint('unreferenced'))
 		expect(compareTranscripts(unreferenced, renamed, []).differences).toEqual([])
 	})
-	it('P10 preserves aria text whitespace and rejects a planted class difference', async () => {
+	it('preserves aria text whitespace and rejects a planted class difference', async () => {
 		const expected = build('div', { attributes: { 'aria-label': 'two words' } })
 		const actual = build('div', { attributes: { 'aria-label': 'two  words' } })
 		const control = build('div', { classes: 'planted', attributes: { 'aria-label': 'two words' } })
@@ -1224,7 +1427,7 @@ describe('Bootstrap oracle', () => {
 		const row = {
 			scenario: 'wrong',
 			path: '$::class',
-			bootstrap: '<absent>',
+			bootstrap: '<unset>',
 			engine: '["planted"]',
 			reason: 'Control',
 			proof: 'wrong',

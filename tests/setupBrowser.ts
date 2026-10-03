@@ -20,6 +20,7 @@ import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test
 import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
+import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -46,6 +47,7 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	render,
 	resolveRendered,
 	resolveAccessibleWithin,
 	traverseAccessibleWithin,
@@ -54,7 +56,7 @@ import {
 	waitForState,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
-import { createEngine } from '@src/browser'
+import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
@@ -86,6 +88,7 @@ import {
 	createToastPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createEngine,
 } from '../src/browser/index.js'
 import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
 
@@ -3467,6 +3470,79 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	]),
 ])
 
+/** Builds an offcanvas opener, a body-level modal, and an outside focus target.
+ * @returns Detached overlay fixture and identical oracle markup.
+ */
+export function buildOverlayHolds() {
+	const element = render(
+		'<section id="hold-overlays"><button id="hold-outside">Outside</button><div id="hold-offcanvas" class="offcanvas offcanvas-start" tabindex="-1"><button id="hold-opener">Open modal</button></div><div id="hold-modal" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button id="hold-inside">Inside modal</button></div></div><style>.offcanvas,.modal,.modal-dialog,.offcanvas-backdrop,.modal-backdrop { transition: none !important }</style></section>',
+	)
+	return { element, markup: element.outerHTML }
+}
+
+/** Reads settled focus, live trapping, and body lock writes while overlays overlap.
+ * @param root - Connected overlay fixture.
+ * @param execute - Real overlay method driver.
+ * @param reverse - If true, closes the modal first; if false, closes the offcanvas first.
+ * @returns Checkpoints for the openings and both releases.
+ */
+export async function readOverlayHolds(
+	root: HTMLElement,
+	execute: (family: 'offcanvas' | 'modal', method: 'show' | 'hide') => void,
+	reverse: boolean,
+): Promise<readonly TranscriptCheckpoint[]> {
+	const document = root.ownerDocument
+	const checkpoints: TranscriptCheckpoint[] = []
+	for (const [family, method] of [
+		['offcanvas', 'show'],
+		['modal', 'show'],
+		[reverse ? 'modal' : 'offcanvas', 'hide'],
+		[reverse ? 'offcanvas' : 'modal', 'hide'],
+	] as const) {
+		const host = requireValue(root.querySelector<HTMLElement>(`#hold-${family}`))
+		const event = `${method === 'show' ? 'shown' : 'hidden'}.bs.${family}`
+		const records: MutationRecord[] = []
+		const recorder = new MutationObserver((writes) => records.push(...writes))
+		recorder.observe(document.body, {
+			attributes: true,
+			attributeFilter: ['style', 'data-bs-overflow', 'data-bs-padding-right'],
+		})
+		try {
+			if (family === 'modal' && method === 'show')
+				requireValue(root.querySelector<HTMLElement>('#hold-opener')).focus()
+			await waitForEvent<readonly [Event]>((listener) => {
+				host.addEventListener(event, listener, { once: true })
+				execute(family, method)
+				return () => host.removeEventListener(event, listener)
+			}, event)
+			records.push(...recorder.takeRecords())
+			const focus = document.activeElement?.id ?? ''
+			requireValue(root.querySelector<HTMLElement>('#hold-outside')).focus()
+			checkpoints.push({
+				label: `trap-owner:${reverse ? 'modal-first' : 'offcanvas-first'}:${family}:${method}`,
+				readings: [
+					{ path: '$', property: 'focus', value: focus },
+					{ path: '$', property: 'trap', value: document.activeElement?.id ?? '' },
+					{ path: 'body', property: 'overflow', value: document.body.style.overflow },
+					{
+						path: 'body',
+						property: 'saved',
+						value: document.body.getAttribute('data-bs-overflow') ?? undefined,
+					},
+					{
+						path: 'body',
+						property: 'writes',
+						value: JSON.stringify(records.map((record) => record.attributeName)),
+					},
+				],
+			})
+		} finally {
+			recorder.disconnect()
+		}
+	}
+	return checkpoints
+}
+
 /** Configures an isolated Bootstrap realm and its plugin driver. */
 export interface OracleOptions {
 	readonly markup: string
@@ -3478,6 +3554,43 @@ export interface OracleOptions {
 		readonly direction?: 'ltr' | 'rtl'
 	}
 }
+
+/** Lists configured and written slots for the tip content oracle. */
+export const TIP_CONTENT_CASES = Object.freeze([
+	{
+		name: 'written title on an untitled host',
+		attributes: '',
+		content: { title: 'Written' },
+		shown: false,
+	},
+	{
+		name: 'empty written title on a titled host',
+		attributes: 'title="Configured"',
+		content: { title: '' },
+		shown: true,
+	},
+	{
+		name: 'partial write after configured slots',
+		attributes: 'title="Configured" data-bs-content="Body"',
+		content: { title: 'Written' },
+		shown: true,
+	},
+	{
+		name: 'body-only write on an untitled host',
+		attributes: '',
+		content: { body: 'Written body' },
+		shown: false,
+	},
+])
+
+/** Lists the supplied-offset forms and child-markup controls for delegation. */
+export const TIP_OFFSET_CASES = Object.freeze([
+	'array',
+	'string',
+	'options',
+	'absent',
+	'nondefault',
+] as const)
 
 /** Creates a same-origin Bootstrap document with a private registry and listeners.
  * @param options - Fixture markup and the Bootstrap constructor name.
@@ -4278,7 +4391,7 @@ export class TranscriptRecorder {
 
 	#path(value: unknown): string {
 		const realm = requireValue(this.#root.ownerDocument.defaultView)
-		if (!(value instanceof realm.Node)) return '<absent>'
+		if (!(value instanceof realm.Node)) return '<none>'
 		const known = this.#paths.get(value)
 		if (known !== undefined) return known
 		const parent = value.parentNode
@@ -4510,6 +4623,269 @@ export async function runSteps(
 	})
 }
 
+/** Checks every floating tip against the anchor tokens on its own described host.
+ * @param root - Container holding disjoint tip hosts and their panels.
+ * @returns True if every panel has its own host's anchor; false for an empty or mismatched population.
+ */
+export function matchesTipAnchors(root: ParentNode): boolean {
+	const panels = [...root.querySelectorAll<HTMLElement>('.tooltip, .popover')]
+	return (
+		panels.length > 0 &&
+		panels.every((panel) => {
+			const host = [...root.querySelectorAll<HTMLElement>('[aria-describedby]')].find((candidate) =>
+				candidate.getAttribute('aria-describedby')?.split(/\s+/u).includes(panel.id),
+			)
+			if (!host) return false
+			const anchor = getComputedStyle(panel).getPropertyValue('position-anchor').trim()
+			return (
+				anchor.startsWith('--') &&
+				getComputedStyle(host)
+					.getPropertyValue('anchor-name')
+					.split(',')
+					.map((token) => token.trim())
+					.includes(anchor)
+			)
+		})
+	)
+}
+
+/** Reads data-API event counts when one class selector matches several hosts.
+ * @param family - Component family whose target resolution is exercised.
+ * @returns Counts recorded by the Bootstrap bundle and the engine.
+ */
+export async function readTargetEvents(family: 'modal' | 'offcanvas' | 'carousel') {
+	const panel =
+		family === 'carousel'
+			? '<div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Next</div></div>'
+			: '<div class="modal-dialog"><div class="modal-content">Panel</div></div>'
+	const root = render(
+		`<button data-bs-target=".targets" ${family === 'carousel' ? 'data-bs-slide="next"' : `data-bs-toggle="${family}"`}>Open</button><div id="first" class="targets ${family}" tabindex="-1">${panel}</div><div id="second" class="targets ${family}" tabindex="-1">${panel}</div>`,
+	)
+	const oracle = await createOracle({
+		plugin: family === 'modal' ? 'Modal' : family === 'offcanvas' ? 'Offcanvas' : 'Carousel',
+		markup: root.innerHTML,
+	})
+	const scope = createEngine(root)
+	const counts: number[] = []
+	try {
+		for (const container of [oracle.root, root]) {
+			const events = createRecorder<readonly [Event]>()
+			const event = `${family === 'carousel' ? 'slide' : 'show'}.bs.${family}`
+			container.addEventListener(event, events.handler)
+			requireValue(container.querySelector<HTMLElement>('button')).click()
+			counts.push(events.count)
+			container.removeEventListener(event, events.handler)
+		}
+		return { bootstrap: counts[0], engine: counts[1] }
+	} finally {
+		scope.destroy()
+		oracle.destroy()
+		root.remove()
+	}
+}
+
+/** Lists the exact family selectors used by every departure ledger. */
+export const DEPARTURE_FAMILIES = createDepartureFamilies()
+
+/** Pins Bootstrap 5.3.8 data-API creation sites; method and jQuery calls are not engine routes.
+ * @remarks Citations resolve under node_modules/bootstrap/js/src. Tip boot is the guide's exception;
+ * tooltip.js:362 creates delegated children only after a manually constructed parent exists.
+ */
+export const BOOTSTRAP_PLUGIN_SITES = [
+	{
+		name: 'alert',
+		routes: [{ event: 'click', selector: '[data-bs-dismiss="alert"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['alert.js:79', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'button',
+		routes: [{ event: 'click', selector: '[data-bs-toggle="button"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['button.js:57-61'],
+	},
+	{
+		name: 'carousel',
+		routes: [{ event: 'click', selector: '[data-bs-slide], [data-bs-slide-to]' }],
+		boot: '[data-bs-ride="carousel"]',
+		exception: undefined,
+		sites: ['carousel.js:432-441', 'carousel.js:460-464'],
+	},
+	{
+		name: 'collapse',
+		routes: [{ event: 'click', selector: '[data-bs-toggle="collapse"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['collapse.js:280-287'],
+	},
+	{
+		name: 'dropdown',
+		routes: [
+			{
+				event: 'keydown',
+				selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled), .dropdown-menu',
+			},
+			{ event: 'click', selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)' },
+		],
+		boot: undefined,
+		exception: undefined,
+		sites: ['dropdown.js:419', 'dropdown.js:440-446'],
+	},
+	{
+		name: 'modal',
+		routes: [
+			{ event: 'click', selector: '[data-bs-toggle="modal"]' },
+			{ event: 'click', selector: '[data-bs-dismiss="modal"]' },
+		],
+		boot: undefined,
+		exception: undefined,
+		sites: ['modal.js:339-365', 'modal.js:370', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'offcanvas',
+		routes: [
+			{ event: 'click', selector: '[data-bs-toggle="offcanvas"]' },
+			{ event: 'click', selector: '[data-bs-dismiss="offcanvas"]' },
+		],
+		boot: '.offcanvas.show',
+		exception: undefined,
+		sites: [
+			'offcanvas.js:232-256',
+			'offcanvas.js:259-262',
+			'offcanvas.js:274',
+			'util/component-functions.js:26',
+		],
+	},
+	{
+		name: 'popover',
+		routes: [],
+		boot: '[data-bs-toggle="popover"]',
+		exception: 'tip-boot',
+		sites: ['popover.js:70-89', 'tooltip.js:362'],
+	},
+	{
+		name: 'scrollspy',
+		routes: [],
+		boot: '[data-bs-spy="scroll"]',
+		exception: undefined,
+		sites: ['scrollspy.js:284-286'],
+	},
+	{
+		name: 'tab',
+		routes: [
+			{
+				event: 'click',
+				selector: '[data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]',
+			},
+		],
+		boot: '[data-bs-toggle="tab"].active, [data-bs-toggle="pill"].active, [data-bs-toggle="list"].active',
+		exception: undefined,
+		sites: ['tab.js:289-298', 'tab.js:304-306'],
+	},
+	{
+		name: 'toast',
+		routes: [{ event: 'click', selector: '[data-bs-dismiss="toast"]' }],
+		boot: undefined,
+		exception: undefined,
+		sites: ['toast.js:216', 'util/component-functions.js:26'],
+	},
+	{
+		name: 'tooltip',
+		routes: [],
+		boot: '[data-bs-toggle="tooltip"]',
+		exception: 'tip-boot',
+		sites: ['tooltip.js:606-632', 'tooltip.js:362'],
+	},
+] as const
+
+/** Records interleaved panel writes with a repeated side and a changed final side. */
+export const TIP_TRANSCRIPT_SAMPLE: readonly TranscriptCheckpoint[] = [
+	{
+		label: 'both',
+		readings: [
+			{ path: 'hint', property: 'writes[3].style.after', value: 'position: absolute' },
+			{ path: 'hint', property: 'writes[4].class.after', value: '["tooltip","show"]' },
+			{ path: 'hint', property: 'writes[5].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'writes[6].data-popper-placement.after', value: 'top' },
+			{ path: 'detail', property: 'writes[7].class.after', value: '["popover","show"]' },
+			{ path: 'detail', property: 'writes[8].data-popper-placement.after', value: 'right' },
+			{ path: 'hint', property: 'writes[9].data-popper-placement.after', value: 'bottom' },
+			{ path: 'hint', property: 'writes[10].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
+			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
+		],
+	},
+]
+
+/** Tracks successful comparisons within one proof file without cross-file state. */
+export class DepartureLedger {
+	readonly #rows: readonly EngineDeparture[]
+	readonly #consumed = new Map<EngineDeparture, Set<string>>()
+	/** Selects the guide rows owned by one family.
+	 * @param rows - Parsed guide table.
+	 * @param family - Family key in the shared predicate map.
+	 */
+	constructor(rows: readonly EngineDeparture[], family: string) {
+		this.#rows = rows.filter(requireValue(DEPARTURE_FAMILIES[family]))
+	}
+	/** Returns the family's selected rows. */
+	get rows(): readonly EngineDeparture[] {
+		return this.#rows
+	}
+	/** Returns selected rows with no successful comparison. */
+	get unused(): readonly EngineDeparture[] {
+		return this.#rows.filter((row) => !this.#consumed.has(row))
+	}
+	/** Returns rows whose Proof title names no successful consuming case. */
+	get unproven(): readonly EngineDeparture[] {
+		return this.#rows.filter(
+			(row) => !this.consumers(row).some((title) => matchesDepartureProof(row, title)),
+		)
+	}
+	/** Returns the titles of cases that successfully consumed a row.
+	 * @param row - Owned departure row.
+	 * @returns Recorded consuming titles, or an empty collection for an unconsumed row.
+	 */
+	consumers(row: EngineDeparture): readonly string[] {
+		return [...(this.#consumed.get(row) ?? [])]
+	}
+	/** Compares transcripts and records only fully satisfied departure comparisons.
+	 * @param expected - Oracle readings.
+	 * @param actual - Engine readings.
+	 * @param rows - Rows selected for this comparison.
+	 * @returns The comparator's differences and unused rows.
+	 */
+	compare(
+		expected: readonly TranscriptCheckpoint[],
+		actual: readonly TranscriptCheckpoint[],
+		rows: readonly EngineDeparture[],
+	) {
+		const result = compareTranscripts(expected, actual, rows)
+		if (result.differences.length === 0 && result.unused.length === 0) {
+			const test = TestRunner.getCurrentTest()
+			if (!test) throw new Error('A departure comparison requires a running test')
+			const title = test.name
+			for (const row of rows) {
+				if (!this.#rows.includes(row)) continue
+				const titles = this.#consumed.get(row) ?? new Set<string>()
+				titles.add(title)
+				this.#consumed.set(row, titles)
+			}
+		}
+		return result
+	}
+}
+
+/** Renders presence separately from a recorded reading with no value.
+ * @param reading - Observation, or undefined when the transcript omitted it.
+ * @returns The recorded value, `<unset>` for a valueless observation, or `<absent>` for omission.
+ */
+export function renderTranscriptReading(reading: TranscriptReading | undefined): string {
+	return reading ? (reading.value ?? '<unset>') : '<absent>'
+}
+
 /** Compares observations and requires every departure to witness both declared values.
  * @param expected - Bootstrap checkpoints.
  * @param actual - Engine checkpoints.
@@ -4554,8 +4930,8 @@ export function compareTranscripts(
 					!matched.has(departure) &&
 					departure.scenario === checkpoint &&
 					departure.path === `${reading.path}::${reading.property}` &&
-					departure.bootstrap === (before?.value ?? '<absent>') &&
-					departure.engine === (after?.value ?? '<absent>'),
+					departure.bootstrap === renderTranscriptReading(before) &&
+					departure.engine === renderTranscriptReading(after),
 			)
 			if (row) matched.add(row)
 			else
@@ -4580,7 +4956,7 @@ export function compareTranscripts(
 	return { differences: Object.freeze(differences), unused: Object.freeze(unused) }
 }
 
-/** Separates placement styles from tip transcripts while retaining ordered attribute and event readings.
+/** Separates placement styles while retaining raw attribute and event order.
  * @param transcript - Recorded checkpoints for a floating scenario.
  * @returns Checkpoints with style readings removed and remaining write indices compacted.
  */
@@ -4589,22 +4965,101 @@ export function readTipTranscript(
 ): readonly TranscriptCheckpoint[] {
 	return transcript.map((checkpoint) => {
 		const indices = new Map<string, number>()
+		const readings = checkpoint.readings.filter(
+			(reading) =>
+				reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
+		)
 		return {
 			...checkpoint,
-			readings: checkpoint.readings
-				.filter(
-					(reading) =>
-						reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
-				)
-				.map((reading) => ({
-					...reading,
-					property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-						if (!indices.has(index)) indices.set(index, indices.size)
-						return `writes[${indices.get(index)}]`
-					}),
-				})),
+			readings: readings.map((reading) => ({
+				...reading,
+				property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+					if (!indices.has(index)) indices.set(index, indices.size)
+					return `writes[${indices.get(index)}]`
+				}),
+			})),
 		}
 	})
+}
+
+/** Normalizes adjacent placement repeats and each panel's initial placement timing.
+ * @param transcript - Tip checkpoints in raw write order.
+ * @returns Checkpoints retaining later placement changes with compacted write indices.
+ */
+export function normalizeTipTranscript(
+	transcript: readonly TranscriptCheckpoint[],
+): readonly TranscriptCheckpoint[] {
+	return readTipTranscript(
+		transcript.map((checkpoint) => {
+			let readings = checkpoint.readings
+			const writes = new Map<string, TranscriptReading[]>()
+			for (const reading of readings) {
+				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
+				if (index === undefined) continue
+				const group = writes.get(index)
+				if (group) group.push(reading)
+				else writes.set(index, [reading])
+			}
+			const groups = [...writes.values()]
+			for (let index = groups.length - 1; index > 0; index--) {
+				const current = requireValue(groups[index]).find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				const previous = requireValue(groups[index - 1]).find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				if (
+					current &&
+					previous &&
+					current.path === previous.path &&
+					current.value === previous.value
+				)
+					groups.splice(index, 1)
+			}
+			const paths = new Set<string>()
+			for (const group of [...groups]) {
+				const side = group.find((reading) =>
+					reading.property.endsWith('.data-popper-placement.after'),
+				)
+				if (!side || paths.has(side.path)) continue
+				paths.add(side.path)
+				const show = groups.find((candidate) =>
+					candidate.some(
+						(reading) =>
+							reading.path === side.path &&
+							reading.property.endsWith('.class.after') &&
+							reading.value?.includes('"show"'),
+					),
+				)
+				if (show && groups.indexOf(group) > groups.indexOf(show)) {
+					groups.splice(groups.indexOf(group), 1)
+					groups.splice(groups.indexOf(show), 0, group)
+				}
+			}
+			readings = [
+				...groups.flat(),
+				...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
+			]
+			return { ...checkpoint, readings }
+		}),
+	)
+}
+
+/** Drops placement writes while retaining settled placement attributes and events.
+ * @param transcript - Tip checkpoints to compare without placement timing.
+ * @returns Checkpoints with placement writes removed and remaining indices compacted.
+ */
+export function dropTipPlacement(
+	transcript: readonly TranscriptCheckpoint[],
+): readonly TranscriptCheckpoint[] {
+	return readTipTranscript(
+		transcript.map((checkpoint) => ({
+			...checkpoint,
+			readings: checkpoint.readings.filter(
+				(reading) => !/^writes\[\d+\]\.data-popper-placement\./u.test(reading.property),
+			),
+		})),
+	)
 }
 
 /** Builds a real abortable DOM lifetime at the plugin factory boundary.

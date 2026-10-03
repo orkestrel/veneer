@@ -38,6 +38,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	#context: ComponentContext<Tip<P>>
 	#profile: P
 	#options: PopoverOptions
+	#offset: boolean
 	#controller = new AbortController()
 	#unbind: () => void
 	#enabled = true
@@ -49,6 +50,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	#touch: AbortController | undefined
 	#pending: { readonly showing: boolean; readonly controller: AbortController } | undefined
 	#content: PopoverContent | undefined
+	#rendered: PopoverContent | undefined
 
 	/** Resolves a tip profile and binds its trigger and modal listeners.
 	 * @param element - Trigger hosting the tip lifetime.
@@ -65,12 +67,9 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		this.#element = element
 		this.#context = context
 		this.#profile = profile
-		this.#options = resolveTipOptions(
-			parseTipInput(element),
-			options,
-			profile,
-			element.ownerDocument,
-		)
+		const input = parseTipInput(element)
+		this.#offset = input.offset !== undefined || options.position?.offset !== undefined
+		this.#options = resolveTipOptions(input, options, profile, element.ownerDocument)
 		context.own(this)
 		const tips = Tip.#hosts.get(element) ?? new Set<TipInterface>()
 		tips.add(this)
@@ -153,8 +152,9 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			throw new VeneerError('TIP_HIDDEN', 'Use show on visible elements')
 		const title =
 			this.#options.content?.title || this.#element.getAttribute('data-bs-original-title') || ''
-		const content = this.#content ?? { title, body: this.#options.content?.body }
-		if (!this.#enabled || !TIP_SLOTS[this.#profile].some((slot) => content[slot.key])) return
+		const configured = { title, body: this.#options.content?.body ?? '' }
+		if (!this.#enabled || !TIP_SLOTS[this.#profile].some((slot) => configured[slot.key])) return
+		const content = this.#content ?? configured
 		if (
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].show).defaultPrevented ||
 			this.destroyed ||
@@ -163,16 +163,23 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			return
 		const previous = this.#panel?.id
 		this.#disposePanel(false)
-		const panel = renderTip(this.#element.ownerDocument, {
-			...this.#options.content,
-			template: this.#options.content?.template ?? TIP_TEMPLATES[this.#profile],
-			content: Object.fromEntries(
-				TIP_SLOTS[this.#profile].map((slot) => [slot.selector, content[slot.key]]),
-			),
-			...(this.#options.sanitize ? { sanitize: this.#options.sanitize } : {}),
-		})
+		this.#rendered = { ...this.#rendered, ...content }
+		try {
+			this.#panel = renderTip(this.#element.ownerDocument, {
+				...this.#options.content,
+				template: this.#options.content?.template ?? TIP_TEMPLATES[this.#profile],
+				content: Object.fromEntries(
+					TIP_SLOTS[this.#profile]
+						.filter((slot) => this.#rendered && Object.hasOwn(this.#rendered, slot.key))
+						.map((slot) => [slot.selector, this.#rendered?.[slot.key]]),
+				),
+				...(this.#options.sanitize ? { sanitize: this.#options.sanitize } : {}),
+			})
+		} finally {
+			if (!this.#panel) this.#removeDescription(previous)
+		}
+		const panel = this.#panel
 		if (!panel) return
-		this.#panel = panel
 		panel.classList.remove(
 			CLASS_NAMES.bootstrap.composables.fade,
 			CLASS_NAMES.bootstrap.composables.show,
@@ -246,21 +253,12 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	update(): void {
 		if (!this.destroyed && this.#panel) this.#position?.update()
 	}
-	/** Replaces supplied slots and repeats the show sequence when the panel is visible.
+	/** Stores the next render's map and repeats the show sequence when the panel is visible.
 	 * @param content - Title and optional body slots supplied from this call onward.
 	 */
 	write(content: TipProfileMap[P]['content']): void {
 		if (this.destroyed) return
-		this.#content = {
-			...(this.#content ?? {
-				title:
-					this.#options.content?.title ||
-					this.#element.getAttribute('data-bs-original-title') ||
-					'',
-				body: this.#options.content?.body ?? '',
-			}),
-			...content,
-		}
+		this.#content = { ...content }
 		if (this.visible) {
 			this.show()
 		}
@@ -289,17 +287,16 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		this.#position?.destroy()
 		this.#position = undefined
 		this.#panel?.remove()
-		if (describe && this.#panel) {
-			const descriptions =
-				this.#element
-					.getAttribute('aria-describedby')
-					?.split(/\s+/u)
-					.filter((token) => token && token !== this.#panel?.id) ?? []
-			if (descriptions.length)
-				this.#element.setAttribute('aria-describedby', descriptions.join(' '))
-			else this.#element.removeAttribute('aria-describedby')
-		}
+		if (describe) this.#removeDescription(this.#panel?.id)
 		this.#panel = undefined
+	}
+	#removeDescription(id: string | undefined): void {
+		if (!id) return
+		const descriptions = this.#element.getAttribute('aria-describedby')?.split(/\s+/u) ?? []
+		if (!descriptions.includes(id)) return
+		const retained = descriptions.filter((token) => token && token !== id)
+		if (retained.length) this.#element.setAttribute('aria-describedby', retained.join(' '))
+		else this.#element.removeAttribute('aria-describedby')
 	}
 	#complete(showing: boolean, panel: HTMLElement): void {
 		this.#pending?.controller.abort()
@@ -320,6 +317,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		} else {
 			if (Object.values(this.#active).some(Boolean)) return
 			if (!this.#hovered) this.#disposePanel()
+			this.#removeDescription(this.#panel?.id)
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].close)
 		}
 	}
@@ -360,7 +358,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 				: new Tip(
 						element,
 						this.#context,
-						resolveTipDelegate(this.#options, this.#profile),
+						resolveTipDelegate(this.#options, this.#profile, this.#offset),
 						this.#profile,
 					)
 		}

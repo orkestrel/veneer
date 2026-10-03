@@ -10,11 +10,11 @@ import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { cdp, page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
+	DepartureLedger,
 	buildDropdown,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -23,7 +23,40 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
-	it('S9 retains the tooltip anchor when a shared dropdown toggle closes', () => {
+	it('opens under touch emulation in a fresh frame, as Bootstrap does', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const markup =
+			'<section><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
+		const native = await createOracle({ plugin: 'Dropdown', markup })
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const toggle = requireValue(native.root.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const dropdown = createDropdown(toggle)
+		const expected = oracle.construct(
+			requireValue(oracle.root.querySelector('[data-bs-toggle]')),
+			'Dropdown',
+		)
+		try {
+			expect('ontouchstart' in native.document.documentElement).toBe(true)
+			expect('ontouchstart' in oracle.document.documentElement).toBe(true)
+			expected.call('show')
+			dropdown.show()
+			expect([
+				toggle.getAttribute('aria-expanded'),
+				native.root.querySelector('.dropdown-menu')?.classList.contains('show'),
+			]).toEqual([
+				oracle.root.querySelector('[data-bs-toggle]')?.getAttribute('aria-expanded'),
+				oracle.root.querySelector('.dropdown-menu')?.classList.contains('show'),
+			])
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			dropdown.destroy()
+			oracle.destroy()
+			native.destroy()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+
+	it('retains the tooltip anchor when a shared dropdown toggle closes', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('title', 'Hint')
 		document.body.append(fixture.element)
@@ -49,7 +82,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('S26 records direction changes after module evaluation for dropdown placement', async () => {
+	it('records direction changes after module evaluation for dropdown placement', async () => {
 		const viewport = { width: innerWidth, height: innerHeight }
 		await page.viewport(1000, 800)
 		const fixture = buildDropdown()
@@ -75,7 +108,7 @@ describe('Dropdown oracle', () => {
 			).toBe('left-start')
 			expect(dropdown.placement).toBe('right-start')
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					[
 						{
 							label: 'floating-direction:dropdown',
@@ -97,9 +130,7 @@ describe('Dropdown oracle', () => {
 							readings: [{ path: 'panel', property: 'placement', value: dropdown.placement }],
 						},
 					],
-					readDepartures(guide, 'Engine departures').filter(
-						(row) => row.scenario === 'floating-direction:dropdown',
-					),
+					ledger.rows.filter((row) => row.scenario === 'floating-direction:dropdown'),
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
@@ -177,7 +208,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('P5 measures destruction from focus against the Bootstrap oracle', async () => {
+	it('measures destruction from focus against the Bootstrap oracle', async () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
@@ -241,9 +272,7 @@ describe('Dropdown oracle', () => {
 				expanded: null,
 				visible: false,
 			})
-			const rows = readDepartures(guide, 'Engine departures').filter(
-				(row) => row.scenario === 'dropdown:focus-destroy',
-			)
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:focus-destroy')
 			const expected = [
 				{
 					label: 'dropdown:focus-destroy',
@@ -265,9 +294,9 @@ describe('Dropdown oracle', () => {
 					],
 				},
 			]
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
-			expect(compareTranscripts(actual, actual, rows).unused).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
 			lifetime.abort()
 			component.destroy()
@@ -276,7 +305,7 @@ describe('Dropdown oracle', () => {
 		}
 	})
 	it.each([false, true])(
-		'P1 clears a retained menu and routes the collapse click; removed: %s',
+		'clears a retained menu and routes the collapse click; removed: %s',
 		(removed) => {
 			const fixture = buildDropdown()
 			fixture.toggle.setAttribute('data-bs-display', 'static')
@@ -318,7 +347,7 @@ describe('Dropdown oracle', () => {
 			}
 		},
 	)
-	it('P2 clears a scope rooted at the toggle on an outside click', () => {
+	it('clears a scope rooted at the toggle on an outside click', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		document.body.append(fixture.element)
@@ -509,14 +538,14 @@ describe('Dropdown oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(guide, 'Engine departures').filter(
+			const rows = ledger.rows.filter(
 				(row) => row.scenario.startsWith('dropdown') && row.scenario !== 'dropdown:focus-destroy',
 			)
 			expect(rows).toHaveLength(8)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
-					compareTranscripts(
+					ledger.compare(
 						expected,
 						actual,
 						rows.filter((candidate) => candidate !== row),
@@ -524,7 +553,7 @@ describe('Dropdown oracle', () => {
 				).toHaveLength(1)
 				for (const property of ['bootstrap', 'engine'] as const)
 					expect(
-						compareTranscripts(
+						ledger.compare(
 							expected,
 							actual,
 							rows.map((candidate) =>
@@ -534,13 +563,13 @@ describe('Dropdown oracle', () => {
 					).toBeGreaterThan(0)
 			}
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
 			).toHaveLength(1)
 			expect(
-				compareTranscripts(
+				ledger.compare(
 					expected,
 					actual.map((checkpoint) => ({
 						...checkpoint,
@@ -610,7 +639,7 @@ describe('Dropdown oracle', () => {
 							})),
 					})),
 				)
-				expect(compareTranscripts(requireValue(expected), requireValue(actual), [])).toEqual({
+				expect(ledger.compare(requireValue(expected), requireValue(actual), [])).toEqual({
 					differences: [],
 					unused: [],
 				})
@@ -718,7 +747,7 @@ describe('Dropdown oracle', () => {
 				},
 				steps,
 			)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			controller.abort()
 			engine.destroy()
@@ -750,7 +779,7 @@ describe('Dropdown oracle', () => {
 			)
 			oracle.destroy()
 			const actual = await runSteps({ root, call() {} }, steps)
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 		} finally {
 			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
@@ -793,7 +822,7 @@ describe('Dropdown oracle', () => {
 				).toEqual(['hide.bs.dropdown', 'hidden.bs.dropdown'])
 				oracle.destroy()
 				const actual = await runSteps({ root: fixture.element, call() {} }, steps)
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			} finally {
 				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
@@ -852,12 +881,12 @@ describe('Dropdown oracle', () => {
 				{ action: 'click', selector: 'button' },
 				{ action: 'click', selector: 'button' },
 			])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const planted = actual.map((checkpoint) => ({
 				...checkpoint,
 				readings: [...checkpoint.readings, { path: '$', property: 'data-planted', value: 'wrong' }],
 			}))
-			expect(compareTranscripts(expected, planted, []).differences.length).toBeGreaterThan(0)
+			expect(ledger.compare(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {
 			new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 			engine.destroy()
@@ -986,4 +1015,10 @@ describe('Dropdown oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Dropdown')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

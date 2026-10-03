@@ -19,6 +19,7 @@ import { CLASS_NAMES } from '../core/constants.js'
 import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS } from './constants.js'
 import { isBrowserElement } from './validators.js'
 import { Swipe } from './Swipe.js'
+import { Hold } from './Hold.js'
 
 /** Owns carousel selection, slide transitions, cycling, and interaction holds. */
 export class Carousel implements CarouselInterface {
@@ -31,7 +32,7 @@ export class Carousel implements CarouselInterface {
 	#touch: number | undefined
 	#interval: number
 	#swipe: SwipeInterface | undefined
-	#snapshots = new Map<HTMLElement, Map<string, string | undefined>>()
+	#hold = new Hold()
 	#pending:
 		| {
 				readonly controller: AbortController
@@ -59,6 +60,13 @@ export class Carousel implements CarouselInterface {
 		this.#options = options
 		this.#interval = options.autoplay?.interval ?? CAROUSEL_DEFAULTS.interval
 		context.own(this)
+		for (const slide of this.#items()) this.#acquireSlide(slide)
+		for (const indicator of element.querySelectorAll<HTMLElement>(
+			`.${CLASS_NAMES.bootstrap.components.carousel.indicators} [data-bs-slide-to]`,
+		)) {
+			this.#hold.classes.acquire(indicator, CLASS_NAMES.bootstrap.composables.active)
+			this.#hold.attributes.acquire(indicator, 'aria-current')
+		}
 		this.#unbind = bindEventMap(element, CAROUSEL_EVENTS, options.on)
 		const signal = this.#lifetime.signal
 		if (options.keyboard ?? true)
@@ -210,11 +218,7 @@ export class Carousel implements CarouselInterface {
 		this.#pending?.controller.abort()
 		this.#pending = undefined
 		this.#swipe?.destroy()
-		for (const [element, attributes] of this.#snapshots)
-			for (const [name, value] of attributes)
-				if (value === undefined) element.removeAttribute(name)
-				else element.setAttribute(name, value)
-		this.#snapshots.clear()
+		this.#hold.release()
 		this.#unbind()
 		this.#context.release(this)
 	}
@@ -230,11 +234,16 @@ export class Carousel implements CarouselInterface {
 		window.clearInterval(this.#timer)
 		this.#timer = undefined
 	}
-	#remember(element: HTMLElement, names: readonly string[]): void {
-		const attributes = this.#snapshots.get(element) ?? new Map<string, string | undefined>()
-		for (const name of names)
-			if (!attributes.has(name)) attributes.set(name, element.getAttribute(name) ?? undefined)
-		this.#snapshots.set(element, attributes)
+	#acquireSlide(element: HTMLElement): void {
+		const names = CLASS_NAMES.bootstrap.components.carousel.item
+		for (const name of [
+			CLASS_NAMES.bootstrap.composables.active,
+			names.next,
+			names.prev,
+			names.start,
+			names.end,
+		])
+			this.#hold.classes.acquire(element, name)
 	}
 	#direction(forward: boolean): SlideDirection {
 		return forward !== (this.#element.ownerDocument.documentElement.dir === 'rtl')
@@ -275,20 +284,24 @@ export class Carousel implements CarouselInterface {
 			const previous = indicators.querySelector<HTMLElement>(
 				`.${CLASS_NAMES.bootstrap.composables.active}`,
 			)
-			if (previous) this.#remember(previous, ['class', 'aria-current'])
+			if (previous) {
+				this.#hold.classes.acquire(previous, CLASS_NAMES.bootstrap.composables.active)
+				this.#hold.attributes.acquire(previous, 'aria-current')
+			}
 			previous?.classList.remove(CLASS_NAMES.bootstrap.composables.active)
 			previous?.removeAttribute('aria-current')
 			const indicator = indicators.querySelector<HTMLElement>(`[data-bs-slide-to="${to}"]`)
 			if (indicator) {
-				this.#remember(indicator, ['class', 'aria-current'])
+				this.#hold.classes.acquire(indicator, CLASS_NAMES.bootstrap.composables.active)
+				this.#hold.attributes.acquire(indicator, 'aria-current')
 				indicator.classList.add(CLASS_NAMES.bootstrap.composables.active)
 				indicator.setAttribute('aria-current', 'true')
 			}
 		}
 		const order = forward ? names.item.next : names.item.prev
 		const direction = forward ? names.item.start : names.item.end
-		this.#remember(next, ['class'])
-		this.#remember(active, ['class'])
+		this.#acquireSlide(next)
+		this.#acquireSlide(active)
 		next.classList.add(order)
 		reflow(next)
 		active.classList.add(direction)

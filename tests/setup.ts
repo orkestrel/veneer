@@ -402,6 +402,49 @@ export const BOOTSTRAP_WITNESSES: readonly BootstrapWitness[] = Object.freeze([
 	},
 ])
 
+/** Creates the family predicates shared by the Node coverage proof and browser ledgers.
+ * @returns Predicates keyed by the proof file that owns each departure.
+ */
+export function createDepartureFamilies(): Readonly<
+	Record<string, (row: EngineDeparture) => boolean>
+> {
+	return Object.freeze(
+		Object.fromEntries(
+			[
+				'Alert',
+				'Button',
+				'Carousel',
+				'Collapse',
+				'Dropdown',
+				'Engine',
+				'helpers',
+				'Lock',
+				'Offcanvas',
+				'Modal',
+				'Placement',
+				'Scrollspy',
+				'Tab',
+				'Tip',
+				'Toast',
+			].map((family) => [
+				family,
+				(row: EngineDeparture) => row.proof.startsWith(`${family}.test.ts:`),
+			]),
+		),
+	)
+}
+
+/** Matches a guide's case title against the consuming test's expanded title.
+ * @param row - Departure whose Proof cell names a file and case.
+ * @param title - Running test title after parameter expansion.
+ * @returns True if the case's literal prefix names the consumer; false otherwise.
+ */
+export function matchesDepartureProof(row: EngineDeparture, title: string): boolean {
+	const proof = row.proof.split('.test.ts: ')[1]
+	const prefix = proof?.split(/%[sdifjoO#]|\$[\w#]/u)[0]?.trimEnd()
+	return Boolean(prefix && title.startsWith(prefix))
+}
+
 /** Carries a proven browser transcript departure and its evidence. */
 export interface EngineDeparture {
 	readonly scenario: string

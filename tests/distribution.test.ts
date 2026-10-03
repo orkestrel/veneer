@@ -996,7 +996,7 @@ function requireStage(context: TestContext): Stage {
 
 describe('source browser consumer', () => {
 	it('keeps every built-in plugin for createEngine and only its own for createModal', async () => {
-		const factories = JSON.stringify(join(ROOT, 'src/browser/factories.ts').replaceAll('\\', '/'))
+		const factories = JSON.stringify(join(ROOT, 'src/browser/index.ts').replaceAll('\\', '/'))
 		const bundles: string[] = []
 		for (const factory of ['createEngine', 'createModal']) {
 			const entry = join(SCRATCH, `${factory}.js`)
@@ -1038,6 +1038,26 @@ describe('source browser consumer', () => {
 		// A factory-only consumer proves the bundler drops what it does not reach, so the engine
 		// bundle's twelve plugins come from createEngine's list rather than from a kept module.
 		expect.soft(modal).toContain('function createModalPlugin(')
+		for (const name of [
+			'Alert',
+			'Button',
+			'Carousel',
+			'Collapse',
+			'Dropdown',
+			'Offcanvas',
+			'Tip',
+			'Scrollspy',
+			'Tab',
+			'Toast',
+			'Engine',
+		]) {
+			const declaration = new RegExp(
+				'\\b(?:class\\s+' + name + '\\b|' + name + '\\s*=\\s*class\\b)',
+				'u',
+			)
+			expect.soft(engine, name + ' control').toMatch(declaration)
+			expect.soft(modal, name + ' excluded').not.toMatch(declaration)
+		}
 		expect
 			.soft(modal.includes('function createTooltipPlugin('), 'createModal keeps the tooltip plugin')
 			.toBe(false)

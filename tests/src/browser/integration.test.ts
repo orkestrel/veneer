@@ -16,12 +16,124 @@ import {
 	createTooltip,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { buildButton, buildDropdown, buildModal } from '../../setupBrowser.js'
+import { buildButton, buildDropdown, buildModal, createOracle } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('browser composition', () => {
+	it('restores and migrates a single replacement tip title with Bootstrap final state', async () => {
+		const host = build('button', { text: 'Help', attributes: { title: 'Helpful title' } })
+		document.body.append(host)
+		const oracle = await createOracle({ plugin: 'Tooltip', markup: host.outerHTML })
+		const expectedHost = requireValue(oracle.root.querySelector('button'))
+		const expected = oracle.construct(expectedHost, 'Tooltip')
+		const initial = createTooltip(host)
+		const recorder = new MutationObserver(() => undefined)
+		recorder.observe(host, {
+			attributes: true,
+			attributeOldValue: true,
+			attributeFilter: ['title'],
+		})
+		const replacement = createTooltip(host, { animation: false })
+		try {
+			expect(initial.destroyed).toBe(true)
+			expect(recorder.takeRecords().map((record) => record.oldValue)).toEqual([
+				null,
+				'Helpful title',
+			])
+			expected.call('dispose')
+			const rebuilt = oracle.construct(expectedHost, 'Tooltip', { animation: false })
+			expect(host.getAttribute('title')).toBe(expectedHost.getAttribute('title'))
+			expect(host.getAttribute('data-bs-original-title')).toBe(
+				expectedHost.getAttribute('data-bs-original-title'),
+			)
+			expect(host.hasAttribute('title')).toBe(false)
+			rebuilt.call('dispose')
+		} finally {
+			recorder.disconnect()
+			replacement.destroy()
+			initial.destroy()
+			oracle.destroy()
+			host.remove()
+		}
+	})
+	it.each([false, true])(
+		'keeps a factory tooltip and dropdown independent across hover and click, open first %s',
+		async (openFirst) => {
+			for (const closeFirst of [false, true]) {
+				const fixture = buildDropdown()
+				fixture.toggle.setAttribute('title', 'Menu help')
+				fixture.toggle.setAttribute('aria-describedby', 'author-help')
+				fixture.toggle.style.setProperty('anchor-name', '--author-menu')
+				const outside = build('button', { text: 'Outside' })
+				fixture.element.append(outside)
+				document.body.append(fixture.element)
+				const scope = createEngine(fixture.element)
+				const dropdown = createDropdown(fixture.toggle)
+				const tooltip = createTooltip(fixture.toggle, { animation: false })
+				try {
+					if (openFirst) fixture.toggle.click()
+					fixture.toggle.dispatchEvent(
+						new MouseEvent('mouseover', { bubbles: true, relatedTarget: outside }),
+					)
+					if (!openFirst) fixture.toggle.click()
+					await waitForCondition(
+						'tooltip and dropdown open',
+						() => tooltip.phase === 'shown' && dropdown.visible,
+					)
+					const panel = requireValue(tooltip.panel)
+					const tipAnchor = panel.style.getPropertyValue('position-anchor')
+					const menuAnchor = fixture.menu.style.getPropertyValue('position-anchor')
+					expect(
+						fixture.toggle.style.getPropertyValue('anchor-name').split(/,\s*/u).sort(),
+					).toEqual(['--author-menu', tipAnchor, menuAnchor].sort())
+					expect(fixture.toggle.getAttribute('aria-describedby')?.split(/\s+/u)).toEqual([
+						'author-help',
+						panel.id,
+					])
+					expect(document.activeElement).toBe(fixture.toggle)
+					if (closeFirst) {
+						outside.focus()
+						outside.click()
+					} else
+						fixture.toggle.dispatchEvent(
+							new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }),
+						)
+					expect(tooltip.visible).toBe(true)
+					expect(dropdown.visible).toBe(!closeFirst)
+					expect(
+						fixture.toggle.style.getPropertyValue('anchor-name').split(/,\s*/u).sort(),
+					).toEqual(
+						(closeFirst
+							? ['--author-menu', tipAnchor]
+							: ['--author-menu', tipAnchor, menuAnchor]
+						).sort(),
+					)
+					if (closeFirst)
+						fixture.toggle.dispatchEvent(
+							new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }),
+						)
+					else {
+						outside.focus()
+						outside.click()
+					}
+					await waitForCondition(
+						'tooltip and dropdown closed',
+						() => tooltip.phase === 'hidden' && !dropdown.visible,
+					)
+					expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe('--author-menu')
+					expect(fixture.toggle.getAttribute('aria-describedby')).toBe('author-help')
+					expect(document.activeElement).toBe(outside)
+				} finally {
+					tooltip.destroy()
+					dropdown.destroy()
+					scope.destroy()
+					fixture.element.remove()
+				}
+			}
+		},
+	)
 	it('requires every departure scenario to be claimed by its named proof filter', () => {
 		const proofs = import.meta.glob('./*.test.ts', {
 			eager: true,

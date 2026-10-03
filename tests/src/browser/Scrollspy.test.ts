@@ -6,8 +6,8 @@ import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@o
 import { build, createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+	DepartureLedger,
 	buildScrollspy,
-	compareTranscripts,
 	createOracle,
 	recordTranscript,
 } from '../../setupBrowser.js'
@@ -199,7 +199,7 @@ describe('Scrollspy oracle', () => {
 						}),
 					)
 				expect(
-					compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
 				component.destroy()
@@ -260,7 +260,7 @@ describe('Scrollspy oracle', () => {
 				)
 			}
 			expect(
-				compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
 			).toEqual({ differences: [], unused: [] })
 			expect(component.current?.id).toBe('first-link')
 		} finally {
@@ -291,7 +291,7 @@ describe('Scrollspy oracle', () => {
 				await waitForFrame()
 				checkpoint('scrollspy:load')
 			})
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(createScrollspy(fixture.spy).current?.id).toBe('first-link')
 			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBe(
 				createScrollspy(fixture.spy),
@@ -334,7 +334,7 @@ describe('Scrollspy oracle', () => {
 					}),
 				)
 			const actual = requireValue(transcripts[1])
-			expect(compareTranscripts(requireValue(transcripts[0]), actual, [])).toEqual({
+			expect(ledger.compare(requireValue(transcripts[0]), actual, [])).toEqual({
 				differences: [],
 				unused: [],
 			})
@@ -388,22 +388,18 @@ describe('Scrollspy oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = readDepartures(guide, 'Engine departures').filter((row) =>
-				row.scenario.startsWith('scrollspy'),
-			)
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('scrollspy'))
 			expect(rows).toHaveLength(1)
-			expect(compareTranscripts(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(compareTranscripts(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
 			for (const row of rows)
 				for (const changed of [
 					{ ...row, bootstrap: 'wrong' },
 					{ ...row, engine: 'wrong' },
 				])
-					expect(
-						compareTranscripts(expected, actual, [changed]).differences.length,
-					).toBeGreaterThan(0)
+					expect(ledger.compare(expected, actual, [changed]).differences.length).toBeGreaterThan(0)
 			expect(
-				compareTranscripts(expected, actual, [
+				ledger.compare(expected, actual, [
 					...rows,
 					{ ...requireValue(rows[0]), scenario: 'planted' },
 				]).unused,
@@ -412,7 +408,7 @@ describe('Scrollspy oracle', () => {
 				...entry,
 				readings: [...entry.readings, { path: '$', property: 'undeclared', value: 'write' }],
 			}))
-			expect(compareTranscripts(expected, extra, rows).differences).toHaveLength(1)
+			expect(ledger.compare(expected, extra, rows).differences).toHaveLength(1)
 		} finally {
 			component.destroy()
 			oracle.destroy()
@@ -527,7 +523,7 @@ describe('Scrollspy oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(actual).toHaveLength(13)
 			const related = actual.flatMap((entry) =>
 				entry.readings
@@ -546,7 +542,7 @@ describe('Scrollspy oracle', () => {
 						: reading,
 				),
 			}))
-			expect(compareTranscripts(expected, corrupted, []).differences.length).toBeGreaterThan(0)
+			expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 		} finally {
 			component?.destroy()
 			oracle.destroy()
@@ -607,7 +603,7 @@ describe('Scrollspy oracle', () => {
 				}
 				const expected = requireValue(transcripts[0])
 				const actual = requireValue(transcripts[1])
-				expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 				expect(actual[0]?.readings).toContainEqual({
 					path: '$',
 					property: 'prevented',
@@ -625,7 +621,7 @@ describe('Scrollspy oracle', () => {
 						...entry,
 						readings: entry.readings.filter((reading) => reading.property !== property),
 					}))
-					expect(compareTranscripts(expected, corrupted, []).differences.length).toBeGreaterThan(0)
+					expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 				}
 			} finally {
 				component.destroy()
@@ -659,4 +655,10 @@ describe('Scrollspy oracle', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Scrollspy')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
