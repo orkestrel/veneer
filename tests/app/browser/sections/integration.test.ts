@@ -1,5 +1,6 @@
 import { requireValue } from '@orkestrel/test'
 import { readClasses } from '@orkestrel/test/browser'
+import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
@@ -24,7 +25,12 @@ const ICON_TOKENS: ReadonlySet<string> = new Set(
 		return [...readClasses(template.content)]
 	}),
 )
-const ADMITTED: ReadonlySet<string> = new Set([...REGISTRY, ...ICON_TOKENS])
+// The engine reads `slide` from a carousel host's markup, and no sheet rule declares it.
+const ADMITTED: ReadonlySet<string> = new Set([
+	...REGISTRY,
+	...ICON_TOKENS,
+	UNDECLARED_CLASS_NAMES.slide,
+])
 // A specimen drawn in an engine state the engine would otherwise move, close, or open on load.
 const FROZEN_STATES =
 	'.modal.show, .offcanvas.showing, .offcanvas.hiding, .collapsing, .carousel-item-next, .carousel-item-prev, .tooltip.show, .popover.show'

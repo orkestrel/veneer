@@ -85,7 +85,7 @@ describe('application browser entry', () => {
 			await waitForCondition('context closed', () => !popover.visible)
 			await page.getByRole('button', { name: 'Next slide', exact: true }).click()
 			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
-			expect(carousel.index).toBe(1)
+			await waitForCondition('second slide selected', () => carousel.index === 1)
 			await page.getByRole('link', { name: 'Feedback', exact: true }).click()
 			await waitForCondition('scrollspy feedback selected', () => spy.current?.hash === '#feedback')
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))

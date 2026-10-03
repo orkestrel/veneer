@@ -2,6 +2,7 @@ import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { mount, readClasses, readContrast, readName, readRole } from '@orkestrel/test/browser'
+import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { page as browserPage } from 'vitest/browser'
@@ -853,9 +854,14 @@ describe('createShell', () => {
 		expect(main.querySelectorAll(':scope > div > h2.mt-5')).toHaveLength(GROUPS.length - 1)
 	})
 
-	it('carries only registry, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {
+	it('carries only registry, engine marker, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {
 		const page = createShell(document, 'tailwindcss', 'dark')
-		const admitted = new Set([...REGISTRY, ...ICON_TOKENS, ...TAILWIND_CLASSES])
+		const admitted = new Set([
+			...REGISTRY,
+			UNDECLARED_CLASS_NAMES.slide,
+			...ICON_TOKENS,
+			...TAILWIND_CLASSES,
+		])
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])
 		expect(page.querySelectorAll('[style]')).toHaveLength(0)

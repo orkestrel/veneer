@@ -152,7 +152,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('derives state, binds typed detail, completes pause, and observes bounded no-event windows', async () => {
+	it('derives state, binds typed detail, lets a paused slide finish, and observes bounded no-event windows', async () => {
 		const fixture = buildCarousel()
 		document.body.append(fixture.element)
 		const details: unknown[] = []
@@ -173,7 +173,10 @@ describe('Carousel oracle', () => {
 			expect(carousel.sliding).toBe(true)
 			expect(carousel.index).toBe(0)
 			carousel.pause()
-			expect(carousel.sliding).toBe(false)
+			expect(carousel.sliding).toBe(true)
+			expect(carousel.index).toBe(0)
+			expect(details).toHaveLength(1)
+			await waitForCondition('paused slide finished', () => !carousel.sliding)
 			expect(carousel.index).toBe(1)
 			expect(details).toEqual([
 				{
@@ -297,7 +300,8 @@ describe('Carousel oracle', () => {
 						target.call('next')
 						checkpoint('carousel-pending')
 						target.call('pause')
-						await waitForCondition('pause completion', () => changes.count === 1)
+						checkpoint('carousel-paused')
+						await waitForCondition('paused slide finished', () => changes.count === 1)
 						const slide = requireValue(slides.calls[0]?.[0])
 						checkpoint('carousel-pause', [
 							{ path: '$', property: 'synthetic-transitionend', value: String(synthetic.count) },
@@ -348,6 +352,58 @@ describe('Carousel oracle', () => {
 			carousel.destroy()
 			oracle.destroy()
 			fixture.element.remove()
+		}
+	})
+	it('keeps a slide in flight through the swipe and hover pauses, as Bootstrap does', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const fixture = buildCarousel()
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		document.body.append(fixture.element)
+		const carousel = createCarousel(fixture.host)
+		const transcripts = []
+		try {
+			oracle.call(expectedHost, 'pause')
+			for (const target of [
+				{
+					root: expectedRoot,
+					host: expectedHost,
+					next: () => oracle.call(expectedHost, 'next'),
+				},
+				{ root: fixture.element, host: fixture.host, next: () => carousel.next() },
+			]) {
+				const changes = createRecorder<readonly [Event]>()
+				target.host.addEventListener('slid.bs.carousel', changes.handler)
+				transcripts.push(
+					await recordTranscript(target.root, async (checkpoint) => {
+						// The swipe's end callback pauses right after its slide starts.
+						target.host.dispatchEvent(
+							createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+						)
+						target.host.dispatchEvent(
+							createPointerEvent('pointerup', { pointerType: 'touch', clientX: 20 }),
+						)
+						checkpoint('carousel-swiped')
+						await waitForCondition('swiped slide finished', () => changes.count === 1)
+						target.next()
+						target.host.dispatchEvent(createPointerEvent('mouseenter', { bubbles: false }))
+						target.host.dispatchEvent(createPointerEvent('mouseover'))
+						checkpoint('carousel-hovered')
+						await waitForCondition('hovered slide finished', () => changes.count === 2)
+						checkpoint('carousel-settled')
+					}),
+				)
+			}
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+			).toEqual({ differences: [], unused: [] })
+			expect(carousel.index).toBe(2)
+		} finally {
+			carousel.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
 	it.each(['animated', 'synchronous', 'reduced', 'disabled', 'encoded'])(

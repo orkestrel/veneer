@@ -3,6 +3,7 @@ import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { collectLeaves, isEngineRecord, joinKeys } from '../../setup.js'
 import engine from '../../fixtures/bootstrap/engine.json?raw'
+import carousel from 'bootstrap/js/src/carousel.js?raw'
 import * as entry from '@src/browser'
 
 describe('src browser entry', () => {
@@ -141,15 +142,18 @@ describe('src browser entry', () => {
 		)
 	})
 
-	it('names exactly the engine writes no sheet rule declares, keyed by their segments', () => {
+	it('names exactly the engine reads and writes no sheet rule declares, keyed by their segments', () => {
 		const parsed: unknown = JSON.parse(engine)
 		const record = requireValue(isEngineRecord(parsed) ? parsed : undefined)
-		const undeclared = record.writes
+		const written = record.writes
 			.filter(({ declared }) => declared === false)
 			.map(({ name }) => name)
-			.sort()
+		// Bootstrap gates a carousel's transition wait on the host's `slide` class, which no rule styles.
+		expect(carousel).toContain("const CLASS_NAME_SLIDE = 'slide'")
+		expect(carousel).toContain('return this._element.classList.contains(CLASS_NAME_SLIDE)')
+		const undeclared = [...written, 'slide'].sort()
 		const leaves = collectLeaves(entry.UNDECLARED_CLASS_NAMES)
-		expect(undeclared).toEqual(['hide', 'modal-open'])
+		expect(written.sort()).toEqual(['hide', 'modal-open'])
 		expect(leaves.map(([, name]) => name).sort()).toEqual(undeclared)
 		expect(leaves.filter(([path, name]) => name !== joinKeys(path))).toEqual([])
 		expect(Object.isFrozen(entry.UNDECLARED_CLASS_NAMES)).toBe(true)

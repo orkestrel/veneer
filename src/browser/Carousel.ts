@@ -16,7 +16,7 @@ import {
 	isVisible,
 } from './helpers.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS } from './constants.js'
+import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, UNDECLARED_CLASS_NAMES } from './constants.js'
 import { isBrowserElement } from './validators.js'
 import { Swipe } from './Swipe.js'
 import { Hold } from './Hold.js'
@@ -178,25 +178,9 @@ export class Carousel implements CarouselInterface {
 			if (!this.#element.ownerDocument.hidden && isVisible(this.#element)) this.next()
 		}, this.#interval)
 	}
-	/** Finishes an in-flight slide without a synthetic event and suspends cycling. */
+	/** Suspends cycling and lets a slide in flight finish its transition. */
 	pause(): void {
-		if (this.destroyed) return
-		const pending = this.#pending
-		if (pending) {
-			pending.controller.abort()
-			const realm = this.#element.ownerDocument.defaultView ?? window
-			for (const element of [pending.active, pending.next])
-				for (const animation of element.getAnimations())
-					if (
-						animation instanceof realm.CSSTransition &&
-						animation.effect instanceof realm.KeyframeEffect &&
-						animation.effect.target === element &&
-						!animation.effect.pseudoElement
-					)
-						animation.finish()
-			this.#complete()
-		}
-		this.#clear()
+		if (!this.destroyed) this.#clear()
 	}
 	/** Resumes ride-enabled cycling after the pending slide finishes. */
 	resume(): void {
@@ -306,7 +290,8 @@ export class Carousel implements CarouselInterface {
 		reflow(next)
 		active.classList.add(direction)
 		next.classList.add(direction)
-		if (this.#element.classList.contains('slide')) void this.#wait(active, controller)
+		if (this.#element.classList.contains(UNDECLARED_CLASS_NAMES.slide))
+			void this.#wait(active, controller)
 		else this.#complete()
 		if (cycling) this.start()
 	}

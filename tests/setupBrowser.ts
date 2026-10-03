@@ -2426,11 +2426,16 @@ async function assertCarouselSelection(context: ComponentSpecimen, state: string
 async function arrangeCarouselSelection(context: ComponentSpecimen, state: string): Promise<void> {
 	const slides = readCarouselItems(context)
 	const host = requireValue(slides[0]?.parentElement?.parentElement)
-	if (!host.contains(document.activeElement))
+	// The focusing click starts a slide too; each click settles before the selection is read again.
+	if (!host.contains(document.activeElement)) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
+		await waitForAnimations(host)
+		await waitForFrame()
+	}
 	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
 		await waitForAnimations(host)
+		await waitForFrame()
 	}
 	await assertCarouselSelection(context, state)
 }
@@ -2440,7 +2445,22 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 	const before = readCarouselSelection(context)
 	const names = ['slide.bs.carousel', 'slid.bs.carousel']
 	const recorder = createRecorder<readonly [Event]>()
+	const frames = createRecorder<readonly [number, boolean]>()
+	const listening = new AbortController()
 	for (const name of names) host.addEventListener(name, recorder.handler)
+	// Bootstrap's slide keeps the outgoing item painted beside the incoming one until the transition ends.
+	host.addEventListener(
+		'slide.bs.carousel',
+		() =>
+			requestAnimationFrame(() => {
+				const slides = readCarouselItems(context)
+				frames.handler(
+					slides.filter((slide) => isRendered(slide)).length,
+					slides.some((slide) => Number.parseFloat(getComputedStyle(slide).transitionDuration) > 0),
+				)
+			}),
+		{ signal: listening.signal },
+	)
 	try {
 		if (event.startsWith('{')) await pressKeys(event)
 		else if (context.indicators?.includes(event))
@@ -2477,8 +2497,16 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 		)
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted unexpected carousel events`)
+		if (
+			expected.length > 0 &&
+			(frames.count !== 1 || frames.calls.some(([painted, moving]) => painted !== (moving ? 2 : 1)))
+		)
+			throw new Error(
+				`${context.control} painted the wrong slide count in the first frame of a slide`,
+			)
 	} finally {
 		for (const name of names) host.removeEventListener(name, recorder.handler)
+		listening.abort()
 	}
 }
 

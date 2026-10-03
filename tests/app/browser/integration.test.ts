@@ -41,6 +41,7 @@ import {
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
+import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
@@ -605,6 +606,7 @@ describe('showcase matrix', () => {
 				expect(new Set(census.tokens)).toEqual(
 					new Set([
 						...REGISTRY,
+						UNDECLARED_CLASS_NAMES.slide,
 						...TAILWIND_CLASSES,
 						...ICON_TOKENS,
 						'bi',
@@ -615,6 +617,7 @@ describe('showcase matrix', () => {
 				expect(census.undeclared).toEqual(
 					[
 						...(face === 'bootstrap' ? TAILWIND_CLASSES : ['md:flex', 'mt-[1rem]']),
+						UNDECLARED_CLASS_NAMES.slide,
 						...ICON_TOKENS,
 						control.mark,
 						control.token,

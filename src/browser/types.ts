@@ -544,7 +544,7 @@ export interface CarouselInterface extends ComponentInterface {
 	select(index: number): void
 	/** Begins or restarts cycling at the active item's interval. */
 	start(): void
-	/** Suspends cycling and completes a slide in flight. */
+	/** Suspends cycling and lets a slide in flight finish its transition. */
 	pause(): void
 	/** Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. */
 	resume(): void
