@@ -1059,7 +1059,7 @@ describe('statechart tables', () => {
 			try {
 				const before = panel.getAttribute(attribute)
 				await expect(
-					observeShowcaseStability([panel], 'collapse', async () => {
+					observeShowcaseStability([root], 'collapse', async () => {
 						timer = setTimeout(
 							() => {
 								panel.setAttribute(attribute, 'changed')
@@ -1076,6 +1076,32 @@ describe('statechart tables', () => {
 			}
 		},
 	)
+	it('rejects a transient delayed connection change even when the descendant is reattached', async () => {
+		const root = render('<div><div class="fade" aria-expanded="false"></div></div>')
+		const parent = requireValue(root.firstElementChild)
+		const panel = requireValue(parent.firstElementChild)
+		let timer: ReturnType<typeof setTimeout> | undefined
+		try {
+			const before = root.innerHTML
+			await expect(
+				observeShowcaseStability([root], 'collapse', async () => {
+					timer = setTimeout(
+						() => {
+							panel.remove()
+							parent.append(panel)
+						},
+						Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+					)
+				}),
+			).rejects.toThrow('Refusal changed state: delayed class, ARIA, or connection mutation')
+			expect(panel.isConnected).toBe(true)
+			expect(panel.parentElement).toBe(parent)
+			expect(root.innerHTML).toBe(before)
+		} finally {
+			clearTimeout(timer)
+			root.remove()
+		}
+	})
 	it('accepts a stable specimen before and after a change to its initial state', async () => {
 		const root = render('<button aria-expanded="false">Stable</button>')
 		try {
