@@ -908,7 +908,7 @@ export function reflow(element: HTMLElement): number {
 /**
  * Waits for an element's own CSS transitions, bounded by the first computed duration and delay plus 5 ms.
  * @param element - Element immediately after the transition write.
- * @param animated - If true, observes CSS transitions; if false, resolves immediately.
+ * @param animated - If true, observes CSS transitions and, with none running, still waits the computed duration and delay plus 5 ms, as Bootstrap's emulated completion does; if false, resolves immediately.
  * @param signal - Aborting before or during the wait resolves immediately and never rejects.
  * @returns Completion without synthetic transitionend events. The caller must read signal.aborted after awaiting and write nothing when it is true.
  * @example
@@ -930,7 +930,6 @@ export function awaitTransition(
 				animation.effect.target === element &&
 				!animation.effect.pseudoElement,
 		)
-	if (transitions.length === 0) return Promise.resolve()
 	const style = getComputedStyle(element)
 	const duration =
 		(Number.parseFloat(style.transitionDuration) + Number.parseFloat(style.transitionDelay)) *
@@ -940,10 +939,12 @@ export function awaitTransition(
 	let timer: number | undefined
 	return new Promise<void>((resolve) => {
 		signal.addEventListener('abort', () => resolve(), { once: true, signal: cleanup.signal })
+		// With nothing running, the padded timer alone completes, so the input that started the change finishes its default actions first.
 		timer = window.setTimeout(resolve, Math.max(0, duration))
-		void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() =>
-			resolve(),
-		)
+		if (transitions.length > 0)
+			void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() =>
+				resolve(),
+			)
 	}).finally(() => {
 		window.clearTimeout(timer)
 		cleanup.abort()

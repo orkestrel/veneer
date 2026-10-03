@@ -14,9 +14,9 @@ import {
 	waitForDelay,
 	waitForEvent,
 } from '@orkestrel/test'
-import { build, render } from '@orkestrel/test/browser'
+import { build, render, stagePane, releasePane, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { cdp, page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	buildOverlayHolds,
@@ -30,6 +30,76 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
+	it('keeps opener focus after a real reduced-motion backdrop press in both realms', async () => {
+		const original = document.body.getAttribute('style')
+		const root = render(
+			'<main tabindex="-1"><button id="motion-opener" data-bs-toggle="offcanvas" data-bs-target="#motion-panel">Open</button><div id="motion-panel" class="offcanvas offcanvas-start" tabindex="-1">Panel</div></main>',
+		)
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.innerHTML })
+		const scope = createVeneer(root, { plugins: [createOffcanvasPlugin()] })
+		try {
+			await stagePane(800, 600)
+			await cdp().send('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+			})
+			oracle.frame.style.cssText = 'position:fixed;left:0;top:0;border:0'
+			for (const container of [oracle.root, root]) {
+				const owner = container.ownerDocument
+				const opener = requireValue(container.querySelector<HTMLElement>('#motion-opener'))
+				const host = requireValue(container.querySelector<HTMLElement>('#motion-panel'))
+				const shown = createRecorder<readonly [Event]>()
+				const hidden = createRecorder<readonly [Event]>()
+				host.addEventListener('shown.bs.offcanvas', shown.handler)
+				host.addEventListener('hidden.bs.offcanvas', hidden.handler)
+				opener.focus()
+				opener.click()
+				await waitForCondition('reduced-motion panel shown', () => shown.count === 1)
+				expect(owner.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
+				expect(getComputedStyle(host).transitionDuration).toBe('0s')
+				expect(host.getAnimations()).toEqual([])
+				const backdrop = requireValue(container.querySelector('.offcanvas-backdrop'))
+				const pressed = createRecorder<readonly [Event]>()
+				backdrop.addEventListener('mousedown', pressed.handler)
+				expect(owner.elementFromPoint(700, 300)).toBe(backdrop)
+				await cdp().send('Input.dispatchMouseEvent', {
+					type: 'mousePressed',
+					x: 700,
+					y: 300,
+					button: 'left',
+					clickCount: 1,
+				})
+				await cdp().send('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					x: 700,
+					y: 300,
+					button: 'left',
+					clickCount: 1,
+				})
+				await waitForCondition('reduced-motion panel hidden', () => hidden.count === 1)
+				await waitForFrame()
+				expect(pressed.calls.map(([event]) => event.isTrusted)).toEqual([true])
+				expect(owner.activeElement).toBe(opener)
+				oracle.destroy()
+			}
+		} finally {
+			await cdp().send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				x: -1,
+				y: -1,
+				button: 'left',
+				clickCount: 1,
+			})
+			await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+			if (original === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', original)
+			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+			await releasePane()
+		}
+	})
+
 	it.each([false, true])(
 		'keeps the newer modal trap when the older offcanvas releases, modal first %s',
 		async (reverse) => {
@@ -359,48 +429,57 @@ describe('offcanvas', () => {
 		}
 	})
 
-	it('aborts closing work and releases hooks, registry, backdrop, and the lock within a bounded no-hidden-event window', async () => {
-		const element = build('div', {
-			classes: 'offcanvas offcanvas-start',
-			attributes: { tabindex: '-1' },
-		})
-		document.body.append(element)
-		const close = createRecorder<readonly [Event]>()
-		element.addEventListener('hidden.bs.offcanvas', close.handler)
-		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
-		const panel = createOffcanvas(element, { on: { close: close.handler } })
-		try {
-			const opened = waitForEvent<readonly [Event]>((listener) => {
-				element.addEventListener('shown.bs.offcanvas', listener, { once: true })
-				return () => element.removeEventListener('shown.bs.offcanvas', listener)
-			}, 'panel opened')
-			panel.show()
-			await opened
-			panel.hide()
-			expect(panel.visible).toBe(false)
-			expect(panel.phase).toBe('hiding')
-			panel.destroy()
-			await waitForCondition('panel animations settled', () =>
-				element.getAnimations().every((animation) => animation.playState === 'finished'),
-			)
-			await waitForDelay(400)
-			expect(close.count).toBe(0)
-			expect(panel.destroyed).toBe(true)
-			expect(panel.phase).toBe('hidden')
-			expect(document.querySelector('.offcanvas-backdrop')).toBeNull()
-			expect(document.body.style.overflow).not.toBe('hidden')
-			expect(createOffcanvas(element)).not.toBe(panel)
-			new Registry(document).component(createOffcanvasPlugin(), element)?.destroy()
-			panel.show()
-			panel.hide()
-			panel.toggle()
-			panel.destroy()
-			expect(element.hasAttribute('aria-modal')).toBe(false)
-		} finally {
-			engine.destroy()
-			element.remove()
-		}
-	})
+	it.each([false, true])(
+		'aborts closing work and releases hooks, registry, backdrop, and the lock within a bounded no-hidden-event window, reduced motion: %s',
+		async (reduced) => {
+			const element = build('div', {
+				classes: 'offcanvas offcanvas-start',
+				attributes: { tabindex: '-1' },
+			})
+			document.body.append(element)
+			const close = createRecorder<readonly [Event]>()
+			element.addEventListener('hidden.bs.offcanvas', close.handler)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+			const panel = createOffcanvas(element, { on: { close: close.handler } })
+			try {
+				await cdp().send('Emulation.setEmulatedMedia', {
+					features: [
+						{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' },
+					],
+				})
+				const opened = waitForEvent<readonly [Event]>((listener) => {
+					element.addEventListener('shown.bs.offcanvas', listener, { once: true })
+					return () => element.removeEventListener('shown.bs.offcanvas', listener)
+				}, 'panel opened')
+				panel.show()
+				await opened
+				panel.hide()
+				expect(panel.visible).toBe(false)
+				expect(panel.phase).toBe('hiding')
+				panel.destroy()
+				await waitForCondition('panel animations settled', () =>
+					element.getAnimations().every((animation) => animation.playState === 'finished'),
+				)
+				await waitForDelay(400)
+				expect(close.count).toBe(0)
+				expect(panel.destroyed).toBe(true)
+				expect(panel.phase).toBe('hidden')
+				expect(document.querySelector('.offcanvas-backdrop')).toBeNull()
+				expect(document.body.style.overflow).not.toBe('hidden')
+				expect(createOffcanvas(element)).not.toBe(panel)
+				new Registry(document).component(createOffcanvasPlugin(), element)?.destroy()
+				panel.show()
+				panel.hide()
+				panel.toggle()
+				panel.destroy()
+				expect(element.hasAttribute('aria-modal')).toBe(false)
+			} finally {
+				engine.destroy()
+				element.remove()
+				await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+			}
+		},
+	)
 
 	it('hides the previous panel through the data API and holds compensation until the final close', async () => {
 		const first = build('div', {

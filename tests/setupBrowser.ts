@@ -1763,14 +1763,15 @@ async function assertTabSelection(context: ComponentSpecimen, state: string): Pr
 		const panel = requireValue(
 			document.getElementById(requireValue(tab.getAttribute('aria-controls'))),
 		)
-		await waitForAnimations(panel)
 		await waitForCondition(
 			`${name} panel and selection agree`,
 			() =>
 				isRendered(panel) === (name === state) &&
+				(name !== state || panel.checkVisibility({ checkOpacity: true })) &&
 				readStates(tab).includes(`selected=${name === state}`),
 			COMPONENT_WAIT,
 		)
+		await waitForAnimations(panel)
 	}
 	const sentence = requireValue(context.content?.[state])
 	if (!readPerception(state).includes(sentence))
@@ -2227,7 +2228,7 @@ async function assertToastVisibility(context: ComponentSpecimen, state: string):
 	await waitForAnimations(host)
 	await waitForCondition(
 		`${context.control} toast is ${state}`,
-		() => readToastVisibility(context) === state,
+		() => readToastVisibility(context) === state && !host.classList.contains('showing'),
 		COMPONENT_WAIT,
 	)
 	if (state === 'shown' && !readPerception(context.region).includes(requireValue(context.text)))

@@ -1098,7 +1098,30 @@ describe('component events', () => {
 })
 
 describe('transition completion', () => {
-	it('resolves immediately under the browser reduced-motion preference', async () => {
+	it('uses the computed bound with nothing running and aborts that padded wait', async () => {
+		const host = build('div', { text: 'No transition write' })
+		host.style.transition = 'opacity 30ms linear 20ms'
+		document.body.append(host)
+		try {
+			expect(host.getAnimations()).toEqual([])
+			const start = performance.now()
+			await awaitTransition(host, true, new AbortController().signal)
+			expect(performance.now() - start).toBeGreaterThanOrEqual(54)
+			const controller = new AbortController()
+			let settled = false
+			const pending = awaitTransition(host, true, controller.signal).then(() => {
+				settled = true
+			})
+			controller.abort()
+			host.remove()
+			for (let turn = 0; turn < 10; turn++) await Promise.resolve()
+			expect(settled).toBe(true)
+			await pending
+		} finally {
+			host.remove()
+		}
+	})
+	it('waits out the padding under the browser reduced-motion preference, past the current task', async () => {
 		const host = build('div', { classes: 'fade', text: 'Reduced motion' })
 		document.body.append(host)
 		try {
@@ -1109,7 +1132,15 @@ describe('transition completion', () => {
 			host.classList.add('show')
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
 			expect(host.getAnimations()).toEqual([])
-			await awaitTransition(host, true, new AbortController().signal)
+			let settled = false
+			const start = performance.now()
+			const pending = awaitTransition(host, true, new AbortController().signal).then(() => {
+				settled = true
+			})
+			for (let turn = 0; turn < 10; turn++) await Promise.resolve()
+			expect(settled).toBe(false)
+			await pending
+			expect(performance.now() - start).toBeGreaterThanOrEqual(4)
 		} finally {
 			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
 			host.remove()
