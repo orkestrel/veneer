@@ -1,5 +1,3 @@
-// The provider's types add `send` to `CDPSession` in every scope that compiles this harness.
-/// <reference types="@vitest/browser-playwright" />
 import type {
 	ButtonInterface,
 	AlertInterface,
@@ -3606,52 +3604,93 @@ export const TIP_OFFSET_CASES = Object.freeze([
 	'nondefault',
 ] as const)
 
+/** Sends Chrome DevTools Protocol commands through the session the browser provider supplies. */
+export interface CDPSender {
+	/** Sends one command and resolves its reply. */
+	send(method: string, params?: Readonly<Record<string, unknown>>): Promise<unknown>
+}
+
+/** Reports whether a value sends Chrome DevTools Protocol commands.
+ * @param value - The session `cdp()` returns, read as unknown so no scope needs the provider's types.
+ * @returns True if the value carries a `send` function; false otherwise.
+ */
+export function isCDPSender(value: unknown): value is CDPSender {
+	return isObject(value) && typeof Reflect.get(value, 'send') === 'function'
+}
+
+/** Reads a nested object field of a Chrome DevTools Protocol reply.
+ * @param value - The reply.
+ * @param path - The object keys to follow.
+ * @returns The field, or `undefined` when a key is missing or a step is not an object.
+ */
+export function readCDPField(value: unknown, path: readonly string[]): unknown {
+	let current = value
+	for (const key of path) current = isObject(current) ? Reflect.get(current, key) : undefined
+	return current
+}
+
+/** Counts the listeners of one event type in a `DOMDebugger.getEventListeners` reply.
+ * @param reply - The command's reply.
+ * @param type - The event type to count.
+ * @returns The number of listeners of that type, or 0 when the reply carries no listener list.
+ */
+export function countCDPListeners(reply: unknown, type: string): number {
+	const listeners = readCDPField(reply, ['listeners'])
+	return Array.isArray(listeners)
+		? listeners.filter((listener: unknown) => readCDPField(listener, ['type']) === type).length
+		: 0
+}
+
 /** Reads native mouseover listeners after proving the reader observes a sentinel's acquisition and release.
  * @param element - Connected element whose listeners are measured.
  * @returns The native mouseover listener count.
- * @throws Error - Thrown when the host cannot be resolved uniquely, the CDP request fails, or the sentinel does not record acquisition and release.
+ * @throws Error - Thrown when no CDP session is available, the host cannot be resolved uniquely, a CDP reply lacks a field the reader needs, or the sentinel does not record acquisition and release.
  */
 export async function readTouchListeners(element: HTMLElement): Promise<number> {
 	const key = crypto.randomUUID()
 	const attribute = 'data-veneer-listeners'
 	const previous = element.getAttribute(attribute)
 	element.setAttribute(attribute, key)
-	const session = cdp()
+	const session: unknown = cdp()
 	const controller = new AbortController()
 	try {
+		if (!isCDPSender(session)) throw new Error('Listener reader requires a CDP session')
 		await session.send('DOM.getDocument', { depth: -1, pierce: true })
 		const search = await session.send('DOM.performSearch', {
 			query: `[${attribute}="${key}"]`,
 			includeUserAgentShadowDOM: true,
 		})
+		const searchId = readCDPField(search, ['searchId'])
+		if (typeof searchId !== 'string') throw new Error('Listener reader received no search id')
 		try {
-			if (search.resultCount !== 1) throw new Error('Listener reader requires one connected host')
+			if (readCDPField(search, ['resultCount']) !== 1)
+				throw new Error('Listener reader requires one connected host')
 			const nodes = await session.send('DOM.getSearchResults', {
-				searchId: search.searchId,
+				searchId,
 				fromIndex: 0,
 				toIndex: 1,
 			})
-			const resolved = await session.send('DOM.resolveNode', {
-				nodeId: requireValue(nodes.nodeIds[0]),
-			})
-			const objectId = requireValue(resolved.object.objectId)
+			const ids = readCDPField(nodes, ['nodeIds'])
+			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+			if (typeof nodeId !== 'number') throw new Error('Listener reader received no node id')
+			const resolved = await session.send('DOM.resolveNode', { nodeId })
+			const objectId = readCDPField(resolved, ['object', 'objectId'])
+			if (typeof objectId !== 'string') throw new Error('Listener reader received no object id')
 			try {
 				const before = await session.send('DOMDebugger.getEventListeners', { objectId })
 				element.addEventListener(key, () => {}, { signal: controller.signal })
 				const during = await session.send('DOMDebugger.getEventListeners', { objectId })
 				controller.abort()
 				const after = await session.send('DOMDebugger.getEventListeners', { objectId })
-				const control = [before, during, after].map(
-					(reading) => reading.listeners.filter((listener) => listener.type === key).length,
-				)
+				const control = [before, during, after].map((reading) => countCDPListeners(reading, key))
 				if (control.join(',') !== '0,1,0')
 					throw new Error(`Listener sentinel failed: ${control.join(',')}`)
-				return after.listeners.filter((listener) => listener.type === 'mouseover').length
+				return countCDPListeners(after, 'mouseover')
 			} finally {
 				await session.send('Runtime.releaseObject', { objectId })
 			}
 		} finally {
-			await session.send('DOM.discardSearchResults', { searchId: search.searchId })
+			await session.send('DOM.discardSearchResults', { searchId })
 		}
 	} finally {
 		controller.abort()

@@ -9,6 +9,9 @@ import {
 	readOverlayHolds,
 	readTouchListeners,
 	readAnchorStylesheet,
+	isCDPSender,
+	readCDPField,
+	countCDPListeners,
 	BROWSER_PROOFS,
 } from './setupBrowser.js'
 import {
@@ -64,6 +67,18 @@ describe('consumer plugin recorder', () => {
 		} finally {
 			root.remove()
 		}
+	})
+	it('narrows a CDP session and its replies without the provider types', () => {
+		expect(isCDPSender({ send: () => Promise.resolve(undefined) })).toBe(true)
+		expect(isCDPSender({ send: 'DOM.getDocument' })).toBe(false)
+		expect(isCDPSender(undefined)).toBe(false)
+		expect(readCDPField({ object: { objectId: 'node-1' } }, ['object', 'objectId'])).toBe('node-1')
+		expect(readCDPField({ object: 'node-1' }, ['object', 'objectId'])).toBeUndefined()
+		expect(readCDPField(undefined, ['searchId'])).toBeUndefined()
+		const reply = { listeners: [{ type: 'mouseover' }, { type: 'click' }, { type: 'mouseover' }] }
+		expect(countCDPListeners(reply, 'mouseover')).toBe(2)
+		expect(countCDPListeners(reply, 'keydown')).toBe(0)
+		expect(countCDPListeners({ listeners: 'none' }, 'mouseover')).toBe(0)
 	})
 	it('reads native listeners with a sentinel control and restores the host attribute', async () => {
 		const root = render('<button data-veneer-listeners="author">Host</button>')
