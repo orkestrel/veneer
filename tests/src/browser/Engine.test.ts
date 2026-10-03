@@ -54,7 +54,7 @@ import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
 	it.each([false, true])(
-		'G2 destroys a failed boot and preserves its conflict, deferred=%s',
+		'destroys a failed boot and preserves its conflict, deferred=%s',
 		async (deferred) => {
 			const frame = build('iframe')
 			document.body.append(frame)
@@ -122,7 +122,7 @@ describe('engine contexts and routing', () => {
 			}
 		},
 	)
-	it('G2 stops a two-target collapse when its first show destroys the scope', () => {
+	it('stops a two-target collapse when its first show destroys the scope', () => {
 		const root = render(
 			'<button data-bs-toggle="collapse" data-bs-target=".multi">Open</button><div class="collapse multi"></div><div class="collapse multi"></div>',
 		)
@@ -142,7 +142,7 @@ describe('engine contexts and routing', () => {
 			root.remove()
 		}
 	})
-	it('G2 refuses a retained dead context before writes and leaves plain factories usable', () => {
+	it('refuses a retained dead context before writes and leaves plain factories usable', () => {
 		const root = render('<button data-notice>First</button><button>Second</button>')
 		const rejected = createRecorder<readonly [Event]>()
 		const contexts = createRecorder<readonly [ComponentContext<Button>]>()
@@ -175,7 +175,7 @@ describe('engine contexts and routing', () => {
 			root.remove()
 		}
 	})
-	it('G1 reports a throwing route and clear and continues to the next plugin', () => {
+	it('reports a throwing route and clear and continues to the next plugin', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
 		const errors = createRecorder<readonly [unknown]>()
@@ -226,7 +226,7 @@ describe('engine contexts and routing', () => {
 		}
 	})
 	it.each(createBootstrapPlugins().map((plugin) => plugin.name))(
-		'S10 rejects a duplicate %s before hooks or host writes',
+		'rejects a duplicate %s before hooks or host writes',
 		async (name) => {
 			const fixture =
 				name === 'alert'
@@ -628,7 +628,7 @@ describe('engine contexts and routing', () => {
 
 describe('engine oracle departures', () => {
 	it.each(['open', 'closed', 'chosen'] as const)(
-		'G1 pins Escape from a %s dropdown inside a modal',
+		'pins Escape from a %s dropdown inside a modal',
 		async (state) => {
 			const root = render(
 				'<button id="opener" data-bs-toggle="modal" data-bs-target="#escape-dialog">Open</button><div id="escape-dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="dropdown"><button id="menu-toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button id="menu-item" class="dropdown-item">Choose</button></div></div></div></div></div>',
@@ -672,7 +672,7 @@ describe('engine oracle departures', () => {
 			}
 		},
 	)
-	it('G12 pins the nested plugin list as the whole subtree data API', () => {
+	it('pins the nested plugin list as the whole subtree data API', () => {
 		const root = render(
 			'<section><div class="dropdown"><button id="limited-menu" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"></div></div><button data-bs-toggle="modal" data-bs-target="#limited-dialog">Modal</button><button data-bs-toggle="button">Button</button></section><div id="limited-dialog" class="modal"><div class="modal-dialog"></div></div>',
 		)
@@ -702,7 +702,7 @@ describe('engine oracle departures', () => {
 			root.remove()
 		}
 	})
-	it('G12 pins creator ownership for a body modal opened by a subtree', () => {
+	it('pins creator ownership for a body modal opened by a subtree', () => {
 		const root = render(
 			'<section><button data-bs-toggle="modal" data-bs-target="#owned-dialog">Open</button></section><div id="owned-dialog" class="modal" tabindex="-1"><div class="modal-dialog"></div></div>',
 		)
@@ -728,7 +728,7 @@ describe('engine oracle departures', () => {
 		}
 	})
 	it.each(['second', 'tab', 'modal', 'stop'] as const)(
-		'G1 matches Bootstrap clearing after a %s action inside an open menu',
+		'matches Bootstrap clearing after a %s action inside an open menu',
 		async (action) => {
 			const root = render(
 				'<section><div class="nav"><div class="dropdown"><button id="first" data-bs-toggle="dropdown">First</button><div class="dropdown-menu"><button id="tab" class="dropdown-item" data-bs-toggle="tab" data-bs-target="#pane">Tab</button><button id="modal" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#dialog">Modal</button><button id="stop" class="dropdown-item">Stop</button></div></div></div><div class="dropdown"><button id="second" data-bs-toggle="dropdown">Second</button><div class="dropdown-menu"></div></div><div id="pane" class="tab-pane"></div><div id="dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div></section>',
@@ -901,4 +901,5 @@ describe('engine oracle departures', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Engine')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

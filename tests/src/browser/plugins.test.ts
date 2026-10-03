@@ -12,7 +12,7 @@ import { requireValue } from '@orkestrel/test'
 import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
-	it('G5 pins the restricted route list and prevents disabled dismisses before refusing them', () => {
+	it('pins the restricted route list and prevents disabled dismisses before refusing them', () => {
 		const restricted = createBootstrapPlugins().flatMap((plugin) =>
 			plugin.routes
 				.filter(

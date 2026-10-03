@@ -38,7 +38,7 @@ describe('modal', () => {
 			else document.body.setAttribute('style', originalStyle)
 		}
 	})
-	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(
@@ -72,7 +72,7 @@ describe('modal', () => {
 	})
 
 	it.each([false, true])(
-		'P4 matches same-task show/hide and toggle/toggle; fade: %s',
+		'matches same-task show/hide and toggle/toggle; fade: %s',
 		async (fade) => {
 			const originalClass = document.body.getAttribute('class')
 			const originalStyle = document.body.getAttribute('style')
@@ -522,6 +522,7 @@ describe('modal', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Modal')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
 
 it('routes a class-selector target to only the first host', async () => {

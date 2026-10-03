@@ -68,7 +68,7 @@ import {
 import { render } from '@orkestrel/test/browser'
 
 describe('plugin binding helpers', () => {
-	it('G4 pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
+	it('pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
 		const host = build('a')
 		const calls = createRecorder<readonly [HTMLElement, Event]>()
 		const plugin = buildPlugin({
@@ -100,7 +100,7 @@ describe('plugin binding helpers', () => {
 		}
 	})
 	it.each([false, undefined])(
-		'G5 pins unrestricted disabled triggers, restricted=%s',
+		'pins unrestricted disabled triggers, restricted=%s',
 		(restricted) => {
 			const host = build('button', { classes: 'disabled' })
 			const plugin = buildPlugin({
@@ -125,7 +125,7 @@ describe('plugin binding helpers', () => {
 			}
 		},
 	)
-	it('G3 captures route, construction, boot, and clear leaves without freezing caller input', () => {
+	it('captures route, construction, boot, and clear leaves without freezing caller input', () => {
 		const host = build('button', { classes: 'disabled' })
 		const calls = createRecorder<readonly [string]>()
 		const registry = new Registry(document)
@@ -184,7 +184,7 @@ describe('plugin binding helpers', () => {
 		}
 	})
 	it.each(['tooltip', 'popover'] as const)(
-		'S3 pins the resolved %s delegate override boundary',
+		'pins the resolved %s delegate override boundary',
 		(profile) => {
 			const hook = createRecorder<readonly [Event]>()
 			const defaults = resolveTipOptions({}, { on: { show: hook.handler } }, profile)
@@ -1181,7 +1181,7 @@ describe('transition completion', () => {
 })
 
 describe('offset parsing', () => {
-	it('P8 resolves non-finite offset parts to zero and defaults absent input', () => {
+	it('resolves non-finite offset parts to zero and defaults absent input', () => {
 		expect(resolveOffset('a,b', 2)).toEqual({ skid: 0, distance: 0 })
 		expect(resolveOffset([NaN, Infinity], 2)).toEqual({ skid: 0, distance: 0 })
 		expect(resolveOffset('10,20', 2)).toEqual({ skid: 10, distance: 20 })
@@ -1323,4 +1323,5 @@ describe('tip template rendering', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'helpers')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

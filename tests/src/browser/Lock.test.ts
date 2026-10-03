@@ -300,4 +300,5 @@ describe('body scrollbar lock', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Lock')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

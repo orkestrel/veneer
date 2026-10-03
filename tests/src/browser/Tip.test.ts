@@ -28,6 +28,8 @@ import {
 	recordTranscript,
 	runSteps,
 	readTipTranscript,
+	normalizeTipTranscript,
+	dropTipPlacement,
 	matchesTipAnchors,
 	TIP_CONTENT_CASES,
 	TIP_OFFSET_CASES,
@@ -39,7 +41,7 @@ import 'bootstrap/dist/css/bootstrap.css'
 
 describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 	it.each([false, true])(
-		'G12 pins factory tip teardown before its container scope: %s',
+		'pins factory tip teardown before its container scope: %s',
 		async (ordered) => {
 			const root = render(
 				'<button data-bs-toggle="modal" data-bs-target="#tip-container">Open</button><div id="tip-container" class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
@@ -70,7 +72,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			}
 		},
 	)
-	it('G12 hides with its closest modal only', () => {
+	it('hides with its closest modal only', () => {
 		const root = render(
 			'<div class="modal show d-block"><div class="modal show d-block"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
 		)
@@ -91,7 +93,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		}
 	})
 	it.each([false, true])(
-		'G12 keeps an interactive tip inside its focus trap with a container: %s',
+		'keeps an interactive tip inside its focus trap with a container: %s',
 		async (contained) => {
 			const root = render(
 				'<div class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
@@ -118,7 +120,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			}
 		},
 	)
-	it('G12 reserves a delegated subtree before document boot', async () => {
+	it('reserves a delegated subtree before document boot', async () => {
 		const root = render(
 			`<section><button data-bs-toggle="${profile}" title="Child" data-bs-content="Body" data-bs-animation="false">Host</button></section>`,
 		)
@@ -154,7 +156,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			root.remove()
 		}
 	})
-	it('G6 merges previously rendered slots on a partial write', async () => {
+	it('merges previously rendered slots on a partial write', async () => {
 		const root = render(
 			'<button title="Configured" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button>',
 		)
@@ -186,7 +188,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			root.remove()
 		}
 	})
-	it.each(TIP_OFFSET_CASES)('G8 forwards the supplied offset: %s', async (source) => {
+	it.each(TIP_OFFSET_CASES)('forwards the supplied offset: %s', async (source) => {
 		const distance = profile === 'tooltip' ? 6 : 8
 		const value = source === 'nondefault' ? 12 : distance
 		const attribute =
@@ -247,7 +249,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		}
 	})
 	it.each([false, true])(
-		'G7 removes the hidden token with a pending re-show, disabled=%s',
+		'removes the hidden token with a pending re-show, disabled=%s',
 		async (disabled) => {
 			const root = render(
 				'<button title="Configured" data-bs-content="Body" data-bs-trigger="manual">Host</button>',
@@ -312,7 +314,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		},
 	)
 	it.each(['empty', 'throw'] as const)(
-		'G7 removes only the previous token after a %s renderer',
+		'removes only the previous token after a %s renderer',
 		(failure) => {
 			const root = render(
 				'<button title="Configured" data-bs-content="Body" aria-describedby="author tooltip-author popover-author" data-bs-animation="false" data-bs-trigger="manual">Host</button>',
@@ -355,63 +357,67 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			}
 		},
 	)
-	it.each(TIP_CONTENT_CASES)('G6 $name', async ({ attributes, content, shown }) => {
-		const root = render(
-			`<button ${attributes} data-bs-animation="false" data-bs-trigger="manual">Host</button>`,
-		)
-		const oracle = await createOracle({
-			plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
-			markup: root.innerHTML,
-		})
-		const host = requireValue(root.querySelector<HTMLElement>('button'))
-		const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host)
-		const reference = oracle.construct(
-			requireValue(oracle.root.querySelector('button')),
-			profile === 'tooltip' ? 'Tooltip' : 'Popover',
-		)
-		try {
-			tip.write(content)
-			reference.call('setContent', [
-				Object.fromEntries(
-					Object.entries(content).map(([key, value]) => [
-						key === 'body'
-							? '.popover-body'
-							: profile === 'tooltip'
-								? '.tooltip-inner'
-								: '.popover-header',
-						value,
-					]),
-				),
-			])
-			tip.show()
-			reference.call('show')
-			const panel = oracle.root.querySelector(`.${profile}`)
-			expect(Boolean(panel)).toBe(shown)
-			expect(tip.visible).toBe(shown)
-			expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
-			expect(
-				[
-					...(tip.panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ?? []),
-				].map((slot) => [slot.className, slot.textContent]),
-			).toEqual(
-				[...(panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ?? [])].map(
-					(slot) => [slot.className, slot.textContent],
-				),
+	it.each(TIP_CONTENT_CASES)(
+		'gates configured content before rendering: $name',
+		async ({ attributes, content, shown }) => {
+			const root = render(
+				`<button ${attributes} data-bs-animation="false" data-bs-trigger="manual">Host</button>`,
 			)
-			tip.hide()
-			tip.show()
-			expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
-		} finally {
-			tip.destroy()
-			oracle.destroy()
-			root.remove()
-		}
-	})
+			const oracle = await createOracle({
+				plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				markup: root.innerHTML,
+			})
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host)
+			const reference = oracle.construct(
+				requireValue(oracle.root.querySelector('button')),
+				profile === 'tooltip' ? 'Tooltip' : 'Popover',
+			)
+			try {
+				tip.write(content)
+				reference.call('setContent', [
+					Object.fromEntries(
+						Object.entries(content).map(([key, value]) => [
+							key === 'body'
+								? '.popover-body'
+								: profile === 'tooltip'
+									? '.tooltip-inner'
+									: '.popover-header',
+							value,
+						]),
+					),
+				])
+				tip.show()
+				reference.call('show')
+				const panel = oracle.root.querySelector(`.${profile}`)
+				expect(Boolean(panel)).toBe(shown)
+				expect(tip.visible).toBe(shown)
+				expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
+				expect(
+					[
+						...(tip.panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ??
+							[]),
+					].map((slot) => [slot.className, slot.textContent]),
+				).toEqual(
+					[
+						...(panel?.querySelectorAll('.tooltip-inner, .popover-header, .popover-body') ?? []),
+					].map((slot) => [slot.className, slot.textContent]),
+				)
+				tip.hide()
+				tip.show()
+				expect(tip.panel?.textContent).toBe(panel?.textContent ?? undefined)
+			} finally {
+				tip.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 })
 
 describe('Tip profile contracts', () => {
 	it.each(['tooltip', 'popover'] as const)(
-		'S7 measures booted %s children alongside delegation',
+		'measures booted %s children alongside delegation',
 		async (profile) => {
 			const root = render(
 				`<section><button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Child</button></section>`,
@@ -460,7 +466,7 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it('S8 measures a click-created consumer popover on its first click', async () => {
+	it('measures a click-created consumer popover on its first click', async () => {
 		const root = render(
 			'<button data-bs-toggle="popover" data-bs-content="Body" data-bs-animation="false">Host</button>',
 		)
@@ -482,7 +488,7 @@ describe('Tip profile contracts', () => {
 		}
 	})
 	it.each(['tooltip', 'popover'] as const)(
-		'S5 S19 S20 S23 keeps %s events, hooks, enablement, and replacement independent',
+		'keeps %s events, hooks, enablement, and replacement independent',
 		async (profile) => {
 			const host = document.createElement('button')
 			host.setAttribute('title', 'Hint')
@@ -533,36 +539,33 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it.each(['tooltip', 'popover'] as const)(
-		'C5 tears down only the scoped %s profile',
-		(profile) => {
-			const root = render(
-				`<button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>`,
+	it.each(['tooltip', 'popover'] as const)('tears down only the scoped %s profile', (profile) => {
+		const root = render(
+			`<button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>`,
+		)
+		const scope = createEngine(root)
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const scoped = (profile === 'tooltip' ? createTooltip : createPopover)(host)
+		const retained = (profile === 'tooltip' ? createPopover : createTooltip)(host)
+		try {
+			scoped.show()
+			retained.show()
+			scope.destroy()
+			expect(scoped.destroyed).toBe(true)
+			expect(retained.destroyed).toBe(false)
+			expect(retained.visible).toBe(true)
+			expect(host.getAttribute('aria-describedby')?.split(/\s+/u)).toContain(
+				requireValue(retained.panel).id,
 			)
-			const scope = createEngine(root)
-			const host = requireValue(root.querySelector<HTMLElement>('button'))
-			const scoped = (profile === 'tooltip' ? createTooltip : createPopover)(host)
-			const retained = (profile === 'tooltip' ? createPopover : createTooltip)(host)
-			try {
-				scoped.show()
-				retained.show()
-				scope.destroy()
-				expect(scoped.destroyed).toBe(true)
-				expect(retained.destroyed).toBe(false)
-				expect(retained.visible).toBe(true)
-				expect(host.getAttribute('aria-describedby')?.split(/\s+/u)).toContain(
-					requireValue(retained.panel).id,
-				)
-				expect(host.hasAttribute('title')).toBe(false)
-			} finally {
-				scope.destroy()
-				retained.destroy()
-				root.remove()
-			}
-		},
-	)
+			expect(host.hasAttribute('title')).toBe(false)
+		} finally {
+			scope.destroy()
+			retained.destroy()
+			root.remove()
+		}
+	})
 	it.each(['tooltip', 'popover'] as const)(
-		'S21 assigns delegated %s children to their delegator creator',
+		'assigns delegated %s children to their delegator creator',
 		async (profile) => {
 			const root = render(
 				'<section id="scoped"><button class="child" title="Scoped">Host</button></section><section id="factory"><button class="child" title="Factory">Host</button></section>',
@@ -634,12 +637,12 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it('S22 pins incompatible profile interfaces', () => {
+	it('pins incompatible profile interfaces', () => {
 		expectTypeOf<TooltipInterface>().not.toExtend<PopoverInterface>()
 		expectTypeOf<PopoverInterface>().not.toExtend<TooltipInterface>()
 	})
 	it.each(['tooltip', 'popover'] as const)(
-		'S2 S9 S13 S14 keeps shared host tokens and title in %s creation order',
+		'keeps shared host tokens and title in %s creation order',
 		(profile) => {
 			const host = document.createElement('button')
 			host.setAttribute('title', 'Hint')
@@ -693,7 +696,7 @@ describe('Tip profile contracts', () => {
 		},
 	)
 	it.each(['tooltip', 'popover'] as const)(
-		'S3 S12 uses child markup and calls the %s parent hook once',
+		'uses child markup and calls the %s parent hook once',
 		async (profile) => {
 			const host = render(
 				'<section><button class="child" data-bs-title="Child" data-bs-content="Body" data-bs-placement="bottom" data-bs-custom-class="child-panel" data-bs-animation="false">Host</button></section>',
@@ -726,7 +729,7 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it('S4 S8 leaves inserted and destroyed popover hosts inert until a factory call', async () => {
+	it('leaves inserted and destroyed popover hosts inert until a factory call', async () => {
 		const root = render('<section></section>')
 		const engine = createEngine(root)
 		const host = document.createElement('button')
@@ -1172,7 +1175,7 @@ import guide from '../../../guides/veneer.md?raw'
 
 describe('Tip coexistence oracle', () => {
 	it.each(['late', 'destroyed', 'switched'] as const)(
-		'S4 S8 C6 keeps the %s popover inert until construction',
+		'keeps the %s popover inert until construction',
 		async (scenario) => {
 			const root = render('<section></section>')
 			const host = document.createElement('button')
@@ -1221,7 +1224,7 @@ describe('Tip coexistence oracle', () => {
 			}
 		},
 	)
-	it('S18 preserves the anchor default action when opening a popover', async () => {
+	it('preserves the anchor default action when opening a popover', async () => {
 		const root = render(
 			'<a href="#tips-destination" data-bs-toggle="popover" data-bs-content="Body" data-bs-animation="false">More</a>',
 		)
@@ -1245,7 +1248,7 @@ describe('Tip coexistence oracle', () => {
 			root.remove()
 		}
 	})
-	it('S25 leaves a popover trigger inside a generated panel inert', async () => {
+	it('leaves a popover trigger inside a generated panel inert', async () => {
 		const root = render('<button>Outer</button>')
 		const oracle = await createOracle({ plugin: 'Popover', markup: root.innerHTML })
 		const body = '<button data-bs-toggle="popover" data-bs-content="Inner">Inner</button>'
@@ -1280,7 +1283,7 @@ describe('Tip coexistence oracle', () => {
 			root.remove()
 		}
 	})
-	it('S2 records author description preservation against Bootstrap overwrite', async () => {
+	it('records author description preservation against Bootstrap overwrite', async () => {
 		const root = render(
 			'<button title="Hint" aria-describedby="author" data-bs-animation="false">Host</button>',
 		)
@@ -1337,7 +1340,7 @@ describe('Tip coexistence oracle', () => {
 			root.remove()
 		}
 	})
-	it('S9 reads Popper styles only on the panels and their arrows', async () => {
+	it('reads Popper styles only on the panels and their arrows', async () => {
 		const oracle = await createOracle({
 			plugin: 'Tooltip',
 			markup:
@@ -1364,7 +1367,7 @@ describe('Tip coexistence oracle', () => {
 			oracle.destroy()
 		}
 	})
-	it('S26 records direction changes after module evaluation for tooltip placement', async () => {
+	it('records direction changes after module evaluation for tooltip placement', async () => {
 		const root = render(
 			'<button title="Hint" data-bs-placement="left" data-bs-animation="false" style="position:fixed;left:300px;top:300px">Host</button>',
 		)
@@ -1423,7 +1426,7 @@ describe('Tip coexistence oracle', () => {
 		}
 	})
 	it.each(['page', 'modal', 'veto', 'nest-tooltip', 'nest-popover'] as const)(
-		'S17 S23 S24 S25 S27 interleaves both profiles in %s',
+		'interleaves both profiles in %s',
 		async (scenario) => {
 			const root = document.createElement('section')
 			root.id = 'coexist-zone'
@@ -1458,63 +1461,64 @@ describe('Tip coexistence oracle', () => {
 					const tooltip = native ? createTooltip(hint) : undefined
 					if (popover && tooltip) components.push(popover, tooltip)
 					transcripts.push(
-						readTipTranscript(
-							await recordTranscript(container, async (checkpoint) => {
-								hint.dispatchEvent(createPointerEvent('mouseover'))
-								await waitForDelay(20)
-								checkpoint(`coexist:${scenario}:hint`)
-								more.click()
-								await waitForDelay(20)
-								checkpoint(`coexist:${scenario}:both`)
-								if (native) anchors.push(matchesTipAnchors(container))
-								const panels = [...container.querySelectorAll<HTMLElement>('.tooltip, .popover')]
-								expect(
-									panels.map((panel) =>
-										panel.classList.contains('tooltip') ? 'tooltip' : 'popover',
-									),
-								).toEqual(['tooltip', 'popover'])
-								expect(new Set(panels.map((panel) => panel.id)).size).toBe(2)
-								expect(Number(getComputedStyle(requireValue(panels[0])).zIndex)).toBeGreaterThan(
-									Number(getComputedStyle(requireValue(panels[1])).zIndex),
-								)
-								const ids = panels.map((panel) => panel.id)
-								if (native) popover?.toggle()
-								else expectedPopover?.call('toggle')
-								await waitForDelay(20)
-								expect(container.querySelectorAll('.show')).toHaveLength(2)
-								checkpoint(`coexist:${scenario}:toggle`)
-								if (scenario === 'modal' || scenario === 'veto') {
-									const hide = new Event('hide.bs.modal', { bubbles: true, cancelable: true })
-									if (scenario === 'veto') hide.preventDefault()
-									container.dispatchEvent(hide)
-								} else {
-									if (native) {
-										tooltip?.hide()
-										popover?.hide()
+						normalizeTipTranscript(
+							readTipTranscript(
+								await recordTranscript(container, async (checkpoint) => {
+									hint.dispatchEvent(createPointerEvent('mouseover'))
+									await waitForDelay(20)
+									checkpoint(`coexist:${scenario}:hint`)
+									more.click()
+									await waitForDelay(20)
+									checkpoint(`coexist:${scenario}:both`)
+									if (native) anchors.push(matchesTipAnchors(container))
+									const panels = [...container.querySelectorAll<HTMLElement>('.tooltip, .popover')]
+									expect(
+										panels.map((panel) =>
+											panel.classList.contains('tooltip') ? 'tooltip' : 'popover',
+										),
+									).toEqual(['tooltip', 'popover'])
+									expect(new Set(panels.map((panel) => panel.id)).size).toBe(2)
+									expect(Number(getComputedStyle(requireValue(panels[0])).zIndex)).toBeGreaterThan(
+										Number(getComputedStyle(requireValue(panels[1])).zIndex),
+									)
+									const ids = panels.map((panel) => panel.id)
+									if (native) popover?.toggle()
+									else expectedPopover?.call('toggle')
+									await waitForDelay(20)
+									expect(container.querySelectorAll('.show')).toHaveLength(2)
+									checkpoint(`coexist:${scenario}:toggle`)
+									if (scenario === 'modal' || scenario === 'veto') {
+										const hide = new Event('hide.bs.modal', { bubbles: true, cancelable: true })
+										if (scenario === 'veto') hide.preventDefault()
+										container.dispatchEvent(hide)
 									} else {
-										expectedTooltip?.call('hide')
-										expectedPopover?.call('hide')
+										if (native) {
+											tooltip?.hide()
+											popover?.hide()
+										} else {
+											expectedTooltip?.call('hide')
+											expectedPopover?.call('hide')
+										}
 									}
-								}
-								checkpoint(`coexist:${scenario}:hidden`)
-								expect(container.querySelectorAll('.tooltip, .popover')).toHaveLength(0)
-								if (native) {
-									tooltip?.show()
-									popover?.show()
-								} else {
-									expectedTooltip?.call('show')
-									expectedPopover?.call('show')
-								}
-								await waitForDelay(20)
-								expect(
-									[...container.querySelectorAll('.tooltip, .popover')].every(
-										(panel) => !ids.includes(panel.id),
-									),
-								).toBe(true)
-								checkpoint(`coexist:${scenario}:fresh`)
-								if (native) anchors.push(matchesTipAnchors(container))
-							}),
-							'normalize',
+									checkpoint(`coexist:${scenario}:hidden`)
+									expect(container.querySelectorAll('.tooltip, .popover')).toHaveLength(0)
+									if (native) {
+										tooltip?.show()
+										popover?.show()
+									} else {
+										expectedTooltip?.call('show')
+										expectedPopover?.call('show')
+									}
+									await waitForDelay(20)
+									expect(
+										[...container.querySelectorAll('.tooltip, .popover')].every(
+											(panel) => !ids.includes(panel.id),
+										),
+									).toBe(true)
+									checkpoint(`coexist:${scenario}:fresh`)
+									if (native) anchors.push(matchesTipAnchors(container))
+								}),
+							),
 						),
 					)
 				}
@@ -1537,7 +1541,7 @@ describe('Tip coexistence oracle', () => {
 			}
 		},
 	)
-	it('S5 C4 records the refused profile and the unreachable accumulating panels', async () => {
+	it('records the refused profile and the unreachable accumulating panels', async () => {
 		const root = render(
 			'<button title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>',
 		)
@@ -1607,7 +1611,7 @@ describe('Tip coexistence oracle', () => {
 		}
 	})
 	it.each([false, true])(
-		'S3 S7 C7 delegates disjoint children without boot, parent overrides %s',
+		'delegates disjoint children without boot, parent overrides %s',
 		async (overrides) => {
 			const root = render(
 				`<section id="delegator" style="position:fixed;left:200px;top:200px;width:500px"${overrides ? ' data-bs-placement="bottom" data-bs-delay="10"' : ''}><span class="hint" data-bs-title="Child" data-bs-placement="bottom" data-bs-custom-class="mine">Hint</span><span class="more" data-bs-placement="left" data-bs-content="Body" data-bs-animation="false">More</span></section>`,
@@ -1641,27 +1645,28 @@ describe('Tip coexistence oracle', () => {
 						oracle.construct(container, 'Popover', { selector: '.more', container })
 					}
 					transcripts.push(
-						readTipTranscript(
-							await recordTranscript(container, async (checkpoint) => {
-								hint.dispatchEvent(createPointerEvent('mouseover'))
-								await waitForCondition(
-									'delegated hint',
-									() => container.querySelector('.tooltip.show') !== null,
-								)
-								await waitForDelay(180)
-								checkpoint(`coexist:delegate-${overrides}:hint`)
-								more.click()
-								await waitForCondition(
-									'delegated details',
-									() => container.querySelector('.popover.show') !== null,
-								)
-								await waitForDelay(20)
-								checkpoint(`coexist:delegate-${overrides}:both`)
-								if (native) anchors.push(matchesTipAnchors(container))
-								expect(container.querySelector('.tooltip-inner')?.textContent).toBe('Child')
-								expect(container.querySelector('.popover-body')?.textContent).toBe('Body')
-							}),
-							'normalize',
+						normalizeTipTranscript(
+							readTipTranscript(
+								await recordTranscript(container, async (checkpoint) => {
+									hint.dispatchEvent(createPointerEvent('mouseover'))
+									await waitForCondition(
+										'delegated hint',
+										() => container.querySelector('.tooltip.show') !== null,
+									)
+									await waitForDelay(180)
+									checkpoint(`coexist:delegate-${overrides}:hint`)
+									more.click()
+									await waitForCondition(
+										'delegated details',
+										() => container.querySelector('.popover.show') !== null,
+									)
+									await waitForDelay(20)
+									checkpoint(`coexist:delegate-${overrides}:both`)
+									if (native) anchors.push(matchesTipAnchors(container))
+									expect(container.querySelector('.tooltip-inner')?.textContent).toBe('Child')
+									expect(container.querySelector('.popover-body')?.textContent).toBe('Body')
+								}),
+							),
 						),
 					)
 				}
@@ -1691,7 +1696,7 @@ describe('Tip coexistence oracle', () => {
 })
 
 describe('Tooltip oracle', () => {
-	it('P7 settles a delegated child and replaces its markup lifetime with options', () => {
+	it('settles a delegated child and replaces its markup lifetime with options', () => {
 		const root = render(
 			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
 		)
@@ -1973,7 +1978,9 @@ describe('Tooltip oracle', () => {
 				}
 			}
 			// Placement styles and its ordered attribute writes have their own departure proof.
-			const [before, after] = transcripts.map((transcript) => readTipTranscript(transcript, 'drop'))
+			const [before, after] = transcripts.map((transcript) =>
+				dropTipPlacement(readTipTranscript(transcript)),
+			)
 			const disposalRows = ledger.rows.filter(
 				(row) =>
 					row.scenario.startsWith('tip-disposal:tooltip:') &&
@@ -2032,7 +2039,7 @@ describe('Tooltip oracle', () => {
 				steps,
 			)
 			const [before, after] = [expected, actual].map((transcript) =>
-				readTipTranscript(transcript, 'raw').map((checkpoint) => ({
+				readTipTranscript(transcript).map((checkpoint) => ({
 					...checkpoint,
 					label: checkpoint.label === '1:call' ? 'tooltip:show' : 'tooltip:hide',
 				})),
@@ -2104,7 +2111,7 @@ describe('Tooltip oracle', () => {
 })
 
 describe('Popover oracle', () => {
-	it('P7 settles a delegated child and replaces its markup lifetime with options', () => {
+	it('settles a delegated child and replaces its markup lifetime with options', () => {
 		const root = render(
 			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
 		)
@@ -2274,7 +2281,7 @@ describe('Popover oracle', () => {
 					)
 				}
 				const [before, after] = transcripts.map((transcript) =>
-					readTipTranscript(transcript, 'drop'),
+					dropTipPlacement(readTipTranscript(transcript)),
 				)
 				const disposalRows = ledger.rows.filter(
 					(row) =>
@@ -2366,7 +2373,7 @@ describe('Popover oracle', () => {
 				steps,
 			)
 			const [before, after] = [expected, actual].map((transcript) =>
-				readTipTranscript(transcript, 'raw').map((checkpoint) => ({
+				readTipTranscript(transcript).map((checkpoint) => ({
 					...checkpoint,
 					label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
 				})),
@@ -2440,4 +2447,5 @@ describe('Popover oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Tip')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

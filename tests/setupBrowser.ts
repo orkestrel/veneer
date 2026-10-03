@@ -9,7 +9,7 @@ import type {
 import type { JourneyVariant, StateScenario } from '@orkestrel/test'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
-import { createDepartureFamilies } from './setup.js'
+import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -40,6 +40,7 @@ import {
 	waitForState,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
+import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
@@ -2067,7 +2068,7 @@ export class TranscriptRecorder {
 
 	#path(value: unknown): string {
 		const realm = requireValue(this.#root.ownerDocument.defaultView)
-		if (!(value instanceof realm.Node)) return '<absent>'
+		if (!(value instanceof realm.Node)) return '<none>'
 		const known = this.#paths.get(value)
 		if (known !== undefined) return known
 		const parent = value.parentNode
@@ -2488,7 +2489,8 @@ export const TIP_TRANSCRIPT_SAMPLE: readonly TranscriptCheckpoint[] = [
 			{ path: 'detail', property: 'writes[7].class.after', value: '["popover","show"]' },
 			{ path: 'detail', property: 'writes[8].data-popper-placement.after', value: 'right' },
 			{ path: 'hint', property: 'writes[9].data-popper-placement.after', value: 'bottom' },
-			{ path: 'hint', property: 'data-popper-placement', value: 'bottom' },
+			{ path: 'hint', property: 'writes[10].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
 			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
 		],
 	},
@@ -2497,7 +2499,7 @@ export const TIP_TRANSCRIPT_SAMPLE: readonly TranscriptCheckpoint[] = [
 /** Tracks successful comparisons within one proof file without cross-file state. */
 export class DepartureLedger {
 	readonly #rows: readonly EngineDeparture[]
-	readonly #consumed = new Set<EngineDeparture>()
+	readonly #consumed = new Map<EngineDeparture, Set<string>>()
 	/** Selects the guide rows owned by one family.
 	 * @param rows - Parsed guide table.
 	 * @param family - Family key in the shared predicate map.
@@ -2513,6 +2515,19 @@ export class DepartureLedger {
 	get unused(): readonly EngineDeparture[] {
 		return this.#rows.filter((row) => !this.#consumed.has(row))
 	}
+	/** Returns rows whose Proof title names no successful consuming case. */
+	get unproven(): readonly EngineDeparture[] {
+		return this.#rows.filter(
+			(row) => !this.consumers(row).some((title) => matchesDepartureProof(row, title)),
+		)
+	}
+	/** Returns the titles of cases that successfully consumed a row.
+	 * @param row - Owned departure row.
+	 * @returns Recorded consuming titles, or an empty collection for an unconsumed row.
+	 */
+	consumers(row: EngineDeparture): readonly string[] {
+		return [...(this.#consumed.get(row) ?? [])]
+	}
 	/** Compares transcripts and records only fully satisfied departure comparisons.
 	 * @param expected - Oracle readings.
 	 * @param actual - Engine readings.
@@ -2525,8 +2540,17 @@ export class DepartureLedger {
 		rows: readonly EngineDeparture[],
 	) {
 		const result = compareTranscripts(expected, actual, rows)
-		if (result.differences.length === 0 && result.unused.length === 0)
-			for (const row of rows) if (this.#rows.includes(row)) this.#consumed.add(row)
+		if (result.differences.length === 0 && result.unused.length === 0) {
+			const test = TestRunner.getCurrentTest()
+			if (!test) throw new Error('A departure comparison requires a running test')
+			const title = test.name
+			for (const row of rows) {
+				if (!this.#rows.includes(row)) continue
+				const titles = this.#consumed.get(row) ?? new Set<string>()
+				titles.add(title)
+				this.#consumed.set(row, titles)
+			}
+		}
 		return result
 	}
 }
@@ -2609,25 +2633,42 @@ export function compareTranscripts(
 	return { differences: Object.freeze(differences), unused: Object.freeze(unused) }
 }
 
-/** Separates placement styles from tip transcripts while retaining ordered attribute and event readings.
+/** Separates placement styles while retaining raw attribute and event order.
  * @param transcript - Recorded checkpoints for a floating scenario.
- * @param placement - Raw order, normalized placement timing, or omitted placement writes. Default: raw.
  * @returns Checkpoints with style readings removed and remaining write indices compacted.
  */
 export function readTipTranscript(
 	transcript: readonly TranscriptCheckpoint[],
-	placement: 'raw' | 'normalize' | 'drop' = 'raw',
 ): readonly TranscriptCheckpoint[] {
 	return transcript.map((checkpoint) => {
 		const indices = new Map<string, number>()
-		let readings = checkpoint.readings.filter(
+		const readings = checkpoint.readings.filter(
 			(reading) =>
-				reading.property !== 'style' &&
-				!/^writes\[\d+\]\.style\./u.test(reading.property) &&
-				(placement !== 'drop' ||
-					!/^writes\[\d+\]\.data-popper-placement\./u.test(reading.property)),
+				reading.property !== 'style' && !/^writes\[\d+\]\.style\./u.test(reading.property),
 		)
-		if (placement === 'normalize') {
+		return {
+			...checkpoint,
+			readings: readings.map((reading) => ({
+				...reading,
+				property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
+					if (!indices.has(index)) indices.set(index, indices.size)
+					return `writes[${indices.get(index)}]`
+				}),
+			})),
+		}
+	})
+}
+
+/** Normalizes adjacent placement repeats and each panel's initial placement timing.
+ * @param transcript - Tip checkpoints in raw write order.
+ * @returns Checkpoints retaining later placement changes with compacted write indices.
+ */
+export function normalizeTipTranscript(
+	transcript: readonly TranscriptCheckpoint[],
+): readonly TranscriptCheckpoint[] {
+	return readTipTranscript(
+		transcript.map((checkpoint) => {
+			let readings = checkpoint.readings
 			const writes = new Map<string, TranscriptReading[]>()
 			for (const reading of readings) {
 				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
@@ -2676,18 +2717,26 @@ export function readTipTranscript(
 				...groups.flat(),
 				...readings.filter((reading) => !/^writes\[/u.test(reading.property)),
 			]
-		}
-		return {
+			return { ...checkpoint, readings }
+		}),
+	)
+}
+
+/** Drops placement writes while retaining settled placement attributes and events.
+ * @param transcript - Tip checkpoints to compare without placement timing.
+ * @returns Checkpoints with placement writes removed and remaining indices compacted.
+ */
+export function dropTipPlacement(
+	transcript: readonly TranscriptCheckpoint[],
+): readonly TranscriptCheckpoint[] {
+	return readTipTranscript(
+		transcript.map((checkpoint) => ({
 			...checkpoint,
-			readings: readings.map((reading) => ({
-				...reading,
-				property: reading.property.replace(/^writes\[(\d+)\]/u, (_match, index: string) => {
-					if (!indices.has(index)) indices.set(index, indices.size)
-					return `writes[${indices.get(index)}]`
-				}),
-			})),
-		}
-	})
+			readings: checkpoint.readings.filter(
+				(reading) => !/^writes\[\d+\]\.data-popper-placement\./u.test(reading.property),
+			),
+		})),
+	)
 }
 
 /** Builds a real abortable DOM lifetime at the plugin factory boundary.

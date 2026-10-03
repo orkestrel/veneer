@@ -29,7 +29,7 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('consumer plugin recorder', () => {
-	it('S10 constructs a real registered family and rejects an unknown family', () => {
+	it('constructs a real registered family and rejects an unknown family', () => {
 		const host = build('button')
 		const hook = createRecorder<readonly [Event]>()
 		const component = buildConflict('button', host, hook.handler)
@@ -105,6 +105,8 @@ import {
 	readTheme,
 	recordTranscript,
 	readTipTranscript,
+	normalizeTipTranscript,
+	dropTipPlacement,
 	renderTranscriptReading,
 	resolveExpectation,
 	resolveSpecimen,
@@ -597,7 +599,7 @@ describe('Bootstrap oracle', () => {
 		}
 	})
 	it('keeps raw placement order, normalizes each panel, and drops only placement writes', () => {
-		const raw = readTipTranscript(TIP_TRANSCRIPT_SAMPLE, 'raw')
+		const raw = readTipTranscript(TIP_TRANSCRIPT_SAMPLE)
 		expect(raw[0]?.readings.map((reading) => reading.value)).toEqual([
 			'["tooltip","show"]',
 			'top',
@@ -605,29 +607,41 @@ describe('Bootstrap oracle', () => {
 			'["popover","show"]',
 			'right',
 			'bottom',
-			'bottom',
+			'top',
+			'top',
 			'shown.bs.tooltip',
 		])
-		const normalized = readTipTranscript(TIP_TRANSCRIPT_SAMPLE, 'normalize')
+		const normalized = normalizeTipTranscript(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))
+		expect(
+			normalized[0]?.readings
+				.filter(
+					(reading) =>
+						reading.path === 'hint' && reading.property.endsWith('.data-popper-placement.after'),
+				)
+				.map((reading) => reading.value),
+		).toEqual(['top', 'bottom', 'top'])
 		expect(normalized[0]?.readings).toEqual([
 			{ path: 'hint', property: 'writes[0].data-popper-placement.after', value: 'top' },
 			{ path: 'hint', property: 'writes[1].class.after', value: '["tooltip","show"]' },
 			{ path: 'detail', property: 'writes[2].data-popper-placement.after', value: 'right' },
 			{ path: 'detail', property: 'writes[3].class.after', value: '["popover","show"]' },
 			{ path: 'hint', property: 'writes[4].data-popper-placement.after', value: 'bottom' },
-			{ path: 'hint', property: 'data-popper-placement', value: 'bottom' },
+			{ path: 'hint', property: 'writes[5].data-popper-placement.after', value: 'top' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
 			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
 		])
-		expect(readTipTranscript(TIP_TRANSCRIPT_SAMPLE, 'drop')[0]?.readings).toEqual([
+		expect(dropTipPlacement(readTipTranscript(TIP_TRANSCRIPT_SAMPLE))[0]?.readings).toEqual([
 			{ path: 'hint', property: 'writes[0].class.after', value: '["tooltip","show"]' },
 			{ path: 'detail', property: 'writes[1].class.after', value: '["popover","show"]' },
-			{ path: 'hint', property: 'data-popper-placement', value: 'bottom' },
+			{ path: 'hint', property: 'data-popper-placement', value: 'top' },
 			{ path: '$', property: 'events[0].name', value: 'shown.bs.tooltip' },
 		])
 		expect(readTipTranscript(TIP_TRANSCRIPT_SAMPLE)).toEqual(raw)
 		expect(TIP_TRANSCRIPT_SAMPLE[0]?.readings[0]?.property).toBe('writes[3].style.after')
 	})
-	it('consumes only owned rows from successful comparisons and keeps ledgers independent', () => {
+	it('consumes only owned rows from successful comparisons and keeps ledgers independent', ({
+		task,
+	}) => {
 		const row = {
 			scenario: 'ledger',
 			path: '$::title',
@@ -637,7 +651,8 @@ describe('Bootstrap oracle', () => {
 			proof: 'Tip.test.ts: ledger control',
 		}
 		const foreign = { ...row, proof: 'Engine.test.ts: foreign control' }
-		const ledger = new DepartureLedger([row, foreign], 'Tip')
+		const cited = { ...row, proof: `Tip.test.ts: ${task.name}` }
+		const ledger = new DepartureLedger([row, cited, foreign], 'Tip')
 		const separate = new DepartureLedger([row], 'Tip')
 		const expected = [
 			{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'Before' }] },
@@ -645,13 +660,22 @@ describe('Bootstrap oracle', () => {
 		const actual = [
 			{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'After' }] },
 		]
-		expect(ledger.rows).toEqual([row])
+		expect(ledger.rows).toEqual([row, cited])
+		expect(ledger.unproven).toEqual([row, cited])
+		expect(ledger.consumers(row)).toEqual([])
 		expect(ledger.compare(expected, expected, [row]).unused).toEqual([row])
-		expect(ledger.unused).toEqual([row])
+		expect(ledger.unused).toEqual([row, cited])
 		expect(ledger.compare(expected, actual, [foreign])).toEqual({ differences: [], unused: [] })
-		expect(ledger.unused).toEqual([row])
+		expect(ledger.unused).toEqual([row, cited])
 		expect(ledger.compare(expected, actual, [row])).toEqual({ differences: [], unused: [] })
+		expect(ledger.unused).toEqual([cited])
+		expect(ledger.consumers(row)).toEqual([task.name])
+		expect(ledger.unproven).toEqual([row, cited])
+		expect(ledger.compare(expected, actual, [cited])).toEqual({ differences: [], unused: [] })
 		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([row])
+		expect(ledger.consumers(foreign)).toEqual([])
+		expect(separate.consumers(row)).toEqual([])
 		expect(separate.unused).toEqual([row])
 	})
 	it('matches each panel to its described host and refuses swapped or absent anchors', () => {
@@ -668,6 +692,35 @@ describe('Bootstrap oracle', () => {
 			expect(matchesTipAnchors(root)).toBe(false)
 			root.replaceChildren()
 			expect(matchesTipAnchors(root)).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
+	it('distinguishes a null node from an omitted reading when matching departures', async () => {
+		const root = render('<button>Host</button>')
+		try {
+			const transcript = await recordTranscript(root, (checkpoint) => {
+				root.dispatchEvent(new MouseEvent('show.bs.tab', { relatedTarget: null }))
+				checkpoint('node')
+			})
+			const reading = requireValue(
+				transcript[0]?.readings.find((entry) => entry.property === 'events[0].relatedTarget'),
+			)
+			expect(reading.value).toBe('<none>')
+			const expected = [{ label: 'node', readings: [reading] }]
+			const missing = [{ label: 'node', readings: [] }]
+			const actual = [{ label: 'node', readings: [{ ...reading, value: '$/button[1]' }] }]
+			const row = {
+				scenario: 'node',
+				path: `${reading.path}::${reading.property}`,
+				bootstrap: '<none>',
+				engine: '$/button[1]',
+				reason: 'Null node control',
+				proof: 'setupBrowser.test.ts: distinguishes a null node',
+			}
+			expect(compareTranscripts(expected, actual, [row])).toEqual({ differences: [], unused: [] })
+			expect(compareTranscripts(missing, actual, [row]).differences).toHaveLength(2)
+			expect(compareTranscripts(missing, actual, [row]).unused).toEqual([row])
 		} finally {
 			root.remove()
 		}
@@ -695,7 +748,7 @@ describe('Bootstrap oracle', () => {
 			]).unused,
 		).toHaveLength(1)
 	})
-	it('C2 separates placement styles while retaining per-panel writes and event controls', () => {
+	it('separates placement styles while retaining per-panel writes and event controls', () => {
 		const expected = [
 			{
 				label: 'both',
@@ -721,7 +774,7 @@ describe('Bootstrap oracle', () => {
 		])
 		expect(compareTranscripts(normalized, control, []).differences).toHaveLength(3)
 	})
-	it('S1 constructs both profiles and calls their retained handles', async () => {
+	it('constructs both profiles and calls their retained handles', async () => {
 		const oracle = await createOracle({
 			plugin: 'Tooltip',
 			markup: '<button title="Hint" data-bs-content="Body">Host</button>',
@@ -742,7 +795,7 @@ describe('Bootstrap oracle', () => {
 			oracle.destroy()
 		}
 	})
-	it('S1 records the frame console refusal without creating another instance on a handle call', async () => {
+	it('records the frame console refusal without creating another instance on a handle call', async () => {
 		const oracle = await createOracle({
 			plugin: 'Tooltip',
 			markup: '<button title="Hint">Host</button>',
@@ -765,7 +818,7 @@ describe('Bootstrap oracle', () => {
 			oracle.destroy()
 		}
 	})
-	it('C1 rejects a swapped shared-host description and normalizes unreferenced panels', async () => {
+	it('rejects a swapped shared-host description and normalizes unreferenced panels', async () => {
 		const root = build('section')
 		root.innerHTML =
 			'<button aria-describedby="tooltip123">Host</button><div class="tooltip" id="tooltip123"></div><div class="popover" id="popover123"></div>'
@@ -794,7 +847,7 @@ describe('Bootstrap oracle', () => {
 		const renamed = await recordTranscript(root, (checkpoint) => checkpoint('unreferenced'))
 		expect(compareTranscripts(unreferenced, renamed, []).differences).toEqual([])
 	})
-	it('P10 preserves aria text whitespace and rejects a planted class difference', async () => {
+	it('preserves aria text whitespace and rejects a planted class difference', async () => {
 		const expected = build('div', { attributes: { 'aria-label': 'two words' } })
 		const actual = build('div', { attributes: { 'aria-label': 'two  words' } })
 		const control = build('div', { classes: 'planted', attributes: { 'aria-label': 'two words' } })

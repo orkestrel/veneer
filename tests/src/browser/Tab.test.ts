@@ -207,7 +207,7 @@ describe('Tab oracle', () => {
 			expect(actual[0]?.readings).toContainEqual({
 				path: '$/ul[1]/li[1]/a[1]',
 				property: 'events[0].relatedTarget',
-				value: '<absent>',
+				value: '<none>',
 			})
 		} finally {
 			engine.destroy()
@@ -469,4 +469,5 @@ describe('Tab oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Tab')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

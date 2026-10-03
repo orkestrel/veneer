@@ -340,4 +340,5 @@ describe('Alert', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Alert')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

@@ -14,7 +14,7 @@ import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('document component contexts', () => {
-	it('G3 refuses foreign components and null before reading them', () => {
+	it('refuses foreign components and null before reading them', () => {
 		const host = build('button')
 		const alert = createAlert(host)
 		const context = new Registry(document).context(createButtonPlugin())
@@ -34,7 +34,7 @@ describe('document component contexts', () => {
 			alert.destroy()
 		}
 	})
-	it('G3 refuses a popover in a tooltip context', () => {
+	it('refuses a popover in a tooltip context', () => {
 		const host = build('button')
 		const popover = createPopover(host)
 		const context = new Registry(document).context(createTooltipPlugin())

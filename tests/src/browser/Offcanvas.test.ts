@@ -86,7 +86,7 @@ describe('offcanvas', () => {
 			}
 		},
 	)
-	it('P6 consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(
@@ -472,6 +472,7 @@ describe('offcanvas', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Offcanvas')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
 
 it('routes a class-selector target to only the first host', async () => {

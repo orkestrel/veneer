@@ -1,6 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
-import { createDepartureFamilies } from './setup.js'
+import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+
+it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
+	const row = {
+		scenario: 'proof',
+		path: '$::title',
+		bootstrap: 'Before',
+		engine: 'After',
+		reason: 'Title control',
+		proof: 'Tip.test.ts: preserves the title, profile=%s',
+	}
+	expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
+	expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
+	expect(matchesDepartureProof({ ...row, proof: 'Tip.test.ts: $name' }, 'anything')).toBe(false)
+	expect(matchesDepartureProof({ ...row, proof: 'Tip.test.ts:' }, 'anything')).toBe(false)
+	expect(
+		matchesDepartureProof(
+			{ ...row, proof: 'Tip.test.ts: preserves the title' },
+			'preserves the title',
+		),
+	).toBe(true)
+})
 
 it('assigns every Engine departure to exactly one proof family', () => {
 	const families = createDepartureFamilies()

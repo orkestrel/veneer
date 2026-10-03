@@ -889,4 +889,5 @@ describe('Placement moving geometry', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Placement')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

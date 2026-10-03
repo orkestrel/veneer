@@ -660,4 +660,5 @@ describe('Scrollspy oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Scrollspy')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

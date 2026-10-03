@@ -56,7 +56,7 @@ describe('Dropdown oracle', () => {
 		}
 	})
 
-	it('S9 retains the tooltip anchor when a shared dropdown toggle closes', () => {
+	it('retains the tooltip anchor when a shared dropdown toggle closes', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('title', 'Hint')
 		document.body.append(fixture.element)
@@ -82,7 +82,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('S26 records direction changes after module evaluation for dropdown placement', async () => {
+	it('records direction changes after module evaluation for dropdown placement', async () => {
 		const viewport = { width: innerWidth, height: innerHeight }
 		await page.viewport(1000, 800)
 		const fixture = buildDropdown()
@@ -208,7 +208,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('P5 measures destruction from focus against the Bootstrap oracle', async () => {
+	it('measures destruction from focus against the Bootstrap oracle', async () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
@@ -305,7 +305,7 @@ describe('Dropdown oracle', () => {
 		}
 	})
 	it.each([false, true])(
-		'P1 clears a retained menu and routes the collapse click; removed: %s',
+		'clears a retained menu and routes the collapse click; removed: %s',
 		(removed) => {
 			const fixture = buildDropdown()
 			fixture.toggle.setAttribute('data-bs-display', 'static')
@@ -347,7 +347,7 @@ describe('Dropdown oracle', () => {
 			}
 		},
 	)
-	it('P2 clears a scope rooted at the toggle on an outside click', () => {
+	it('clears a scope rooted at the toggle on an outside click', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		document.body.append(fixture.element)
@@ -1020,4 +1020,5 @@ describe('Dropdown oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Dropdown')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

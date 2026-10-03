@@ -10,7 +10,7 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('button route restriction', () => {
-	it.each(['a', 'button'])('G5 pins a CSS-disabled %s toggle against Bootstrap', async (tag) => {
+	it.each(['a', 'button'])('pins a CSS-disabled %s toggle against Bootstrap', async (tag) => {
 		const root = render(
 			`<${tag} class="btn disabled" href="#" data-bs-toggle="button" aria-pressed="false"><span>Toggle</span></${tag}>`,
 		)
@@ -228,4 +228,5 @@ describe('Button', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Button')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

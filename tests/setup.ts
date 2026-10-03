@@ -434,6 +434,17 @@ export function createDepartureFamilies(): Readonly<
 	)
 }
 
+/** Matches a guide's case title against the consuming test's expanded title.
+ * @param row - Departure whose Proof cell names a file and case.
+ * @param title - Running test title after parameter expansion.
+ * @returns True if the case's literal prefix names the consumer; false otherwise.
+ */
+export function matchesDepartureProof(row: EngineDeparture, title: string): boolean {
+	const proof = row.proof.split('.test.ts: ')[1]
+	const prefix = proof?.split(/%[sdifjoO#]|\$[\w#]/u)[0]?.trimEnd()
+	return Boolean(prefix && title.startsWith(prefix))
+}
+
 /** Carries a proven browser transcript departure and its evidence. */
 export interface EngineDeparture {
 	readonly scenario: string

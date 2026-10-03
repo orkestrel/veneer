@@ -628,6 +628,7 @@ describe('Carousel oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Carousel')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
 
 it('routes a class-selector target to only the first host', async () => {

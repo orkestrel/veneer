@@ -52,7 +52,7 @@ describe('Collapse oracle', () => {
 		},
 	)
 	it.each(['anchor-child', 'area', 'span-child', 'empty-anchor'] as const)(
-		'G4 pins collapse prevention for %s',
+		'pins collapse prevention for %s',
 		async (shape) => {
 			const root = render(
 				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><div id="prevent-panel" class="collapse"></div>',
@@ -530,4 +530,5 @@ describe('Collapse oracle', () => {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Collapse')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })
