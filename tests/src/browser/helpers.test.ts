@@ -9,7 +9,7 @@ import {
 	recordTranscript,
 	readTouchListeners,
 } from '../../setupBrowser.js'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
 import {
 	parseInput,
@@ -1145,6 +1145,16 @@ describe('transition completion', () => {
 			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
 			host.remove()
 		}
+	})
+	it('waits out the padding for a detached host, whose computed transition values are empty', async () => {
+		const host = build('div', { classes: 'fade', text: 'Removed' })
+		expect(getComputedStyle(host).transitionDuration).toBe('')
+		// Timer order, not elapsed time, separates a 5 ms pad from an unpadded wait on a coarse host clock.
+		const order: string[] = []
+		const marker = waitForDelay(2).then(() => order.push('marker'))
+		await awaitTransition(host, true, new AbortController().signal).then(() => order.push('wait'))
+		await marker
+		expect(order).toEqual(['marker', 'wait'])
 	})
 	it('observes CSS transitions synchronously after the write and bounds completion', async () => {
 		const host = build('div', { classes: 'fade', text: 'Transition' })

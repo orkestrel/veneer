@@ -931,8 +931,10 @@ export function awaitTransition(
 				!animation.effect.pseudoElement,
 		)
 	const style = getComputedStyle(element)
+	// A host outside the rendered tree computes empty values, which Bootstrap reads as 0 s.
 	const duration =
-		(Number.parseFloat(style.transitionDuration) + Number.parseFloat(style.transitionDelay)) *
+		((Number.parseFloat(style.transitionDuration) || 0) +
+			(Number.parseFloat(style.transitionDelay) || 0)) *
 			1000 +
 		5
 	const cleanup = new AbortController()
