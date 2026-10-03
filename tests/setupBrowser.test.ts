@@ -27,6 +27,9 @@ import {
 	walkShowcaseFocus,
 	readShowcasePointer,
 	settleShowcaseScroll,
+	readShowcaseWindow,
+	observeShowcaseStability,
+	REFUSAL_ATTRIBUTES,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -38,6 +41,8 @@ import {
 } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
+	stageMedia,
+	pressKeys,
 	releaseMedia,
 	build,
 	clickAccessible,
@@ -1008,6 +1013,82 @@ describe('LEAKED_VALUES', () => {
 })
 
 describe('statechart tables', () => {
+	it('derives unchanged observation windows from computed collapse timing and reduced motion', async () => {
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await buildJourney(variant, true)
+			const root = render('<div class="collapse" style="transition-delay: 0.025s"></div>')
+			try {
+				const panel = requireValue(root.firstElementChild)
+				const before = panel.outerHTML
+				const reference = render('<div class="collapsing" style="transition-delay: 0.025s"></div>')
+				try {
+					const style = getComputedStyle(requireValue(reference.firstElementChild))
+					expect(readShowcaseWindow([panel], 'collapse')).toBe(
+						Math.ceil(
+							(Number.parseFloat(style.transitionDuration) +
+								Number.parseFloat(style.transitionDelay)) *
+								1000 +
+								5,
+						),
+					)
+					expect(readShowcaseWindow([panel], 'collapse')).toBeGreaterThan(150)
+				} finally {
+					reference.remove()
+				}
+				expect(panel.outerHTML).toBe(before)
+				expect(root.children).toHaveLength(1)
+				expect(readShowcaseWindow([panel], 'button')).toBe(5)
+				expect(readShowcaseWindow([panel], 'dropdown')).toBe(5)
+				await stageMedia({ motion: false })
+				expect(readShowcaseWindow([panel], 'collapse')).toBe(5)
+			} finally {
+				root.remove()
+				await releaseMedia()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+	it.each(REFUSAL_ATTRIBUTES)(
+		'rejects a transient delayed %s write even when its final value is restored',
+		async (attribute) => {
+			const root = render('<div class="fade" aria-expanded="false"></div>')
+			const panel = requireValue(root.firstElementChild)
+			let timer: ReturnType<typeof setTimeout> | undefined
+			try {
+				const before = panel.getAttribute(attribute)
+				await expect(
+					observeShowcaseStability([panel], 'collapse', async () => {
+						timer = setTimeout(
+							() => {
+								panel.setAttribute(attribute, 'changed')
+								panel.setAttribute(attribute, requireValue(before))
+							},
+							Math.floor(readShowcaseWindow([panel], 'collapse') / 2),
+						)
+					}),
+				).rejects.toThrow('Refusal changed state: delayed class, ARIA, or connection mutation')
+				expect(panel.getAttribute(attribute)).toBe(before)
+			} finally {
+				clearTimeout(timer)
+				root.remove()
+			}
+		},
+	)
+	it('accepts a stable specimen before and after a change to its initial state', async () => {
+		const root = render('<button aria-expanded="false">Stable</button>')
+		try {
+			await observeShowcaseStability([root], 'button', async () => {})
+			expect(root.firstElementChild?.getAttribute('aria-expanded')).toBe('false')
+			requireValue(root.firstElementChild).setAttribute('aria-expanded', 'true')
+			await observeShowcaseStability([root], 'button', async () => {})
+			expect(root.firstElementChild?.getAttribute('aria-expanded')).toBe('true')
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the outer page', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
@@ -1085,6 +1166,8 @@ describe('statechart tables', () => {
 				const stops = collectShowcaseTabStops()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
+				await clickAccessible('button', 'Light')
+				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
 				const reached = await walkShowcaseFocus()
 				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
 				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
@@ -1676,6 +1759,7 @@ describe('Bootstrap oracle', () => {
 			await userEvent.hover(outside)
 			expect(() => userEvent.hover(button)).toThrow('hover is not a function')
 		} finally {
+			await parkShowcasePointer()
 			outside.remove()
 			oracle.destroy()
 		}

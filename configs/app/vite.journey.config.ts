@@ -1,7 +1,8 @@
 import type { JourneyVariant } from '@orkestrel/test'
-import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
+import { WORKSPACE_ROOT } from '../helpers.ts'
 import { appJourney } from '../../vite.config.ts'
 
 // Each variant names the color mode the journeys select through the showcase's Color mode buttons
@@ -18,10 +19,13 @@ export default defineConfig(({ mode }) => ({
 		projects: VARIANTS.map((variant, index) => () => {
 			const project = appJourney(variant, VARIANTS, mode)
 			const capture = process.env['CAPTURE'] === '1'
-			mkdirSync(resolve('tmp/captures'), { recursive: true })
 			const directory = capture
-				? resolve('tmp/captures/states')
-				: mkdtempSync(resolve(`tmp/captures/no-capture-${variant.name}-`))
+				? resolve(WORKSPACE_ROOT, 'tmp/captures/states')
+				: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)
+			if (!capture) {
+				rmSync(directory, { recursive: true, force: true })
+				mkdirSync(directory, { recursive: true })
+			}
 			return {
 				...project,
 				test: {
@@ -30,6 +34,7 @@ export default defineConfig(({ mode }) => ({
 					browser: {
 						...project.test?.browser,
 						commands: {
+							...project.test?.browser?.commands,
 							showcaseFiles: () =>
 								readdirSync(directory)
 									.filter((name) => name.endsWith('.png'))

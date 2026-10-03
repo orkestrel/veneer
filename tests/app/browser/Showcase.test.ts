@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 import { recipe } from '../../../app/browser/recipe.json'
+import { parkShowcasePointer } from '../../setupBrowser.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 describe('Showcase', () => {
@@ -54,6 +55,7 @@ describe('Showcase', () => {
 			engine.destroy()
 			expect(existing.destroyed).toBe(true)
 		} finally {
+			await parkShowcasePointer()
 			engine.destroy()
 			showcase.destroy()
 			main?.remove()
@@ -128,6 +130,7 @@ describe('Showcase', () => {
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
 			).toStrictEqual(['veneer-bootstrap'])
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -157,6 +160,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
 			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -192,6 +196,7 @@ describe('Showcase', () => {
 				['Dark', 'true', true],
 			])
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -242,6 +247,7 @@ describe('Showcase', () => {
 					Array.from(document.body.children),
 				]).toStrictEqual(before)
 			} finally {
+				await parkShowcasePointer()
 				showcase.destroy()
 				document.title = title
 				if (prior === null) root.removeAttribute('data-bs-theme')
@@ -272,6 +278,7 @@ describe('Showcase', () => {
 			await clickAccessible('button', 'Bootstrap with Tailwind')
 			expect(document.getElementById('veneer-tailwindcss')).not.toBeNull()
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -299,6 +306,7 @@ describe('Showcase', () => {
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
 			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -317,6 +325,7 @@ describe('Showcase', () => {
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 		}
 	})
@@ -356,6 +365,7 @@ describe('Showcase', () => {
 			trigger.click()
 			expect(toast.visible).toBe(false)
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 		}
@@ -377,6 +387,7 @@ describe('Showcase', () => {
 			await clickAccessible('link', 'Feedback')
 			expect(location.hash).toBe('#feedback')
 		} finally {
+			await parkShowcasePointer()
 			showcase.destroy()
 			history.replaceState(null, '', href)
 		}

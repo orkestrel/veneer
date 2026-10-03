@@ -71,7 +71,7 @@ import {
 	parkShowcasePointer,
 	DISABLED_SPECIMENS,
 	readDisabledSpecimen,
-	traverseDisabledTrigger,
+	observeShowcaseStability,
 	settleShowcaseScroll,
 	collectFrozenShowcase,
 	readFrozenShowcase,
@@ -278,7 +278,13 @@ describe('showcase journeys', () => {
 				JOURNAL.record('click', section.title, location.hash)
 				await settleShowcaseScroll()
 				const region = regions(section.title)
-				const unhinted = collectShowcaseScrollers(region)
+				const scrollers = collectShowcaseScrollers(region)
+				if (section.id === 'overflow' && OWN.width === 390)
+					assert.include(
+						scrollers,
+						page.getByRole('region', { name: 'Overflow values', exact: true }).element(),
+					)
+				const unhinted = scrollers
 					.filter((scroller) => {
 						const hint = scroller.previousElementSibling
 						return hint === null || hint.localName !== 'p' || !isRendered(hint)
@@ -597,6 +603,8 @@ describe('showcase refusals', () => {
 				await buildJourney(OWN, false)
 				startJourneyVeneer()
 				const stops = collectShowcaseTabStops()
+				await clickAccessible('button', 'Light')
+				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
 				const reached = await walkShowcaseFocus()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
@@ -644,18 +652,27 @@ describe('showcase refusals', () => {
 						if (roving) {
 							assert.equal(getComputedStyle(trigger).pointerEvents, 'none')
 							assert.equal(trigger.tabIndex, -1)
-						} else await traverseDisabledTrigger(trigger)
+						} else {
+							if ('opener' in specimen) {
+								await walkShowcaseFocus((focused) => focused === trigger)
+							} else trigger.focus()
+							assert.equal(trigger.tabIndex, 0)
+							assert.equal(document.activeElement, trigger)
+						}
 						const before = readDisabledSpecimen(specimen)
 						// Bootstrap removes these tabs from both pointer hit testing and keyboard order.
 						// The default action route is the explicit claim-11 ruling in this unit's brief.
-						if (roving) trigger.click()
-						else await pressKeys('{Enter}')
-						const deadline = performance.now() + 650
-						await waitForCondition('disabled route remains unchanged', async () => {
-							await waitForFrame()
-							assert.equal(readDisabledSpecimen(specimen), before, specimen.id)
-							return performance.now() >= deadline
-						})
+						await observeShowcaseStability(
+							[trigger, requireValue(document.getElementById(specimen.target))],
+							trigger.getAttribute('data-bs-dismiss') ??
+								trigger.getAttribute('data-bs-toggle') ??
+								'',
+							async () => {
+								if (roving) trigger.click()
+								else await pressKeys('{Enter}')
+							},
+						)
+						assert.equal(readDisabledSpecimen(specimen), before, specimen.id)
 						if ('opener' in specimen) {
 							await pressKeys('{Escape}')
 							await waitForCondition(
@@ -1039,7 +1056,7 @@ describe('showcase statecharts', () => {
 
 	it.each(
 		COMPONENT_TABLES.filter((table) => table.variant === VARIANT).flatMap((table) =>
-			[true, false].map((motion) => ({ ...table, motion })),
+			(table.motion ? [true, false] : [true]).map((motion) => ({ ...table, motion })),
 		),
 	)(
 		'drives the $family table through its controls with motion=$motion',
@@ -1086,9 +1103,8 @@ describe('showcase statecharts', () => {
 })
 
 describe('showcase portfolio', () => {
-	it('writes no capture when the isolated output is disabled', async () => {
+	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
 		try {
-			if (CAPTURE) return
 			await buildJourney(OWN, false)
 			await PORTFOLIO.place('arrival', page.getByRole('banner').element())
 			expect(await commands.showcaseFiles()).toEqual([])

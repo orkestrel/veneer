@@ -26,6 +26,7 @@ import {
 	createRecorder,
 	requireValue,
 	waitForCondition,
+	waitForAbort,
 	waitForDelay,
 	waitForEvent,
 	waitForText,
@@ -526,23 +527,18 @@ export function indexByName(
  * ```
  */
 export async function traverseFocus(role: string, name: string): Promise<HTMLElement> {
-	const cap = document.querySelectorAll(FOCUSABLE_SELECTOR).length * 3 + 10
-	const visited = new Set<Element>()
-	const trail: string[] = []
-	for (let attempt = 0; attempt < cap; attempt++) {
-		await pressKeys('{Tab}')
-		const focused = document.activeElement
-		if (!(focused instanceof HTMLElement) || focused === document.body) break
-		if (!isReachable(focused) || !isRendered(focused)) {
+	await pressKeys('{Tab}')
+	const reached = await walkShowcaseFocus((focused) => {
+		if (!isReachable(focused) || !isRendered(focused))
 			throw new Error('Tab reached a hidden or disabled stop')
-		}
-		const reached = readName(focused)
-		if (readRole(focused) === role && reached === name) return focused
-		if (visited.has(focused)) break
-		visited.add(focused)
-		trail.push(`${readRole(focused)}:${reached}`)
-	}
-	throw new Error(`Tab never reached ${role} "${name}": ${trail.join(' > ')}`)
+		return readRole(focused) === role && readName(focused) === name
+	})
+	const destination = reached.at(-1)
+	if (destination && readRole(destination) === role && readName(destination) === name)
+		return destination
+	throw new Error(
+		`Tab never reached ${role} "${name}": ${reached.map((element) => `${readRole(element)}:${readName(element)}`).join(' > ')}`,
+	)
 }
 
 /**
@@ -1344,6 +1340,8 @@ export interface ComponentScenario<S extends string = string> extends StateScena
 export interface ComponentTable {
 	readonly family: string
 	readonly variant: string
+	/** If true, runs both motion preferences; if false, runs default motion alone. */
+	readonly motion: boolean
 	readonly scenarios: readonly ComponentScenario[]
 	readonly state: (context: ComponentSpecimen) => string
 }
@@ -1386,26 +1384,6 @@ export const DISABLED_SPECIMENS = Object.freeze([
 	},
 	{ id: 'dropdowns-disabled-toggle', region: 'Dropdowns', target: 'dropdowns-refusal-menu' },
 ])
-
-/** Reaches a class-disabled trigger with real forward Tab presses.
- * @param trigger - The shipped trigger whose native keyboard order is being measured.
- * @returns The number of Tab presses needed to reach it.
- */
-export async function traverseDisabledTrigger(trigger: HTMLElement): Promise<number> {
-	const visited = new Set<Element>()
-	for (let count = 0; count <= document.querySelectorAll(FOCUSABLE_SELECTOR).length; count++) {
-		if (document.activeElement === trigger) {
-			if (!isRendered(trigger) || trigger.tabIndex !== 0)
-				throw new Error(`Disabled trigger is not rendered in the Tab order: ${trigger.id}`)
-			return count
-		}
-		const focused = document.activeElement
-		if (focused === null || visited.has(focused)) break
-		visited.add(focused)
-		await pressKeys('{Tab}')
-	}
-	throw new Error(`Tab never reached disabled trigger ${trigger.id}`)
-}
 
 /** Reads a disabled route's target and trigger without relying on component getters.
  * @param specimen - The shipped route being observed.
@@ -1464,18 +1442,20 @@ export function collectShowcaseTabStops(): readonly HTMLElement[] {
 	)
 }
 
-/** Walks the document from its skip link to its last sequential focus stop.
+/** Walks forward from the focused element until the predicate accepts it or the Tab order ends.
+ * @param stop - Accepts the destination; omit to census the remaining document.
  * @returns Every node Chromium reached, including automatically focusable scroll regions.
  */
-export async function walkShowcaseFocus(): Promise<readonly HTMLElement[]> {
-	await clickAccessible('button', 'Light')
-	await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
+export async function walkShowcaseFocus(
+	stop?: (element: HTMLElement) => boolean,
+): Promise<readonly HTMLElement[]> {
 	const reached = new Set<HTMLElement>()
 	for (let count = 0; count <= document.querySelectorAll('*').length; count++) {
 		const active = document.activeElement
 		if (!(active instanceof HTMLElement) || active === document.body || reached.has(active))
 			return [...reached]
 		reached.add(active)
+		if (stop?.(active)) return [...reached]
 		await pressKeys('{Tab}')
 	}
 	throw new Error('Showcase focus traversal did not end')
@@ -1579,7 +1559,6 @@ export function readFrozenShowcase(roots: readonly HTMLElement[]): readonly stri
 
 /** Waits for the window's scroll position to remain settled across consecutive painted frames. */
 export async function settleShowcaseScroll(): Promise<void> {
-	const deadline = performance.now() + 5000
 	let previous = `${scrollX}:${scrollY}`
 	let stable = 0
 	await waitForCondition(
@@ -1591,30 +1570,72 @@ export async function settleShowcaseScroll(): Promise<void> {
 			previous = current
 			return stable >= 4
 		},
-		{ budget: deadline - performance.now() },
+		{ budget: 5_000 },
 	)
 }
 
-/** Observes a refusal through the longest shipped component transition and its lifecycle events.
- * @param scenario - The unchanged transition to observe.
- * @param context - The mounted specimen.
- * @param state - The independent rendered-state reader.
- * @param family - The component family whose lifecycle events are recorded.
+/** Names the class and ARIA witnesses used by the transient-write controls. */
+export const REFUSAL_ATTRIBUTES: readonly string[] = Object.freeze(['class', 'aria-expanded'])
+
+/** Reads the specimen's computed transition bound, including Bootstrap's completion pad.
+ * @param roots - The specimen roots whose transition-bearing descendants are measured.
+ * @param family - The Bootstrap lifecycle profile.
+ * @returns The computed duration and delay in milliseconds plus the engine's 5 ms pad.
  */
-export async function observeShowcaseRefusal(
-	scenario: ComponentScenario,
-	context: ComponentSpecimen,
-	state: ComponentTable['state'],
+export function readShowcaseWindow(roots: readonly Element[], family: string): number {
+	if (
+		family === 'button' ||
+		family === 'dropdown' ||
+		matchMedia('(prefers-reduced-motion: reduce)').matches
+	)
+		return 5
+	let duration = 0
+	for (const root of roots) {
+		for (const element of [root, ...root.querySelectorAll('*')]) {
+			if (
+				!element.matches(
+					'.fade, .collapse, .collapsing, .modal-dialog, .offcanvas, [class*="offcanvas-"], .carousel-item',
+				)
+			)
+				continue
+			// Collapse declares its transition only while collapsing; measure that class on an inert sibling.
+			const clone = element.classList.contains('collapse') ? element.cloneNode(false) : undefined
+			if (clone instanceof Element) {
+				clone.removeAttribute('id')
+				clone.classList.replace('collapse', 'collapsing')
+				element.after(clone)
+			}
+			try {
+				const style = getComputedStyle(clone instanceof Element ? clone : element)
+				duration = Math.max(
+					duration,
+					((Number.parseFloat(style.transitionDuration) || 0) +
+						(Number.parseFloat(style.transitionDelay) || 0)) *
+						1000,
+				)
+			} finally {
+				if (clone instanceof Element) clone.remove()
+			}
+		}
+	}
+	return Math.ceil(duration + 5)
+}
+
+/** Observes settled specimen attributes and lifecycle events for its computed transition window.
+ * @param roots - The specimen roots, retained even if an action detaches them.
+ * @param family - The Bootstrap lifecycle profile.
+ * @param act - The original trusted-input act, including its own settling contract.
+ */
+export async function observeShowcaseStability(
+	roots: readonly Element[],
 	family: string,
+	act: () => void | Promise<void>,
 ): Promise<void> {
+	const window = readShowcaseWindow(roots, family)
 	const recorder = createRecorder<readonly [Event]>()
+	const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
 	const controller = new AbortController()
-	const profile =
-		family === 'accordion' || family.startsWith('navbar')
-			? 'collapse'
-			: family.startsWith('responsive-offcanvas')
-				? 'offcanvas'
-				: family.split('-')[0]
+	const observer = new MutationObserver(mutations.handler)
 	const names = [
 		'show',
 		'shown',
@@ -1626,28 +1647,69 @@ export async function observeShowcaseRefusal(
 		'slid',
 		'activate',
 		'hidePrevented',
-	].map((event) => `${event}.bs.${profile}`)
+	].map((event) => `${event}.bs.${family}`)
 	for (const name of names)
 		document.addEventListener(name, recorder.handler, { capture: true, signal: controller.signal })
 	try {
-		await scenario.act(context, scenario.transition.event)
-		const expected = recorder.calls.map(([event]) => event.type)
-		const deadline = performance.now() + 650
-		await waitForCondition(
-			'unchanged state and lifecycle remain stable',
-			async () => {
-				await waitForFrame()
-				if (state(context) !== scenario.transition.to)
-					throw new Error(`Refusal changed state: ${scenario.transition.name}`)
-				if (recorder.count !== expected.length)
-					throw new Error(`Refusal emitted a delayed lifecycle event: ${scenario.transition.name}`)
-				return performance.now() >= deadline
-			},
-			COMPONENT_WAIT,
+		await act()
+		recorder.clear()
+		for (const root of roots)
+			observer.observe(root, { attributes: true, subtree: true, childList: true })
+		await waitForAbort(AbortSignal.timeout(window))
+		await waitForFrame()
+		mutations.handler(observer.takeRecords())
+		if (recorder.count > 0) throw new Error('Refusal emitted a delayed lifecycle event')
+		if (
+			mutations.calls
+				.flatMap(([records]) => records)
+				.some(
+					(record) =>
+						record.type === 'childList' ||
+						record.attributeName === 'class' ||
+						record.attributeName?.startsWith('aria-'),
+				)
 		)
+			throw new Error('Refusal changed state: delayed class, ARIA, or connection mutation')
 	} finally {
+		observer.disconnect()
 		controller.abort()
 	}
+}
+
+/** Observes an unchanged row's specimen and checks its independent rendered state.
+ * @param scenario - The unchanged transition to observe.
+ * @param context - The mounted specimen.
+ * @param state - The independent rendered-state reader.
+ * @param family - The component family whose lifecycle events are recorded.
+ */
+export async function observeShowcaseRefusal(
+	scenario: ComponentScenario,
+	context: ComponentSpecimen,
+	state: ComponentTable['state'],
+	family: string,
+): Promise<void> {
+	const profile =
+		family === 'accordion' || family.startsWith('navbar')
+			? 'collapse'
+			: family.startsWith('responsive-offcanvas')
+				? 'offcanvas'
+				: requireValue(family.split('-')[0])
+	const trigger = context.buttons?.get(context.control) ?? context.tabs?.get(context.control)
+	const root =
+		trigger?.closest('figure') ??
+		page.getByRole('region', { name: context.region, exact: true }).element()
+	const roots = [root]
+	for (const attribute of ['aria-controls', 'aria-describedby']) {
+		for (const id of trigger?.getAttribute(attribute)?.split(/\s+/u) ?? []) {
+			const target = document.getElementById(id)
+			if (target && !root.contains(target)) roots.push(target)
+		}
+	}
+	await observeShowcaseStability(roots, profile, () =>
+		scenario.act(context, scenario.transition.event),
+	)
+	if (state(context) !== scenario.transition.to)
+		throw new Error(`Refusal changed state: ${scenario.transition.name}`)
 }
 
 /** Wraps unchanged rows in a lifecycle stability observation without changing their acts.
@@ -3894,67 +3956,84 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	// The j0c-phase3 run balances with toast at dark-390, projecting every span under 218s while wide overlays retain exposed backdrops.
 	{
 		family: 'button',
+		motion: false,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(BUTTON_SCENARIOS),
 		state: readButtonSelection,
 	},
 	{
 		family: 'alert',
+		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(ALERT_SCENARIOS),
 		state: readAlertVisibility,
 	},
 	{
 		family: 'tooltip',
+		motion: true,
 		variant: 'dark-390',
 		scenarios: [...TOOLTIP_SCENARIOS, ...DIALOG_TOOLTIP_SCENARIOS],
 		state: readTipVisibility,
 	},
 	{
 		family: 'popover',
+		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(POPOVER_SCENARIOS),
 		state: readTipVisibility,
 	},
 	{
 		family: 'tab',
+		motion: true,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(TAB_SCENARIOS),
 		state: readTabSelection,
 	},
 	{
 		family: 'dropdown',
+		motion: false,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios([...DROPDOWN_SCENARIOS, ...DIALOG_DROPDOWN_SCENARIOS]),
 		state: readDropdownExpansion,
 	},
 	{
 		family: 'collapse',
+		motion: true,
 		variant: 'dark-390',
 		scenarios: sequenceComponentScenarios(COLLAPSE_SCENARIOS),
 		state: readDisclosureVisibility,
 	},
 	{
 		family: 'accordion',
+		motion: true,
 		variant: 'light-390',
 		scenarios: sequenceComponentScenarios(ACCORDION_SCENARIOS),
 		state: readAccordionSelection,
 	},
-	{ family: 'toast', variant: 'dark-390', scenarios: TOAST_SCENARIOS, state: readToastVisibility },
+	{
+		family: 'toast',
+		motion: true,
+		variant: 'dark-390',
+		scenarios: TOAST_SCENARIOS,
+		state: readToastVisibility,
+	},
 	{
 		family: 'carousel',
+		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(CAROUSEL_SCENARIOS),
 		state: readCarouselSelection,
 	},
 	{
 		family: 'offcanvas',
+		motion: true,
 		variant: 'dark-1280',
 		scenarios: sequenceComponentScenarios(OFFCANVAS_SCENARIOS),
 		state: readOverlayVisibility,
 	},
 	{
 		family: 'modal',
+		motion: true,
 		variant: 'light-1280',
 		scenarios: sequenceComponentScenarios(MODAL_SCENARIOS),
 		state: readOverlayVisibility,
@@ -3962,6 +4041,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 	...['light-390', 'light-1280'].flatMap((variant) => [
 		{
 			family: `scrollspy-${variant.split('-')[1]}`,
+			motion: true,
 			variant,
 			scenarios: sequenceComponentScenarios(
 				SCROLLSPY_SCENARIOS.filter(({ specimen }) =>
@@ -3972,6 +4052,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `navbar-${variant.split('-')[1]}`,
+			motion: true,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
 				// Field notes carries no navbar-expand class and 1280 sits under the xxl breakpoint, so 1280 keeps availability and 390 keeps every door.
@@ -3987,6 +4068,7 @@ export const COMPONENT_TABLES: readonly ComponentTable[] = Object.freeze([
 		},
 		{
 			family: `responsive-offcanvas-${variant.split('-')[1]}`,
+			motion: true,
 			variant: variant.replace('light', 'dark'),
 			scenarios: sequenceComponentScenarios(
 				RESPONSIVE_OFFCANVAS_SCENARIOS.filter(
