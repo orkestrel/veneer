@@ -6,6 +6,7 @@ import {
 	createPlacementFixture,
 	PlacementRecorder,
 	readPlacementGeometry,
+	readAnchorStylesheet,
 	runSteps,
 } from '../../setupBrowser.js'
 import { createRecorder, requireValue } from '@orkestrel/test'
@@ -18,6 +19,63 @@ import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Placement population', () => {
+	it.each(['stylesheet', 'inline', 'important'])(
+		'measures stylesheet anchor masking through placement release: %s',
+		async (author) => {
+			const markup = `<style>#author-anchor { position:fixed; left:120px; top:180px; width:100px; height:40px; anchor-name:--author-sheet${author === 'important' ? ' !important' : ''} } #author-follower { position:fixed; position-anchor:--author-sheet; left:anchor(left, 5px); top:anchor(bottom, 5px); width:10px; height:10px }</style><div class="dropdown"><button id="author-anchor" data-bs-toggle="dropdown"${author === 'inline' ? ' style="anchor-name:--author-sheet"' : ''}>Anchor</button><div class="dropdown-menu">Panel</div></div><div id="author-follower">Follower</div>`
+			const native = await createOracle({ plugin: 'Dropdown', markup })
+			const oracle = await createOracle({ plugin: 'Dropdown', markup })
+			const reference = requireValue(native.root.querySelector<HTMLElement>('#author-anchor'))
+			const follower = requireValue(native.root.querySelector<HTMLElement>('#author-follower'))
+			const expectedReference = requireValue(
+				oracle.root.querySelector<HTMLElement>('#author-anchor'),
+			)
+			const expectedFollower = requireValue(
+				oracle.root.querySelector<HTMLElement>('#author-follower'),
+			)
+			const panel = requireValue(native.root.querySelector<HTMLElement>('.dropdown-menu'))
+			const handle = oracle.construct(expectedReference, 'Dropdown')
+			let placement: Placement | undefined
+			try {
+				expect(readAnchorStylesheet(reference, follower)).toEqual(
+					readAnchorStylesheet(expectedReference, expectedFollower),
+				)
+				expect(readAnchorStylesheet(reference, follower)[1]?.value).toBe('120,220')
+				placement = new Placement({ reference, element: panel })
+				handle.call('show')
+				const generated = panel.style.getPropertyValue('position-anchor')
+				expect(
+					ledger.compare(
+						[
+							{
+								label: 'anchor-stylesheet',
+								readings: readAnchorStylesheet(expectedReference, expectedFollower),
+							},
+						],
+						[
+							{
+								label: 'anchor-stylesheet',
+								readings: readAnchorStylesheet(reference, follower, generated),
+							},
+						],
+						author === 'stylesheet'
+							? ledger.rows.filter((row) => row.scenario === 'anchor-stylesheet')
+							: [],
+					),
+				).toEqual({ differences: [], unused: [] })
+				placement.destroy()
+				handle.call('hide')
+				expect(readAnchorStylesheet(reference, follower)).toEqual(
+					readAnchorStylesheet(expectedReference, expectedFollower),
+				)
+				expect(readAnchorStylesheet(reference, follower)[1]?.value).toBe('120,220')
+			} finally {
+				placement?.destroy()
+				native.destroy()
+				oracle.destroy()
+			}
+		},
+	)
 	it.each(['ANCHOR-NAME', 'anchor\\2d name'])(
 		'reserves an inline anchor with CSS property spelling: %s',
 		(property) => {

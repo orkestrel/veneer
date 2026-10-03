@@ -1,6 +1,13 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import type { TabInterface } from '@src/browser'
-import { createTabPlugin, Registry, createEngine, createTab, createCollapse } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createTabPlugin,
+	Registry,
+	createVeneer,
+	createTab,
+	createCollapse,
+} from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { readDepartures } from '../../setup.js'
@@ -90,7 +97,7 @@ describe('Tab oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	afterEach(() => createEngine(document).destroy())
+	afterEach(() => createVeneer(document, { plugins: createBootstrapPlugins() }).destroy())
 	it.each(['tab', 'pill', 'list'])(
 		'matches disabled anchors and AREA default prevention for %s',
 		async (toggle) => {
@@ -98,7 +105,7 @@ describe('Tab oracle', () => {
 			fixture.element.innerHTML = `<div class="nav"><a id="disabled" class="nav-link disabled" href="#panel" data-bs-toggle="${toggle}">Disabled</a><area id="first" href="#panel" data-bs-toggle="${toggle}"></div><div id="panel" class="tab-pane">Pane</div>`
 			const oracle = await createOracle({ plugin: 'Tab', markup: fixture.element.outerHTML })
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			try {
 				const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 				const cancellations: boolean[] = []
@@ -193,7 +200,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs()
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
@@ -220,7 +227,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs(true)
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const steps: readonly OracleStep[] = [
 				{ action: 'key', selector: '#first', key: 'ArrowRight' },
@@ -248,7 +255,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs(true, false, true)
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const steps: readonly OracleStep[] = [
 				{ action: 'call', selector: '#last', method: 'show' },
@@ -288,7 +295,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs(true)
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			for (const root of [expectedRoot, fixture.element])
@@ -320,7 +327,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs(true)
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await recordTranscript(expectedRoot, (checkpoint) => checkpoint('boot'))
@@ -339,7 +346,7 @@ describe('Tab oracle', () => {
 		const fixture = buildTabs(true, true)
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
@@ -421,7 +428,7 @@ describe('Tab oracle', () => {
 	it('prevents handled keys, stops their propagation, and leaves unrelated keys alone', () => {
 		const fixture = buildTabs(true)
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const bubbled = createRecorder<readonly [Event]>()
 		fixture.element.addEventListener('keydown', bubbled.handler)
 		try {
@@ -446,7 +453,7 @@ describe('Tab oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

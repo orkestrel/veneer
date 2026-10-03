@@ -21,6 +21,7 @@ import {
 import {
 	awaitTransition,
 	bindEventMap,
+	bindTouch,
 	emitEvent,
 	renderTip,
 	resolveTipOptions,
@@ -217,8 +218,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		if ('ontouchstart' in this.#element.ownerDocument.documentElement) {
 			this.#touch?.abort()
 			this.#touch = new AbortController()
-			for (const child of this.#element.ownerDocument.body.children)
-				child.addEventListener('mouseover', () => {}, { signal: this.#touch.signal })
+			bindTouch(this.#element.ownerDocument, this.#touch.signal)
 		}
 		this.#complete(true, panel)
 	}

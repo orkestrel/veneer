@@ -1,6 +1,12 @@
 import type { ComponentEvent } from '@src/browser'
 import type { OracleStep, StepTarget } from '../../setupBrowser.js'
-import { createToastPlugin, Registry, createEngine, createToast } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createToastPlugin,
+	Registry,
+	createVeneer,
+	createToast,
+} from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForDelay, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
@@ -56,7 +62,7 @@ export async function compareToast(
 	const expectedHost = requireValue(expectedRoot.querySelector('.toast'))
 	oracle.call(expectedHost, 'isShown')
 	document.body.append(root)
-	const engine = createEngine(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 	const toast = createToast(fixture.element, {
 		on: {
 			hide: (event) => {
@@ -396,7 +402,7 @@ describe('Toast', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

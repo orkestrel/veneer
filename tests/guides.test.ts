@@ -80,6 +80,22 @@ await new GuideCommand({
 	})
 
 	describe('guide examples', () => {
+		it('pins the Bootstrap boot fence to its browser transcription', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const fence = /### Boot a Bootstrap page\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(
+				guide,
+			)
+			const source = requireValue(files['tests/src/browser/factories.test.ts'])
+			const transcription =
+				/it\('executes the Bootstrap boot guide fence', \(\) => \{\r?\n([\s\S]*?)\r?\n\t\texpect/u.exec(
+					source,
+				)
+			const body = requireValue(transcription?.[1]).replaceAll('\r\n', '\n').replace(/^\t\t/gmu, '')
+			expect(requireValue(fence?.[1]).replaceAll('\r\n', '\n')).toBe(
+				"import { createVeneer, createBootstrapPlugins } from '@orkestrel/veneer/browser'\n\n" +
+					body,
+			)
+		})
 		it('pins the Tailwind recipe fence to the compiler input', () => {
 			const guide = requireValue(files['guides/veneer.md'])
 			const fence = /### Load real Tailwind\r?\n[\s\S]*?```css\r?\n([\s\S]*?)\r?\n```/u.exec(guide)

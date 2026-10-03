@@ -1,7 +1,7 @@
 import type {
 	ComponentContext,
 	ComponentInterface,
-	EngineInterface,
+	VeneerInterface,
 	PluginInterface,
 	RegistryInterface,
 } from './types.js'
@@ -14,11 +14,11 @@ import { isBrowserElement } from './validators.js'
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
  * @example
- * const engine = new Engine(document, [])
- * engine.destroy()
+ * const veneer = new Veneer(document, [])
+ * veneer.destroy()
  */
-export class Engine implements EngineInterface {
-	static #scopes = new WeakMap<Document | HTMLElement, Engine>()
+export class Veneer implements VeneerInterface {
+	static #scopes = new WeakMap<Document | HTMLElement, Veneer>()
 	#root: Document | HTMLElement
 	#document: Document
 	#plugins: readonly PluginInterface[]
@@ -31,12 +31,12 @@ export class Engine implements EngineInterface {
 	 * Creates a scope over an unbooted root with the supplied plugins.
 	 * @param root - Document or subtree whose interactions this scope owns. Default: document.
 	 * @param plugins - Plugins in dispatch order. Default: none.
-	 * @throws Thrown when the root has a live scope: VeneerError with code ENGINE_ROOT.
+	 * @throws Thrown when the root has a live scope: VeneerError with code VENEER_ROOT.
 	 */
 	constructor(root: Document | HTMLElement = document, plugins: readonly PluginInterface[] = []) {
-		const existing = Engine.#scopes.get(root)
+		const existing = Veneer.#scopes.get(root)
 		if (existing && !existing.destroyed)
-			throw new VeneerError('ENGINE_ROOT', 'The root has a live scope', { root })
+			throw new VeneerError('VENEER_ROOT', 'The root has a live scope', { root })
 		this.#root = root
 		this.#document = 'documentElement' in root ? root : root.ownerDocument
 		this.#plugins = resolvePlugins(plugins)
@@ -46,7 +46,7 @@ export class Engine implements EngineInterface {
 			context: (plugin) => this.#componentContext(registry, plugin),
 			settle: (plugin, element, options, build) => {
 				if (this.destroyed)
-					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
 				return registry.settle(plugin, element, options, () =>
 					build(this.#componentContext(registry, plugin)),
 				)
@@ -62,7 +62,7 @@ export class Engine implements EngineInterface {
 					component: (element: HTMLElement) => this.#scoped.component(plugin, element),
 				}),
 		})
-		Engine.#scopes.set(root, this)
+		Veneer.#scopes.set(root, this)
 		const events = new Set(
 			this.#plugins.flatMap((plugin) => plugin.routes.map((route) => route.event)),
 		)
@@ -75,12 +75,14 @@ export class Engine implements EngineInterface {
 			this.#document.addEventListener(name, (event) => this.#clear(event), {
 				signal: this.#controller.signal,
 			})
-		if (this.#document.readyState === 'complete') this.#boot()
-		else
-			this.#document.defaultView?.addEventListener('load', () => this.#boot(), {
-				once: true,
-				signal: this.#controller.signal,
-			})
+		if (this.#plugins.some((plugin) => plugin.boot)) {
+			if (this.#document.readyState === 'complete') this.#boot()
+			else
+				this.#document.defaultView?.addEventListener('load', () => this.#boot(), {
+					once: true,
+					signal: this.#controller.signal,
+				})
+		}
 	}
 
 	/** Returns the root whose data API this scope serves. */
@@ -101,14 +103,14 @@ export class Engine implements EngineInterface {
 	static resolve(
 		root: Document | HTMLElement,
 		plugins: readonly PluginInterface[],
-	): EngineInterface {
-		const existing = Engine.#scopes.get(root)
-		return existing && !existing.destroyed ? existing : new Engine(root, plugins)
+	): VeneerInterface {
+		const existing = Veneer.#scopes.get(root)
+		return existing && !existing.destroyed ? existing : new Veneer(root, plugins)
 	}
 
 	/**
 	 * Destroys owned components and removes listeners even when a component teardown throws.
-	 * @throws Thrown when component teardown fails: VeneerError with code ENGINE_DESTROY and context containing errors.
+	 * @throws Thrown when component teardown fails: VeneerError with code VENEER_DESTROY and context containing errors.
 	 */
 	destroy(): void {
 		if (this.destroyed) return
@@ -121,9 +123,9 @@ export class Engine implements EngineInterface {
 			if (!result.success) errors.push(result.error)
 			this.#context.context(plugin).release(component)
 		}
-		if (Engine.#scopes.get(this.#root) === this) Engine.#scopes.delete(this.#root)
+		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
 		if (errors.length)
-			throw new VeneerError('ENGINE_DESTROY', 'Component teardown failed', { errors })
+			throw new VeneerError('VENEER_DESTROY', 'Component teardown failed', { errors })
 	}
 
 	#componentContext<T extends ComponentInterface>(
@@ -135,11 +137,11 @@ export class Engine implements EngineInterface {
 			component: (element) => context.component(element),
 			own: (component) => {
 				if (this.destroyed)
-					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
 				context.own(component)
 				if (this.destroyed) {
 					context.release(component)
-					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
+					throw new VeneerError('VENEER_DESTROYED', 'The scope is destroyed', { root: this.#root })
 				}
 				if (component.destroyed) return
 				this.#owned.set(component, plugin)
@@ -151,25 +153,25 @@ export class Engine implements EngineInterface {
 		})
 	}
 
-	#nearest(element: Element): Engine | undefined {
+	#nearest(element: Element): Veneer | undefined {
 		for (let node: Element | null = element; node; node = node.parentElement) {
 			if (!isBrowserElement(node)) continue
-			const scope = Engine.#scopes.get(node)
+			const scope = Veneer.#scopes.get(node)
 			if (scope && !scope.destroyed) return scope
 		}
-		return Engine.#scopes.get(element.ownerDocument)
+		return Veneer.#scopes.get(element.ownerDocument)
 	}
 
 	// The composed path is fixed at dispatch, so an earlier listener that removes the target cannot move ownership.
-	#owner(path: readonly EventTarget[], start: Element): Engine | undefined {
+	#owner(path: readonly EventTarget[], start: Element): Veneer | undefined {
 		const index = path.indexOf(start)
 		if (index === -1) return this.#nearest(start)
 		for (const node of path.slice(index)) {
 			if (!isBrowserElement(node)) continue
-			const scope = Engine.#scopes.get(node)
+			const scope = Veneer.#scopes.get(node)
 			if (scope && !scope.destroyed) return scope
 		}
-		return Engine.#scopes.get(start.ownerDocument)
+		return Veneer.#scopes.get(start.ownerDocument)
 	}
 
 	#route(event: Event): void {

@@ -995,10 +995,10 @@ function requireStage(context: TestContext): Stage {
 }
 
 describe('source browser consumer', () => {
-	it('keeps every built-in plugin for createEngine and only its own for createModal', async () => {
+	it('keeps the explicit Bootstrap collection and drops it from a bare scope', async () => {
 		const factories = JSON.stringify(join(ROOT, 'src/browser/index.ts').replaceAll('\\', '/'))
 		const bundles: string[] = []
-		for (const factory of ['createEngine', 'createModal']) {
+		for (const factory of ['createBootstrapPlugins', 'createModal', 'createVeneer']) {
 			const entry = join(SCRATCH, `${factory}.js`)
 			writeFileSync(entry, `import { ${factory} } from ${factories}\nconsole.log(${factory})\n`)
 			const result = await build({
@@ -1016,9 +1016,9 @@ describe('source browser consumer', () => {
 					.join('\n'),
 			)
 		}
-		const [engine, modal] = bundles
-		if (engine === undefined || modal === undefined)
-			throw new Error('Expected both consumer bundles')
+		const [collection, modal, veneer] = bundles
+		if (collection === undefined || modal === undefined || veneer === undefined)
+			throw new Error('Expected all consumer bundles')
 		for (const name of [
 			'Alert',
 			'Button',
@@ -1033,10 +1033,10 @@ describe('source browser consumer', () => {
 			'Toast',
 			'Tooltip',
 		])
-			expect.soft(engine).toContain(`function create${name}Plugin(`)
-		expect.soft(engine).toContain('function createBootstrapPlugins(')
-		// A factory-only consumer proves the bundler drops what it does not reach, so the engine
-		// bundle's twelve plugins come from createEngine's list rather than from a kept module.
+			expect.soft(collection).toContain(`function create${name}Plugin(`)
+		expect.soft(collection).toContain('function createBootstrapPlugins(')
+		expect(veneer).toContain('function createVeneer(')
+		expect(veneer).not.toContain('function createBootstrapPlugins(')
 		expect.soft(modal).toContain('function createModalPlugin(')
 		for (const name of [
 			'Alert',
@@ -1049,14 +1049,14 @@ describe('source browser consumer', () => {
 			'Scrollspy',
 			'Tab',
 			'Toast',
-			'Engine',
 		]) {
 			const declaration = new RegExp(
 				'\\b(?:class\\s+' + name + '\\b|' + name + '\\s*=\\s*class\\b)',
 				'u',
 			)
-			expect.soft(engine, name + ' control').toMatch(declaration)
+			expect.soft(collection, name + ' control').toMatch(declaration)
 			expect.soft(modal, name + ' excluded').not.toMatch(declaration)
+			expect.soft(veneer, name + ' excluded from bare scope').not.toMatch(declaration)
 		}
 		expect
 			.soft(modal.includes('function createTooltipPlugin('), 'createModal keeps the tooltip plugin')
@@ -1068,6 +1068,46 @@ describe('source browser consumer', () => {
 })
 
 describe('installed package consumer', () => {
+	it('drops Bootstrap plugins from a packed createVeneer-only consumer', async (context) => {
+		const stage = requireStage(context)
+		const specifier = JSON.stringify(
+			`${readManifestName(join(stage.installed, 'package.json'))}/browser`,
+		)
+		const entry = join(stage.consumer, 'bare-scope.js')
+		writeFileSync(
+			entry,
+			`import { createVeneer } from ${specifier}\nglobalThis.scope = createVeneer(document)\n`,
+		)
+		const result = await build({
+			configFile: false,
+			root: stage.consumer,
+			logLevel: 'silent',
+			build: { write: false, minify: false, rollupOptions: { input: entry } },
+		})
+		if (Array.isArray(result) || !('output' in result))
+			throw new Error('Expected one packed consumer build')
+		const code = result.output
+			.filter((output) => output.type === 'chunk')
+			.map((output) => output.code)
+			.join('\n')
+		expect(code).toContain('createVeneer')
+		expect(code).not.toContain('createBootstrapPlugins')
+		for (const family of [
+			'Alert',
+			'Button',
+			'Carousel',
+			'Collapse',
+			'Dropdown',
+			'Modal',
+			'Offcanvas',
+			'Popover',
+			'Scrollspy',
+			'Tab',
+			'Toast',
+			'Tooltip',
+		])
+			expect(code.includes(`function create${family}Plugin(`)).toBe(false)
+	})
 	it('drops the registry a packed consumer does not import', async (context) => {
 		const stage = requireStage(context)
 		const specifier = JSON.stringify(readManifestName(join(stage.installed, 'package.json')))

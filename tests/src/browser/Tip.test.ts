@@ -10,7 +10,7 @@ import {
 	createPopoverPlugin,
 	Registry,
 	Tip,
-	createEngine,
+	createVeneer,
 	createTooltip,
 	createPopover,
 	createModal,
@@ -212,7 +212,13 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			const root = render(
 				'<button data-bs-toggle="modal" data-bs-target="#tip-container">Open</button><div id="tip-container" class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
 			)
-			const scope = createEngine(root)
+			const scope = createVeneer(root, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			})
 			const element = requireValue(root.querySelector<HTMLElement>('.modal'))
 			requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="modal"]')).click()
 			const modal = createModal(element)
@@ -292,8 +298,14 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 		)
 		const section = requireValue(root.querySelector<HTMLElement>('section'))
 		const host = requireValue(section.querySelector<HTMLElement>('button'))
-		const subtree = createEngine(section, { plugins: [] })
-		const scope = createEngine(document)
+		const subtree = createVeneer(section, { plugins: [] })
+		const scope = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const registry = new Registry(document)
 		const context =
 			profile === 'tooltip'
@@ -589,7 +601,13 @@ describe('Tip profile contracts', () => {
 				`<section><button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Child</button></section>`,
 			)
 			const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
-			const scope = createEngine(root)
+			const scope = createVeneer(root, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			})
 			const parent = (profile === 'tooltip' ? createTooltip : createPopover)(
 				requireValue(root.querySelector<HTMLElement>('section')),
 				{ selector: 'button', position: { side: 'bottom' } },
@@ -642,7 +660,7 @@ describe('Tip profile contracts', () => {
 			create: (element, context) => new Tip(element, context, {}, 'popover'),
 			routes: [{ event: 'click', selector: '[data-bs-toggle="popover"]', execute: () => {} }],
 		})
-		const scope = createEngine(root, { plugins: [plugin] })
+		const scope = createVeneer(root, { plugins: [plugin] })
 		const host = requireValue(root.querySelector<HTMLElement>('button'))
 		try {
 			host.click()
@@ -709,7 +727,13 @@ describe('Tip profile contracts', () => {
 		const root = render(
 			`<button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>`,
 		)
-		const scope = createEngine(root)
+		const scope = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const host = requireValue(root.querySelector<HTMLElement>('button'))
 		const scoped = (profile === 'tooltip' ? createTooltip : createPopover)(host)
 		const retained = (profile === 'tooltip' ? createPopover : createTooltip)(host)
@@ -770,7 +794,7 @@ describe('Tip profile contracts', () => {
 								),
 							boot: { selector: '#scoped' },
 						})
-			const scope = createEngine(root, { plugins: [plugin] })
+			const scope = createVeneer(root, { plugins: [plugin] })
 			const parent = (profile === 'tooltip' ? createTooltip : createPopover)(
 				requireValue(root.querySelector<HTMLElement>('#factory')),
 				{
@@ -897,7 +921,13 @@ describe('Tip profile contracts', () => {
 	)
 	it('leaves inserted and destroyed popover hosts inert until a factory call', async () => {
 		const root = render('<section></section>')
-		const engine = createEngine(root)
+		const engine = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const host = document.createElement('button')
 		host.setAttribute('data-bs-toggle', 'popover')
 		host.setAttribute('data-bs-content', 'Body')
@@ -1072,7 +1102,13 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 	it('replaces a markup lifetime at boot and keeps a configured factory lifetime', () => {
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const owner = new Registry(document)
 		const boot = requireValue(
 			owner.component<Tip<'tooltip'> | Tip<'popover'>>(
@@ -1302,7 +1338,15 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		}
 	})
 	it.each([false, true])('applies factory options with an already booted owner: %s', (booted) => {
-		const scope = booted ? createEngine(document) : undefined
+		const scope = booted
+			? createVeneer(document, {
+					plugins: [
+						...createBootstrapPlugins(),
+						createTooltipPlugin({ boot: true }),
+						createPopoverPlugin({ boot: true }),
+					],
+				})
+			: undefined
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const component = (plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element, {
@@ -1351,7 +1395,13 @@ describe('Tip coexistence oracle', () => {
 			if (scenario !== 'late') root.append(host)
 			const oracle = await createOracle({ plugin: 'Popover', markup: host.outerHTML })
 			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('button'))
-			const scope = createEngine(root)
+			const scope = createVeneer(root, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			})
 			if (scenario === 'late') root.append(host)
 			else if (scenario === 'destroyed') {
 				createPopover(host).destroy()
@@ -1396,7 +1446,13 @@ describe('Tip coexistence oracle', () => {
 		)
 		const oracle = await createOracle({ plugin: 'Popover', markup: root.innerHTML })
 		const original = location.href
-		const scope = createEngine(root)
+		const scope = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const host = requireValue(root.querySelector<HTMLElement>('a'))
 		const expected = requireValue(oracle.root.querySelector<HTMLElement>('a'))
 		oracle.construct(expected, 'Popover')
@@ -1418,7 +1474,13 @@ describe('Tip coexistence oracle', () => {
 		const root = render('<button>Outer</button>')
 		const oracle = await createOracle({ plugin: 'Popover', markup: root.innerHTML })
 		const body = '<button data-bs-toggle="popover" data-bs-content="Inner">Inner</button>'
-		const scope = createEngine(root)
+		const scope = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const tip = createPopover(requireValue(root.querySelector<HTMLElement>('button')), {
 			animation: false,
 			container: root,
@@ -1449,6 +1511,91 @@ describe('Tip coexistence oracle', () => {
 			root.remove()
 		}
 	})
+	it.each(['tooltip', 'popover'] as const)(
+		'preserves live page description edits through hide and destroy: %s',
+		async (profile) => {
+			for (const shared of [false, true])
+				for (const removed of [false, true])
+					for (const terminal of ['hide', 'destroy']) {
+						const root = render(
+							'<button title="Hint" data-bs-content="Body" aria-describedby="author" data-bs-animation="false">Host</button>',
+						)
+						const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
+						const host = requireValue(root.querySelector('button'))
+						const expectedHost = requireValue(oracle.root.querySelector('button'))
+						const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host)
+						const other = shared
+							? (profile === 'tooltip' ? createPopover : createTooltip)(host)
+							: undefined
+						const expected = oracle.construct(
+							expectedHost,
+							profile === 'tooltip' ? 'Tooltip' : 'Popover',
+						)
+						const expectedOther = shared
+							? oracle.construct(expectedHost, profile === 'tooltip' ? 'Popover' : 'Tooltip')
+							: undefined
+						try {
+							tip.show()
+							other?.show()
+							expected.call('show')
+							expectedOther?.call('show')
+							const expectedId = expectedHost.getAttribute('aria-describedby')
+							for (const element of [host, expectedHost]) {
+								const tokens = (element.getAttribute('aria-describedby') ?? '')
+									.split(/\s+/u)
+									.filter((token) => token !== 'author' && !removed)
+								element.setAttribute('aria-describedby', [...tokens, 'page'].join(' '))
+							}
+							if (terminal === 'hide') {
+								tip.hide()
+								other?.hide()
+								expected.call('hide')
+								expectedOther?.call('hide')
+							} else {
+								tip.destroy()
+								other?.destroy()
+								expected.call('dispose')
+								expectedOther?.call('dispose')
+							}
+							expect(host.getAttribute('aria-describedby')).toBe('page')
+							const label = `tip-description:live:${terminal}`
+							const reference = expectedHost
+								.getAttribute('aria-describedby')
+								?.replace(expectedId ?? '', '@panel')
+							expect(
+								ledger.compare(
+									[
+										{
+											label,
+											readings: [{ path: 'host', property: 'description', value: reference }],
+										},
+									],
+									[
+										{
+											label,
+											readings: [
+												{
+													path: 'host',
+													property: 'description',
+													value: host.getAttribute('aria-describedby') ?? undefined,
+												},
+											],
+										},
+									],
+									terminal === 'destroy' && removed
+										? []
+										: ledger.rows.filter((row) => row.scenario === label),
+								),
+							).toEqual({ differences: [], unused: [] })
+						} finally {
+							tip.destroy()
+							other?.destroy()
+							oracle.destroy()
+							root.remove()
+						}
+					}
+		},
+	)
 	it('records author description preservation against Bootstrap overwrite', async () => {
 		const root = render(
 			'<button title="Hint" aria-describedby="author" data-bs-animation="false">Host</button>',
@@ -1615,7 +1762,13 @@ describe('Tip coexistence oracle', () => {
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			const components: Array<TooltipInterface | PopoverInterface> = []
 			const anchors: boolean[] = []
-			const scope = createEngine(root)
+			const scope = createVeneer(root, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			})
 			try {
 				for (const container of [requireValue(oracle.document.getElementById(root.id)), root]) {
 					const native = container === root
@@ -1783,10 +1936,8 @@ describe('Tip coexistence oracle', () => {
 				`<section id="delegator" style="position:fixed;left:200px;top:200px;width:500px"${overrides ? ' data-bs-placement="bottom" data-bs-delay="10"' : ''}><span class="hint" data-bs-title="Child" data-bs-placement="bottom" data-bs-custom-class="mine">Hint</span><span class="more" data-bs-placement="left" data-bs-content="Body" data-bs-animation="false">More</span></section>`,
 			)
 			const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML, frame: {} })
-			const engine = createEngine(root, {
-				plugins: createBootstrapPlugins().filter(
-					(plugin) => !['tooltip', 'popover'].includes(plugin.name),
-				),
+			const engine = createVeneer(root, {
+				plugins: createBootstrapPlugins(),
 			})
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			const parents: Array<TooltipInterface | PopoverInterface> = []
@@ -2171,7 +2322,13 @@ describe('Tooltip oracle', () => {
 			).toHaveLength(requireValue(before).length)
 		} finally {
 			component?.destroy()
-			createEngine(document).destroy()
+			createVeneer(document, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			}).destroy()
 			root.remove()
 			oracle.destroy()
 		}
@@ -2185,7 +2342,13 @@ describe('Tooltip oracle', () => {
 		root.append(fixture.element)
 		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.outerHTML, frame: {} })
 		document.body.append(root)
-		const engine = createEngine(root)
+		const engine = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const component = createTooltip(fixture.element)
 		const steps: readonly OracleStep[] = [
 			{ action: 'call', selector: '#tooltip', method: 'show' },
@@ -2244,7 +2407,13 @@ describe('Tooltip oracle', () => {
 		} finally {
 			component.destroy()
 			engine.destroy()
-			createEngine(document).destroy()
+			createVeneer(document, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			}).destroy()
 			root.remove()
 			oracle.destroy()
 		}
@@ -2256,7 +2425,13 @@ describe('Tooltip oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {
@@ -2473,7 +2648,13 @@ describe('Popover oracle', () => {
 				).toHaveLength(requireValue(before).length)
 			} finally {
 				component?.destroy()
-				createEngine(document).destroy()
+				createVeneer(document, {
+					plugins: [
+						...createBootstrapPlugins(),
+						createTooltipPlugin({ boot: true }),
+						createPopoverPlugin({ boot: true }),
+					],
+				}).destroy()
 				root.remove()
 				oracle.destroy()
 			}
@@ -2483,7 +2664,13 @@ describe('Popover oracle', () => {
 		const fixture = buildPopover()
 		fixture.element.removeAttribute('data-bs-trigger')
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const owner = new Registry(document)
 		const boot = requireValue(owner.component(createPopoverPlugin(), fixture.element))
 		const opened = createRecorder<readonly [Event]>()
@@ -2519,7 +2706,13 @@ describe('Popover oracle', () => {
 		root.append(fixture.element)
 		const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
 		document.body.append(root)
-		const engine = createEngine(root)
+		const engine = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const component = createPopover(fixture.element)
 		const steps: readonly OracleStep[] = [
 			{ action: 'call', selector: '#popover', method: 'show' },
@@ -2578,7 +2771,13 @@ describe('Popover oracle', () => {
 		} finally {
 			component.destroy()
 			engine.destroy()
-			createEngine(document).destroy()
+			createVeneer(document, {
+				plugins: [
+					...createBootstrapPlugins(),
+					createTooltipPlugin({ boot: true }),
+					createPopoverPlugin({ boot: true }),
+				],
+			}).destroy()
 			root.remove()
 			oracle.destroy()
 		}
@@ -2590,7 +2789,13 @@ describe('Popover oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

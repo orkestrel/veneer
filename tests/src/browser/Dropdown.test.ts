@@ -1,9 +1,10 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import {
+	createBootstrapPlugins,
 	createDropdownPlugin,
 	Registry,
 	createDropdown,
-	createEngine,
+	createVeneer,
 	createTooltip,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
@@ -314,7 +315,7 @@ describe('Dropdown oracle', () => {
 			)
 			root.append(fixture.element)
 			document.body.append(root)
-			const scope = createEngine(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 			const errors = createRecorder<readonly [string]>()
 			const shows = createRecorder<readonly [Event]>()
 			const controller = new AbortController()
@@ -351,7 +352,7 @@ describe('Dropdown oracle', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		document.body.append(fixture.element)
-		const scope = createEngine(fixture.toggle)
+		const scope = createVeneer(fixture.toggle, { plugins: createBootstrapPlugins() })
 		try {
 			fixture.toggle.click()
 			expect(fixture.menu.classList.contains('show')).toBe(true)
@@ -366,8 +367,8 @@ describe('Dropdown oracle', () => {
 		const fixture = buildDropdown()
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		document.body.append(fixture.element)
-		const outer = createEngine(document)
-		const inner = createEngine(fixture.element)
+		const outer = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const inner = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const component = createDropdown(fixture.toggle)
 		const hidden = createRecorder<readonly [Event]>()
 		fixture.toggle.addEventListener('hide.bs.dropdown', hidden.handler)
@@ -392,7 +393,7 @@ describe('Dropdown oracle', () => {
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const component = createDropdown(fixture.toggle)
 		try {
 			const toggle = requireValue(
@@ -436,7 +437,7 @@ describe('Dropdown oracle', () => {
 		fixture.toggle.setAttribute('data-bs-auto-close', 'false')
 		fixture.toggle.setAttribute('data-bs-display', 'dynamic')
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		try {
 			fixture.toggle.dispatchEvent(createPointerEvent('click'))
 			const previous = createDropdown(fixture.toggle)
@@ -583,7 +584,7 @@ describe('Dropdown oracle', () => {
 			).toHaveLength(3)
 		} finally {
 			component.destroy()
-			createEngine(document).destroy()
+			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 			fixture.element.remove()
 			oracle.destroy()
 		}
@@ -610,7 +611,7 @@ describe('Dropdown oracle', () => {
 				frame: {},
 			})
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			try {
 				const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
 				const transcripts = []
@@ -720,7 +721,7 @@ describe('Dropdown oracle', () => {
 		if (scenario === 'inside') steps.splice(2, 0, { action: 'click', selector: '#toggle' })
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const controller = new AbortController()
 		try {
 			if (scenario.endsWith(' veto')) {
@@ -767,7 +768,7 @@ describe('Dropdown oracle', () => {
 		root.append(fixture.element, outside)
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.outerHTML })
 		document.body.append(root)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const steps: readonly OracleStep[] = [
 			{ action: 'click', selector: '#toggle' },
 			{ action: 'click', selector: '#outside' },
@@ -805,7 +806,7 @@ describe('Dropdown oracle', () => {
 			}
 			const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			const steps: readonly OracleStep[] = [
 				{ action: 'click', selector: '#toggle' },
 				{ action: 'key', selector: '#item', key: 'Escape' },
@@ -835,7 +836,7 @@ describe('Dropdown oracle', () => {
 	it('binds typed hooks, releases the registry, and refuses work after destruction', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const hook = createRecorder<readonly [Event]>()
 		const component = createDropdown(fixture.toggle, {
 			position: { display: 'static' },
@@ -868,7 +869,7 @@ describe('Dropdown oracle', () => {
 		fixture.toggle.setAttribute('data-bs-display', 'static')
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		try {
 			const expected = await runSteps(
 				{ ...oracle, root: requireValue(oracle.root.querySelector<HTMLElement>('#dropdown')) },
@@ -916,7 +917,7 @@ describe('Dropdown oracle', () => {
 				frame: {},
 			})
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			try {
 				const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#dropdown'))
 				const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
@@ -996,7 +997,7 @@ describe('Dropdown oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

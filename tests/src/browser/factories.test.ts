@@ -2,11 +2,11 @@ import {
 	createButtonPlugin,
 	createPopoverPlugin,
 	createTooltipPlugin,
-	createEngine,
+	createVeneer,
 	createModal,
 	createOffcanvas,
 	Button,
-	Engine,
+	Veneer,
 	Registry,
 	buildPlugin,
 	createBootstrapPlugins,
@@ -17,9 +17,37 @@ import { createRecorder, waitForCondition } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 
 describe('engine boot factory', () => {
+	it('executes the Bootstrap boot guide fence', () => {
+		const veneer = createVeneer(document, { plugins: createBootstrapPlugins() })
+		veneer.destroy()
+		expect(veneer.root).toBe(document)
+		expect(veneer.destroyed).toBe(true)
+	})
+	it('keeps a bare scope inert for every family and reserves its root', () => {
+		const root = build('section')
+		root.innerHTML =
+			'<div class="alert show"><button data-bs-dismiss="alert">Close</button></div><button data-bs-toggle="button">Toggle</button><div id="bare-carousel" class="carousel" data-bs-ride="carousel"><div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Next</div></div><button data-bs-target="#bare-carousel" data-bs-slide="next">Next</button></div><button data-bs-toggle="collapse" data-bs-target="#bare-collapse">Collapse</button><div id="bare-collapse" class="collapse"></div><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"></div></div><button data-bs-toggle="modal" data-bs-target="#bare-modal">Modal</button><div id="bare-modal" class="modal"><div class="modal-dialog"></div></div><button data-bs-toggle="offcanvas" data-bs-target="#bare-offcanvas">Panel</button><div id="bare-offcanvas" class="offcanvas"></div><button data-bs-toggle="popover" title="Help">Help</button><div data-bs-spy="scroll"></div><div class="nav"><button class="active" data-bs-toggle="tab">First</button><button data-bs-toggle="tab">Next</button></div><div class="toast show"><button data-bs-dismiss="toast">Close</button></div><button data-bs-toggle="tooltip" title="Hint">Hint</button>'
+		document.body.append(root)
+		const before = root.innerHTML
+		const scope = createVeneer(root)
+		try {
+			for (const button of root.querySelectorAll('button')) button.click()
+			window.dispatchEvent(new Event('load'))
+			expect(root.innerHTML).toBe(before)
+			const registry = new Registry(document)
+			for (const plugin of createBootstrapPlugins())
+				for (const host of root.querySelectorAll<HTMLElement>('*'))
+					expect(registry.component(plugin, host)).toBeUndefined()
+			expect(createVeneer(root, { plugins: createBootstrapPlugins() })).toBe(scope)
+			expect(() => new Veneer(root)).toThrow('The root has a live scope')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 	it('executes the guide composition with individual plugins and a default-list replacement', () => {
 		const root = document.createElement('section')
-		const selected = createEngine(root, { plugins: [createButtonPlugin(), createModalPlugin()] })
+		const selected = createVeneer(root, { plugins: [createButtonPlugin(), createModalPlugin()] })
 		selected.destroy()
 		const replacement = buildPlugin({
 			name: 'button',
@@ -37,7 +65,7 @@ describe('engine boot factory', () => {
 				},
 			],
 		})
-		const engine = createEngine(root, { plugins: [...createBootstrapPlugins(), replacement] })
+		const engine = createVeneer(root, { plugins: [...createBootstrapPlugins(), replacement] })
 		const button = build('button', { attributes: { 'data-bs-toggle': 'button' } })
 		const events = createRecorder<readonly [Event]>()
 		button.addEventListener('selection-change', events.handler)
@@ -95,15 +123,19 @@ describe('engine boot factory', () => {
 		root.append(tooltip, popover)
 		document.body.append(root)
 		const registry = new Registry(document)
-		const without = createEngine(root, { plugins: [createButtonPlugin()] })
+		const without = createVeneer(root, { plugins: [createButtonPlugin()] })
 		try {
 			expect(registry.component(createTooltipPlugin(), tooltip)).toBeUndefined()
 			expect(registry.component(createPopoverPlugin(), popover)).toBeUndefined()
 		} finally {
 			without.destroy()
 		}
-		const withTips = createEngine(root, {
-			plugins: [createButtonPlugin(), createTooltipPlugin(), createPopoverPlugin()],
+		const withTips = createVeneer(root, {
+			plugins: [
+				createButtonPlugin(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
 		})
 		try {
 			expect(registry.component(createTooltipPlugin(), tooltip)).toBeDefined()
@@ -125,7 +157,7 @@ describe('engine boot factory', () => {
 				{ event: 'click', selector: '[data-bs-toggle="button"]', execute: () => clicks.handler() },
 			],
 		})
-		const engine = new Engine(host, [...createBootstrapPlugins(), replacement])
+		const engine = new Veneer(host, [...createBootstrapPlugins(), replacement])
 		try {
 			host.click()
 			expect(clicks.count).toBe(1)
@@ -148,7 +180,7 @@ describe('engine boot factory', () => {
 					: ''
 			const opener = build('button', { text: 'Open' })
 			document.body.append(opener, element)
-			const engine = createEngine(document)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			const factory = plugin === 'modal' ? createModal : createOffcanvas
 			const open = createRecorder<readonly [Event]>()
 			let veto = true
@@ -198,10 +230,10 @@ describe('engine boot factory', () => {
 
 	it('returns one scope per root and replaces a destroyed scope', () => {
 		const root = build('section')
-		const first = createEngine(root)
-		const outside = createEngine(build('section'))
+		const first = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const outside = createVeneer(build('section'))
 		try {
-			expect(createEngine(root)).toBe(first)
+			expect(createVeneer(root, { plugins: createBootstrapPlugins() })).toBe(first)
 			expect(outside).not.toBe(first)
 			expect(first.root).toBe(root)
 		} finally {
@@ -209,7 +241,7 @@ describe('engine boot factory', () => {
 			outside.destroy()
 		}
 		expect(first.destroyed).toBe(true)
-		const second = createEngine(root)
+		const second = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
 			expect(second).not.toBe(first)
 		} finally {

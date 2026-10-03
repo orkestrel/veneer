@@ -1,6 +1,12 @@
 import type { ComponentEvent, ToggleDetail } from '@src/browser'
 import type { OracleStep } from '../../setupBrowser.js'
-import { createButtonPlugin, Registry, createButton, createEngine } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createButtonPlugin,
+	Registry,
+	createButton,
+	createVeneer,
+} from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -15,7 +21,7 @@ describe('button route restriction', () => {
 			`<${tag} class="btn disabled" href="#" data-bs-toggle="button" aria-pressed="false"><span>Toggle</span></${tag}>`,
 		)
 		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
-		const scope = createEngine(root, { plugins: [createButtonPlugin()] })
+		const scope = createVeneer(root, { plugins: [createButtonPlugin()] })
 		const readings: unknown[] = []
 		try {
 			for (const container of [oracle.root, root]) {
@@ -46,7 +52,7 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 	const oracle = await createOracle({ plugin: 'Button', markup: root.outerHTML })
 	const expectedRoot = requireValue(oracle.root.querySelector('div'))
 	document.body.append(root)
-	const engine = createEngine(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 	const button = createButton(fixture.element)
 	const events = createRecorder<readonly [Event]>()
 	fixture.element.addEventListener('toggle.vn.button', events.handler)
@@ -97,7 +103,7 @@ export async function compareButton(steps: readonly OracleStep[], anchor = false
 	} finally {
 		button.destroy()
 		engine.destroy()
-		createEngine().destroy()
+		createVeneer().destroy()
 		root.remove()
 		oracle.destroy()
 	}
@@ -109,7 +115,7 @@ describe('Button', () => {
 			`<${tag} class="btn disabled" data-bs-toggle="button" aria-pressed="false"><span>Toggle</span></${tag}>`,
 		)
 		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
-		const scope = createEngine(root, { plugins: [createButtonPlugin()] })
+		const scope = createVeneer(root, { plugins: [createButtonPlugin()] })
 		try {
 			const readings = [oracle.root, root].map((container) => {
 				requireValue(container.querySelector<HTMLElement>('span')).click()
@@ -196,7 +202,7 @@ describe('Button', () => {
 			expect(button.active).toBe(true)
 			expect(createButton(fixture.element)).not.toBe(button)
 		} finally {
-			createEngine().destroy()
+			createVeneer().destroy()
 		}
 	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
@@ -204,7 +210,7 @@ describe('Button', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

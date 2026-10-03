@@ -7,6 +7,9 @@ import {
 	buildConflict,
 	buildOverlayHolds,
 	readOverlayHolds,
+	readTouchListeners,
+	readAnchorStylesheet,
+	BROWSER_PROOFS,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -35,6 +38,49 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('consumer plugin recorder', () => {
+	it('includes the composition proof in the authored browser proof population', () => {
+		expect(BROWSER_PROOFS['./src/browser/integration.test.ts']).toContain(
+			"describe('browser composition'",
+		)
+		expect(BROWSER_PROOFS['./src/browser/Veneer.test.ts']).toContain(
+			"describe('engine contexts and routing'",
+		)
+	})
+	it('reads computed author anchors and independently anchored geometry', () => {
+		const root = render(
+			'<button style="position:fixed;left:120px;top:180px;width:100px;height:40px;anchor-name:--reader-author, --reader-owned">Host</button><div style="position:fixed;position-anchor:--reader-author;left:anchor(left);top:anchor(bottom);width:10px;height:10px">Follower</div>',
+		)
+		try {
+			expect(
+				readAnchorStylesheet(
+					requireValue(root.querySelector('button')),
+					requireValue(root.querySelector('div')),
+					'--reader-owned',
+				),
+			).toEqual([
+				{ path: 'reference', property: 'anchor', value: '--reader-author' },
+				{ path: 'follower', property: 'position', value: '120,220' },
+			])
+		} finally {
+			root.remove()
+		}
+	})
+	it('reads native listeners with a sentinel control and restores the host attribute', async () => {
+		const root = render('<button data-veneer-listeners="author">Host</button>')
+		const host = requireValue(root.querySelector('button'))
+		const controller = new AbortController()
+		try {
+			expect(await readTouchListeners(host)).toBe(0)
+			host.addEventListener('mouseover', () => {}, { signal: controller.signal })
+			expect(await readTouchListeners(host)).toBe(1)
+			controller.abort()
+			expect(await readTouchListeners(host)).toBe(0)
+			expect(host.getAttribute('data-veneer-listeners')).toBe('author')
+		} finally {
+			controller.abort()
+			root.remove()
+		}
+	})
 	it('constructs a real registered family and rejects an unknown family', () => {
 		const host = build('button')
 		const hook = createRecorder<readonly [Event]>()
@@ -92,7 +138,7 @@ import {
 	buildAlert,
 	buildJourney,
 	indexByName,
-	startJourneyEngine,
+	startJourneyVeneer,
 	buildComponent,
 	buildModal,
 	buildPairScenarios,
@@ -170,7 +216,7 @@ describe('showcase mount', () => {
 		try {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
-			startJourneyEngine()
+			startJourneyVeneer()
 			const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
 			const panel = requireValue(
 				document.getElementById(requireValue(button.getAttribute('aria-controls'))),
@@ -983,7 +1029,7 @@ describe('Bootstrap oracle', () => {
 			reason: 'Control',
 			proof: 'Tip.test.ts: ledger control',
 		}
-		const foreign = { ...row, proof: 'Engine.test.ts: foreign control' }
+		const foreign = { ...row, proof: 'Veneer.test.ts: foreign control' }
 		const cited = { ...row, proof: `Tip.test.ts: ${task.name}` }
 		const ledger = new DepartureLedger([row, cited, foreign], 'Tip')
 		const separate = new DepartureLedger([row], 'Tip')

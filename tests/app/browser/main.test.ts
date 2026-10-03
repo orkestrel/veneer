@@ -1,11 +1,12 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { isRendered } from '@orkestrel/test/browser'
 import {
+	createBootstrapPlugins,
 	createButton,
 	createCarousel,
 	createCollapse,
 	createDropdown,
-	createEngine,
+	createVeneer,
 	createModal,
 	createOffcanvas,
 	createPopover,
@@ -113,7 +114,7 @@ describe('application browser entry', () => {
 			expect(toast.visible).toBe(false)
 		} finally {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
-			createEngine(document).destroy()
+			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 			root.remove()
 		}
 	})

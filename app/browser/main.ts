@@ -1,6 +1,17 @@
-import { createEngine } from '@src/browser'
+import {
+	createVeneer,
+	createBootstrapPlugins,
+	createTooltipPlugin,
+	createPopoverPlugin,
+} from '@src/browser'
 import { Showcase } from './Showcase.js'
 
 new Showcase(document).start()
-createEngine(document)
-window.addEventListener('pagehide', () => createEngine(document).destroy(), { once: true })
+createVeneer(document, {
+	plugins: [
+		...createBootstrapPlugins(),
+		createTooltipPlugin({ boot: true }),
+		createPopoverPlugin({ boot: true }),
+	],
+})
+window.addEventListener('pagehide', () => createVeneer(document).destroy(), { once: true })

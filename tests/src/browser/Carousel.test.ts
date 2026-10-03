@@ -1,5 +1,11 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createCarouselPlugin, Registry, createCarousel, createEngine } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createCarouselPlugin,
+	Registry,
+	createCarousel,
+	createVeneer,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
@@ -47,7 +53,7 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 	const previousDirection = document.documentElement.dir
 	if (scenario === 'rtl') document.documentElement.dir = 'rtl'
 	document.body.append(fixture.element)
-	const engine = createEngine(fixture.element)
+	const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 	const carousel = createCarousel(fixture.host)
 	const events = createRecorder<readonly [Event]>()
 	fixture.host.addEventListener('slide.bs.carousel', events.handler)
@@ -105,7 +111,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('matches load-time ride initialization through createEngine', async () => {
+	it('matches load-time ride initialization through createVeneer', async () => {
 		const fixture = buildCarousel()
 		fixture.element.append(build('style', { text: '.carousel-item{transition:none!important}' }))
 		fixture.host.setAttribute('data-bs-interval', '30')
@@ -134,14 +140,14 @@ describe('Carousel oracle', () => {
 				{ once: true },
 			)
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
-				createEngine(fixture.element)
+				createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 				await waitForCondition('engine load cycling', () => changes.count === 1)
 				checkpoint('carousel-load')
 			})
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(createCarousel(fixture.host).index).toBe(1)
 		} finally {
-			createEngine(fixture.element).destroy()
+			createVeneer(fixture.element, { plugins: createBootstrapPlugins() }).destroy()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -460,7 +466,7 @@ describe('Carousel oracle', () => {
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const carousel = createCarousel(fixture.host)
 		const transcripts = []
 		const holds: number[] = []
@@ -605,7 +611,7 @@ describe('Carousel oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {
