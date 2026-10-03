@@ -1,8 +1,9 @@
 import type { OracleStep } from '../../setupBrowser.js'
 import {
+	createBootstrapPlugins,
 	createOffcanvasPlugin,
 	Registry,
-	createEngine,
+	createVeneer,
 	createOffcanvas,
 	createModal,
 } from '@src/browser'
@@ -93,7 +94,7 @@ describe('offcanvas', () => {
 			'<section><button data-bs-toggle="offcanvas" data-bs-target="#focus-panel">Open</button><button id="outside">Outside</button><div id="focus-panel" class="offcanvas" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Panel</div></div></div></section>',
 		)
 		document.body.append(root)
-		const scope = createEngine(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		const opener = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]'))
 		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
 		const host = requireValue(root.querySelector<HTMLElement>('#focus-panel'))
@@ -256,7 +257,7 @@ describe('offcanvas', () => {
 					scenario === 'show veto' ? 'show.bs.offcanvas' : 'hide.bs.offcanvas',
 					(event) => event.preventDefault(),
 				)
-			if (scenario !== 'load open') createEngine(document)
+			if (scenario !== 'load open') createVeneer(document, { plugins: createBootstrapPlugins() })
 			try {
 				const actual = await runSteps(
 					{
@@ -265,7 +266,7 @@ describe('offcanvas', () => {
 						call(host, method) {
 							if (method === 'boot') {
 								host.classList.add('show')
-								createEngine(document)
+								createVeneer(document, { plugins: createBootstrapPlugins() })
 								return
 							}
 							const panel = createOffcanvas(
@@ -344,7 +345,7 @@ describe('offcanvas', () => {
 			} finally {
 				for (const host of parent.querySelectorAll<HTMLElement>('.offcanvas'))
 					new Registry(document).component(createOffcanvasPlugin(), host)?.destroy()
-				createEngine(document).destroy()
+				createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 				opener.remove()
 				parent.remove()
 				style.remove()
@@ -366,7 +367,7 @@ describe('offcanvas', () => {
 		document.body.append(element)
 		const close = createRecorder<readonly [Event]>()
 		element.addEventListener('hidden.bs.offcanvas', close.handler)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const panel = createOffcanvas(element, { on: { close: close.handler } })
 		try {
 			const opened = waitForEvent<readonly [Event]>((listener) => {
@@ -416,7 +417,7 @@ describe('offcanvas', () => {
 		})
 		first.append(trigger)
 		document.body.append(first, second)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const earlier = createOffcanvas(first)
 		const later = createOffcanvas(second)
 		try {
@@ -448,7 +449,7 @@ describe('offcanvas', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

@@ -9,12 +9,12 @@ import {
 } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
-	Engine,
+	Veneer,
 	Button,
 	buildPlugin,
 	createButton,
 	Registry,
-	createEngine,
+	createVeneer,
 	createButtonPlugin,
 	createDropdown,
 	createModalPlugin,
@@ -70,7 +70,7 @@ describe('engine contexts and routing', () => {
 			name: 'next',
 			clear: { events: ['probe-clear'], execute: () => calls.handler('next') },
 		})
-		const scope = createEngine(host, { plugins: [first.plugin, next.plugin] })
+		const scope = createVeneer(host, { plugins: [first.plugin, next.plugin] })
 		try {
 			host.dispatchEvent(new Event('probe-clear', { bubbles: true }))
 			expect(calls.calls).toEqual(destroyed ? [['first']] : [['first'], ['next']])
@@ -115,14 +115,14 @@ describe('engine contexts and routing', () => {
 			},
 		})
 		try {
-			const result = attempt(() => createEngine(host, { plugins: [plugin.plugin] }))
+			const result = attempt(() => createVeneer(host, { plugins: [plugin.plugin] }))
 			expect(result).toEqual({ success: false, error: boot })
 			expect(destroyed.count).toBe(1)
 			expect(observed.calls).toEqual([
-				[expect.objectContaining({ code: 'ENGINE_DESTROY', context: { errors: [teardown] } })],
+				[expect.objectContaining({ code: 'VENEER_DESTROY', context: { errors: [teardown] } })],
 			])
 			expect(new Registry(document).component(plugin.plugin, host)).toBeUndefined()
-			createEngine(host, { plugins: [] }).destroy()
+			createVeneer(host, { plugins: [] }).destroy()
 		} finally {
 			controller.abort()
 			host.remove()
@@ -145,7 +145,7 @@ describe('engine contexts and routing', () => {
 				{ capture: true, signal: controller.signal },
 			)
 			const first = buildEnginePlugin({ routes: [{ event: 'click', selector }] })
-			const scope = createEngine(host, { plugins: [first.plugin, createButtonPlugin()] })
+			const scope = createVeneer(host, { plugins: [first.plugin, createButtonPlugin()] })
 			try {
 				host.click()
 				expect(errors.count).toBe(selector === '[' ? 1 : 0)
@@ -168,7 +168,7 @@ describe('engine contexts and routing', () => {
 			const later = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
 			const captured = createRecorder<readonly [RegistryInterface]>()
 			const plugin = createButtonPlugin()
-			const scope = new Engine(root, [
+			const scope = new Veneer(root, [
 				{
 					...plugin,
 					routes:
@@ -200,10 +200,10 @@ describe('engine contexts and routing', () => {
 				expect(independent.destroyed).toBe(false)
 				expect(() =>
 					registry.settle(plugin, host, {}, (context) => new Button(host, context)),
-				).toThrow(expect.objectContaining({ code: 'ENGINE_DESTROYED' }))
+				).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
 				expect(() =>
 					registry.settle(plugin, later, {}, (context) => new Button(later, context)),
-				).toThrow(expect.objectContaining({ code: 'ENGINE_DESTROYED' }))
+				).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
 				expect(plain.component(plugin, host)).toBeUndefined()
 				independent.toggle()
 				expect(later.getAttribute('aria-pressed')).toBe('true')
@@ -241,7 +241,7 @@ describe('engine contexts and routing', () => {
 		try {
 			const result = attempt(
 				() =>
-					new Engine(root, [
+					new Veneer(root, [
 						{
 							...plugin,
 							boot: {
@@ -264,7 +264,7 @@ describe('engine contexts and routing', () => {
 			expect(created.calls[0]?.[0].destroyed).toBe(true)
 			expect(new Registry(root).component(plugin, host)).toBeUndefined()
 			expect(result.success ? result.value.destroyed : undefined).toBe(deferred ? true : undefined)
-			new Engine(root, []).destroy()
+			new Veneer(root, []).destroy()
 		} finally {
 			for (const [component] of created.calls) component.destroy()
 			controller.abort()
@@ -291,12 +291,12 @@ describe('engine contexts and routing', () => {
 			const incumbent = holder.plugin.create(second, registry)
 			const failures = createRecorder<readonly [unknown]>()
 			const observed = createRecorder<readonly [unknown]>()
-			const scopes = createRecorder<readonly [ReturnType<typeof createEngine>]>()
+			const scopes = createRecorder<readonly [ReturnType<typeof createVeneer>]>()
 			const plugin = buildPlugin({
 				name: 'button',
 				is: createButtonPlugin().is,
 				create: (element, context) => {
-					scopes.handler(createEngine(root))
+					scopes.handler(createVeneer(root, { plugins: createBootstrapPlugins() }))
 					const result = attempt(() => new Button(element, context))
 					if (result.success) return result.value
 					failures.handler(result.error)
@@ -315,7 +315,7 @@ describe('engine contexts and routing', () => {
 				{ capture: true, signal: controller.signal },
 			)
 			try {
-				const result = attempt(() => createEngine(root, { plugins: [plugin] }))
+				const result = attempt(() => createVeneer(root, { plugins: [plugin] }))
 				expect(result.success).toBe(deferred)
 				if (deferred) {
 					realm.dispatchEvent(new Event('load'))
@@ -329,7 +329,7 @@ describe('engine contexts and routing', () => {
 				expect(scope.destroyed).toBe(true)
 				expect(registry.component(plugin, first)).toBeUndefined()
 				expect(incumbent.destroyed).toBe(false)
-				const fresh = createEngine(root, { plugins: [] })
+				const fresh = createVeneer(root, { plugins: [] })
 				expect(fresh).not.toBe(scope)
 				fresh.destroy()
 			} finally {
@@ -344,7 +344,7 @@ describe('engine contexts and routing', () => {
 		const root = render(
 			'<button data-bs-toggle="collapse" data-bs-target=".multi">Open</button><div class="collapse multi"></div><div class="collapse multi"></div>',
 		)
-		const scope = createEngine(root, { plugins: [createCollapsePlugin()] })
+		const scope = createVeneer(root, { plugins: [createCollapsePlugin()] })
 		const panels = root.querySelectorAll<HTMLElement>('.multi')
 		const second = requireValue(panels[1])
 		const shows = createRecorder<readonly [Event]>()
@@ -373,13 +373,13 @@ describe('engine contexts and routing', () => {
 			},
 			boot: { selector: '[data-notice]' },
 		})
-		const scope = createEngine(root, { plugins: [plugin] })
+		const scope = createVeneer(root, { plugins: [plugin] })
 		const second = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
 		try {
 			scope.destroy()
 			const context = requireValue(contexts.calls[0]?.[0])
 			expect(() => new Button(second, context, { on: { toggle: rejected.handler } })).toThrow(
-				expect.objectContaining({ code: 'ENGINE_DESTROYED' }),
+				expect.objectContaining({ code: 'VENEER_DESTROYED' }),
 			)
 			expect(second.getAttribute('aria-pressed')).toBeNull()
 			expect(context.component(second)).toBeUndefined()
@@ -431,7 +431,7 @@ describe('engine contexts and routing', () => {
 			clear: { events: ['custom'], execute: () => calls.handler('clear') },
 		})
 		const calls = createRecorder<readonly [string]>()
-		const scope = createEngine(host, { plugins: [first.plugin, next.plugin] })
+		const scope = createVeneer(host, { plugins: [first.plugin, next.plugin] })
 		try {
 			host.dispatchEvent(new Event('custom', { bubbles: true }))
 			expect(next.creations.count).toBe(1)
@@ -494,7 +494,7 @@ describe('engine contexts and routing', () => {
 			)
 			if (name === 'tooltip' || name === 'popover') host.setAttribute('data-bs-trigger', 'click')
 			if (name === 'toast') host.classList.add('show')
-			const scope = createEngine(root, {
+			const scope = createVeneer(root, {
 				plugins: createBootstrapPlugins().map((plugin) => ({
 					name: plugin.name,
 					is: plugin.is,
@@ -542,7 +542,7 @@ describe('engine contexts and routing', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
 		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
-		const engine = new Engine(host, [fixture.plugin])
+		const engine = new Veneer(host, [fixture.plugin])
 		try {
 			expect(fixture.creations.count).toBe(1)
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
@@ -560,10 +560,10 @@ describe('engine contexts and routing', () => {
 	it('returns the live scope despite other plugins and rejects another constructor', () => {
 		const host = build('button', { attributes: { 'data-bs-toggle': 'button' } })
 		document.body.append(host)
-		const engine = createEngine(host, { plugins: [] })
+		const engine = createVeneer(host, { plugins: [] })
 		try {
-			expect(createEngine(host, { plugins: [createButtonPlugin()] })).toBe(engine)
-			expect(() => new Engine(host)).toThrow(expect.objectContaining({ code: 'ENGINE_ROOT' }))
+			expect(createVeneer(host, { plugins: [createButtonPlugin()] })).toBe(engine)
+			expect(() => new Veneer(host)).toThrow(expect.objectContaining({ code: 'VENEER_ROOT' }))
 			host.click()
 			expect(host.classList.contains('active')).toBe(false)
 		} finally {
@@ -593,7 +593,7 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const engine = new Engine(host, [first.plugin, second.plugin])
+		const engine = new Veneer(host, [first.plugin, second.plugin])
 		try {
 			host.click()
 			expect(calls.count).toBe(0)
@@ -629,8 +629,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const outer = new Engine(root, [fixture.plugin])
-		const inner = new Engine(nested, [fixture.plugin])
+		const outer = new Veneer(root, [fixture.plugin])
+		const inner = new Veneer(nested, [fixture.plugin])
 		try {
 			button.addEventListener('click', (event) => event.stopPropagation())
 			child.dispatchEvent(createPointerEvent('click'))
@@ -665,8 +665,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const inner = new Engine(root, [fixture.plugin])
-		const outer = new Engine(document, [fixture.plugin])
+		const inner = new Veneer(root, [fixture.plugin])
+		const outer = new Veneer(document, [fixture.plugin])
 		try {
 			button.click()
 			expect(calls.count).toBe(1)
@@ -687,8 +687,8 @@ describe('engine contexts and routing', () => {
 			boot: { selector: '[data-notice]' },
 			clear: { events: ['click'], execute: (_event, context) => contexts.handler(context) },
 		})
-		const inner = new Engine(nested, [fixture.plugin])
-		const outer = new Engine(root, [fixture.plugin])
+		const inner = new Veneer(nested, [fixture.plugin])
+		const outer = new Veneer(root, [fixture.plugin])
 		try {
 			document.body.click()
 			expect(contexts.count).toBe(2)
@@ -707,7 +707,7 @@ describe('engine contexts and routing', () => {
 			'<section id="context-accordion"><button data-bs-toggle="collapse" data-bs-target="#context-panel">Open</button><div id="context-panel" class="collapse" data-bs-parent="#context-accordion"></div><div class="collapse show" data-bs-parent="#context-accordion"></div></section>',
 		)
 		document.body.append(root)
-		const engine = createEngine(root, { plugins: [createCollapsePlugin()] })
+		const engine = createVeneer(root, { plugins: [createCollapsePlugin()] })
 		try {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const sibling = requireValue(root.querySelectorAll<HTMLElement>('.collapse, .collapsing')[1])
@@ -726,7 +726,7 @@ describe('engine contexts and routing', () => {
 			'<nav class="nav"><button class="active" data-bs-toggle="tab">First</button><button data-bs-toggle="tab">Next</button></nav>',
 		)
 		document.body.append(root)
-		const engine = createEngine(root, { plugins: [createTabPlugin()] })
+		const engine = createVeneer(root, { plugins: [createTabPlugin()] })
 		try {
 			requireValue(root.querySelector('button')).dispatchEvent(
 				createKeyboardEvent('keydown', { key: 'ArrowRight' }),
@@ -745,7 +745,7 @@ describe('engine contexts and routing', () => {
 			'<section data-bs-toggle="tooltip" data-bs-selector=".child" data-bs-trigger="click"><button class="child" title="Child">Child</button></section>',
 		)
 		document.body.append(root)
-		const engine = createEngine(root, { plugins: [createTooltipPlugin()] })
+		const engine = createVeneer(root, { plugins: [createTooltipPlugin({ boot: true })] })
 		try {
 			const child = requireValue(root.querySelector<HTMLElement>('button'))
 			child.click()
@@ -765,7 +765,7 @@ describe('engine contexts and routing', () => {
 		const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
 		const sibling = requireValue(root.querySelectorAll<HTMLElement>('.collapse')[1])
 		const component = createCollapse(panel, { toggle: false })
-		const engine = createEngine(root)
+		const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
 			component.show()
 			const other = requireValue(new Registry(document).component(createCollapsePlugin(), sibling))
@@ -787,7 +787,7 @@ describe('engine contexts and routing', () => {
 		root.write('<!doctype html><html><body><button data-notice>Tip</button></body></html>')
 		expect(root.readyState).toBe('loading')
 		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
-		const engine = new Engine(root, [fixture.plugin])
+		const engine = new Veneer(root, [fixture.plugin])
 		try {
 			expect(fixture.creations.count).toBe(0)
 			const loaded = waitForEvent<readonly [Event]>((listener) => {
@@ -820,7 +820,7 @@ describe('engine contexts and routing', () => {
 				},
 			}),
 		})
-		const engine = new Engine(host, [fixture.plugin])
+		const engine = new Veneer(host, [fixture.plugin])
 		try {
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
 			let failure: unknown
@@ -829,7 +829,7 @@ describe('engine contexts and routing', () => {
 			} catch (error) {
 				failure = error
 			}
-			expect(isVeneerError(failure) && failure.code).toBe('ENGINE_DESTROY')
+			expect(isVeneerError(failure) && failure.code).toBe('VENEER_DESTROY')
 			expect(failure).toHaveProperty('context', {
 				errors: [new Error('Teardown boundary failure')],
 			})
@@ -852,7 +852,7 @@ describe('engine oracle departures', () => {
 				'<button id="opener" data-bs-toggle="modal" data-bs-target="#escape-dialog">Open</button><div id="escape-dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="dropdown"><button id="menu-toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button id="menu-item" class="dropdown-item">Choose</button></div></div></div></div></div>',
 			)
 			const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
-			const scope = createEngine(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 			const readings: unknown[] = []
 			try {
 				for (const container of [oracle.root, root]) {
@@ -894,8 +894,8 @@ describe('engine oracle departures', () => {
 		const root = render(
 			'<section><div class="dropdown"><button id="limited-menu" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"></div></div><button data-bs-toggle="modal" data-bs-target="#limited-dialog">Modal</button><button data-bs-toggle="button">Button</button></section><div id="limited-dialog" class="modal"><div class="modal-dialog"></div></div>',
 		)
-		const outer = createEngine(root)
-		const inner = createEngine(requireValue(root.querySelector<HTMLElement>('section')), {
+		const outer = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const inner = createVeneer(requireValue(root.querySelector<HTMLElement>('section')), {
 			plugins: [createButtonPlugin()],
 		})
 		const menu = createDropdown(requireValue(root.querySelector<HTMLElement>('#limited-menu')))
@@ -927,8 +927,8 @@ describe('engine oracle departures', () => {
 		const subtree = requireValue(root.querySelector<HTMLElement>('section'))
 		const host = requireValue(root.querySelector<HTMLElement>('#owned-dialog'))
 		document.body.append(host)
-		const outer = createEngine(document)
-		const inner = createEngine(subtree)
+		const outer = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const inner = createVeneer(subtree, { plugins: createBootstrapPlugins() })
 		try {
 			requireValue(subtree.querySelector<HTMLElement>('button')).click()
 			const modal = requireValue(new Registry(document).component(createModalPlugin(), host))
@@ -952,7 +952,7 @@ describe('engine oracle departures', () => {
 				'<section><div class="nav"><div class="dropdown"><button id="first" data-bs-toggle="dropdown">First</button><div class="dropdown-menu"><button id="tab" class="dropdown-item" data-bs-toggle="tab" data-bs-target="#pane">Tab</button><button id="modal" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#dialog">Modal</button><button id="stop" class="dropdown-item">Stop</button></div></div></div><div class="dropdown"><button id="second" data-bs-toggle="dropdown">Second</button><div class="dropdown-menu"></div></div><div id="pane" class="tab-pane"></div><div id="dialog" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div></section>',
 			)
 			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
-			const scope = createEngine(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 			const readings: string[][] = []
 			try {
 				for (const container of [oracle.root, root]) {
@@ -1002,8 +1002,8 @@ describe('engine oracle departures', () => {
 		const inner = build('section')
 		outer.append(inner)
 		document.body.append(outer)
-		const first = createEngine(outer, { plugins: [createAlertPlugin()] })
-		const second = createEngine(inner, { plugins: [createToastPlugin()] })
+		const first = createVeneer(outer, { plugins: [createAlertPlugin()] })
+		const second = createVeneer(inner, { plugins: [createToastPlugin()] })
 		const alert = createAlertPlugin().create(inner, new Registry(document))
 		const toast = createToastPlugin().create(inner, new Registry(document))
 		try {
@@ -1072,51 +1072,66 @@ describe('engine oracle departures', () => {
 		}
 		expect(toast.destroyed).toBe(true)
 	})
-	it('boots configured hosts and releases stale registrations safely', async () => {
-		const root = render(
-			'<button data-bs-toggle="tooltip" title="Hint">Hint</button><button data-bs-toggle="popover" title="Details" data-bs-content="Body">Details</button>',
-		)
-		const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
-		const scope = createEngine(root, { plugins: [createTooltipPlugin(), createPopoverPlugin()] })
-		try {
-			const [expected, actual] = [oracle.root, root].map((container) => [
-				{
-					label: 'tip-boot',
-					readings: [...container.querySelectorAll('button')].flatMap((host) =>
-						['title', 'data-bs-original-title'].map((property) => ({
-							path: requireValue(host.getAttribute('data-bs-toggle')),
-							property,
-							value: host.getAttribute(property) ?? undefined,
-						})),
-					),
-				},
-			])
-			expect(
-				ledger.compare(
-					requireValue(expected),
-					requireValue(actual),
-					ledger.rows.filter((row) => row.scenario === 'tip-boot'),
-				),
-			).toEqual({ differences: [], unused: [] })
-			for (const plugin of createBootstrapPlugins().filter((candidate) =>
-				['tooltip', 'popover'].includes(candidate.name),
-			)) {
-				const host = requireValue(
-					root.querySelector<HTMLElement>('[data-bs-toggle="' + plugin.name + '"]'),
-				)
-				const original = requireValue(new Registry(document).component(plugin, host))
-				original.destroy()
-				expect(new Registry(document).component(plugin, host)).toBeUndefined()
+	it.each([false, true])(
+		'matches Bootstrap page script tip initialization, boot=%s',
+		async (boot) => {
+			const root = render(
+				'<button data-bs-toggle="tooltip" title="Hint">Hint</button><button data-bs-toggle="popover" title="Details" data-bs-content="Body">Details</button>',
+			)
+			const oracle = await createOracle({ plugin: 'Tooltip', markup: root.innerHTML })
+			if (boot) {
+				for (const host of oracle.root.querySelectorAll('[data-bs-toggle="tooltip"]'))
+					oracle.construct(host, 'Tooltip')
+				for (const host of oracle.root.querySelectorAll('[data-bs-toggle="popover"]'))
+					oracle.construct(host, 'Popover')
 			}
-		} finally {
-			scope.destroy()
-			oracle.destroy()
-			root.remove()
-		}
-	})
+			const scope = createVeneer(root, {
+				plugins: boot
+					? [
+							...createBootstrapPlugins(),
+							createTooltipPlugin({ boot: true }),
+							createPopoverPlugin({ boot: true }),
+						]
+					: createBootstrapPlugins(),
+			})
+			try {
+				const [expected, actual] = [oracle.root, root].map((container) => [
+					{
+						label: 'tip-boot',
+						readings: [...container.querySelectorAll('button')].flatMap((host) =>
+							['title', 'data-bs-original-title'].map((property) => ({
+								path: requireValue(host.getAttribute('data-bs-toggle')),
+								property,
+								value: host.getAttribute(property) ?? undefined,
+							})),
+						),
+					},
+				])
+				expect(ledger.compare(requireValue(expected), requireValue(actual), [])).toEqual({
+					differences: [],
+					unused: [],
+				})
+				for (const plugin of createBootstrapPlugins().filter((candidate) =>
+					['tooltip', 'popover'].includes(candidate.name),
+				)) {
+					const host = requireValue(
+						root.querySelector<HTMLElement>('[data-bs-toggle="' + plugin.name + '"]'),
+					)
+					const original = new Registry(document).component(plugin, host)
+					expect(original !== undefined).toBe(boot)
+					original?.destroy()
+					expect(new Registry(document).component(plugin, host)).toBeUndefined()
+				}
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 })
 
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Engine')
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Veneer')
 it('consumes every selected departure', () => {
 	expect(ledger.unused).toEqual([])
 	expect(ledger.unproven).toEqual([])

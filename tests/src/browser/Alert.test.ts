@@ -1,5 +1,11 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createAlertPlugin, Registry, createAlert, createEngine } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createAlertPlugin,
+	Registry,
+	createAlert,
+	createVeneer,
+} from '@src/browser'
 import { readDepartures } from '../../setup.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
@@ -35,7 +41,7 @@ export async function compareAlert(
 	const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
 	const expectedRoot = requireValue(oracle.root.querySelector('div'))
 	document.body.append(root)
-	const engine = createEngine(root)
+	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 	const alert = createAlert(fixture.element, {
 		on: {
 			close: (event) => {
@@ -316,7 +322,7 @@ describe('Alert', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 		host.addEventListener('close.bs.alert', (event) => event.preventDefault())
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

@@ -7,6 +7,7 @@ import {
 	buildModal,
 	createOracle,
 	recordTranscript,
+	readTouchListeners,
 } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
@@ -33,6 +34,7 @@ import {
 	findNext,
 	findFocusable,
 	bindEventMap,
+	bindTouch,
 	emitEvent,
 	reflow,
 	awaitTransition,
@@ -55,6 +57,7 @@ import { describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
+
 import {
 	Button,
 	Registry,
@@ -67,6 +70,28 @@ import {
 } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 
+describe('touch workaround ownership', () => {
+	it('binds independent lifetimes and releases only the aborted owner', async () => {
+		const frame = await createOracle({ plugin: 'Tooltip', markup: '<section>Child</section>' })
+		const child = requireValue(frame.root.querySelector('section'))
+		const first = new AbortController()
+		const second = new AbortController()
+		try {
+			expect(await readTouchListeners(child)).toBe(0)
+			bindTouch(frame.document, first.signal)
+			bindTouch(frame.document, second.signal)
+			expect(await readTouchListeners(child)).toBe(2)
+			first.abort()
+			expect(await readTouchListeners(child)).toBe(1)
+			second.abort()
+			expect(await readTouchListeners(child)).toBe(0)
+		} finally {
+			first.abort()
+			second.abort()
+			frame.destroy()
+		}
+	})
+})
 describe('plugin binding helpers', () => {
 	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {
 		const host = build('button')

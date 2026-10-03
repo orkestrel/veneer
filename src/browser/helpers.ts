@@ -1,6 +1,6 @@
 import type {
 	ComponentHooks,
-	EngineInteraction,
+	VeneerInteraction,
 	RegistryInterface,
 	PluginInput,
 	PluginInterface,
@@ -84,7 +84,7 @@ export function buildPlugin<T extends ComponentInterface>(
 					Object.freeze({
 						event: name,
 						selector,
-						execute: (interaction: EngineInteraction) => {
+						execute: (interaction: VeneerInteraction) => {
 							const { trigger, event, registry, signal } = interaction
 							if (signal?.aborted) return
 							const hosts = resolve ? resolve(trigger) : [trigger]
@@ -119,7 +119,7 @@ export function buildPlugin<T extends ComponentInterface>(
 			? {
 					boot: Object.freeze({
 						selector: bootSelector,
-						execute: (interaction: EngineInteraction) => {
+						execute: (interaction: VeneerInteraction) => {
 							if (interaction.signal?.aborted) return
 							const existing = interaction.registry.component(plugin, interaction.trigger)
 							if (interaction.signal?.aborted) return
@@ -159,6 +159,18 @@ export function resolvePlugins(plugins: readonly PluginInterface[]): readonly Pl
 	const resolved = new Map<string, PluginInterface>()
 	for (const plugin of plugins) resolved.set(plugin.name, plugin)
 	return Object.freeze([...resolved.values()])
+}
+
+/**
+ * Binds one lifetime's touch workaround to every body child until its signal aborts.
+ * @param document - Document whose body children receive mouseover listeners.
+ * @param signal - Lifetime cancellation signal.
+ * @example
+ * bindTouch(document, controller.signal)
+ */
+export function bindTouch(document: Document, signal: AbortSignal): void {
+	for (const child of document.body.children)
+		child.addEventListener('mouseover', () => {}, { signal })
 }
 
 /**

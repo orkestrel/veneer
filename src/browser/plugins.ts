@@ -1,4 +1,4 @@
-import type { PluginInterface } from './types.js'
+import type { PluginInterface, TipPluginOptions } from './types.js'
 import { isInstance } from '@orkestrel/contract'
 import { CLASS_NAMES } from '../core/constants.js'
 import { DROPDOWN_TOGGLE, MODAL_EVENTS, OFFCANVAS_EVENTS } from './constants.js'
@@ -272,16 +272,19 @@ export function createOffcanvasPlugin(): PluginInterface<Offcanvas> {
 
 /**
  * Creates the popover plugin without registering components or listeners.
+ * @param options - Optional boot initialization. Default: false.
  * @returns The frozen popover plugin.
  * @example
  * createPopoverPlugin()
  */
-export function createPopoverPlugin(): PluginInterface<Tip<'popover'>> {
+export function createPopoverPlugin(
+	options: TipPluginOptions = {},
+): PluginInterface<Tip<'popover'>> {
 	return buildPlugin<Tip<'popover'>>({
 		name: 'popover',
 		is: (value): value is Tip<'popover'> => isInstance(value, Tip) && value.profile === 'popover',
 		create: (element, context) => new Tip(element, context, {}, 'popover'),
-		boot: { selector: '[data-bs-toggle="popover"]' },
+		...(options.boot ? { boot: { selector: '[data-bs-toggle="popover"]' } } : {}),
 	})
 }
 
@@ -352,21 +355,24 @@ export function createToastPlugin(): PluginInterface<Toast> {
 
 /**
  * Creates the tooltip plugin without registering components or listeners.
+ * @param options - Optional boot initialization. Default: false.
  * @returns The frozen tooltip plugin.
  * @example
  * createTooltipPlugin()
  */
-export function createTooltipPlugin(): PluginInterface<Tip<'tooltip'>> {
+export function createTooltipPlugin(
+	options: TipPluginOptions = {},
+): PluginInterface<Tip<'tooltip'>> {
 	return buildPlugin<Tip<'tooltip'>>({
 		name: 'tooltip',
 		is: (value): value is Tip<'tooltip'> => isInstance(value, Tip) && value.profile === 'tooltip',
 		create: (element, context) => new Tip(element, context, {}, 'tooltip'),
-		boot: { selector: '[data-bs-toggle="tooltip"]' },
+		...(options.boot ? { boot: { selector: '[data-bs-toggle="tooltip"]' } } : {}),
 	})
 }
 
 /**
- * Creates the default plugins in Bootstrap's bundle order.
+ * Creates Bootstrap's plugins in bundle order.
  * @returns The plugins for explicit scope composition.
  * @example
  * createBootstrapPlugins()

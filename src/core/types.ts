@@ -53,9 +53,9 @@ export type ClassName = RegistryLeaf<ClassMap>
 
 /** Names a browser engine failure that callers can distinguish by code. */
 export type VeneerErrorCode =
-	| 'ENGINE_DESTROY'
-	| 'ENGINE_DESTROYED'
-	| 'ENGINE_ROOT'
+	| 'VENEER_DESTROY'
+	| 'VENEER_DESTROYED'
+	| 'VENEER_ROOT'
 	| 'REGISTRY_COMPONENT'
 	| 'REGISTRY_CONFLICT'
 	| 'TIP_HIDDEN'

@@ -85,7 +85,7 @@ import {
 	readTailwind,
 	readTheme,
 	resolveExpectation,
-	startJourneyEngine,
+	startJourneyVeneer,
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
@@ -368,7 +368,7 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, VARIANT === 'light-390')
 			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
-			const engine = startJourneyEngine()
+			const engine = startJourneyVeneer()
 			try {
 				expect(collectOverlays()).toEqual([])
 				expect(countDialogs()).toBe(0)
@@ -537,7 +537,7 @@ describe('showcase refusals', () => {
 		'leaves every frozen-state specimen where it was drawn when the engine runs',
 		async () => {
 			await buildJourney(OWN, false)
-			const engine = startJourneyEngine()
+			const engine = startJourneyVeneer()
 			try {
 				for (const [region, name, states] of FROZEN_CONTROLS) {
 					expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)

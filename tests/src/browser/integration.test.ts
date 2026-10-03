@@ -2,11 +2,14 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
 	createAlert,
+	createBootstrapPlugins,
+	createTooltipPlugin,
+	createPopoverPlugin,
 	createButton,
 	createCarousel,
 	createCollapse,
 	createDropdown,
-	createEngine,
+	createVeneer,
 	createModal,
 	createOffcanvas,
 	createPopover,
@@ -16,12 +19,99 @@ import {
 	createTooltip,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { buildButton, buildDropdown, buildModal, createOracle } from '../../setupBrowser.js'
+import {
+	BROWSER_PROOFS,
+	buildButton,
+	buildDropdown,
+	buildModal,
+	createOracle,
+	readTouchListeners,
+	DepartureLedger,
+} from '../../setupBrowser.js'
+import { cdp } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('browser composition', () => {
+	it('retains each touch workaround owner through overlap and first release', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const markup =
+			'<section><button title="Hint" data-bs-animation="false">Hint</button><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Menu</div></div></section>'
+		const native = await createOracle({ plugin: 'Tooltip', markup })
+		const oracle = await createOracle({ plugin: 'Tooltip', markup })
+		const tip = createTooltip(requireValue(native.root.querySelector<HTMLElement>('[title]')))
+		const dropdown = createDropdown(
+			requireValue(native.root.querySelector<HTMLElement>('[data-bs-toggle]')),
+		)
+		const expectedTip = oracle.construct(
+			requireValue(oracle.root.querySelector('[title]')),
+			'Tooltip',
+		)
+		const expectedDropdown = oracle.construct(
+			requireValue(oracle.root.querySelector('[data-bs-toggle]')),
+			'Dropdown',
+		)
+		const actual: string[] = []
+		const expected: string[] = []
+		try {
+			expect('ontouchstart' in native.document.documentElement).toBe(true)
+			for (const step of ['tip', 'overlap', 'release', 'closed']) {
+				if (step === 'tip') {
+					tip.show()
+					expectedTip.call('show')
+				} else if (step === 'overlap') {
+					dropdown.show()
+					expectedDropdown.call('show')
+				} else if (step === 'release') {
+					tip.hide()
+					expectedTip.call('hide')
+				} else {
+					dropdown.hide()
+					expectedDropdown.call('hide')
+				}
+				actual.push(
+					String(await readTouchListeners(requireValue(native.root.querySelector('section')))),
+				)
+				expected.push(
+					String(await readTouchListeners(requireValue(oracle.root.querySelector('section')))),
+				)
+			}
+			expect(actual).toEqual(['1', '2', '1', '0'])
+			expect(expected).toEqual(['1', '1', '0', '0'])
+			expect(
+				ledger.compare(
+					[
+						{
+							label: 'touch-ownership',
+							readings: expected.map((value, index) => ({
+								path: 'host',
+								property: String(index),
+								value,
+							})),
+						},
+					],
+					[
+						{
+							label: 'touch-ownership',
+							readings: actual.map((value, index) => ({
+								path: 'host',
+								property: String(index),
+								value,
+							})),
+						},
+					],
+					ledger.rows.filter((row) => row.scenario === 'touch-ownership'),
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			tip.destroy()
+			dropdown.destroy()
+			native.destroy()
+			oracle.destroy()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
 	it('restores and migrates a single replacement tip title with Bootstrap final state', async () => {
 		const host = build('button', { text: 'Help', attributes: { title: 'Helpful title' } })
 		document.body.append(host)
@@ -69,7 +159,7 @@ describe('browser composition', () => {
 				const outside = build('button', { text: 'Outside' })
 				fixture.element.append(outside)
 				document.body.append(fixture.element)
-				const scope = createEngine(fixture.element)
+				const scope = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 				const dropdown = createDropdown(fixture.toggle)
 				const tooltip = createTooltip(fixture.toggle, { animation: false })
 				try {
@@ -135,11 +225,6 @@ describe('browser composition', () => {
 		},
 	)
 	it('requires every departure scenario to be claimed by its named proof filter', () => {
-		const proofs = import.meta.glob('./*.test.ts', {
-			eager: true,
-			query: '?raw',
-			import: 'default',
-		})
 		const rows = readDepartures(guide, 'Engine departures')
 		const control = {
 			...requireValue(rows[0]),
@@ -147,10 +232,11 @@ describe('browser composition', () => {
 			proof: 'helpers.test.ts: planted control',
 		}
 		const unclaimed = [...rows, control].filter((row) => {
-			const source = proofs[`./${row.proof.split(':')[0]}`]
+			const source = BROWSER_PROOFS[`./src/browser/${row.proof.split(':')[0]}`]
 			if (typeof source !== 'string') return true
 			return (
 				!source.includes(`row.scenario === '${row.scenario}'`) &&
+				!source.includes('ledger.rows.filter((row) => row.scenario === label)') &&
 				!Array.from({ length: row.scenario.length }, (_, index) =>
 					row.scenario.slice(0, index + 1),
 				).some((prefix) => source.includes(`row.scenario.startsWith('${prefix}')`))
@@ -178,7 +264,13 @@ describe('browser composition', () => {
 			<div id="reader" data-bs-spy="scroll" data-bs-target="#chapters" data-bs-smooth-scroll="true" style="height:100px;overflow:auto"><section id="chapter-one" style="height:250px">One</section><section id="chapter-two" style="height:250px">Two</section></div>
 		`)
 		document.body.append(root)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createTooltipPlugin({ boot: true }),
+				createPopoverPlugin({ boot: true }),
+			],
+		})
 		try {
 			const alert = createAlert(requireValue(root.querySelector<HTMLElement>('#notice')))
 			const tooltip = createTooltip(requireValue(root.querySelector<HTMLElement>('#hint')))
@@ -267,13 +359,13 @@ describe('browser composition', () => {
 		)
 		root.append(modal.element, outerButton.element)
 		document.body.append(root)
-		const documentScope = createEngine(document)
-		const nestedScope = createEngine(modal.element)
+		const documentScope = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const nestedScope = createVeneer(modal.element, { plugins: createBootstrapPlugins() })
 		const notifications = createRecorder<readonly [Event]>()
 		nestedButton.element.addEventListener('toggle.vn.button', notifications.handler)
 		try {
-			expect(createEngine(document)).toBe(documentScope)
-			expect(createEngine(modal.element)).toBe(nestedScope)
+			expect(createVeneer(document, { plugins: createBootstrapPlugins() })).toBe(documentScope)
+			expect(createVeneer(modal.element, { plugins: createBootstrapPlugins() })).toBe(nestedScope)
 			createModal(modal.element).show()
 			await waitForCondition('modal opened', () => modal.element.classList.contains('show'))
 			nestedButton.element.click()
@@ -307,4 +399,10 @@ describe('browser composition', () => {
 			root.remove()
 		}
 	})
+})
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'integration')
+it('consumes every selected departure', () => {
+	expect(ledger.unused).toEqual([])
+	expect(ledger.unproven).toEqual([])
 })

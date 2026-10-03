@@ -458,24 +458,24 @@ export interface ComponentInterface {
 }
 
 /**
- * Describes the boot scope that serves Bootstrap's data API over a document or a subtree and owns the components it creates.
+ * Describes the boot scope that serves its listed plugins' data API over a document or a subtree and owns the components it creates.
  *
  * @remarks
- * `createEngine` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
+ * `createVeneer` returns one. The scope routes delegated clicks and keys in capture phase and clears in bubble phase, in plugin-list order. Only listed plugins supply routes, clearing, and boot initialization. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Listed boot entries initialize their matching hosts after document load. A second scope over the same root handles no event twice, and nested roots select one responsible scope per event. `destroy` destroys only the components this scope created, including a body-level modal opened by its subtree trigger.
  *
  * @example
  * ```ts
- * function release(engine: EngineInterface): void {
- * 	if (!engine.destroyed) engine.destroy()
+ * function release(veneer: VeneerInterface): void {
+ * 	if (!veneer.destroyed) veneer.destroy()
  * }
  * ```
  */
-export interface EngineInterface {
+export interface VeneerInterface {
 	/** Names the document or subtree whose data API the scope serves. */
 	readonly root: Document | HTMLElement
 	/** If `true`, `destroy` ran and the scope handles no event; if `false`, the scope is live. */
 	readonly destroyed: boolean
-	/** Removes the scope's delegated listeners and destroys every component the scope created. Thrown when a component teardown fails: `VeneerError` with code `ENGINE_DESTROY` and the aggregate errors in its context. */
+	/** Removes the scope's delegated listeners and destroys every component the scope created. Thrown when a component teardown fails: `VeneerError` with code `VENEER_DESTROY` and the aggregate errors in its context. */
 	destroy(): void
 }
 
@@ -1965,7 +1965,7 @@ export interface PopoverInput extends TooltipInput {
 }
 
 /** Carries a routed trigger, its native event, and the dispatching scope's registry to a plugin handler. */
-export interface EngineInteraction {
+export interface VeneerInteraction {
 	/** Names the originating trigger or boot host. */
 	readonly trigger: HTMLElement
 	/** Carries native input; absent for boot initialization. */
@@ -1989,7 +1989,7 @@ export interface ComponentContext<T extends ComponentInterface> {
 	 * @param component - Component to register.
 	 * @throws Thrown when a different live component holds the entry: VeneerError with code REGISTRY_CONFLICT.
 	 * @throws Thrown when the plugin guard rejects the component: VeneerError with code REGISTRY_COMPONENT.
-	 * @throws Thrown when the owning scope is destroyed: VeneerError with code ENGINE_DESTROYED. Plain registry contexts remain usable.
+	 * @throws Thrown when the owning scope is destroyed: VeneerError with code VENEER_DESTROYED. Plain registry contexts remain usable.
 	 */
 	readonly own: (component: T) => void
 	/**
@@ -2087,7 +2087,7 @@ export interface PluginRouteInterface {
 	/** Selects the closest matching trigger. */
 	readonly selector: string
 	/** Resolves hosts, applies route conditions, and performs the handler. */
-	readonly execute: (interaction: EngineInteraction) => void
+	readonly execute: (interaction: VeneerInteraction) => void
 }
 
 /** Describes bound boot work the engine runs over the root. */
@@ -2095,7 +2095,7 @@ export interface PluginBootInterface {
 	/** Selects boot hosts under the root, including the root itself. */
 	readonly selector: string
 	/** Creates or finds the component and performs its boot handler. */
-	readonly execute: (interaction: EngineInteraction) => void
+	readonly execute: (interaction: VeneerInteraction) => void
 }
 
 /** Describes a built plugin that a scope routes and a registry keys. */
@@ -2153,9 +2153,15 @@ export interface RegistryInterface {
 }
 
 /** Configures a boot scope at creation. */
-export interface EngineOptions {
-	/** Lists exactly the plugins this scope routes; later same-named entries replace in place. Default: createBootstrapPlugins(). */
+export interface VeneerOptions {
+	/** Lists exactly the routed plugins in dispatch order; a later same-named entry replaces the earlier in place. Default: none. A scope with no plugin adds no listener, boots nothing, and reserves its root. */
 	readonly plugins?: readonly PluginInterface[]
+}
+
+/** Configures optional initialization of a tip profile at scope boot. */
+export interface TipPluginOptions {
+	/** If `true`, the scope that lists the plugin creates a tip on every host its profile's toggle selector matches when the scope boots, as Bootstrap's documented page script does; if `false`, a tip host stays inert until a factory call. Default: false. */
+	readonly boot?: boolean
 }
 
 /** Names a tip's Bootstrap profile. */

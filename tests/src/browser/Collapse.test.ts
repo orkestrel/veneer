@@ -1,5 +1,11 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createCollapsePlugin, Registry, createCollapse, createEngine } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createCollapsePlugin,
+	Registry,
+	createCollapse,
+	createVeneer,
+} from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 import {
 	createRecorder,
@@ -28,7 +34,7 @@ describe('Collapse oracle', () => {
 		trigger.classList.add('disabled')
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
 		document.body.append(fixture.element)
-		const scope = createEngine(fixture.element, { plugins: [createCollapsePlugin()] })
+		const scope = createVeneer(fixture.element, { plugins: [createCollapsePlugin()] })
 		try {
 			for (const container of [oracle.root, fixture.element]) {
 				const toggle = requireValue(container.querySelector<HTMLElement>('a'))
@@ -135,7 +141,7 @@ describe('Collapse oracle', () => {
 				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><div id="prevent-panel" class="collapse"></div>',
 			)
 			const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
-			const scope = createEngine(root, { plugins: [createCollapsePlugin()] })
+			const scope = createVeneer(root, { plugins: [createCollapsePlugin()] })
 			const readings: boolean[] = []
 			try {
 				for (const container of [oracle.root, root]) {
@@ -336,7 +342,7 @@ describe('Collapse oracle', () => {
 			const fixture = buildAccordion()
 			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			try {
 				if (veto)
@@ -370,7 +376,7 @@ describe('Collapse oracle', () => {
 				requireValue(fixture.element.querySelector('#panel')).removeAttribute('data-bs-toggle')
 			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			try {
 				for (const root of [expectedRoot, fixture.element])
@@ -399,7 +405,7 @@ describe('Collapse oracle', () => {
 		const fixture = buildCollapse()
 		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
 		document.body.append(fixture.element)
-		const engine = createEngine(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 		try {
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
@@ -451,7 +457,7 @@ describe('Collapse oracle', () => {
 			const fixture = buildCollapse(horizontal, parent)
 			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
 			document.body.append(fixture.element)
-			const engine = createEngine(fixture.element)
+			const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 			try {
 				const steps: readonly OracleStep[] =
 					action === 'click'
@@ -583,7 +589,7 @@ describe('Collapse oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

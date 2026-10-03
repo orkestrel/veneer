@@ -5,6 +5,8 @@ import {
 	createAlertPlugin,
 	createBootstrapPlugins,
 	createButtonPlugin,
+	createTooltipPlugin,
+	createPopoverPlugin,
 } from '@src/browser'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +14,14 @@ import { requireValue } from '@orkestrel/test'
 import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
+	it('declares tip boot only with an explicit true option', () => {
+		for (const factory of [createTooltipPlugin, createPopoverPlugin]) {
+			expect(factory().boot).toBeUndefined()
+			expect(factory({ boot: false }).boot).toBeUndefined()
+			const plugin = factory({ boot: true })
+			expect(plugin.boot?.selector).toBe(`[data-bs-toggle="${plugin.name}"]`)
+		}
+	})
 	it('pins the restricted route list and prevents disabled dismisses before refusing them', () => {
 		const restricted = createBootstrapPlugins().flatMap((plugin) =>
 			plugin.routes
@@ -60,7 +70,7 @@ describe('plugin factories', () => {
 			}
 		}
 	})
-	it('matches every route and boot to the cited Bootstrap creation sites with tip-boot as the exception', () => {
+	it('matches every route and boot to the cited Bootstrap creation sites', () => {
 		const plugins = createBootstrapPlugins()
 		expect(plugins.map((plugin) => plugin.name)).toEqual(
 			BOOTSTRAP_PLUGIN_SITES.map((site) => site.name),
@@ -70,11 +80,6 @@ describe('plugin factories', () => {
 			expect(plugin.routes.map(({ event, selector }) => ({ event, selector }))).toEqual(site.routes)
 			expect(plugin.boot?.selector).toBe(site.boot)
 		}
-		expect(
-			BOOTSTRAP_PLUGIN_SITES.filter((site) => site.exception === 'tip-boot').map(
-				(site) => site.name,
-			),
-		).toEqual(['popover', 'tooltip'])
 	})
 	it('returns named frozen plugins whose guards accept their class and refuse another', () => {
 		const registry = new Registry(document)

@@ -6,7 +6,7 @@ import {
 	readPerception,
 	resolveAccessible,
 } from '@orkestrel/test/browser'
-import { createEngine, createModal, createToast } from '@src/browser'
+import { createBootstrapPlugins, createVeneer, createModal, createToast } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
@@ -312,7 +312,7 @@ describe('Showcase', () => {
 			expect(toast.visible).toBe(false)
 		} finally {
 			showcase.destroy()
-			createEngine(document).destroy()
+			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 		}
 	})
 

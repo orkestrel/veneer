@@ -1,6 +1,12 @@
 import type { ScrollspyInterface } from '@src/browser'
 import type { TranscriptCheckpoint } from '../../setupBrowser.js'
-import { createScrollspyPlugin, Registry, createEngine, createScrollspy } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createScrollspyPlugin,
+	Registry,
+	createVeneer,
+	createScrollspy,
+} from '@src/browser'
 import { isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { build, createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
@@ -16,7 +22,7 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Scrollspy lifetime', () => {
-	afterEach(() => createEngine(document).destroy())
+	afterEach(() => createVeneer(document, { plugins: createBootstrapPlugins() }).destroy())
 
 	it('derives current from active links and preserves hook payload identity after writes', async () => {
 		const fixture = buildScrollspy()
@@ -157,7 +163,7 @@ describe('Scrollspy lifetime', () => {
 
 describe('Scrollspy oracle', () => {
 	afterEach(() => {
-		createEngine(document).destroy()
+		createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 		window.scrollTo({ top: 0, behavior: 'instant' })
 	})
 
@@ -286,7 +292,7 @@ describe('Scrollspy oracle', () => {
 				checkpoint('scrollspy:load')
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
-				createEngine(fixture.element)
+				createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
 				await waitForFrame()
 				await waitForFrame()
 				checkpoint('scrollspy:load')
@@ -296,10 +302,10 @@ describe('Scrollspy oracle', () => {
 			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBe(
 				createScrollspy(fixture.spy),
 			)
-			createEngine(fixture.element).destroy()
+			createVeneer(fixture.element, { plugins: createBootstrapPlugins() }).destroy()
 			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBeUndefined()
 		} finally {
-			createEngine(fixture.element).destroy()
+			createVeneer(fixture.element, { plugins: createBootstrapPlugins() }).destroy()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -637,7 +643,7 @@ describe('Scrollspy oracle', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {

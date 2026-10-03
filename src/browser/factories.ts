@@ -9,8 +9,8 @@ import type {
 	CollapseOptions,
 	DropdownInterface,
 	DropdownOptions,
-	EngineInterface,
-	EngineOptions,
+	VeneerInterface,
+	VeneerOptions,
 	ModalInterface,
 	ModalOptions,
 	OffcanvasInterface,
@@ -30,7 +30,7 @@ import { Alert } from './Alert.js'
 import { Button } from './Button.js'
 import { Carousel } from './Carousel.js'
 import { Collapse } from './Collapse.js'
-import { Engine } from './Engine.js'
+import { Veneer } from './Veneer.js'
 import { Dropdown } from './Dropdown.js'
 import { Modal } from './Modal.js'
 import { Offcanvas } from './Offcanvas.js'
@@ -40,7 +40,6 @@ import { Toast } from './Toast.js'
 import { Tip } from './Tip.js'
 import { Registry } from './Registry.js'
 import {
-	createBootstrapPlugins,
 	createAlertPlugin,
 	createButtonPlugin,
 	createCarouselPlugin,
@@ -159,19 +158,19 @@ export function createDropdown(
 }
 
 /**
- * Boots one Bootstrap data API scope per root and returns the existing live scope on repeat calls.
+ * Creates or returns a root's scope with explicitly selected plugins.
  * @param root - Document or subtree to boot. Default: document.
- * @param options - Complete plugin list used on first creation. Default: the default collection.
+ * @param options - Complete plugin list used on first creation. Default: none.
  * @returns The owning scope; destroy tears down only its owned instances.
  * @example
- * const engine = createEngine(document)
- * engine.destroy()
+ * const veneer = createVeneer(document)
+ * veneer.destroy()
  */
-export function createEngine(
+export function createVeneer(
 	root: Document | HTMLElement = document,
-	options: EngineOptions = {},
-): EngineInterface {
-	return Engine.resolve(root, options.plugins ?? createBootstrapPlugins())
+	options: VeneerOptions = {},
+): VeneerInterface {
+	return Veneer.resolve(root, options.plugins ?? [])
 }
 
 /**

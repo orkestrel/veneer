@@ -1,3 +1,5 @@
+// The provider's types add `send` to `CDPSession` in every scope that compiles this harness.
+/// <reference types="@vitest/browser-playwright" />
 import type {
 	ButtonInterface,
 	AlertInterface,
@@ -8,7 +10,7 @@ import type {
 	CarouselInterface,
 	ModalInterface,
 	OffcanvasInterface,
-	EngineInterface,
+	VeneerInterface,
 	ComponentInterface,
 	PluginInput,
 	PluginInteraction,
@@ -55,7 +57,7 @@ import {
 	waitForFrame,
 	waitForState,
 } from '@orkestrel/test/browser'
-import { page, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
@@ -88,9 +90,15 @@ import {
 	createToastPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
-	createEngine,
+	createVeneer,
+	createBootstrapPlugins,
 } from '../src/browser/index.js'
 import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
+
+/** Supplies authored family proof text, including the composition proof itself. */
+export const BROWSER_PROOFS = Object.freeze(
+	import.meta.glob('./src/browser/*.test.ts', { eager: true, query: '?raw', import: 'default' }),
+)
 
 /** Records update requests while executing the real placement lifetime. */
 export class PlacementRecorder extends Placement {
@@ -539,8 +547,8 @@ export async function traverseFocus(role: string, name: string): Promise<HTMLEle
  */
 export function destroyShowcase(): void {
 	componentRegions.clear()
-	journeyEngine?.destroy()
-	journeyEngine = undefined
+	journeyVeneer?.destroy()
+	journeyVeneer = undefined
 	mounted?.destroy()
 	mounted = undefined
 }
@@ -1270,17 +1278,23 @@ export async function executeShowcaseHarness(
 	}
 }
 
-let journeyEngine: EngineInterface | undefined
+let journeyVeneer: VeneerInterface | undefined
 const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
 
 /**
  * Boots the page's engine and releases the preceding journey scope.
  * @returns The engine owned by showcase cleanup.
  */
-export function startJourneyEngine(): EngineInterface {
-	journeyEngine?.destroy()
-	journeyEngine = createEngine(document)
-	return journeyEngine
+export function startJourneyVeneer(): VeneerInterface {
+	journeyVeneer?.destroy()
+	journeyVeneer = createVeneer(document, {
+		plugins: [
+			...createBootstrapPlugins(),
+			createTooltipPlugin({ boot: true }),
+			createPopoverPlugin({ boot: true }),
+		],
+	})
+	return journeyVeneer
 }
 
 /**
@@ -1302,7 +1316,7 @@ export async function buildComponent(
 	) {
 		await buildJourney(variant, !matchMedia('(prefers-reduced-motion: reduce)').matches)
 	}
-	if (journeyEngine === undefined) startJourneyEngine()
+	if (journeyVeneer === undefined) startJourneyVeneer()
 	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
 		await openComponentDialog(scenario.specimen)
 	const regionKey = `${scenario.specimen.region}:${scenario.specimen.navigation ?? scenario.specimen.opener ?? ''}`
@@ -3592,6 +3606,82 @@ export const TIP_OFFSET_CASES = Object.freeze([
 	'nondefault',
 ] as const)
 
+/** Reads native mouseover listeners after proving the reader observes a sentinel's acquisition and release.
+ * @param element - Connected element whose listeners are measured.
+ * @returns The native mouseover listener count.
+ * @throws Error - Thrown when the host cannot be resolved uniquely, the CDP request fails, or the sentinel does not record acquisition and release.
+ */
+export async function readTouchListeners(element: HTMLElement): Promise<number> {
+	const key = crypto.randomUUID()
+	const attribute = 'data-veneer-listeners'
+	const previous = element.getAttribute(attribute)
+	element.setAttribute(attribute, key)
+	const session = cdp()
+	const controller = new AbortController()
+	try {
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', {
+			query: `[${attribute}="${key}"]`,
+			includeUserAgentShadowDOM: true,
+		})
+		try {
+			if (search.resultCount !== 1) throw new Error('Listener reader requires one connected host')
+			const nodes = await session.send('DOM.getSearchResults', {
+				searchId: search.searchId,
+				fromIndex: 0,
+				toIndex: 1,
+			})
+			const resolved = await session.send('DOM.resolveNode', {
+				nodeId: requireValue(nodes.nodeIds[0]),
+			})
+			const objectId = requireValue(resolved.object.objectId)
+			try {
+				const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+				element.addEventListener(key, () => {}, { signal: controller.signal })
+				const during = await session.send('DOMDebugger.getEventListeners', { objectId })
+				controller.abort()
+				const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+				const control = [before, during, after].map(
+					(reading) => reading.listeners.filter((listener) => listener.type === key).length,
+				)
+				if (control.join(',') !== '0,1,0')
+					throw new Error(`Listener sentinel failed: ${control.join(',')}`)
+				return after.listeners.filter((listener) => listener.type === 'mouseover').length
+			} finally {
+				await session.send('Runtime.releaseObject', { objectId })
+			}
+		} finally {
+			await session.send('DOM.discardSearchResults', { searchId: search.searchId })
+		}
+	} finally {
+		controller.abort()
+		if (previous === null) element.removeAttribute(attribute)
+		else element.setAttribute(attribute, previous)
+	}
+}
+
+/** Reads the effective author anchor and its independently positioned follower.
+ * @param reference - Element carrying the author's anchor name.
+ * @param follower - Author element positioned against that name.
+ * @param generated - Engine-owned name omitted from the author-name reading.
+ * @returns Computed author names and the follower's viewport coordinates.
+ */
+export function readAnchorStylesheet(
+	reference: HTMLElement,
+	follower: HTMLElement,
+	generated?: string,
+): readonly TranscriptReading[] {
+	const names = getComputedStyle(reference)
+		.getPropertyValue('anchor-name')
+		.split(/,\s*/u)
+		.filter((name) => name !== generated)
+	const box = follower.getBoundingClientRect()
+	return [
+		{ path: 'reference', property: 'anchor', value: names.join(', ') || 'none' },
+		{ path: 'follower', property: 'position', value: `${box.x},${box.y}` },
+	]
+}
+
 /** Creates a same-origin Bootstrap document with a private registry and listeners.
  * @param options - Fixture markup and the Bootstrap constructor name.
  * @returns The realm and its method driver; destroy releases the entire realm.
@@ -4665,7 +4755,7 @@ export async function readTargetEvents(family: 'modal' | 'offcanvas' | 'carousel
 		plugin: family === 'modal' ? 'Modal' : family === 'offcanvas' ? 'Offcanvas' : 'Carousel',
 		markup: root.innerHTML,
 	})
-	const scope = createEngine(root)
+	const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 	const counts: number[] = []
 	try {
 		for (const container of [oracle.root, root]) {
@@ -4688,7 +4778,7 @@ export async function readTargetEvents(family: 'modal' | 'offcanvas' | 'carousel
 export const DEPARTURE_FAMILIES = createDepartureFamilies()
 
 /** Pins Bootstrap 5.3.8 data-API creation sites; method and jQuery calls are not engine routes.
- * @remarks Citations resolve under node_modules/bootstrap/js/src. Tip boot is the guide's exception;
+ * @remarks Citations resolve under node_modules/bootstrap/js/src. Tip boot requires page script;
  * tooltip.js:362 creates delegated children only after a manually constructed parent exists.
  */
 export const BOOTSTRAP_PLUGIN_SITES = [
@@ -4696,28 +4786,24 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 		name: 'alert',
 		routes: [{ event: 'click', selector: '[data-bs-dismiss="alert"]' }],
 		boot: undefined,
-		exception: undefined,
 		sites: ['alert.js:79', 'util/component-functions.js:26'],
 	},
 	{
 		name: 'button',
 		routes: [{ event: 'click', selector: '[data-bs-toggle="button"]' }],
 		boot: undefined,
-		exception: undefined,
 		sites: ['button.js:57-61'],
 	},
 	{
 		name: 'carousel',
 		routes: [{ event: 'click', selector: '[data-bs-slide], [data-bs-slide-to]' }],
 		boot: '[data-bs-ride="carousel"]',
-		exception: undefined,
 		sites: ['carousel.js:432-441', 'carousel.js:460-464'],
 	},
 	{
 		name: 'collapse',
 		routes: [{ event: 'click', selector: '[data-bs-toggle="collapse"]' }],
 		boot: undefined,
-		exception: undefined,
 		sites: ['collapse.js:280-287'],
 	},
 	{
@@ -4730,7 +4816,6 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 			{ event: 'click', selector: '[data-bs-toggle="dropdown"]:not(.disabled):not(:disabled)' },
 		],
 		boot: undefined,
-		exception: undefined,
 		sites: ['dropdown.js:419', 'dropdown.js:440-446'],
 	},
 	{
@@ -4740,7 +4825,6 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 			{ event: 'click', selector: '[data-bs-dismiss="modal"]' },
 		],
 		boot: undefined,
-		exception: undefined,
 		sites: ['modal.js:339-365', 'modal.js:370', 'util/component-functions.js:26'],
 	},
 	{
@@ -4750,7 +4834,6 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 			{ event: 'click', selector: '[data-bs-dismiss="offcanvas"]' },
 		],
 		boot: '.offcanvas.show',
-		exception: undefined,
 		sites: [
 			'offcanvas.js:232-256',
 			'offcanvas.js:259-262',
@@ -4761,15 +4844,13 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 	{
 		name: 'popover',
 		routes: [],
-		boot: '[data-bs-toggle="popover"]',
-		exception: 'tip-boot',
+		boot: undefined,
 		sites: ['popover.js:70-89', 'tooltip.js:362'],
 	},
 	{
 		name: 'scrollspy',
 		routes: [],
 		boot: '[data-bs-spy="scroll"]',
-		exception: undefined,
 		sites: ['scrollspy.js:284-286'],
 	},
 	{
@@ -4781,21 +4862,18 @@ export const BOOTSTRAP_PLUGIN_SITES = [
 			},
 		],
 		boot: '[data-bs-toggle="tab"].active, [data-bs-toggle="pill"].active, [data-bs-toggle="list"].active',
-		exception: undefined,
 		sites: ['tab.js:289-298', 'tab.js:304-306'],
 	},
 	{
 		name: 'toast',
 		routes: [{ event: 'click', selector: '[data-bs-dismiss="toast"]' }],
 		boot: undefined,
-		exception: undefined,
 		sites: ['toast.js:216', 'util/component-functions.js:26'],
 	},
 	{
 		name: 'tooltip',
 		routes: [],
-		boot: '[data-bs-toggle="tooltip"]',
-		exception: 'tip-boot',
+		boot: undefined,
 		sites: ['tooltip.js:606-632', 'tooltip.js:362'],
 	},
 ] as const

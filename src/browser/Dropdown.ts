@@ -10,7 +10,13 @@ import { parseInput } from './parsers.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError } from '@src/core'
 import { DROPDOWN_EVENTS } from './constants.js'
-import { bindEventMap, emitEvent, resolveDropdownOptions, isDisabled } from './helpers.js'
+import {
+	bindEventMap,
+	bindTouch,
+	emitEvent,
+	resolveDropdownOptions,
+	isDisabled,
+} from './helpers.js'
 import { isBrowserElement } from './validators.js'
 import { Placement } from './Placement.js'
 
@@ -126,8 +132,7 @@ export class Dropdown implements DropdownInterface {
 			!parent?.closest(`.${classes.navbar.nav.base}`)
 		) {
 			this.#touch = new AbortController()
-			for (const child of this.#element.ownerDocument.body.children)
-				child.addEventListener('mouseover', () => {}, { signal: this.#touch.signal })
+			bindTouch(this.#element.ownerDocument, this.#touch.signal)
 		}
 		this.#element.focus()
 		if (this.destroyed) return

@@ -1,5 +1,12 @@
 import type { OracleStep } from '../../setupBrowser.js'
-import { createModalPlugin, Registry, createEngine, createModal, Hold } from '@src/browser'
+import {
+	createBootstrapPlugins,
+	createModalPlugin,
+	Registry,
+	createVeneer,
+	createModal,
+	Hold,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -23,7 +30,7 @@ describe('modal', () => {
 			'<a class="disabled" href="#disabled-modal" data-bs-toggle="modal">Open</a><div id="disabled-modal" class="modal" tabindex="-1"><div class="modal-dialog"><button>Inside</button></div></div>',
 		)
 		const oracle = await createOracle({ plugin: 'Modal', markup: root.innerHTML })
-		const scope = createEngine(root, { plugins: [createModalPlugin()] })
+		const scope = createVeneer(root, { plugins: [createModalPlugin()] })
 		try {
 			for (const container of [oracle.root, root]) {
 				const trigger = requireValue(container.querySelector<HTMLElement>('a'))
@@ -106,7 +113,7 @@ describe('modal', () => {
 			'<section><button data-bs-toggle="modal" data-bs-target="#focus-panel">Open</button><button id="outside">Outside</button><div id="focus-panel" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Panel</div></div></div></section>',
 		)
 		document.body.append(root)
-		const scope = createEngine(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		const opener = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]'))
 		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
 		const host = requireValue(root.querySelector<HTMLElement>('#focus-panel'))
@@ -223,7 +230,7 @@ describe('modal', () => {
 		const original = document.body.getAttribute('style')
 		document.body.removeAttribute('style')
 		document.body.append(opener, fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		try {
 			const actual = await runSteps(
 				{
@@ -438,7 +445,7 @@ describe('modal', () => {
 					scenario === 'show veto' ? 'show.bs.modal' : 'hide.bs.modal',
 					(event) => event.preventDefault(),
 				)
-			const engine = createEngine(document)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			try {
 				const actual = await runSteps(
 					{
@@ -531,7 +538,7 @@ describe('modal', () => {
 	it('aborts an opening modal and releases its lock and registry within a bounded no-shown-event window', async () => {
 		const fixture = buildModal({ fade: true })
 		document.body.append(fixture.element)
-		const engine = createEngine(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const modal = createModal(fixture.element)
 		const events: string[] = []
 		fixture.element.addEventListener('shown.bs.modal', (event) => events.push(event.type))
@@ -559,7 +566,7 @@ describe('modal', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
 
-		const scope = createEngine(document)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		try {
