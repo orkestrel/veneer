@@ -70,6 +70,7 @@ import {
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
+	COMPONENT_WAIT,
 	DIALOG_DROPDOWN_SCENARIOS,
 	sequenceComponentScenarios,
 	FACE_SCENARIOS,
@@ -219,6 +220,21 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('waits for a component animation beyond the default condition budget', async () => {
+		const root = render('<div>Settling component</div>')
+		const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
+		try {
+			await waitForCondition(
+				'the component animation finishes beyond the default budget',
+				() => animation.playState === 'finished',
+				COMPONENT_WAIT,
+			)
+			expect(animation.playState).toBe('finished')
+		} finally {
+			animation.cancel()
+			root.remove()
+		}
+	})
 	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
 		await buildShowcase()
 		const markup = page.getByRole('region', { name: 'Accordion', exact: true }).element().innerHTML

@@ -43,7 +43,7 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
-import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest'
+import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import {
 	FACES,
 	GROUPS,
@@ -367,6 +367,7 @@ describe('showcase journeys', () => {
 		'J8 drives the engine through the component sections and opens nothing on arrival',
 		async () => {
 			await buildJourney(OWN, VARIANT === 'light-390')
+			expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
 			const engine = startJourneyEngine()
 			try {
 				expect(collectOverlays()).toEqual([])
@@ -745,7 +746,7 @@ describe('showcase statecharts', () => {
 				expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe('4')
 				expect(harness.status).toBe('idle')
 				const failures = await executeShowcaseHarness(harness)
-				expect(failures, failures.join('\n')).toEqual([])
+				assert.deepEqual(failures, [], failures.join('\n'))
 				expect(harness.failures).toEqual([])
 				expect(harness.status).toBe('passed')
 				expect(harness.failed).toBe(0)
@@ -779,7 +780,7 @@ describe('showcase statecharts', () => {
 				)
 				expect(harness.status).toBe('idle')
 				const failures = await executeShowcaseHarness(harness)
-				expect(failures, failures.join('\n')).toEqual([])
+				assert.deepEqual(failures, [], failures.join('\n'))
 				expect(harness.failures).toEqual([])
 				expect(harness.status).toBe('passed')
 				expect(harness.failed).toBe(0)
