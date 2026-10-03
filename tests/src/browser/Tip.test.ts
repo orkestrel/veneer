@@ -198,6 +198,8 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 					),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
+				// A resting cursor hovers whatever a later file renders under it, which pauses a carousel.
+				await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 				tip.destroy()
 				oracle.destroy()
 				root.remove()
