@@ -6,23 +6,26 @@
 			aria-labelledby="colored-links-light-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="vstack gap-2 w-100 bg-white text-body border rounded p-3" data-bs-theme="light">
+				<div class="vstack gap-2 w-100">
 					<a class="link-primary" href="#">Open the booking</a>
 					<a class="link-secondary" href="#">View the archive</a>
 					<a class="link-success" href="#">Confirm the delivery</a>
 					<a class="link-danger" href="#">Report a damaged crate</a>
-					<a class="link-dark" href="#">Read the dock rules</a>
+					<div class="bg-white text-body border rounded p-3" data-bs-theme="light">
+						<a class="link-dark" href="#">Read the dock rules</a>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="colored-links-light-title" class="d-block fw-semibold"
-					>Dark tones on a white surface</span
+					>Primary, secondary, success, danger, and dark links</span
 				>
 				<code class="text-body-secondary"
 					>link-primary link-secondary link-success link-danger link-dark</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>These tones keep their color in dark mode, so the surface stays white.</span
+					>Only <code>link-dark</code> keeps a white frame; the other links use the page
+					surface.</span
 				>
 			</figcaption>
 		</figure>
@@ -34,19 +37,22 @@
 			aria-labelledby="colored-links-dark-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="vstack gap-2 w-100 bg-dark text-body border rounded p-3" data-bs-theme="dark">
+				<div class="vstack gap-2 w-100">
 					<a class="link-warning" href="#">Review delayed trucks</a>
 					<a class="link-info" href="#">Check the tide table</a>
-					<a class="link-light" href="#">Open the night roster</a>
+					<div class="bg-dark text-body border rounded p-3" data-bs-theme="dark">
+						<a class="link-light" href="#">Open the night roster</a>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="colored-links-dark-title" class="d-block fw-semibold"
-					>Light tones on a dark surface</span
+					>Warning, info, and light links</span
 				>
 				<code class="text-body-secondary">link-warning link-info link-light</code>
 				<span class="d-block text-body-secondary mt-1"
-					>These tones need a dark surface for contrast in both color modes.</span
+					>Only <code>link-light</code> keeps a dark frame; the other links use the page
+					surface.</span
 				>
 			</figcaption>
 		</figure>

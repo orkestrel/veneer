@@ -38,6 +38,17 @@
 				>
 					Open the bottom panel
 				</button>
+				<button
+					id="offcanvas-disabled-toggle"
+					type="button"
+					class="btn btn-secondary disabled"
+					aria-disabled="true"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-start"
+					aria-controls="offcanvas-live-start"
+				>
+					Disabled panel toggle
+				</button>
 				<div
 					id="offcanvas-live-start"
 					class="offcanvas offcanvas-start"
@@ -59,6 +70,15 @@
 							<li>Channel: Online</li>
 							<li>Period: Q3 2026</li>
 						</ul>
+						<button
+							id="offcanvas-disabled-dismiss"
+							type="button"
+							class="btn btn-secondary disabled mt-3"
+							aria-disabled="true"
+							data-bs-dismiss="offcanvas"
+						>
+							Disabled panel dismissal
+						</button>
 					</div>
 				</div>
 				<div
@@ -124,9 +144,9 @@
 				<code class="text-body-secondary"
 					>offcanvas offcanvas-start offcanvas-end offcanvas-top offcanvas-bottom</code
 				>
-				<span class="d-block mt-1"
-					>Each button slides a real panel in over the page; Escape, the close button, and a click
-					on the backdrop close it.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The enabled buttons slide real panels in over the page; Escape, the close button, and a
+					click on the backdrop close it.</span
 				>
 			</figcaption>
 		</figure>
@@ -167,11 +187,14 @@
 					>offcanvas offcanvas-start showing offcanvas-header offcanvas-title offcanvas-body
 					offcanvas-backdrop</code
 				>
-				<span class="d-block mt-1"
-					>w-75 and position-absolute hold the panel inside this frame; showing holds it open, where
-					show would let the engine open it over the page.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>w-75</code> and <code>position-absolute</code> hold the panel inside this frame;
+					<code>showing</code> holds it open, where <code>show</code> would let the engine open it
+					over the page.</span
 				>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -210,8 +233,12 @@
 					>Sliding in from the end edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
-				<span class="d-block mt-1">showing keeps the panel visible while it slides in.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>showing</code> keeps the panel visible while it slides in.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -244,8 +271,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
-				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>h-50</code> holds the panel height to this frame.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -280,8 +311,12 @@
 					>Open from the bottom edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
-				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>h-50</code> holds the panel height to this frame.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -508,7 +543,7 @@
 				<code class="text-body-secondary"
 					>offcanvas-sm offcanvas-md offcanvas-lg offcanvas-xl offcanvas-xxl</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>From its breakpoint each panel renders its body inline; below it, the panel is a drawer
 					the engine opens.</span
 				>

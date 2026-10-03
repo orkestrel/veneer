@@ -144,8 +144,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-stack-title" class="d-block fw-semibold">Stacked in a container</span>
 				<code class="text-body-secondary">toast-container position-static toast</code>
-				<span class="d-block mt-1"
-					>position-static holds the container in this frame instead of a viewport corner.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>position-static</code> holds the container in this frame instead of a viewport
+					corner.</span
 				>
 			</figcaption>
 		</figure>
@@ -183,9 +184,45 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-live-title" class="d-block fw-semibold">Live toast</span>
 				<code class="text-body-secondary">toast-container position-fixed bottom-0 end-0 toast</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The button fades the toast in at the end corner of the window; it stays until its close
 					button dismisses it. The toasts above dismiss for real.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="toasts-refusal" class="card h-100 mb-0" aria-labelledby="toasts-refusal-title">
+			<div class="card-body">
+				<div
+					id="toasts-refusal-toast"
+					class="toast show mw-100"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+					data-bs-autohide="false"
+					data-bs-animation="false"
+				>
+					<div class="toast-header">
+						<strong class="me-auto">Retained notification</strong
+						><button
+							id="toasts-disabled-dismiss"
+							type="button"
+							class="btn-close disabled"
+							aria-disabled="true"
+							data-bs-dismiss="toast"
+							aria-label="Disabled toast dismissal"
+						></button>
+					</div>
+					<div class="toast-body">The disabled close control keeps this notification visible.</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toasts-refusal-title" class="d-block fw-semibold">Disabled toast dismissal</span
+				><code class="text-body-secondary">toast show btn-close disabled</code
+				><span class="d-block text-body-secondary mt-1"
+					>The close button remains focusable; the engine refuses its
+					<code>disabled</code> dismissal route.</span
 				>
 			</figcaption>
 		</figure>

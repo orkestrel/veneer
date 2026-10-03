@@ -65,7 +65,15 @@
 									Keep the project
 								</button>
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Archive the project
+									Archive the project</button
+								><button
+									id="modal-disabled-dismiss"
+									type="button"
+									class="btn btn-secondary disabled"
+									aria-disabled="true"
+									data-bs-dismiss="modal"
+								>
+									Disabled dialog dismissal
 								</button>
 							</div>
 						</div>
@@ -171,7 +179,7 @@
 				<code class="text-body-secondary"
 					>modal fade modal-dialog modal-dialog-centered modal-dialog-scrollable</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each button opens a real dialog over the page. Escape, the close button, and a click on
 					the backdrop close it, except the static dialog, which closes from its button alone.</span
 				>
@@ -217,11 +225,13 @@
 					>modal fade show modal-backdrop modal-dialog modal-content modal-header modal-title
 					modal-body modal-footer</code
 				>
-				<span class="d-block mt-1"
-					>position-relative and position-absolute hold the dialog and its backdrop inside this
-					frame instead of the viewport.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>position-relative</code> and <code>position-absolute</code> hold the dialog and its
+					backdrop inside this frame instead of the viewport.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -252,10 +262,12 @@
 					>Static backdrop refusing a click</span
 				>
 				<code class="text-body-secondary">modal modal-static</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The dialog scales up while the engine refuses an outside click.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -281,7 +293,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -314,7 +328,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -350,10 +366,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-sizes-title" class="d-block fw-semibold">Dialog sizes</span>
 				<code class="text-body-secondary">modal-dialog modal-sm modal-lg modal-xl</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each dialog fills the frame when the frame is narrower than its width.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -412,11 +430,13 @@
 					>Full screen at and below each breakpoint</span
 				>
 				<code class="text-body-secondary">modal-fullscreen modal-fullscreen-{breakpoint}-down</code>
-				<span class="d-block mt-1"
-					>A full screen dialog loses its margin and corners; mw-100 holds its width to this frame
-					instead of the viewport.</span
+				<span class="d-block text-body-secondary mt-1"
+					>A full screen dialog loses its margin and corners; <code>mw-100</code> holds its width to
+					this frame instead of the viewport.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

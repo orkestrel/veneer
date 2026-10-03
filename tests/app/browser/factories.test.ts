@@ -50,6 +50,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'raise',
 	'display',
 	'container',
+	'wrap',
 	'item',
 	'float',
 	'link',
@@ -69,7 +70,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'align',
 ])
 const INNER: readonly Template[] = Object.freeze([
-	'raise',
+	'wrap',
 	'item',
 	'float',
 	'scroll',
@@ -81,6 +82,7 @@ const INNER: readonly Template[] = Object.freeze([
 	'gutter',
 ])
 const TEXTLESS: readonly Template[] = Object.freeze([
+	'wrap',
 	'swatch',
 	'tint',
 	'image',
@@ -243,16 +245,14 @@ describe('createSpecimen', () => {
 				true,
 			]),
 		)
-		expect(createSpecimen(document, 'text', 'text-primary').firstElementChild?.className).toBe(
-			'text-primary',
-		)
+		expect(createSpecimen(document, 'text', 'text-primary').className).toBe('text-primary')
 		expect(
 			createSpecimen(document, 'edge', 'border-light-subtle').hasAttribute('data-bs-theme'),
 		).toBe(false)
 	})
 
 	it.each(['light', 'dark'] as const)(
-		'keeps every fixed text color readable in the %s color mode',
+		'keeps the licensed light, white, dark, and black text frames readable in the %s color mode',
 		(theme) => {
 			const before = document.documentElement.getAttribute('data-bs-theme')
 			const adopted = adoptSheet(sheet)
@@ -261,12 +261,6 @@ describe('createSpecimen', () => {
 			const host = mount(createSection(document, text, FAMILIES))
 			try {
 				const names = [
-					'text-primary',
-					'text-secondary',
-					'text-success',
-					'text-danger',
-					'text-warning',
-					'text-info',
 					'text-white',
 					'text-white-50',
 					'text-light',
@@ -476,6 +470,107 @@ describe('createEngineTable', () => {
 
 describe('createSection', () => {
 	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
+	it('keeps disabled engine triggers focusable and the frozen dismissible alert off the dismiss route', () => {
+		const host = mount(createShell(document, 'bootstrap', 'light'))
+		try {
+			const ids = [
+				'alerts-disabled-dismiss',
+				'toasts-disabled-dismiss',
+				'modal-disabled-dismiss',
+				'offcanvas-disabled-dismiss',
+				'offcanvas-disabled-toggle',
+				'navs-tabs-disabled-tab',
+				'navs-tabs-disabled-pill',
+				'list-group-disabled-list',
+				'dropdowns-disabled-toggle',
+			]
+			for (const id of ids) {
+				const trigger = requireValue(host.querySelector(`#${id}`))
+				expect(trigger.classList.contains('disabled')).toBe(true)
+				expect(trigger.hasAttribute('disabled')).toBe(false)
+				expect(trigger.matches('[data-bs-toggle], [data-bs-dismiss]')).toBe(true)
+				expect(trigger.getAttribute('aria-disabled')).toBe('true')
+				expect(trigger).toBeInstanceOf(HTMLButtonElement)
+				if (!(trigger instanceof HTMLButtonElement)) throw new Error('The trigger is not a button')
+				expect(trigger.tabIndex).toBe(0)
+			}
+			const alert = requireValue(host.querySelector('#alerts-frozen-dismissible'))
+			expect(alert.matches('.alert.alert-dismissible')).toBe(true)
+			expect(alert.querySelector('button')?.hasAttribute('data-bs-dismiss')).toBe(false)
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('orders shadows by size and leaves contextual colors and shadows on the page surface', () => {
+		const host = createShell(document, 'bootstrap', 'light')
+		expect(
+			[...host.querySelectorAll('#shadows tbody th')].map((row) => row.textContent),
+		).toStrictEqual(['none', 'sm', 'default', 'lg'])
+		for (const name of ['primary', 'secondary', 'success', 'danger', 'warning', 'info'])
+			expect(createSpecimen(document, 'text', `text-${name}`).hasAttribute('data-bs-theme')).toBe(
+				false,
+			)
+		expect(createSpecimen(document, 'raise', 'shadow').hasAttribute('data-bs-theme')).toBe(false)
+	})
+
+	it('gives wrapping flex specimens separate lines and free cross-axis space', () => {
+		const adopted = adoptSheet(sheet)
+		const host = mount(document.createElement('div'))
+		host.className = 'w-25'
+		host.append(
+			createShape(document, 'wrap', 'flex-wrap'),
+			createShape(document, 'wrap', 'align-content-start'),
+			createShape(document, 'wrap', 'align-content-end'),
+		)
+		try {
+			const wrap = requireValue(host.querySelector('.flex-wrap'))
+			const lines = [...wrap.children].map((child) => child.getBoundingClientRect().top)
+			expect(new Set(lines).size).toBe(2)
+			expect(wrap.getBoundingClientRect().height).toBeGreaterThan(
+				[...wrap.children].reduce(
+					(height, child) => height + child.getBoundingClientRect().height,
+					0,
+				),
+			)
+			const start = requireValue(host.querySelector('[class$="align-content-start"]'))
+			const end = requireValue(host.querySelector('.align-content-end'))
+			expect(
+				requireValue(end.firstElementChild).getBoundingClientRect().top -
+					end.getBoundingClientRect().top,
+			).toBeGreaterThan(
+				requireValue(start.firstElementChild).getBoundingClientRect().top -
+					start.getBoundingClientRect().top,
+			)
+		} finally {
+			host.remove()
+			adopted.release()
+		}
+	})
+
+	it('keeps overflow visible outside its frame and hints before the specimen scrollers', () => {
+		const adopted = adoptSheet(sheet)
+		const host = mount(createShell(document, 'bootstrap', 'light'))
+		try {
+			const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
+			expect(getComputedStyle(visible).overflow).toBe('visible')
+			expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
+			expect(visible.scrollWidth).toBeGreaterThan(visible.clientWidth)
+			const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
+			expect(scrollers.length).toBeGreaterThan(0)
+			for (const scroller of scrollers) {
+				expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+				expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+				expect(scroller.previousElementSibling?.textContent).toBe(
+					'Scroll sideways where the content exceeds the frame.',
+				)
+				expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe('48px')
+			}
+		} finally {
+			host.remove()
+			adopted.release()
+		}
+	})
 
 	it('labels a matrix section by its heading and holds one figure per family', () => {
 		const host = mount(createSection(document, display, FAMILIES))
@@ -581,7 +676,8 @@ describe('createSection', () => {
 	it('opens the engine section with the engine table', () => {
 		const engine = requireValue(SECTIONS.find((section) => section.id === ENGINE_SECTION))
 		const element = createSection(document, engine, FAMILIES)
-		expect(element.children[2]?.getAttribute('aria-label')).toBe('Engine modules')
+		expect(element.children[2]?.textContent).toBe('Scroll sideways to read every engine column.')
+		expect(element.children[3]?.getAttribute('aria-label')).toBe('Engine modules')
 		expect(element.querySelectorAll('figure .table-responsive')).toHaveLength(0)
 	})
 

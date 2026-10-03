@@ -160,7 +160,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-fill-title" class="d-block fw-semibold">Fill and justify</span>
 				<code class="text-body-secondary">nav-fill nav-justified</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Fill sizes items by their text; justify gives every item the same width.</span
 				>
 			</figcaption>
@@ -225,7 +225,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-panes-title" class="d-block fw-semibold">Tabs with panes</span>
 				<code class="text-body-secondary">nav-tabs tab-content tab-pane fade show active</code>
-				<span class="d-block mt-1">Each tab shows its pane and hides the other.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each tab shows its pane and hides the other.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -288,7 +290,141 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-pills-panes-title" class="d-block fw-semibold">Pills with panes</span>
 				<code class="text-body-secondary">nav-pills tab-content tab-pane fade show active</code>
-				<span class="d-block mt-1">Each pill shows its pane and hides the other.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each pill shows its pane and hides the other.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="navs-tabs-tab-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="navs-tabs-tab-refusal-title"
+		>
+			<div class="card-body">
+				<div class="nav nav-tabs" role="tablist" aria-label="tab refusal">
+					<button
+						id="navs-tabs-tab-refusal-active"
+						type="button"
+						class="nav-link active"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-tab-refusal-current"
+						aria-controls="navs-tabs-tab-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="navs-tabs-disabled-tab"
+						type="button"
+						class="nav-link disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-tab-refusal-unavailable"
+						aria-controls="navs-tabs-tab-refusal-unavailable"
+					>
+						Unavailable tab
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="navs-tabs-tab-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-tab-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="navs-tabs-tab-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-disabled-tab"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-tab-refusal-title" class="d-block fw-semibold"
+					>Disabled tab selection</span
+				><code class="text-body-secondary">nav nav-tabs nav-link disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="navs-tabs-pill-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="navs-tabs-pill-refusal-title"
+		>
+			<div class="card-body">
+				<div class="nav nav-pills" role="tablist" aria-label="pill refusal">
+					<button
+						id="navs-tabs-pill-refusal-active"
+						type="button"
+						class="nav-link active"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-pill-refusal-current"
+						aria-controls="navs-tabs-pill-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="navs-tabs-disabled-pill"
+						type="button"
+						class="nav-link disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-pill-refusal-unavailable"
+						aria-controls="navs-tabs-pill-refusal-unavailable"
+					>
+						Unavailable pill
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="navs-tabs-pill-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pill-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="navs-tabs-pill-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-disabled-pill"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-pill-refusal-title" class="d-block fw-semibold"
+					>Disabled pill selection</span
+				><code class="text-body-secondary">nav nav-pills nav-link disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

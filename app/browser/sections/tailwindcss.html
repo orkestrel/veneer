@@ -3,6 +3,7 @@
 	Bootstrap sheet. The markup stays the same under both stylesheet sets: Bootstrap classes keep
 	Bootstrap's rules, and only the Tailwind classes in this section gain rules.
 </div>
+<p class="small text-body-secondary mb-2">Scroll sideways to read the complete recipe.</p>
 <pre
 	class="bg-body-tertiary border rounded p-3 mb-4"
 	tabindex="0"
@@ -22,9 +23,9 @@
 					>Tailwind padding on a Bootstrap button</span
 				>
 				<code class="text-body-secondary">btn btn-primary px-8</code>
-				<span class="d-block mt-1"
-					>Bootstrap only: 12 px inline padding. Bootstrap with Tailwind: 32 px, because px-8 is a
-					Tailwind utility and btn keeps Bootstrap's rule.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: 12 px inline padding. Bootstrap with Tailwind: 32 px, because
+					<code>px-8</code> is a Tailwind utility and <code>btn</code> keeps Bootstrap's rule.</span
 				>
 			</figcaption>
 		</figure>
@@ -45,9 +46,10 @@
 					>Bootstrap spacing keeps its scale</span
 				>
 				<code class="text-body-secondary">d-flex gap-4 mt-3</code>
-				<span class="d-block mt-1"
-					>Both stylesheet sets: mt-3 reads 16 px and gap-4 reads 24 px. Bootstrap's spacing
-					utilities hold through their own !important declarations, not the exclusion.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Both stylesheet sets: <code>mt-3</code> reads 16 px and <code>gap-4</code> reads 24 px.
+					Bootstrap's spacing utilities hold through their own !important declarations, not the
+					exclusion.</span
 				>
 			</figcaption>
 		</figure>
@@ -67,7 +69,7 @@
 					>Collapse stays visible</span
 				>
 				<code class="text-body-secondary">collapse show</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: display block and visibility visible.</span
 				>
 			</figcaption>
@@ -89,7 +91,7 @@
 					>Container keeps Bootstrap's widths</span
 				>
 				<code class="text-body-secondary">container</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: the same width and 12 px inline padding.</span
 				>
 			</figcaption>
@@ -110,9 +112,9 @@
 					>Pill radius beside rounded-full</span
 				>
 				<code class="text-body-secondary">btn rounded-pill rounded-full</code>
-				<span class="d-block mt-1"
-					>Both stylesheet sets: Bootstrap's pill radius; rounded-pill's important declaration
-					outranks Tailwind's rounded-full.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Both stylesheet sets: Bootstrap's pill radius; <code>rounded-pill</code>'s important
+					declaration outranks Tailwind's <code>rounded-full</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -142,7 +144,7 @@
 					>Tailwind grid in a card body</span
 				>
 				<code class="text-body-secondary">card-body grid grid-cols-3 gap-3</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: the figures stack in a block. Bootstrap with Tailwind: a grid.</span
 				>
 			</figcaption>
@@ -162,7 +164,7 @@
 					>Tailwind variant at the md breakpoint</span
 				>
 				<code class="text-body-secondary">md:flex gap-3</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: stacked blocks. Bootstrap with Tailwind: a flex row from the md
 					breakpoint and stacked blocks below it.</span
 				>
@@ -183,7 +185,7 @@
 					>Arbitrary margin value</span
 				>
 				<code class="text-body-secondary">mt-[1rem]</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: 0 px top margin. Bootstrap with Tailwind: 16 px.</span
 				>
 			</figcaption>
@@ -212,7 +214,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tailwindcss-bare-title" class="d-block fw-semibold">Bare image and list</span>
 				<code class="text-body-secondary">img ul</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: the image reads display inline and the list reads disc markers,
 					because the recipe reverts Tailwind's preflight.</span
 				>
@@ -236,7 +238,7 @@
 				<code class="text-body-secondary"
 					>size-12 rounded-full bg-sky-500 ring-2 ring-sky-500 shadow-xl tracking-wide</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: none of these classes has a rule, so the disc has no size and the name is
 					plain text. Bootstrap with Tailwind: a sky disc with a shadow, and a ringed, letter-spaced
 					name.</span
@@ -264,7 +266,7 @@
 					>Tailwind dividers and vertical spacing</span
 				>
 				<code class="text-body-secondary">divide-y space-y-2</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: no rules between the invoices and no space between the steps. Bootstrap
 					with Tailwind: rules between invoices and space between steps.</span
 				>
@@ -290,10 +292,10 @@
 					>Hidden attribute with a display utility</span
 				>
 				<code class="text-body-secondary">&lt;div hidden class="d-flex"&gt;</code>
-				<span class="d-block mt-1"
-					>Bootstrap only: display flex, because d-flex outranks Bootstrap's [hidden] rule.
-					Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
-					outranks d-flex. This is the recipe's named departure.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: display flex, because <code>d-flex</code> outranks Bootstrap's [hidden]
+					rule. Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
+					outranks <code>d-flex</code>. This is the recipe's named departure.</span
 				>
 			</figcaption>
 		</figure>

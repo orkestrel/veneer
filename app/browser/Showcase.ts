@@ -1,6 +1,6 @@
 import type { ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import { MODAL_EVENTS, createToast } from '@src/browser'
+import { MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
@@ -146,8 +146,9 @@ export class Showcase {
 			!toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 		)
 			return
-		const component = createToast(toast)
-		this.#toasts.add(component)
+		const existing = new Registry(this.#document).component(createToastPlugin(), toast)
+		const component = existing ?? createToast(toast)
+		if (existing === undefined) this.#toasts.add(component)
 		component.show()
 	}
 

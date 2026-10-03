@@ -97,7 +97,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="list-group-actions-title" class="d-block fw-semibold">Links and buttons</span>
 				<code class="text-body-secondary">list-group-item list-group-item-action</code>
-				<span class="d-block mt-1">Action items shade on hover and focus.</span>
+				<span class="d-block text-body-secondary mt-1">Action items shade on hover and focus.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -349,7 +349,76 @@
 				<code class="text-body-secondary"
 					>list-group list-group-item-action tab-content tab-pane</code
 				>
-				<span class="d-block mt-1">Each item shows its pane, as a tab does.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each item shows its pane, as a tab does.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="list-group-list-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="list-group-list-refusal-title"
+		>
+			<div class="card-body">
+				<div class="list-group" role="tablist" aria-label="list refusal">
+					<button
+						id="list-group-list-refusal-active"
+						type="button"
+						class="list-group-item list-group-item-action active"
+						role="tab"
+						data-bs-toggle="list"
+						data-bs-target="#list-group-list-refusal-current"
+						aria-controls="list-group-list-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="list-group-disabled-list"
+						type="button"
+						class="list-group-item list-group-item-action disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="list"
+						data-bs-target="#list-group-list-refusal-unavailable"
+						aria-controls="list-group-list-refusal-unavailable"
+					>
+						Unavailable list
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="list-group-list-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="list-group-list-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="list-group-list-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="list-group-disabled-list"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-list-refusal-title" class="d-block fw-semibold"
+					>Disabled list selection</span
+				><code class="text-body-secondary"
+					>list-group list-group-item list-group-item-action disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

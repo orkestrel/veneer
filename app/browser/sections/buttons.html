@@ -21,20 +21,23 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-solid-title" class="d-block fw-semibold">Solid variants</span>
 				<code class="text-body-secondary">btn btn-{color} btn-link</code>
-				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The light and dark variants have contrasting frames; the other variants use the page
+					surface.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-outline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
-				<div class="d-flex flex-wrap gap-2 bg-white border rounded p-2" data-bs-theme="light">
+				<div class="d-flex flex-wrap gap-2">
 					<button type="button" class="btn btn-outline-primary">Primary</button>
 					<button type="button" class="btn btn-outline-secondary">Secondary</button>
 					<button type="button" class="btn btn-outline-success">Success</button>
 					<button type="button" class="btn btn-outline-danger">Danger</button>
 				</div>
-				<div class="d-flex flex-wrap gap-2 bg-dark border rounded p-2" data-bs-theme="dark">
+				<div class="d-flex flex-wrap gap-2">
 					<button type="button" class="btn btn-outline-warning">Warning</button>
 					<button type="button" class="btn btn-outline-info">Info</button>
 				</div>
@@ -50,7 +53,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-outline-title" class="d-block fw-semibold">Outline variants</span>
 				<code class="text-body-secondary">btn btn-outline-{color}</code>
-				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The light and dark variants have contrasting frames; the other variants use the page
+					surface.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -158,10 +164,7 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-toggle-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-center gap-2 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
 				<button
 					type="button"
 					class="btn btn-outline-primary active"
@@ -184,7 +187,9 @@
 					>Toggle buttons, pressed and not pressed</span
 				>
 				<code class="text-body-secondary">btn active</code>
-				<span class="d-block mt-1">Each press toggles active and aria-pressed together.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each press toggles <code>active</code> and <code>aria-pressed</code> together.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

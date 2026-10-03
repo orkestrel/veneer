@@ -169,8 +169,58 @@
 				<code class="text-body-secondary"
 					>alert alert-warning alert-dismissible fade show btn-close</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The close button fades the alert out and removes it from the page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="alerts-frozen" class="card h-100 mb-0" aria-labelledby="alerts-frozen-title">
+			<div class="card-body">
+				<div
+					id="alerts-frozen-dismissible"
+					class="alert alert-info alert-dismissible mb-0"
+					role="alert"
+				>
+					The shipment is ready.<button
+						id="alerts-frozen-close"
+						type="button"
+						class="btn-close"
+						aria-label="Frozen dismissal preview"
+					></button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="alerts-frozen-title" class="d-block fw-semibold">Frozen dismissible alert</span
+				><code class="text-body-secondary">alert alert-dismissible btn-close</code
+				><span class="d-block text-body-secondary mt-1"
+					>Frozen markup: this close preview has no dismissal route. The Unsaved changes alert is
+					live.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="alerts-refusal" class="card h-100 mb-0" aria-labelledby="alerts-refusal-title">
+			<div class="card-body">
+				<div id="alerts-refusal-alert" class="alert alert-info alert-dismissible mb-0" role="alert">
+					This notice keeps its disabled close control.<button
+						id="alerts-disabled-dismiss"
+						type="button"
+						class="btn-close disabled"
+						aria-disabled="true"
+						data-bs-dismiss="alert"
+						aria-label="Disabled alert dismissal"
+					></button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="alerts-refusal-title" class="d-block fw-semibold">Disabled alert dismissal</span
+				><code class="text-body-secondary">alert alert-dismissible btn-close disabled</code
+				><span class="d-block text-body-secondary mt-1"
+					>The close button remains focusable; the engine refuses its
+					<code>disabled</code> dismissal route.</span
 				>
 			</figcaption>
 		</figure>

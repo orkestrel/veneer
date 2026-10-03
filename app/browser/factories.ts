@@ -80,18 +80,10 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
  */
 export function createSpecimen(document: Document, template: Template, name: string): HTMLElement {
 	const shape = createShape(document, template, name)
-	const surface =
-		template === 'raise'
-			? 'light'
-			: template === 'text' && /^text-(?:primary|secondary|success|danger)$/u.test(name)
-				? 'light'
-				: template === 'text' && /^text-(?:warning|info)$/u.test(name)
-					? 'dark'
-					: selectSurface(name)
+	const surface = selectSurface(name)
 	if (surface === undefined) return shape
 	const frame = buildElement(document, 'div', `text-bg-${surface} rounded p-1`)
 	if (surface === 'light') frame.classList.add('bg-white')
-	if (template === 'raise') frame.classList.replace('p-1', 'p-3')
 	frame.setAttribute('data-bs-theme', surface)
 	frame.append(shape)
 	return frame
@@ -166,6 +158,20 @@ export function createShape(document: Document, template: Template, name: string
 			)
 			return stack
 		}
+		case 'wrap': {
+			const frame = buildElement(document, 'div', 'ratio ratio-1x1')
+			const container = buildElement(
+				document,
+				'div',
+				`d-flex flex-wrap border rounded ${name.startsWith('flex-') ? 'align-content-start' : ''} ${name}`,
+			)
+			for (const label of ['1', '2', '3', '4'])
+				container.append(
+					buildElement(document, 'span', 'w-50 border bg-body-tertiary small', label),
+				)
+			frame.append(container)
+			return frame
+		}
 		case 'align':
 			return buildElement(
 				document,
@@ -204,9 +210,21 @@ export function createShape(document: Document, template: Template, name: string
 			return image
 		}
 		case 'scroll': {
-			const frame = buildElement(document, 'div', 'ratio ratio-21x9 border rounded overflow-hidden')
-			const scroller = buildElement(document, 'div', `${name} p-2 small`)
-			scroller.append(
+			const specimen = buildElement(document, 'div', 'col-12 col-sm-6 text-wrap')
+			specimen.append(
+				buildElement(
+					document,
+					'p',
+					'small text-body-secondary mb-2',
+					'Scroll sideways where the content exceeds the frame.',
+				),
+			)
+			const scroller = buildElement(document, 'div', `ratio ratio-21x9 border rounded mb-5 ${name}`)
+			const content = buildElement(document, 'div', 'p-2 small text-nowrap')
+			scroller.tabIndex = 0
+			scroller.setAttribute('role', 'region')
+			scroller.setAttribute('aria-label', `${name} specimen`)
+			content.append(
 				buildElement(document, 'p', 'fw-semibold mb-1', name),
 				buildElement(
 					document,
@@ -217,10 +235,12 @@ export function createShape(document: Document, template: Template, name: string
 				buildElement(document, 'p', 'mb-1', 'The quarterly report lists every open order.'),
 				buildElement(document, 'p', 'mb-1', 'Each order carries a customer and a due date.'),
 				buildElement(document, 'p', 'mb-1', 'Late orders sort to the top of the list.'),
+				buildElement(document, 'p', 'mb-1', 'Completed orders remain in the archive.'),
 				buildElement(document, 'p', 'mb-0', 'The last line sits below the bottom edge.'),
 			)
-			frame.append(scroller)
-			return frame
+			scroller.append(content)
+			specimen.append(scroller)
+			return specimen
 		}
 		case 'size': {
 			const frame = buildElement(document, 'div', 'ratio ratio-21x9 border rounded overflow-hidden')
@@ -349,7 +369,7 @@ export function createMatrix(
 			buildElement(
 				document,
 				'th',
-				FLUID_TEMPLATES.has(template) || template === 'float' ? 'px-5' : '',
+				FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : '',
 				column ?? 'Base',
 			),
 		)
@@ -372,7 +392,11 @@ export function createMatrix(
 		)
 		line.append(header)
 		for (const name of row.names) {
-			const cell = buildElement(document, 'td')
+			const cell = buildElement(
+				document,
+				'td',
+				template === 'scroll' ? 'p-5' : template === 'raise' ? 'p-4' : '',
+			)
 			if (name !== undefined) {
 				if (template === 'tone' || name.startsWith('link-opacity-')) {
 					cell.append(buildElement(document, 'code', 'd-block text-body-secondary mb-1', name))
@@ -533,22 +557,43 @@ export function createSection(
 	element.setAttribute('aria-labelledby', `${section.id}-title`)
 	const heading = buildElement(document, 'h3', 'h5 mb-1', section.title)
 	heading.id = `${section.id}-title`
-	element.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', section.lead))
-	if (section.id === ENGINE_SECTION) element.append(createEngineTable(document, ENGINE_ROWS))
+	const lead = buildElement(document, 'p', 'text-body-secondary mb-4')
+	if (section.id === ENGINE_SECTION) {
+		for (const part of section.lead.split(/(modal-open|hide)/u))
+			lead.append(
+				part === 'modal-open' || part === 'hide'
+					? buildElement(document, 'code', 'text-body-secondary text-nowrap', part)
+					: part,
+			)
+	} else lead.textContent = section.lead
+	element.append(heading, lead)
+	if (section.id === ENGINE_SECTION)
+		element.append(
+			buildElement(
+				document,
+				'p',
+				'small text-body-secondary mb-2',
+				'Scroll sideways to read every engine column.',
+			),
+			createEngineTable(document, ENGINE_ROWS),
+		)
 	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-xl-2 g-4')
 	for (const [owner, names] of families) {
 		const { template, title } = owner
 		if (owner.section !== section.id || template === undefined || title === undefined) continue
 		if (names.length === 0) continue
-		const matrix = collectMatrix(names, owner.prefix)
+		const matrix = collectMatrix(
+			owner.prefix === 'shadow' ? ['shadow-none', 'shadow-sm', 'shadow', 'shadow-lg'] : names,
+			owner.prefix,
+		)
 		const id = `${section.id}-${title.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-')}`
 		const responsive = matrix.columns.some((column) => column !== undefined)
 		const body = document.createDocumentFragment()
-		if (responsive) {
+		if (responsive || template === 'scroll') {
 			const hint = buildElement(
 				document,
 				'p',
-				'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+				`d-flex ${template === 'scroll' ? '' : 'd-xl-none '}align-items-center gap-2 small text-body-secondary mb-2`,
 			)
 			hint.append(
 				createIcon(document, 'arrow-left-right'),
@@ -575,6 +620,8 @@ export function createSection(
 		for (const code of template.content.querySelectorAll('figcaption.card-footer > code')) {
 			code.replaceWith(createClassList(document, code.textContent))
 		}
+		for (const code of template.content.querySelectorAll('figcaption code'))
+			code.classList.add('text-body-secondary', 'text-nowrap')
 		element.append(template.content)
 	}
 	return element

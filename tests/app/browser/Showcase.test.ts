@@ -6,7 +6,14 @@ import {
 	readPerception,
 	resolveAccessible,
 } from '@orkestrel/test/browser'
-import { createBootstrapPlugins, createVeneer, createModal, createToast } from '@src/browser'
+import {
+	Registry,
+	createBootstrapPlugins,
+	createVeneer,
+	createModal,
+	createToast,
+	createToastPlugin,
+} from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
@@ -14,6 +21,44 @@ import { recipe } from '../../../app/browser/recipe.json'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 describe('Showcase', () => {
+	it('destroys only its own toasts and preserves a toast registered by the engine first', async () => {
+		const showcase = new Showcase(document)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const registry = new Registry(document)
+		let main: HTMLElement | undefined
+		try {
+			showcase.start()
+			main = requireValue(document.querySelector('main'))
+			const element = requireValue(document.getElementById('example-toast'))
+			element.classList.add('show')
+			await clickAccessible('button', 'Dismiss notification')
+			const existing = requireValue(registry.component(createToastPlugin(), element))
+			expect(existing.visible).toBe(false)
+			await clickAccessible('button', 'Show notification')
+			expect(registry.component(createToastPlugin(), element)).toBe(existing)
+			expect(existing.visible).toBe(true)
+			await clickAccessible('button', 'Show the upload toast')
+			const owned = requireValue(
+				registry.component(
+					createToastPlugin(),
+					requireValue(document.getElementById('toasts-live-toast')),
+				),
+			)
+			await clickAccessible('button', 'Show the upload toast')
+			showcase.destroy()
+			expect(owned.destroyed).toBe(true)
+			expect(existing.destroyed).toBe(false)
+			document.body.append(main)
+			await clickAccessible('button', 'Dismiss notification')
+			expect(existing.visible).toBe(false)
+			engine.destroy()
+			expect(existing.destroyed).toBe(true)
+		} finally {
+			engine.destroy()
+			showcase.destroy()
+			main?.remove()
+		}
+	})
 	it('mounts the page under the Bootstrap face and the light color mode', () => {
 		const showcase = new Showcase(document)
 		try {

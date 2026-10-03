@@ -206,7 +206,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'alerts',
 		title: 'Alerts',
 		group: 'components',
-		lead: 'Contextual feedback messages with headings, links, and icons.',
+		lead: 'Contextual feedback with live and disabled dismissals, beside a frozen dismissible alert.',
 	}),
 	Object.freeze({
 		id: 'badge',
@@ -242,7 +242,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'carousel',
 		title: 'Carousel',
 		group: 'components',
-		lead: 'Slides with controls, indicators, and captions, shown as static frames.',
+		lead: 'Live slides with controls, indicators, and captions, beside frozen transition frames.',
 	}),
 	Object.freeze({
 		id: 'close-button',
@@ -254,13 +254,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'collapse',
 		title: 'Collapse',
 		group: 'components',
-		lead: 'Content shown and hidden vertically or horizontally, in its static states.',
+		lead: 'Live vertical and horizontal disclosures; the Engine states section holds the frozen transition frame.',
 	}),
 	Object.freeze({
 		id: 'dropdowns',
 		title: 'Dropdowns',
 		group: 'components',
-		lead: 'Menus of links and actions, shown open at each placement.',
+		lead: 'Live menus at each placement, beside frozen open-menu previews.',
 	}),
 	Object.freeze({
 		id: 'list-group',
@@ -272,7 +272,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'modal',
 		title: 'Modal',
 		group: 'components',
-		lead: 'Dialog frames with a header, body, and footer at each size.',
+		lead: 'Live dialogs with dismissal controls, beside frozen frames at each size.',
 	}),
 	Object.freeze({
 		id: 'navbar',
@@ -284,13 +284,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'navs-tabs',
 		title: 'Navs and tabs',
 		group: 'components',
-		lead: 'Navigation links as tabs, pills, and underlines, with tab panes.',
+		lead: 'Live tab and pill panes with disabled selections, beside frozen navigation states.',
 	}),
 	Object.freeze({
 		id: 'offcanvas',
 		title: 'Offcanvas',
 		group: 'components',
-		lead: 'Sidebar panels from each edge, shown open in static frames.',
+		lead: 'Live panels from each edge, beside frozen placement and transition frames.',
 	}),
 	Object.freeze({
 		id: 'pagination',
@@ -308,7 +308,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'popovers',
 		title: 'Popovers',
 		group: 'components',
-		lead: 'Floating panels with a header and body at each placement.',
+		lead: 'Live popover triggers, beside frozen panels at each placement.',
 	}),
 	Object.freeze({
 		id: 'progress',
@@ -332,7 +332,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'tooltips',
 		title: 'Tooltips',
 		group: 'components',
-		lead: 'Short text labels at each placement.',
+		lead: 'Live tooltip triggers, beside frozen labels at each placement.',
 	}),
 	Object.freeze({
 		id: 'clearfix',
@@ -518,7 +518,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'engine-states',
 		title: 'Engine-set states',
 		group: 'engine',
-		lead: "Classes Bootstrap's JavaScript writes, shown as static states; the engine also writes modal-open and hide, which no Bootstrap rule styles.",
+		lead: 'Frozen previews of engine-written classes; each caption names a live example. The engine also writes modal-open and hide, which no Bootstrap rule styles.',
 	}),
 	Object.freeze({
 		id: 'live-components',
@@ -820,7 +820,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		prefix: 'flex',
 		values: Object.freeze(['wrap', 'nowrap', 'wrap-reverse']),
 		section: 'flex',
-		template: 'container',
+		template: 'wrap',
 		title: 'Flex wrap',
 	}),
 	Object.freeze({
@@ -844,7 +844,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({
 		prefix: 'align-content',
 		section: 'flex',
-		template: 'container',
+		template: 'wrap',
 		title: 'Align content',
 	}),
 	Object.freeze({

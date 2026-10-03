@@ -13993,9 +13993,9 @@
 					>accordion accordion-item accordion-header accordion-button collapsed accordion-collapse
 					collapse show accordion-body</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Opening an item closes the open one, because each panel names its accordion in
-					data-bs-parent.</span
+					<code>data-bs-parent</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -14251,8 +14251,58 @@
 				<code class="text-body-secondary"
 					>alert alert-warning alert-dismissible fade show btn-close</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The close button fades the alert out and removes it from the page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="alerts-frozen" class="card h-100 mb-0" aria-labelledby="alerts-frozen-title">
+			<div class="card-body">
+				<div
+					id="alerts-frozen-dismissible"
+					class="alert alert-info alert-dismissible mb-0"
+					role="alert"
+				>
+					The shipment is ready.<button
+						id="alerts-frozen-close"
+						type="button"
+						class="btn-close"
+						aria-label="Frozen dismissal preview"
+					></button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="alerts-frozen-title" class="d-block fw-semibold">Frozen dismissible alert</span
+				><code class="text-body-secondary">alert alert-dismissible btn-close</code
+				><span class="d-block text-body-secondary mt-1"
+					>Frozen markup: this close preview has no dismissal route. The Unsaved changes alert is
+					live.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="alerts-refusal" class="card h-100 mb-0" aria-labelledby="alerts-refusal-title">
+			<div class="card-body">
+				<div id="alerts-refusal-alert" class="alert alert-info alert-dismissible mb-0" role="alert">
+					This notice keeps its disabled close control.<button
+						id="alerts-disabled-dismiss"
+						type="button"
+						class="btn-close disabled"
+						aria-disabled="true"
+						data-bs-dismiss="alert"
+						aria-label="Disabled alert dismissal"
+					></button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="alerts-refusal-title" class="d-block fw-semibold">Disabled alert dismissal</span
+				><code class="text-body-secondary">alert alert-dismissible btn-close disabled</code
+				><span class="d-block text-body-secondary mt-1"
+					>The close button remains focusable; the engine refuses its
+					<code>disabled</code> dismissal route.</span
 				>
 			</figcaption>
 		</figure>
@@ -14320,7 +14370,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="badge-colors-title" class="d-block fw-semibold">Background colors</span>
 				<code class="text-body-secondary">badge text-bg-{color}</code>
-				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary mt-1">Fixed colors on contrasting surfaces.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -14413,10 +14463,7 @@
 `,Wn=`<div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-basic-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="btn-group" role="group" aria-label="Calendar range">
 					<button type="button" class="btn btn-outline-primary">Day</button>
 					<button type="button" class="btn btn-outline-primary active">Week</button>
@@ -14428,19 +14475,16 @@
 					>Joined buttons with one pressed</span
 				>
 				<code class="text-body-secondary">btn-group btn active</code>
-				<span class="d-block mt-1"
-					>active marks the pressed button in the markup; the toggle buttons of the Buttons section
-					write it through the engine.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>active</code> marks the pressed button in the markup; the toggle buttons of the
+					Buttons section write it through the engine.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-sizes-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-center gap-3 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-3">
 				<div class="btn-group btn-group-lg" role="group" aria-label="Large file actions">
 					<button type="button" class="btn btn-outline-secondary">Copy</button>
 					<button type="button" class="btn btn-outline-secondary">Move</button>
@@ -14465,10 +14509,7 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-toolbar-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="btn-toolbar gap-2" role="toolbar" aria-label="Editor toolbar">
 					<div class="btn-group" role="group" aria-label="History">
 						<button type="button" class="btn btn-outline-secondary">Undo</button>
@@ -14491,10 +14532,7 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="button-group-vertical-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-3 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
 				<div class="btn-group-vertical" role="group" aria-label="Mailbox folders">
 					<button type="button" class="btn btn-outline-secondary">Inbox</button>
 					<button type="button" class="btn btn-outline-secondary">Drafts</button>
@@ -14531,20 +14569,23 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-solid-title" class="d-block fw-semibold">Solid variants</span>
 				<code class="text-body-secondary">btn btn-{color} btn-link</code>
-				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The light and dark variants have contrasting frames; the other variants use the page
+					surface.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-outline-title">
 			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
-				<div class="d-flex flex-wrap gap-2 bg-white border rounded p-2" data-bs-theme="light">
+				<div class="d-flex flex-wrap gap-2">
 					<button type="button" class="btn btn-outline-primary">Primary</button>
 					<button type="button" class="btn btn-outline-secondary">Secondary</button>
 					<button type="button" class="btn btn-outline-success">Success</button>
 					<button type="button" class="btn btn-outline-danger">Danger</button>
 				</div>
-				<div class="d-flex flex-wrap gap-2 bg-dark border rounded p-2" data-bs-theme="dark">
+				<div class="d-flex flex-wrap gap-2">
 					<button type="button" class="btn btn-outline-warning">Warning</button>
 					<button type="button" class="btn btn-outline-info">Info</button>
 				</div>
@@ -14560,7 +14601,10 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="buttons-outline-title" class="d-block fw-semibold">Outline variants</span>
 				<code class="text-body-secondary">btn btn-outline-{color}</code>
-				<span class="d-block mt-1">Fixed colors on contrasting surfaces.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The light and dark variants have contrasting frames; the other variants use the page
+					surface.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -14668,10 +14712,7 @@
 	</div>
 	<div class="col">
 		<figure class="card h-100 mb-0" aria-labelledby="buttons-toggle-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-center gap-2 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-center gap-2">
 				<button
 					type="button"
 					class="btn btn-outline-primary active"
@@ -14694,7 +14735,9 @@
 					>Toggle buttons, pressed and not pressed</span
 				>
 				<code class="text-body-secondary">btn active</code>
-				<span class="d-block mt-1">Each press toggles active and aria-pressed together.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each press toggles <code>active</code> and <code>aria-pressed</code> together.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -15010,8 +15053,8 @@
 					>carousel carousel-indicators carousel-inner carousel-item active carousel-caption
 					carousel-control-prev carousel-control-next</code
 				>
-				<span class="d-block mt-1"
-					>Captions show from the md breakpoint. The controls and the indicators move between the
+				<span class="d-block text-body-secondary mt-1"
+					>Captions appear from the md breakpoint. The controls and the indicators move between the
 					slides.</span
 				>
 			</figcaption>
@@ -15124,9 +15167,9 @@
 					>Dark controls on light slides</span
 				>
 				<code class="text-body-secondary">carousel carousel-dark</code>
-				<span class="d-block mt-1"
-					>Bootstrap 5.3 deprecates carousel-dark; data-bs-theme="dark" on the carousel replaces
-					it.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap 5.3 deprecates <code>carousel-dark</code>; <code>data-bs-theme="dark"</code> on
+					the carousel replaces it.</span
 				>
 			</figcaption>
 		</figure>
@@ -15156,7 +15199,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="carousel-next-title" class="d-block fw-semibold">Moving to the next slide</span>
 				<code class="text-body-secondary">carousel-item-next carousel-item-start</code>
-				<span class="d-block mt-1">Static transition preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen transition preview. Use the live carousel controls in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -15187,7 +15232,9 @@
 					>Moving to the previous slide</span
 				>
 				<code class="text-body-secondary">carousel-item-prev carousel-item-end</code>
-				<span class="d-block mt-1">Static transition preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen transition preview. Use the live carousel controls in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -15378,10 +15425,7 @@
 			class="card h-100 mb-0"
 			aria-labelledby="checks-radios-toggles-title"
 		>
-			<div
-				class="card-body d-flex flex-wrap align-items-start gap-3 bg-white text-dark rounded-top"
-				data-bs-theme="light"
-			>
+			<div class="card-body d-flex flex-wrap align-items-start gap-3">
 				<div class="vstack gap-3 w-100">
 					<fieldset>
 						<legend class="fs-6 fw-semibold">Handling</legend>
@@ -15487,9 +15531,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="close-button-white-title" class="d-block fw-semibold">On a dark surface</span>
 				<code class="text-body-secondary">btn-close btn-close-white</code>
-				<span class="d-block mt-1"
-					>Bootstrap 5.3 deprecates btn-close-white; the second pair takes data-bs-theme="dark" on
-					its surface instead.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap 5.3 deprecates <code>btn-close-white</code>; the second pair takes
+					<code>data-bs-theme="dark"</code> on its surface instead.</span
 				>
 			</figcaption>
 		</figure>
@@ -15519,7 +15563,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="collapse-shown-title" class="d-block fw-semibold">Shown panel</span>
 				<code class="text-body-secondary">collapse show</code>
-				<span class="d-block mt-1">The button folds the panel away and opens it again.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The button folds the panel away and opens it again.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -15547,8 +15593,9 @@
 					>Hidden panel and its collapsed trigger</span
 				>
 				<code class="text-body-secondary">collapse collapsed</code>
-				<span class="d-block mt-1"
-					>The panel renders nothing until the engine adds show on a press of the button.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The panel renders nothing until the engine adds <code>show</code> on a press of the
+					button.</span
 				>
 			</figcaption>
 		</figure>
@@ -15575,7 +15622,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="collapse-horizontal-title" class="d-block fw-semibold">Horizontal collapse</span>
 				<code class="text-body-secondary">collapse collapse-horizontal show</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The engine animates the width instead of the height. The card inside keeps its one-line
 					width, so the panel clips the text rather than re-wrapping it.</span
 				>
@@ -15647,23 +15694,26 @@
 			aria-labelledby="colored-links-light-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="vstack gap-2 w-100 bg-white text-body border rounded p-3" data-bs-theme="light">
+				<div class="vstack gap-2 w-100">
 					<a class="link-primary" href="#">Open the booking</a>
 					<a class="link-secondary" href="#">View the archive</a>
 					<a class="link-success" href="#">Confirm the delivery</a>
 					<a class="link-danger" href="#">Report a damaged crate</a>
-					<a class="link-dark" href="#">Read the dock rules</a>
+					<div class="bg-white text-body border rounded p-3" data-bs-theme="light">
+						<a class="link-dark" href="#">Read the dock rules</a>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="colored-links-light-title" class="d-block fw-semibold"
-					>Dark tones on a white surface</span
+					>Primary, secondary, success, danger, and dark links</span
 				>
 				<code class="text-body-secondary"
 					>link-primary link-secondary link-success link-danger link-dark</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>These tones keep their color in dark mode, so the surface stays white.</span
+					>Only <code>link-dark</code> keeps a white frame; the other links use the page
+					surface.</span
 				>
 			</figcaption>
 		</figure>
@@ -15675,19 +15725,22 @@
 			aria-labelledby="colored-links-dark-title"
 		>
 			<div class="card-body d-flex flex-wrap align-items-start gap-3">
-				<div class="vstack gap-2 w-100 bg-dark text-body border rounded p-3" data-bs-theme="dark">
+				<div class="vstack gap-2 w-100">
 					<a class="link-warning" href="#">Review delayed trucks</a>
 					<a class="link-info" href="#">Check the tide table</a>
-					<a class="link-light" href="#">Open the night roster</a>
+					<div class="bg-dark text-body border rounded p-3" data-bs-theme="dark">
+						<a class="link-light" href="#">Open the night roster</a>
+					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="colored-links-dark-title" class="d-block fw-semibold"
-					>Light tones on a dark surface</span
+					>Warning, info, and light links</span
 				>
 				<code class="text-body-secondary">link-warning link-info link-light</code>
 				<span class="d-block text-body-secondary mt-1"
-					>These tones need a dark surface for contrast in both color modes.</span
+					>Only <code>link-light</code> keeps a dark frame; the other links use the page
+					surface.</span
 				>
 			</figcaption>
 		</figure>
@@ -15775,8 +15828,8 @@
 					container-fluid</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>The page sits in container-xxl, so every container fills this card; each line states the
-					width it takes across a full page.</span
+					>The page sits in <code>container-xxl</code>, so every container fills this card; each
+					line states the width it takes across a full page.</span
 				>
 			</figcaption>
 		</figure>
@@ -15802,7 +15855,10 @@
 					>dropdown-menu dropdown-header dropdown-item active disabled dropdown-divider
 					dropdown-item-text</code
 				>
-				<span class="d-block mt-1">position-static places the open menu in the flow.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen open-menu preview. <code>position-static</code> keeps it in the flow; Actions
+					opens a live menu in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -15825,9 +15881,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-dark-title" class="d-block fw-semibold">Dark menus</span>
 				<code class="text-body-secondary">dropdown-menu dropdown-menu-dark</code>
-				<span class="d-block mt-1"
-					>Bootstrap 5.3 deprecates dropdown-menu-dark; the second menu takes data-bs-theme="dark"
-					instead.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap 5.3 deprecates <code>dropdown-menu-dark</code>; the second menu takes
+					<code>data-bs-theme="dark"</code> instead.</span
 				>
 			</figcaption>
 		</figure>
@@ -15858,7 +15914,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-open-title" class="d-block fw-semibold">Dropdown</span>
 				<code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The toggle opens the menu below it; choosing an item, Escape, or a click outside closes
 					it.</span
 				>
@@ -16025,7 +16081,9 @@
 					>Centered dropdown and dropup</span
 				>
 				<code class="text-body-secondary">dropdown-center dropup-center</code>
-				<span class="d-block mt-1">The engine centers each menu on its toggle.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>The engine centers each menu on its toggle.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16077,9 +16135,41 @@
 					>dropdown dropup dropdown-menu-start dropdown-menu-end dropdown-menu-{breakpoint}-start
 					dropdown-menu-{breakpoint}-end</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each menu switches between start and end alignment at sm, md, lg, xl, and xxl; the two
 					menus take opposite alignments at every width.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="dropdowns-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="dropdowns-refusal-title"
+		>
+			<div class="card-body">
+				<div class="dropdown">
+					<button
+						id="dropdowns-disabled-toggle"
+						type="button"
+						class="btn btn-secondary dropdown-toggle disabled"
+						aria-disabled="true"
+						data-bs-toggle="dropdown"
+						aria-expanded="false"
+					>
+						Unavailable actions
+					</button>
+					<ul id="dropdowns-refusal-menu" class="dropdown-menu">
+						<li><a class="dropdown-item" href="#">Export shipment</a></li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="dropdowns-refusal-title" class="d-block fw-semibold">Disabled menu toggle</span
+				><code class="text-body-secondary">dropdown dropdown-toggle dropdown-menu disabled</code
+				><span class="d-block text-body-secondary mt-1"
+					>The toggle remains focusable; the engine keeps its menu closed when activated.</span
 				>
 			</figcaption>
 		</figure>
@@ -16105,10 +16195,13 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="engine-states-active-title" class="d-block fw-semibold">Selected item</span>
 				<code class="text-body-secondary">active</code>
-				<span class="d-block mt-1"
-					>The Tab, Scrollspy, Button, and Carousel modules move active to the selected item.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The Tab, Scrollspy, Button, and Carousel modules move <code>active</code> to the selected
+					item.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Buttons.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16125,11 +16218,13 @@
 					>Faded in and faded out</span
 				>
 				<code class="text-body-secondary">fade show</code>
-				<span class="d-block mt-1"
-					>fade alone holds opacity at 0, so the outlined slot keeps the faded alert's space and
-					shows none of it.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>fade</code> alone holds opacity at 0, so the outlined slot keeps the faded alert's
+					space and shows none of it.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Alerts.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16158,8 +16253,12 @@
 					>Collapsed trigger</span
 				>
 				<code class="text-body-secondary">accordion-button collapsed</code>
-				<span class="d-block mt-1">collapsed turns the chevron and drops the open tint.</span>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>collapsed</code> turns the chevron and drops the open tint.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Accordion.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16182,11 +16281,13 @@
 					>Collapsing panel</span
 				>
 				<code class="text-body-secondary">collapsing</code>
-				<span class="d-block mt-1"
-					>collapsing holds height at 0 and clips the panel while the engine animates the height, so
-					the frame shows the panel's first frame: nothing.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>collapsing</code> holds height at 0 and clips the panel while the engine animates
+					the height, so the frame shows the panel's first frame: nothing.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Collapse.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16215,10 +16316,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="engine-states-showing-title" class="d-block fw-semibold">Showing panel</span>
 				<code class="text-body-secondary">offcanvas showing</code>
-				<span class="d-block mt-1"
-					>The Offcanvas and Toast modules add showing while an element opens.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The Offcanvas and Toast modules add <code>showing</code> while an element opens.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Offcanvas.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16245,11 +16348,13 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="engine-states-hiding-title" class="d-block fw-semibold">Hiding panel</span>
 				<code class="text-body-secondary">offcanvas hiding</code>
-				<span class="d-block mt-1"
-					>hiding keeps the panel visible but moves it past the start edge, so the frame shows where
-					the slide ends: off the page.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>hiding</code> keeps the panel visible but moves it past the start edge, so the
+					frame shows where the slide ends: off the page.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Offcanvas.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16273,11 +16378,13 @@
 					>Carousel reading swipes</span
 				>
 				<code class="text-body-secondary">carousel pointer-event</code>
-				<span class="d-block mt-1"
-					>pointer-event sets touch-action to pan-y so the engine reads horizontal swipes; it
-					changes no paint.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>pointer-event</code> sets <code>touch-action</code> to <code>pan-y</code> so the
+					engine reads horizontal swipes; it changes no paint.</span
 				>
-				<span class="d-block mt-1">Static state preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen state preview. Use the live controls in Carousel.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -16850,8 +16957,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="form-layout-disabled-title" class="d-block fw-semibold">Disabled fieldset</span>
 				<code class="text-body-secondary">form-control form-select btn</code>
-				<span class="d-block mt-1"
-					>The disabled attribute on the fieldset disables every control inside it.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> attribute on the fieldset disables every control inside
+					it.</span
 				>
 			</figcaption>
 		</figure>
@@ -16936,7 +17044,7 @@
 					</div>
 					<div>
 						<a
-							class="icon-link icon-link-hover link-success bg-white rounded p-2 link-underline-success link-underline-opacity-25"
+							class="icon-link icon-link-hover link-success link-underline-success link-underline-opacity-25"
 							href="#"
 							>Confirm the pickup<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -17235,8 +17343,9 @@
 				<span id="interactions-pointer-title" class="d-block fw-semibold">Pointer events</span>
 				<code class="text-body-secondary">pe-none pe-auto</code>
 				<span class="d-block text-body-secondary mt-1"
-					>pe-none blocks pointer input only, so the locked link also carries tabindex and
-					aria-disabled; pe-auto restores pointer input inside a pe-none parent.</span
+					><code>pe-none</code> blocks pointer input only, so the locked link also carries
+					<code>tabindex</code> and <code>aria-disabled</code>; <code>pe-auto</code> restores
+					pointer input inside a <code>pe-none</code> parent.</span
 				>
 			</figcaption>
 		</figure>
@@ -17341,7 +17450,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="list-group-actions-title" class="d-block fw-semibold">Links and buttons</span>
 				<code class="text-body-secondary">list-group-item list-group-item-action</code>
-				<span class="d-block mt-1">Action items shade on hover and focus.</span>
+				<span class="d-block text-body-secondary mt-1">Action items shade on hover and focus.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -17593,7 +17702,76 @@
 				<code class="text-body-secondary"
 					>list-group list-group-item-action tab-content tab-pane</code
 				>
-				<span class="d-block mt-1">Each item shows its pane, as a tab does.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each item shows its pane, as a tab does.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="list-group-list-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="list-group-list-refusal-title"
+		>
+			<div class="card-body">
+				<div class="list-group" role="tablist" aria-label="list refusal">
+					<button
+						id="list-group-list-refusal-active"
+						type="button"
+						class="list-group-item list-group-item-action active"
+						role="tab"
+						data-bs-toggle="list"
+						data-bs-target="#list-group-list-refusal-current"
+						aria-controls="list-group-list-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="list-group-disabled-list"
+						type="button"
+						class="list-group-item list-group-item-action disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="list"
+						data-bs-target="#list-group-list-refusal-unavailable"
+						aria-controls="list-group-list-refusal-unavailable"
+					>
+						Unavailable list
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="list-group-list-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="list-group-list-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="list-group-list-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="list-group-disabled-list"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="list-group-list-refusal-title" class="d-block fw-semibold"
+					>Disabled list selection</span
+				><code class="text-body-secondary"
+					>list-group list-group-item list-group-item-action disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -17670,8 +17848,8 @@
 				<figcaption class="card-footer bg-transparent small">
 					<span id="feedback-title" class="d-block fw-semibold">Feedback</span>
 					<code class="text-body-secondary">alert alert-dismissible btn toast</code>
-					<span class="d-block mt-1"
-						>Dismiss a notice, toggle a button, or show a notification.</span
+					<span class="d-block text-body-secondary mt-1"
+						>Dismiss a notice, toggle a button, or <code>show</code> a notification.</span
 					>
 				</figcaption>
 			</figure>
@@ -17741,7 +17919,9 @@
 				<figcaption class="card-footer bg-transparent small">
 					<span id="disclosure-title" class="d-block fw-semibold">Disclosure</span>
 					<code class="text-body-secondary">nav-tabs tab-content tab-pane collapse</code>
-					<span class="d-block mt-1">Switch panels and expand the details.</span>
+					<span class="d-block text-body-secondary mt-1"
+						>Switch panels and expand the details.</span
+					>
 				</figcaption>
 			</figure>
 			<figure id="overlays" class="card mb-0" aria-labelledby="overlays-title">
@@ -17781,7 +17961,7 @@
 				<figcaption class="card-footer bg-transparent small">
 					<span id="overlays-title" class="d-block fw-semibold">Overlays</span>
 					<code class="text-body-secondary">modal dropdown tooltip offcanvas popover</code>
-					<span class="d-block mt-1"
+					<span class="d-block text-body-secondary mt-1"
 						>Open a dialog with a menu and a hint, or explore a side panel.</span
 					>
 				</figcaption>
@@ -17822,7 +18002,9 @@
 				<figcaption class="card-footer bg-transparent small">
 					<span id="motion-title" class="d-block fw-semibold">Motion</span>
 					<code class="text-body-secondary">carousel carousel-inner carousel-item</code>
-					<span class="d-block mt-1">Move between slides at your own pace.</span>
+					<span class="d-block text-body-secondary mt-1"
+						>Move between slides at your own pace.</span
+					>
 				</figcaption>
 			</figure>
 		</div>
@@ -17968,7 +18150,15 @@
 									Keep the project
 								</button>
 								<button type="button" class="btn btn-primary" data-bs-dismiss="modal">
-									Archive the project
+									Archive the project</button
+								><button
+									id="modal-disabled-dismiss"
+									type="button"
+									class="btn btn-secondary disabled"
+									aria-disabled="true"
+									data-bs-dismiss="modal"
+								>
+									Disabled dialog dismissal
 								</button>
 							</div>
 						</div>
@@ -18074,7 +18264,7 @@
 				<code class="text-body-secondary"
 					>modal fade modal-dialog modal-dialog-centered modal-dialog-scrollable</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each button opens a real dialog over the page. Escape, the close button, and a click on
 					the backdrop close it, except the static dialog, which closes from its button alone.</span
 				>
@@ -18120,11 +18310,13 @@
 					>modal fade show modal-backdrop modal-dialog modal-content modal-header modal-title
 					modal-body modal-footer</code
 				>
-				<span class="d-block mt-1"
-					>position-relative and position-absolute hold the dialog and its backdrop inside this
-					frame instead of the viewport.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>position-relative</code> and <code>position-absolute</code> hold the dialog and its
+					backdrop inside this frame instead of the viewport.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18155,10 +18347,12 @@
 					>Static backdrop refusing a click</span
 				>
 				<code class="text-body-secondary">modal modal-static</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The dialog scales up while the engine refuses an outside click.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18184,7 +18378,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-centered-title" class="d-block fw-semibold">Vertically centered</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-centered</code>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18217,7 +18413,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-scrollable-title" class="d-block fw-semibold">Scrollable body</span>
 				<code class="text-body-secondary">modal-dialog modal-dialog-scrollable</code>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18253,10 +18451,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-sizes-title" class="d-block fw-semibold">Dialog sizes</span>
 				<code class="text-body-secondary">modal-dialog modal-sm modal-lg modal-xl</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each dialog fills the frame when the frame is narrower than its width.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18315,11 +18515,13 @@
 					>Full screen at and below each breakpoint</span
 				>
 				<code class="text-body-secondary">modal-fullscreen modal-fullscreen-{breakpoint}-down</code>
-				<span class="d-block mt-1"
-					>A full screen dialog loses its margin and corners; mw-100 holds its width to this frame
-					instead of the viewport.</span
+				<span class="d-block text-body-secondary mt-1"
+					>A full screen dialog loses its margin and corners; <code>mw-100</code> holds its width to
+					this frame instead of the viewport.</span
 				>
-				<span class="d-block mt-1">Static dialog preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen dialog preview. Use Open the archive dialog for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18391,7 +18593,9 @@
 					>navbar navbar-expand-lg navbar-brand navbar-toggler navbar-toggler-icon navbar-collapse
 					collapse navbar-nav nav-link</code
 				>
-				<span class="d-block mt-1">Below lg the links fold behind the toggler.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Below lg the links fold behind the toggler.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18445,9 +18649,9 @@
 				<code class="text-body-secondary"
 					>navbar-collapse collapse show navbar-nav-scroll dropdown dropdown-menu navbar-text</code
 				>
-				<span class="d-block mt-1"
-					>navbar-nav-scroll caps the menu height and scrolls it. The toggler folds the menu, and
-					Notebooks opens its dropdown inside the bar.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>navbar-nav-scroll</code> caps the menu height and scrolls it. The toggler folds the
+					menu, and Notebooks opens its dropdown inside the bar.</span
 				>
 			</figcaption>
 		</figure>
@@ -18492,9 +18696,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navbar-dark-title" class="d-block fw-semibold">Dark navbars</span>
 				<code class="text-body-secondary">navbar navbar-dark bg-dark</code>
-				<span class="d-block mt-1"
-					>Bootstrap 5.3 deprecates navbar-dark; the second bar takes data-bs-theme="dark"
-					instead.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap 5.3 deprecates <code>navbar-dark</code>; the second bar takes
+					<code>data-bs-theme="dark"</code> instead.</span
 				>
 			</figcaption>
 		</figure>
@@ -18672,7 +18876,7 @@
 					>Expansion at each breakpoint</span
 				>
 				<code class="text-body-secondary">navbar-expand navbar-expand-{breakpoint}</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Each bar shows its links from its breakpoint and its toggler below it.</span
 				>
 			</figcaption>
@@ -18841,7 +19045,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-fill-title" class="d-block fw-semibold">Fill and justify</span>
 				<code class="text-body-secondary">nav-fill nav-justified</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Fill sizes items by their text; justify gives every item the same width.</span
 				>
 			</figcaption>
@@ -18906,7 +19110,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-panes-title" class="d-block fw-semibold">Tabs with panes</span>
 				<code class="text-body-secondary">nav-tabs tab-content tab-pane fade show active</code>
-				<span class="d-block mt-1">Each tab shows its pane and hides the other.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each tab shows its pane and hides the other.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -18969,7 +19175,141 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="navs-tabs-pills-panes-title" class="d-block fw-semibold">Pills with panes</span>
 				<code class="text-body-secondary">nav-pills tab-content tab-pane fade show active</code>
-				<span class="d-block mt-1">Each pill shows its pane and hides the other.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Each pill shows its pane and hides the other.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="navs-tabs-tab-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="navs-tabs-tab-refusal-title"
+		>
+			<div class="card-body">
+				<div class="nav nav-tabs" role="tablist" aria-label="tab refusal">
+					<button
+						id="navs-tabs-tab-refusal-active"
+						type="button"
+						class="nav-link active"
+						role="tab"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-tab-refusal-current"
+						aria-controls="navs-tabs-tab-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="navs-tabs-disabled-tab"
+						type="button"
+						class="nav-link disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="tab"
+						data-bs-target="#navs-tabs-tab-refusal-unavailable"
+						aria-controls="navs-tabs-tab-refusal-unavailable"
+					>
+						Unavailable tab
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="navs-tabs-tab-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-tab-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="navs-tabs-tab-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-disabled-tab"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-tab-refusal-title" class="d-block fw-semibold"
+					>Disabled tab selection</span
+				><code class="text-body-secondary">nav nav-tabs nav-link disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure
+			id="navs-tabs-pill-refusal"
+			class="card h-100 mb-0"
+			aria-labelledby="navs-tabs-pill-refusal-title"
+		>
+			<div class="card-body">
+				<div class="nav nav-pills" role="tablist" aria-label="pill refusal">
+					<button
+						id="navs-tabs-pill-refusal-active"
+						type="button"
+						class="nav-link active"
+						role="tab"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-pill-refusal-current"
+						aria-controls="navs-tabs-pill-refusal-current"
+						aria-selected="true"
+					>
+						Current selection</button
+					><button
+						id="navs-tabs-disabled-pill"
+						type="button"
+						class="nav-link disabled"
+						role="tab"
+						tabindex="0"
+						aria-disabled="true"
+						aria-selected="false"
+						data-bs-toggle="pill"
+						data-bs-target="#navs-tabs-pill-refusal-unavailable"
+						aria-controls="navs-tabs-pill-refusal-unavailable"
+					>
+						Unavailable pill
+					</button>
+				</div>
+				<div class="tab-content mt-3">
+					<div
+						id="navs-tabs-pill-refusal-current"
+						class="tab-pane show active"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pill-refusal-active"
+						tabindex="0"
+					>
+						This selection stays active.
+					</div>
+					<div
+						id="navs-tabs-pill-refusal-unavailable"
+						class="tab-pane"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-disabled-pill"
+						tabindex="0"
+					>
+						This pane belongs to the unavailable selection.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-pill-refusal-title" class="d-block fw-semibold"
+					>Disabled pill selection</span
+				><code class="text-body-secondary">nav nav-pills nav-link disabled tab-pane</code
+				><span class="d-block text-body-secondary mt-1"
+					>The <code>disabled</code> selection remains focusable; the engine leaves the selected
+					pane unchanged.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19014,6 +19354,17 @@
 				>
 					Open the bottom panel
 				</button>
+				<button
+					id="offcanvas-disabled-toggle"
+					type="button"
+					class="btn btn-secondary disabled"
+					aria-disabled="true"
+					data-bs-toggle="offcanvas"
+					data-bs-target="#offcanvas-live-start"
+					aria-controls="offcanvas-live-start"
+				>
+					Disabled panel toggle
+				</button>
 				<div
 					id="offcanvas-live-start"
 					class="offcanvas offcanvas-start"
@@ -19035,6 +19386,15 @@
 							<li>Channel: Online</li>
 							<li>Period: Q3 2026</li>
 						</ul>
+						<button
+							id="offcanvas-disabled-dismiss"
+							type="button"
+							class="btn btn-secondary disabled mt-3"
+							aria-disabled="true"
+							data-bs-dismiss="offcanvas"
+						>
+							Disabled panel dismissal
+						</button>
 					</div>
 				</div>
 				<div
@@ -19100,9 +19460,9 @@
 				<code class="text-body-secondary"
 					>offcanvas offcanvas-start offcanvas-end offcanvas-top offcanvas-bottom</code
 				>
-				<span class="d-block mt-1"
-					>Each button slides a real panel in over the page; Escape, the close button, and a click
-					on the backdrop close it.</span
+				<span class="d-block text-body-secondary mt-1"
+					>The enabled buttons slide real panels in over the page; Escape, the close button, and a
+					click on the backdrop close it.</span
 				>
 			</figcaption>
 		</figure>
@@ -19143,11 +19503,14 @@
 					>offcanvas offcanvas-start showing offcanvas-header offcanvas-title offcanvas-body
 					offcanvas-backdrop</code
 				>
-				<span class="d-block mt-1"
-					>w-75 and position-absolute hold the panel inside this frame; showing holds it open, where
-					show would let the engine open it over the page.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>w-75</code> and <code>position-absolute</code> hold the panel inside this frame;
+					<code>showing</code> holds it open, where <code>show</code> would let the engine open it
+					over the page.</span
 				>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19186,8 +19549,12 @@
 					>Sliding in from the end edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-end showing</code>
-				<span class="d-block mt-1">showing keeps the panel visible while it slides in.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>showing</code> keeps the panel visible while it slides in.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19220,8 +19587,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
-				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>h-50</code> holds the panel height to this frame.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19256,8 +19627,12 @@
 					>Open from the bottom edge</span
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
-				<span class="d-block mt-1">h-50 holds the panel height to this frame.</span>
-				<span class="d-block mt-1">Static panel preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					><code>h-50</code> holds the panel height to this frame.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen panel preview. Use Open the start panel for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19484,7 +19859,7 @@
 				<code class="text-body-secondary"
 					>offcanvas-sm offcanvas-md offcanvas-lg offcanvas-xl offcanvas-xxl</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>From its breakpoint each panel renders its body inline; below it, the panel is a drawer
 					the engine opens.</span
 				>
@@ -19635,7 +20010,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="placeholders-card-title" class="d-block fw-semibold">Loading card</span>
 				<code class="text-body-secondary"
-					>placeholder placeholder-glow col-{width} btn disabled placeholder</code
+					>placeholder placeholder-glow col-{width} btn disabled</code
 				>
 			</figcaption>
 		</figure>
@@ -19669,7 +20044,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="placeholders-animation-title" class="d-block fw-semibold">Glow and wave</span>
 				<code class="text-body-secondary">placeholder-glow placeholder-wave</code>
-				<span class="d-block mt-1">Both animations repeat without end.</span>
+				<span class="d-block text-body-secondary mt-1">Both animations repeat without end.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -19728,7 +20103,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-live-title" class="d-block fw-semibold">Live popovers</span>
 				<code class="text-body-secondary">popover popover-header popover-body popover-arrow</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>A click on a button opens its popover on the side it names; a second click closes
 					it.</span
 				>
@@ -19754,7 +20129,9 @@
 				<code class="text-body-secondary"
 					>popover fade show bs-popover-top popover-arrow popover-header popover-body</code
 				>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use the live popover triggers in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19775,7 +20152,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-bottom-title" class="d-block fw-semibold">Below its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-bottom</code>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use the live popover triggers in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19796,7 +20175,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-end-title" class="d-block fw-semibold">After its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-end</code>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use the live popover triggers in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19817,7 +20198,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="popovers-start-title" class="d-block fw-semibold">Before its trigger</span>
 				<code class="text-body-secondary">popover bs-popover-start</code>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use the live popover triggers in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19844,7 +20227,9 @@
 					>Automatic placement, resolved below</span
 				>
 				<code class="text-body-secondary">popover bs-popover-auto data-popper-placement</code>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use the live popover triggers in this section.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -19877,8 +20262,8 @@
 				>
 				<code class="text-body-secondary">fixed-top fixed-bottom</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The frame's translate-middle transform makes it the containing block, so the bars pin to
-					the frame instead of the window.</span
+					>The frame's <code>translate-middle</code> transform makes it the containing block, so the
+					bars pin to the frame instead of the window.</span
 				>
 			</figcaption>
 		</figure>
@@ -20082,8 +20467,8 @@
 					>position-absolute top-0 top-50 bottom-0 bottom-50 start-0 start-50 end-0 end-50</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>Each marker pins a corner to its offsets; the green marker uses bottom-50 end-50, so its
-					lower right corner meets the frame's center.</span
+					>Each marker pins a corner to its offsets; the green marker uses <code>bottom-50</code>
+					<code>end-50</code>, so its lower right corner meets the frame's center.</span
 				>
 			</figcaption>
 		</figure>
@@ -20137,8 +20522,8 @@
 					>top-0 top-50 top-100 start-0 start-50 start-100 translate-middle</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					>translate-middle moves each dot back by half its size, so its center lands on the corner,
-					edge midpoint, or center it names.</span
+					><code>translate-middle</code> moves each dot back by half its size, so its center lands
+					on the corner, edge midpoint, or center it names.</span
 				>
 			</figcaption>
 		</figure>
@@ -20211,8 +20596,8 @@
 				>
 				<code class="text-body-secondary">bottom-100 end-100</code>
 				<span class="d-block text-body-secondary mt-1"
-					>bottom-100 sets a square on the frame's top edge, and end-100 sets one against its start
-					edge.</span
+					><code>bottom-100</code> sets a square on the frame's top edge, and
+					<code>end-100</code> sets one against its start edge.</span
 				>
 			</figcaption>
 		</figure>
@@ -20266,8 +20651,8 @@
 				>
 				<code class="text-body-secondary">position-static position-relative</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The inner box is position-static, so the badge it holds pins to the outer relative
-					frame.</span
+					>The inner box is <code>position-static</code>, so the badge it holds pins to the outer
+					relative frame.</span
 				>
 			</figcaption>
 		</figure>
@@ -20327,8 +20712,8 @@
 				>
 				<code class="text-body-secondary">position-fixed bottom-0 end-0</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The frame's translate-middle-x transform makes it the containing block, so the badge pins
-					to the frame instead of the window.</span
+					>The frame's <code>translate-middle-x</code> transform makes it the containing block, so
+					the badge pins to the frame instead of the window.</span
 				>
 			</figcaption>
 		</figure>
@@ -20384,7 +20769,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="progress-values-title" class="d-block fw-semibold">Values with labels</span>
 				<code class="text-body-secondary">progress progress-bar w-25 w-50 w-75 w-100</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Width utilities set each bar in quarter steps, so no style attribute is needed.</span
 				>
 			</figcaption>
@@ -20505,7 +20890,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="progress-animated-title" class="d-block fw-semibold">Animated stripes</span>
 				<code class="text-body-secondary">progress-bar-striped progress-bar-animated</code>
-				<span class="d-block mt-1">The stripes move without end.</span>
+				<span class="d-block text-body-secondary mt-1">The stripes move without end.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -20760,7 +21145,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="spinners-border-title" class="d-block fw-semibold">Border spinners</span>
 				<code class="text-body-secondary">spinner-border text-{color}</code>
-				<span class="d-block mt-1">The spinners turn without end.</span>
+				<span class="d-block text-body-secondary mt-1">The spinners turn without end.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -20792,7 +21177,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="spinners-grow-title" class="d-block fw-semibold">Growing spinners</span>
 				<code class="text-body-secondary">spinner-grow text-{color}</code>
-				<span class="d-block mt-1">The spinners pulse without end.</span>
+				<span class="d-block text-body-secondary mt-1">The spinners pulse without end.</span>
 			</figcaption>
 		</figure>
 	</div>
@@ -21048,7 +21433,7 @@
 				<span id="tables-striped-title" class="d-block fw-semibold">Striped, hover, and small</span>
 				<code class="text-body-secondary">table table-striped table-hover table-sm</code>
 				<span class="d-block text-body-secondary mt-1"
-					>table-hover tints the row under the pointer.</span
+					><code>table-hover</code> tints the row under the pointer.</span
 				>
 			</figcaption>
 		</figure>
@@ -21353,6 +21738,7 @@
 	Bootstrap sheet. The markup stays the same under both stylesheet sets: Bootstrap classes keep
 	Bootstrap's rules, and only the Tailwind classes in this section gain rules.
 </div>
+<p class="small text-body-secondary mb-2">Scroll sideways to read the complete recipe.</p>
 <pre
 	class="bg-body-tertiary border rounded p-3 mb-4"
 	tabindex="0"
@@ -21372,9 +21758,9 @@
 					>Tailwind padding on a Bootstrap button</span
 				>
 				<code class="text-body-secondary">btn btn-primary px-8</code>
-				<span class="d-block mt-1"
-					>Bootstrap only: 12 px inline padding. Bootstrap with Tailwind: 32 px, because px-8 is a
-					Tailwind utility and btn keeps Bootstrap's rule.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: 12 px inline padding. Bootstrap with Tailwind: 32 px, because
+					<code>px-8</code> is a Tailwind utility and <code>btn</code> keeps Bootstrap's rule.</span
 				>
 			</figcaption>
 		</figure>
@@ -21395,9 +21781,10 @@
 					>Bootstrap spacing keeps its scale</span
 				>
 				<code class="text-body-secondary">d-flex gap-4 mt-3</code>
-				<span class="d-block mt-1"
-					>Both stylesheet sets: mt-3 reads 16 px and gap-4 reads 24 px. Bootstrap's spacing
-					utilities hold through their own !important declarations, not the exclusion.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Both stylesheet sets: <code>mt-3</code> reads 16 px and <code>gap-4</code> reads 24 px.
+					Bootstrap's spacing utilities hold through their own !important declarations, not the
+					exclusion.</span
 				>
 			</figcaption>
 		</figure>
@@ -21417,7 +21804,7 @@
 					>Collapse stays visible</span
 				>
 				<code class="text-body-secondary">collapse show</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: display block and visibility visible.</span
 				>
 			</figcaption>
@@ -21439,7 +21826,7 @@
 					>Container keeps Bootstrap's widths</span
 				>
 				<code class="text-body-secondary">container</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: the same width and 12 px inline padding.</span
 				>
 			</figcaption>
@@ -21460,9 +21847,9 @@
 					>Pill radius beside rounded-full</span
 				>
 				<code class="text-body-secondary">btn rounded-pill rounded-full</code>
-				<span class="d-block mt-1"
-					>Both stylesheet sets: Bootstrap's pill radius; rounded-pill's important declaration
-					outranks Tailwind's rounded-full.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Both stylesheet sets: Bootstrap's pill radius; <code>rounded-pill</code>'s important
+					declaration outranks Tailwind's <code>rounded-full</code>.</span
 				>
 			</figcaption>
 		</figure>
@@ -21492,7 +21879,7 @@
 					>Tailwind grid in a card body</span
 				>
 				<code class="text-body-secondary">card-body grid grid-cols-3 gap-3</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: the figures stack in a block. Bootstrap with Tailwind: a grid.</span
 				>
 			</figcaption>
@@ -21512,7 +21899,7 @@
 					>Tailwind variant at the md breakpoint</span
 				>
 				<code class="text-body-secondary">md:flex gap-3</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: stacked blocks. Bootstrap with Tailwind: a flex row from the md
 					breakpoint and stacked blocks below it.</span
 				>
@@ -21533,7 +21920,7 @@
 					>Arbitrary margin value</span
 				>
 				<code class="text-body-secondary">mt-[1rem]</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: 0 px top margin. Bootstrap with Tailwind: 16 px.</span
 				>
 			</figcaption>
@@ -21562,7 +21949,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tailwindcss-bare-title" class="d-block fw-semibold">Bare image and list</span>
 				<code class="text-body-secondary">img ul</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Both stylesheet sets: the image reads display inline and the list reads disc markers,
 					because the recipe reverts Tailwind's preflight.</span
 				>
@@ -21586,7 +21973,7 @@
 				<code class="text-body-secondary"
 					>size-12 rounded-full bg-sky-500 ring-2 ring-sky-500 shadow-xl tracking-wide</code
 				>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: none of these classes has a rule, so the disc has no size and the name is
 					plain text. Bootstrap with Tailwind: a sky disc with a shadow, and a ringed, letter-spaced
 					name.</span
@@ -21614,7 +22001,7 @@
 					>Tailwind dividers and vertical spacing</span
 				>
 				<code class="text-body-secondary">divide-y space-y-2</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: no rules between the invoices and no space between the steps. Bootstrap
 					with Tailwind: rules between invoices and space between steps.</span
 				>
@@ -21640,10 +22027,10 @@
 					>Hidden attribute with a display utility</span
 				>
 				<code class="text-body-secondary">&lt;div hidden class="d-flex"&gt;</code>
-				<span class="d-block mt-1"
-					>Bootstrap only: display flex, because d-flex outranks Bootstrap's [hidden] rule.
-					Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
-					outranks d-flex. This is the recipe's named departure.</span
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: display flex, because <code>d-flex</code> outranks Bootstrap's [hidden]
+					rule. Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
+					outranks <code>d-flex</code>. This is the recipe's named departure.</span
 				>
 			</figcaption>
 		</figure>
@@ -21841,8 +22228,9 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-stack-title" class="d-block fw-semibold">Stacked in a container</span>
 				<code class="text-body-secondary">toast-container position-static toast</code>
-				<span class="d-block mt-1"
-					>position-static holds the container in this frame instead of a viewport corner.</span
+				<span class="d-block text-body-secondary mt-1"
+					><code>position-static</code> holds the container in this frame instead of a viewport
+					corner.</span
 				>
 			</figcaption>
 		</figure>
@@ -21880,9 +22268,45 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-live-title" class="d-block fw-semibold">Live toast</span>
 				<code class="text-body-secondary">toast-container position-fixed bottom-0 end-0 toast</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>The button fades the toast in at the end corner of the window; it stays until its close
 					button dismisses it. The toasts above dismiss for real.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col">
+		<figure id="toasts-refusal" class="card h-100 mb-0" aria-labelledby="toasts-refusal-title">
+			<div class="card-body">
+				<div
+					id="toasts-refusal-toast"
+					class="toast show mw-100"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+					data-bs-autohide="false"
+					data-bs-animation="false"
+				>
+					<div class="toast-header">
+						<strong class="me-auto">Retained notification</strong
+						><button
+							id="toasts-disabled-dismiss"
+							type="button"
+							class="btn-close disabled"
+							aria-disabled="true"
+							data-bs-dismiss="toast"
+							aria-label="Disabled toast dismissal"
+						></button>
+					</div>
+					<div class="toast-body">The disabled close control keeps this notification visible.</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toasts-refusal-title" class="d-block fw-semibold">Disabled toast dismissal</span
+				><code class="text-body-secondary">toast show btn-close disabled</code
+				><span class="d-block text-body-secondary mt-1"
+					>The close button remains focusable; the engine refuses its
+					<code>disabled</code> dismissal route.</span
 				>
 			</figcaption>
 		</figure>
@@ -21932,7 +22356,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tooltips-live-title" class="d-block fw-semibold">Live tooltips</span>
 				<code class="text-body-secondary">tooltip tooltip-inner tooltip-arrow</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>Hover or focus a button and the engine places its tooltip on the side it names.</span
 				>
 			</figcaption>
@@ -21988,7 +22412,9 @@
 					>tooltip fade show bs-tooltip-top bs-tooltip-bottom bs-tooltip-end bs-tooltip-start
 					tooltip-arrow tooltip-inner</code
 				>
-				<span class="d-block mt-1">Static placement preview.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Frozen placement preview. Use Hint above for the live example.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -22014,9 +22440,10 @@
 					>Automatic placement, resolved above</span
 				>
 				<code class="text-body-secondary">tooltip bs-tooltip-auto data-popper-placement</code>
-				<span class="d-block mt-1"
+				<span class="d-block text-body-secondary mt-1"
 					>A frozen state: the engine resolves auto to the side with room and writes
-					data-popper-placement. The Live tooltips specimen above opens real tooltips.</span
+					<code>data-popper-placement</code>. The Live tooltips specimen above opens real
+					tooltips.</span
 				>
 			</figcaption>
 		</figure>
@@ -22500,14 +22927,14 @@
 				<span id="z-index-below-title" class="d-block fw-semibold">Layer below the content</span>
 				<code class="text-body-secondary">z-0 z-n1</code>
 				<span class="d-block text-body-secondary mt-1"
-					>z-0 opens a stacking context on the panel, so the z-n1 watermark paints over the card and
-					under the manifest text.</span
+					><code>z-0</code> opens a stacking context on the panel, so the
+					<code>z-n1</code> watermark paints over the card and under the manifest text.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 </div>
-`,Vr=`Veneer showcase`,Hr=Object.freeze([Object.freeze({value:`bootstrap`,label:`Bootstrap only`}),Object.freeze({value:`tailwindcss`,label:`Bootstrap with Tailwind`})]),Ur=Object.freeze([Object.freeze({value:`light`,label:`Light`}),Object.freeze({value:`dark`,label:`Dark`})]),Wr=Object.freeze([`sm`,`md`,`lg`,`xl`,`xxl`,`print`]),Gr=Object.freeze([Object.freeze({id:`layout`,title:`Layout`}),Object.freeze({id:`content`,title:`Content`}),Object.freeze({id:`forms`,title:`Forms`}),Object.freeze({id:`components`,title:`Components`}),Object.freeze({id:`helpers`,title:`Helpers`}),Object.freeze({id:`utilities`,title:`Utilities`}),Object.freeze({id:`engine`,title:`Engine states`}),Object.freeze({id:`interactions`,title:`Interactions`}),Object.freeze({id:`tailwindcss`,title:`Bootstrap with Tailwind`})]),Kr=Object.freeze([Object.freeze({id:`containers`,title:`Containers`,group:`layout`,lead:`Fixed, fluid, and responsive containers that bound the content width.`}),Object.freeze({id:`grid`,title:`Grid`,group:`layout`,lead:`Rows and row columns that lay out equal-width children at each breakpoint.`}),Object.freeze({id:`columns`,title:`Columns`,group:`layout`,lead:`Column widths and offsets at the base and at each breakpoint.`}),Object.freeze({id:`gutters`,title:`Gutters`,group:`layout`,lead:`Horizontal and vertical gutters between the columns of a row.`}),Object.freeze({id:`typography`,title:`Typography`,group:`content`,lead:`Headings, display headings, lead text, inline text elements, blockquotes, and inline lists.`}),Object.freeze({id:`images`,title:`Images`,group:`content`,lead:`Responsive images and image thumbnails.`}),Object.freeze({id:`tables`,title:`Tables`,group:`content`,lead:`Table variants, borders, hover and striped rows, captions, and responsive tables.`}),Object.freeze({id:`figures`,title:`Figures`,group:`content`,lead:`Figures that pair an image with its caption.`}),Object.freeze({id:`form-controls`,title:`Form controls`,group:`forms`,lead:`Text inputs, color inputs, and plain-text controls with their labels and help text.`}),Object.freeze({id:`select`,title:`Select`,group:`forms`,lead:`Native select menus at each size.`}),Object.freeze({id:`checks-radios`,title:`Checks and radios`,group:`forms`,lead:`Checkboxes, radios, switches, and toggle buttons.`}),Object.freeze({id:`range`,title:`Range`,group:`forms`,lead:`A native range input with its label.`}),Object.freeze({id:`input-group`,title:`Input group`,group:`forms`,lead:`Inputs extended with text, icons, and buttons on either side.`}),Object.freeze({id:`floating-labels`,title:`Floating labels`,group:`forms`,lead:`Labels that float above the value of a filled control.`}),Object.freeze({id:`form-layout`,title:`Form layout`,group:`forms`,lead:`Horizontal form rows with column labels at each size.`}),Object.freeze({id:`validation`,title:`Validation`,group:`forms`,lead:`Valid and invalid states with feedback text and tooltips.`}),Object.freeze({id:`accordion`,title:`Accordion`,group:`components`,lead:`Stacked collapsible panels, shown open and closed.`}),Object.freeze({id:`alerts`,title:`Alerts`,group:`components`,lead:`Contextual feedback messages with headings, links, and icons.`}),Object.freeze({id:`badge`,title:`Badge`,group:`components`,lead:`Small count and label badges.`}),Object.freeze({id:`breadcrumb`,title:`Breadcrumb`,group:`components`,lead:`The location of the current page within a hierarchy.`}),Object.freeze({id:`buttons`,title:`Buttons`,group:`components`,lead:`Solid, outline, and link buttons at each size, with disabled and active states.`}),Object.freeze({id:`button-group`,title:`Button group`,group:`components`,lead:`Joined buttons in horizontal, vertical, and toolbar groups.`}),Object.freeze({id:`card`,title:`Card`,group:`components`,lead:`Bordered content containers with headers, footers, images, and links.`}),Object.freeze({id:`carousel`,title:`Carousel`,group:`components`,lead:`Slides with controls, indicators, and captions, shown as static frames.`}),Object.freeze({id:`close-button`,title:`Close button`,group:`components`,lead:`The dismiss control of alerts, toasts, and dialogs.`}),Object.freeze({id:`collapse`,title:`Collapse`,group:`components`,lead:`Content shown and hidden vertically or horizontally, in its static states.`}),Object.freeze({id:`dropdowns`,title:`Dropdowns`,group:`components`,lead:`Menus of links and actions, shown open at each placement.`}),Object.freeze({id:`list-group`,title:`List group`,group:`components`,lead:`Lists of items, links, and actions with contextual variants.`}),Object.freeze({id:`modal`,title:`Modal`,group:`components`,lead:`Dialog frames with a header, body, and footer at each size.`}),Object.freeze({id:`navbar`,title:`Navbar`,group:`components`,lead:`Responsive headers with a brand, links, and a toggler.`}),Object.freeze({id:`navs-tabs`,title:`Navs and tabs`,group:`components`,lead:`Navigation links as tabs, pills, and underlines, with tab panes.`}),Object.freeze({id:`offcanvas`,title:`Offcanvas`,group:`components`,lead:`Sidebar panels from each edge, shown open in static frames.`}),Object.freeze({id:`pagination`,title:`Pagination`,group:`components`,lead:`Page links at each size with active and disabled states.`}),Object.freeze({id:`placeholders`,title:`Placeholders`,group:`components`,lead:`Loading placeholders at each size with glow and wave animations.`}),Object.freeze({id:`popovers`,title:`Popovers`,group:`components`,lead:`Floating panels with a header and body at each placement.`}),Object.freeze({id:`progress`,title:`Progress`,group:`components`,lead:`Progress bars with labels, stripes, animation, and stacks.`}),Object.freeze({id:`spinners`,title:`Spinners`,group:`components`,lead:`Border and grow spinners at each size.`}),Object.freeze({id:`toasts`,title:`Toasts`,group:`components`,lead:`Lightweight notifications with a header and body.`}),Object.freeze({id:`tooltips`,title:`Tooltips`,group:`components`,lead:`Short text labels at each placement.`}),Object.freeze({id:`clearfix`,title:`Clearfix`,group:`helpers`,lead:`A container that clears the floats inside it.`}),Object.freeze({id:`color-background`,title:`Color and background`,group:`helpers`,lead:`Background colors paired with a contrasting text color.`}),Object.freeze({id:`colored-links`,title:`Colored links`,group:`helpers`,lead:`Links in each theme color.`}),Object.freeze({id:`focus-ring`,title:`Focus ring`,group:`helpers`,lead:`A visible focus ring in each theme color.`}),Object.freeze({id:`icon-link`,title:`Icon link`,group:`helpers`,lead:`Links with a leading or trailing icon.`}),Object.freeze({id:`position-helpers`,title:`Position helpers`,group:`helpers`,lead:`Fixed and sticky positioning helpers.`}),Object.freeze({id:`ratio`,title:`Ratio`,group:`helpers`,lead:`Frames that keep an aspect ratio.`}),Object.freeze({id:`stacks`,title:`Stacks`,group:`helpers`,lead:`Horizontal and vertical stacks with gaps.`}),Object.freeze({id:`stretched-link`,title:`Stretched link`,group:`helpers`,lead:`A link whose hit area covers its containing block.`}),Object.freeze({id:`text-truncation`,title:`Text truncation`,group:`helpers`,lead:`Single-line text truncated with an ellipsis.`}),Object.freeze({id:`vertical-rule`,title:`Vertical rule`,group:`helpers`,lead:`A vertical divider between inline items.`}),Object.freeze({id:`visually-hidden`,title:`Visually hidden`,group:`helpers`,lead:`Content hidden from view and kept for assistive technology.`}),Object.freeze({id:`background`,title:`Background`,group:`utilities`,lead:`Background colors, subtle fills, gradients, and background opacity.`}),Object.freeze({id:`borders`,title:`Borders`,group:`utilities`,lead:`Border opacity, widths, sides, and colors, then corner sizes on every corner and on each side.`}),Object.freeze({id:`display`,title:`Display`,group:`utilities`,lead:`Display values at the base, at each breakpoint, and for print.`}),Object.freeze({id:`flex`,title:`Flex`,group:`utilities`,lead:`Flex direction, wrapping, alignment, growth, and order.`}),Object.freeze({id:`float`,title:`Float`,group:`utilities`,lead:`Floats at the base and at each breakpoint.`}),Object.freeze({id:`interactions`,title:`Interaction utilities`,group:`utilities`,lead:`Text selection and pointer events.`}),Object.freeze({id:`link-utilities`,title:`Link utilities`,group:`utilities`,lead:`Link opacity, underline color, underline opacity, and underline offset.`}),Object.freeze({id:`object-fit`,title:`Object fit`,group:`utilities`,lead:`How an image fills its box at the base and at each breakpoint.`}),Object.freeze({id:`opacity`,title:`Opacity`,group:`utilities`,lead:`Element opacity from transparent to opaque.`}),Object.freeze({id:`overflow`,title:`Overflow`,group:`utilities`,lead:`Overflow behavior on both axes and on each axis alone.`}),Object.freeze({id:`position-utilities`,title:`Position utilities`,group:`utilities`,lead:`Position values, edge offsets, and centering translations.`}),Object.freeze({id:`shadows`,title:`Shadows`,group:`utilities`,lead:`Box shadows from none to large.`}),Object.freeze({id:`sizing`,title:`Sizing`,group:`utilities`,lead:`Widths and heights relative to the parent and to the viewport.`}),Object.freeze({id:`spacing`,title:`Spacing`,group:`utilities`,lead:`Margin, padding, and gap at the base and at each breakpoint.`}),Object.freeze({id:`text`,title:`Text`,group:`utilities`,lead:`Text alignment, transform, decoration, wrapping, style, opacity, line height, size, weight, color, and family.`}),Object.freeze({id:`vertical-align`,title:`Vertical align`,group:`utilities`,lead:`Vertical alignment of inline content within its line.`}),Object.freeze({id:`visibility`,title:`Visibility`,group:`utilities`,lead:`Visible and invisible elements that keep their layout space.`}),Object.freeze({id:`z-index`,title:`Z-index`,group:`utilities`,lead:`Stacking order of overlapping positioned elements.`}),Object.freeze({id:`engine-states`,title:`Engine-set states`,group:`engine`,lead:`Classes Bootstrap's JavaScript writes, shown as static states; the engine also writes modal-open and hide, which no Bootstrap rule styles.`}),Object.freeze({id:`live-components`,title:`Live components`,group:`interactions`,lead:`Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.`}),Object.freeze({id:`tailwindcss`,title:`Tailwind on Bootstrap markup`,group:`tailwindcss`,lead:`Tailwind utilities beside Bootstrap classes on the same markup, read under each stylesheet set.`})]),qr=Object.freeze([Object.freeze({prefix:`container`,section:`containers`}),Object.freeze({prefix:`row-gap`,section:`spacing`,template:`stack`,title:`Row gap`}),Object.freeze({prefix:`row-cols`,section:`grid`,template:`row`,title:`Row columns`}),Object.freeze({prefix:`row`,section:`grid`,template:`row`,title:`Row`}),Object.freeze({prefix:`col-form-label`,section:`form-layout`}),Object.freeze({prefix:`col`,section:`columns`,template:`column`,title:`Column widths`}),Object.freeze({prefix:`offset`,section:`columns`,template:`offset`,title:`Column offsets`}),Object.freeze({prefix:`g`,section:`gutters`,template:`gutter`,title:`Gutters on both axes`}),Object.freeze({prefix:`gx`,section:`gutters`,template:`gutter`,title:`Horizontal gutters`}),Object.freeze({prefix:`gy`,section:`gutters`,template:`gutter`,title:`Vertical gutters`}),Object.freeze({prefix:`h1`,section:`typography`}),Object.freeze({prefix:`h2`,section:`typography`}),Object.freeze({prefix:`h3`,section:`typography`}),Object.freeze({prefix:`h4`,section:`typography`}),Object.freeze({prefix:`h5`,section:`typography`}),Object.freeze({prefix:`h6`,section:`typography`}),Object.freeze({prefix:`display`,section:`typography`}),Object.freeze({prefix:`lead`,section:`typography`}),Object.freeze({prefix:`small`,section:`typography`}),Object.freeze({prefix:`mark`,section:`typography`}),Object.freeze({prefix:`initialism`,section:`typography`}),Object.freeze({prefix:`blockquote`,section:`typography`}),Object.freeze({prefix:`list-unstyled`,section:`typography`}),Object.freeze({prefix:`list-inline`,section:`typography`}),Object.freeze({prefix:`img`,section:`images`}),Object.freeze({prefix:`table`,section:`tables`}),Object.freeze({prefix:`caption`,section:`tables`}),Object.freeze({prefix:`figure`,section:`figures`}),Object.freeze({prefix:`form-control`,section:`form-controls`}),Object.freeze({prefix:`form-label`,section:`form-controls`}),Object.freeze({prefix:`form-text`,section:`form-controls`}),Object.freeze({prefix:`form-select`,section:`select`}),Object.freeze({prefix:`form-check`,section:`checks-radios`}),Object.freeze({prefix:`form-switch`,section:`checks-radios`}),Object.freeze({prefix:`btn-check`,section:`checks-radios`}),Object.freeze({prefix:`form-range`,section:`range`}),Object.freeze({prefix:`input-group`,section:`input-group`}),Object.freeze({prefix:`form-floating`,section:`floating-labels`}),Object.freeze({prefix:`valid`,section:`validation`}),Object.freeze({prefix:`invalid`,section:`validation`}),Object.freeze({prefix:`is`,section:`validation`}),Object.freeze({prefix:`was-validated`,section:`validation`}),Object.freeze({prefix:`has-validation`,section:`validation`}),Object.freeze({prefix:`accordion`,section:`accordion`}),Object.freeze({prefix:`alert`,section:`alerts`}),Object.freeze({prefix:`badge`,section:`badge`}),Object.freeze({prefix:`breadcrumb`,section:`breadcrumb`}),Object.freeze({prefix:`btn-close`,section:`close-button`}),Object.freeze({prefix:`btn-group`,section:`button-group`}),Object.freeze({prefix:`btn-toolbar`,section:`button-group`}),Object.freeze({prefix:`btn`,section:`buttons`}),Object.freeze({prefix:`disabled`,section:`buttons`}),Object.freeze({prefix:`card`,section:`card`}),Object.freeze({prefix:`carousel`,section:`carousel`}),Object.freeze({prefix:`collapse`,section:`collapse`}),Object.freeze({prefix:`dropdown`,section:`dropdowns`}),Object.freeze({prefix:`dropup`,section:`dropdowns`}),Object.freeze({prefix:`dropend`,section:`dropdowns`}),Object.freeze({prefix:`dropstart`,section:`dropdowns`}),Object.freeze({prefix:`list-group`,section:`list-group`}),Object.freeze({prefix:`modal`,section:`modal`}),Object.freeze({prefix:`navbar`,section:`navbar`}),Object.freeze({prefix:`nav`,section:`navs-tabs`}),Object.freeze({prefix:`tab`,section:`navs-tabs`}),Object.freeze({prefix:`offcanvas`,section:`offcanvas`}),Object.freeze({prefix:`pagination`,section:`pagination`}),Object.freeze({prefix:`page`,section:`pagination`}),Object.freeze({prefix:`placeholder`,section:`placeholders`}),Object.freeze({prefix:`popover`,section:`popovers`}),Object.freeze({prefix:`bs-popover`,section:`popovers`}),Object.freeze({prefix:`progress`,section:`progress`}),Object.freeze({prefix:`spinner`,section:`spinners`}),Object.freeze({prefix:`toast`,section:`toasts`}),Object.freeze({prefix:`tooltip`,section:`tooltips`}),Object.freeze({prefix:`bs-tooltip`,section:`tooltips`}),Object.freeze({prefix:`clearfix`,section:`clearfix`}),Object.freeze({prefix:`text-bg`,section:`color-background`}),Object.freeze({prefix:`link-opacity`,section:`link-utilities`,template:`link`,title:`Link opacity`}),Object.freeze({prefix:`link-underline-opacity`,section:`link-utilities`,template:`link`,title:`Underline opacity`}),Object.freeze({prefix:`link-offset`,section:`link-utilities`,template:`link`,title:`Underline offset`}),Object.freeze({prefix:`link-underline`,section:`link-utilities`,template:`link`,title:`Underline colors`}),Object.freeze({prefix:`link`,section:`colored-links`}),Object.freeze({prefix:`focus-ring`,section:`focus-ring`}),Object.freeze({prefix:`icon-link`,section:`icon-link`}),Object.freeze({prefix:`bi`,section:`icon-link`}),Object.freeze({prefix:`fixed`,section:`position-helpers`}),Object.freeze({prefix:`sticky`,section:`position-helpers`}),Object.freeze({prefix:`ratio`,section:`ratio`}),Object.freeze({prefix:`hstack`,section:`stacks`}),Object.freeze({prefix:`vstack`,section:`stacks`}),Object.freeze({prefix:`stretched-link`,section:`stretched-link`}),Object.freeze({prefix:`text-truncate`,section:`text-truncation`}),Object.freeze({prefix:`vr`,section:`vertical-rule`}),Object.freeze({prefix:`visually-hidden`,section:`visually-hidden`}),Object.freeze({prefix:`bg-opacity`,section:`background`,template:`tint`,title:`Background opacity`}),Object.freeze({prefix:`bg`,section:`background`,template:`swatch`,title:`Background colors`}),Object.freeze({prefix:`border-opacity`,section:`borders`,template:`stroke`,title:`Border opacity`}),Object.freeze({prefix:`border`,values:Object.freeze([`1`,`2`,`3`,`4`,`5`]),section:`borders`,template:`edge`,title:`Border widths`}),Object.freeze({prefix:`border`,values:Object.freeze([``,`0`,`top`,`top-0`,`end`,`end-0`,`bottom`,`bottom-0`,`start`,`start-0`]),section:`borders`,template:`edge`,title:`Border sides`}),Object.freeze({prefix:`border`,values:Object.freeze([`primary`,`secondary`,`success`,`danger`,`warning`,`info`,`light`,`dark`,`black`,`white`]),section:`borders`,template:`edge`,title:`Fixed border colors`}),Object.freeze({prefix:`border`,section:`borders`,template:`edge`,title:`Subtle border colors`}),Object.freeze({prefix:`rounded`,values:Object.freeze([``,`0`,`1`,`2`,`3`,`4`,`5`,`circle`,`pill`]),section:`borders`,template:`corner`,title:`Corner sizes`}),Object.freeze({prefix:`rounded-top`,section:`borders`,template:`corner`,title:`Top corners`}),Object.freeze({prefix:`rounded-end`,section:`borders`,template:`corner`,title:`End corners`}),Object.freeze({prefix:`rounded-bottom`,section:`borders`,template:`corner`,title:`Bottom corners`}),Object.freeze({prefix:`rounded-start`,section:`borders`,template:`corner`,title:`Start corners`}),Object.freeze({prefix:`d`,section:`display`,template:`display`,title:`Display values`}),Object.freeze({prefix:`flex`,values:Object.freeze([`row`,`row-reverse`,`column`,`column-reverse`]),section:`flex`,template:`container`,title:`Flex direction`}),Object.freeze({prefix:`flex`,values:Object.freeze([`wrap`,`nowrap`,`wrap-reverse`]),section:`flex`,template:`container`,title:`Flex wrap`}),Object.freeze({prefix:`flex`,section:`flex`,template:`item`,title:`Grow, shrink, and fill`}),Object.freeze({prefix:`justify-content`,section:`flex`,template:`container`,title:`Justify content`}),Object.freeze({prefix:`align-items`,section:`flex`,template:`container`,title:`Align items`}),Object.freeze({prefix:`align-content`,section:`flex`,template:`container`,title:`Align content`}),Object.freeze({prefix:`align-self`,section:`flex`,template:`item`,title:`Align self`}),Object.freeze({prefix:`order`,section:`flex`,template:`item`,title:`Order`}),Object.freeze({prefix:`float`,section:`float`,template:`float`,title:`Float values`}),Object.freeze({prefix:`user-select`,section:`interactions`}),Object.freeze({prefix:`pe-none`,section:`interactions`}),Object.freeze({prefix:`pe-auto`,section:`interactions`}),Object.freeze({prefix:`object-fit`,section:`object-fit`,template:`image`,title:`Object fit values`}),Object.freeze({prefix:`opacity`,section:`opacity`,template:`tint`,title:`Opacity values`}),Object.freeze({prefix:`overflow`,section:`overflow`,template:`scroll`,title:`Overflow values`}),Object.freeze({prefix:`position`,section:`position-utilities`}),Object.freeze({prefix:`top`,section:`position-utilities`}),Object.freeze({prefix:`bottom`,section:`position-utilities`}),Object.freeze({prefix:`start`,section:`position-utilities`}),Object.freeze({prefix:`end`,section:`position-utilities`}),Object.freeze({prefix:`translate`,section:`position-utilities`}),Object.freeze({prefix:`shadow`,section:`shadows`,template:`raise`,title:`Shadow sizes`}),Object.freeze({prefix:`w`,section:`sizing`,template:`size`,title:`Width`}),Object.freeze({prefix:`h`,section:`sizing`,template:`size`,title:`Height`}),Object.freeze({prefix:`mw`,section:`sizing`,template:`size`,title:`Maximum width`}),Object.freeze({prefix:`mh`,section:`sizing`,template:`size`,title:`Maximum height`}),Object.freeze({prefix:`vw`,section:`sizing`,template:`size`,title:`Viewport width`}),Object.freeze({prefix:`vh`,section:`sizing`,template:`size`,title:`Viewport height`}),Object.freeze({prefix:`min`,section:`sizing`,template:`size`,title:`Minimum viewport size`}),Object.freeze({prefix:`m`,section:`spacing`,template:`margin`,title:`Margin on every side`}),Object.freeze({prefix:`mt`,section:`spacing`,template:`margin`,title:`Top margin`}),Object.freeze({prefix:`mb`,section:`spacing`,template:`margin`,title:`Bottom margin`}),Object.freeze({prefix:`ms`,section:`spacing`,template:`margin`,title:`Start margin`}),Object.freeze({prefix:`me`,section:`spacing`,template:`margin`,title:`End margin`}),Object.freeze({prefix:`mx`,section:`spacing`,template:`margin`,title:`Horizontal margin`}),Object.freeze({prefix:`my`,section:`spacing`,template:`margin`,title:`Vertical margin`}),Object.freeze({prefix:`p`,section:`spacing`,template:`padding`,title:`Padding on every side`}),Object.freeze({prefix:`pt`,section:`spacing`,template:`padding`,title:`Top padding`}),Object.freeze({prefix:`pb`,section:`spacing`,template:`padding`,title:`Bottom padding`}),Object.freeze({prefix:`ps`,section:`spacing`,template:`padding`,title:`Start padding`}),Object.freeze({prefix:`pe`,section:`spacing`,template:`padding`,title:`End padding`}),Object.freeze({prefix:`px`,section:`spacing`,template:`padding`,title:`Horizontal padding`}),Object.freeze({prefix:`py`,section:`spacing`,template:`padding`,title:`Vertical padding`}),Object.freeze({prefix:`gap`,section:`spacing`,template:`container`,title:`Gap`}),Object.freeze({prefix:`column-gap`,section:`spacing`,template:`container`,title:`Column gap`}),Object.freeze({prefix:`text`,values:Object.freeze([`start`,`center`,`end`]),section:`text`,template:`align`,title:`Text alignment`}),Object.freeze({prefix:`text`,values:Object.freeze([`lowercase`,`uppercase`,`capitalize`]),section:`text`,template:`text`,title:`Text transform`}),Object.freeze({prefix:`text-decoration`,section:`text`,template:`text`,title:`Text decoration`}),Object.freeze({prefix:`text`,values:Object.freeze([`wrap`,`nowrap`,`break`]),section:`text`,template:`text`,title:`Wrapping and breaking`}),Object.freeze({prefix:`fst`,section:`text`,template:`text`,title:`Font styles`}),Object.freeze({prefix:`text-opacity`,section:`text`,template:`tone`,title:`Text opacity`}),Object.freeze({prefix:`lh`,section:`text`,template:`text`,title:`Line heights`}),Object.freeze({prefix:`fs`,section:`text`,template:`text`,title:`Font sizes`}),Object.freeze({prefix:`fw`,section:`text`,template:`text`,title:`Font weights`}),Object.freeze({prefix:`text`,values:Object.freeze([`primary`,`secondary`,`success`,`danger`,`warning`,`info`,`light`,`dark`,`black`,`black-50`,`white`,`white-50`]),section:`text`,template:`text`,title:`Fixed text colors`}),Object.freeze({prefix:`text`,section:`text`,template:`text`,title:`Adaptive text colors`}),Object.freeze({prefix:`font`,section:`text`,template:`text`,title:`Font family`}),Object.freeze({prefix:`align`,section:`vertical-align`,template:`inline`,title:`Vertical alignment`}),Object.freeze({prefix:`visible`,section:`visibility`}),Object.freeze({prefix:`invisible`,section:`visibility`}),Object.freeze({prefix:`z`,section:`z-index`}),Object.freeze({prefix:`active`,section:`engine-states`}),Object.freeze({prefix:`collapsed`,section:`engine-states`}),Object.freeze({prefix:`collapsing`,section:`engine-states`}),Object.freeze({prefix:`fade`,section:`engine-states`}),Object.freeze({prefix:`hiding`,section:`engine-states`}),Object.freeze({prefix:`pointer-event`,section:`engine-states`}),Object.freeze({prefix:`show`,section:`engine-states`}),Object.freeze({prefix:`showing`,section:`engine-states`})]),Jr=new Set([`edge`,`stroke`,`corner`,`raise`,`link`,`scroll`,`size`,`text`,`tone`,`inline`,`column`,`offset`]),Yr=new Set([`row`,`gutter`]);Object.freeze([`bg-sky-500`,`divide-y`,`grid`,`grid-cols-3`,`md:flex`,`mt-[1rem]`,`px-8`,`ring-2`,`ring-sky-500`,`rounded-full`,`shadow-xl`,`size-12`,`space-y-2`,`tracking-wide`]);var Xr=Object.freeze([Object.freeze({module:`Alert`,classes:Object.freeze([`fade`,`show`]),sections:Object.freeze([`alerts`]),adds:`Removes show to fade a dismissed alert out, then removes the alert.`}),Object.freeze({module:`Button`,classes:Object.freeze([`active`]),sections:Object.freeze([`buttons`]),adds:`Toggles active and aria-pressed on a toggle button.`}),Object.freeze({module:`Carousel`,classes:Object.freeze([`active`,`carousel-item-next`,`carousel-item-prev`,`carousel-item-start`,`carousel-item-end`]),sections:Object.freeze([`carousel`]),adds:`Moves active between slides and adds the direction classes for the slide transition.`}),Object.freeze({module:`Collapse`,classes:Object.freeze([`collapse`,`collapsing`,`collapsed`,`show`]),sections:Object.freeze([`collapse`,`accordion`]),adds:`Swaps collapse for collapsing while the size animates, sets show when open, and marks a closed trigger collapsed.`}),Object.freeze({module:`Dropdown`,classes:Object.freeze([`show`]),sections:Object.freeze([`dropdowns`,`navbar`]),adds:`Adds show to the open menu and its toggle, and places the menu beside the toggle.`}),Object.freeze({module:`Modal`,classes:Object.freeze([`fade`,`show`,`modal-static`]),sections:Object.freeze([`modal`]),adds:`Shows the dialog, adds modal-static while a static backdrop refuses a click, and adds modal-open to the body.`}),Object.freeze({module:`Offcanvas`,classes:Object.freeze([`show`,`showing`,`hiding`]),sections:Object.freeze([`offcanvas`]),adds:`Adds showing and hiding while the panel slides, and show while it is open.`}),Object.freeze({module:`Popover`,classes:Object.freeze([`fade`,`show`,`bs-popover-auto`]),sections:Object.freeze([`popovers`]),adds:`Inserts the popover, adds its placement class and show, and places it beside its trigger.`}),Object.freeze({module:`Scrollspy`,classes:Object.freeze([`active`]),sections:Object.freeze([`navs-tabs`,`list-group`]),adds:`Sets active on the link whose target section is in view.`}),Object.freeze({module:`Tab`,classes:Object.freeze([`active`,`fade`,`show`]),sections:Object.freeze([`navs-tabs`]),adds:`Moves active between tabs and panes, and adds show to a fading pane.`}),Object.freeze({module:`Toast`,classes:Object.freeze([`fade`,`show`,`showing`]),sections:Object.freeze([`toasts`]),adds:`Adds showing then show to open a toast, and hide while it closes.`}),Object.freeze({module:`Tooltip`,classes:Object.freeze([`fade`,`show`,`bs-tooltip-auto`]),sections:Object.freeze([`tooltips`]),adds:`Inserts the tooltip, adds its placement class and show, and places it beside its trigger.`}),Object.freeze({module:`Backdrop`,classes:Object.freeze([`modal-backdrop`,`offcanvas-backdrop`,`fade`,`show`]),sections:Object.freeze([`modal`,`offcanvas`]),adds:`Inserts the backdrop element behind a modal or offcanvas and fades it in with show.`}),Object.freeze({module:`Swipe`,classes:Object.freeze([`pointer-event`]),sections:Object.freeze([`carousel`]),adds:`Adds pointer-event to a carousel that reads pointer swipes.`})]),Zr=Object.freeze(Object.fromEntries(Object.entries(Object.assign({"./sections/accordion.html":Bn,"./sections/alerts.html":Vn,"./sections/badge.html":Hn,"./sections/breadcrumb.html":Un,"./sections/button-group.html":Wn,"./sections/buttons.html":Gn,"./sections/card.html":Kn,"./sections/carousel.html":qn,"./sections/checks-radios.html":Jn,"./sections/clearfix.html":Yn,"./sections/close-button.html":Xn,"./sections/collapse.html":Zn,"./sections/color-background.html":Qn,"./sections/colored-links.html":$n,"./sections/containers.html":er,"./sections/dropdowns.html":tr,"./sections/engine-states.html":nr,"./sections/figures.html":rr,"./sections/floating-labels.html":ir,"./sections/focus-ring.html":ar,"./sections/form-controls.html":or,"./sections/form-layout.html":sr,"./sections/icon-link.html":cr,"./sections/images.html":lr,"./sections/input-group.html":ur,"./sections/interactions.html":dr,"./sections/list-group.html":fr,"./sections/live-components.html":pr,"./sections/modal.html":mr,"./sections/navbar.html":hr,"./sections/navs-tabs.html":gr,"./sections/offcanvas.html":_r,"./sections/pagination.html":vr,"./sections/placeholders.html":yr,"./sections/popovers.html":br,"./sections/position-helpers.html":xr,"./sections/position-utilities.html":Sr,"./sections/progress.html":Cr,"./sections/range.html":wr,"./sections/ratio.html":Tr,"./sections/select.html":Er,"./sections/spinners.html":Dr,"./sections/stacks.html":Or,"./sections/stretched-link.html":kr,"./sections/tables.html":Ar,"./sections/tailwindcss.html":jr,"./sections/text-truncation.html":Mr,"./sections/toasts.html":Nr,"./sections/tooltips.html":Pr,"./sections/typography.html":Fr,"./sections/validation.html":Ir,"./sections/vertical-rule.html":Lr,"./sections/visibility.html":Rr,"./sections/visually-hidden.html":zr,"./sections/z-index.html":Br})).map(([e,t])=>[e.slice(11,-5),t]))),Qr=`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%236c757d'/%3E%3Ccircle cx='80' cy='40' r='28' fill='%23dee2e6'/%3E%3C/svg%3E`,$r=Object.freeze({open:`Dialog is open.`,close:`Dialog is closed.`});function ei(e){if(typeof e==`string`)return[e];if(typeof e!=`object`||!e)throw Error(`A registry node is neither a class name nor a group`);return Object.values(e).flatMap(e=>ei(e))}function ti(e,t){return t.find(t=>{let n=ri(e,t.prefix,[]);return n!==void 0&&(t.values?.includes(n.value)??!0)})}function ni(e){let t=/^(?:text|border|link-underline)-(white|light|black|dark)(?:-50)?$/u.exec(e)?.[1];if(t!==void 0)return t===`white`||t===`light`?`dark`:`light`}function ri(e,t,n){if(e===t)return{breakpoint:void 0,value:``};if(!e.startsWith(`${t}-`))return;let r=e.slice(t.length+1),[i,...a]=r.split(`-`),o=Wr.find(e=>e===i);return o===void 0?{breakpoint:void 0,value:r}:a.length>0?{breakpoint:o,value:a.join(`-`)}:n.some(e=>e.startsWith(`${t}-${o}-`))?{breakpoint:o,value:``}:{breakpoint:void 0,value:r}}function ii(e,t){return`${Hr.find(t=>t.value===e)?.label??e}, ${t} color mode`}function ai(e,t){let n=new Map(t.map(e=>[e,[]]));for(let r of e){let e=ti(r,t);e!==void 0&&n.get(e)?.push(r)}return n}function oi(e,t){let n=e.flatMap(n=>{let r=ri(n,t,e);return r===void 0?[]:[{name:n,variant:r}]}),r=[...n.some(({variant:e})=>e.breakpoint===void 0)?[void 0]:[],...Wr.filter(e=>n.some(({variant:t})=>t.breakpoint===e))];return{columns:r,rows:[...new Set(n.map(({variant:e})=>e.value))].map(e=>({value:e,names:r.map(t=>n.find(({variant:n})=>n.value===e&&n.breakpoint===t)?.name)}))}}function si(e,t){let n=t.columns.some(e=>e!==void 0);return t.rows.length>0&&t.rows.every(e=>e.value===``)?n?`${e}-{breakpoint}`:e:n?`${e}-{breakpoint}-{value}`:`${e}-{value}`}function $(e,t,n=``,r){let i=e.createElement(t),a=n.split(` `).filter(e=>e!==``);return a.length>0&&i.classList.add(...a),r!==void 0&&(i.textContent=r),i}var ci=Object.freeze(Object.fromEntries(Object.entries({"arrow-left-right":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left-right" viewBox="0 0 16 16">
+`,Vr=`Veneer showcase`,Hr=Object.freeze([Object.freeze({value:`bootstrap`,label:`Bootstrap only`}),Object.freeze({value:`tailwindcss`,label:`Bootstrap with Tailwind`})]),Ur=Object.freeze([Object.freeze({value:`light`,label:`Light`}),Object.freeze({value:`dark`,label:`Dark`})]),Wr=Object.freeze([`sm`,`md`,`lg`,`xl`,`xxl`,`print`]),Gr=Object.freeze([Object.freeze({id:`layout`,title:`Layout`}),Object.freeze({id:`content`,title:`Content`}),Object.freeze({id:`forms`,title:`Forms`}),Object.freeze({id:`components`,title:`Components`}),Object.freeze({id:`helpers`,title:`Helpers`}),Object.freeze({id:`utilities`,title:`Utilities`}),Object.freeze({id:`engine`,title:`Engine states`}),Object.freeze({id:`interactions`,title:`Interactions`}),Object.freeze({id:`tailwindcss`,title:`Bootstrap with Tailwind`})]),Kr=Object.freeze([Object.freeze({id:`containers`,title:`Containers`,group:`layout`,lead:`Fixed, fluid, and responsive containers that bound the content width.`}),Object.freeze({id:`grid`,title:`Grid`,group:`layout`,lead:`Rows and row columns that lay out equal-width children at each breakpoint.`}),Object.freeze({id:`columns`,title:`Columns`,group:`layout`,lead:`Column widths and offsets at the base and at each breakpoint.`}),Object.freeze({id:`gutters`,title:`Gutters`,group:`layout`,lead:`Horizontal and vertical gutters between the columns of a row.`}),Object.freeze({id:`typography`,title:`Typography`,group:`content`,lead:`Headings, display headings, lead text, inline text elements, blockquotes, and inline lists.`}),Object.freeze({id:`images`,title:`Images`,group:`content`,lead:`Responsive images and image thumbnails.`}),Object.freeze({id:`tables`,title:`Tables`,group:`content`,lead:`Table variants, borders, hover and striped rows, captions, and responsive tables.`}),Object.freeze({id:`figures`,title:`Figures`,group:`content`,lead:`Figures that pair an image with its caption.`}),Object.freeze({id:`form-controls`,title:`Form controls`,group:`forms`,lead:`Text inputs, color inputs, and plain-text controls with their labels and help text.`}),Object.freeze({id:`select`,title:`Select`,group:`forms`,lead:`Native select menus at each size.`}),Object.freeze({id:`checks-radios`,title:`Checks and radios`,group:`forms`,lead:`Checkboxes, radios, switches, and toggle buttons.`}),Object.freeze({id:`range`,title:`Range`,group:`forms`,lead:`A native range input with its label.`}),Object.freeze({id:`input-group`,title:`Input group`,group:`forms`,lead:`Inputs extended with text, icons, and buttons on either side.`}),Object.freeze({id:`floating-labels`,title:`Floating labels`,group:`forms`,lead:`Labels that float above the value of a filled control.`}),Object.freeze({id:`form-layout`,title:`Form layout`,group:`forms`,lead:`Horizontal form rows with column labels at each size.`}),Object.freeze({id:`validation`,title:`Validation`,group:`forms`,lead:`Valid and invalid states with feedback text and tooltips.`}),Object.freeze({id:`accordion`,title:`Accordion`,group:`components`,lead:`Stacked collapsible panels, shown open and closed.`}),Object.freeze({id:`alerts`,title:`Alerts`,group:`components`,lead:`Contextual feedback with live and disabled dismissals, beside a frozen dismissible alert.`}),Object.freeze({id:`badge`,title:`Badge`,group:`components`,lead:`Small count and label badges.`}),Object.freeze({id:`breadcrumb`,title:`Breadcrumb`,group:`components`,lead:`The location of the current page within a hierarchy.`}),Object.freeze({id:`buttons`,title:`Buttons`,group:`components`,lead:`Solid, outline, and link buttons at each size, with disabled and active states.`}),Object.freeze({id:`button-group`,title:`Button group`,group:`components`,lead:`Joined buttons in horizontal, vertical, and toolbar groups.`}),Object.freeze({id:`card`,title:`Card`,group:`components`,lead:`Bordered content containers with headers, footers, images, and links.`}),Object.freeze({id:`carousel`,title:`Carousel`,group:`components`,lead:`Live slides with controls, indicators, and captions, beside frozen transition frames.`}),Object.freeze({id:`close-button`,title:`Close button`,group:`components`,lead:`The dismiss control of alerts, toasts, and dialogs.`}),Object.freeze({id:`collapse`,title:`Collapse`,group:`components`,lead:`Live vertical and horizontal disclosures; the Engine states section holds the frozen transition frame.`}),Object.freeze({id:`dropdowns`,title:`Dropdowns`,group:`components`,lead:`Live menus at each placement, beside frozen open-menu previews.`}),Object.freeze({id:`list-group`,title:`List group`,group:`components`,lead:`Lists of items, links, and actions with contextual variants.`}),Object.freeze({id:`modal`,title:`Modal`,group:`components`,lead:`Live dialogs with dismissal controls, beside frozen frames at each size.`}),Object.freeze({id:`navbar`,title:`Navbar`,group:`components`,lead:`Responsive headers with a brand, links, and a toggler.`}),Object.freeze({id:`navs-tabs`,title:`Navs and tabs`,group:`components`,lead:`Live tab and pill panes with disabled selections, beside frozen navigation states.`}),Object.freeze({id:`offcanvas`,title:`Offcanvas`,group:`components`,lead:`Live panels from each edge, beside frozen placement and transition frames.`}),Object.freeze({id:`pagination`,title:`Pagination`,group:`components`,lead:`Page links at each size with active and disabled states.`}),Object.freeze({id:`placeholders`,title:`Placeholders`,group:`components`,lead:`Loading placeholders at each size with glow and wave animations.`}),Object.freeze({id:`popovers`,title:`Popovers`,group:`components`,lead:`Live popover triggers, beside frozen panels at each placement.`}),Object.freeze({id:`progress`,title:`Progress`,group:`components`,lead:`Progress bars with labels, stripes, animation, and stacks.`}),Object.freeze({id:`spinners`,title:`Spinners`,group:`components`,lead:`Border and grow spinners at each size.`}),Object.freeze({id:`toasts`,title:`Toasts`,group:`components`,lead:`Lightweight notifications with a header and body.`}),Object.freeze({id:`tooltips`,title:`Tooltips`,group:`components`,lead:`Live tooltip triggers, beside frozen labels at each placement.`}),Object.freeze({id:`clearfix`,title:`Clearfix`,group:`helpers`,lead:`A container that clears the floats inside it.`}),Object.freeze({id:`color-background`,title:`Color and background`,group:`helpers`,lead:`Background colors paired with a contrasting text color.`}),Object.freeze({id:`colored-links`,title:`Colored links`,group:`helpers`,lead:`Links in each theme color.`}),Object.freeze({id:`focus-ring`,title:`Focus ring`,group:`helpers`,lead:`A visible focus ring in each theme color.`}),Object.freeze({id:`icon-link`,title:`Icon link`,group:`helpers`,lead:`Links with a leading or trailing icon.`}),Object.freeze({id:`position-helpers`,title:`Position helpers`,group:`helpers`,lead:`Fixed and sticky positioning helpers.`}),Object.freeze({id:`ratio`,title:`Ratio`,group:`helpers`,lead:`Frames that keep an aspect ratio.`}),Object.freeze({id:`stacks`,title:`Stacks`,group:`helpers`,lead:`Horizontal and vertical stacks with gaps.`}),Object.freeze({id:`stretched-link`,title:`Stretched link`,group:`helpers`,lead:`A link whose hit area covers its containing block.`}),Object.freeze({id:`text-truncation`,title:`Text truncation`,group:`helpers`,lead:`Single-line text truncated with an ellipsis.`}),Object.freeze({id:`vertical-rule`,title:`Vertical rule`,group:`helpers`,lead:`A vertical divider between inline items.`}),Object.freeze({id:`visually-hidden`,title:`Visually hidden`,group:`helpers`,lead:`Content hidden from view and kept for assistive technology.`}),Object.freeze({id:`background`,title:`Background`,group:`utilities`,lead:`Background colors, subtle fills, gradients, and background opacity.`}),Object.freeze({id:`borders`,title:`Borders`,group:`utilities`,lead:`Border opacity, widths, sides, and colors, then corner sizes on every corner and on each side.`}),Object.freeze({id:`display`,title:`Display`,group:`utilities`,lead:`Display values at the base, at each breakpoint, and for print.`}),Object.freeze({id:`flex`,title:`Flex`,group:`utilities`,lead:`Flex direction, wrapping, alignment, growth, and order.`}),Object.freeze({id:`float`,title:`Float`,group:`utilities`,lead:`Floats at the base and at each breakpoint.`}),Object.freeze({id:`interactions`,title:`Interaction utilities`,group:`utilities`,lead:`Text selection and pointer events.`}),Object.freeze({id:`link-utilities`,title:`Link utilities`,group:`utilities`,lead:`Link opacity, underline color, underline opacity, and underline offset.`}),Object.freeze({id:`object-fit`,title:`Object fit`,group:`utilities`,lead:`How an image fills its box at the base and at each breakpoint.`}),Object.freeze({id:`opacity`,title:`Opacity`,group:`utilities`,lead:`Element opacity from transparent to opaque.`}),Object.freeze({id:`overflow`,title:`Overflow`,group:`utilities`,lead:`Overflow behavior on both axes and on each axis alone.`}),Object.freeze({id:`position-utilities`,title:`Position utilities`,group:`utilities`,lead:`Position values, edge offsets, and centering translations.`}),Object.freeze({id:`shadows`,title:`Shadows`,group:`utilities`,lead:`Box shadows from none to large.`}),Object.freeze({id:`sizing`,title:`Sizing`,group:`utilities`,lead:`Widths and heights relative to the parent and to the viewport.`}),Object.freeze({id:`spacing`,title:`Spacing`,group:`utilities`,lead:`Margin, padding, and gap at the base and at each breakpoint.`}),Object.freeze({id:`text`,title:`Text`,group:`utilities`,lead:`Text alignment, transform, decoration, wrapping, style, opacity, line height, size, weight, color, and family.`}),Object.freeze({id:`vertical-align`,title:`Vertical align`,group:`utilities`,lead:`Vertical alignment of inline content within its line.`}),Object.freeze({id:`visibility`,title:`Visibility`,group:`utilities`,lead:`Visible and invisible elements that keep their layout space.`}),Object.freeze({id:`z-index`,title:`Z-index`,group:`utilities`,lead:`Stacking order of overlapping positioned elements.`}),Object.freeze({id:`engine-states`,title:`Engine-set states`,group:`engine`,lead:`Frozen previews of engine-written classes; each caption names a live example. The engine also writes modal-open and hide, which no Bootstrap rule styles.`}),Object.freeze({id:`live-components`,title:`Live components`,group:`interactions`,lead:`Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.`}),Object.freeze({id:`tailwindcss`,title:`Tailwind on Bootstrap markup`,group:`tailwindcss`,lead:`Tailwind utilities beside Bootstrap classes on the same markup, read under each stylesheet set.`})]),qr=Object.freeze([Object.freeze({prefix:`container`,section:`containers`}),Object.freeze({prefix:`row-gap`,section:`spacing`,template:`stack`,title:`Row gap`}),Object.freeze({prefix:`row-cols`,section:`grid`,template:`row`,title:`Row columns`}),Object.freeze({prefix:`row`,section:`grid`,template:`row`,title:`Row`}),Object.freeze({prefix:`col-form-label`,section:`form-layout`}),Object.freeze({prefix:`col`,section:`columns`,template:`column`,title:`Column widths`}),Object.freeze({prefix:`offset`,section:`columns`,template:`offset`,title:`Column offsets`}),Object.freeze({prefix:`g`,section:`gutters`,template:`gutter`,title:`Gutters on both axes`}),Object.freeze({prefix:`gx`,section:`gutters`,template:`gutter`,title:`Horizontal gutters`}),Object.freeze({prefix:`gy`,section:`gutters`,template:`gutter`,title:`Vertical gutters`}),Object.freeze({prefix:`h1`,section:`typography`}),Object.freeze({prefix:`h2`,section:`typography`}),Object.freeze({prefix:`h3`,section:`typography`}),Object.freeze({prefix:`h4`,section:`typography`}),Object.freeze({prefix:`h5`,section:`typography`}),Object.freeze({prefix:`h6`,section:`typography`}),Object.freeze({prefix:`display`,section:`typography`}),Object.freeze({prefix:`lead`,section:`typography`}),Object.freeze({prefix:`small`,section:`typography`}),Object.freeze({prefix:`mark`,section:`typography`}),Object.freeze({prefix:`initialism`,section:`typography`}),Object.freeze({prefix:`blockquote`,section:`typography`}),Object.freeze({prefix:`list-unstyled`,section:`typography`}),Object.freeze({prefix:`list-inline`,section:`typography`}),Object.freeze({prefix:`img`,section:`images`}),Object.freeze({prefix:`table`,section:`tables`}),Object.freeze({prefix:`caption`,section:`tables`}),Object.freeze({prefix:`figure`,section:`figures`}),Object.freeze({prefix:`form-control`,section:`form-controls`}),Object.freeze({prefix:`form-label`,section:`form-controls`}),Object.freeze({prefix:`form-text`,section:`form-controls`}),Object.freeze({prefix:`form-select`,section:`select`}),Object.freeze({prefix:`form-check`,section:`checks-radios`}),Object.freeze({prefix:`form-switch`,section:`checks-radios`}),Object.freeze({prefix:`btn-check`,section:`checks-radios`}),Object.freeze({prefix:`form-range`,section:`range`}),Object.freeze({prefix:`input-group`,section:`input-group`}),Object.freeze({prefix:`form-floating`,section:`floating-labels`}),Object.freeze({prefix:`valid`,section:`validation`}),Object.freeze({prefix:`invalid`,section:`validation`}),Object.freeze({prefix:`is`,section:`validation`}),Object.freeze({prefix:`was-validated`,section:`validation`}),Object.freeze({prefix:`has-validation`,section:`validation`}),Object.freeze({prefix:`accordion`,section:`accordion`}),Object.freeze({prefix:`alert`,section:`alerts`}),Object.freeze({prefix:`badge`,section:`badge`}),Object.freeze({prefix:`breadcrumb`,section:`breadcrumb`}),Object.freeze({prefix:`btn-close`,section:`close-button`}),Object.freeze({prefix:`btn-group`,section:`button-group`}),Object.freeze({prefix:`btn-toolbar`,section:`button-group`}),Object.freeze({prefix:`btn`,section:`buttons`}),Object.freeze({prefix:`disabled`,section:`buttons`}),Object.freeze({prefix:`card`,section:`card`}),Object.freeze({prefix:`carousel`,section:`carousel`}),Object.freeze({prefix:`collapse`,section:`collapse`}),Object.freeze({prefix:`dropdown`,section:`dropdowns`}),Object.freeze({prefix:`dropup`,section:`dropdowns`}),Object.freeze({prefix:`dropend`,section:`dropdowns`}),Object.freeze({prefix:`dropstart`,section:`dropdowns`}),Object.freeze({prefix:`list-group`,section:`list-group`}),Object.freeze({prefix:`modal`,section:`modal`}),Object.freeze({prefix:`navbar`,section:`navbar`}),Object.freeze({prefix:`nav`,section:`navs-tabs`}),Object.freeze({prefix:`tab`,section:`navs-tabs`}),Object.freeze({prefix:`offcanvas`,section:`offcanvas`}),Object.freeze({prefix:`pagination`,section:`pagination`}),Object.freeze({prefix:`page`,section:`pagination`}),Object.freeze({prefix:`placeholder`,section:`placeholders`}),Object.freeze({prefix:`popover`,section:`popovers`}),Object.freeze({prefix:`bs-popover`,section:`popovers`}),Object.freeze({prefix:`progress`,section:`progress`}),Object.freeze({prefix:`spinner`,section:`spinners`}),Object.freeze({prefix:`toast`,section:`toasts`}),Object.freeze({prefix:`tooltip`,section:`tooltips`}),Object.freeze({prefix:`bs-tooltip`,section:`tooltips`}),Object.freeze({prefix:`clearfix`,section:`clearfix`}),Object.freeze({prefix:`text-bg`,section:`color-background`}),Object.freeze({prefix:`link-opacity`,section:`link-utilities`,template:`link`,title:`Link opacity`}),Object.freeze({prefix:`link-underline-opacity`,section:`link-utilities`,template:`link`,title:`Underline opacity`}),Object.freeze({prefix:`link-offset`,section:`link-utilities`,template:`link`,title:`Underline offset`}),Object.freeze({prefix:`link-underline`,section:`link-utilities`,template:`link`,title:`Underline colors`}),Object.freeze({prefix:`link`,section:`colored-links`}),Object.freeze({prefix:`focus-ring`,section:`focus-ring`}),Object.freeze({prefix:`icon-link`,section:`icon-link`}),Object.freeze({prefix:`bi`,section:`icon-link`}),Object.freeze({prefix:`fixed`,section:`position-helpers`}),Object.freeze({prefix:`sticky`,section:`position-helpers`}),Object.freeze({prefix:`ratio`,section:`ratio`}),Object.freeze({prefix:`hstack`,section:`stacks`}),Object.freeze({prefix:`vstack`,section:`stacks`}),Object.freeze({prefix:`stretched-link`,section:`stretched-link`}),Object.freeze({prefix:`text-truncate`,section:`text-truncation`}),Object.freeze({prefix:`vr`,section:`vertical-rule`}),Object.freeze({prefix:`visually-hidden`,section:`visually-hidden`}),Object.freeze({prefix:`bg-opacity`,section:`background`,template:`tint`,title:`Background opacity`}),Object.freeze({prefix:`bg`,section:`background`,template:`swatch`,title:`Background colors`}),Object.freeze({prefix:`border-opacity`,section:`borders`,template:`stroke`,title:`Border opacity`}),Object.freeze({prefix:`border`,values:Object.freeze([`1`,`2`,`3`,`4`,`5`]),section:`borders`,template:`edge`,title:`Border widths`}),Object.freeze({prefix:`border`,values:Object.freeze([``,`0`,`top`,`top-0`,`end`,`end-0`,`bottom`,`bottom-0`,`start`,`start-0`]),section:`borders`,template:`edge`,title:`Border sides`}),Object.freeze({prefix:`border`,values:Object.freeze([`primary`,`secondary`,`success`,`danger`,`warning`,`info`,`light`,`dark`,`black`,`white`]),section:`borders`,template:`edge`,title:`Fixed border colors`}),Object.freeze({prefix:`border`,section:`borders`,template:`edge`,title:`Subtle border colors`}),Object.freeze({prefix:`rounded`,values:Object.freeze([``,`0`,`1`,`2`,`3`,`4`,`5`,`circle`,`pill`]),section:`borders`,template:`corner`,title:`Corner sizes`}),Object.freeze({prefix:`rounded-top`,section:`borders`,template:`corner`,title:`Top corners`}),Object.freeze({prefix:`rounded-end`,section:`borders`,template:`corner`,title:`End corners`}),Object.freeze({prefix:`rounded-bottom`,section:`borders`,template:`corner`,title:`Bottom corners`}),Object.freeze({prefix:`rounded-start`,section:`borders`,template:`corner`,title:`Start corners`}),Object.freeze({prefix:`d`,section:`display`,template:`display`,title:`Display values`}),Object.freeze({prefix:`flex`,values:Object.freeze([`row`,`row-reverse`,`column`,`column-reverse`]),section:`flex`,template:`container`,title:`Flex direction`}),Object.freeze({prefix:`flex`,values:Object.freeze([`wrap`,`nowrap`,`wrap-reverse`]),section:`flex`,template:`wrap`,title:`Flex wrap`}),Object.freeze({prefix:`flex`,section:`flex`,template:`item`,title:`Grow, shrink, and fill`}),Object.freeze({prefix:`justify-content`,section:`flex`,template:`container`,title:`Justify content`}),Object.freeze({prefix:`align-items`,section:`flex`,template:`container`,title:`Align items`}),Object.freeze({prefix:`align-content`,section:`flex`,template:`wrap`,title:`Align content`}),Object.freeze({prefix:`align-self`,section:`flex`,template:`item`,title:`Align self`}),Object.freeze({prefix:`order`,section:`flex`,template:`item`,title:`Order`}),Object.freeze({prefix:`float`,section:`float`,template:`float`,title:`Float values`}),Object.freeze({prefix:`user-select`,section:`interactions`}),Object.freeze({prefix:`pe-none`,section:`interactions`}),Object.freeze({prefix:`pe-auto`,section:`interactions`}),Object.freeze({prefix:`object-fit`,section:`object-fit`,template:`image`,title:`Object fit values`}),Object.freeze({prefix:`opacity`,section:`opacity`,template:`tint`,title:`Opacity values`}),Object.freeze({prefix:`overflow`,section:`overflow`,template:`scroll`,title:`Overflow values`}),Object.freeze({prefix:`position`,section:`position-utilities`}),Object.freeze({prefix:`top`,section:`position-utilities`}),Object.freeze({prefix:`bottom`,section:`position-utilities`}),Object.freeze({prefix:`start`,section:`position-utilities`}),Object.freeze({prefix:`end`,section:`position-utilities`}),Object.freeze({prefix:`translate`,section:`position-utilities`}),Object.freeze({prefix:`shadow`,section:`shadows`,template:`raise`,title:`Shadow sizes`}),Object.freeze({prefix:`w`,section:`sizing`,template:`size`,title:`Width`}),Object.freeze({prefix:`h`,section:`sizing`,template:`size`,title:`Height`}),Object.freeze({prefix:`mw`,section:`sizing`,template:`size`,title:`Maximum width`}),Object.freeze({prefix:`mh`,section:`sizing`,template:`size`,title:`Maximum height`}),Object.freeze({prefix:`vw`,section:`sizing`,template:`size`,title:`Viewport width`}),Object.freeze({prefix:`vh`,section:`sizing`,template:`size`,title:`Viewport height`}),Object.freeze({prefix:`min`,section:`sizing`,template:`size`,title:`Minimum viewport size`}),Object.freeze({prefix:`m`,section:`spacing`,template:`margin`,title:`Margin on every side`}),Object.freeze({prefix:`mt`,section:`spacing`,template:`margin`,title:`Top margin`}),Object.freeze({prefix:`mb`,section:`spacing`,template:`margin`,title:`Bottom margin`}),Object.freeze({prefix:`ms`,section:`spacing`,template:`margin`,title:`Start margin`}),Object.freeze({prefix:`me`,section:`spacing`,template:`margin`,title:`End margin`}),Object.freeze({prefix:`mx`,section:`spacing`,template:`margin`,title:`Horizontal margin`}),Object.freeze({prefix:`my`,section:`spacing`,template:`margin`,title:`Vertical margin`}),Object.freeze({prefix:`p`,section:`spacing`,template:`padding`,title:`Padding on every side`}),Object.freeze({prefix:`pt`,section:`spacing`,template:`padding`,title:`Top padding`}),Object.freeze({prefix:`pb`,section:`spacing`,template:`padding`,title:`Bottom padding`}),Object.freeze({prefix:`ps`,section:`spacing`,template:`padding`,title:`Start padding`}),Object.freeze({prefix:`pe`,section:`spacing`,template:`padding`,title:`End padding`}),Object.freeze({prefix:`px`,section:`spacing`,template:`padding`,title:`Horizontal padding`}),Object.freeze({prefix:`py`,section:`spacing`,template:`padding`,title:`Vertical padding`}),Object.freeze({prefix:`gap`,section:`spacing`,template:`container`,title:`Gap`}),Object.freeze({prefix:`column-gap`,section:`spacing`,template:`container`,title:`Column gap`}),Object.freeze({prefix:`text`,values:Object.freeze([`start`,`center`,`end`]),section:`text`,template:`align`,title:`Text alignment`}),Object.freeze({prefix:`text`,values:Object.freeze([`lowercase`,`uppercase`,`capitalize`]),section:`text`,template:`text`,title:`Text transform`}),Object.freeze({prefix:`text-decoration`,section:`text`,template:`text`,title:`Text decoration`}),Object.freeze({prefix:`text`,values:Object.freeze([`wrap`,`nowrap`,`break`]),section:`text`,template:`text`,title:`Wrapping and breaking`}),Object.freeze({prefix:`fst`,section:`text`,template:`text`,title:`Font styles`}),Object.freeze({prefix:`text-opacity`,section:`text`,template:`tone`,title:`Text opacity`}),Object.freeze({prefix:`lh`,section:`text`,template:`text`,title:`Line heights`}),Object.freeze({prefix:`fs`,section:`text`,template:`text`,title:`Font sizes`}),Object.freeze({prefix:`fw`,section:`text`,template:`text`,title:`Font weights`}),Object.freeze({prefix:`text`,values:Object.freeze([`primary`,`secondary`,`success`,`danger`,`warning`,`info`,`light`,`dark`,`black`,`black-50`,`white`,`white-50`]),section:`text`,template:`text`,title:`Fixed text colors`}),Object.freeze({prefix:`text`,section:`text`,template:`text`,title:`Adaptive text colors`}),Object.freeze({prefix:`font`,section:`text`,template:`text`,title:`Font family`}),Object.freeze({prefix:`align`,section:`vertical-align`,template:`inline`,title:`Vertical alignment`}),Object.freeze({prefix:`visible`,section:`visibility`}),Object.freeze({prefix:`invisible`,section:`visibility`}),Object.freeze({prefix:`z`,section:`z-index`}),Object.freeze({prefix:`active`,section:`engine-states`}),Object.freeze({prefix:`collapsed`,section:`engine-states`}),Object.freeze({prefix:`collapsing`,section:`engine-states`}),Object.freeze({prefix:`fade`,section:`engine-states`}),Object.freeze({prefix:`hiding`,section:`engine-states`}),Object.freeze({prefix:`pointer-event`,section:`engine-states`}),Object.freeze({prefix:`show`,section:`engine-states`}),Object.freeze({prefix:`showing`,section:`engine-states`})]),Jr=new Set([`edge`,`stroke`,`corner`,`raise`,`link`,`scroll`,`size`,`text`,`tone`,`inline`,`column`,`offset`]),Yr=new Set([`row`,`gutter`]);Object.freeze([`bg-sky-500`,`divide-y`,`grid`,`grid-cols-3`,`md:flex`,`mt-[1rem]`,`px-8`,`ring-2`,`ring-sky-500`,`rounded-full`,`shadow-xl`,`size-12`,`space-y-2`,`tracking-wide`]);var Xr=Object.freeze([Object.freeze({module:`Alert`,classes:Object.freeze([`fade`,`show`]),sections:Object.freeze([`alerts`]),adds:`Removes show to fade a dismissed alert out, then removes the alert.`}),Object.freeze({module:`Button`,classes:Object.freeze([`active`]),sections:Object.freeze([`buttons`]),adds:`Toggles active and aria-pressed on a toggle button.`}),Object.freeze({module:`Carousel`,classes:Object.freeze([`active`,`carousel-item-next`,`carousel-item-prev`,`carousel-item-start`,`carousel-item-end`]),sections:Object.freeze([`carousel`]),adds:`Moves active between slides and adds the direction classes for the slide transition.`}),Object.freeze({module:`Collapse`,classes:Object.freeze([`collapse`,`collapsing`,`collapsed`,`show`]),sections:Object.freeze([`collapse`,`accordion`]),adds:`Swaps collapse for collapsing while the size animates, sets show when open, and marks a closed trigger collapsed.`}),Object.freeze({module:`Dropdown`,classes:Object.freeze([`show`]),sections:Object.freeze([`dropdowns`,`navbar`]),adds:`Adds show to the open menu and its toggle, and places the menu beside the toggle.`}),Object.freeze({module:`Modal`,classes:Object.freeze([`fade`,`show`,`modal-static`]),sections:Object.freeze([`modal`]),adds:`Shows the dialog, adds modal-static while a static backdrop refuses a click, and adds modal-open to the body.`}),Object.freeze({module:`Offcanvas`,classes:Object.freeze([`show`,`showing`,`hiding`]),sections:Object.freeze([`offcanvas`]),adds:`Adds showing and hiding while the panel slides, and show while it is open.`}),Object.freeze({module:`Popover`,classes:Object.freeze([`fade`,`show`,`bs-popover-auto`]),sections:Object.freeze([`popovers`]),adds:`Inserts the popover, adds its placement class and show, and places it beside its trigger.`}),Object.freeze({module:`Scrollspy`,classes:Object.freeze([`active`]),sections:Object.freeze([`navs-tabs`,`list-group`]),adds:`Sets active on the link whose target section is in view.`}),Object.freeze({module:`Tab`,classes:Object.freeze([`active`,`fade`,`show`]),sections:Object.freeze([`navs-tabs`]),adds:`Moves active between tabs and panes, and adds show to a fading pane.`}),Object.freeze({module:`Toast`,classes:Object.freeze([`fade`,`show`,`showing`]),sections:Object.freeze([`toasts`]),adds:`Adds showing then show to open a toast, and hide while it closes.`}),Object.freeze({module:`Tooltip`,classes:Object.freeze([`fade`,`show`,`bs-tooltip-auto`]),sections:Object.freeze([`tooltips`]),adds:`Inserts the tooltip, adds its placement class and show, and places it beside its trigger.`}),Object.freeze({module:`Backdrop`,classes:Object.freeze([`modal-backdrop`,`offcanvas-backdrop`,`fade`,`show`]),sections:Object.freeze([`modal`,`offcanvas`]),adds:`Inserts the backdrop element behind a modal or offcanvas and fades it in with show.`}),Object.freeze({module:`Swipe`,classes:Object.freeze([`pointer-event`]),sections:Object.freeze([`carousel`]),adds:`Adds pointer-event to a carousel that reads pointer swipes.`})]),Zr=Object.freeze(Object.fromEntries(Object.entries(Object.assign({"./sections/accordion.html":Bn,"./sections/alerts.html":Vn,"./sections/badge.html":Hn,"./sections/breadcrumb.html":Un,"./sections/button-group.html":Wn,"./sections/buttons.html":Gn,"./sections/card.html":Kn,"./sections/carousel.html":qn,"./sections/checks-radios.html":Jn,"./sections/clearfix.html":Yn,"./sections/close-button.html":Xn,"./sections/collapse.html":Zn,"./sections/color-background.html":Qn,"./sections/colored-links.html":$n,"./sections/containers.html":er,"./sections/dropdowns.html":tr,"./sections/engine-states.html":nr,"./sections/figures.html":rr,"./sections/floating-labels.html":ir,"./sections/focus-ring.html":ar,"./sections/form-controls.html":or,"./sections/form-layout.html":sr,"./sections/icon-link.html":cr,"./sections/images.html":lr,"./sections/input-group.html":ur,"./sections/interactions.html":dr,"./sections/list-group.html":fr,"./sections/live-components.html":pr,"./sections/modal.html":mr,"./sections/navbar.html":hr,"./sections/navs-tabs.html":gr,"./sections/offcanvas.html":_r,"./sections/pagination.html":vr,"./sections/placeholders.html":yr,"./sections/popovers.html":br,"./sections/position-helpers.html":xr,"./sections/position-utilities.html":Sr,"./sections/progress.html":Cr,"./sections/range.html":wr,"./sections/ratio.html":Tr,"./sections/select.html":Er,"./sections/spinners.html":Dr,"./sections/stacks.html":Or,"./sections/stretched-link.html":kr,"./sections/tables.html":Ar,"./sections/tailwindcss.html":jr,"./sections/text-truncation.html":Mr,"./sections/toasts.html":Nr,"./sections/tooltips.html":Pr,"./sections/typography.html":Fr,"./sections/validation.html":Ir,"./sections/vertical-rule.html":Lr,"./sections/visibility.html":Rr,"./sections/visually-hidden.html":zr,"./sections/z-index.html":Br})).map(([e,t])=>[e.slice(11,-5),t]))),Qr=`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Crect width='160' height='80' fill='%236c757d'/%3E%3Ccircle cx='80' cy='40' r='28' fill='%23dee2e6'/%3E%3C/svg%3E`,$r=Object.freeze({open:`Dialog is open.`,close:`Dialog is closed.`});function ei(e){if(typeof e==`string`)return[e];if(typeof e!=`object`||!e)throw Error(`A registry node is neither a class name nor a group`);return Object.values(e).flatMap(e=>ei(e))}function ti(e,t){return t.find(t=>{let n=ri(e,t.prefix,[]);return n!==void 0&&(t.values?.includes(n.value)??!0)})}function ni(e){let t=/^(?:text|border|link-underline)-(white|light|black|dark)(?:-50)?$/u.exec(e)?.[1];if(t!==void 0)return t===`white`||t===`light`?`dark`:`light`}function ri(e,t,n){if(e===t)return{breakpoint:void 0,value:``};if(!e.startsWith(`${t}-`))return;let r=e.slice(t.length+1),[i,...a]=r.split(`-`),o=Wr.find(e=>e===i);return o===void 0?{breakpoint:void 0,value:r}:a.length>0?{breakpoint:o,value:a.join(`-`)}:n.some(e=>e.startsWith(`${t}-${o}-`))?{breakpoint:o,value:``}:{breakpoint:void 0,value:r}}function ii(e,t){return`${Hr.find(t=>t.value===e)?.label??e}, ${t} color mode`}function ai(e,t){let n=new Map(t.map(e=>[e,[]]));for(let r of e){let e=ti(r,t);e!==void 0&&n.get(e)?.push(r)}return n}function oi(e,t){let n=e.flatMap(n=>{let r=ri(n,t,e);return r===void 0?[]:[{name:n,variant:r}]}),r=[...n.some(({variant:e})=>e.breakpoint===void 0)?[void 0]:[],...Wr.filter(e=>n.some(({variant:t})=>t.breakpoint===e))];return{columns:r,rows:[...new Set(n.map(({variant:e})=>e.value))].map(e=>({value:e,names:r.map(t=>n.find(({variant:n})=>n.value===e&&n.breakpoint===t)?.name)}))}}function si(e,t){let n=t.columns.some(e=>e!==void 0);return t.rows.length>0&&t.rows.every(e=>e.value===``)?n?`${e}-{breakpoint}`:e:n?`${e}-{breakpoint}-{value}`:`${e}-{value}`}function $(e,t,n=``,r){let i=e.createElement(t),a=n.split(` `).filter(e=>e!==``);return a.length>0&&i.classList.add(...a),r!==void 0&&(i.textContent=r),i}var ci=Object.freeze(Object.fromEntries(Object.entries({"arrow-left-right":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left-right" viewBox="0 0 16 16">
   <path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"/>
 </svg>`,"arrow-right":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16">
   <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/>
@@ -22542,7 +22969,7 @@
   <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
 </svg>`,"star-fill":`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-star-fill" viewBox="0 0 16 16">
   <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
-</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function li(e,t){let n=ci[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function ui(e,t,n){let r=di(e,t,n),i=t===`raise`||t===`text`&&/^text-(?:primary|secondary|success|danger)$/u.test(n)?`light`:t===`text`&&/^text-(?:warning|info)$/u.test(n)?`dark`:ni(n);if(i===void 0)return r;let a=$(e,`div`,`text-bg-${i} rounded p-1`);return i===`light`&&a.classList.add(`bg-white`),t===`raise`&&a.classList.replace(`p-1`,`p-3`),a.setAttribute(`data-bs-theme`,i),a.append(r),a}function di(e,t,n){switch(t){case`swatch`:return $(e,`div`,`${n} border rounded p-3`);case`tint`:return $(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return $(e,`div`,/^border-(?:top|end|bottom|start)$/u.test(n)?`${n} p-2 small`:`border ${n} p-2 small`,n);case`stroke`:return $(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return $(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return $(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Box`);case`container`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-1 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-1 py-2 small`,`2`)),t}case`stack`:{let t=$(e,`div`,`d-flex flex-column border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`align`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Text`);case`item`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),$(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=$(e,`div`,`clearfix text-wrap border rounded p-1 small`);return t.append($(e,`span`,`${n} border rounded bg-body-tertiary px-2`,`Float`),`Text wraps beside the float.`),t}case`link`:{let t=$(e,`a`,`link-underline ${n}`,n);return t.href=`#`,t}case`image`:{let t=$(e,`img`,`${n} border rounded`);return t.src=Qr,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`,`${n} p-2 small`);return r.append($(e,`p`,`fw-semibold mb-1`,n),$(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),$(e,`p`,`mb-1`,`The quarterly report lists every open order.`),$(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),$(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),$(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),t.append(r),t}case`size`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`);return r.append($(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=$(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append($(e,`div`,`bg-body w-75 ${n} p-2`)),t}case`padding`:{let t=$(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append($(e,`div`,`bg-body p-1`)),t}case`text`:return $(e,`div`,n,n);case`tone`:return $(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=$(e,`div`,`fs-4`);return t.append(`Ag `,$(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=$(e,`div`,`row g-1 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=$(e,`div`,`col`);r.append($(e,`div`,`border rounded bg-body-tertiary text-center small`,n)),t.append(r)}return t}case`column`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,n);i.append($(e,`div`,`border rounded bg-primary-subtle py-2`));let a=$(e,`div`,`col`);return a.append($(e,`div`,`border rounded bg-body-tertiary py-2`)),r.append(i,a),t.append(r),t}case`offset`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,`col ${n}`);return i.append($(e,`div`,`border rounded bg-primary-subtle py-2`)),r.append(i),t.append(r),t}case`gutter`:{let t=$(e,`div`,`overflow-hidden`),r=$(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=$(e,`div`,`col-6`);n.append($(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function fi(e,t,n,r){let i=$(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=$(e,`table`,`table table-sm align-middle text-nowrap mb-0`),o=Jr.has(t)&&n.columns.every(e=>e===void 0)?`d-none d-sm-table-cell`:``,s=$(e,`tr`);s.append($(e,`th`,o,`Value`));for(let r of n.columns)s.append($(e,`th`,Yr.has(t)||t===`float`?`px-5`:``,r??`Base`));for(let e of s.children)e.setAttribute(`scope`,`col`);let c=$(e,`thead`);c.append(s);let l=$(e,`tbody`);for(let r of n.rows){let n=$(e,`tr`),i=$(e,`th`,`fw-normal ${o}`);i.setAttribute(`scope`,`row`),i.append($(e,`code`,`text-body-secondary`,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=$(e,`td`);i!==void 0&&((t===`tone`||i.startsWith(`link-opacity-`))&&r.append($(e,`code`,`d-block text-body-secondary mb-1`,i)),r.append(ui(e,t,i))),n.append(r)}l.append(n)}return a.append(c,l),i.append(a),i}function pi(e,t){let n=$(e,`div`,`d-flex flex-wrap column-gap-2`);return n.append(...t.split(/\s+/u).filter(e=>e!==``).map(t=>$(e,`code`,`text-body-secondary text-nowrap`,t))),n}function mi(e,t){let n=$(e,`figure`,`card h-100 mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=$(e,`div`,`card-body`);r.append(t.body);let i=$(e,`figcaption`,`card-footer bg-transparent small`),a=$(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,pi(e,t.code)),n.append(r,i),n}function hi(e,t){let n=$(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=$(e,`table`,`table table-sm align-middle mb-0`),i=$(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=$(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=$(e,`thead`);a.append(i);let o=$(e,`tbody`);for(let n of t){let t=$(e,`tr`),r=$(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=$(e,`td`);i.append(pi(e,n.classes.join(` `)));let a=n.sections.map(e=>Kr.find(t=>t.id===e)?.title??e);t.append(r,i,$(e,`td`,``,a.join(`, `)),$(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function gi(e,t,n){let r=$(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=$(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`,r.append(i,$(e,`p`,`text-body-secondary mb-4`,t.lead)),t.id===`engine-states`&&r.append(hi(e,Xr));let a=$(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){let{template:n,title:o}=r;if(r.section!==t.id||n===void 0||o===void 0||i.length===0)continue;let s=oi(i,r.prefix),c=`${t.id}-${o.toLowerCase().replaceAll(/[^a-z0-9]+/gu,`-`)}`,l=s.columns.some(e=>e!==void 0),u=e.createDocumentFragment();if(l){let t=$(e,`p`,`d-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2`);t.append(li(e,`arrow-left-right`),`Scroll sideways when the table runs past the card.`),u.append(t)}u.append(fi(e,n,s,`${c}-title`));let d=$(e,`div`,l||t.id===`background`||n===`scroll`?`col-xl-12`:`col`);d.append(mi(e,{id:c,title:o,code:si(r.prefix,s),body:u})),a.append(d)}a.childElementCount>0&&r.append(a);let o=Zr[t.id];if(o!==void 0){let t=e.createElement(`template`);t.innerHTML=o;for(let n of t.content.querySelectorAll(`figcaption.card-footer > code`))n.replaceWith(pi(e,n.textContent));r.append(t.content)}return r}function _i(e,t,n){let r=$(e,`nav`),i=$(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3 gx-lg-0`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=$(e,`div`,`col`),o=$(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=$(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=$(e,`li`);r.append(t),o.append(r)}a.append($(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function vi(e,t,n,r){let i=$(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=$(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary text-body-emphasis`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function yi(t,n,r){let i=$(t,`div`),a=$(t,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);a.href=`#content`;let o=$(t,`header`,`border-bottom bg-body-tertiary`),s=$(t,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),c=$(t,`div`,`me-auto`),l=$(t,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);l.append(li(t,`box-seam`),`Veneer`),c.append(l,$(t,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let u=$(t,`div`,`d-flex flex-wrap align-items-center gap-3`),d=$(t,`p`,`small text-body-secondary mb-0`,ii(n,r));d.setAttribute(`role`,`status`),d.setAttribute(`aria-label`,`Showcase state`),u.append(vi(t,`Stylesheets`,Hr,n),vi(t,`Color mode`,Ur,r),d),s.append(c,u),o.append(s);let f=$(t,`div`,`container-xxl px-4 py-5`),p=$(t,`div`,`row g-5`),m=$(t,`section`,`col-lg-3`);m.setAttribute(`aria-label`,`Contents`);let h=$(t,`div`,`d-lg-none`);h.append(_i(t,Gr,Kr));let g=$(t,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);g.append(_i(t,Gr,Kr)),m.append(h,g);let _=$(t,`main`,`col-lg-9`);_.id=`content`,_.tabIndex=-1;let ee=ai(ei(e.bootstrap),qr);for(let e of Gr){let n=Kr.filter(t=>t.group===e.id);if(n.length===0)continue;let r=$(t,`h2`,_.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,e.title);r.id=`group-${e.id}`;let i=$(t,`div`);i.append(r,...n.map(e=>gi(t,e,ee))),_.append(i)}return p.append(m,_),f.append(p),i.append(a,o,f),i}var bi=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+</svg>`}).map(([e,t])=>[e,t.replace(` width="16" height="16" `,` width="1em" height="1em" aria-hidden="true" focusable="false" `)])));function li(e,t){let n=ci[t];if(n===void 0)throw Error(`The showcase ships no icon named ${t}`);let r=e.createElement(`template`);r.innerHTML=n;let i=r.content.firstElementChild;if(!(i instanceof SVGSVGElement))throw Error(`The icon ${t} is not one svg element`);return i}function ui(e,t,n){let r=di(e,t,n),i=ni(n);if(i===void 0)return r;let a=$(e,`div`,`text-bg-${i} rounded p-1`);return i===`light`&&a.classList.add(`bg-white`),a.setAttribute(`data-bs-theme`,i),a.append(r),a}function di(e,t,n){switch(t){case`swatch`:return $(e,`div`,`${n} border rounded p-3`);case`tint`:return $(e,`div`,`bg-primary ${n} rounded p-3`);case`edge`:return $(e,`div`,/^border-(?:top|end|bottom|start)$/u.test(n)?`${n} p-2 small`:`border ${n} p-2 small`,n);case`stroke`:return $(e,`div`,`border border-3 border-primary ${n} p-2 small`,n);case`corner`:return $(e,`div`,`bg-body-secondary border ${n} p-2 small`,n);case`raise`:return $(e,`div`,`bg-body ${n} rounded p-2 small`,n);case`display`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Box`);case`container`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-1 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-1 py-2 small`,`2`)),t}case`stack`:{let t=$(e,`div`,`d-flex flex-column border rounded p-1 ${n}`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 small`,`1`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`wrap`:{let t=$(e,`div`,`ratio ratio-1x1`),r=$(e,`div`,`d-flex flex-wrap border rounded ${n.startsWith(`flex-`)?`align-content-start`:``} ${n}`);for(let t of[`1`,`2`,`3`,`4`])r.append($(e,`span`,`w-50 border bg-body-tertiary small`,t));return t.append(r),t}case`align`:return $(e,`div`,`${n} border rounded bg-body-tertiary px-2 small`,`Text`);case`item`:{let t=$(e,`div`,`d-flex w-100 border rounded p-1`);return t.append($(e,`span`,`border rounded bg-body-tertiary px-2 py-2 small`,`1`),$(e,`span`,`${n} border rounded bg-primary-subtle px-2 small`,`2`),$(e,`span`,`border rounded bg-body-tertiary px-2 small`,`3`)),t}case`float`:{let t=$(e,`div`,`clearfix text-wrap border rounded p-1 small`);return t.append($(e,`span`,`${n} border rounded bg-body-tertiary px-2`,`Float`),`Text wraps beside the float.`),t}case`link`:{let t=$(e,`a`,`link-underline ${n}`,n);return t.href=`#`,t}case`image`:{let t=$(e,`img`,`${n} border rounded`);return t.src=Qr,t.alt=``,t.width=64,t.height=64,t}case`scroll`:{let t=$(e,`div`,`col-12 col-sm-6 text-wrap`);t.append($(e,`p`,`small text-body-secondary mb-2`,`Scroll sideways where the content exceeds the frame.`));let r=$(e,`div`,`ratio ratio-21x9 border rounded mb-5 ${n}`),i=$(e,`div`,`p-2 small text-nowrap`);return r.tabIndex=0,r.setAttribute(`role`,`region`),r.setAttribute(`aria-label`,`${n} specimen`),i.append($(e,`p`,`fw-semibold mb-1`,n),$(e,`p`,`text-nowrap mb-1`,`This line runs past the right edge of the frame to show horizontal overflow.`),$(e,`p`,`mb-1`,`The quarterly report lists every open order.`),$(e,`p`,`mb-1`,`Each order carries a customer and a due date.`),$(e,`p`,`mb-1`,`Late orders sort to the top of the list.`),$(e,`p`,`mb-1`,`Completed orders remain in the archive.`),$(e,`p`,`mb-0`,`The last line sits below the bottom edge.`)),r.append(i),t.append(r),t}case`size`:{let t=$(e,`div`,`ratio ratio-21x9 border rounded overflow-hidden`),r=$(e,`div`);return r.append($(e,`div`,`${n} bg-primary-subtle border border-primary-subtle small`,n)),t.append(r),t}case`margin`:{let t=$(e,`div`,`bg-primary-subtle border border-primary-subtle`);return t.append($(e,`div`,`bg-body w-75 ${n} p-2`)),t}case`padding`:{let t=$(e,`div`,`d-inline-block bg-primary-subtle border border-primary-subtle ${n}`);return t.append($(e,`div`,`bg-body p-1`)),t}case`text`:return $(e,`div`,n,n);case`tone`:return $(e,`div`,`text-primary ${n}`,n);case`inline`:{let t=$(e,`div`,`fs-4`);return t.append(`Ag `,$(e,`span`,`${n} fs-6 border rounded px-1`,n)),t}case`row`:{let t=$(e,`div`,`row g-1 ${n}`);for(let n of[`1`,`2`,`3`,`4`]){let r=$(e,`div`,`col`);r.append($(e,`div`,`border rounded bg-body-tertiary text-center small`,n)),t.append(r)}return t}case`column`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,n);i.append($(e,`div`,`border rounded bg-primary-subtle py-2`));let a=$(e,`div`,`col`);return a.append($(e,`div`,`border rounded bg-body-tertiary py-2`)),r.append(i,a),t.append(r),t}case`offset`:{let t=$(e,`div`,`small`);t.append($(e,`div`,`mb-1 text-nowrap`,n));let r=$(e,`div`,`row g-1`),i=$(e,`div`,`col ${n}`);return i.append($(e,`div`,`border rounded bg-primary-subtle py-2`)),r.append(i),t.append(r),t}case`gutter`:{let t=$(e,`div`,`overflow-hidden`),r=$(e,`div`,`row ${n}`);for(let t of[`1`,`2`,`3`,`4`]){let n=$(e,`div`,`col-6`);n.append($(e,`div`,`border rounded bg-body-tertiary px-1 small`,t)),r.append(n)}return t.append(r),t}}}function fi(e,t,n,r){let i=$(e,`div`,`table-responsive`);i.setAttribute(`role`,`region`),i.setAttribute(`aria-labelledby`,r),i.tabIndex=0;let a=$(e,`table`,`table table-sm align-middle text-nowrap mb-0`),o=Jr.has(t)&&n.columns.every(e=>e===void 0)?`d-none d-sm-table-cell`:``,s=$(e,`tr`);s.append($(e,`th`,o,`Value`));for(let r of n.columns)s.append($(e,`th`,Yr.has(t)||t===`float`||t===`wrap`?`px-5`:``,r??`Base`));for(let e of s.children)e.setAttribute(`scope`,`col`);let c=$(e,`thead`);c.append(s);let l=$(e,`tbody`);for(let r of n.rows){let n=$(e,`tr`),i=$(e,`th`,`fw-normal ${o}`);i.setAttribute(`scope`,`row`),i.append($(e,`code`,`text-body-secondary`,r.value===``?`default`:r.value)),n.append(i);for(let i of r.names){let r=$(e,`td`,t===`scroll`?`p-5`:t===`raise`?`p-4`:``);i!==void 0&&((t===`tone`||i.startsWith(`link-opacity-`))&&r.append($(e,`code`,`d-block text-body-secondary mb-1`,i)),r.append(ui(e,t,i))),n.append(r)}l.append(n)}return a.append(c,l),i.append(a),i}function pi(e,t){let n=$(e,`div`,`d-flex flex-wrap column-gap-2`);return n.append(...t.split(/\s+/u).filter(e=>e!==``).map(t=>$(e,`code`,`text-body-secondary text-nowrap`,t))),n}function mi(e,t){let n=$(e,`figure`,`card h-100 mb-0`);n.id=t.id,n.setAttribute(`aria-labelledby`,`${t.id}-title`);let r=$(e,`div`,`card-body`);r.append(t.body);let i=$(e,`figcaption`,`card-footer bg-transparent small`),a=$(e,`span`,`d-block fw-semibold`,t.title);return a.id=`${t.id}-title`,i.append(a,pi(e,t.code)),n.append(r,i),n}function hi(e,t){let n=$(e,`div`,`table-responsive mb-4`);n.setAttribute(`role`,`region`),n.setAttribute(`aria-label`,`Engine modules`),n.tabIndex=0;let r=$(e,`table`,`table table-sm align-middle mb-0`),i=$(e,`tr`);for(let t of[`Module`,`What it toggles`,`Shown in`,`What the engine adds`]){let n=$(e,`th`,``,t);n.setAttribute(`scope`,`col`),i.append(n)}let a=$(e,`thead`);a.append(i);let o=$(e,`tbody`);for(let n of t){let t=$(e,`tr`),r=$(e,`th`,``,n.module);r.setAttribute(`scope`,`row`);let i=$(e,`td`);i.append(pi(e,n.classes.join(` `)));let a=n.sections.map(e=>Kr.find(t=>t.id===e)?.title??e);t.append(r,i,$(e,`td`,``,a.join(`, `)),$(e,`td`,``,n.adds)),o.append(t)}return r.append(a,o),n.append(r),n}function gi(e,t,n){let r=$(e,`section`,`mb-5`);r.id=t.id,r.setAttribute(`aria-labelledby`,`${t.id}-title`);let i=$(e,`h3`,`h5 mb-1`,t.title);i.id=`${t.id}-title`;let a=$(e,`p`,`text-body-secondary mb-4`);if(t.id===`engine-states`)for(let n of t.lead.split(/(modal-open|hide)/u))a.append(n===`modal-open`||n===`hide`?$(e,`code`,`text-body-secondary text-nowrap`,n):n);else a.textContent=t.lead;r.append(i,a),t.id===`engine-states`&&r.append($(e,`p`,`small text-body-secondary mb-2`,`Scroll sideways to read every engine column.`),hi(e,Xr));let o=$(e,`div`,`row row-cols-1 row-cols-xl-2 g-4`);for(let[r,i]of n){let{template:n,title:a}=r;if(r.section!==t.id||n===void 0||a===void 0||i.length===0)continue;let s=oi(r.prefix===`shadow`?[`shadow-none`,`shadow-sm`,`shadow`,`shadow-lg`]:i,r.prefix),c=`${t.id}-${a.toLowerCase().replaceAll(/[^a-z0-9]+/gu,`-`)}`,l=s.columns.some(e=>e!==void 0),u=e.createDocumentFragment();if(l||n===`scroll`){let t=$(e,`p`,`d-flex ${n===`scroll`?``:`d-xl-none `}align-items-center gap-2 small text-body-secondary mb-2`);t.append(li(e,`arrow-left-right`),`Scroll sideways when the table runs past the card.`),u.append(t)}u.append(fi(e,n,s,`${c}-title`));let d=$(e,`div`,l||t.id===`background`||n===`scroll`?`col-xl-12`:`col`);d.append(mi(e,{id:c,title:a,code:si(r.prefix,s),body:u})),o.append(d)}o.childElementCount>0&&r.append(o);let s=Zr[t.id];if(s!==void 0){let t=e.createElement(`template`);t.innerHTML=s;for(let n of t.content.querySelectorAll(`figcaption.card-footer > code`))n.replaceWith(pi(e,n.textContent));for(let e of t.content.querySelectorAll(`figcaption code`))e.classList.add(`text-body-secondary`,`text-nowrap`);r.append(t.content)}return r}function _i(e,t,n){let r=$(e,`nav`),i=$(e,`div`,`row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3 gx-lg-0`);for(let r of t){let t=n.filter(e=>e.group===r.id);if(t.length===0)continue;let a=$(e,`div`,`col`),o=$(e,`ul`,`list-unstyled small mb-0`);for(let n of t){let t=$(e,`a`,`d-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover`,n.title);t.href=`#${n.id}`;let r=$(e,`li`);r.append(t),o.append(r)}a.append($(e,`p`,`small fw-semibold text-uppercase text-body-secondary mb-2`,r.title),o),i.append(a)}return r.append(i),r}function vi(e,t,n,r){let i=$(e,`div`,`btn-group btn-group-sm`);i.setAttribute(`role`,`group`),i.setAttribute(`aria-label`,t);for(let t of n){let n=$(e,`button`,t.value===r?`btn btn-outline-secondary active`:`btn btn-outline-secondary text-body-emphasis`,t.label);n.type=`button`,n.value=t.value,n.setAttribute(`aria-pressed`,String(t.value===r)),i.append(n)}return i}function yi(t,n,r){let i=$(t,`div`),a=$(t,`a`,`visually-hidden-focusable d-inline-block p-2`,`Skip to content`);a.href=`#content`;let o=$(t,`header`,`border-bottom bg-body-tertiary`),s=$(t,`div`,`container-xxl d-flex flex-wrap align-items-center gap-3 py-3`),c=$(t,`div`,`me-auto`),l=$(t,`h1`,`h4 mb-0 d-flex align-items-center gap-2`);l.append(li(t,`box-seam`),`Veneer`),c.append(l,$(t,`p`,`small text-body-secondary mb-0`,`Bootstrap 5.3.8 on Veneer CSS`));let u=$(t,`div`,`d-flex flex-wrap align-items-center gap-3`),d=$(t,`p`,`small text-body-secondary mb-0`,ii(n,r));d.setAttribute(`role`,`status`),d.setAttribute(`aria-label`,`Showcase state`),u.append(vi(t,`Stylesheets`,Hr,n),vi(t,`Color mode`,Ur,r),d),s.append(c,u),o.append(s);let f=$(t,`div`,`container-xxl px-4 py-5`),p=$(t,`div`,`row g-5`),m=$(t,`section`,`col-lg-3`);m.setAttribute(`aria-label`,`Contents`);let h=$(t,`div`,`d-lg-none`);h.append(_i(t,Gr,Kr));let g=$(t,`div`,`d-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3`);g.append(_i(t,Gr,Kr)),m.append(h,g);let _=$(t,`main`,`col-lg-9`);_.id=`content`,_.tabIndex=-1;let ee=ai(ei(e.bootstrap),qr);for(let e of Gr){let n=Kr.filter(t=>t.group===e.id);if(n.length===0)continue;let r=$(t,`h2`,_.childElementCount===0?`h3 mb-4 pb-2 border-bottom`:`h3 mt-5 pt-4 mb-4 pb-2 border-bottom`,e.title);r.id=`group-${e.id}`;let i=$(t,`div`);i.append(r,...n.map(e=>gi(t,e,ee))),_.append(i)}return p.append(m,_),f.append(p),i.append(a,o,f),i}var bi=`/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 @layer theme, base, components, utilities;
@@ -23020,8 +23447,8 @@
     }
   }
 }
-`;new class{#e;#t;#n;#r;#i;#a=new Set;#o=``;#s;constructor(e){this.#e=e,this.#t=e.createElement(`style`),this.#t.id=`veneer-bootstrap`,this.#t.textContent=zn,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=bi}start(){this.destroy();let e=this.#e;this.#o=e.title,this.#s=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=Vr,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=yi(e,`bootstrap`,`light`),n=new AbortController,r=n.signal;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#d(e.target),{signal:r});let i=t.querySelector(`main`);i?.addEventListener(`click`,e=>this.#c(e),{signal:r}),i?.addEventListener(`click`,e=>this.#l(e.target),{signal:r}),i?.addEventListener(`submit`,e=>e.preventDefault(),{signal:r});for(let e of[u.open,u.close])t.addEventListener(e,e=>this.#u(e),{signal:r});e.defaultView?.addEventListener(`pagehide`,()=>this.destroy(),{once:!0,signal:r}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0;for(let e of this.#a)e.destroy();this.#a.clear(),e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#o,this.#s===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#s)}#c(e){let t=e.target;t instanceof Element&&t.closest(`a`)?.getAttribute(`href`)===`#`&&e.preventDefault()}#l(t){if(!(t instanceof Element))return;let n=t.closest(`button[aria-controls]`)?.getAttribute(`aria-controls`);if(n==null)return;let r=this.#r?.querySelector(`#${CSS.escape(n)}`);if(!(r instanceof HTMLElement)||!r.classList.contains(e.bootstrap.components.toast.base))return;let i=Rn(r);this.#a.add(i),i.show()}#u(e){if(!(e.target instanceof Element)||e.target.id!==`example-modal`)return;let t=this.#r?.querySelector(`#dialog-status`);t&&(t.textContent=e.type===u.open?$r.open:$r.close)}#d(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=Hr.find(e=>e.value===n.value)?.value,i=Ur.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.classList.toggle(`text-body-emphasis`,!t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=ii(a,o))}}(document).start(),Ln(document,{plugins:[...In(),Fn({boot:!0}),jn({boot:!0})]}),window.addEventListener(`pagehide`,()=>Ln(document).destroy(),{once:!0});</script>
-		<meta name="build-id" content="d783cdb067ff34bc25a7b144a9dc4fcbad4e31bde61876c6e59f7a836f009732" />
+`;new class{#e;#t;#n;#r;#i;#a=new Set;#o=``;#s;constructor(e){this.#e=e,this.#t=e.createElement(`style`),this.#t.id=`veneer-bootstrap`,this.#t.textContent=zn,this.#n=e.createElement(`style`),this.#n.id=`veneer-tailwindcss`,this.#n.textContent=bi}start(){this.destroy();let e=this.#e;this.#o=e.title,this.#s=e.documentElement.getAttribute(`data-bs-theme`)??void 0,e.head.append(this.#t),e.title=Vr,e.documentElement.setAttribute(`data-bs-theme`,`light`);let t=yi(e,`bootstrap`,`light`),n=new AbortController,r=n.signal;t.querySelector(`header`)?.addEventListener(`click`,e=>this.#d(e.target),{signal:r});let i=t.querySelector(`main`);i?.addEventListener(`click`,e=>this.#c(e),{signal:r}),i?.addEventListener(`click`,e=>this.#l(e.target),{signal:r}),i?.addEventListener(`submit`,e=>e.preventDefault(),{signal:r});for(let e of[u.open,u.close])t.addEventListener(e,e=>this.#u(e),{signal:r});e.defaultView?.addEventListener(`pagehide`,()=>this.destroy(),{once:!0,signal:r}),e.body.append(t),this.#r=t,this.#i=n}destroy(){let e=this.#r;if(e===void 0)return;this.#i?.abort(),this.#i=void 0;for(let e of this.#a)e.destroy();this.#a.clear(),e.remove(),this.#r=void 0,this.#n.remove(),this.#t.remove();let t=this.#e;t.title=this.#o,this.#s===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#s)}#c(e){let t=e.target;t instanceof Element&&t.closest(`a`)?.getAttribute(`href`)===`#`&&e.preventDefault()}#l(t){if(!(t instanceof Element))return;let n=t.closest(`button[aria-controls]`)?.getAttribute(`aria-controls`);if(n==null)return;let r=this.#r?.querySelector(`#${CSS.escape(n)}`);if(!(r instanceof HTMLElement)||!r.classList.contains(e.bootstrap.components.toast.base))return;let i=new pn(this.#e).component(Pn(),r),a=i??Rn(r);i===void 0&&this.#a.add(a),a.show()}#u(e){if(!(e.target instanceof Element)||e.target.id!==`example-modal`)return;let t=this.#r?.querySelector(`#dialog-status`);t&&(t.textContent=e.type===u.open?$r.open:$r.close)}#d(e){let t=this.#r;if(t===void 0||!(e instanceof Element))return;let n=e.closest(`button`);if(n===null)return;let r=Hr.find(e=>e.value===n.value)?.value,i=Ur.find(e=>e.value===n.value)?.value;r===`tailwindcss`?this.#t.before(this.#n):r===`bootstrap`&&this.#n.remove(),i!==void 0&&this.#e.documentElement.setAttribute(`data-bs-theme`,i);let a=this.#n.isConnected?`tailwindcss`:`bootstrap`,o=this.#e.documentElement.getAttribute(`data-bs-theme`)===`dark`?`dark`:`light`;for(let e of t.querySelectorAll(`header button`)){if(!(e instanceof HTMLButtonElement))continue;let t=e.value===a||e.value===o;e.classList.toggle(`active`,t),e.classList.toggle(`text-body-emphasis`,!t),e.setAttribute(`aria-pressed`,String(t))}let s=t.querySelector(`header [role="status"]`);s!==null&&(s.textContent=ii(a,o))}}(document).start(),Ln(document,{plugins:[...In(),Fn({boot:!0}),jn({boot:!0})]}),window.addEventListener(`pagehide`,()=>Ln(document).destroy(),{once:!0});</script>
+		<meta name="build-id" content="45817555fad15f6bd262bd84db95db65217e19c9809a46e083ea35cb6454b8cd" />
 	</head>
 	<body>
 	</body>
