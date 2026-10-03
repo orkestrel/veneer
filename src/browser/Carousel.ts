@@ -21,7 +21,7 @@ import { isBrowserElement } from './validators.js'
 import { Swipe } from './Swipe.js'
 import { Hold } from './Hold.js'
 
-/** Owns carousel selection, slide transitions, cycling, and interaction holds. */
+/** Owns carousel selection, slide transitions, cycling, and interaction pauses. */
 export class Carousel implements CarouselInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Carousel>

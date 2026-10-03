@@ -43,6 +43,7 @@ export class Trap implements TrapInterface {
 		if (this.destroyed || this.active) return
 		const root = this.#element.ownerDocument
 		if (this.#options.autofocus !== false) this.#element.focus()
+		if (this.destroyed) return
 		Trap.#owners.get(root)?.deactivate()
 		this.#listeners = new AbortController()
 		Trap.#owners.set(root, this)

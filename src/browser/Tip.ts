@@ -315,7 +315,10 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			if (this.#hovered === false) this.#leave()
 			this.#hovered = false
 		} else {
-			if (Object.values(this.#active).some(Boolean)) return
+			if (Object.values(this.#active).some(Boolean)) {
+				this.#removeDescription(this.#panel?.id)
+				return
+			}
 			if (!this.#hovered) this.#disposePanel()
 			this.#removeDescription(this.#panel?.id)
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].close)

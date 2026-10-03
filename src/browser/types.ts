@@ -712,7 +712,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
 	 * Showing still requires configured content, regardless of the written map.
 	 *
 	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
@@ -729,7 +729,7 @@ export interface TipInterface<P extends TipProfile = TipProfile> extends Compone
  * ```
  */
 export interface TooltipContent {
-	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission retains the last rendered value, or is empty before the first render. */
+	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
 	readonly title?: string | HTMLElement
 }
 
@@ -742,7 +742,7 @@ export interface TooltipContent {
  * ```
  */
 export interface PopoverContent extends TooltipContent {
-	/** Supplies the text or element the `.popover-body` slot shows; omission retains the last rendered value, or is empty before the first render. */
+	/** Supplies the text or element the `.popover-body` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
 	readonly body?: string | HTMLElement
 }
 
@@ -762,7 +762,7 @@ export interface TooltipInterface extends TipInterface<'tooltip'> {
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * An omitted title is empty on the first render and retains its last rendered content afterward.
+	 * An omitted title keeps the template's content on the first render and its last rendered content afterward.
 	 * Showing still requires a configured title, regardless of the written map.
 	 *
 	 * @param content - The title the tooltip shows from this call on.
@@ -786,7 +786,7 @@ export interface PopoverInterface extends TipInterface<'popover'> {
 	 *
 	 * @remarks
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * Omitted slots are empty on the first render and retain their last rendered content afterward.
+	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
 	 * Showing still requires a configured title or body, regardless of the written map.
 	 *
 	 * @param content - The header and body the popover shows from this call on.
@@ -2013,7 +2013,7 @@ export interface PluginInteraction<T extends ComponentInterface> {
 export interface PluginClearInput<T extends ComponentInterface> {
 	/** Lists native events that request clearing. */
 	readonly events: readonly string[]
-	/** Clears components through lookup filtered to the nearest live scope. */
+	/** Clears components through lookup filtered to the nearest live scope; runs with no receiver. */
 	readonly execute: (event: Event, context: ComponentContext<T>) => void
 }
 
@@ -2031,15 +2031,16 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	 * Decides whether to prevent a click after host resolution and the gate, before disabled filtering.
 	 * @remarks
 	 * An explicit predicate replaces the fallback. When absent, clicks on A and AREA triggers are prevented.
+	 * The predicate runs with no receiver.
 	 * Non-click events never invoke the predicate. An empty host list still reaches prevention.
 	 * @param trigger - Matched trigger.
 	 * @param event - Native click with its original target.
 	 * @returns True if the default is prevented; false otherwise.
 	 */
 	readonly prevent?: (trigger: HTMLElement, event: Event) => boolean
-	/** Resolves component hosts from the trigger. Default: the trigger itself. */
+	/** Resolves component hosts from the trigger with no receiver. Default: the trigger itself. */
 	readonly hosts?: (trigger: HTMLElement) => readonly HTMLElement[]
-	/** Performs work on each resolved component. Default: creation only. */
+	/** Performs work on each resolved component with no receiver. Default: creation only. */
 	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
 }
 
@@ -2047,7 +2048,7 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 export interface PluginBootInput<T extends ComponentInterface> {
 	/** Selects boot hosts under the root, including the root itself. */
 	readonly selector: string
-	/** Performs work after creating or finding the component. Default: creation only. */
+	/** Performs work after creating or finding the component with no receiver. Default: creation only. */
 	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
 }
 
@@ -2069,7 +2070,7 @@ export interface PluginInput<T extends ComponentInterface> {
 	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
 	 */
 	readonly is: Guard<T>
-	/** Creates a component that registers with the supplied context. */
+	/** Creates a component that registers with the supplied context; runs with no receiver. */
 	readonly create: (element: HTMLElement, context: ComponentContext<T>) => T
 	/** Lists routes in dispatch order. Default: none. */
 	readonly routes?: ReadonlyArray<PluginRouteInput<T>>
@@ -2273,7 +2274,7 @@ export interface HoldStyle {
 }
 
 /** Groups the held slots on one element by their shape. */
-export interface HoldSlots {
+export interface HoldGroup {
 	/** Maps attribute names to their held values. */
 	readonly attributes: ReadonlyMap<string, HoldEntry<string | undefined>>
 	/** Maps class tokens to their held membership. */
@@ -2287,7 +2288,7 @@ export interface HoldRecord {
 	/** Names the element carrying the slot. */
 	readonly element: HTMLElement
 	/** Selects the slot map. */
-	readonly shape: keyof HoldSlots
+	readonly shape: keyof HoldGroup
 	/** Names the slot within its map. */
 	readonly name: string
 }

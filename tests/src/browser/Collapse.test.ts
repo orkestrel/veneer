@@ -22,6 +22,83 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it('serves a disabled collapse toggle as Bootstrap does', async () => {
+		const fixture = buildCollapse()
+		const trigger = requireValue(fixture.element.querySelector<HTMLElement>('a'))
+		trigger.classList.add('disabled')
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const scope = createEngine(fixture.element, { plugins: [createCollapsePlugin()] })
+		try {
+			for (const container of [oracle.root, fixture.element]) {
+				const toggle = requireValue(container.querySelector<HTMLElement>('a'))
+				const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+				toggle.dispatchEvent(click)
+				expect(click.defaultPrevented).toBe(true)
+			}
+			await waitForCondition('both disabled collapse toggles expand', () =>
+				Boolean(
+					fixture.element.querySelector('#panel.show') && oracle.root.querySelector('#panel.show'),
+				),
+			)
+			expect(fixture.element.querySelector('#panel')?.classList.contains('show')).toBe(true)
+			expect(oracle.root.querySelector('#panel')?.classList.contains('show')).toBe(true)
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('restores horizontal width when destroyed during expansion', async () => {
+		const fixture = buildCollapse(true)
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		const expected = requireValue(oracle.root.querySelector<HTMLElement>('#panel'))
+		const collapse = createCollapse(host, { toggle: false })
+		const errors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener('error', (event) => {
+			errors.handler(event.message)
+			event.preventDefault()
+		})
+		try {
+			oracle.construct(expected, 'Collapse', { toggle: false }).call('show')
+			collapse.show()
+			expect(expected.style.width).toBe('240px')
+			expect(host.style.width).toBe(expected.style.width)
+			oracle.call(expected, 'dispose')
+			collapse.destroy()
+			expect(host.style.width).toBe('')
+			expect(expected.style.width).toBe('240px')
+			expect(
+				ledger.compare(
+					[
+						{
+							label: 'horizontal-collapse-destroy',
+							readings: [{ path: 'panel', property: 'width', value: expected.style.width }],
+						},
+					],
+					[
+						{
+							label: 'horizontal-collapse-destroy',
+							readings: [
+								{ path: 'panel', property: 'width', value: host.style.width || undefined },
+							],
+						},
+					],
+					ledger.rows.filter((row) => row.scenario === 'horizontal-collapse-destroy'),
+				),
+			).toEqual({ differences: [], unused: [] })
+			await waitForDelay(400)
+			expect(host.style.width).toBe('')
+			expect(expected.style.width).toBe('240px')
+			expect(errors.count).toBe(1)
+		} finally {
+			collapse.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 	it.each([false, true])(
 		'keeps a counted shared trigger until the last destroy, reverse %s',
 		(reverse) => {

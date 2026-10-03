@@ -1,4 +1,4 @@
-import { build } from '@orkestrel/test/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
 import { Trap } from '@src/browser'
 import {
@@ -11,6 +11,30 @@ import {
 import { describe, expect, it } from 'vitest'
 
 describe('focus trap', () => {
+	it.each([false, true])('keeps autofocus destruction inactive: %s', (destroyed) => {
+		const root = render('<div tabindex="-1"><button>Inside</button></div><button>Outside</button>')
+		const host = requireValue(root.querySelector<HTMLElement>('div'))
+		const outside = requireValue(root.lastElementChild)
+		if (!(outside instanceof HTMLElement)) throw new Error('Missing outside control')
+		const trap = new Trap(host)
+		host.addEventListener(
+			'focus',
+			() => {
+				if (destroyed) trap.destroy()
+			},
+			{ once: true },
+		)
+		try {
+			trap.activate()
+			expect(trap.destroyed).toBe(destroyed)
+			expect(trap.active).toBe(!destroyed)
+			outside.focus()
+			expect(document.activeElement === outside).toBe(destroyed)
+		} finally {
+			trap.destroy()
+			root.remove()
+		}
+	})
 	it('matches Bootstrap focus wrapping through the shared step runner', async () => {
 		const fixture = buildModal()
 		const first = build('button', { text: 'First' })

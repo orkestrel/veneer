@@ -44,7 +44,13 @@ export class Engine implements EngineInterface {
 		this.#context = Object.freeze<RegistryInterface>({
 			component: (plugin, element) => registry.component(plugin, element),
 			context: (plugin) => this.#componentContext(registry, plugin),
-			settle: (plugin, element, options, build) => registry.settle(plugin, element, options, build),
+			settle: (plugin, element, options, build) => {
+				if (this.destroyed)
+					throw new VeneerError('ENGINE_DESTROYED', 'The scope is destroyed', { root: this.#root })
+				return registry.settle(plugin, element, options, () =>
+					build(this.#componentContext(registry, plugin)),
+				)
+			},
 		})
 		this.#scoped = Object.freeze<RegistryInterface>({
 			...this.#context,
@@ -182,16 +188,16 @@ export class Engine implements EngineInterface {
 			for (const route of plugin.routes) {
 				if (this.destroyed) return
 				if (route.event !== event.type) continue
-				const trigger = target.closest(route.selector)
-				if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) continue
-				const result = attempt(() =>
+				const result = attempt(() => {
+					const trigger = target.closest(route.selector)
+					if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) return
 					route.execute({
 						trigger,
 						event,
 						registry: this.#context,
 						signal: this.#controller.signal,
-					}),
-				)
+					})
+				})
 				if (!result.success) realm.reportError(result.error)
 			}
 		}

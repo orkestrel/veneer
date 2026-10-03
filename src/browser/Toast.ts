@@ -4,7 +4,7 @@ import { CLASS_NAMES } from '../core/constants.js'
 import { TOAST_DEFAULTS, UNDECLARED_CLASS_NAMES, TOAST_EVENTS } from './constants.js'
 import { awaitTransition, bindEventMap, emitEvent, reflow, resolveToastOptions } from './helpers.js'
 
-/** Owns a toast's transitions, automatic dismissal, and interaction holds. */
+/** Owns a toast's transitions, automatic dismissal, and interaction pauses. */
 export class Toast implements ToastInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Toast>

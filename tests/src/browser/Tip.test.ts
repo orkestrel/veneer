@@ -14,12 +14,14 @@ import {
 	createTooltip,
 	createPopover,
 	createModal,
+	createOffcanvas,
 	createBootstrapPlugins,
 	buildPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { cdp } from 'vitest/browser'
 import {
 	DepartureLedger,
 	buildTooltip,
@@ -38,6 +40,168 @@ import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
+	it.each([false, true])(
+		'keeps an interactive tip inside an offcanvas trap with a container: %s',
+		async (contained) => {
+			const root = render(
+				'<div class="offcanvas offcanvas-start" tabindex="-1"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div>',
+			)
+			const element = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+			const host = requireValue(element.querySelector<HTMLElement>('button'))
+			const offcanvas = createOffcanvas(element)
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				content: { title: '<a href="#read">Read</a>', html: true },
+				...(contained ? { container: element } : {}),
+			})
+			try {
+				offcanvas.show()
+				await waitForCondition('offcanvas focus trap activates', () => offcanvas.phase === 'shown')
+				tip.show()
+				const link = requireValue(tip.panel?.querySelector<HTMLElement>('a'))
+				link.focus()
+				expect(document.activeElement === link).toBe(contained)
+				expect(element.contains(document.activeElement)).toBe(true)
+			} finally {
+				tip.destroy()
+				offcanvas.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([false, true])(
+		'keeps omitted first-render content from the template: custom=%s',
+		async (custom) => {
+			const root = render('<button title="Configured" data-bs-content="Body">Host</button>')
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const template =
+				profile === 'tooltip'
+					? '<div class="tooltip"><div class="tooltip-inner">Template title</div></div>'
+					: '<div class="popover"><div class="popover-header">Template title</div><div class="popover-body"></div></div>'
+			const oracle = await createOracle({
+				plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				markup: root.innerHTML,
+			})
+			const reference = oracle.construct(
+				requireValue(oracle.root.querySelector('button')),
+				profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				{ animation: false, ...(custom ? { template } : {}) },
+			)
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				animation: false,
+				...(custom ? { content: { template } } : {}),
+			})
+			try {
+				tip.write(profile === 'tooltip' ? {} : { body: 'Written body' })
+				reference.call('setContent', [
+					profile === 'tooltip' ? {} : { '.popover-body': 'Written body' },
+				])
+				reference.call('show')
+				tip.show()
+				const selector = profile === 'tooltip' ? '.tooltip-inner' : '.popover-header'
+				expect(oracle.root.querySelector(selector)?.textContent).toBe(
+					custom ? 'Template title' : '',
+				)
+				expect(tip.panel?.querySelector(selector)?.textContent).toBe(
+					oracle.root.querySelector(selector)?.textContent,
+				)
+				expect(tip.panel?.querySelector('.popover-body')?.textContent).toBe(
+					profile === 'popover' ? 'Written body' : undefined,
+				)
+			} finally {
+				tip.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([false, true])(
+		'removes a hidden description when hovered re-show is refused: %s',
+		async (hovered) => {
+			const root = render(
+				'<button title="Hint" data-bs-content="Body" style="position:fixed;left:200px;top:100px">Host</button>',
+			)
+			const oracle = await createOracle({
+				plugin: profile === 'tooltip' ? 'Tooltip' : 'Popover',
+				markup: root.innerHTML,
+			})
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const tip = (profile === 'tooltip' ? createTooltip : createPopover)(host, {
+				delay: { show: 1000 },
+				trigger: { hover: true, focus: false, click: false },
+			})
+			const readings: Array<string | undefined> = []
+			try {
+				for (const container of [oracle.root, root]) {
+					root.style.visibility = container === root ? 'visible' : 'hidden'
+					oracle.frame.style.visibility = container === oracle.root ? 'visible' : 'hidden'
+					await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+					const element = requireValue(container.querySelector<HTMLElement>('button'))
+					const reference =
+						container === oracle.root
+							? oracle.construct(element, profile === 'tooltip' ? 'Tooltip' : 'Popover', {
+									delay: { show: 1000, hide: 0 },
+									trigger: 'hover',
+								})
+							: undefined
+					const shown = createRecorder<readonly [Event]>()
+					const entered = createRecorder<readonly [Event]>()
+					element.addEventListener(`shown.bs.${profile}`, shown.handler)
+					element.addEventListener('mouseover', entered.handler)
+					if (reference) reference.call('show')
+					else tip.show()
+					await waitForCondition('initial tip shows', () => shown.count === 1)
+					const panel = requireValue(
+						element.ownerDocument.querySelector<HTMLElement>(`.${profile}`),
+					)
+					if (reference) reference.call('hide')
+					else tip.hide()
+					if (hovered) {
+						const box = element.getBoundingClientRect()
+						let x = box.x + box.width / 2
+						let y = box.y + box.height / 2
+						for (
+							let frame = element.ownerDocument.defaultView?.frameElement;
+							frame;
+							frame = frame.ownerDocument.defaultView?.frameElement
+						) {
+							const bounds = frame.getBoundingClientRect()
+							x = bounds.x + (x * bounds.width) / frame.clientWidth
+							y = bounds.y + (y * bounds.height) / frame.clientHeight
+						}
+						await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+					}
+					expect(entered.count).toBe(hovered ? 1 : 0)
+					if (reference) reference.call('disable')
+					else tip.disable()
+					await waitForDelay(1200)
+					expect(panel.classList.contains('show')).toBe(false)
+					expect(panel.isConnected).toBe(hovered)
+					expect(shown.count).toBe(1)
+					readings.push(element.getAttribute('aria-describedby')?.replace(panel.id, '@panel'))
+					if (reference) reference.call('dispose')
+				}
+				expect(readings[0]).toBe(hovered ? '@panel' : undefined)
+				expect(readings[1]).toBeUndefined()
+				const label = `tip-hover-description:${profile}`
+				expect(
+					ledger.compare(
+						[{ label, readings: [{ path: 'host', property: 'hide', value: readings[0] }] }],
+						[{ label, readings: [{ path: 'host', property: 'hide', value: readings[1] }] }],
+						hovered
+							? ledger.rows.filter(
+									(row) =>
+										row.scenario.startsWith('tip-hover-description:') && row.scenario === label,
+								)
+							: [],
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				tip.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it.each([false, true])(
 		'G12 pins factory tip teardown before its container scope: %s',
 		async (ordered) => {

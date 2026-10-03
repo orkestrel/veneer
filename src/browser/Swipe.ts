@@ -1,5 +1,6 @@
 import type { SwipeInterface, SwipeOptions } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
+import { Hold } from './Hold.js'
 
 /** Owns Bootstrap's horizontal touch and pen recognition and its release callbacks. */
 export class Swipe implements SwipeInterface {
@@ -7,7 +8,7 @@ export class Swipe implements SwipeInterface {
 	#options: SwipeOptions
 	#lifetime = new AbortController()
 	#delta = 0
-	#added = false
+	#hold = new Hold()
 
 	/**
 	 * Binds gesture input when the host document supports touch.
@@ -42,7 +43,7 @@ export class Swipe implements SwipeInterface {
 				},
 				{ signal },
 			)
-			this.#added = !element.classList.contains(CLASS_NAMES.bootstrap.composables.pointer.event)
+			this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.pointer.event)
 			element.classList.add(CLASS_NAMES.bootstrap.composables.pointer.event)
 		} else {
 			element.addEventListener(
@@ -77,7 +78,7 @@ export class Swipe implements SwipeInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		if (this.#added) this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.pointer.event)
+		this.#hold.release()
 	}
 
 	#finish(): void {

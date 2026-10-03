@@ -1,4 +1,4 @@
-import type { ComponentContext, ComponentInterface } from '@src/browser'
+import type { ComponentContext, ComponentInterface, RegistryInterface } from '@src/browser'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -53,6 +53,224 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('engine contexts and routing', () => {
+	it.each([false, true])('stops clearing after a handler destroys its scope: %s', (destroyed) => {
+		const host = build('button')
+		document.body.append(host)
+		const calls = createRecorder<readonly [string]>()
+		const first = buildEnginePlugin({
+			clear: {
+				events: ['probe-clear'],
+				execute: () => {
+					calls.handler('first')
+					if (destroyed) scope.destroy()
+				},
+			},
+		})
+		const next = buildEnginePlugin({
+			name: 'next',
+			clear: { events: ['probe-clear'], execute: () => calls.handler('next') },
+		})
+		const scope = createEngine(host, { plugins: [first.plugin, next.plugin] })
+		try {
+			host.dispatchEvent(new Event('probe-clear', { bubbles: true }))
+			expect(calls.calls).toEqual(destroyed ? [['first']] : [['first'], ['next']])
+			expect(scope.destroyed).toBe(destroyed)
+		} finally {
+			scope.destroy()
+			host.remove()
+		}
+	})
+	it('reports failed boot teardown while rethrowing the boot error', () => {
+		const host = build('button', { attributes: { 'data-notice': '' } })
+		document.body.append(host)
+		const boot = new Error('Boot refused')
+		const teardown = new Error('Teardown refused')
+		const observed = createRecorder<readonly [unknown]>()
+		const destroyed = createRecorder<readonly []>()
+		const controller = new AbortController()
+		window.addEventListener(
+			'error',
+			(event) => {
+				observed.handler(event.error)
+				event.preventDefault()
+				event.stopImmediatePropagation()
+			},
+			{ capture: true, signal: controller.signal },
+		)
+		const plugin = buildEnginePlugin({
+			create: (element) =>
+				Object.freeze({
+					element,
+					destroyed: false,
+					destroy: () => {
+						destroyed.handler()
+						throw teardown
+					},
+				}),
+			boot: {
+				selector: '[data-notice]',
+				execute: () => {
+					throw boot
+				},
+			},
+		})
+		try {
+			const result = attempt(() => createEngine(host, { plugins: [plugin.plugin] }))
+			expect(result).toEqual({ success: false, error: boot })
+			expect(destroyed.count).toBe(1)
+			expect(observed.calls).toEqual([
+				[expect.objectContaining({ code: 'ENGINE_DESTROY', context: { errors: [teardown] } })],
+			])
+			expect(new Registry(document).component(plugin.plugin, host)).toBeUndefined()
+			createEngine(host, { plugins: [] }).destroy()
+		} finally {
+			controller.abort()
+			host.remove()
+		}
+	})
+	it.each(['[', '.never-matches'])(
+		'isolates selector failures from later routes: %s',
+		(selector) => {
+			const host = build('button', { attributes: { 'data-bs-toggle': 'button' } })
+			document.body.append(host)
+			const errors = createRecorder<readonly [unknown]>()
+			const controller = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					errors.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ capture: true, signal: controller.signal },
+			)
+			const first = buildEnginePlugin({ routes: [{ event: 'click', selector }] })
+			const scope = createEngine(host, { plugins: [first.plugin, createButtonPlugin()] })
+			try {
+				host.click()
+				expect(errors.count).toBe(selector === '[' ? 1 : 0)
+				expect(
+					errors.calls.map(([error]) => (isObject(error) ? Reflect.get(error, 'name') : undefined)),
+				).toEqual(selector === '[' ? ['SyntaxError'] : [])
+				expect(host.getAttribute('aria-pressed')).toBe('true')
+			} finally {
+				scope.destroy()
+				controller.abort()
+				host.remove()
+			}
+		},
+	)
+	it.each(['route', 'clear'])(
+		'owns settled components and refuses retained registries after destroy: %s',
+		(source) => {
+			const root = render('<button>Host</button><button>Later</button>')
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const later = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
+			const captured = createRecorder<readonly [RegistryInterface]>()
+			const plugin = createButtonPlugin()
+			const scope = new Engine(root, [
+				{
+					...plugin,
+					routes:
+						source === 'route'
+							? [
+									{
+										event: 'click',
+										selector: 'button',
+										execute: ({ registry }) => captured.handler(registry),
+									},
+								]
+							: [],
+					clear: {
+						events: source === 'clear' ? ['click'] : [],
+						execute: (_event, registry) => captured.handler(registry),
+					},
+				},
+			])
+			const plain = new Registry(document)
+			try {
+				host.click()
+				const registry = requireValue(captured.calls[0]?.[0])
+				const owned = registry.settle(plugin, host, {}, (context) => new Button(host, context))
+				const independent = plain.settle(plugin, later, {}, (context) => new Button(later, context))
+				expect(owned.destroyed).toBe(false)
+				scope.destroy()
+				expect(owned.destroyed).toBe(true)
+				expect(plain.component(plugin, host)).toBeUndefined()
+				expect(independent.destroyed).toBe(false)
+				expect(() =>
+					registry.settle(plugin, host, {}, (context) => new Button(host, context)),
+				).toThrow(expect.objectContaining({ code: 'ENGINE_DESTROYED' }))
+				expect(() =>
+					registry.settle(plugin, later, {}, (context) => new Button(later, context)),
+				).toThrow(expect.objectContaining({ code: 'ENGINE_DESTROYED' }))
+				expect(plain.component(plugin, host)).toBeUndefined()
+				independent.toggle()
+				expect(later.getAttribute('aria-pressed')).toBe('true')
+			} finally {
+				scope.destroy()
+				plain.component(plugin, host)?.destroy()
+				plain.component(plugin, later)?.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each([false, true])('releases settled components when boot fails: deferred=%s', (deferred) => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		const root = requireValue(frame.contentDocument)
+		if (deferred) root.open()
+		if (!root.body) root.write('<html><body></body></html>')
+		root.body.innerHTML = '<button>Host</button>'
+		const host = requireValue(root.querySelector<HTMLElement>('button'))
+		const realm = requireValue(root.defaultView)
+		const plugin = createButtonPlugin()
+		const created = createRecorder<readonly [Button]>()
+		const observed = createRecorder<readonly [unknown]>()
+		const failure = new Error('Settled boot failed')
+		const controller = new AbortController()
+		window.addEventListener(
+			'error',
+			(event) => {
+				observed.handler(event.error)
+				event.preventDefault()
+				event.stopImmediatePropagation()
+			},
+			{ capture: true, signal: controller.signal },
+		)
+		try {
+			const result = attempt(
+				() =>
+					new Engine(root, [
+						{
+							...plugin,
+							boot: {
+								selector: 'button',
+								execute: ({ registry }) => {
+									created.handler(
+										registry.settle(plugin, host, {}, (context) => new Button(host, context)),
+									)
+									throw failure
+								},
+							},
+						},
+					]),
+			)
+			expect(result.success).toBe(deferred)
+			if (result.success) realm.dispatchEvent(new Event('load'))
+			else observed.handler(result.error)
+			expect(observed.calls).toEqual([[failure]])
+			expect(created.count).toBe(1)
+			expect(created.calls[0]?.[0].destroyed).toBe(true)
+			expect(new Registry(root).component(plugin, host)).toBeUndefined()
+			expect(result.success ? result.value.destroyed : undefined).toBe(deferred ? true : undefined)
+			new Engine(root, []).destroy()
+		} finally {
+			for (const [component] of created.calls) component.destroy()
+			controller.abort()
+			frame.remove()
+		}
+	})
 	it.each([false, true])(
 		'G2 destroys a failed boot and preserves its conflict, deferred=%s',
 		async (deferred) => {
