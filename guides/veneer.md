@@ -1842,11 +1842,12 @@ rows; the `requires an independent pseudo reading and restores the probe state` 
 The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
 three faces. The `app/browser` application builds it, and the
 [browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
-classes alone: it carries no stylesheet of its own and no `style` attribute, as the
+classes alone: its markup carries no stylesheet of its own and no `style` attribute, as the
 `%s shows every class it owns and only admitted classes` case pins for each section; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts). The Contents index reaches
 every section through a native hash link, as the `J3 browses every section through the contents`
-case pins.
+case pins. The showcase writes three runtime styles from the header's measured height, which the
+later Header subsection states.
 
 The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
 Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Tailwind. The
@@ -1880,17 +1881,42 @@ npm run build:showcase
 The `build:showcase` script writes one self-contained file. Its `build-id` stamp is the SHA-256 of
 the page with the stamp line omitted, so you can recompute it from the page alone.
 
+### Header
+
+The header is a sticky toolbar: it keeps the brand line, the Stylesheets group, and the Color mode
+group at the top of the viewport while the page scrolls, so a face or color mode switch is one
+click away from any section. The brand line reads `Veneer` beside `Bootstrap 5.3.8`, and the
+`Showcase state` sentence, `Tailwind + layer, dark color mode` for example, is visually hidden and
+announced as a live region. At 390 px the brand line, the Stylesheets group, and the Color mode
+group stack in three rows, 116 px tall together; from 768 px one 48 px row holds the brand left and
+the groups right. The chrome reading of 2026-10-04 in Chromium 141 measured those heights at
+390 × 844, 768 × 1024, and 1280 × 800, and the
+`J1 arrives on the showcase and reads its header, state, and contents` case reads the header at or
+under 30 % of the viewport height at 390 px, with each of the five buttons one line box tall. The
+showcase reserves the toolbar's space from its measured height after every reflow: it writes the
+root's `scroll-padding-top` as the height plus 8 px, so a contents link lands its heading under the
+toolbar, writes the sticky contents' `top` and `max-height`, and restores the root's inline style
+on `destroy`. The
+`lands first and deep contents headings below the sticky header after a viewport resize` case reads
+the first and the deepest contents heading landing 8 px under the header, within 1 px, and the
+`keeps the compact sticky header neutral under every face at narrow and wide viewports` case reads
+no box and no longhand of the header that differs between the three faces, after the exclusions it
+declares: the `tab-size` longhand, the style and color of a zero-width border, the replaced-class
+longhands of a `d-flex` column and a `flex-fill` figure, and the font longhands Tailwind's
+preflight sets on the root and the body; see the
+[showcase proofs](../tests/app/browser/Showcase.test.ts).
+
 ### Faces
 
-The Stylesheets buttons in the page header select the face, in the order Bootstrap only, Tailwind
-without the layer, and Tailwind with the layer. The three faces render the same markup and differ
-only in the `style` elements the document holds, as the following table states:
+The Stylesheets buttons in the page header select the face, in the order Bootstrap, Tailwind, no
+layer, and Tailwind + layer. The three faces render the same markup and differ only in the `style`
+elements the document holds, as the following table states:
 
 | Face                       | Sheets in the document                                                                                          | What the face proves                                                                                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap only             | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                      |
-| Tailwind without the layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name |
-| Tailwind with the layer    | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep their look                                                                                       |
+| Bootstrap                  | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                      |
+| Tailwind, no layer         | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name |
+| Tailwind + layer           | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep their look                                                                                       |
 
 The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
 face on load. The
@@ -1917,7 +1943,9 @@ case reads, and every shown collapse panel of the engine reads `visibility: coll
 `compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
 case reads, while under the `tailwindcss` face the exclusion statement keeps the 17 shared
 component names out of Tailwind's compile and Bootstrap's values stand. The paired engine states
-case opens one row of each component table its variant places, under each face, and reads the
+case opens one row of each component table its variant places, under each face, centers the row's
+trigger in the viewport before the act, because anchor positioning picks a fallback from the
+trigger's position and the faces' specimen heights differ by fractions of a pixel, and reads the
 engine's output equal over the three faces; under the `unexcluded` face it deletes Tailwind's
 `.collapse` rule as the control and reads each shown panel `visible`.
 
@@ -1953,7 +1981,7 @@ in every variant, as the following table states. The
 at 1280 px and 390 px, and the alignment at 768 px; see the
 [browser setup proofs](../tests/setupBrowser.test.ts).
 
-| Specimen                                  | Reading                                                                                | Bootstrap only           | Tailwind without the layer | Tailwind with the layer  |
+| Specimen                                  | Reading                                                                                | Bootstrap                | Tailwind, no layer         | Tailwind + layer         |
 | ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ | -------------------------- | ------------------------ |
 | Bootstrap card on Tailwind's reset        | `font-weight` of `card-title`, `margin-bottom` of `card-text` and of a bare `p`        | `500`, `16px`, `16px`    | `500`, `16px`, `16px`      | `500`, `16px`, `0px`     |
 | Bare heading beside a heading class       | `font-size` of a bare `h5` and of `p.h5`                                               | `20px`, `20px`           | `20px`, `20px`             | `16px`, `20px`           |
@@ -2181,11 +2209,12 @@ later Capture portfolio subsection states what the `CAPTURE` environment variabl
 
 The `J1 arrives on the showcase and reads its header, state, and contents` case reads the level-1
 `Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence
-`Bootstrap only, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
+`Bootstrap, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
 It also reads the pressed state of the Stylesheets and Color mode buttons and exactly one rendered
 navigation in the Contents region, and at 390 px it reads the three Stylesheets buttons on one row
-inside the viewport. The J2 case tabs from the Skip to content link through the Bootstrap only,
-Tailwind without the layer, Tailwind with the layer, Light, and Dark buttons to the Containers
+inside the viewport, the header at or under 30 % of the viewport height, and each of the five header
+buttons one line box tall. The J2 case tabs from the Skip to content link through the Bootstrap,
+Tailwind, no layer, Tailwind + layer, Light, and Dark buttons to the Containers
 contents link, and moves focus to the main region by `{Enter}` on the skip link. The
 `J6 speaks no engine vocabulary under each face` case reads the page text under each face and
 refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and the Faces,
@@ -2196,6 +2225,7 @@ Besides the face readings that the Faces and Census limit subsections state, the
 case, the matrix case, reads the viewport equal to the variant's size, and the `--bs-body-bg` token
 and the body background equal to `#fff` under `light` and `#212529` under `dark`, never the other
 mode's value. It also proves the page's lack of `style` attributes, which the Showcase introduction
+states, admitting only the sticky contents' `top` and `max-height` that the Header subsection
 states, and reads no `style` element in the body, with a planted inline attribute and planted
 `style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the
 Containers lead, the Container widths caption title, and the Containers contents link, with one
@@ -2306,7 +2336,7 @@ The `face` rows run in one light and one dark variant, because the status senten
 variant's color mode; no face reading takes the width. The `theme` and `pair` rows read neither the
 width nor the variant's color mode, so one variant runs each. The shared cases read nothing that a
 color mode changes, so each width runs them once, in opposite color modes. The component tables
-read no color mode and run on the Bootstrap only face, spread over the variants to balance run
+read no color mode and run on the Bootstrap face, spread over the variants to balance run
 time. The `offcanvas` table runs at 1280 px because its 400 px start panel covers a 390 px viewport
 and leaves no backdrop point; the `modal` table runs at 1280 px to balance run time. The `navbar`
 and `responsive-offcanvas` tables keep only the rows whose specimen renders at their width, because

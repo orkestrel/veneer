@@ -148,7 +148,7 @@ declare module 'vitest/browser' {
  * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
  * role a person reaches them by. `values` holds the expected value per face, and
  * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
- * `unexcluded` reads Tailwind without the layer beside the Bootstrap sheet.
+ * `unexcluded` reads Tailwind, no layer beside the Bootstrap sheet.
  */
 export interface TailwindReading {
 	readonly specimen: string
@@ -226,13 +226,13 @@ export interface PartitionResult {
  *
  * @example
  * ```ts
- * FACE_LABELS.tailwindcss // 'Tailwind with the layer'
+ * FACE_LABELS.tailwindcss // 'Tailwind + layer'
  * ```
  */
 export const FACE_LABELS: Readonly<Record<Face, string>> = Object.freeze({
-	bootstrap: 'Bootstrap only',
-	unexcluded: 'Tailwind without the layer',
-	tailwindcss: 'Tailwind with the layer',
+	bootstrap: 'Bootstrap',
+	unexcluded: 'Tailwind, no layer',
+	tailwindcss: 'Tailwind + layer',
 })
 
 /**
@@ -907,7 +907,7 @@ export interface SurfaceDeparture {
 }
 
 /**
- * Collects the blocks of the main region that precede the Tailwind with the layer group.
+ * Collects the blocks of the main region that precede the Tailwind group.
  *
  * @returns The group headings and sections in page order.
  * @throws Thrown when the page renders no main region or no Tailwind heading.
@@ -1067,9 +1067,13 @@ export function readSurface(
  * @remarks The intentional Tailwind-only examples are excluded from the grid's height during
  * this reading, as they are from the Bootstrap section comparison. Their own matrix reads them.
  * @param face - The announced face whose selected buttons and status are normalized for comparison.
+ * @param header - If true, reads only the banner; if false, also reads the skip link and contents.
  * @returns Every chrome element and generated pseudo, with the page's authored attributes restored.
  */
-export async function readShowcaseChrome(face: Face): Promise<ReturnType<typeof readSurface>> {
+export async function readShowcaseChrome(
+	face: Face,
+	header = false,
+): Promise<ReturnType<typeof readSurface>> {
 	const choices = page
 		.getByRole('group', { name: 'Stylesheets', exact: true })
 		.getByRole('button')
@@ -1095,11 +1099,13 @@ export async function readShowcaseChrome(face: Face): Promise<ReturnType<typeof 
 		await waitForAnimations(page.getByRole('banner').element())
 		await waitForPaint()
 		return readSurface(
-			[
-				page.getByRole('banner').element(),
-				page.getByRole('link', { name: 'Skip to content', exact: true }).element(),
-				page.getByRole('region', { name: 'Contents', exact: true }).element(),
-			],
+			header
+				? [page.getByRole('banner').element()]
+				: [
+						page.getByRole('banner').element(),
+						page.getByRole('link', { name: 'Skip to content', exact: true }).element(),
+						page.getByRole('region', { name: 'Contents', exact: true }).element(),
+					],
 			['chrome-banner', 'chrome-skip', 'chrome-contents'],
 		)
 	} finally {
@@ -1680,7 +1686,7 @@ async function assertTheme(_showcase: Showcase, theme: Theme): Promise<void> {
 export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> = Object.freeze([
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'bootstrap stays bootstrap through the Bootstrap only button',
+			name: 'bootstrap stays bootstrap through the Bootstrap button',
 			from: 'bootstrap',
 			event: 'bootstrap',
 			to: 'bootstrap',
@@ -1691,7 +1697,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'bootstrap becomes unexcluded through the Tailwind without the layer button',
+			name: 'bootstrap becomes unexcluded through the Tailwind, no layer button',
 			from: 'bootstrap',
 			event: 'unexcluded',
 			to: 'unexcluded',
@@ -1702,7 +1708,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'bootstrap becomes tailwindcss through the Tailwind with the layer button',
+			name: 'bootstrap becomes tailwindcss through the Tailwind + layer button',
 			from: 'bootstrap',
 			event: 'tailwindcss',
 			to: 'tailwindcss',
@@ -1713,7 +1719,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'unexcluded becomes bootstrap through the Bootstrap only button',
+			name: 'unexcluded becomes bootstrap through the Bootstrap button',
 			from: 'unexcluded',
 			event: 'bootstrap',
 			to: 'bootstrap',
@@ -1724,7 +1730,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'unexcluded stays unexcluded through the Tailwind without the layer button',
+			name: 'unexcluded stays unexcluded through the Tailwind, no layer button',
 			from: 'unexcluded',
 			event: 'unexcluded',
 			to: 'unexcluded',
@@ -1735,7 +1741,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'unexcluded becomes tailwindcss through the Tailwind with the layer button',
+			name: 'unexcluded becomes tailwindcss through the Tailwind + layer button',
 			from: 'unexcluded',
 			event: 'tailwindcss',
 			to: 'tailwindcss',
@@ -1746,7 +1752,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'tailwindcss becomes bootstrap through the Bootstrap only button',
+			name: 'tailwindcss becomes bootstrap through the Bootstrap button',
 			from: 'tailwindcss',
 			event: 'bootstrap',
 			to: 'bootstrap',
@@ -1757,7 +1763,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'tailwindcss becomes unexcluded through the Tailwind without the layer button',
+			name: 'tailwindcss becomes unexcluded through the Tailwind, no layer button',
 			from: 'tailwindcss',
 			event: 'unexcluded',
 			to: 'unexcluded',
@@ -1768,7 +1774,7 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'tailwindcss stays tailwindcss through the Tailwind with the layer button',
+			name: 'tailwindcss stays tailwindcss through the Tailwind + layer button',
 			from: 'tailwindcss',
 			event: 'tailwindcss',
 			to: 'tailwindcss',
@@ -3061,7 +3067,7 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 	try {
 		if (event === 'outside') {
 			if (context.dialog !== undefined) await clickDialogControl(context.dialog, 'Done')
-			else await clickAccessible('button', 'Bootstrap only')
+			else await clickAccessible('button', 'Bootstrap')
 		} else if (requireValue(context.options).includes(event))
 			await clickAccessibleWithin(context.region, context.role ?? 'link', event)
 		else await actOnComponentButton(context, event)
@@ -3184,7 +3190,7 @@ async function assertTipVisibility(context: ComponentSpecimen, state: string): P
 }
 
 async function arrangeTooltipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
-	await clickAccessible('button', 'Bootstrap only')
+	await clickAccessible('button', 'Bootstrap')
 	await assertTipVisibility(context, 'hidden')
 	if (state === 'shown') {
 		if (context.focused) {
@@ -3206,7 +3212,7 @@ async function actOnTipControl(context: ComponentSpecimen, event: string): Promi
 	for (const name of names) trigger.addEventListener(name, recorder.handler)
 	try {
 		if (event === 'hover') await hoverAccessible('button', context.control)
-		else if (event === 'leave') await hoverAccessible('button', 'Bootstrap only')
+		else if (event === 'leave') await hoverAccessible('button', 'Bootstrap')
 		else if (event === 'focus') {
 			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
 			await traverseAccessibleWithin(context.region, 'button', context.control)

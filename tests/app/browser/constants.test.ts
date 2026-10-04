@@ -305,9 +305,9 @@ describe('ENGINE_ROWS', () => {
 describe('choices', () => {
 	it('labels the stylesheet and color-mode buttons and titles the page', () => {
 		expect(FACES).toStrictEqual([
-			{ value: 'bootstrap', label: 'Bootstrap only' },
-			{ value: 'unexcluded', label: 'Tailwind without the layer' },
-			{ value: 'tailwindcss', label: 'Tailwind with the layer' },
+			{ value: 'bootstrap', label: 'Bootstrap' },
+			{ value: 'unexcluded', label: 'Tailwind, no layer' },
+			{ value: 'tailwindcss', label: 'Tailwind + layer' },
 		])
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },

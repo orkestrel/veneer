@@ -38,9 +38,11 @@ export class Showcase {
 	readonly #tailwindcss: HTMLStyleElement
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
+	#observer: ResizeObserver | undefined
 	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
+	#style: string | undefined
 
 	/**
 	 * Prepares a showcase for one document without changing it.
@@ -67,8 +69,9 @@ export class Showcase {
 	 * Appends only the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
 	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
 	 * the main region, and to the example dialog's open and close events. A `pagehide` event on the
-	 * document's window destroys the mount. The title and the root element's `data-bs-theme` value
-	 * in place before the first start are what `destroy` restores.
+	 * document's window destroys the mount. Observes the header's height to reserve its space for
+	 * anchor scrolling and the sticky contents. The title and the root element's `data-bs-theme`
+	 * and inline style in place before the first start are what `destroy` restores.
 	 *
 	 * @example
 	 * ```ts
@@ -81,6 +84,7 @@ export class Showcase {
 		const document = this.#document
 		this.#title = document.title
 		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
+		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		document.head.append(this.#bootstrap)
 		document.title = TITLE
 		document.documentElement.setAttribute('data-bs-theme', 'light')
@@ -100,13 +104,20 @@ export class Showcase {
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
+		const header = page.querySelector('header')
+		if (header !== null) {
+			this.#observer = new ResizeObserver(() => this.#offset())
+			this.#observer.observe(header, { box: 'border-box' })
+			this.#offset()
+		}
 	}
 
 	/**
-	 * Removes the page and every face's sheets, and restores the title and the `data-bs-theme` value.
+	 * Removes the page and every face's sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Does nothing when the showcase is not mounted. A later `start` mounts the page again.
+	 * Disconnects the header observer. Does nothing when the showcase is not mounted.
+	 * A later `start` mounts the page again.
 	 *
 	 * @example
 	 * ```ts
@@ -121,6 +132,8 @@ export class Showcase {
 		if (page === undefined) return
 		this.#controller?.abort()
 		this.#controller = undefined
+		this.#observer?.disconnect()
+		this.#observer = undefined
 		// A factory-created component belongs to its creator, so the showcase releases the toast it made.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
@@ -133,6 +146,21 @@ export class Showcase {
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
 		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
+		if (this.#style === undefined) document.documentElement.removeAttribute('style')
+		else document.documentElement.setAttribute('style', this.#style)
+	}
+
+	// The contents and native anchors reserve the toolbar's measured space after every reflow.
+	#offset(): void {
+		const header = this.#page?.querySelector('header')
+		if (header === undefined || header === null) return
+		const height = header.getBoundingClientRect().height
+		this.#document.documentElement.style.scrollPaddingTop = `${height + 8}px`
+		const sticky = this.#page?.querySelector<HTMLElement>('.sticky-lg-top')
+		if (sticky !== undefined && sticky !== null) {
+			sticky.style.top = `${height}px`
+			sticky.style.maxHeight = `calc(100vh - ${height}px)`
+		}
 	}
 
 	// A placeholder href would jump to the top and rewrite the URL; Bootstrap's docs stop both.

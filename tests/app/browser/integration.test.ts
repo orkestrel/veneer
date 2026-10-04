@@ -194,14 +194,10 @@ describe('showcase journeys', () => {
 			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
 			expect(isRendered(heading)).toBe(true)
 			expect(document.title).toBe(TITLE)
-			expect(readPerception('Showcase state')).toBe(`Bootstrap only, ${THEME} color mode`)
-			expect(readStates(resolveRendered('button', 'Bootstrap only'))).toContain('pressed=true')
-			expect(readStates(resolveRendered('button', 'Tailwind without the layer'))).toContain(
-				'pressed=false',
-			)
-			expect(readStates(resolveRendered('button', 'Tailwind with the layer'))).toContain(
-				'pressed=false',
-			)
+			expect(readPerception('Showcase state')).toBe(`Bootstrap, ${THEME} color mode`)
+			expect(readStates(resolveRendered('button', 'Bootstrap'))).toContain('pressed=true')
+			expect(readStates(resolveRendered('button', 'Tailwind, no layer'))).toContain('pressed=false')
+			expect(readStates(resolveRendered('button', 'Tailwind + layer'))).toContain('pressed=false')
 			expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
 			expect(
 				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
@@ -210,18 +206,44 @@ describe('showcase journeys', () => {
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain('TAILWIND Tailwind on Bootstrap markup')
 			if (OWN.width === 390) {
+				const header = page.getByRole('banner').element().getBoundingClientRect()
 				const group = page.getByRole('group', { name: 'Stylesheets', exact: true }).element()
 				const box = group.getBoundingClientRect()
-				const buttons = FACES.map(({ label }) => ({
+				const buttons = [...FACES, ...THEMES].map(({ label }) => ({
 					label,
 					box: resolveRendered('button', label).getBoundingClientRect().toJSON(),
 				}))
-				assert.equal(new Set(buttons.map(({ box: button }) => button.top)).size, 1)
+				assert.equal(
+					new Set(buttons.slice(0, FACES.length).map(({ box: button }) => button.top)).size,
+					1,
+				)
 				assert.isAtMost(box.right, innerWidth)
-				JOURNAL.record('measure', '390 header', JSON.stringify({ group: box.toJSON(), buttons }))
+				assert.isAtMost(header.height, innerHeight * 0.3)
+				for (const { label, box: button } of buttons) {
+					const style = getComputedStyle(resolveRendered('button', label))
+					assert.closeTo(
+						button.height,
+						Number.parseFloat(style.lineHeight) +
+							Number.parseFloat(style.paddingTop) +
+							Number.parseFloat(style.paddingBottom) +
+							Number.parseFloat(style.borderTopWidth) +
+							Number.parseFloat(style.borderBottomWidth),
+						0.1,
+					)
+				}
+				JOURNAL.record(
+					'measure',
+					'390 header',
+					JSON.stringify({ header: header.toJSON(), group: box.toJSON(), buttons }),
+				)
 				console.info(
 					'390 header',
-					JSON.stringify({ variant: VARIANT, group: box.toJSON(), buttons }),
+					JSON.stringify({
+						variant: VARIANT,
+						header: header.toJSON(),
+						group: box.toJSON(),
+						buttons,
+					}),
 				)
 			}
 			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
@@ -249,9 +271,9 @@ describe('showcase journeys', () => {
 			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 4 : 5)}{/Shift}`)
 			for (const [role, name] of [
 				['link', 'Skip to content'],
-				['button', 'Bootstrap only'],
-				['button', 'Tailwind without the layer'],
-				['button', 'Tailwind with the layer'],
+				['button', 'Bootstrap'],
+				['button', 'Tailwind, no layer'],
+				['button', 'Tailwind + layer'],
 				['button', 'Light'],
 				['button', 'Dark'],
 				['link', 'Containers'],
@@ -742,8 +764,8 @@ describe('showcase refusals', () => {
 					([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
 				),
 			)
-			expect(readRefusal('button', 'Tailwind with the layer')).toBeUndefined()
-			expect(readRefusal('button', 'Tailwind without the layer')).toBeUndefined()
+			expect(readRefusal('button', 'Tailwind + layer')).toBeUndefined()
+			expect(readRefusal('button', 'Tailwind, no layer')).toBeUndefined()
 			expect(readRefusal('textbox', 'Email address')).toBeUndefined()
 			proven.add('Refusal')
 		} finally {
@@ -831,6 +853,13 @@ describe('showcase matrix', () => {
 					const context = await buildComponent(row, OWN)
 					await row.arrange(context, row.transition.from)
 					if (disclosure && face === 'unexcluded') await applyFace(face)
+					// The faces' sub-pixel heights move the trigger, and anchor positioning picks its fallback from where it sits.
+					const trigger =
+						context.buttons?.get(context.control) ?? context.tabs?.get(context.control)
+					if (trigger !== undefined && isRendered(trigger)) {
+						trigger.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+						await settleShowcaseScroll()
+					}
 					await row.act(context, row.transition.event)
 					if (disclosure) {
 						assert.equal(table.state(context), row.transition.to)
@@ -1020,11 +1049,17 @@ describe('showcase matrix', () => {
 			await applyFace('bootstrap')
 			await waitForPaint()
 
-			expect(extractStyles(document.body)).toEqual([])
+			const sticky = requireValue(document.querySelector<HTMLElement>('.sticky-lg-top'))
+			const height = page.getByRole('banner').element().getBoundingClientRect().height
+			expect([...sticky.style]).toEqual(['top', 'max-height'])
+			expect(sticky.style.top).toBe(`${height}px`)
+			expect(readStyle(sticky, 'max-height')).toBe(`${innerHeight - height}px`)
+			expect(extractStyles(document.body)).toEqual([sticky.outerHTML])
 			const escapes = buildEscapes('veneer-bootstrap')
 			mount(escapes.root)
 			try {
 				expect(extractStyles(document.body)).toEqual([
+					sticky.outerHTML,
 					escapes.inline.outerHTML,
 					escapes.embedded.outerHTML,
 					escapes.permitted.outerHTML,

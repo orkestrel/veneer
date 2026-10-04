@@ -798,26 +798,38 @@ describe('createShell', () => {
 			expect(skip.classList.contains('visually-hidden-focusable')).toBe(true)
 			const header = requireValue(page.querySelector('header'))
 			expect(readRole(header)).toBe('banner')
+			expect(header.className).toBe('position-sticky top-0 z-3 bg-body border-bottom')
 			expect(header.firstElementChild?.className).toBe(
-				'container-xxl d-flex flex-wrap align-items-center row-gap-3 column-gap-3 py-3',
+				'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
 			)
 			expect(header.querySelector('[aria-label="Stylesheets"]')?.parentElement?.className).toBe(
-				'd-flex flex-wrap align-items-center row-gap-3 column-gap-3',
+				'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 			)
-			expect(header.querySelectorAll('.gap-3')).toHaveLength(0)
+			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([])
+			header.classList.add('gap-2')
+			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([
+				'gap-2',
+			])
+			header.classList.remove('gap-2')
+			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([])
 			const title = requireValue(header.querySelector('h1'))
 			expect(readName(title)).toBe('Veneer')
 			expect(title.querySelector('svg.bi.bi-box-seam')).not.toBeNull()
+			expect(title.nextElementSibling?.textContent).toBe('Bootstrap 5.3.8')
+			expect(title.parentElement?.className).toBe(
+				'd-flex align-items-center column-gap-2 text-nowrap',
+			)
+			const status = requireValue(header.querySelector('[role="status"]'))
+			expect(readName(status)).toBe('Showcase state')
+			expect(status.className).toBe('visually-hidden')
+			expect(status.textContent).toBe('Bootstrap, light color mode')
 			expect(
 				[...header.querySelectorAll('[role="group"]')].map((group) => [
 					readName(group),
 					[...group.querySelectorAll('button')].map((button) => readName(button)),
 				]),
 			).toStrictEqual([
-				[
-					'Stylesheets',
-					['Bootstrap only', 'Tailwind without the layer', 'Tailwind with the layer'],
-				],
+				['Stylesheets', ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']],
 				['Color mode', ['Light', 'Dark']],
 			])
 			const contents = requireValue(page.querySelector('section[aria-label="Contents"]'))

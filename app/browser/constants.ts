@@ -25,13 +25,13 @@ export const TITLE = 'Veneer showcase'
  *
  * @example
  * ```ts
- * FACES.map((face) => face.label) // ['Bootstrap only', 'Tailwind without the layer', 'Tailwind with the layer']
+ * FACES.map((face) => face.label) // ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']
  * ```
  */
 export const FACES: ReadonlyArray<Choice<Face>> = Object.freeze([
-	Object.freeze({ value: 'bootstrap', label: 'Bootstrap only' }),
-	Object.freeze({ value: 'unexcluded', label: 'Tailwind without the layer' }),
-	Object.freeze({ value: 'tailwindcss', label: 'Tailwind with the layer' }),
+	Object.freeze({ value: 'bootstrap', label: 'Bootstrap' }),
+	Object.freeze({ value: 'unexcluded', label: 'Tailwind, no layer' }),
+	Object.freeze({ value: 'tailwindcss', label: 'Tailwind + layer' }),
 ])
 
 /**

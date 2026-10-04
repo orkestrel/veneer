@@ -713,14 +713,14 @@ describe('pressed readings', () => {
 	it('reads the face and color mode the header buttons announce', async () => {
 		try {
 			await buildShowcase()
-			expect(readPressed('Bootstrap only')).toBe(true)
-			expect(readPressed('Tailwind without the layer')).toBe(false)
-			expect(readPressed('Tailwind with the layer')).toBe(false)
+			expect(readPressed('Bootstrap')).toBe(true)
+			expect(readPressed('Tailwind, no layer')).toBe(false)
+			expect(readPressed('Tailwind + layer')).toBe(false)
 			expect(readFace()).toBe('bootstrap')
 			expect(readTheme()).toBe('light')
-			await clickAccessible('button', 'Tailwind without the layer')
+			await clickAccessible('button', 'Tailwind, no layer')
 			expect(readFace()).toBe('unexcluded')
-			await clickAccessible('button', 'Tailwind with the layer')
+			await clickAccessible('button', 'Tailwind + layer')
 			await clickAccessible('button', 'Dark')
 			expect(readFace()).toBe('tailwindcss')
 			expect(readTheme()).toBe('dark')
@@ -731,7 +731,7 @@ describe('pressed readings', () => {
 
 	it('refuses a face group that announces two faces or none, and an absent button', () => {
 		const both = render(
-			'<button type="button" aria-pressed="true">Bootstrap only</button><button type="button" aria-pressed="true">Tailwind without the layer</button><button type="button" aria-pressed="false">Tailwind with the layer</button>',
+			'<button type="button" aria-pressed="true">Bootstrap</button><button type="button" aria-pressed="true">Tailwind, no layer</button><button type="button" aria-pressed="false">Tailwind + layer</button>',
 		)
 		teardown.add(() => both.remove())
 		expect(() => readFace()).toThrow('The Stylesheets buttons announce 2 faces as pressed')
@@ -806,7 +806,7 @@ describe('applyFace and applyTheme', () => {
 		try {
 			await expect(applyTheme('desktop')).rejects.toThrow('The name desktop selects no color mode')
 			await expect(applyFace('tailwindcss')).rejects.toThrow(
-				'No interactive element has the accessible name "Tailwind with the layer"',
+				'No interactive element has the accessible name "Tailwind + layer"',
 			)
 		} finally {
 			await parkShowcasePointer()
@@ -1618,6 +1618,9 @@ describe('statechart tables', () => {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 			try {
 				const before = await readShowcaseChrome('bootstrap')
+				expect(await readShowcaseChrome('bootstrap', true)).toEqual(
+					new Map([['chrome-banner', before.get('chrome-banner')]]),
+				)
 				const markup = document.body.innerHTML
 				const sheet = adoptSheet('header { outline-color: rgb(1, 2, 3) }')
 				try {
@@ -1627,6 +1630,11 @@ describe('statechart tables', () => {
 						),
 					).toBe(true)
 					expect(document.body.innerHTML).toBe(markup)
+					expect(
+						collectDepartures(before, await readShowcaseChrome('bootstrap', true)).some(
+							({ block, property }) => block === 'chrome-banner' && property === 'outline-color',
+						),
+					).toBe(true)
 				} finally {
 					sheet.release()
 				}
@@ -1669,7 +1677,13 @@ describe('statechart tables', () => {
 				destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
 				await waitForCondition('smooth scrolling begins', () => scrollY !== initial)
 				await settleShowcaseScroll()
-				expect(Math.abs(destination.getBoundingClientRect().top)).toBeLessThan(1)
+				expect(
+					Math.abs(
+						destination.getBoundingClientRect().top -
+							page.getByRole('banner').element().getBoundingClientRect().bottom -
+							8,
+					),
+				).toBeLessThan(1)
 				const position = scrollY
 				await waitForFrame()
 				expect(scrollY).toBe(position)

@@ -120,7 +120,7 @@ export function parseUtility(
  *
  * @example
  * ```ts
- * describeState('tailwindcss', 'dark') // 'Tailwind with the layer, dark color mode'
+ * describeState('tailwindcss', 'dark') // 'Tailwind + layer, dark color mode'
  * ```
  */
 export function describeState(face: Face, theme: Theme): string {

@@ -749,7 +749,7 @@ export function createChoices<TValue extends string>(
  * @example
  * ```ts
  * const page = createShell(document, 'bootstrap', 'light')
- * page.querySelector('[role="status"]')?.textContent // 'Bootstrap only, light color mode'
+ * page.querySelector('[role="status"]')?.textContent // 'Bootstrap, light color mode'
  * ```
  */
 export function createShell(document: Document, face: Face, theme: Theme): HTMLElement {
@@ -762,30 +762,25 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	)
 	skip.href = '#content'
 
-	const header = buildElement(document, 'header', 'border-bottom bg-body-tertiary')
+	const header = buildElement(document, 'header', 'position-sticky top-0 z-3 bg-body border-bottom')
 	const bar = buildElement(
 		document,
 		'div',
-		'container-xxl d-flex flex-wrap align-items-center row-gap-3 column-gap-3 py-3',
+		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
 	)
-	const brand = buildElement(document, 'div', 'me-auto')
-	const title = buildElement(document, 'h1', 'h4 mb-0 d-flex align-items-center gap-2')
+	const brand = buildElement(document, 'div', 'd-flex align-items-center column-gap-2 text-nowrap')
+	const title = buildElement(document, 'h1', 'h6 mb-0 d-flex align-items-center column-gap-2')
 	title.append(createIcon(document, 'box-seam'), 'Veneer')
 	brand.append(
 		title,
-		buildElement(document, 'p', 'small text-body-secondary mb-0', 'Bootstrap 5.3.8 on Veneer CSS'),
+		buildElement(document, 'span', 'small text-body-secondary', 'Bootstrap 5.3.8'),
 	)
 	const controls = buildElement(
 		document,
 		'div',
-		'd-flex flex-wrap align-items-center row-gap-3 column-gap-3',
+		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 	)
-	const status = buildElement(
-		document,
-		'p',
-		'small text-body-secondary mb-0',
-		describeState(face, theme),
-	)
+	const status = buildElement(document, 'p', 'visually-hidden', describeState(face, theme))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(
