@@ -9,7 +9,10 @@ $withhold: () !default;
 $reset: false !default;
 $curated: () !default;
 $restored: () !default;
+$scoped: () !default;
 $-copying: false;
+$-root: null;
+$-tag: null;
 
 @mixin reboot {
 	@if $reset {
@@ -66,20 +69,51 @@ $-copying: false;
 	@return $output;
 }
 @mixin curate($normal: true) {
-	@content;
-	@if $reset and $normal {
-		$copy: restrict(&, $curated);
-		@if $copy {
-			@at-root (without: layer rule) {
-				@layer bootstrap {
-					#{$copy} {
-						$previous: $-copying;
-						$-copying: true !global;
-						@content;
-						$-copying: $previous !global;
+	@if $-root {
+		@if $normal {
+			@each $complex in & {
+				@if '#{list.nth($complex, -1)}' == $-tag {
+					@at-root (without: rule) {
+						:where(.#{$-root}) #{$-tag} {
+							@content;
+						}
 					}
 				}
 			}
+		}
+	} @else {
+		@content;
+		@if $reset and $normal {
+			$copy: restrict(&, $curated);
+			@if $copy {
+				@at-root (without: layer rule) {
+					@layer bootstrap {
+						#{$copy} {
+							$previous: $-copying;
+							$-copying: true !global;
+							@content;
+							$-copying: $previous !global;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+@mixin scope {
+	@if $reset {
+		@layer bootstrap {
+			@each $root, $tags in $scoped {
+				@each $tag in $tags {
+					$-root: $root !global;
+					$-tag: $tag !global;
+					$-copying: true !global;
+					@content;
+				}
+			}
+			$-root: null !global;
+			$-tag: null !global;
+			$-copying: false !global;
 		}
 	}
 }

@@ -2075,7 +2075,7 @@ export const isIncompatibleRecord: Guard<IncompatibleRecord> = whereOf(
 
 /** Carries one class repair and its independently readable witness. */
 export interface CurationRow {
-	readonly form: 'reboot' | 'restore'
+	readonly form: 'reboot' | 'restore' | 'scoped'
 	readonly selector: string
 	readonly longhands: readonly string[]
 	readonly witness: string
@@ -2122,7 +2122,7 @@ export function readCuration(markdown: string): readonly CurationRow[] {
 		if (
 			!line.trim().endsWith('|') ||
 			cells.length !== 5 ||
-			(form !== 'reboot' && form !== 'restore') ||
+			(form !== 'reboot' && form !== 'restore' && form !== 'scoped') ||
 			!selector ||
 			!properties ||
 			!witness ||

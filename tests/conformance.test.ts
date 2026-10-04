@@ -1186,7 +1186,8 @@ describe('Tailwind compatibility recipe', () => {
 		expect([...counts]).toEqual([
 			['empty reset', 1],
 			['empty bootstrap', 215],
-			['@layer bootstrap {', 45],
+			['@layer bootstrap {', 46],
+			[':where(.table) th {', 1],
 			['.dropstart .dropdown-toggle::after {', 1],
 			['@media (min-width: 576px) {', 175],
 			['@media (min-width: 768px) {', 175],
@@ -1220,7 +1221,7 @@ describe('Tailwind compatibility recipe', () => {
 				return roundTrip(css.slice(start, end))
 			})
 			const actual = requireValue(outputs[0])
-			expect(collectStatements(actual)).toHaveLength(8532)
+			expect(collectStatements(actual)).toHaveLength(8568)
 			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
 			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
 				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),

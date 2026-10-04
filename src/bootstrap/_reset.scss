@@ -1,6 +1,6 @@
 @use 'mixins' as *;
 
-@include reboot {
+@mixin declarations {
 	*,
 	*::before,
 	*::after {
@@ -538,4 +538,10 @@
 	}
 }
 
+@include reboot {
+	@include declarations;
+}
 @include restore;
+@include scope {
+	@include declarations;
+}

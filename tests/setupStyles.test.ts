@@ -15,10 +15,12 @@ import {
 	readLayerExceptions,
 	scanSheetRules,
 	readSequences,
+	readSpecificities,
 	readKeyframes,
 	collectSheetNames,
 	collectSheetRootNames,
 	restrictSelector,
+	scopeSelector,
 	attributeDeparture,
 	matchesConditions,
 	matchesLayoutDeparture,
@@ -37,6 +39,36 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('reads native specificity for selector lists, zero-weight scopes, and functional selectors', async () => {
+		const readings = await readSpecificities([
+			'tr, :where(.table) tr, .table tr',
+			'button:focus:not(:focus-visible), button:focus:not(:focus-visible):where(.focus-ring)',
+			':is(#archive, .card)::before, :where(#archive, .card)::before',
+		])
+		expect(readings.map((list) => list.map((entry) => entry.specificity))).toEqual([
+			[
+				[0, 0, 1],
+				[0, 0, 1],
+				[0, 1, 1],
+			],
+			[
+				[0, 2, 1],
+				[0, 2, 1],
+			],
+			[
+				[1, 0, 1],
+				[0, 0, 1],
+			],
+		])
+		expect(readings[0]?.map((entry) => entry.selector)).toEqual([
+			'tr',
+			':where(.table) tr',
+			'.table tr',
+		])
+		expect(await readSpecificities([])).toEqual([])
+		await expect(readSpecificities(['['])).rejects.toThrow('SyntaxError Rule text is not valid.')
+		expect((await readSpecificities(['th']))[0]?.[0]?.specificity).toEqual([0, 0, 1])
+	})
 	it('preserves declaration multiplicity, context, layer, and priority without merging rules', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(
@@ -116,6 +148,18 @@ describe('CSSOM instruments', () => {
 		)
 		expect(restrictSelector('.escaped\\:name', [])).toBe('.escaped\\:name')
 		expect(restrictSelector('', classes)).toBeUndefined()
+	})
+	it('scopes only exact final tag compounds from reboot rules', () => {
+		expect(scopeSelector('thead, tbody, tfoot, tr, td, th', 'table', 'td')).toBe(
+			':where(.table) td',
+		)
+		expect(scopeSelector('th', 'table', 'th')).toBe(':where(.table) th')
+		expect(scopeSelector('section > th', 'table', 'th')).toBe(':where(.table) th')
+		expect(scopeSelector('th:hover, .th, th[scope], th::before', 'table', 'th')).toBeUndefined()
+		expect(scopeSelector('th > span', 'table', 'th')).toBeUndefined()
+		expect(scopeSelector('', 'table', 'th')).toBeUndefined()
+		expect(() => scopeSelector('th', '.table', 'th')).toThrow('Invalid scoped root or tag')
+		expect(() => scopeSelector('th', 'table', '*')).toThrow('Invalid scoped root or tag')
 	})
 	it('attributes shared shorthand departures to withheld rules and refuses unrelated utility names', () => {
 		const carrier = document.createElement('span')

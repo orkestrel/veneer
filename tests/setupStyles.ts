@@ -1,6 +1,86 @@
 import type { Departure, ClassReading, ClassRelationship, IncompatibleRow } from './setup.js'
+import type { SelectorReading } from './types.js'
 import { requireValue } from '@orkestrel/test'
+import { cdp } from 'vitest/browser'
+import { isCDPSender, readCDPField } from './setupBrowser.js'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+
+/**
+ * Reads each selector list's specificities through Chromium's native selector parser.
+ * @param selectors - CSSOM selector lists in the order to read.
+ * @returns Each list's individual selectors and specificity tuples in browser order.
+ * @throws Thrown when Chromium rejects a selector or omits a required protocol field.
+ * @example
+ * ```ts
+ * await readSpecificities([':where(.table) tr']) // [[{ selector: ':where(.table) tr', specificity: [0, 0, 1] }]]
+ * ```
+ */
+export async function readSpecificities(
+	selectors: readonly string[],
+): Promise<ReadonlyArray<readonly SelectorReading[]>> {
+	if (selectors.length === 0) return []
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Specificity reader requires Chromium')
+	await session.send('DOM.enable')
+	await session.send('CSS.enable')
+	const frames = await session.send('Page.getFrameTree')
+	const frameId = readCDPField(frames, ['frameTree', 'frame', 'id'])
+	if (typeof frameId !== 'string') throw new Error('Missing Chromium frame')
+	const created = await session.send('CSS.createStyleSheet', { frameId, force: true })
+	const styleSheetId = readCDPField(created, ['styleSheetId'])
+	if (typeof styleSheetId !== 'string') throw new Error('Missing Chromium stylesheet')
+	try {
+		const readings: SelectorReading[][] = []
+		for (const selector of selectors) {
+			const reply = await session.send('CSS.addRule', {
+				styleSheetId,
+				ruleText: `${selector} {}`,
+				location: { startLine: 0, startColumn: 0, endLine: 0, endColumn: 0 },
+			})
+			const entries = readCDPField(reply, ['rule', 'selectorList', 'selectors'])
+			if (!Array.isArray(entries) || entries.length === 0)
+				throw new Error('Missing Chromium selectors')
+			readings.push(
+				entries.map((entry: unknown) => {
+					const text = readCDPField(entry, ['text'])
+					const a = readCDPField(entry, ['specificity', 'a'])
+					const b = readCDPField(entry, ['specificity', 'b'])
+					const c = readCDPField(entry, ['specificity', 'c'])
+					if (
+						typeof text !== 'string' ||
+						typeof a !== 'number' ||
+						typeof b !== 'number' ||
+						typeof c !== 'number'
+					)
+						throw new Error('Missing Chromium specificity')
+					return { selector: text, specificity: [a, b, c] }
+				}),
+			)
+		}
+		return readings
+	} finally {
+		await session.send('CSS.setStyleSheetText', { styleSheetId, text: '' })
+	}
+}
+
+/**
+ * Projects a reboot rule ending in an exact tag into a component root.
+ * @param selector - The bounded reboot selector text.
+ * @param root - The component class name.
+ * @param tag - The exact final tag compound.
+ * @returns The scoped selector, or undefined when the rule does not name that compound.
+ * @example
+ * ```ts
+ * scopeSelector('thead, tbody, td', 'table', 'td') // ':where(.table) td'
+ * ```
+ */
+export function scopeSelector(selector: string, root: string, tag: string): string | undefined {
+	if (!/^[a-z][a-z0-9-]*$/u.test(tag) || !/^[a-z][a-z0-9-]*$/u.test(root))
+		throw new Error('Invalid scoped root or tag')
+	return new RegExp(`(?:^|[\\s>+~,])${tag}\\s*(?:,|$)`, 'u').test(selector)
+		? `:where(.${root}) ${tag}`
+		: undefined
+}
 
 /**
  * Restricts each reboot selector's final compound to curated classes while keeping class compounds.

@@ -27,6 +27,18 @@ it('pins the curation table and shared literals to their sources with planted an
 			.filter((row) => row.form === 'restore')
 			.map(({ selector, longhands }) => ({ selector, longhands })),
 	).toEqual(restored)
+	const scoped = requireValue(/\$scoped:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
+	const selectors = [...scoped.matchAll(/'([^']+)':\s*\(([^)]+)\)/gu)].flatMap((match) =>
+		[...requireValue(match[2]).matchAll(/'([^']+)'/gu)].map(
+			(tag) => `:where(.${requireValue(match[1])}) ${requireValue(tag[1])}`,
+		),
+	)
+	const documented = rows.filter((row) => row.form === 'scoped').map((row) => row.selector)
+	expect(selectors).toEqual(documented)
+	expect(selectors.slice(1)).not.toEqual(documented)
+	expect([...selectors, ':where(.table) caption']).not.toEqual(documented)
+	expect(documented.slice(1)).not.toEqual(selectors)
+	expect([...documented, ':where(.table) caption']).not.toEqual(selectors)
 	expect(names.slice(1)).not.toEqual(
 		rows.filter((row) => row.form === 'reboot').map((row) => row.selector),
 	)
@@ -77,6 +89,20 @@ it('reads only the unique curation table and rejects planted, removed, and malfo
 	]
 	const text = prefix + row
 	expect(readCuration(text)).toEqual(expected)
+	expect(
+		readCuration(
+			prefix +
+				'| scoped | `:where(.table) td` | `border-top-color` | `<table class="table"><tbody><tr><td>Archive row</td></tr></tbody></table>` | Keeps cell border color |\n',
+		),
+	).toEqual([
+		{
+			form: 'scoped',
+			selector: ':where(.table) td',
+			longhands: ['border-top-color'],
+			witness: '<table class="table"><tbody><tr><td>Archive row</td></tr></tbody></table>',
+			reading: 'Keeps cell border color',
+		},
+	])
 	expect(readCuration(text.replaceAll('\n', '\r\n'))).toEqual(expected)
 	expect(readCuration(prefix)).toEqual([])
 	expect(readCuration(prefix)).not.toEqual(expected)

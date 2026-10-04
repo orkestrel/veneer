@@ -1,4 +1,5 @@
 import type { SheetOccurrence, SheetPlacement } from '../../setupStyles.js'
+import type { SelectorCopy } from '../../types.js'
 import sheet from '../../../dist/src/tailwindcss/index.css?raw'
 import lifted from '../../../dist/src/bootstrap/index.css?raw'
 import guide from '../../../guides/veneer.md?raw'
@@ -11,7 +12,13 @@ import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
-import { collectLeaves, LAYER_ORDER, LAYER_STATEMENT, readCuration } from '../../setup.js'
+import {
+	collectLeaves,
+	collectSelectorClasses,
+	LAYER_ORDER,
+	LAYER_STATEMENT,
+	readCuration,
+} from '../../setup.js'
 import {
 	adoptSheet,
 	collectSheetClasses,
@@ -20,7 +27,9 @@ import {
 	readLonghands,
 	readPlacement,
 	readSequences,
+	readSpecificities,
 	restrictSelector,
+	scopeSelector,
 	scanSheetRules,
 } from '../../setupStyles.js'
 
@@ -120,6 +129,7 @@ describe('tailwindcss entry', () => {
 			const locations: SheetPlacement[] = []
 			let originals = 0
 			let copies = 0
+			let scoped = 0
 			for (let index = 0; index < sequences.normal.length;) {
 				const first = requireValue(sequences.normal[index])
 				const next = sequences.normal.findIndex(
@@ -160,11 +170,31 @@ describe('tailwindcss entry', () => {
 							})
 						}
 					}
+					for (const row of rows.filter((entry) => entry.form === 'scoped')) {
+						const match = requireValue(/^:where\(\.([\w-]+)\) ([a-z]+)$/u.exec(row.selector))
+						let previous = ''
+						for (let position = start; position < end; position += 1) {
+							const entry = requireValue(sequences.normal[position])
+							const selector = scopeSelector(
+								entry.selector,
+								requireValue(match[1]),
+								requireValue(match[2]),
+							)
+							if (selector !== undefined) {
+								expected.push({ ...entry, selector })
+								locations.push({ ...requireValue(normal[position]), selector })
+								const identity = entry.context + '\0' + entry.selector
+								if (identity !== previous) scoped += 1
+								previous = identity
+							}
+						}
+					}
 				}
 				index = boundary
 			}
 			expect(originals).toBe(73)
 			expect(copies).toBe(72)
+			expect(scoped).toBe(7)
 			const important = sequences.important.filter(
 				(entry) =>
 					entry.selector !== '[hidden]' && !shared.some((name) => entry.selector === `.${name}`),
@@ -192,6 +222,147 @@ describe('tailwindcss entry', () => {
 					control.release()
 				}
 			}
+		} finally {
+			original.release()
+			adopted.release()
+		}
+	})
+	it("keeps every curated and scoped copy at its original's specificity before the component rules", async () => {
+		const rows = readCuration(guide)
+		const curated = rows.filter((row) => row.form === 'reboot').map((row) => row.selector)
+		const components = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.components).map(([, name]) => name),
+		)
+		const original = adoptSheet(lifted)
+		const adopted = adoptSheet(sheet)
+		try {
+			const originals = scanSheetRules(original.sheet).flatMap(({ rule, context }) =>
+				rule instanceof CSSStyleRule ? [{ rule, context }] : [],
+			)
+			const start = originals.findIndex(({ rule }) => rule.selectorText === '*, ::before, ::after')
+			const end = originals.findIndex(({ rule }) => rule.selectorText === '.lead')
+			expect(start).toBeGreaterThan(0)
+			expect(end).toBeGreaterThan(start)
+			const reboot = originals
+				.slice(start, end)
+				.filter(({ rule }) =>
+					Array.from(rule.style).some(
+						(property) => rule.style.getPropertyPriority(property) !== 'important',
+					),
+				)
+			const component = requireValue(
+				originals
+					.slice(end)
+					.find(({ rule }) =>
+						collectSelectorClasses(rule.selectorText).some((name) => components.has(name)),
+					),
+			)
+			const entries = scanSheetRules(adopted.sheet).flatMap(({ rule, context, layer }) =>
+				rule instanceof CSSStyleRule ? [{ rule, context, layer }] : [],
+			)
+			const boundary = entries.findIndex(
+				({ rule, context }) =>
+					rule.selectorText === component.rule.selectorText && context === component.context,
+			)
+			expect(boundary).toBeGreaterThan(0)
+			const pairs: SelectorCopy[] = reboot.flatMap(({ rule, context }) => {
+				const selector = restrictSelector(rule.selectorText, curated)
+				if (selector === undefined) return []
+				const normalized = new CSSStyleSheet()
+				normalized.replaceSync(`${selector} { color: inherit }`)
+				const copy = requireValue(readSequences(normalized).normal[0]).selector
+				return [{ original: rule.selectorText, compound: undefined, copy, context }]
+			})
+			expect(pairs).toHaveLength(72)
+			for (const row of rows.filter((entry) => entry.form === 'scoped')) {
+				const match = requireValue(/^:where\(\.([\w-]+)\) ([a-z]+)$/u.exec(row.selector))
+				for (const { rule, context } of reboot) {
+					const copy = scopeSelector(
+						rule.selectorText,
+						requireValue(match[1]),
+						requireValue(match[2]),
+					)
+					if (copy !== undefined)
+						pairs.push({
+							original: rule.selectorText,
+							compound: requireValue(match[2]),
+							copy,
+							context,
+						})
+				}
+			}
+			expect(pairs).toHaveLength(79)
+			const readings = await readSpecificities(pairs.flatMap((pair) => [pair.original, pair.copy]))
+			const consumed = new Set<number>()
+			for (const [index, pair] of pairs.entries()) {
+				const position = entries.findIndex(
+					(entry, offset) =>
+						!consumed.has(offset) &&
+						entry.rule.selectorText === pair.copy &&
+						entry.context === pair.context,
+				)
+				expect(position, `copy ${pair.copy}`).toBeGreaterThanOrEqual(0)
+				consumed.add(position)
+				const entry = requireValue(entries[position])
+				const before = requireValue(readings[index * 2])
+					.filter((reading) => pair.compound === undefined || reading.selector === pair.compound)
+					.map((reading) => reading.specificity)
+				const after = requireValue(readings[index * 2 + 1]).map((reading) => reading.specificity)
+				expect(before.length, `original ${pair.original}`).toBeGreaterThan(0)
+				expect(entry.layer, `copy ${pair.copy}`).toBe('bootstrap')
+				expect(after, `copy ${pair.copy}`).toEqual(before)
+				expect(position, `copy ${pair.copy}`).toBeLessThan(boundary)
+				console.log(
+					JSON.stringify({
+						original: pair.original,
+						copy: pair.copy,
+						context: pair.context,
+						before,
+						after,
+						position,
+						boundary,
+						component: component.rule.selectorText,
+					}),
+				)
+			}
+			const planted = adoptSheet('@layer bootstrap { .table tr { border-color: inherit } }')
+			try {
+				const candidate = requireValue(readSequences(planted.sheet).normal[0])
+				const [before, after] = await readSpecificities(['tr', candidate.selector])
+				expect(readPlacement(planted.sheet).every((entry) => entry.layer === 'bootstrap')).toBe(
+					true,
+				)
+				expect(after?.[0]?.specificity).toEqual([0, 1, 1])
+				expect(before?.[0]?.specificity).toEqual([0, 0, 1])
+				expect(() => expect(after?.[0]?.specificity).toEqual(before?.[0]?.specificity)).toThrow(
+					'expected',
+				)
+			} finally {
+				planted.release()
+			}
+			adopted.sheet.insertRule(
+				'@layer bootstrap { :where(.table) tr { border-color: inherit } }',
+				adopted.sheet.cssRules.length,
+			)
+			const changed = scanSheetRules(adopted.sheet).filter(
+				({ rule }) => rule instanceof CSSStyleRule,
+			)
+			const late = requireValue(changed.at(-1))
+			expect(late.layer).toBe('bootstrap')
+			expect(late.rule instanceof CSSStyleRule && late.rule.selectorText).toBe(':where(.table) tr')
+			expect(() => expect(changed.length - 1).toBeLessThan(boundary)).toThrow('expected')
+			console.log(
+				JSON.stringify({
+					controls: {
+						stronger: [
+							[0, 1, 1],
+							[0, 0, 1],
+						],
+						late: changed.length - 1,
+						boundary,
+					},
+				}),
+			)
 		} finally {
 			original.release()
 			adopted.release()
@@ -230,7 +401,7 @@ describe('tailwindcss entry', () => {
 											'$1',
 										)
 										.replaceAll(', )', ')')
-								} else if (row.form === 'restore' && rule.selectorText === row.selector)
+								} else if (row.form !== 'reboot' && rule.selectorText === row.selector)
 									rule.selectorText = ':not(*)'
 							}
 							if (rule instanceof host.CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
@@ -238,15 +409,46 @@ describe('tailwindcss entry', () => {
 					}
 					frame.document.body.innerHTML = row.witness
 					const selector = row.form === 'reboot' ? `.${row.selector}` : row.selector
-					const element = requireValue(frame.document.querySelector(selector))
-					const values = readLonghands(element)
-					return row.longhands.map((property) => requireValue(values.get(property)))
+					const elements = Array.from(frame.document.querySelectorAll(selector))
+					expect(elements.length, `empty witness ${row.form} ${row.selector}`).toBeGreaterThan(0)
+					return elements.map((element) => {
+						const values = readLonghands(element)
+						return row.longhands.map((property) => requireValue(values.get(property)))
+					})
 				} finally {
 					frame.release()
 				}
 			})
 			expect(readings[1], `${row.form} ${row.selector}`).toEqual(readings[0])
 			expect(readings[2], `removed ${row.form} ${row.selector}`).not.toEqual(readings[0])
+			console.log(
+				JSON.stringify({
+					form: row.form,
+					selector: row.selector,
+					count: readings[0]?.length,
+					readings,
+				}),
+			)
+		}
+		for (const selector of ['a.card-link', 'svg.bi', 'input.btn-check', 'input.form-range']) {
+			const widths = [lifted, recipe].map((text) => {
+				const frame = createPreflightFrame(text)
+				try {
+					frame.document.body.innerHTML =
+						'<a class="card-link" href="#archive">Archive</a><button class="btn"><svg class="bi" aria-label="Archive icon"></svg></button><input class="btn-check" type="checkbox"><input class="form-range" type="range">'
+					const values = readLonghands(requireValue(frame.document.querySelector(selector)))
+					return ['top', 'right', 'bottom', 'left'].map((side) =>
+						values.get(`border-${side}-width`),
+					)
+				} finally {
+					frame.release()
+				}
+			})
+			expect(widths, `border widths ${selector}`).toEqual([
+				['0px', '0px', '0px', '0px'],
+				['0px', '0px', '0px', '0px'],
+			])
+			console.log(JSON.stringify({ selector, widths }))
 		}
 	})
 })

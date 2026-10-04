@@ -4,12 +4,14 @@ $withhold: () !default;
 $reset: false !default;
 $curated: () !default;
 $restored: () !default;
+$scoped: () !default;
 @use 'mixins' with (
 	$layered: $layered,
 	$withhold: $withhold,
 	$reset: $reset,
 	$curated: $curated,
-	$restored: $restored
+	$restored: $restored,
+	$scoped: $scoped
 );
 
 @if $reset and not $layered {
