@@ -2,6 +2,164 @@ import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { readCuration } from './setup.js'
+import tokenFixture from './fixtures/tailwindcss/tokens.json'
+import paletteFixture from './fixtures/tailwindcss/palette.json'
+import {
+	isTokenRecord,
+	isPaletteRecord,
+	readTokenRecord,
+	readPaletteRecord,
+	readTokenChannels,
+	encodeTokenHex,
+	collectTokenColors,
+	convertTokenColor,
+	compareTokenColors,
+	resolveTokenPalette,
+	evaluateTokenOrigin,
+	readTokenBases,
+	readTokenCoverage,
+	readTokenFunctions,
+} from './setup.js'
+
+describe('token record readers', () => {
+	it('accepts the written records and refuses malformed fields and rows', () => {
+		const tokens = readTokenRecord(tokenFixture)
+		const palette = readPaletteRecord(paletteFixture)
+		expect(isTokenRecord(tokens)).toBe(true)
+		expect(isPaletteRecord(palette)).toBe(true)
+		for (const field of ['palette', 'scale', 'kept', 'amounts', 'unjoined'])
+			expect(isTokenRecord({ ...tokens, [field]: null })).toBe(false)
+		for (const field of ['lifted', 'spellings', 'token', 'light', 'dark', 'origin'])
+			expect(isTokenRecord({ ...tokens, palette: [{ ...tokens.palette[0], [field]: 123 }] })).toBe(
+				false,
+			)
+		expect(
+			isTokenRecord({ ...tokens, palette: [{ ...tokens.palette[0], context: 'light' }] }),
+		).toBe(false)
+		expect(
+			isTokenRecord({ ...tokens, scale: [{ role: 'radius', literal: 5, value: '1rem' }] }),
+		).toBe(false)
+		expect(isTokenRecord({ ...tokens, amounts: [{ ...tokens.amounts[0], tuned: 'red' }] })).toBe(
+			false,
+		)
+		for (const chromium of [0, -1, 1.5, NaN, Infinity, '141'])
+			expect(isPaletteRecord({ ...palette, chromium })).toBe(false)
+		for (const field of ['name', 'raw', 'hex', 'rounding'])
+			expect(isPaletteRecord({ ...palette, rows: [{ ...palette.rows[0], [field]: 12 }] })).toBe(
+				false,
+			)
+		expect(isPaletteRecord({ ...palette, rows: [palette.rows[0], palette.rows[0]] })).toBe(false)
+		for (const invalid of [
+			null,
+			{},
+			[],
+			{
+				get rows() {
+					throw new Error('hostile')
+				},
+			},
+		]) {
+			expect(isTokenRecord(invalid)).toBe(false)
+			expect(isPaletteRecord(invalid)).toBe(false)
+			expect(() => readTokenRecord(invalid)).toThrow('The token record is malformed')
+			expect(() => readPaletteRecord(invalid)).toThrow('The palette record is malformed')
+		}
+	})
+	it('reads all color spellings and ignores comments and unrelated triplets', () => {
+		const text =
+			"a { color: #123; --color: #112233; --color-rgb: 17, 34, 51; c: rgb(17, 34, 51); a: rgba(17, 34, 51, .5); b: RGBA(17, 34, 51, var(--alpha, 1)); image: url(\"data:<svg fill='%23123' stroke='rgba%2817, 34, 51, 0.5%29'/>\"); clip: rect(0, 0, 0, 0); } /* #bad */"
+		const rows = collectTokenColors(text)
+		expect(rows).toHaveLength(8)
+		expect(new Set(rows.map((row) => row.lifted))).toEqual(new Set(['#112233']))
+		expect(rows.map((row) => text.slice(row.offset, row.offset + row.literal.length))).toEqual(
+			rows.map((row) => row.literal),
+		)
+		expect(collectTokenColors(text + ' .planted { color: #123456 }').at(-1)?.lifted).toBe('#123456')
+		expect(readTokenChannels('RGBA(18, 52, 86, var(--alpha, 1))')).toEqual([18, 52, 86])
+		expect(readTokenChannels('rgb(100%, 0%, 50%)')).toEqual([
+			254.99999999999997, 0, 127.49999999999999,
+		])
+		expect(encodeTokenHex([-3, 127.5, 300])).toBe('#0080ff')
+		expect(compareTokenColors('#123456', '#143656')).toBe(2)
+		expect(() => readTokenChannels('transparent')).toThrow('Invalid token color')
+	})
+	it('reads recorded Chromium hexes and refuses changed raw values and conversion defects', () => {
+		const record = readPaletteRecord(paletteFixture)
+		const theme = new Map(record.rows.map((row) => [row.name, row.raw]))
+		expect(resolveTokenPalette(record, theme).get('--color-blue-950')).toBe('#162556')
+		expect(convertTokenColor('oklch(28.2% 0.091 267.935)')).toBe('#162456')
+		expect(convertTokenColor('#fff')).toBe('#ffffff')
+		expect(convertTokenColor('oklch(0% 0 none)')).toBe('#000000')
+		expect(() => convertTokenColor('hsl(0 0% 0%)')).toThrow('Unsupported palette value')
+		const changed = new Map(theme)
+		changed.set('--color-blue-950', 'oklch(0% 0 none)')
+		expect(() => resolveTokenPalette(record, changed)).toThrow(
+			'Palette raw differs: --color-blue-950',
+		)
+		expect(() =>
+			resolveTokenPalette(
+				{
+					...record,
+					rows: record.rows.map((row) =>
+						row.name === '--color-blue-950' ? { ...row, hex: '#162558' } : row,
+					),
+				},
+				theme,
+			),
+		).toThrow('Palette conversion differs: --color-blue-950')
+		expect(() =>
+			resolveTokenPalette(
+				{ ...record, rows: record.rows.map(({ name, raw, hex }) => ({ name, raw, hex })) },
+				theme,
+			),
+		).toThrow('Palette rounding differs')
+	})
+	it('evaluates integer amounts over independent bases and rejects reversed weights and invalid origins', () => {
+		const bases = new Map([
+			['black', '#000000'],
+			['primary', '#155dfc'],
+		])
+		expect(evaluateTokenOrigin('base(primary)', bases)).toBe('#155dfc')
+		expect(evaluateTokenOrigin('step(primary)', bases)).toBe('#155dfc')
+		expect(evaluateTokenOrigin('mix(black, primary, 15)', bases)).toBe('#124fd6')
+		expect(evaluateTokenOrigin('mix(primary, black, 15)', bases)).not.toBe('#124fd6')
+		expect(() => evaluateTokenOrigin('shade-color(primary, 16%)', bases)).toThrow(
+			'Invalid token origin',
+		)
+		expect(() => evaluateTokenOrigin('mix(black, primary, 101)', bases)).toThrow(
+			'Invalid token origin',
+		)
+		expect(() => evaluateTokenOrigin('base(missing)', bases)).toThrow('Missing token origin')
+	})
+	it('reads the declared bases and identifies orphan, conflicting, and changed kept rows', () => {
+		const record = readTokenRecord(tokenFixture)
+		const palette = readPaletteRecord(paletteFixture)
+		const declarations = [
+			{ selector: ':root, [data-bs-theme=light]', property: '--bs-blue', value: '#0d6efd' },
+			{ selector: '.btn-primary', property: '--bs-btn-color', value: '#fff' },
+			{ selector: '.table-primary', property: '--bs-table-bg', value: '#cfe2ff' },
+			{ selector: '.table-primary', property: '--bs-table-color', value: '#000' },
+		]
+		expect(readTokenBases(declarations, record, palette, false).get('blue')).toBe('#0d6efd')
+		expect(readTokenBases(declarations, record, palette, true).get('blue')).toBe('#155dfc')
+		expect(readTokenBases(declarations, record, palette, true).get('table-primary')).toBe('#dbeafe')
+		expect(readTokenCoverage(record, [], [])).toContain('Orphan palette row: #0d6efd')
+		expect(readTokenFunctions(record)).toEqual([])
+		expect(
+			readTokenFunctions({ ...record, palette: record.palette.filter((row) => !row.context) }),
+		).toContain('Missing context: #dee2e6@dark')
+		expect(
+			readTokenFunctions({ ...record, palette: [...record.palette, ...record.palette] }).length,
+		).toBeGreaterThan(0)
+		expect(
+			readTokenCoverage(
+				{ ...record, kept: [{ role: 'color', literal: '#fff', value: '#fafafa' }] },
+				declarations,
+				declarations,
+			),
+		).toContain('Changed kept value: #fff')
+	})
+})
 
 it('reads only the unique curation table and rejects planted, removed, and malformed rows', () => {
 	const header =

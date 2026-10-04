@@ -779,8 +779,8 @@ $utilities: (
 			white: rgba(var(--bs-white-rgb), var(--bs-text-opacity)),
 			body: rgba(var(--bs-body-color-rgb), var(--bs-text-opacity)),
 			muted: var(--bs-secondary-color),
-			black-50: rgba(0, 0, 0, 0.5),
-			white-50: rgba(255, 255, 255, 0.5),
+			black-50: #{swatch('rgba(0, 0, 0, 0.5)')},
+			white-50: #{swatch('rgba(255, 255, 255, 0.5)')},
 			body-secondary: var(--bs-secondary-color),
 			body-tertiary: var(--bs-tertiary-color),
 			body-emphasis: var(--bs-emphasis-color),
@@ -1033,11 +1033,11 @@ $utilities: (
 );
 
 $breakpoints: (
-	sm: 576px,
-	md: 768px,
-	lg: 992px,
-	xl: 1200px,
-	xxl: 1400px,
+	sm: measure('breakpoint-sm', 576px),
+	md: measure('breakpoint-md', 768px),
+	lg: measure('breakpoint-lg', 992px),
+	xl: measure('breakpoint-xl', 1200px),
+	xxl: measure('breakpoint-xxl', 1400px),
 );
 
 @include layer {

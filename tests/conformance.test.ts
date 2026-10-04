@@ -1,3 +1,4 @@
+import type { TokenDeclaration } from './setup.js'
 import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -6,6 +7,21 @@ import { isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
+import { parse } from 'postcss'
+import {
+	readTokenRecord,
+	readPaletteRecord,
+	collectTokenColors,
+	readTokenCoverage,
+	readTokenFunctions,
+	readTokenBases,
+	evaluateTokenOrigin,
+	compareTokenColors,
+	encodeTokenHex,
+	readTokenChannels,
+	resolveTokenPalette,
+	convertTokenColor,
+} from './setup.js'
 import guide from '../guides/veneer.md?raw'
 import { readCuration, isComparisonRecord } from './setup.js'
 import { describe, expect, it } from 'vitest'
@@ -1152,6 +1168,389 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
+	it('maps every lifted color literal through the token record or keeps it, in both directions', () => {
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		const source = readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')
+		const declarations: TokenDeclaration[] = []
+		parse(source).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				declarations.push({
+					selector: rule.selector,
+					property: declaration.prop,
+					value: declaration.value,
+				})
+			})
+		})
+		expect(collectTokenColors(source)).toHaveLength(571)
+		const configuration = record.palette
+			.map((row) => `'${row.lifted}${row.context ? '@' + row.context : ''}': '${row.light}'`)
+			.join(', ')
+		const mapped = compileString(
+			`@use 'src/bootstrap/tokens' with ($palette: (${configuration})); @use 'src/bootstrap';`,
+			{ loadPaths: ['.'] },
+		).css
+		const output: TokenDeclaration[] = []
+		parse(mapped).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				output.push({
+					selector: rule.selector,
+					property: declaration.prop,
+					value: declaration.value,
+				})
+			})
+		})
+		expect(readTokenCoverage(record, declarations, output)).toEqual([])
+		for (const value of ['#123456', 'RGBA(18, 52, 86, var(--bs-link-opacity, 1))']) {
+			expect(
+				readTokenCoverage(
+					record,
+					[...declarations, { selector: '.planted', property: 'color', value }],
+					declarations,
+				),
+			).toContain('Unrecorded literal: ' + (value.startsWith('#') ? value : '18, 52, 86'))
+		}
+		const white = output.map((row) => ({
+			...row,
+			value: row.value.replace(/#fff(?![\da-f])/gu, '#fafafa'),
+		}))
+		expect(readTokenCoverage(record, declarations, white).length).toBeGreaterThan(0)
+		expect(
+			readTokenCoverage(
+				{
+					...record,
+					palette: [
+						...record.palette,
+						{ ...requireValue(record.palette[0]), lifted: '#123456', spellings: ['#123456'] },
+					],
+				},
+				declarations,
+				declarations,
+			),
+		).toContain('Orphan palette row: #123456')
+	})
+
+	it('reads the token record as a function of the lifted value', () => {
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		expect(readTokenFunctions(record)).toEqual([])
+		expect(
+			record.palette.filter((row) => row.context).map((row) => row.lifted + '@' + row.context),
+		).toEqual(['#dee2e6@dark'])
+		const row = requireValue(record.palette.find((entry) => entry.lifted === '#ced4da'))
+		expect(
+			readTokenFunctions({
+				...record,
+				palette: [...record.palette, { ...row, light: '#123456', dark: '#123456' }],
+			}),
+		).toContain('Conflicting token: #ced4da')
+	})
+
+	it("evaluates every token record row's origin over Bootstrap's bases and over the map's bases", () => {
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		const palette = readPaletteRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/palette.json', 'utf8')),
+		)
+		const declarations: TokenDeclaration[] = []
+		parse(readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				declarations.push({
+					selector: rule.selector,
+					property: declaration.prop,
+					value: declaration.value,
+				})
+			})
+		})
+		const original = readTokenBases(declarations, record, palette, false)
+		const mapped = readTokenBases(declarations, record, palette, true)
+		const origins = record.palette.map((row) => ({
+			key: row.lifted + (row.context ?? ''),
+			original: compareTokenColors(evaluateTokenOrigin(row.origin, original), row.lifted),
+			light: compareTokenColors(evaluateTokenOrigin(row.origin, mapped), row.light),
+			dark: compareTokenColors(evaluateTokenOrigin(row.origin, mapped), row.dark),
+		}))
+		expect(origins.filter((row) => row.original > 1 || row.light > 1 || row.dark > 1)).toEqual([])
+		const amounts = record.amounts.map((row) => ({
+			key: row.selector + ' / ' + row.property,
+			original: compareTokenColors(evaluateTokenOrigin(row.origin, original), row.original),
+			tuned: compareTokenColors(evaluateTokenOrigin(row.origin, mapped), row.tuned),
+		}))
+		expect(amounts.filter((row) => row.original > 1 || row.tuned > 1)).toEqual([])
+		const row = requireValue(record.palette.find((entry) => entry.lifted === '#0b5ed7'))
+		const shifted = encodeTokenHex(readTokenChannels(row.light).map((channel) => channel + 2))
+		expect(compareTokenColors(evaluateTokenOrigin(row.origin, mapped), shifted)).toBe(2)
+		expect(() => evaluateTokenOrigin('shade-color(primary, 16%)', mapped)).toThrow(
+			'Invalid token origin',
+		)
+		expect(
+			compareTokenColors(evaluateTokenOrigin('mix(black, primary, 16)', mapped), row.light),
+		).toBeGreaterThan(1)
+	})
+
+	it("agrees every tuned amount row with Bootstrap's own Sass compiled from the map's bases within one channel unit", () => {
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		const mapping = new Map(
+			record.palette.filter((row) => !row.context).map((row) => [row.lifted, row.light]),
+		)
+		const preamble: string[] = []
+		const variables = readFileSync('node_modules/bootstrap/scss/_variables.scss', 'utf8')
+		for (const match of variables.matchAll(
+			/^\$([a-z]+(?:-\d+)?):\s+(#[\da-f]{3,6}) !default;/gmu,
+		)) {
+			const value = mapping.get(encodeTokenHex(readTokenChannels(requireValue(match[2]))))
+			if (value) preamble.push('$' + requireValue(match[1]) + ': ' + value + ';')
+		}
+		const declarations: TokenDeclaration[] = []
+		parse(readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				declarations.push({
+					selector: rule.selector,
+					property: declaration.prop,
+					value: declaration.value,
+				})
+			})
+		})
+		for (const row of declarations) {
+			const dark = row.selector.replace(/["'\s]/gu, '') === '[data-bs-theme=dark]'
+			if (
+				(dark || row.selector.includes(':root')) &&
+				/^--bs-(primary|secondary|success|info|warning|danger)-(text-emphasis|bg-subtle|border-subtle)$/u.test(
+					row.property,
+				)
+			)
+				preamble.push(
+					'$' +
+						row.property.slice(5) +
+						(dark ? '-dark' : '') +
+						': ' +
+						requireValue(mapping.get(encodeTokenHex(readTokenChannels(row.value)))) +
+						';',
+				)
+		}
+		const darkLink = requireValue(
+			record.palette.find((row) => row.token === '--color-blue-300'),
+		).light
+		preamble.push('$link-color-dark: ' + darkLink + ';')
+		const tables = declarations
+			.filter((row) => /^\.table-[a-z]+$/u.test(row.selector) && row.property === '--bs-table-bg')
+			.map(
+				(row) =>
+					'"' +
+					row.selector.slice(7) +
+					'": ' +
+					requireValue(mapping.get(encodeTokenHex(readTokenChannels(row.value)))),
+			)
+		preamble.push('$table-variants: (' + tables.join(', ') + ');')
+		const oracle = compileString(preamble.join('\n') + '\n@import "bootstrap";', {
+			loadPaths: ['node_modules/bootstrap/scss'],
+			logger: { warn() {}, debug() {} },
+		}).css
+		const readings = new Map<string, string>()
+		parse(oracle).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				readings.set(
+					rule.selector.replace(/["'\s]/gu, '') + '\0' + declaration.prop,
+					declaration.value,
+				)
+			})
+		})
+		const unjoined: string[] = []
+		const differences: Array<{ key: string; maximum: number; control: number }> = []
+		let joined = 0
+		for (const row of record.amounts) {
+			const key =
+				row.selector.replace(/["'\s]/gu, '') + '\0' + row.property.replace(/^-webkit-/u, '')
+			const actual = readings.get(key)
+			if (actual === undefined) unjoined.push(row.selector + ' / ' + row.property)
+			else {
+				joined += 1
+				const shifted = encodeTokenHex(
+					readTokenChannels(actual).map(
+						(channel) => Math.round(channel + 1e-10) + (channel > 253 ? -2 : 2),
+					),
+				)
+				differences.push({
+					key,
+					maximum: compareTokenColors(actual, row.tuned),
+					control: compareTokenColors(actual, shifted),
+				})
+			}
+		}
+		console.info('Token oracle', { joined, unjoined })
+		expect(unjoined).toEqual(record.unjoined)
+		expect(joined).toBe(105)
+		expect(differences.filter((row) => row.maximum > 1 || row.control !== 2)).toEqual([])
+	})
+
+	it('resolves every palette row from the installed Tailwind theme as Chromium serializes it', () => {
+		const record = readPaletteRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/palette.json', 'utf8')),
+		)
+		const theme = new Map<string, string>()
+		parse(readFileSync('node_modules/tailwindcss/theme.css', 'utf8')).walkDecls((declaration) => {
+			theme.set(declaration.prop, declaration.value)
+		})
+		const resolved = resolveTokenPalette(record, theme)
+		expect(record.chromium).toBe(141)
+		expect(record.rows).toHaveLength(288)
+		expect([...theme.keys()].filter((name) => name.startsWith('--color-')).sort()).toEqual(
+			record.rows.map((row) => row.name).sort(),
+		)
+		for (const row of record.rows) {
+			expect(theme.get(row.name)).toBe(row.raw)
+			expect(resolved.get(row.name)).toBe(row.hex)
+			expect(compareTokenColors(convertTokenColor(row.raw), row.hex)).toBeLessThanOrEqual(1)
+		}
+		expect(record.rows.filter((row) => row.rounding === 'chromium').map((row) => row.name)).toEqual(
+			[
+				'--color-orange-200',
+				'--color-orange-600',
+				'--color-green-100',
+				'--color-green-500',
+				'--color-teal-300',
+				'--color-cyan-400',
+				'--color-sky-900',
+				'--color-blue-950',
+				'--color-fuchsia-400',
+				'--color-zinc-700',
+			],
+		)
+		const blue = requireValue(record.rows.find((row) => row.name === '--color-blue-600'))
+		for (const changed of [
+			{ ...blue, name: '--color-blue-500' },
+			{ ...blue, hex: blue.hex.slice(0, -1) + 'd' },
+			{ ...blue, raw: 'oklch(1% 0 0)' },
+		]) {
+			const rows = record.rows.map((row) => (row.name === changed.name ? changed : row))
+			expect(() => resolveTokenPalette({ ...record, rows }, theme)).toThrow(
+				/Palette (raw|rounding|conversion) differs/u,
+			)
+		}
+	})
+
+	it('spells every swatch form and returns the Bootstrap literal under an empty palette', () => {
+		const forms = [
+			'#123',
+			'#112233',
+			'rgb(17, 34, 51)',
+			'rgba(17, 34, 51, 0.75)',
+			'RGBA(17, 34, 51, var(--bs-link-opacity, 1))',
+			'17, 34, 51',
+			'%23123',
+			'%23112233',
+			'rgba%2817, 34, 51, 0.75%29',
+		]
+		const mapped = [
+			'#123456',
+			'#123456',
+			'rgb(18, 52, 86)',
+			'rgba(18, 52, 86, 0.75)',
+			'RGBA(18, 52, 86, var(--bs-link-opacity, 1))',
+			'18, 52, 86',
+			'%23123456',
+			'%23123456',
+			'rgba%2818, 52, 86, 0.75%29',
+		]
+		const input = forms
+			.map((literal, index) => `--form-${index}: #{mixins.swatch('${literal}')};`)
+			.join('\n')
+		for (const [configuration, expected] of [
+			['()', forms],
+			["('#112233': '#123456')", mapped],
+			["('#112233': '#112233')", forms],
+		] as const) {
+			const css = compileString(
+				`@use 'src/bootstrap/mixins' with ($palette: ${configuration}); a { ${input} --uri: url("data:image/svg+xml,<svg fill='#{mixins.swatch('%23123')}'/>"); }`,
+				{ loadPaths: ['.'] },
+			).css
+			for (const [index, value] of expected.entries())
+				expect(css).toContain(`--form-${index}: ${value};`)
+			expect(css).toContain("fill='" + requireValue(expected[6]) + "'")
+			expect(css).not.toContain('rgb(86, 52, 18)')
+		}
+		const reversed = compileString(
+			`@use 'src/bootstrap/mixins' with ($palette: ('#112233': '#563412')); a { ${input} }`,
+			{ loadPaths: ['.'] },
+		).css
+		expect(reversed).toContain('--form-2: rgb(86, 52, 18);')
+		expect(mapped.every((value, index) => reversed.includes(`--form-${index}: ${value};`))).toBe(
+			false,
+		)
+		const context = compileString(
+			"@use 'src/bootstrap/mixins' with ($palette: ('#dee2e6': '#d1d5dc', '#dee2e6@dark': '#e5e7eb')); a { --light: #{mixins.swatch('#dee2e6')}; --dark: #{mixins.swatch('222, 226, 230', dark)}; --fallback: #{mixins.swatch('#dee2e6', other)}; }",
+			{ loadPaths: ['.'] },
+		).css
+		expect(context).toContain('--light: #d1d5dc;')
+		expect(context).toContain('--dark: 229, 231, 235;')
+		expect(context).toContain('--fallback: #d1d5dc;')
+		expect(() =>
+			compileString(
+				"@use 'src/bootstrap/mixins' with ($palette: ('#112233': '#123456')); a { color: mixins.swatch('#abcdef'); }",
+				{ loadPaths: ['.'] },
+			),
+		).toThrow('The palette carries no key #abcdef')
+	})
+
+	it('returns the literal under an empty scale and the row under a set scale, and refuses a missing role', () => {
+		const literal = compileString(
+			"@use 'src/bootstrap/mixins'; a { --width: #{mixins.measure('breakpoint-sm', '576px')}; width: mixins.measure('breakpoint-sm', 576px); }",
+			{ loadPaths: ['.'] },
+		).css
+		const mapped = compileString(
+			"@use 'src/bootstrap/mixins' with ($scale: ('breakpoint-sm': '40rem')); a { --width: #{mixins.measure('breakpoint-sm', '576px')}; width: mixins.measure('breakpoint-sm', 576px); }",
+			{ loadPaths: ['.'] },
+		).css
+		expect(literal).toContain('--width: 576px;')
+		expect(mapped).toContain('--width: 40rem;')
+		expect(mapped).toContain('  width: 40rem;')
+		expect(mapped).not.toContain('576px')
+		expect(() =>
+			compileString(
+				"@use 'src/bootstrap/mixins' with ($scale: ('breakpoint-sm': '40rem')); a { --width: #{mixins.measure('breakpoint-md', '768px')}; }",
+				{ loadPaths: ['.'] },
+			),
+		).toThrow('The scale carries no role breakpoint-md')
+	})
+
+	it('keeps the Bootstrap digest under empty switches and changes it under a one-row palette', () => {
+		const built = readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		expect(createHash('sha256').update(built).digest('hex')).toBe(
+			'7932f7a573bbacf39037481c0e0bbc94a0de59c029b4d494fd1956f301c6d49f',
+		)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp/units/tokens-t1') })
+		try {
+			cpSync('src/bootstrap', scratch.ensure('bootstrap'), { recursive: true })
+			const palette = record.palette
+				.map(
+					(row) =>
+						`'${row.lifted}${row.context ? '@' + row.context : ''}': '${row.lifted === '#0d6efd' ? '#155dfc' : row.lifted}'`,
+				)
+				.join(', ')
+			const entry = scratch.write(
+				'control.scss',
+				`@use 'bootstrap/tokens' with ($palette: (${palette})); @use 'bootstrap';`,
+			)
+			const changed = compile(entry).css
+			const baseline = compile('src/bootstrap/index.scss').css
+			expect(changed).toContain('#155dfc')
+			expect(createHash('sha256').update(changed).digest('hex')).not.toBe(
+				createHash('sha256').update(baseline).digest('hex'),
+			)
+			expect(roundTrip(compile('src/bootstrap/index.scss').css)).toBe(roundTrip(built))
+		} finally {
+			scratch.destroy()
+		}
+	})
+
 	it('pins the curation table and shared literals to their sources with planted and removed controls', () => {
 		const configuration = readFileSync('src/tailwindcss/_tokens.scss', 'utf8')
 		const rows = readCuration(guide)

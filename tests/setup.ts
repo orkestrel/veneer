@@ -13,6 +13,533 @@ import {
 } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 
+/** Carries a Chromium palette serialization and its rounding provenance. */
+export interface PaletteRow {
+	readonly name: string
+	readonly raw: string
+	readonly hex: string
+	readonly rounding?: 'chromium'
+}
+
+/** Pins palette serializations to the Chromium major that produced them. */
+export interface PaletteRecord {
+	readonly chromium: number
+	readonly rows: readonly PaletteRow[]
+}
+
+/** Carries a lifted color's spellings, mapped values, and evaluable origin. */
+export interface TokenColor {
+	readonly lifted: string
+	readonly spellings: readonly string[]
+	readonly token: string
+	readonly light: string
+	readonly dark: string
+	readonly origin: string
+	readonly context?: 'dark'
+}
+
+/** Carries a role-keyed scale substitution or an explicitly kept literal. */
+export interface TokenMeasure {
+	readonly role: string
+	readonly literal: string
+	readonly value: string
+	readonly token?: string
+}
+
+/** Carries an amount derivation at its Bootstrap selector and property. */
+export interface TokenAmount {
+	readonly selector: string
+	readonly property: string
+	readonly original: string
+	readonly tuned: string
+	readonly origin: string
+}
+
+/** Carries the token map and the declared gaps in its Sass oracle join. */
+export interface TokenRecord {
+	readonly palette: readonly TokenColor[]
+	readonly scale: readonly TokenMeasure[]
+	readonly kept: readonly TokenMeasure[]
+	readonly amounts: readonly TokenAmount[]
+	readonly unjoined: readonly string[]
+}
+
+/** Carries one bounded color occurrence in a lifted declaration. */
+export interface TokenOccurrence {
+	readonly literal: string
+	readonly lifted: string
+	readonly offset: number
+}
+
+/** Carries a declaration's identity for the Node token proofs. */
+export interface TokenDeclaration {
+	readonly selector: string
+	readonly property: string
+	readonly value: string
+}
+
+/**
+ * Reads Bootstrap's role bases or their mapped palette counterparts.
+ * @param declarations - Parsed lifted declarations.
+ * @param record - The token record whose origins name roles.
+ * @param palette - The independent Chromium palette.
+ * @param mapped - If true, reads mapped bases; if false, reads Bootstrap bases.
+ * @returns Role colors used by the origin evaluator.
+ * @example
+ * readTokenBases(declarations, record, palette, false).get('primary')
+ */
+export function readTokenBases(
+	declarations: readonly TokenDeclaration[],
+	record: TokenRecord,
+	palette: PaletteRecord,
+	mapped: boolean,
+): ReadonlyMap<string, string> {
+	const bases = new Map<string, string>()
+	for (const row of declarations) {
+		const selector = row.selector.replace(/["'\s]/gu, '')
+		if (
+			(selector.includes(':root') || selector === '[data-bs-theme=dark]') &&
+			/^(?:#[\da-f]+|rgba?\(|\d+,)/iu.test(row.value)
+		) {
+			const name = row.property.replace(/^--bs-/u, '')
+			const color = encodeTokenHex(readTokenChannels(row.value))
+			bases.set((selector === '[data-bs-theme=dark]' ? 'dark:' : 'light:') + name, color)
+			if (selector.includes(':root')) bases.set(name, color)
+		}
+		const button = /^\.btn-([a-z]+)$/u.exec(selector)
+		if (button && row.property === '--bs-btn-color' && row.value.startsWith('#'))
+			bases.set('button-' + requireValue(button[1]), encodeTokenHex(readTokenChannels(row.value)))
+		const table = /^\.table-([a-z]+)$/u.exec(selector)
+		if (table && row.property === '--bs-table-bg')
+			bases.set('table-' + requireValue(table[1]), encodeTokenHex(readTokenChannels(row.value)))
+		if (table && row.property === '--bs-table-color')
+			bases.set(
+				'table-text-' + requireValue(table[1]),
+				encodeTokenHex(readTokenChannels(row.value)),
+			)
+	}
+	if (!mapped) return bases
+	const colors = new Map(palette.rows.map((row) => [row.name, row.hex]))
+	const mappedBases = new Map<string, string>()
+	for (const [name, literal] of bases) {
+		const row = record.palette.find(
+			(entry) => entry.lifted === literal && entry.context === undefined,
+		)
+		if (row && row.token !== '')
+			mappedBases.set(
+				name,
+				requireValue(colors.get(row.token), 'Missing palette token: ' + row.token),
+			)
+		else mappedBases.set(name, literal)
+	}
+	for (const row of record.palette) {
+		const named = /^(?:base|step)\(([^)]+)\)$/u.exec(row.origin)
+		if (named)
+			mappedBases.set(
+				requireValue(named[1]),
+				requireValue(colors.get(row.token), 'Missing palette token: ' + row.token),
+			)
+	}
+	return mappedBases
+}
+
+/**
+ * Reads the two-way lifted population and identity constraints.
+ * @param record - The candidate token record.
+ * @param declarations - All lifted declarations.
+ * @param kept - The output declarations against which kept values are compared.
+ * @returns Diagnostics for unrecorded sites, orphan rows, or changed kept values.
+ * @example
+ * readTokenCoverage(record, declarations, declarations) // []
+ */
+export function readTokenCoverage(
+	record: TokenRecord,
+	declarations: readonly TokenDeclaration[],
+	kept: readonly TokenDeclaration[],
+): readonly string[] {
+	const errors: string[] = []
+	const seen = new Set<string>()
+	for (const declaration of declarations) {
+		for (const occurrence of collectTokenColors(
+			declaration.property + ': ' + declaration.value + ';',
+		)) {
+			const context =
+				declaration.selector.replace(/["'\s]/gu, '') === '[data-bs-theme=dark]' &&
+				/^--bs-(body-color|secondary-color|tertiary-color)(-rgb)?$/u.test(declaration.property) &&
+				occurrence.lifted === '#dee2e6'
+					? 'dark'
+					: undefined
+			const row = record.palette.find(
+				(entry) => entry.lifted === occurrence.lifted && entry.context === context,
+			)
+			if (!row || !row.spellings.includes(occurrence.literal))
+				errors.push('Unrecorded literal: ' + occurrence.literal)
+			else seen.add(row.lifted + (row.context ?? ''))
+		}
+	}
+	for (const row of record.palette)
+		if (!seen.has(row.lifted + (row.context ?? '')))
+			errors.push('Orphan palette row: ' + row.lifted)
+	for (const row of record.kept) {
+		if (row.literal !== row.value) errors.push('Changed kept value: ' + row.literal)
+		const spelling = new RegExp(
+			row.literal.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&') +
+				(row.literal.startsWith('#') ? '(?![\\da-f])' : ''),
+			'gu',
+		)
+		const sources = declarations.filter((declaration) =>
+			row.role === 'color'
+				? [...declaration.value.matchAll(spelling)].length > 0
+				: row.role === 'radius-pill'
+					? declaration.property === '--bs-border-radius-pill'
+					: row.role.startsWith('.modal')
+						? declaration.selector.replace(/\s/gu, '') === row.role.replace(/\s/gu, '') &&
+							declaration.property === '--bs-modal-width'
+						: false,
+		)
+		for (const source of sources) {
+			const target = kept.find(
+				(declaration) =>
+					declaration.selector.replace(/["'\s]/gu, '') ===
+						source.selector.replace(/["'\s]/gu, '') &&
+					declaration.property === source.property &&
+					[...declaration.value.matchAll(spelling)].length ===
+						[...source.value.matchAll(spelling)].length,
+			)
+			if (!target)
+				errors.push('Changed kept declaration: ' + source.selector + ' / ' + source.property)
+		}
+	}
+	return errors
+}
+
+/**
+ * Reads the map as a function with its sole admitted dark-body exception.
+ * @param record - The candidate token record.
+ * @returns Conflicting or undeclared context keys.
+ * @example
+ * readTokenFunctions(record) // []
+ */
+export function readTokenFunctions(record: TokenRecord): readonly string[] {
+	const seen = new Set<string>()
+	const errors: string[] = []
+	for (const row of record.palette) {
+		const key = row.lifted + (row.context ? '@' + row.context : '')
+		if (seen.has(key) || row.light !== row.dark) errors.push('Conflicting token: ' + key)
+		if (row.context && (key !== '#dee2e6@dark' || row.token !== '--color-gray-200'))
+			errors.push('Unexpected context: ' + key)
+		seen.add(key)
+	}
+	if (!seen.has('#dee2e6@dark')) errors.push('Missing context: #dee2e6@dark')
+	return errors
+}
+
+/**
+ * Checks the versioned palette and each serialized row.
+ * @param value - The parsed fixture.
+ * @returns True if every row has the recorded shape; false otherwise.
+ * @example
+ * isPaletteRecord({}) // false
+ */
+export function isPaletteRecord(value: unknown): value is PaletteRecord {
+	try {
+		if (
+			!isRecord(value) ||
+			!isNumber(value.chromium) ||
+			!Number.isSafeInteger(value.chromium) ||
+			value.chromium <= 0 ||
+			!isArray(value.rows) ||
+			value.rows.length === 0
+		)
+			return false
+		const names = new Set<string>()
+		for (const row of value.rows) {
+			if (
+				!isRecord(row) ||
+				!isString(row.name) ||
+				!/^--color-[\w-]+$/u.test(row.name) ||
+				!isString(row.raw) ||
+				row.raw.length === 0 ||
+				!isString(row.hex) ||
+				!/^#[\da-f]{6}$/u.test(row.hex) ||
+				(row.rounding !== undefined && row.rounding !== 'chromium') ||
+				names.has(row.name)
+			)
+				return false
+			names.add(row.name)
+		}
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks color, scale, kept, and amount rows without coercing their values.
+ * @param value - The parsed fixture.
+ * @returns True if every required field is valid; false otherwise.
+ * @example
+ * isTokenRecord({}) // false
+ */
+export function isTokenRecord(value: unknown): value is TokenRecord {
+	try {
+		if (
+			!isRecord(value) ||
+			!isArray(value.palette) ||
+			value.palette.length === 0 ||
+			!isArray(value.scale) ||
+			!isArray(value.kept) ||
+			!isArray(value.amounts) ||
+			!arrayOf(isString)(value.unjoined)
+		)
+			return false
+		for (const row of value.palette) {
+			if (
+				!isRecord(row) ||
+				!isString(row.lifted) ||
+				!/^#[\da-f]{6}$/u.test(row.lifted) ||
+				!arrayOf(isString)(row.spellings) ||
+				row.spellings.length === 0 ||
+				!isString(row.token) ||
+				!isString(row.origin) ||
+				row.origin.length === 0 ||
+				!isString(row.light) ||
+				!/^#[\da-f]{6}$/u.test(row.light) ||
+				!isString(row.dark) ||
+				!/^#[\da-f]{6}$/u.test(row.dark) ||
+				(row.context !== undefined && row.context !== 'dark')
+			)
+				return false
+		}
+		for (const row of [...value.scale, ...value.kept]) {
+			if (
+				!isRecord(row) ||
+				!isString(row.role) ||
+				row.role.length === 0 ||
+				!isString(row.literal) ||
+				!isString(row.value) ||
+				(row.token !== undefined && !isString(row.token))
+			)
+				return false
+		}
+		for (const row of value.amounts) {
+			if (
+				!isRecord(row) ||
+				!isString(row.selector) ||
+				!isString(row.property) ||
+				!isString(row.original) ||
+				!isString(row.tuned) ||
+				!/^#[\da-f]{6}$/u.test(row.tuned) ||
+				!isString(row.origin)
+			)
+				return false
+		}
+		return true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Reads a token fixture through its total guard.
+ * @param value - The parsed fixture.
+ * @returns The validated token record.
+ * @throws Thrown when a row is malformed.
+ * @example
+ * readTokenRecord(fixture).palette
+ */
+export function readTokenRecord(value: unknown): TokenRecord {
+	if (!isTokenRecord(value)) throw new Error('The token record is malformed')
+	return value
+}
+
+/**
+ * Reads a palette fixture through its version and row guard.
+ * @param value - The parsed fixture.
+ * @returns The validated palette record.
+ * @throws Thrown when a row or the Chromium major is malformed.
+ * @example
+ * readPaletteRecord(fixture).rows
+ */
+export function readPaletteRecord(value: unknown): PaletteRecord {
+	if (!isPaletteRecord(value)) throw new Error('The palette record is malformed')
+	return value
+}
+
+/**
+ * Reads RGB channels from the lifted hex, triplet, or functional spelling.
+ * @param literal - A color literal, including encoded data URI colors.
+ * @returns The three channels before byte rounding.
+ * @throws Thrown when the spelling has no three channels.
+ * @example
+ * readTokenChannels('#123456') // [18, 52, 86]
+ */
+export function readTokenChannels(literal: string): readonly number[] {
+	const hex = /^(?:#|%23)([\da-f]{3}|[\da-f]{6})$/iu.exec(literal)
+	if (hex) {
+		const short = requireValue(hex[1])
+		const digits = short.length === 3 ? [...short].map((digit) => digit + digit).join('') : short
+		return [0, 2, 4].map((offset) => Number.parseInt(digits.slice(offset, offset + 2), 16))
+	}
+	const content = literal.replace(/^(?:rgba?\(|rgba%28)/iu, '')
+	const match = /^\s*([\d.]+%?)\s*,\s*([\d.]+%?)\s*,\s*([\d.]+%?)/u.exec(content)
+	if (!match) throw new Error('Invalid token color: ' + literal)
+	return match
+		.slice(1, 4)
+		.map((channel) => Number.parseFloat(channel) * (channel.endsWith('%') ? 2.55 : 1))
+}
+
+/**
+ * Encodes clipped and rounded sRGB channels as a normalized hex.
+ * @param channels - Three sRGB channels in byte units.
+ * @returns The six-digit lowercase hex.
+ * @example
+ * encodeTokenHex([18, 52, 86]) // '#123456'
+ */
+export function encodeTokenHex(channels: readonly number[]): string {
+	return (
+		'#' +
+		channels
+			.slice(0, 3)
+			.map((channel) =>
+				Math.round(Math.max(0, Math.min(255, channel)) + 1e-10)
+					.toString(16)
+					.padStart(2, '0'),
+			)
+			.join('')
+	)
+}
+
+/**
+ * Reads bounded occurrences with the T0 lexer's color-position rule.
+ * @param css - A compiled stylesheet or declaration value.
+ * @returns Every hex, escape, and color-position triplet in source order.
+ * @example
+ * collectTokenColors('color: RGBA(18, 52, 86, var(--alpha, 1))')[0]?.lifted
+ */
+export function collectTokenColors(css: string): readonly TokenOccurrence[] {
+	const source = css.replace(/\/\*[\s\S]*?\*\//gu, (comment) => ' '.repeat(comment.length))
+	return [
+		...source.matchAll(
+			/%23[\da-f]{6}(?![\da-f])|%23[\da-f]{3}(?![\da-f])|(?<![\w%&])#[\da-f]{6}(?![\w-])|(?<![\w%&])#[\da-f]{3}(?![\w-])|(?<=(?:rgba|rgb)\(|rgba%28|-rgb:\s*)\d{1,3},\s*\d{1,3},\s*\d{1,3}(?=[,;)%])/giu,
+		),
+	].map((match) => ({
+		literal: match[0],
+		lifted: encodeTokenHex(readTokenChannels(match[0])),
+		offset: match.index,
+	}))
+}
+
+/**
+ * Computes the ported OKLCH conversion for comparison with Chromium's record.
+ * @param raw - The installed theme's raw hex or OKLCH value.
+ * @returns A clipped sRGB hex with Node's byte rounding.
+ * @throws Thrown when the theme uses an unsupported color spelling.
+ * @example
+ * convertTokenColor('#fff') // '#ffffff'
+ */
+export function convertTokenColor(raw: string): string {
+	if (raw.startsWith('#')) return encodeTokenHex(readTokenChannels(raw))
+	const match = /^oklch\(([\d.]+)% ([\d.]+) ([\d.]+|none)\)$/u.exec(raw)
+	if (!match) throw new Error('Unsupported palette value: ' + raw)
+	const lightness = Number(match[1]) / 100
+	const chroma = Number(match[2])
+	const hue = match[3] === 'none' ? 0 : (Number(match[3]) * Math.PI) / 180
+	const a = chroma * Math.cos(hue)
+	const b = chroma * Math.sin(hue)
+	const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+	const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+	const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
+	return encodeTokenHex(
+		[
+			4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+			-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+			-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+		].map(
+			(channel) =>
+				Math.sign(channel) *
+				(Math.abs(channel) <= 0.0031308
+					? Math.abs(channel) * 12.92
+					: 1.055 * Math.abs(channel) ** (1 / 2.4) - 0.055) *
+				255,
+		),
+	)
+}
+
+/**
+ * Measures the largest byte-channel difference between two colors.
+ * @param first - The first color.
+ * @param second - The second color.
+ * @returns The largest absolute difference after rounding each channel.
+ * @example
+ * compareTokenColors('#123456', '#123457') // 1
+ */
+export function compareTokenColors(first: string, second: string): number {
+	const back = readTokenChannels(second)
+	return Math.max(
+		...readTokenChannels(first).map((channel, index) =>
+			Math.abs(Math.round(channel + 1e-10) - Math.round(requireValue(back[index]) + 1e-10)),
+		),
+	)
+}
+
+/**
+ * Reads a recorded palette against the installed raw values and conversion tolerance.
+ * @param record - Chromium's recorded palette.
+ * @param theme - The installed theme declarations.
+ * @returns The recorded hexes, keyed by full custom-property name.
+ * @throws Thrown when a raw value, rounding label, or conversion tolerance differs.
+ * @example
+ * resolveTokenPalette(record, theme).get('--color-blue-600')
+ */
+export function resolveTokenPalette(
+	record: PaletteRecord,
+	theme: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+	const result = new Map<string, string>()
+	for (const row of record.rows) {
+		if (theme.get(row.name) !== row.raw) throw new Error('Palette raw differs: ' + row.name)
+		const converted = convertTokenColor(row.raw)
+		if (compareTokenColors(converted, row.hex) > 1)
+			throw new Error('Palette conversion differs: ' + row.name)
+		if ((converted !== row.hex) !== (row.rounding === 'chromium'))
+			throw new Error('Palette rounding differs: ' + row.name)
+		result.set(row.name, row.hex)
+	}
+	return result
+}
+
+/**
+ * Evaluates a recorded base, step, or integer mix over independently supplied bases.
+ * @param origin - The record's expression.
+ * @param bases - The Bootstrap or mapped role values.
+ * @returns The normalized result.
+ * @throws Thrown when the expression or one of its inputs is missing.
+ * @example
+ * evaluateTokenOrigin('mix(black, primary, 15)', bases)
+ */
+export function evaluateTokenOrigin(origin: string, bases: ReadonlyMap<string, string>): string {
+	const named = /^(?:base|step)\(([^)]+)\)$/u.exec(origin)
+	if (named)
+		return encodeTokenHex(
+			readTokenChannels(
+				requireValue(bases.get(requireValue(named[1])), 'Missing token origin: ' + origin),
+			),
+		)
+	const mix = /^mix\(([^,]+), ([^,]+), ([\d.]+)\)$/u.exec(origin)
+	if (!mix || Number(mix[3]) > 100) throw new Error('Invalid token origin: ' + origin)
+	const first = readTokenChannels(
+		requireValue(bases.get(requireValue(mix[1])), 'Missing token origin: ' + origin),
+	)
+	const second = readTokenChannels(
+		requireValue(bases.get(requireValue(mix[2])), 'Missing token origin: ' + origin),
+	)
+	const weight = Number(mix[3]) / 100
+	return encodeTokenHex(
+		first.map((channel, index) => channel * weight + requireValue(second[index]) * (1 - weight)),
+	)
+}
+
 /** Describes the installed Tailwind design-system contract. */
 export type TailwindSystem = Awaited<ReturnType<typeof __unstable__loadDesignSystem>>
 

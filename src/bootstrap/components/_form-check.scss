@@ -51,24 +51,24 @@
 		filter: brightness(90%);
 	}
 	.form-check-input:focus {
-		border-color: #86b7fe;
+		border-color: #{swatch('#86b7fe')};
 		outline: 0;
-		box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+		box-shadow: 0 0 0 0.25rem #{swatch('rgba(13, 110, 253, 0.25)')};
 	}
 	.form-check-input:checked {
-		background-color: #0d6efd;
-		border-color: #0d6efd;
+		background-color: #{swatch('#0d6efd')};
+		border-color: #{swatch('#0d6efd')};
 	}
 	.form-check-input:checked[type='checkbox'] {
-		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e\")"};
+		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{swatch('%23fff')}' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e\")"};
 	}
 	.form-check-input:checked[type='radio'] {
-		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e\")"};
+		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='#{swatch('%23fff')}'/%3e%3c/svg%3e\")"};
 	}
 	.form-check-input[type='checkbox']:indeterminate {
-		background-color: #0d6efd;
-		border-color: #0d6efd;
-		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e\")"};
+		background-color: #{swatch('#0d6efd')};
+		border-color: #{swatch('#0d6efd')};
+		--bs-form-check-bg-image: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='#{swatch('%23fff')}' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e\")"};
 	}
 	.form-check-input:disabled {
 		pointer-events: none;
@@ -84,7 +84,7 @@
 		padding-left: 2.5em;
 	}
 	.form-switch .form-check-input {
-		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.25%29'/%3e%3c/svg%3e\")"};
+		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28#{swatch('0, 0, 0')}, 0.25%29'/%3e%3c/svg%3e\")"};
 		width: 2em;
 		margin-left: -2.5em;
 		background-image: var(--bs-form-switch-bg);
@@ -98,11 +98,11 @@
 		}
 	}
 	.form-switch .form-check-input:focus {
-		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2386b7fe'/%3e%3c/svg%3e\")"};
+		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='#{swatch('%2386b7fe')}'/%3e%3c/svg%3e\")"};
 	}
 	.form-switch .form-check-input:checked {
 		background-position: right center;
-		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e\")"};
+		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='#{swatch('%23fff')}'/%3e%3c/svg%3e\")"};
 	}
 	.form-switch.form-check-reverse {
 		padding-right: 2.5em;
@@ -128,6 +128,6 @@
 		opacity: 0.65;
 	}
 	[data-bs-theme='dark'] .form-switch .form-check-input:not(:checked):not(:focus) {
-		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255, 255, 255, 0.25%29'/%3e%3c/svg%3e\")"};
+		--bs-form-switch-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28#{swatch('255, 255, 255')}, 0.25%29'/%3e%3c/svg%3e\")"};
 	}
 }
