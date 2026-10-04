@@ -868,7 +868,13 @@ describe('specimen readings', () => {
 				)
 			}
 			await page.viewport(TAILWIND_MEDIUM, 1024)
-			const alignment = requireValue(TAILWIND_READINGS[22])
+			const alignment = requireValue(
+				TAILWIND_READINGS.find(
+					({ specimen, subject }) =>
+						specimen === 'Responsive alignment at the md breakpoint' &&
+						subject === '.text-center.text-md-start',
+				),
+			)
 			const medium: string[] = []
 			for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
 				await applyFace(face)

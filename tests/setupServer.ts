@@ -987,7 +987,7 @@ export async function compileRecipe(
 }
 
 /**
- * Compiles the Tailwind face that consumers place after the lifted Bootstrap sheet.
+ * Compiles Tailwind with the shared layer order and no Veneer sheet import.
  * @param candidates - The candidate names to compile.
  * @returns The exact Tailwind CSS with the shared order and no Veneer sheet import.
  * @throws Thrown when an import fails or Tailwind refuses the entry.

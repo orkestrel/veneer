@@ -36,28 +36,34 @@ import {
 describe('tailwindcss entry', () => {
 	it('ships its declared order with reset and bootstrap ownership and unlayered importance', () => {
 		const owned = ['reset', 'bootstrap']
-		const adopted = adoptSheet(sheet)
-		try {
-			expect(requireValue(adopted.sheet.cssRules[0]).cssText).toBe(LAYER_STATEMENT)
-			expect(readLayerNames(adopted.sheet).slice(0, LAYER_ORDER.length)).toEqual(LAYER_ORDER)
-			const placement = readPlacement(adopted.sheet)
-			expect(placement.some((entry) => entry.important)).toBe(true)
-			expect(
-				placement.every((entry) =>
-					entry.important
-						? !entry.layered
-						: entry.layer !== undefined && owned.includes(entry.layer),
-				),
-			).toBe(true)
-			expect(
-				new Set(
-					scanSheetRules(adopted.sheet).flatMap(({ rule }) =>
-						rule instanceof CSSLayerBlockRule ? [rule.name] : [],
+		for (const text of [
+			sheet,
+			sheet + '\n@layer base { .planted { color: red } }',
+			sheet + '\n@layer bootstrap { .planted { color: red !important } }',
+		]) {
+			const adopted = adoptSheet(text)
+			try {
+				expect(requireValue(adopted.sheet.cssRules[0]).cssText).toBe(LAYER_STATEMENT)
+				expect(readLayerNames(adopted.sheet).slice(0, LAYER_ORDER.length)).toEqual(LAYER_ORDER)
+				const placement = readPlacement(adopted.sheet)
+				expect(placement.some((entry) => entry.important)).toBe(true)
+				expect(
+					placement.every((entry) =>
+						entry.important
+							? !entry.layered
+							: entry.layer !== undefined && owned.includes(entry.layer),
 					),
-				),
-			).toEqual(new Set(owned))
-		} finally {
-			adopted.release()
+				).toBe(text === sheet)
+				expect(
+					new Set(
+						scanSheetRules(adopted.sheet).flatMap(({ rule }) =>
+							rule instanceof CSSLayerBlockRule ? [rule.name] : [],
+						),
+					),
+				).toEqual(new Set(text.includes('@layer base { .planted') ? [...owned, 'base'] : owned))
+			} finally {
+				adopted.release()
+			}
 		}
 		expect(/--bs-[\w-]+\s*:/u.test(sheet)).toBe(true)
 	})
@@ -234,7 +240,6 @@ describe('tailwindcss entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([, name]) => name),
 		)
 		const original = adoptSheet(lifted)
-		const adopted = adoptSheet(sheet)
 		try {
 			const originals = scanSheetRules(original.sheet).flatMap(({ rule, context }) =>
 				rule instanceof CSSStyleRule ? [{ rule, context }] : [],
@@ -257,14 +262,6 @@ describe('tailwindcss entry', () => {
 						collectSelectorClasses(rule.selectorText).some((name) => components.has(name)),
 					),
 			)
-			const entries = scanSheetRules(adopted.sheet).flatMap(({ rule, context, layer }) =>
-				rule instanceof CSSStyleRule ? [{ rule, context, layer }] : [],
-			)
-			const boundary = entries.findIndex(
-				({ rule, context }) =>
-					rule.selectorText === component.rule.selectorText && context === component.context,
-			)
-			expect(boundary).toBeGreaterThan(0)
 			const pairs: SelectorCopy[] = reboot.flatMap(({ rule, context }) => {
 				const selector = restrictSelector(rule.selectorText, curated)
 				if (selector === undefined) return []
@@ -293,79 +290,59 @@ describe('tailwindcss entry', () => {
 			}
 			expect(pairs).toHaveLength(79)
 			const readings = await readSpecificities(pairs.flatMap((pair) => [pair.original, pair.copy]))
-			const consumed = new Set<number>()
-			for (const [index, pair] of pairs.entries()) {
-				const position = entries.findIndex(
-					(entry, offset) =>
-						!consumed.has(offset) &&
-						entry.rule.selectorText === pair.copy &&
-						entry.context === pair.context,
-				)
-				expect(position, `copy ${pair.copy}`).toBeGreaterThanOrEqual(0)
-				consumed.add(position)
-				const entry = requireValue(entries[position])
-				const before = requireValue(readings[index * 2])
-					.filter((reading) => pair.compound === undefined || reading.selector === pair.compound)
-					.map((reading) => reading.specificity)
-				const after = requireValue(readings[index * 2 + 1]).map((reading) => reading.specificity)
-				expect(before.length, `original ${pair.original}`).toBeGreaterThan(0)
-				expect(entry.layer, `copy ${pair.copy}`).toBe('bootstrap')
-				expect(after, `copy ${pair.copy}`).toEqual(before)
-				expect(position, `copy ${pair.copy}`).toBeLessThan(boundary)
-				console.log(
-					JSON.stringify({
-						original: pair.original,
-						copy: pair.copy,
-						context: pair.context,
-						before,
-						after,
-						position,
-						boundary,
-						component: component.rule.selectorText,
-					}),
-				)
+
+			const copy = requireValue(/:where\(\.table\) tr \{[^}]+\}/u.exec(sheet)?.[0])
+			const late = sheet.replace(copy, '') + '\n@layer bootstrap { ' + copy + ' }'
+			const outcomes = []
+			for (const text of [sheet, sheet.replace(':where(.table) tr', '.table tr'), late]) {
+				const adopted = adoptSheet(text)
+				try {
+					const entries = scanSheetRules(adopted.sheet).flatMap(({ rule, context, layer }) =>
+						rule instanceof CSSStyleRule ? [{ rule, context, layer }] : [],
+					)
+					const boundary = entries.findIndex(
+						({ rule, context }) =>
+							rule.selectorText === component.rule.selectorText && context === component.context,
+					)
+					expect(boundary).toBeGreaterThan(0)
+					const consumed = new Set<number>()
+					for (const [index, pair] of pairs.entries()) {
+						const position = entries.findIndex(
+							(entry, offset) =>
+								!consumed.has(offset) &&
+								entry.rule.selectorText === pair.copy &&
+								entry.context === pair.context,
+						)
+						expect(position, `copy ${pair.copy}`).toBeGreaterThanOrEqual(0)
+						consumed.add(position)
+						const entry = requireValue(entries[position])
+						const before = requireValue(readings[index * 2])
+							.filter(
+								(reading) => pair.compound === undefined || reading.selector === pair.compound,
+							)
+							.map((reading) => reading.specificity)
+						const after = requireValue(readings[index * 2 + 1]).map(
+							(reading) => reading.specificity,
+						)
+						expect(before.length, `original ${pair.original}`).toBeGreaterThan(0)
+						expect(entry.layer, `copy ${pair.copy}`).toBe('bootstrap')
+						expect(after, `copy ${pair.copy}`).toEqual(before)
+						expect(position, `copy ${pair.copy}`).toBeLessThan(boundary)
+					}
+
+					outcomes.push(undefined)
+				} catch (error) {
+					outcomes.push(String(error))
+				} finally {
+					adopted.release()
+				}
 			}
-			const planted = adoptSheet('@layer bootstrap { .table tr { border-color: inherit } }')
-			try {
-				const candidate = requireValue(readSequences(planted.sheet).normal[0])
-				const [before, after] = await readSpecificities(['tr', candidate.selector])
-				expect(readPlacement(planted.sheet).every((entry) => entry.layer === 'bootstrap')).toBe(
-					true,
-				)
-				expect(after?.[0]?.specificity).toEqual([0, 1, 1])
-				expect(before?.[0]?.specificity).toEqual([0, 0, 1])
-				expect(() => expect(after?.[0]?.specificity).toEqual(before?.[0]?.specificity)).toThrow(
-					'expected',
-				)
-			} finally {
-				planted.release()
-			}
-			adopted.sheet.insertRule(
-				'@layer bootstrap { :where(.table) tr { border-color: inherit } }',
-				adopted.sheet.cssRules.length,
-			)
-			const changed = scanSheetRules(adopted.sheet).filter(
-				({ rule }) => rule instanceof CSSStyleRule,
-			)
-			const late = requireValue(changed.at(-1))
-			expect(late.layer).toBe('bootstrap')
-			expect(late.rule instanceof CSSStyleRule && late.rule.selectorText).toBe(':where(.table) tr')
-			expect(() => expect(changed.length - 1).toBeLessThan(boundary)).toThrow('expected')
-			console.log(
-				JSON.stringify({
-					controls: {
-						stronger: [
-							[0, 1, 1],
-							[0, 0, 1],
-						],
-						late: changed.length - 1,
-						boundary,
-					},
-				}),
-			)
+			expect(outcomes[0]).toBeUndefined()
+			expect(outcomes[1]).toContain('copy :where(.table) tr')
+			expect(outcomes[2]).toContain('to be less than')
+			console.info('Pairing controls', JSON.stringify(outcomes.slice(1)))
 		} finally {
 			original.release()
-			adopted.release()
 		}
 	})
 	it('pins every curation witness against the lifted sheet and rejects each removed repair', async () => {
@@ -411,6 +388,7 @@ describe('tailwindcss entry', () => {
 					const selector = row.form === 'reboot' ? `.${row.selector}` : row.selector
 					const elements = Array.from(frame.document.querySelectorAll(selector))
 					expect(elements.length, `empty witness ${row.form} ${row.selector}`).toBeGreaterThan(0)
+					expect(elements).toHaveLength(row.form === 'scoped' ? 2 : 1)
 					return elements.map((element) => {
 						const values = readLonghands(element)
 						return row.longhands.map((property) => requireValue(values.get(property)))

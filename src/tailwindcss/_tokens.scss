@@ -1,4 +1,4 @@
-$shared: (
+$withhold: (
 	'align-baseline',
 	'align-bottom',
 	'align-middle',
@@ -193,7 +193,7 @@ $shared: (
 	'z-3'
 );
 
-$curation: (
+$curated: (
 	'modal-title',
 	'offcanvas-title',
 	'popover-header',
@@ -226,7 +226,7 @@ $curation: (
 	'focus-ring'
 );
 
-$defaults: (
+$restored: (
 	'svg:where(.bi)': (display,),
 	'img:where(.figure-img)': (display,),
 	'img:where(.img-fluid)': (display,),
@@ -251,10 +251,10 @@ $scoped: (
 );
 
 @use '../bootstrap/tokens' with (
-	$withhold: $shared,
+	$withhold: $withhold,
 	$reset: true,
-	$curated: $curation,
-	$restored: $defaults,
+	$curated: $curated,
+	$restored: $restored,
 	$scoped: $scoped
 );
 

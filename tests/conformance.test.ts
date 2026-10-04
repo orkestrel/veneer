@@ -5,7 +5,9 @@ import { resolve } from 'node:path'
 import { isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
-import { compileString } from 'sass'
+import { compile, compileString } from 'sass'
+import guide from '../guides/veneer.md?raw'
+import { readCuration, isComparisonRecord } from './setup.js'
 import { describe, expect, it } from 'vitest'
 import {
 	LAYER_STATEMENT,
@@ -1150,6 +1152,72 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
+	it('pins the curation table and shared literals to their sources with planted and removed controls', () => {
+		const configuration = readFileSync('src/tailwindcss/_tokens.scss', 'utf8')
+		const rows = readCuration(guide)
+		const curation = requireValue(/\$curated:\s*\(([\s\S]*?)\);/u.exec(configuration)?.[1])
+		const names = [...curation.matchAll(/'([^']+)'/gu)].map((match) => match[1])
+		expect(rows.filter((row) => row.form === 'reboot').map((row) => row.selector)).toEqual(names)
+		const defaults = requireValue(/\$restored:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
+		const restored = [...defaults.matchAll(/'([^']+)':\s*\(\s*([a-z,\s-]+)\)/gu)].map((match) => ({
+			selector: match[1],
+			longhands: requireValue(match[2])
+				.split(',')
+				.map((value) => value.trim())
+				.filter(Boolean),
+		}))
+		expect(
+			rows
+				.filter((row) => row.form === 'restore')
+				.map(({ selector, longhands }) => ({ selector, longhands })),
+		).toEqual(restored)
+		const scoped = requireValue(/\$scoped:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
+		const selectors = [...scoped.matchAll(/'([^']+)':\s*\(([^)]+)\)/gu)].flatMap((match) =>
+			[...requireValue(match[2]).matchAll(/'([^']+)'/gu)].map(
+				(tag) => `:where(.${requireValue(match[1])}) ${requireValue(tag[1])}`,
+			),
+		)
+		const documented = rows.filter((row) => row.form === 'scoped').map((row) => row.selector)
+		expect(selectors).toEqual(documented)
+		expect(selectors.slice(1)).not.toEqual(documented)
+		expect([...selectors, ':where(.table) caption']).not.toEqual(documented)
+		expect(documented.slice(1)).not.toEqual(selectors)
+		expect([...documented, ':where(.table) caption']).not.toEqual(selectors)
+		expect(names.slice(1)).not.toEqual(
+			rows.filter((row) => row.form === 'reboot').map((row) => row.selector),
+		)
+		expect([...restored, { selector: 'div:where(.planted)', longhands: ['display'] }]).not.toEqual(
+			rows
+				.filter((row) => row.form === 'restore')
+				.map(({ selector, longhands }) => ({ selector, longhands })),
+		)
+		const shared = [
+			...requireValue(/\$withhold:\s*\(([\s\S]*?)\);/u.exec(configuration)?.[1]).matchAll(
+				/'([^']+)'/gu,
+			),
+		].map((match) => match[1])
+		const comparison: unknown = JSON.parse(
+			readFileSync('tests/fixtures/tailwindcss/comparison.json', 'utf8'),
+		)
+		const record = requireValue(isComparisonRecord(comparison) ? comparison : undefined)
+		const utilities = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		expect(shared).toEqual(record.shared.filter((name) => utilities.has(name)).sort())
+	})
+
+	it('recreates the tuned built sheet from its Sass barrel after one round trip', () => {
+		const compiled = compile('src/tailwindcss/index.scss').css
+		const built = readFileSync('dist/src/tailwindcss/index.css', 'utf8').replace('/*$vite$:1*/', '')
+		expect(roundTrip(compiled)).toBe(roundTrip(built))
+		expect(roundTrip(compiled + '\n.planted { opacity: .5 }')).not.toBe(roundTrip(built))
+		expect(() =>
+			compileString("@use 'src/bootstrap/tokens' with ($reset: true, $layered: false);", {
+				loadPaths: ['.'],
+			}),
+		).toThrow('The reset switch requires layered output')
+	})
+
 	it('pins the tuned-sheet statement sequence to the measured syntactic rewrites', async () => {
 		const sheet = readFileSync(TAILWIND_SHEET_PATH, 'utf8')
 		const record = readRecipe()
@@ -1249,13 +1317,36 @@ describe('Tailwind compatibility recipe', () => {
 			/@use '\.\.\/bootstrap\/tokens' with \([\s\S]*?\);/u.exec(source)?.[0],
 		)
 		expect(source.slice(source.indexOf(configuration) + configuration.length).trim()).toBe(expected)
-		const statements = collectStatements(stripCharset(sheet))
-		expect(statements[0]).toBe(LAYER_STATEMENT)
-		expect(statements.filter((statement) => statement.startsWith('@source'))).toEqual([expected])
-		const position = sheet.indexOf(expected)
-		expect(position).toBeGreaterThan(sheet.indexOf(':root'))
-		expect(sheet.slice(0, position).trimEnd()).toMatch(/\}\s*\}$/u)
-		expect(statements[statements.indexOf(expected) + 1]).toBe('@layer reset {')
+		const outcomes = [
+			sheet,
+			sheet.replace(expected, '').replace(LAYER_STATEMENT, LAYER_STATEMENT + '\n' + expected),
+			sheet.replace(expected, '@source not inline("' + names.slice(1).join(' ') + '");'),
+		].map((text) => {
+			const statements = collectStatements(stripCharset(text))
+			try {
+				expect(statements[0]).toBe(LAYER_STATEMENT)
+				expect(statements.filter((statement) => statement.startsWith('@source'))).toEqual([
+					expected,
+				])
+				const position = text.indexOf(expected)
+				expect(position).toBeGreaterThan(text.indexOf(':root'))
+				expect(text.slice(0, position).trimEnd()).toMatch(/\}\s*\}$/u)
+				expect(statements[statements.indexOf(expected) + 1]).toBe('@layer reset {')
+				return undefined
+			} catch (error) {
+				return String(error)
+			}
+		})
+		expect(outcomes[0]).toBeUndefined()
+		expect(outcomes[1]).toContain('to be greater than')
+		expect(outcomes[2]).toContain('to deeply equal')
+		console.info('Exclusion order control', outcomes[1])
+		console.info(
+			'Exclusion name control: expected',
+			names.length,
+			'received',
+			names.slice(1).length,
+		)
 		expect(Buffer.byteLength(expected)).toBe(23585)
 	})
 	it('excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion', async () => {

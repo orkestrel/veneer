@@ -1,7 +1,13 @@
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { readStyle, readToken, render } from '@orkestrel/test/browser'
-import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { cdp, page } from 'vitest/browser'
+import { compile } from 'tailwindcss'
+import tailwindEntry from 'tailwindcss/index.css?raw'
+import tailwindTheme from 'tailwindcss/theme.css?raw'
+import tailwindUtilities from 'tailwindcss/utilities.css?raw'
+import { isCDPSender } from './setupBrowser.js'
+import { LAYER_STATEMENT } from './setup.js'
 import built from '../dist/src/bootstrap/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
@@ -534,6 +540,109 @@ import recipeRecord from './fixtures/tailwindcss/recipe.json'
 import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
 
 describe('compiled Tailwind compatibility recipe', () => {
+	describe('Tailwind consumer overrides', () => {
+		let compiles: readonly string[] = []
+		beforeAll(async () => {
+			const outputs: string[] = []
+			for (const sheet of ['', tuned]) {
+				const compiler = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${sheet}`, {
+					async loadStylesheet(id) {
+						const sources: Readonly<Record<string, string>> = {
+							tailwindcss: tailwindEntry,
+							'./theme.css': tailwindTheme,
+							'./preflight.css': preflight,
+							'./utilities.css': tailwindUtilities,
+						}
+						return { path: id, base: '', content: requireValue(sources[id]) }
+					},
+				})
+				outputs.push(compiler.build(['mt-3', 'mt-3!', 'dark:bg-black']))
+			}
+			compiles = outputs
+		})
+		it('reads a later unlayered important margin override over the recipe', () => {
+			const margins = [
+				[recipeRecord.recipe, '.mt-3 { margin-top: 2rem !important }'],
+				[recipeRecord.recipe],
+			].map((sheets) => readClassLonghands(['mt-3'], [640], sheets)[0]?.values.get('margin-top'))
+			expect(margins).toEqual(['32px', '12px'])
+			expect(() => expect(margins[1]).toBe('32px')).toThrow('expected')
+			console.info('Important override control: expected 32px, received', margins[1])
+		})
+		it('reads mt-3! at 12px under both Tailwind faces and rejects its removed rule', () => {
+			const readings = compiles.map((text, index) => {
+				const sheets = index === 0 ? [built, text] : [text]
+				const margin = readClassLonghands(['mt-3!'], [640], sheets)[0]?.values.get('margin-top')
+				expect(text).toContain('.mt-3\\!')
+				const removed = sheets.map((sheet) => sheet.replaceAll('.mt-3\\!', '.removed-margin'))
+				const control = readClassLonghands(['mt-3!'], [640], removed)[0]?.values.get('margin-top')
+				expect(control).toBe('0px')
+				expect(() => expect(control).toBe('12px')).toThrow('expected')
+				console.info('Important modifier control: expected 12px, received', control)
+				return margin
+			})
+			expect(readings).toEqual(['12px', '12px'])
+		})
+		it('reads dark:bg-black from the color scheme and leaves the Bootstrap theme attribute independent', async () => {
+			const session: unknown = cdp()
+			if (!isCDPSender(session)) throw new Error('Color scheme reading requires Chromium')
+			const recipe = requireValue(compiles[1])
+			expect(recipe).toContain('(prefers-color-scheme: dark)')
+			const readings: string[] = []
+			const controls: string[] = []
+			try {
+				for (const scheme of ['dark', 'light']) {
+					await session.send('Emulation.setEmulatedMedia', {
+						features: [{ name: 'prefers-color-scheme', value: scheme }],
+					})
+					const frame = createPreflightFrame(recipe)
+					try {
+						frame.document.documentElement.setAttribute(
+							'data-bs-theme',
+							scheme === 'dark' ? 'light' : 'dark',
+						)
+						expect(
+							requireValue(frame.document.defaultView).matchMedia('(prefers-color-scheme: dark)')
+								.matches,
+						).toBe(scheme === 'dark')
+						const element = frame.document.createElement('div')
+						element.className = 'dark:bg-black'
+						frame.document.body.append(element)
+						readings.push(readStyle(element, 'background-color'))
+						element.className = ''
+						const control = readStyle(element, 'background-color')
+						expect(control).toBe('rgba(0, 0, 0, 0)')
+						controls.push(control)
+					} finally {
+						frame.release()
+					}
+				}
+				expect(readings).toEqual(['rgb(0, 0, 0)', 'rgba(0, 0, 0, 0)'])
+				expect(() => expect(controls[0]).toBe('rgb(0, 0, 0)')).toThrow('expected')
+				console.info('Dark utility control: expected rgb(0, 0, 0), received', controls[0])
+			} finally {
+				await session.send('Emulation.setEmulatedMedia', { features: [] })
+			}
+		})
+	})
+	it('reads equal witness longhands in both raw composition orders and rejects a planted difference', () => {
+		const names = comparisonRecord.shared
+		const forward = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.unexcluded])
+		const reverse = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded, built])
+		expect(forward.length).toBeGreaterThan(0)
+		expect(reverse).toEqual(forward)
+		const planted = readClassLonghands(
+			['mt-3'],
+			[640],
+			[recipeRecord.unexcluded, built, '.mt-3 { opacity: .5 }'],
+		)
+		const original = forward.filter(({ name, width }) => name === 'mt-3' && width === 640)
+		expect(original).toHaveLength(1)
+		expect(planted[0]?.values.get('opacity')).toBe('0.5')
+		expect(original[0]?.values.get('opacity')).toBe('1')
+		expect(() => expect(planted).toEqual(original)).toThrow('to deeply equal')
+		console.info('Composition order control: expected opacity 1, received 0.5')
+	})
 	it('keeps hidden elements hidden and records the display utility departure', () => {
 		const readings = [built, built + '\n' + recipeRecord.unexcluded, recipeRecord.recipe].map(
 			(css) => {
@@ -864,7 +973,7 @@ describe('computed Tailwind class relationships', () => {
 		const recipe = readClassLonghands(['border-2'], [640], [recipeRecord.recipe])
 		expect(recipe[0]?.values.get('border-top-style')).toBe('solid')
 	})
-	it('refuses a separate Bootstrap sheet beside the recipe because its important utility wins', () => {
+	it('reads the Bootstrap important utility winning beside the recipe', () => {
 		const margins = [[built, recipeRecord.recipe], [recipeRecord.recipe], [built]].map((sheets) =>
 			readClassLonghands(['mt-3'], [640], sheets)[0]?.values.get('margin-top'),
 		)

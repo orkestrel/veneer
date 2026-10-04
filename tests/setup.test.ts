@@ -1,76 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { readCuration, SHEET_LAYERS } from './setup.js'
-import { readFileSync } from 'node:fs'
-import { compile, compileString } from 'sass'
-import { roundTrip } from './setupServer.js'
-import { requireValue } from '@orkestrel/test'
-import { CLASS_NAMES } from '../src/core/constants.js'
-
-it('pins the curation table and shared literals to their sources with planted and removed controls', () => {
-	const configuration = readFileSync('src/tailwindcss/_tokens.scss', 'utf8')
-	const rows = readCuration(guide)
-	const curation = requireValue(/\$curation:\s*\(([\s\S]*?)\);/u.exec(configuration)?.[1])
-	const names = [...curation.matchAll(/'([^']+)'/gu)].map((match) => match[1])
-	expect(rows.filter((row) => row.form === 'reboot').map((row) => row.selector)).toEqual(names)
-	const defaults = requireValue(/\$defaults:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
-	const restored = [...defaults.matchAll(/'([^']+)':\s*\(\s*([a-z,\s-]+)\)/gu)].map((match) => ({
-		selector: match[1],
-		longhands: requireValue(match[2])
-			.split(',')
-			.map((value) => value.trim())
-			.filter(Boolean),
-	}))
-	expect(
-		rows
-			.filter((row) => row.form === 'restore')
-			.map(({ selector, longhands }) => ({ selector, longhands })),
-	).toEqual(restored)
-	const scoped = requireValue(/\$scoped:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
-	const selectors = [...scoped.matchAll(/'([^']+)':\s*\(([^)]+)\)/gu)].flatMap((match) =>
-		[...requireValue(match[2]).matchAll(/'([^']+)'/gu)].map(
-			(tag) => `:where(.${requireValue(match[1])}) ${requireValue(tag[1])}`,
-		),
-	)
-	const documented = rows.filter((row) => row.form === 'scoped').map((row) => row.selector)
-	expect(selectors).toEqual(documented)
-	expect(selectors.slice(1)).not.toEqual(documented)
-	expect([...selectors, ':where(.table) caption']).not.toEqual(documented)
-	expect(documented.slice(1)).not.toEqual(selectors)
-	expect([...documented, ':where(.table) caption']).not.toEqual(selectors)
-	expect(names.slice(1)).not.toEqual(
-		rows.filter((row) => row.form === 'reboot').map((row) => row.selector),
-	)
-	expect([...restored, { selector: 'div:where(.planted)', longhands: ['display'] }]).not.toEqual(
-		rows
-			.filter((row) => row.form === 'restore')
-			.map(({ selector, longhands }) => ({ selector, longhands })),
-	)
-	const shared = [
-		...requireValue(/\$shared:\s*\(([\s\S]*?)\);/u.exec(configuration)?.[1]).matchAll(
-			/'([^']+)'/gu,
-		),
-	].map((match) => match[1])
-	const comparison: unknown = JSON.parse(
-		readFileSync('tests/fixtures/tailwindcss/comparison.json', 'utf8'),
-	)
-	const record = requireValue(isComparisonRecord(comparison) ? comparison : undefined)
-	const utilities = new Set(collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name))
-	expect(shared).toEqual(record.shared.filter((name) => utilities.has(name)).sort())
-})
-
-it('recreates the tuned built sheet from its Sass barrel after one round trip', () => {
-	const compiled = compile('src/tailwindcss/index.scss').css
-	const built = readFileSync('dist/src/tailwindcss/index.css', 'utf8').replace('/*$vite$:1*/', '')
-	expect(roundTrip(compiled)).toBe(roundTrip(built))
-	expect(roundTrip(compiled + '\n.planted { opacity: .5 }')).not.toBe(roundTrip(built))
-	expect(() =>
-		compileString("@use 'src/bootstrap/tokens' with ($reset: true, $layered: false);", {
-			loadPaths: ['.'],
-		}),
-	).toThrow('The reset switch requires layered output')
-})
+import { readCuration } from './setup.js'
 
 it('reads only the unique curation table and rejects planted, removed, and malformed rows', () => {
 	const header =
@@ -126,11 +57,6 @@ it('reads only the unique curation table and rejects planted, removed, and malfo
 	expect(() => readCuration(text.replace('| --- |', '| invalid |'))).toThrow(
 		'Malformed curation separator',
 	)
-})
-
-it('assigns reset and bootstrap to the tuned sheet and refuses the mirror ownership', () => {
-	expect(SHEET_LAYERS[1]).toEqual(['reset', 'bootstrap'])
-	expect(SHEET_LAYERS[1]).not.toEqual(['base'])
 })
 
 it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
@@ -1180,7 +1106,7 @@ describe('Tailwind comparison shapes', () => {
 })
 import { isRecipeRecord } from './setup.js'
 
-describe('compatibility recipe guards and exemptions', () => {
+describe('compatibility recipe guards and exclusions', () => {
 	it('guards every recipe field and nested package identity', () => {
 		const record = {
 			tailwindcss: { version: '4.3.3', integrity: 'sha512-example', digest: 'a'.repeat(64) },

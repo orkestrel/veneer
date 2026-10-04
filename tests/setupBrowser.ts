@@ -1624,7 +1624,20 @@ async function assertFace(_showcase: Showcase, face: Face): Promise<void> {
 		{ exact: true },
 	)
 	await waitForPaint()
-	for (const witness of TAILWIND_READINGS.slice(0, 2)) {
+	for (const witness of [
+		requireValue(
+			TAILWIND_READINGS.find(
+				({ specimen, subject }) =>
+					specimen === 'Tailwind padding on a Bootstrap button' && subject === 'button',
+			),
+		),
+		requireValue(
+			TAILWIND_READINGS.find(
+				({ specimen, subject }) =>
+					specimen === 'Shared spacing, border, and radius' && subject === '.mt-3',
+			),
+		),
+	]) {
 		const value = readTailwind(witness)
 		if (value !== witness.values[face]) {
 			throw new Error(

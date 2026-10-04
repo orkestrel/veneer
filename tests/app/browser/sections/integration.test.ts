@@ -131,15 +131,25 @@ describe('section census', () => {
 			requireValue(figure.parentElement),
 			...figure.querySelectorAll(':scope > .card-body'),
 		])
-		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([])
-		expect(
-			figures.flatMap((figure) => Array.from(figure.querySelectorAll(':scope > .card-body.gap-3'))),
-		).toStrictEqual([])
-		const planted = requireValue(figures[0])
-		planted.classList.add('h-100')
-		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([planted])
-		planted.classList.remove('h-100')
-		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([])
+		for (const name of ['h-100', 'rounded', 'border', 'gap-3', 'w-100']) {
+			const population =
+				name === 'gap-3' || name === 'w-100'
+					? figures.flatMap((figure) => Array.from(figure.querySelectorAll(':scope > .card-body')))
+					: chrome
+			expect(population.filter((element) => element.classList.contains(name))).toStrictEqual([])
+			const planted = requireValue(population[0])
+			planted.classList.add(name)
+			try {
+				expect(() =>
+					expect(population.filter((element) => element.classList.contains(name))).toStrictEqual(
+						[],
+					),
+				).toThrow('to strictly equal')
+			} finally {
+				planted.classList.remove(name)
+			}
+			expect(population.filter((element) => element.classList.contains(name))).toStrictEqual([])
+		}
 	})
 
 	it('reports a removed owned class, a planted class, a style attribute, and a hidden element', () => {

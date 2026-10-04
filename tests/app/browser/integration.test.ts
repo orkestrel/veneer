@@ -970,7 +970,7 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 120_000)
-	it('reads the resolved values under its declared variant and partitions every departure of the tailwindcss face', async () => {
+	it('reads resolved values, Tailwind readings, the census, and contrast under its declared variant', async () => {
 		try {
 			await buildJourney(OWN, true)
 			const variant = OWN

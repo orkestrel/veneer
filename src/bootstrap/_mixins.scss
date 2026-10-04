@@ -3,7 +3,7 @@
 @use 'sass:map';
 @use 'sass:string';
 
-// _tokens.scss configures this switch for the whole face.
+// _tokens.scss configures these switches for the whole face.
 $layered: true !default;
 $withhold: () !default;
 $reset: false !default;

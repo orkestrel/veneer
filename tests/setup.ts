@@ -520,13 +520,7 @@ export function readDepartures(
 	const rows = cells.slice(2)
 	for (const row of rows) {
 		if (JSON.stringify(row) === JSON.stringify(cells[0])) throw new Error(`Second ${section} table`)
-		if (
-			row.length !== columns.length ||
-			row.some(
-				(cell, index) =>
-					cell.length === 0 && !(index === 2 && label === 'Tailwind exemption table'),
-			)
-		)
+		if (row.length !== columns.length || row.some((cell) => cell.length === 0))
 			throw new Error(`Incomplete row in the ${label}`)
 	}
 	if (section === 'Engine departures')
