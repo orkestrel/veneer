@@ -1,4 +1,5 @@
 import type { Face } from '../../../app/browser/types.js'
+import type { PartitionOptions, PartitionSubject } from '../../setupBrowser.js'
 import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
@@ -55,7 +56,8 @@ import {
 	TITLE,
 } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
-import { unexcluded } from '../../../app/browser/recipe.json'
+import { recipe, unexcluded } from '../../../app/browser/recipe.json'
+import { shared } from '../../fixtures/tailwindcss/comparison.json'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
@@ -76,6 +78,7 @@ import {
 	collectFrozenShowcase,
 	readFrozenShowcase,
 	FACE_SCENARIOS,
+	FACE_LABELS,
 	executeShowcaseHarness,
 	JOURNEY_PLACEMENTS,
 	FROZEN_CONTROLS,
@@ -91,16 +94,15 @@ import {
 	buildPairScenarios,
 	collectBootstrapGroups,
 	collectContrastSubjects,
-	collectDepartures,
+	collectPartition,
+	readPartitionRules,
 	collectOverlays,
 	countDialogs,
 	destroyShowcase,
 	parseTheme,
 	readFace,
 	readSelection,
-	readSurface,
-	readShowcaseChrome,
-	readOpenShowcase,
+	readEngineOutput,
 	readTailwind,
 	readTheme,
 	resolveExpectation,
@@ -108,7 +110,7 @@ import {
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
-import { adoptSheet } from '../../setupStyles.js'
+import { adoptSheet, readClassLonghands, readLonghands, scanSheetRules } from '../../setupStyles.js'
 
 const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
@@ -140,10 +142,32 @@ const FAMILIES: ReadonlySet<string> = new Set([
 ])
 const ICON_TOKENS: readonly string[] = Object.keys(ICONS).map((name) => `bi-${name}`)
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const UTILITIES: readonly string[] = collectNames(CLASS_NAMES.bootstrap.utilities)
+const SHARED_UTILITIES: readonly string[] = shared.filter((name) => UTILITIES.includes(name))
+const SHARED_COMPONENTS: readonly string[] = shared.filter((name) => !UTILITIES.includes(name))
 const JOURNAL = createJournal()
 const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
+
+// Curated reboot copies sit in the Bootstrap layer above preflight.
+function stripCuration(sheet: CSSStyleSheet): number {
+	let removed = 0
+	for (const { rule, layer } of scanSheetRules(sheet)) {
+		if (
+			!(rule instanceof CSSStyleRule) ||
+			layer !== 'bootstrap' ||
+			!rule.selectorText.includes(':where(')
+		)
+			continue
+		const parent = rule.parentRule
+		if (!(parent instanceof CSSGroupingRule))
+			throw new Error('The curation control has no grouping rule')
+		parent.deleteRule(Array.from(parent.cssRules).indexOf(rule))
+		removed += 1
+	}
+	return removed
+}
 
 beforeAll(async () => {
 	JOURNAL.start()
@@ -172,7 +196,10 @@ describe('showcase journeys', () => {
 			expect(document.title).toBe(TITLE)
 			expect(readPerception('Showcase state')).toBe(`Bootstrap only, ${THEME} color mode`)
 			expect(readStates(resolveRendered('button', 'Bootstrap only'))).toContain('pressed=true')
-			expect(readStates(resolveRendered('button', 'Bootstrap with Tailwind'))).toContain(
+			expect(readStates(resolveRendered('button', 'Tailwind without the layer'))).toContain(
+				'pressed=false',
+			)
+			expect(readStates(resolveRendered('button', 'Tailwind with the layer'))).toContain(
 				'pressed=false',
 			)
 			expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
@@ -181,7 +208,22 @@ describe('showcase journeys', () => {
 			).toContain('pressed=false')
 			const contents = readPerception('Contents')
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
-			expect(contents).toContain('BOOTSTRAP WITH TAILWIND Tailwind on Bootstrap markup')
+			expect(contents).toContain('TAILWIND Tailwind on Bootstrap markup')
+			if (OWN.width === 390) {
+				const group = page.getByRole('group', { name: 'Stylesheets', exact: true }).element()
+				const box = group.getBoundingClientRect()
+				const buttons = FACES.map(({ label }) => ({
+					label,
+					box: resolveRendered('button', label).getBoundingClientRect().toJSON(),
+				}))
+				assert.equal(new Set(buttons.map(({ box: button }) => button.top)).size, 1)
+				assert.isAtMost(box.right, innerWidth)
+				JOURNAL.record('measure', '390 header', JSON.stringify({ group: box.toJSON(), buttons }))
+				console.info(
+					'390 header',
+					JSON.stringify({ variant: VARIANT, group: box.toJSON(), buttons }),
+				)
+			}
 			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
 			placed.add('arrival')
 			await PORTFOLIO.place('arrival', page.getByRole('banner').element())
@@ -200,15 +242,16 @@ describe('showcase journeys', () => {
 		}
 	})
 
-	it('J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard', async () => {
+	it('J2 reaches the skip link, the five header buttons, the contents, and a specimen field by keyboard', async () => {
 		try {
 			await buildJourney(OWN, false)
 			// Theme selection focuses its header button; real reverse traversal returns to the entry.
-			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
+			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 4 : 5)}{/Shift}`)
 			for (const [role, name] of [
 				['link', 'Skip to content'],
 				['button', 'Bootstrap only'],
-				['button', 'Bootstrap with Tailwind'],
+				['button', 'Tailwind without the layer'],
+				['button', 'Tailwind with the layer'],
 				['button', 'Light'],
 				['button', 'Dark'],
 				['link', 'Containers'],
@@ -225,7 +268,7 @@ describe('showcase journeys', () => {
 			expect(readRole(field)).toBe('textbox')
 			JOURNAL.record('tab', 'Email address', readRole(field) ?? '')
 			await buildJourney(OWN, false)
-			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 3 : 4)}{/Shift}`)
+			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 4 : 5)}{/Shift}`)
 			expect(readFocus()).toBe('Skip to content')
 			await pressKeys('{Enter}')
 			await waitForCondition('focus lands on the main region', () => {
@@ -308,7 +351,7 @@ describe('showcase journeys', () => {
 		}
 	}, 240_000)
 
-	it('J4 compares the two stylesheet sets through the Stylesheets buttons', async () => {
+	it('J4 compares the three faces through the Stylesheets buttons', async () => {
 		try {
 			await buildJourney(OWN, CAPTURE)
 			startJourneyVeneer()
@@ -316,52 +359,51 @@ describe('showcase journeys', () => {
 			expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
 				TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
 			)
-			await clickAccessible('button', 'Bootstrap with Tailwind')
-			await waitForState('button', 'Bootstrap with Tailwind', 'pressed=true')
-			await waitForState('button', 'Bootstrap only', 'pressed=false')
-			await waitForText(
-				'the status names the Tailwind stylesheet set',
-				() => readPerception('Showcase state'),
-				`Bootstrap with Tailwind, ${THEME} color mode`,
-				{ exact: true, absent: 'Bootstrap only' },
-			)
-			await waitForPaint()
-			expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
-				TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'tailwindcss', OWN.width)),
-			)
-			JOURNAL.record('click', 'Bootstrap with Tailwind', readPerception('Showcase state'))
-			placed.add('tailwindcss-face')
-			await PORTFOLIO.place(
-				'tailwindcss-face',
-				page.getByRole('region', { name: 'Tailwind on Bootstrap markup', exact: true }).element(),
-			)
-			await clickAccessible('button', 'Bootstrap only')
-			await waitForText(
-				'the status names the Bootstrap stylesheet set',
-				() => readPerception('Showcase state'),
-				`Bootstrap only, ${THEME} color mode`,
-				{ exact: true, absent: 'Bootstrap with Tailwind' },
-			)
-			await waitForPaint()
-			expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
-				TAILWIND_READINGS.map((reading) => resolveExpectation(reading, 'bootstrap', OWN.width)),
-			)
+			let previous: Face = 'bootstrap'
+			for (const face of ['unexcluded', 'tailwindcss', 'bootstrap'] as const) {
+				await clickAccessible('button', FACE_LABELS[face])
+				for (const { value, label } of FACES)
+					await waitForState('button', label, `pressed=${value === face}`)
+				await waitForText(
+					`the status names the ${face} face`,
+					() => readPerception('Showcase state'),
+					`${FACE_LABELS[face]}, ${THEME} color mode`,
+					{ exact: true, absent: FACE_LABELS[previous] },
+				)
+				await waitForPaint()
+				expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
+					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, OWN.width)),
+				)
+				JOURNAL.record('click', FACE_LABELS[face], readPerception('Showcase state'))
+				if (face === 'tailwindcss') {
+					placed.add('tailwindcss-face')
+					await PORTFOLIO.place(
+						'tailwindcss-face',
+						page
+							.getByRole('region', { name: 'Tailwind on Bootstrap markup', exact: true })
+							.element(),
+					)
+				}
+				previous = face
+			}
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()
 		}
 	})
 
-	it('J6 speaks no engine vocabulary under either stylesheet set', async () => {
+	it('J6 speaks no engine vocabulary under each face', async () => {
 		try {
 			await buildJourney(OWN, false)
 			const before = readPage()
 			expect(before).toContain('Veneer')
 			expect(before).not.toMatch(LEAKED_VALUES)
-			await applyFace('tailwindcss')
-			const after = readPage()
-			expect(after).toContain('Bootstrap with Tailwind, ')
-			expect(after).not.toMatch(LEAKED_VALUES)
+			for (const { value, label } of FACES) {
+				await applyFace(value)
+				const after = readPage()
+				expect(after).toContain(`${label}, `)
+				expect(after).not.toMatch(LEAKED_VALUES)
+			}
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()
@@ -604,7 +646,7 @@ describe('showcase refusals', () => {
 				startJourneyVeneer()
 				const stops = collectShowcaseTabStops()
 				await clickAccessible('button', 'Light')
-				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
+				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{Tab}{/Shift}')
 				const reached = await walkShowcaseFocus()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
@@ -700,7 +742,8 @@ describe('showcase refusals', () => {
 					([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
 				),
 			)
-			expect(readRefusal('button', 'Bootstrap with Tailwind')).toBeUndefined()
+			expect(readRefusal('button', 'Tailwind with the layer')).toBeUndefined()
+			expect(readRefusal('button', 'Tailwind without the layer')).toBeUndefined()
 			expect(readRefusal('textbox', 'Email address')).toBeUndefined()
 			proven.add('Refusal')
 		} finally {
@@ -770,38 +813,111 @@ describe('showcase refusals', () => {
 })
 
 describe('showcase matrix', () => {
-	it('compares paired open engine states under both faces and switches a shown popover', async () => {
+	it('compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover', async () => {
 		try {
 			for (const table of COMPONENT_TABLES.filter((entry) => entry.variant === VARIANT)) {
 				const row = requireValue(
 					table.scenarios.find(({ transition }) => transition.from !== transition.to),
 				)
-				const readings: Array<ReturnType<typeof readSurface>> = []
-				for (const face of ['bootstrap', 'tailwindcss'] as const) {
+				const readings: Array<Awaited<ReturnType<typeof readEngineOutput>>> = []
+				const disclosure =
+					table.family === 'collapse' ||
+					table.family === 'accordion' ||
+					table.family.startsWith('navbar-')
+				for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
 					await buildJourney(OWN, false)
-					await applyFace(face)
+					// The shared arranger reads panel text, which the middle face deliberately hides.
+					if (!disclosure || face !== 'unexcluded') await applyFace(face)
 					const context = await buildComponent(row, OWN)
 					await row.arrange(context, row.transition.from)
+					if (disclosure && face === 'unexcluded') await applyFace(face)
 					await row.act(context, row.transition.event)
-					await row.assert(context, row.transition.to)
+					if (disclosure) {
+						assert.equal(table.state(context), row.transition.to)
+						const panels = [...requireValue(context.buttons).values()]
+							.filter((button) => readStates(button).includes('expanded'))
+							.map((button) =>
+								requireValue(
+									document.getElementById(requireValue(button.getAttribute('aria-controls'))),
+								),
+							)
+						assert.isAbove(panels.length, 0)
+						for (const panel of panels) {
+							await waitForAnimations(panel)
+							assert.equal(
+								readStyle(panel, 'visibility'),
+								face === 'unexcluded' ? 'collapse' : 'visible',
+							)
+						}
+						if (face === 'unexcluded') {
+							const started = performance.now()
+							const sheet = requireValue(
+								[...document.styleSheets].find(
+									(entry) =>
+										entry.ownerNode instanceof Element &&
+										entry.ownerNode.id === 'veneer-unexcluded',
+								),
+							)
+							const rules = scanSheetRules(sheet).filter(
+								({ rule }) => rule instanceof CSSStyleRule && rule.selectorText === '.collapse',
+							)
+							assert.lengthOf(rules, 1)
+							const rule = requireValue(rules[0]).rule
+							const parent = rule.parentRule
+							if (!(parent instanceof CSSGroupingRule))
+								throw new Error('Collapse utility has no layer')
+							const index = [...parent.cssRules].indexOf(rule)
+							const text = rule.cssText
+							parent.deleteRule(index)
+							try {
+								for (const panel of panels) {
+									assert.equal(readStyle(panel, 'visibility'), 'visible')
+									assert.throws(
+										() =>
+											assert.equal(
+												readStyle(panel, 'visibility'),
+												'collapse',
+												'documented collapse departure',
+											),
+										/documented collapse departure/,
+									)
+								}
+							} finally {
+								parent.insertRule(text, index)
+							}
+							for (const panel of panels) assert.equal(readStyle(panel, 'visibility'), 'collapse')
+							console.info(
+								'Collapse exclusion control',
+								JSON.stringify({
+									variant: VARIANT,
+									family: table.family,
+									panels: panels.map((panel) => panel.id),
+									milliseconds: performance.now() - started,
+								}),
+							)
+						}
+					}
+					if (!disclosure || face !== 'unexcluded') await row.assert(context, row.transition.to)
 					if (table.family === 'popover') {
 						await clickAccessible('button', THEME_LABELS[THEME])
 						await parkShowcasePointer()
 					}
 					await settleShowcaseScroll()
-					readings.push(await readOpenShowcase(context))
+					readings.push(await readEngineOutput(context))
 					expect(collectShowcaseReferences()).toEqual([])
 					if (table.family === 'popover') {
-						await applyFace(face === 'bootstrap' ? 'tailwindcss' : 'bootstrap')
-						await clickAccessible('button', THEME_LABELS[THEME])
-						await parkShowcasePointer()
-						await row.assert(context, row.transition.to)
-						await settleShowcaseScroll()
-						assert.deepEqual(
-							collectDepartures(requireValue(readings.at(-1)), await readOpenShowcase(context)),
-							[],
-							table.family,
-						)
+						for (const { value } of FACES.filter(({ value: candidate }) => candidate !== face)) {
+							await applyFace(value)
+							await clickAccessible('button', THEME_LABELS[THEME])
+							await parkShowcasePointer()
+							await row.assert(context, row.transition.to)
+							await settleShowcaseScroll()
+							assert.deepEqual(
+								await readEngineOutput(context),
+								requireValue(readings.at(-1)),
+								table.family,
+							)
+						}
 					}
 					if (
 						table.family === 'modal' ||
@@ -812,10 +928,12 @@ describe('showcase matrix', () => {
 						await row.assert(context, 'hidden')
 					}
 				}
-				assert.deepEqual(
-					collectDepartures(requireValue(readings[0]), requireValue(readings[1])),
-					[],
-					table.family,
+				for (const reading of readings.slice(1))
+					assert.deepEqual(reading, readings[0], table.family)
+				rows.push(`${VARIANT} engine ${table.family}: three equal faces`)
+				console.info(
+					'Engine equality',
+					JSON.stringify({ variant: VARIANT, family: table.family, faces: readings.length }),
 				)
 			}
 			proven.add('Matrix')
@@ -823,7 +941,7 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 120_000)
-	it('reads the resolved values under its declared variant and both stylesheet sets', async () => {
+	it('reads the resolved values under its declared variant and partitions every departure of the tailwindcss face', async () => {
 		try {
 			await buildJourney(OWN, true)
 			const variant = OWN
@@ -844,18 +962,19 @@ describe('showcase matrix', () => {
 			).toBe(true)
 
 			const blocks = collectBootstrapGroups()
-			const images = blocks.filter(({ id }) => id === 'object-fit' || id === 'stretched-link')
 			expect(blocks.map(({ id }) => id)).toEqual(
 				GROUPS.filter(({ id }) => id !== 'tailwindcss').flatMap((group) => [
 					`group-${group.id}`,
 					...SECTIONS.filter((section) => section.group === group.id).map(({ id }) => id),
 				]),
 			)
-			const surfaces = new Map<Face, ReturnType<typeof readSurface>>()
-			const chrome = new Map<Face, ReadonlyArray<ReturnType<typeof readSurface>>>()
-			for (const face of ['bootstrap', 'tailwindcss'] as const) {
+			for (const { value: face } of FACES) {
 				await applyFace(face)
 				const values = TAILWIND_READINGS.map(readTailwind)
+				console.info(
+					'Journey Tailwind readings',
+					JSON.stringify({ variant: VARIANT, face, values }),
+				)
 				expect(values).toEqual(
 					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, variant.width)),
 				)
@@ -869,6 +988,10 @@ describe('showcase matrix', () => {
 				mount(control.root)
 				try {
 					const census = readCensus(document.body)
+					console.info(
+						'Face census',
+						JSON.stringify({ variant: VARIANT, face, undeclared: census.undeclared }),
+					)
 					expect(census.elements).toBeGreaterThan(REGISTRY.length)
 					expect(new Set(census.tokens)).toEqual(
 						new Set([
@@ -893,75 +1016,8 @@ describe('showcase matrix', () => {
 				} finally {
 					control.root.remove()
 				}
-				surfaces.set(face, readSurface(blocks))
-				await clickAccessible('button', THEME_LABELS[THEME])
-				await parkShowcasePointer()
-				await waitForPaint()
-				chrome.set(face, [
-					await readShowcaseChrome('bootstrap'),
-					await readShowcaseChrome('tailwindcss'),
-				])
-			}
-			const sized = readSurface(images)
-			const reverted = adoptSheet('@layer base { img { height: revert } }')
-			try {
-				await waitForPaint()
-				const dropped = collectDepartures(sized, readSurface(images))
-				expect(
-					new Set(
-						dropped.filter(({ property }) => property === 'height').map(({ block }) => block),
-					),
-				).toEqual(new Set(['object-fit', 'stretched-link']))
-			} finally {
-				reverted.release()
 			}
 			await applyFace('bootstrap')
-
-			const departures = collectDepartures(
-				requireValue(surfaces.get('bootstrap')),
-				requireValue(surfaces.get('tailwindcss')),
-			)
-			expect(departures).toEqual([])
-			for (const [index, before] of requireValue(chrome.get('bootstrap')).entries()) {
-				expect(collectDepartures(before, requireValue(chrome.get('tailwindcss')?.[index]))).toEqual(
-					[],
-				)
-			}
-			surfaces.clear()
-			rows.push(
-				`${variant.name} face invariance over ${blocks.length} blocks: ${departures.length} departures`,
-			)
-
-			const collapse = collectBootstrapGroups().filter(({ id }) => id === 'collapse')
-			const plain = readSurface(collapse)
-			const adopted = adoptSheet(unexcluded)
-			try {
-				await waitForPaint()
-				const values = TAILWIND_READINGS.map(readTailwind)
-				expect(values).toEqual(
-					TAILWIND_READINGS.map((reading) =>
-						resolveExpectation(reading, 'unexcluded', variant.width),
-					),
-				)
-				rows.push(
-					...TAILWIND_READINGS.map(
-						(reading, index) =>
-							`${variant.name} unexcluded ${reading.specimen} ${reading.subject} ${reading.property}: ${values[index]}`,
-					),
-				)
-				const controlled = collectDepartures(plain, readSurface(collapse))
-				expect(
-					controlled.some(
-						({ block, property, before, after }) =>
-							block === 'collapse' &&
-							property === 'visibility' &&
-							before === 'visible' &&
-							after === 'collapse',
-					),
-				).toBe(true)
-			} finally {
-				adopted.release()
-			}
 			await waitForPaint()
 
 			expect(extractStyles(document.body)).toEqual([])
@@ -999,6 +1055,216 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 300_000)
+	// The partition-scope ruling selects light-1280; this case reads both widths itself.
+	it.skipIf(VARIANT !== 'light-1280')(
+		'partitions the shared names under the three faces at both widths',
+		async () => {
+			const started = performance.now()
+			try {
+				for (const width of [1280, 390]) {
+					await buildJourney({ ...OWN, width }, true)
+					const built = requireValue(document.getElementById('veneer-bootstrap')).textContent ?? ''
+					const bootstrap = new CSSStyleSheet()
+					bootstrap.replaceSync(built)
+					const tailwind = new CSSStyleSheet()
+					tailwind.replaceSync(unexcluded)
+					const tuned = new CSSStyleSheet()
+					tuned.replaceSync(recipe)
+					const elements = [...document.body.querySelectorAll('[class]')].filter((element) =>
+						[...element.classList].some((name) => shared.includes(name)),
+					)
+					const groups = new Map<string, Element[]>()
+					for (const element of elements) {
+						const key = JSON.stringify([
+							element.localName,
+							[...element.classList].sort(),
+							element.closest('[data-bs-theme]')?.getAttribute('data-bs-theme'),
+							element.matches(':open'),
+						])
+						const population = groups.get(key) ?? []
+						population.push(element)
+						groups.set(key, population)
+					}
+					const signatures = [...groups].map(([key, population]) => ({
+						key,
+						element: requireValue(population[0]),
+						count: population.length,
+					}))
+					rows.push(
+						width +
+							' signature coverage: ' +
+							JSON.stringify(signatures.map(({ key, count }) => ({ key, count }))),
+					)
+					const names = [...new Set(elements.flatMap((element) => [...element.classList]))].filter(
+						(name) => shared.includes(name),
+					)
+					const references = new Map(
+						readClassLonghands(names, [width], [unexcluded]).map((row) => [row.name, row.values]),
+					)
+					const variables = new Set<string>()
+					for (const { rule } of scanSheetRules(bootstrap)) {
+						if (!(rule instanceof CSSStyleRule)) continue
+						for (const property of rule.style) {
+							if (!property.startsWith('border-')) continue
+							const value =
+								rule.style.getPropertyValue(property) ||
+								rule.style.getPropertyValue(property.replace(/-(width|style|color)$/, '')) ||
+								rule.style.getPropertyValue('border')
+							for (const match of value.matchAll(/var\(\s*(--[\w-]+)/g))
+								variables.add(requireValue(match[1]))
+						}
+					}
+					const options: PartitionOptions = {
+						bootstrap,
+						tailwind,
+						references,
+						utilities: SHARED_UTILITIES,
+						components: SHARED_COMPONENTS,
+						rules: await readPartitionRules([bootstrap, tailwind, tuned]),
+						faces: { unexcluded: [tailwind, bootstrap], tailwindcss: [tuned] },
+					}
+					const surfaces = new Map<Face, ReadonlyArray<ReadonlyMap<string, string>>>()
+					for (const { value: face } of FACES) {
+						await applyFace(face)
+						surfaces.set(
+							face,
+							signatures.map(({ element }) => {
+								const values = new Map(readLonghands(element))
+								const computed = getComputedStyle(element)
+								for (const variable of variables)
+									values.set(variable, computed.getPropertyValue(variable))
+								return values
+							}),
+						)
+						console.info(
+							'Partition population',
+							JSON.stringify({
+								variant: VARIANT,
+								width,
+								face,
+								elements: elements.length,
+								signatures: signatures.length,
+								names: names.length,
+								utilities: names.filter((name) => SHARED_UTILITIES.includes(name)).length,
+								components: names.filter((name) => SHARED_COMPONENTS.includes(name)).length,
+							}),
+						)
+					}
+					const subjects: readonly PartitionSubject[] = signatures.map(
+						({ key, element }, index) => ({
+							key,
+							element,
+							values: {
+								bootstrap: requireValue(surfaces.get('bootstrap')?.[index]),
+								unexcluded: requireValue(surfaces.get('unexcluded')?.[index]),
+								tailwindcss: requireValue(surfaces.get('tailwindcss')?.[index]),
+							},
+						}),
+					)
+					const partition = collectPartition(subjects, options)
+					console.info('Partition', JSON.stringify({ variant: VARIANT, width, ...partition }))
+					rows.push(width + ' partition: ' + JSON.stringify(partition))
+					expect(partition.violations).toEqual([])
+					for (const [name, text, value] of [
+						['planted name', '@layer utilities { .mt-3 { margin-top: 2px } }', '2px'],
+						['withheld rule restored', '.mt-3 { margin-top: 1rem !important }', '16px'],
+					] as const) {
+						const control = adoptSheet(text)
+						try {
+							await waitForPaint()
+							const targets = subjects.filter(({ element }) => element.classList.contains('mt-3'))
+							const readings = targets.map((subject) => ({
+								...subject,
+								values: { ...subject.values, tailwindcss: readLonghands(subject.element) },
+							}))
+							expect(
+								readings.map((subject) => subject.values.tailwindcss.get('margin-top')),
+							).toEqual(targets.map(() => value))
+							const result = collectPartition(readings, options)
+							const failed = new Set(
+								result.violations
+									.filter(({ clause, longhand }) => clause === 1 && longhand === 'margin-top')
+									.map(({ key }) => key),
+							)
+							expect(failed).toEqual(new Set(targets.map(({ key }) => key)))
+							expect(failed.size).toBeGreaterThan(0)
+							console.info(
+								'Partition control',
+								JSON.stringify({
+									width,
+									name,
+									expected: targets.length,
+									failed: failed.size,
+									value,
+								}),
+							)
+						} finally {
+							control.release()
+						}
+					}
+					const inverse = collectPartition(
+						subjects.map((subject) => ({
+							...subject,
+							values: { ...subject.values, tailwindcss: subject.values.unexcluded },
+						})),
+						options,
+					)
+					expect(
+						inverse.violations.some(
+							({ clause, longhand }) => clause === 1 && longhand === 'margin-top',
+						),
+					).toBe(true)
+					console.info(
+						'Partition control',
+						JSON.stringify({ width, name: 'unexcluded', violations: inverse.violations.length }),
+					)
+					const witness = requireValue(document.querySelector('#tailwindcss .card-title'))
+					const before = readStyle(witness, 'font-weight')
+					expect(before).toBe('500')
+					const served = requireValue(document.getElementById('veneer-tailwindcss'))
+					if (!(served instanceof HTMLStyleElement))
+						throw new Error('The recipe is not a style element')
+					const servedSheet = requireValue(served.sheet)
+					const stripped = adoptSheet(recipe)
+					try {
+						servedSheet.disabled = true
+						const removed = stripCuration(stripped.sheet)
+						expect(removed).toBeGreaterThan(0)
+						await waitForPaint()
+						const after = readStyle(witness, 'font-weight')
+						expect(after).not.toBe(before)
+						console.info(
+							'Partition control',
+							JSON.stringify({ width, name: 'stripped curation', removed, before, after }),
+						)
+					} finally {
+						servedSheet.disabled = false
+						stripped.release()
+					}
+					expect(readStyle(witness, 'font-weight')).toBe(before)
+					expect(
+						collectPartition(
+							subjects
+								.filter(({ element }) => element.classList.contains('mt-3'))
+								.map((subject) => ({
+									...subject,
+									values: { ...subject.values, tailwindcss: readLonghands(subject.element) },
+								})),
+							options,
+						).violations,
+					).toEqual([])
+				}
+			} finally {
+				console.info(
+					'Partition duration',
+					JSON.stringify({ variant: VARIANT, seconds: (performance.now() - started) / 1000 }),
+				)
+				await parkShowcasePointer()
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		300_000,
+	)
 })
 
 describe('showcase statecharts', () => {
@@ -1030,8 +1296,10 @@ describe('showcase statecharts', () => {
 				await buildJourney(OWN, false)
 				const harness = createHarness({ ...table, build: () => buildJourney(OWN, false) })
 				try {
-					expect(harness.total).toBe(4)
-					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe('4')
+					expect(harness.total).toBe(table.scenarios.length)
+					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe(
+						String(table.scenarios.length),
+					)
 					expect(harness.status).toBe('idle')
 					const failures = await executeShowcaseHarness(harness)
 					expect(collectShowcaseReferences()).toEqual([])
@@ -1041,7 +1309,9 @@ describe('showcase statecharts', () => {
 					expect(harness.failed).toBe(0)
 					expect(harness.passed).toBe(harness.total)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.status)).toBe('passed')
-					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.passed)).toBe('4')
+					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.passed)).toBe(
+						String(table.scenarios.length),
+					)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.failed)).toBe('0')
 				} catch (cause) {
 					console.error(
@@ -1058,6 +1328,16 @@ describe('showcase statecharts', () => {
 				} finally {
 					harness.destroy()
 				}
+				console.info(
+					'Header statechart',
+					JSON.stringify({
+						variant: VARIANT,
+						family: table.family,
+						total: harness.total,
+						passed: harness.passed,
+						rows: table.scenarios.map(({ transition }) => transition),
+					}),
+				)
 				proven.add('Statechart')
 			} finally {
 				await parkShowcasePointer()

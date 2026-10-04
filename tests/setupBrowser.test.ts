@@ -186,6 +186,11 @@ import {
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectDepartures,
+	collectPartition,
+	readPartitionRules,
+	resolvePartitionProperty,
+	readPartitionValue,
+	comparePartitionRanks,
 	collectOverlays,
 	collectPseudos,
 	compareTranscripts,
@@ -200,6 +205,7 @@ import {
 	isDimension,
 	parseTheme,
 	readFace,
+	readEngineOutput,
 	readPlacementGeometry,
 	readPressed,
 	readSelection,
@@ -217,7 +223,12 @@ import {
 	traverseFocus,
 	waitForPaint,
 } from './setupBrowser.js'
-import { adoptSheet, collectPreflightPseudos } from './setupStyles.js'
+import {
+	adoptSheet,
+	collectPreflightPseudos,
+	readClassLonghands,
+	readLonghands,
+} from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(async () => {
@@ -699,14 +710,17 @@ describe('traverseFocus', () => {
 })
 
 describe('pressed readings', () => {
-	it('reads the stylesheet set and color mode the header buttons announce', async () => {
+	it('reads the face and color mode the header buttons announce', async () => {
 		try {
 			await buildShowcase()
 			expect(readPressed('Bootstrap only')).toBe(true)
-			expect(readPressed('Bootstrap with Tailwind')).toBe(false)
+			expect(readPressed('Tailwind without the layer')).toBe(false)
+			expect(readPressed('Tailwind with the layer')).toBe(false)
 			expect(readFace()).toBe('bootstrap')
 			expect(readTheme()).toBe('light')
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind without the layer')
+			expect(readFace()).toBe('unexcluded')
+			await clickAccessible('button', 'Tailwind with the layer')
 			await clickAccessible('button', 'Dark')
 			expect(readFace()).toBe('tailwindcss')
 			expect(readTheme()).toBe('dark')
@@ -715,12 +729,15 @@ describe('pressed readings', () => {
 		}
 	})
 
-	it('refuses a pair that announces both or neither, and an absent button', () => {
+	it('refuses a face group that announces two faces or none, and an absent button', () => {
 		const both = render(
-			'<button type="button" aria-pressed="true">Bootstrap only</button><button type="button" aria-pressed="true">Bootstrap with Tailwind</button>',
+			'<button type="button" aria-pressed="true">Bootstrap only</button><button type="button" aria-pressed="true">Tailwind without the layer</button><button type="button" aria-pressed="false">Tailwind with the layer</button>',
 		)
 		teardown.add(() => both.remove())
-		expect(() => readFace()).toThrow('The Stylesheets buttons announce both as pressed')
+		expect(() => readFace()).toThrow('The Stylesheets buttons announce 2 faces as pressed')
+		for (const button of both.querySelectorAll('button'))
+			button.setAttribute('aria-pressed', 'false')
+		expect(() => readFace()).toThrow('The Stylesheets buttons announce 0 faces as pressed')
 		const neither = render(
 			'<button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="false">Dark</button>',
 		)
@@ -759,12 +776,16 @@ describe('waitForPaint', () => {
 })
 
 describe('applyFace and applyTheme', () => {
-	it('select a stylesheet set and a color mode through the header buttons', async () => {
+	it('select a face and a color mode through the header buttons', async () => {
 		try {
 			await buildShowcase()
-			await applyFace('tailwindcss')
-			expect(readFace()).toBe('tailwindcss')
-			expect(readTailwind(PADDING)).toBe('32px')
+			for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
+				await applyFace(face)
+				expect(readFace()).toBe(face)
+				for (const witness of TAILWIND_READINGS.slice(0, 2)) {
+					expect(readTailwind(witness)).toBe(witness.values[face])
+				}
+			}
 			await applyTheme('dark-390')
 			expect(readTheme()).toBe('dark')
 			expect(
@@ -785,7 +806,7 @@ describe('applyFace and applyTheme', () => {
 		try {
 			await expect(applyTheme('desktop')).rejects.toThrow('The name desktop selects no color mode')
 			await expect(applyFace('tailwindcss')).rejects.toThrow(
-				'No interactive element has the accessible name "Bootstrap with Tailwind"',
+				'No interactive element has the accessible name "Tailwind with the layer"',
 			)
 		} finally {
 			await parkShowcasePointer()
@@ -797,16 +818,16 @@ describe('specimen readings', () => {
 	it('resolves a specimen figure by its caption title and refuses an absent or doubled one', async () => {
 		try {
 			await buildShowcase()
-			expect(resolveSpecimen('Collapse stays visible').localName).toBe('figure')
+			expect(resolveSpecimen('Collapse, a name both systems declare').localName).toBe('figure')
 			expect(() => resolveSpecimen('Shipping manifest')).toThrow(
 				'Specimen "Shipping manifest" names 0 figures',
 			)
 			const twin = render(
-				'<figure aria-labelledby="twin-title"><figcaption id="twin-title">Collapse stays visible</figcaption></figure>',
+				'<figure aria-labelledby="twin-title"><figcaption id="twin-title">Collapse, a name both systems declare</figcaption></figure>',
 			)
 			teardown.add(() => twin.remove())
-			expect(() => resolveSpecimen('Collapse stays visible')).toThrow(
-				'Specimen "Collapse stays visible" names 2 figures',
+			expect(() => resolveSpecimen('Collapse, a name both systems declare')).toThrow(
+				'Specimen "Collapse, a name both systems declare" names 2 figures',
 			)
 		} finally {
 			await parkShowcasePointer()
@@ -824,20 +845,43 @@ describe('specimen readings', () => {
 		expect(resolveExpectation(PADDING, 'bootstrap', 1)).toBe('12px')
 	})
 
-	it('reads every Tailwind reading the caption claims under both stylesheet sets', async () => {
+	it('reads every Tailwind reading the caption claims under the three faces', async () => {
+		const original = { width: innerWidth, height: innerHeight }
 		try {
 			await buildShowcase()
-			for (const face of ['bootstrap', 'tailwindcss'] as const) {
-				await applyFace(face)
-				expect(TAILWIND_READINGS.map(readTailwind)).toEqual(
-					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, innerWidth)),
+			const readings: Array<{
+				width: number
+				face: 'bootstrap' | 'unexcluded' | 'tailwindcss'
+				values: string[]
+			}> = []
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 1024)
+				for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
+					await applyFace(face)
+					readings.push({ width, face, values: TAILWIND_READINGS.map(readTailwind) })
+				}
+			}
+			console.info('Tailwind specimen readings', JSON.stringify(readings))
+			for (const { width, face, values } of readings) {
+				expect(values, `${width} ${face}`).toEqual(
+					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, width)),
 				)
 			}
+			await page.viewport(TAILWIND_MEDIUM, 1024)
+			const alignment = requireValue(TAILWIND_READINGS[22])
+			const medium: string[] = []
+			for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
+				await applyFace(face)
+				medium.push(readTailwind(alignment))
+			}
+			console.info('Tailwind alignment at 768', JSON.stringify(medium))
+			expect(medium).toEqual(['left', 'left', 'left'])
 			expect(readTailwind(PADDING)).not.toBe(PADDING.values.bootstrap)
 			expect(() => readTailwind({ ...PADDING, subject: '.absent' })).toThrow(
 				`Specimen "${PADDING.specimen}" holds no .absent`,
 			)
 		} finally {
+			await page.viewport(original.width, original.height)
 			await parkShowcasePointer()
 		}
 	})
@@ -1058,6 +1102,371 @@ describe('LEAKED_VALUES', () => {
 })
 
 describe('statechart tables', () => {
+	it('reads engine attributes while detecting and removing inline and class output changes', async () => {
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await buildJourney(variant, false)
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'popover'))
+			const row = requireValue(table.scenarios.find(({ transition }) => transition.to === 'shown'))
+			const context = await buildComponent(row, variant)
+			await row.arrange(context, row.transition.from)
+			await row.act(context, row.transition.event)
+			await row.assert(context, row.transition.to)
+			const before = await readEngineOutput(context)
+			const tip = requireValue(
+				document.getElementById(
+					requireValue(context.buttons?.get(context.control)?.getAttribute('aria-describedby')),
+				),
+			)
+			const saved = tip.getAttribute('style')
+			try {
+				tip.style.setProperty('outline-color', 'rgb(1, 2, 3)')
+				expect(await readEngineOutput(context)).not.toEqual(before)
+			} finally {
+				if (saved === null) tip.removeAttribute('style')
+				else tip.setAttribute('style', saved)
+			}
+			expect(await readEngineOutput(context)).toEqual(before)
+			tip.classList.remove('show')
+			try {
+				expect(await readEngineOutput(context)).not.toEqual(before)
+			} finally {
+				tip.classList.add('show')
+			}
+			expect(await readEngineOutput(context)).toEqual(before)
+			const sheet = adoptSheet('.popover { outline-color: rgb(4, 5, 6) }')
+			try {
+				expect(await readEngineOutput(context)).toEqual(before)
+			} finally {
+				sheet.release()
+			}
+		} finally {
+			await parkShowcasePointer()
+			await releaseMedia()
+		}
+	})
+	it('maps logical declarations and compares their cascade ranks', () => {
+		const style = document.createElement('div').style
+		style.setProperty('border', 'var(--edge) solid')
+		expect(readPartitionValue(style, 'border-top-width')).toBe('var(--edge) solid')
+		expect(resolvePartitionProperty('margin-inline-end', new Map())).toBe('margin-right')
+		expect(resolvePartitionProperty('padding-inline-start', new Map([['direction', 'rtl']]))).toBe(
+			'padding-right',
+		)
+		expect(resolvePartitionProperty('inset-block-start', new Map())).toBe('top')
+		expect(resolvePartitionProperty('inline-size', new Map())).toBe('width')
+		expect(() =>
+			resolvePartitionProperty('margin-inline-end', new Map([['writing-mode', 'vertical-rl']])),
+		).toThrow('Partition requires horizontal writing mode')
+		expect(comparePartitionRanks([1, -11, 0, 1, 0, 0], [0, 10, 0, 1, 0, 1])).toBeGreaterThan(0)
+		expect(comparePartitionRanks([1, -11, 0, 1, 0, 0], [1, -2, 0, 1, 0, 1])).toBeLessThan(0)
+		expect(comparePartitionRanks([0, 10, 0, 1, 0, 1], [0, 10, 0, 1, 0, 1])).toBe(0)
+	})
+	it('reads component winners and skips competing classes and resolved logical margins', async () => {
+		const root = render('<div class="container p-2 me-auto concealed"></div>')
+		const element = requireValue(root.firstElementChild)
+		const built =
+			'@layer bootstrap { .container { max-width: 200px } } .concealed:not(:focus) { padding: 0 !important } .p-2 { padding: 8px !important } .me-auto { margin-right: auto !important }'
+		const compiled =
+			'@layer utilities { .container { @media (width >= 1px) { @supports (display: block) { max-width: 320px } } @media (width < 1px) { max-width: 900px } } .p-2 { padding: 4px } .me-auto { margin-inline-end: auto } }'
+		const recipe =
+			'@layer bootstrap { .container { max-width: 200px } } .concealed:not(:focus) { padding: 0 !important } @layer utilities { .p-2 { padding: 4px } .me-auto { margin-inline-end: auto } }'
+		const bootstrap = new CSSStyleSheet()
+		bootstrap.replaceSync(built)
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync(compiled)
+		const tuned = new CSSStyleSheet()
+		tuned.replaceSync(recipe)
+		const options = {
+			bootstrap,
+			tailwind,
+			references: new Map(
+				readClassLonghands(['container', 'p-2', 'me-auto'], [innerWidth], [compiled]).map((row) => [
+					row.name,
+					row.values,
+				]),
+			),
+			utilities: ['p-2', 'me-auto'],
+			components: ['container'],
+			rules: await readPartitionRules([bootstrap, tailwind, tuned]),
+			faces: { unexcluded: [tailwind, bootstrap], tailwindcss: [tuned] },
+		}
+		expect(
+			options.rules
+				.get(tailwind)
+				?.filter(({ rule }) => rule instanceof CSSNestedDeclarations)
+				.map(({ selector, context, layer }) => ({ selector, context, layer })),
+		).toEqual([
+			{
+				selector: '.container',
+				context: '@media (width >= 1px) and @supports (display: block)',
+				layer: 'utilities',
+			},
+			{ selector: '.container', context: '@media (width < 1px)', layer: 'utilities' },
+		])
+		try {
+			const plain = adoptSheet(built)
+			const baseline = readLonghands(element)
+			const combined = adoptSheet(compiled)
+			const unexcluded = readLonghands(element)
+			combined.release()
+			plain.release()
+			const served = adoptSheet(recipe)
+			try {
+				const subject = {
+					key: 'winner',
+					element,
+					values: { bootstrap: baseline, unexcluded, tailwindcss: readLonghands(element) },
+				}
+				const result = collectPartition([subject], options)
+				expect(result.violations).toEqual([])
+				expect(result.clauses).toEqual({ 1: 0, 2: 2, 3: 0 })
+				expect(result.skipped[1]).toEqual({ competing: 4, resolved: 1, masked: 0, geometry: 0 })
+				expect(result.skipped[3]).toEqual({ competing: 4, resolved: 1, masked: 0, geometry: 0 })
+				expect(result.differences).toEqual({ utilities: 0, components: 1 })
+				const control = collectPartition(
+					[{ ...subject, values: { ...subject.values, unexcluded: baseline } }],
+					options,
+				)
+				expect(control.violations).toEqual([
+					{
+						key: 'winner',
+						longhand: 'max-width',
+						face: 'unexcluded',
+						winner: 'tailwindcss',
+						expected: '320px',
+						read: '200px',
+						clause: 2,
+					},
+				])
+			} finally {
+				served.release()
+			}
+		} finally {
+			root.remove()
+		}
+	})
+	it('compares only longhands declared by the winning system under each face', async () => {
+		const root = render('<div class="border-1"></div><div class="container"></div>')
+		const elements = [...root.children]
+		const built =
+			'@layer bootstrap { .container { max-width: 200px } } .border-1 { border-width: 1px !important }'
+		const compiled =
+			'@layer utilities { .border-1 { border-width: 1px; border-style: solid } .container { max-width: 320px; visibility: collapse } }'
+		const recipe =
+			'@layer bootstrap { .container { max-width: 200px } } @layer utilities { .border-1 { border-width: 1px; border-style: solid } }'
+		const bootstrap = new CSSStyleSheet()
+		bootstrap.replaceSync(built)
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync(compiled)
+		const tuned = new CSSStyleSheet()
+		tuned.replaceSync(recipe)
+		const options = {
+			bootstrap,
+			tailwind,
+			references: new Map(
+				readClassLonghands(['border-1', 'container'], [innerWidth], [compiled]).map((row) => [
+					row.name,
+					row.values,
+				]),
+			),
+			utilities: ['border-1'],
+			components: ['container'],
+			rules: await readPartitionRules([bootstrap, tailwind, tuned]),
+			faces: { unexcluded: [tailwind, bootstrap], tailwindcss: [tuned] },
+		}
+		const plain = adoptSheet(built)
+		try {
+			const baseline = elements.map((element) => readLonghands(element))
+			const combined = adoptSheet(compiled)
+			const unexcluded = elements.map((element) => readLonghands(element))
+			combined.release()
+			plain.release()
+			const served = adoptSheet(recipe)
+			try {
+				const subjects = elements.map((element, index) => ({
+					key: element.className,
+					element,
+					values: {
+						bootstrap: requireValue(baseline[index]),
+						unexcluded: requireValue(unexcluded[index]),
+						tailwindcss: readLonghands(element),
+					},
+				}))
+				const result = collectPartition(subjects, options)
+				expect(result.violations).toEqual([])
+				expect(result.clauses).toEqual({ 1: 4, 2: 3, 3: 4 })
+				expect(result.skipped[3]?.masked).toBe(4)
+				const control = collectPartition(
+					subjects.map((subject) => ({
+						...subject,
+						values: { ...subject.values, unexcluded: subject.values.bootstrap },
+					})),
+					options,
+				)
+				expect(
+					control.violations
+						.filter(({ key }) => key === 'border-1')
+						.map(({ longhand, winner }) => [longhand, winner]),
+				).toEqual([
+					['border-top-style', 'tailwindcss'],
+					['border-right-style', 'tailwindcss'],
+					['border-bottom-style', 'tailwindcss'],
+					['border-left-style', 'tailwindcss'],
+				])
+			} finally {
+				served.release()
+			}
+		} finally {
+			plain.release()
+			root.remove()
+		}
+	})
+	it('partitions a shared utility and detects a planted mismatch until its name is removed', async () => {
+		const root = render('<div class="mt-3"></div>')
+		const element = requireValue(root.firstElementChild)
+		const bootstrap = new CSSStyleSheet()
+		bootstrap.replaceSync('.mt-3 { margin-top: 16px }')
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync('@layer utilities { .mt-3 { margin-top: 12px } }')
+		const references = new Map(
+			readClassLonghands(['mt-3'], [innerWidth], ['.mt-3 { margin-top: 12px }']).map((row) => [
+				row.name,
+				row.values,
+			]),
+		)
+		const options = {
+			bootstrap,
+			tailwind,
+			references,
+			utilities: ['mt-3'],
+			components: [],
+			rules: await readPartitionRules([bootstrap, tailwind]),
+			faces: { unexcluded: [tailwind, bootstrap], tailwindcss: [tailwind] },
+		}
+		try {
+			const plain = adoptSheet('.mt-3 { margin-top: 16px }')
+			const baseline = readLonghands(element)
+			plain.release()
+			const tuned = adoptSheet('@layer utilities { .mt-3 { margin-top: 12px } }')
+			try {
+				const subject = {
+					key: 'fixture',
+					element,
+					values: {
+						bootstrap: baseline,
+						unexcluded: baseline,
+						tailwindcss: readLonghands(element),
+					},
+				}
+				expect(collectPartition([subject], options).violations).toEqual([])
+				const planted = adoptSheet('@layer utilities { .mt-3 { margin-top: 2px } }')
+				try {
+					const violations = collectPartition(
+						[{ ...subject, values: { ...subject.values, tailwindcss: readLonghands(element) } }],
+						options,
+					).violations
+					expect(
+						violations.some(({ clause, longhand }) => clause === 1 && longhand === 'margin-top'),
+					).toBe(true)
+					element.className = ''
+					const removed = readLonghands(element)
+					expect(
+						collectPartition(
+							[
+								{
+									key: 'fixture',
+									element,
+									values: { bootstrap: removed, unexcluded: removed, tailwindcss: removed },
+								},
+							],
+							options,
+						).violations,
+					).toEqual([])
+					element.className = 'mt-3'
+				} finally {
+					planted.release()
+				}
+				expect(collectPartition([subject], options).violations).toEqual([])
+			} finally {
+				tuned.release()
+			}
+		} finally {
+			root.remove()
+		}
+	})
+	it('compares shared names in their page context and detects a changed border color', async () => {
+		const root = render('<div style="--edge: rgb(1, 2, 3)"><div class="border table"></div></div>')
+		const element = requireValue(root.querySelector('.border'))
+		const text = ':root { --edge: black } .border, .table { border-color: var(--edge) }'
+		const sheet = adoptSheet(text)
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync('.border { border-color: var(--foreign) }')
+		const options = {
+			bootstrap: sheet.sheet,
+			tailwind,
+			references: new Map(
+				readClassLonghands(['border'], [innerWidth], [text]).map((row) => [row.name, row.values]),
+			),
+			utilities: ['border'],
+			components: ['table'],
+			rules: await readPartitionRules([sheet.sheet, tailwind]),
+			faces: { unexcluded: [tailwind, sheet.sheet], tailwindcss: [sheet.sheet] },
+		}
+		try {
+			const baseline = readLonghands(element)
+			expect(baseline.get('border-top-color')).toBe('rgb(1, 2, 3)')
+			expect(options.references.get('border')?.get('border-top-color')).not.toBe('rgb(1, 2, 3)')
+			const subject = {
+				key: 'context',
+				element,
+				values: { bootstrap: baseline, unexcluded: baseline, tailwindcss: baseline },
+			}
+			const result = collectPartition([subject], options)
+			expect(result.violations).toEqual([])
+			expect(result.clauses).toEqual({ 1: 0, 2: 8, 3: 4 })
+			expect(result.skipped[1]?.resolved).toBe(4)
+			const control = adoptSheet('.border { border-color: rgb(4, 5, 6) !important }')
+			try {
+				const changed = readLonghands(element)
+				const violations = collectPartition(
+					[
+						{
+							...subject,
+							values: { ...subject.values, unexcluded: changed, tailwindcss: changed },
+						},
+					],
+					options,
+				).violations
+				expect(violations).toHaveLength(12)
+				expect(
+					violations.every(
+						({ expected, read }) => expected === 'rgb(1, 2, 3)' && read === 'rgb(4, 5, 6)',
+					),
+				).toBe(true)
+			} finally {
+				control.release()
+			}
+			expect(
+				collectPartition(
+					[
+						{
+							...subject,
+							values: {
+								...subject.values,
+								unexcluded: readLonghands(element),
+								tailwindcss: readLonghands(element),
+							},
+						},
+					],
+					options,
+				).violations,
+			).toEqual([])
+		} finally {
+			sheet.release()
+			root.remove()
+		}
+	})
 	it('derives unchanged observation windows from computed collapse timing and reduced motion', async () => {
 		try {
 			const variant = { name: 'light-1280', width: 1280, height: 800 }
@@ -1238,7 +1647,7 @@ describe('statechart tables', () => {
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
 				await clickAccessible('button', 'Light')
-				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{/Shift}')
+				await pressKeys('{Shift>}{Tab}{Tab}{Tab}{Tab}{/Shift}')
 				const reached = await walkShowcaseFocus()
 				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
 				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
@@ -1408,7 +1817,7 @@ describe('statechart tables', () => {
 		}
 	}, 30_000)
 
-	it('drives every stylesheet-set and color-mode row through the header buttons', async () => {
+	it('drives every face and color-mode row through the header buttons', async () => {
 		try {
 			await executeScenarios(FACE_SCENARIOS, buildShowcase)
 			await executeScenarios(THEME_SCENARIOS, buildShowcase)
@@ -1417,14 +1826,21 @@ describe('statechart tables', () => {
 			expect(pairs.map(({ transition }) => transition.to)).toEqual([
 				'bootstrap:light',
 				'bootstrap:dark',
+				'unexcluded:light',
+				'unexcluded:dark',
 				'tailwindcss:light',
 				'tailwindcss:dark',
 			])
 			expect(readSelection()).toBe('tailwindcss:dark')
 			expect(FACE_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
+				'bootstrap',
+				'unexcluded',
 				'tailwindcss',
 				'bootstrap',
+				'unexcluded',
+				'tailwindcss',
 				'bootstrap',
+				'unexcluded',
 				'tailwindcss',
 			])
 			expect(THEME_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
@@ -1440,7 +1856,7 @@ describe('statechart tables', () => {
 
 	it('names the row whose assertion reads a state the button did not reach', async () => {
 		try {
-			const row = requireValue(FACE_SCENARIOS[0])
+			const row = requireValue(FACE_SCENARIOS[1])
 			await expect(
 				executeScenarios(
 					[{ ...row, transition: { ...row.transition, to: 'bootstrap' } }],

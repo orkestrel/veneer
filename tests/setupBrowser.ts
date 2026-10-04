@@ -20,7 +20,13 @@ import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test
 import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
-import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import type { SelectorReading } from './types.js'
+import {
+	collectSelectorClasses,
+	createDepartureFamilies,
+	matchesDepartureProof,
+	LAYER_ORDER,
+} from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
@@ -94,7 +100,13 @@ import {
 	createVeneer,
 	createBootstrapPlugins,
 } from '../src/browser/index.js'
-import { collectPreflightPseudos, readLonghands } from './setupStyles.js'
+import {
+	collectPreflightPseudos,
+	matchesConditions,
+	scanSheetRules,
+	readLonghands,
+	readSpecificities,
+} from './setupStyles.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
 
 /** Supplies authored family proof text, including the composition proof itself. */
@@ -129,35 +141,98 @@ declare module 'vitest/browser' {
 }
 
 /**
- * Describes one resolved value the showcase's Tailwind specimens read under each stylesheet set.
+ * Describes one resolved value the showcase's Tailwind specimens read under each face.
  *
  * @remarks
  * `specimen` is the caption title that names the specimen figure. `subject` selects the element
  * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
- * role a person reaches them by. `values` holds the expected value per stylesheet set, and
+ * role a person reaches them by. `values` holds the expected value per face, and
  * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
- * `unexcluded` reads the compile without the Veneer import beside the Bootstrap sheet.
+ * `unexcluded` reads Tailwind without the layer beside the Bootstrap sheet.
  */
 export interface TailwindReading {
 	readonly specimen: string
 	readonly subject: string
 	readonly property: string
-	readonly values: Readonly<Record<Face | 'unexcluded', string>>
-	readonly narrow?: Readonly<Record<Face | 'unexcluded', string>>
+	readonly values: Readonly<Record<Face, string>>
+	readonly narrow?: Readonly<Record<Face, string>>
+}
+
+/** Carries one shared-name element's readings under the served faces. */
+export interface PartitionSubject {
+	readonly key: string
+	readonly element: Element
+	readonly values: Readonly<Record<Face, ReadonlyMap<string, string>>>
+}
+
+/** Supplies Tailwind reference readings, declared sheets, and shared name populations. */
+export interface PartitionOptions {
+	readonly bootstrap: CSSStyleSheet
+	readonly tailwind: CSSStyleSheet
+	readonly references: ReadonlyMap<string, ReadonlyMap<string, string>>
+	readonly utilities: readonly string[]
+	readonly components: readonly string[]
+	readonly rules: ReadonlyMap<CSSStyleSheet, readonly PartitionRule[]>
+	readonly faces: Readonly<Record<'unexcluded' | 'tailwindcss', readonly CSSStyleSheet[]>>
+}
+
+/** Carries a CSSOM rule with Chromium's parsed selectors and its cascade position. */
+export interface PartitionRule {
+	readonly rule: CSSStyleRule | CSSNestedDeclarations
+	readonly selector: string
+	readonly selectors: readonly SelectorReading[]
+	readonly context: string
+	readonly layer: string | undefined
+	readonly order: number
+}
+
+/** Carries a nested rule with its enclosing selector, conditions, and layer. */
+export interface PartitionEntry {
+	readonly rule: CSSRule
+	readonly selector: string
+	readonly context: string
+	readonly layer: string | undefined
+}
+
+/** Carries a matching physical declaration and the cascade rank that selected it. */
+export interface PartitionDeclaration {
+	readonly value: string
+	readonly selector: string
+	readonly names: readonly string[]
+	readonly rank: readonly number[]
+}
+
+/** Names a failed clause with the element, face, and resolved values needed to reproduce it. */
+export interface PartitionViolation {
+	readonly key: string
+	readonly longhand: string
+	readonly face: Face
+	readonly expected: string | undefined
+	readonly read: string | undefined
+	readonly clause: number
+	readonly winner: 'bootstrap' | 'tailwindcss'
+}
+
+/** Counts checked comparisons and excluded longhands by clause and ruling. */
+export interface PartitionResult {
+	readonly violations: readonly PartitionViolation[]
+	readonly clauses: Readonly<Record<number, number>>
+	readonly skipped: Readonly<Record<number, Readonly<Record<string, number>>>>
+	readonly differences: Readonly<Record<'utilities' | 'components', number>>
 }
 
 /**
- * Holds the visible label of the Stylesheets button that selects each stylesheet set.
+ * Holds the visible label of the Stylesheets button that selects each face.
  *
  * @example
  * ```ts
- * FACE_LABELS.tailwindcss // 'Bootstrap with Tailwind'
+ * FACE_LABELS.tailwindcss // 'Tailwind with the layer'
  * ```
  */
 export const FACE_LABELS: Readonly<Record<Face, string>> = Object.freeze({
 	bootstrap: 'Bootstrap only',
 	unexcluded: 'Tailwind without the layer',
-	tailwindcss: 'Bootstrap with Tailwind',
+	tailwindcss: 'Tailwind with the layer',
 })
 
 /**
@@ -197,14 +272,11 @@ export const BODY_BACKGROUNDS: Readonly<Record<Theme, string>> = Object.freeze({
 export const TAILWIND_MEDIUM = 768
 
 /**
- * Lists the values the Bootstrap with Tailwind section reads under each stylesheet set.
+ * Lists the resolved values of the Tailwind specimens under the three faces.
  *
  * @remarks
- * Each row restates what its specimen's caption claims, so a reading that departs from the caption
- * fails. The rows cover Tailwind spacing on a Bootstrap component, Bootstrap spacing keeping its
- * scale, the collapse and container classes both systems name, an important Bootstrap radius
- * against Tailwind's, a Tailwind display utility, a responsive and an arbitrary-value variant, the
- * preflight reverts on a bare image and list, and the named `hidden` attribute departure.
+ * The rows follow the specimen walk from spacing and shared names through preflight, curated
+ * components, and responsive alignment. Narrow values replace the default below the md breakpoint.
  *
  * @example
  * ```ts
@@ -216,87 +288,142 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		specimen: 'Tailwind padding on a Bootstrap button',
 		subject: 'button',
 		property: 'padding-left',
-		values: Object.freeze({ bootstrap: '12px', tailwindcss: '32px', unexcluded: '32px' }),
+		values: Object.freeze({ bootstrap: '12px', unexcluded: '32px', tailwindcss: '32px' }),
 	}),
 	Object.freeze({
-		specimen: 'Bootstrap spacing keeps its scale',
+		specimen: 'Shared spacing, border, and radius',
 		subject: '.mt-3',
 		property: 'margin-top',
-		values: Object.freeze({ bootstrap: '16px', tailwindcss: '16px', unexcluded: '16px' }),
+		values: Object.freeze({ bootstrap: '16px', unexcluded: '16px', tailwindcss: '12px' }),
 	}),
 	Object.freeze({
-		specimen: 'Bootstrap spacing keeps its scale',
+		specimen: 'Shared spacing, border, and radius',
 		subject: '.gap-4',
 		property: 'column-gap',
-		values: Object.freeze({ bootstrap: '24px', tailwindcss: '24px', unexcluded: '24px' }),
+		values: Object.freeze({ bootstrap: '24px', unexcluded: '24px', tailwindcss: '16px' }),
 	}),
 	Object.freeze({
-		specimen: 'Collapse stays visible',
+		specimen: 'Shared spacing, border, and radius',
+		subject: '.rounded',
+		property: 'border-top-left-radius',
+		values: Object.freeze({ bootstrap: '6px', unexcluded: '6px', tailwindcss: '4px' }),
+	}),
+	Object.freeze({
+		specimen: 'Collapse, a name both systems declare',
 		subject: '.collapse',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'block', unexcluded: 'block' }),
+		values: Object.freeze({ bootstrap: 'block', unexcluded: 'block', tailwindcss: 'block' }),
 	}),
 	Object.freeze({
-		specimen: 'Collapse stays visible',
+		specimen: 'Collapse, a name both systems declare',
 		subject: '.collapse',
 		property: 'visibility',
-		values: Object.freeze({ bootstrap: 'visible', tailwindcss: 'visible', unexcluded: 'collapse' }),
+		values: Object.freeze({ bootstrap: 'visible', unexcluded: 'collapse', tailwindcss: 'visible' }),
 	}),
 	Object.freeze({
-		specimen: "Container keeps Bootstrap's widths",
+		specimen: 'Container, a name both systems declare',
 		subject: '.container',
 		property: 'padding-left',
-		values: Object.freeze({ bootstrap: '12px', tailwindcss: '12px', unexcluded: '12px' }),
+		values: Object.freeze({ bootstrap: '12px', unexcluded: '12px', tailwindcss: '12px' }),
 	}),
 	Object.freeze({
-		specimen: "Container keeps Bootstrap's widths",
+		specimen: 'Container, a name both systems declare',
 		subject: '.container',
 		property: 'max-width',
-		values: Object.freeze({ bootstrap: '1140px', tailwindcss: '1140px', unexcluded: '1280px' }),
-		narrow: Object.freeze({ bootstrap: 'none', tailwindcss: 'none', unexcluded: 'none' }),
+		values: Object.freeze({ bootstrap: '1140px', unexcluded: '1280px', tailwindcss: '1140px' }),
+		narrow: Object.freeze({ bootstrap: 'none', unexcluded: 'none', tailwindcss: 'none' }),
 	}),
 	Object.freeze({
 		specimen: 'Pill radius beside rounded-full',
 		subject: 'button',
 		property: 'border-top-left-radius',
-		values: Object.freeze({ bootstrap: '800px', tailwindcss: '800px', unexcluded: '800px' }),
+		values: Object.freeze({ bootstrap: '800px', unexcluded: '800px', tailwindcss: '800px' }),
 	}),
 	Object.freeze({
 		specimen: 'Tailwind grid in a card body',
 		subject: '.grid',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'grid', unexcluded: 'grid' }),
+		values: Object.freeze({ bootstrap: 'block', unexcluded: 'grid', tailwindcss: 'grid' }),
 	}),
 	Object.freeze({
 		specimen: 'Tailwind variant at the md breakpoint',
 		subject: '.md\\:flex',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'block', tailwindcss: 'flex', unexcluded: 'flex' }),
-		narrow: Object.freeze({ bootstrap: 'block', tailwindcss: 'block', unexcluded: 'block' }),
+		values: Object.freeze({ bootstrap: 'block', unexcluded: 'flex', tailwindcss: 'flex' }),
+		narrow: Object.freeze({ bootstrap: 'block', unexcluded: 'block', tailwindcss: 'block' }),
 	}),
 	Object.freeze({
 		specimen: 'Arbitrary margin value',
 		subject: '.mt-\\[1rem\\]',
 		property: 'margin-top',
-		values: Object.freeze({ bootstrap: '0px', tailwindcss: '16px', unexcluded: '16px' }),
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '16px', tailwindcss: '16px' }),
+	}),
+	Object.freeze({
+		specimen: 'Bare heading beside a heading class',
+		subject: 'h5:not([class])',
+		property: 'font-size',
+		values: Object.freeze({ bootstrap: '20px', unexcluded: '20px', tailwindcss: '16px' }),
+	}),
+	Object.freeze({
+		specimen: 'Bare heading beside a heading class',
+		subject: '.h5',
+		property: 'font-size',
+		values: Object.freeze({ bootstrap: '20px', unexcluded: '20px', tailwindcss: '20px' }),
+	}),
+	Object.freeze({
+		specimen: "Bootstrap card on Tailwind's reset",
+		subject: '.card-title',
+		property: 'font-weight',
+		values: Object.freeze({ bootstrap: '500', unexcluded: '500', tailwindcss: '500' }),
+	}),
+	Object.freeze({
+		specimen: "Bootstrap card on Tailwind's reset",
+		subject: '.card-text',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '16px', unexcluded: '16px', tailwindcss: '16px' }),
+	}),
+	Object.freeze({
+		specimen: "Bootstrap card on Tailwind's reset",
+		subject: 'p:not([class])',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '16px', unexcluded: '16px', tailwindcss: '0px' }),
 	}),
 	Object.freeze({
 		specimen: 'Bare image and list',
 		subject: 'img',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'inline', tailwindcss: 'inline', unexcluded: 'block' }),
+		values: Object.freeze({ bootstrap: 'inline', unexcluded: 'block', tailwindcss: 'block' }),
 	}),
 	Object.freeze({
 		specimen: 'Bare image and list',
 		subject: 'ul',
 		property: 'list-style-type',
-		values: Object.freeze({ bootstrap: 'disc', tailwindcss: 'disc', unexcluded: 'none' }),
+		values: Object.freeze({ bootstrap: 'disc', unexcluded: 'none', tailwindcss: 'none' }),
+	}),
+	Object.freeze({
+		specimen: 'Icon in a Bootstrap button',
+		subject: 'svg.bi',
+		property: 'display',
+		values: Object.freeze({ bootstrap: 'inline', unexcluded: 'block', tailwindcss: 'inline' }),
 	}),
 	Object.freeze({
 		specimen: 'Hidden attribute with a display utility',
 		subject: '[hidden]',
 		property: 'display',
-		values: Object.freeze({ bootstrap: 'flex', tailwindcss: 'none', unexcluded: 'none' }),
+		values: Object.freeze({ bootstrap: 'flex', unexcluded: 'none', tailwindcss: 'none' }),
+	}),
+	Object.freeze({
+		specimen: 'Border width without a border style',
+		subject: '.border-1',
+		property: 'border-top-width',
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '1px', tailwindcss: '1px' }),
+	}),
+	Object.freeze({
+		specimen: 'Responsive alignment at the md breakpoint',
+		subject: '.text-center.text-md-start',
+		property: 'text-align',
+		values: Object.freeze({ bootstrap: 'left', unexcluded: 'left', tailwindcss: 'left' }),
+		narrow: Object.freeze({ bootstrap: 'center', unexcluded: 'center', tailwindcss: 'center' }),
 	}),
 ])
 
@@ -428,7 +555,7 @@ export function collectContrastSubjects(): readonly Element[] {
 	const region = page.getByRole('region', { name: 'Containers', exact: true }).element()
 	const figure = requireValue(region.querySelector('figure'), 'Containers holds no specimen')
 	return Object.freeze([
-		page.getByRole('heading', { level: 1 }).element(),
+		page.getByRole('banner').getByRole('heading', { level: 1 }).element(),
 		requireValue(region.querySelector(':scope > p'), 'Containers carries no lead'),
 		requireValue(figure.querySelector('figcaption > span'), 'The specimen carries no title'),
 		resolveRendered('link', 'Containers'),
@@ -575,10 +702,10 @@ export function readPressed(label: string): boolean {
 }
 
 /**
- * Reads the stylesheet set the Stylesheets buttons announce as selected.
+ * Reads the face the Stylesheets buttons announce as selected.
  *
  * @returns The face whose button announces itself pressed.
- * @throws Thrown when both buttons, or neither, announce themselves pressed.
+ * @throws Thrown when the count of pressed face buttons is not exactly one.
  *
  * @example
  * ```ts
@@ -586,11 +713,19 @@ export function readPressed(label: string): boolean {
  * ```
  */
 export function readFace(): Face {
-	const bootstrap = readPressed(FACE_LABELS.bootstrap)
-	if (bootstrap === readPressed(FACE_LABELS.tailwindcss)) {
-		throw new Error(`The Stylesheets buttons announce ${bootstrap ? 'both' : 'neither'} as pressed`)
+	const selected: Face[] = []
+	for (const face of Object.keys(FACE_LABELS)) {
+		if (isFace(face) && readPressed(FACE_LABELS[face])) selected.push(face)
 	}
-	return bootstrap ? 'bootstrap' : 'tailwindcss'
+	if (selected.length !== 1) {
+		throw new Error(`The Stylesheets buttons announce ${selected.length} faces as pressed`)
+	}
+	return requireValue(selected[0])
+}
+
+// Accepts only a key of the announced face labels.
+function isFace(value: string): value is Face {
+	return Object.hasOwn(FACE_LABELS, value)
 }
 
 /**
@@ -646,9 +781,9 @@ export async function waitForPaint(): Promise<void> {
 }
 
 /**
- * Selects a stylesheet set through its Stylesheets button and waits for the settled paint.
+ * Selects a face through its Stylesheets button and waits for the settled paint.
  *
- * @param face - The stylesheet set to select.
+ * @param face - The face to select.
  * @returns A promise resolving after the button announces itself pressed and the paint settles.
  * @throws Thrown when the button is not reachable or never announces itself pressed.
  *
@@ -692,7 +827,7 @@ export async function applyTheme(name: string): Promise<void> {
  *
  * @example
  * ```ts
- * resolveSpecimen('Collapse stays visible').localName // 'figure'
+ * resolveSpecimen('Collapse, a name both systems declare').localName // 'figure'
  * ```
  */
 export function resolveSpecimen(title: string): HTMLElement {
@@ -706,10 +841,10 @@ export function resolveSpecimen(title: string): HTMLElement {
 }
 
 /**
- * Resolves the value one Tailwind reading expects under a stylesheet set at a viewport width.
+ * Resolves the value one Tailwind reading expects under a face at a viewport width.
  *
  * @param reading - The reading.
- * @param face - The selected stylesheet set or the unexcluded control compile.
+ * @param face - The selected face or the unexcluded control compile.
  * @param width - The viewport width in pixels.
  * @returns The `narrow` value below `TAILWIND_MEDIUM` where the reading declares one, and the
  * `values` entry otherwise.
@@ -719,11 +854,7 @@ export function resolveSpecimen(title: string): HTMLElement {
  * resolveExpectation(reading, 'tailwindcss', 390)
  * ```
  */
-export function resolveExpectation(
-	reading: TailwindReading,
-	face: Face | 'unexcluded',
-	width: number,
-): string {
+export function resolveExpectation(reading: TailwindReading, face: Face, width: number): string {
 	const values = width < TAILWIND_MEDIUM ? (reading.narrow ?? reading.values) : reading.values
 	return values[face]
 }
@@ -776,16 +907,15 @@ export interface SurfaceDeparture {
 }
 
 /**
- * Collects the blocks of the main region that precede the Bootstrap with Tailwind group.
+ * Collects the blocks of the main region that precede the Tailwind with the layer group.
  *
  * @returns The group headings and sections in page order.
- * @throws Thrown when the page renders no main region or no Bootstrap with Tailwind heading.
+ * @throws Thrown when the page renders no main region or no Tailwind heading.
  *
  * @remarks
  * The population is the children of each group block the main region holds, a population that
- * carries no single role, so it is walked through the platform's child lists. The Tailwind group is
- * the one part of the page meant to change between stylesheet sets, so the walk stops at its
- * heading.
+ * carries no single role, so it is walked through the platform's child lists. The separate Tailwind
+ * specimen readings own the Tailwind group, so this walk stops at its heading.
  *
  * @example
  * ```ts
@@ -794,9 +924,7 @@ export interface SurfaceDeparture {
  */
 export function collectBootstrapGroups(): readonly Element[] {
 	const main = page.getByRole('main').element()
-	const heading = page
-		.getByRole('heading', { name: 'Bootstrap with Tailwind', exact: true, level: 2 })
-		.element()
+	const heading = page.getByRole('heading', { name: 'Tailwind', exact: true, level: 2 }).element()
 	const blocks = [...main.children].flatMap((group) => [...group.children])
 	return Object.freeze(blocks.slice(0, blocks.indexOf(heading)))
 }
@@ -935,7 +1063,7 @@ export function readSurface(
 	}
 }
 
-/** Reads the page chrome with identical selected-face announcements under each sheet set.
+/** Reads the page chrome with identical selected-face announcements under each face.
  * @remarks The intentional Tailwind-only examples are excluded from the grid's height during
  * this reading, as they are from the Bootstrap section comparison. Their own matrix reads them.
  * @param face - The announced face whose selected buttons and status are normalized for comparison.
@@ -1019,6 +1147,406 @@ export async function readOpenShowcase(
 }
 
 /**
+ * Reads the engine's authored output for an open component and its inserted tip.
+ * @param context - The component reached through its controls.
+ * @returns Class tokens, inline styles, and Popper attributes in document order, followed by the body's style.
+ * @remarks Generated placement names and tip identifiers are normalized. Computed styles and
+ * geometry belong to the partition, so this reading contains only attributes the engine writes.
+ * @throws Thrown when the component region or its inserted description is absent.
+ * @example
+ * ```ts
+ * await readEngineOutput(context)
+ * ```
+ */
+export async function readEngineOutput(context: ComponentSpecimen): Promise<readonly string[]> {
+	await settleShowcaseScroll()
+	await waitForPaint()
+	const roots = [page.getByRole('region', { name: context.region, exact: true }).element()]
+	const description = context.buttons?.get(context.control)?.getAttribute('aria-describedby')
+	if (description) roots.push(requireValue(document.getElementById(description)))
+	const output: string[] = []
+	for (const [rootIndex, root] of roots.entries()) {
+		for (const [index, element] of [root, ...root.querySelectorAll('*')].entries()) {
+			output.push(
+				JSON.stringify([
+					rootIndex,
+					index,
+					element.localName,
+					[...element.classList].sort(),
+					...['style', 'data-popper-placement', 'data-bs-popper'].map(
+						(attribute) =>
+							element
+								.getAttribute(attribute)
+								?.replace(/--vn-placement-\d+/gu, '--vn-placement-normalized')
+								.replace(/(?:tooltip|popover)\d+/gu, 'inserted-tip') ?? null,
+					),
+				]),
+			)
+		}
+	}
+	output.push(JSON.stringify(['body', document.body.getAttribute('style')]))
+	return Object.freeze(output)
+}
+
+/**
+ * Reads each sheet's selectors through Chromium and retains its CSSOM cascade positions.
+ * @param sheets - The standalone and served sheets used by the partition.
+ * @returns Rules indexed by their source sheet, with native selector specificities.
+ * @throws Thrown when Chromium cannot parse a selector.
+ * @example
+ * ```ts
+ * (await readPartitionRules([])).size // 0
+ * ```
+ */
+export async function readPartitionRules(
+	sheets: readonly CSSStyleSheet[],
+): Promise<ReadonlyMap<CSSStyleSheet, readonly PartitionRule[]>> {
+	const sources = sheets.map((sheet) => {
+		const pending: PartitionEntry[] = Array.from(sheet.cssRules, (rule) => ({
+			rule,
+			selector: '',
+			context: '',
+			layer: undefined,
+		})).reverse()
+		const entries: PartitionEntry[] = []
+		while (pending.length > 0) {
+			const entry = requireValue(pending.pop())
+			const { rule } = entry
+			const selector = rule instanceof CSSStyleRule ? rule.selectorText : entry.selector
+			entries.push({ ...entry, selector })
+			if (!(rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule)) continue
+			const layer =
+				rule instanceof CSSLayerBlockRule
+					? entry.layer === undefined
+						? rule.name
+						: `${entry.layer}.${rule.name}`
+					: entry.layer
+			const context =
+				rule instanceof CSSMediaRule ||
+				rule instanceof CSSSupportsRule ||
+				rule instanceof CSSContainerRule
+					? [
+							entry.context,
+							`${rule instanceof CSSMediaRule ? '@media' : rule instanceof CSSSupportsRule ? '@supports' : '@container'} ${rule.conditionText}`,
+						]
+							.filter(Boolean)
+							.join(' and ')
+					: entry.context
+			for (const child of Array.from(rule.cssRules).reverse())
+				pending.push({ rule: child, selector, context, layer })
+		}
+		return { sheet, entries }
+	})
+	const selectors = [
+		...new Set(
+			sources.flatMap(({ entries }) =>
+				entries.flatMap(({ rule, selector }) =>
+					rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations ? [selector] : [],
+				),
+			),
+		),
+	]
+	// Marker selectors delimit the original lists without parsing selector syntax in JavaScript.
+	const markers = new Map(
+		selectors.map((selector, index) => [`.partition-marker-${index}`, selector]),
+	)
+	const readings = await readSpecificities(
+		selectors.length === 0
+			? []
+			: [[...markers].map(([marker, selector]) => marker + ', ' + selector).join(', ')],
+	)
+	const parsed = new Map<string, SelectorReading[]>()
+	let selected: SelectorReading[] | undefined
+	for (const reading of readings[0] ?? []) {
+		const original = markers.get(reading.selector)
+		if (original !== undefined) {
+			selected = []
+			parsed.set(original, selected)
+		} else requireValue(selected).push(reading)
+	}
+	return new Map(
+		sources.map(({ sheet, entries }) => [
+			sheet,
+			entries.flatMap(({ rule, selector, context, layer }, order) =>
+				rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations
+					? [
+							{
+								rule,
+								selector,
+								context,
+								layer,
+								order,
+								selectors: requireValue(parsed.get(selector)),
+							},
+						]
+					: [],
+			),
+		]),
+	)
+}
+
+/**
+ * Maps a logical longhand to the physical longhand in a horizontal showcase reading.
+ * @param property - The CSSOM longhand.
+ * @param values - The element's computed writing mode and direction.
+ * @returns The corresponding physical longhand.
+ * @throws Thrown when the showcase introduces a vertical writing mode.
+ * @example
+ * ```ts
+ * resolvePartitionProperty('margin-inline-end', new Map()) // 'margin-right'
+ * ```
+ */
+export function resolvePartitionProperty(
+	property: string,
+	values: ReadonlyMap<string, string>,
+): string {
+	const mode = values.get('writing-mode')
+	if (mode !== undefined && mode !== 'horizontal-tb')
+		throw new Error('Partition requires horizontal writing mode')
+	const reversed = values.get('direction') === 'rtl'
+	return property
+		.replace('inline-start', reversed ? 'right' : 'left')
+		.replace('inline-end', reversed ? 'left' : 'right')
+		.replace('block-start', 'top')
+		.replace('block-end', 'bottom')
+		.replace('inline-size', 'width')
+		.replace('block-size', 'height')
+		.replace(/^inset-(top|right|bottom|left)$/, '$1')
+}
+
+/**
+ * Reads an authored longhand or the variable-bearing shorthand CSSOM retains for it.
+ * @param style - The rule's declaration block.
+ * @param property - A longhand enumerated by CSSOM.
+ * @returns The declared value before layout and custom-property resolution.
+ * @example
+ * ```ts
+ * readPartitionValue(document.body.style, 'margin-top') // ''
+ * ```
+ */
+export function readPartitionValue(style: CSSStyleDeclaration, property: string): string {
+	return (
+		style.getPropertyValue(property) ||
+		style.getPropertyValue(property.replace(/^border-(top|right|bottom|left)-/, 'border-')) ||
+		style.getPropertyValue(property.replace(/-(width|style|color)$/, '')) ||
+		style.getPropertyValue(property.slice(0, property.lastIndexOf('-'))) ||
+		(property.startsWith('border-') ? style.getPropertyValue('border') : '')
+	)
+}
+
+/**
+ * Compares cascade ranks in importance, layer, specificity, sheet, and rule order.
+ * @param first - The candidate declaration's rank.
+ * @param second - The incumbent declaration's rank.
+ * @returns A positive value when the candidate outranks the incumbent, zero for equality.
+ * @example
+ * ```ts
+ * comparePartitionRanks([1, 2], [1, 1]) // 1
+ * ```
+ */
+export function comparePartitionRanks(first: readonly number[], second: readonly number[]): number {
+	for (let index = 0; index < first.length; index += 1) {
+		const difference = requireValue(first[index]) - requireValue(second[index])
+		if (difference !== 0) return difference
+	}
+	return 0
+}
+
+/**
+ * Partitions shared-name readings according to the winning system on each face.
+ * @param subjects - Shared-name carriers read once under each served face.
+ * @param options - Reference readings, source sheets, and parsed rules of each face.
+ * @returns Violations with winners, comparisons and skips per clause, and distinct differences.
+ * @remarks Clause 1 is utility tailwindcss, clause 2 is component on both faces, and clause 3 is
+ * utility unexcluded. Competing rules, resolved declarations, masked borders, and geometry are
+ * skipped in that order. Bootstrap winners use the same element's Bootstrap reading.
+ * @throws Thrown when a Tailwind winner lacks a reference or a sheet lacks parsed rules.
+ * @example
+ * ```ts
+ * collectPartition([], options).violations // []
+ * ```
+ */
+export function collectPartition(
+	subjects: readonly PartitionSubject[],
+	options: PartitionOptions,
+): PartitionResult {
+	const violations: PartitionViolation[] = []
+	const clauses: Record<number, number> = { 1: 0, 2: 0, 3: 0 }
+	const skipped: Record<number, Record<string, number>> = Object.fromEntries(
+		[1, 2, 3].map((clause) => [clause, { competing: 0, resolved: 0, masked: 0, geometry: 0 }]),
+	)
+	const differences = { utilities: new Set<string>(), components: new Set<string>() }
+	const defined = new Set<string>()
+	for (const sheet of [options.bootstrap, options.tailwind]) {
+		for (const { rule } of scanSheetRules(sheet)) {
+			if (rule instanceof CSSPropertyRule) defined.add(rule.name)
+			if (rule instanceof CSSStyleRule && rule.selectorText.includes(':root'))
+				for (const property of rule.style) if (property.startsWith('--')) defined.add(property)
+		}
+	}
+	for (const subject of subjects) {
+		const matched = new Map<CSSStyleSheet, Map<string, PartitionDeclaration[]>>()
+		for (const [sheet, rules] of options.rules) {
+			const declarations = new Map<string, PartitionDeclaration[]>()
+			for (const entry of rules) {
+				if (
+					!subject.element.matches(entry.selector) ||
+					!matchesConditions(entry.rule, subject.element)
+				)
+					continue
+				for (const selector of entry.selectors) {
+					if (!subject.element.matches(selector.selector)) continue
+					const names = collectSelectorClasses(selector.selector)
+					for (const property of entry.rule.style) {
+						if (property.startsWith('--')) continue
+						const physical = resolvePartitionProperty(property, subject.values.bootstrap)
+						const important = entry.rule.style.getPropertyPriority(property) === 'important'
+						const layer =
+							entry.layer === undefined
+								? LAYER_ORDER.length + 1
+								: LAYER_ORDER.findIndex((name) => name === entry.layer) + 1
+						if (layer === 0) throw new Error('Unknown partition layer: ' + entry.layer)
+						const declaration: PartitionDeclaration = {
+							value: readPartitionValue(entry.rule.style, property),
+							selector: selector.selector,
+							names,
+							rank: [
+								Number(important),
+								important ? -layer : layer,
+								...selector.specificity,
+								entry.order,
+							],
+						}
+						const population = declarations.get(physical) ?? []
+						population.push(declaration)
+						declarations.set(physical, population)
+					}
+				}
+			}
+			matched.set(sheet, declarations)
+		}
+		for (const name of subject.element.classList) {
+			const utility = options.utilities.includes(name)
+			if (!utility && !options.components.includes(name)) continue
+			const selector = '.' + CSS.escape(name)
+			const sources = new Map<CSSStyleSheet, Map<string, PartitionDeclaration>>()
+			for (const sheet of [options.bootstrap, options.tailwind]) {
+				const declared = new Map<string, PartitionDeclaration>()
+				for (const [property, declarations] of requireValue(matched.get(sheet))) {
+					for (const declaration of declarations) {
+						if (!declaration.names.includes(name)) continue
+						const previous = declared.get(property)
+						if (
+							previous === undefined ||
+							comparePartitionRanks(declaration.rank, previous.rank) > 0
+						)
+							declared.set(property, declaration)
+					}
+				}
+				sources.set(sheet, declared)
+			}
+			const bootstrap = requireValue(sources.get(options.bootstrap))
+			const tailwind = requireValue(sources.get(options.tailwind))
+			for (const face of ['unexcluded', 'tailwindcss'] as const) {
+				const clause = utility ? (face === 'tailwindcss' ? 1 : 3) : 2
+				const exclusions = requireValue(skipped[clause])
+				const faceDeclarations = new Map<string, PartitionDeclaration[]>()
+				for (const [index, sheet] of options.faces[face].entries()) {
+					for (const [property, declarations] of requireValue(matched.get(sheet))) {
+						const population = faceDeclarations.get(property) ?? []
+						population.push(
+							...declarations.map((declaration) => ({
+								...declaration,
+								rank: [
+									...declaration.rank.slice(0, -1),
+									index,
+									requireValue(declaration.rank.at(-1)),
+								],
+							})),
+						)
+						faceDeclarations.set(property, population)
+					}
+				}
+				for (const property of new Set([...bootstrap.keys(), ...tailwind.keys()])) {
+					if (face === 'tailwindcss' && !(utility ? tailwind : bootstrap).has(property)) continue
+					const winner =
+						tailwind.has(property) &&
+						(!bootstrap.has(property) || (utility ? face === 'tailwindcss' : face === 'unexcluded'))
+							? 'tailwindcss'
+							: 'bootstrap'
+					const declaration = (winner === 'tailwindcss' ? tailwind : bootstrap).get(property)
+					const candidates = faceDeclarations.get(property) ?? []
+					const own = candidates
+						.filter((candidate) => candidate.names.includes(name))
+						.sort((a, b) => comparePartitionRanks(b.rank, a.rank))[0]
+					const value = declaration?.value ?? ''
+					let exclusion: string | undefined
+					if (
+						own !== undefined &&
+						candidates.some(
+							(candidate) =>
+								candidate.selector !== selector &&
+								candidate !== own &&
+								comparePartitionRanks(candidate.rank, own.rank) > 0,
+						)
+					)
+						exclusion = 'competing'
+					else if (
+						/\b(auto|inherit|currentcolor)\b/i.test(value) ||
+						value.includes('%') ||
+						/calc\([^)]*\b[\d.]+(?:[sld]?v[whib]|vmin|vmax)\b/i.test(value) ||
+						[...value.matchAll(/var\(\s*(--[\w-]+)/g)].some(
+							(match) => !defined.has(requireValue(match[1])),
+						)
+					)
+						exclusion = 'resolved'
+					else if (
+						/^border-(top|right|bottom|left)-width$/.test(property) &&
+						subject.values.bootstrap.get(property.replace(/width$/, 'style')) === 'none'
+					)
+						exclusion = 'masked'
+					else if (
+						/^(width|height|inline-size|block-size|inset(?:-|$)|top$|right$|bottom$|left$|grid-template-|position-area$)/.test(
+							property,
+						) ||
+						(/^(min-|max-|flex-basis$)/.test(property) && /%|\bauto\b/.test(value))
+					)
+						exclusion = 'geometry'
+					if (exclusion !== undefined) {
+						exclusions[exclusion] = (exclusions[exclusion] ?? 0) + 1
+						continue
+					}
+					clauses[clause] = (clauses[clause] ?? 0) + 1
+					const expected =
+						winner === 'tailwindcss'
+							? requireValue(options.references.get(name)).get(property)
+							: subject.values.bootstrap.get(property)
+					const read = subject.values[face].get(property)
+					if (expected !== read)
+						violations.push({
+							key: subject.key,
+							longhand: property,
+							face,
+							winner,
+							expected,
+							read,
+							clause,
+						})
+					if (subject.values.tailwindcss.get(property) !== subject.values.unexcluded.get(property))
+						differences[utility ? 'utilities' : 'components'].add(subject.key + '\0' + property)
+				}
+			}
+		}
+	}
+	return {
+		violations,
+		clauses,
+		skipped,
+		differences: { utilities: differences.utilities.size, components: differences.components.size },
+	}
+}
+
+/**
  * Collects every value that differs between two surface readings.
  *
  * @param before - The earlier reading.
@@ -1068,7 +1596,7 @@ function splitLine(line: string): readonly [string, string] {
 	return [line.slice(0, separator), line.slice(separator + 2)]
 }
 
-// Puts the showcase under the arranged stylesheet set; a person reaches it by one button press.
+// Puts the showcase under the arranged face; a person reaches it by one button press.
 async function arrangeFace(_showcase: Showcase, face: Face): Promise<void> {
 	if (readFace() !== face) await applyFace(face)
 }
@@ -1078,22 +1606,33 @@ async function actOnFace(_showcase: Showcase, face: Face): Promise<void> {
 	await clickAccessible('button', FACE_LABELS[face])
 }
 
-// Reads the pressed pair, the status sentence, and a resolved padding the selected sheets decide.
+// Reads all pressed states, the status, both spacing witnesses, and the served sheet order.
 async function assertFace(_showcase: Showcase, face: Face): Promise<void> {
-	const other: Face = face === 'bootstrap' ? 'tailwindcss' : 'bootstrap'
-	await waitForState('button', FACE_LABELS[face], 'pressed=true')
-	await waitForState('button', FACE_LABELS[other], 'pressed=false')
+	for (const key of Object.keys(FACE_LABELS)) {
+		if (isFace(key)) await waitForState('button', FACE_LABELS[key], `pressed=${key === face}`)
+	}
 	await waitForText(
-		'the status names the selected stylesheet set',
+		'the status names the selected face',
 		() => readPerception('Showcase state'),
 		`${FACE_LABELS[face]}, ${readTheme()} color mode`,
 		{ exact: true },
 	)
 	await waitForPaint()
-	const witness = requireValue(TAILWIND_READINGS[0])
-	const value = readTailwind(witness)
-	if (value !== witness.values[face]) {
-		throw new Error(`${witness.specimen} reads ${value} where ${witness.values[face]} is expected`)
+	for (const witness of TAILWIND_READINGS.slice(0, 2)) {
+		const value = readTailwind(witness)
+		if (value !== witness.values[face]) {
+			throw new Error(
+				`${witness.specimen} reads ${value} where ${witness.values[face]} is expected`,
+			)
+		}
+	}
+	const expected =
+		face === 'unexcluded' ? ['veneer-unexcluded', 'veneer-bootstrap'] : [`veneer-${face}`]
+	const ids = [...document.querySelectorAll('style[id^="veneer-"]')].map(({ id }) => id)
+	if (ids.join(',') !== expected.join(',')) {
+		throw new Error(
+			`The ${face} face serves ${ids.join(',')} where ${expected.join(',')} is expected`,
+		)
 	}
 }
 
@@ -1126,11 +1665,11 @@ async function assertTheme(_showcase: Showcase, theme: Theme): Promise<void> {
 }
 
 /**
- * Lists the stylesheet-set transitions the Stylesheets buttons drive, one per button per face.
+ * Lists the face transitions the Stylesheets buttons drive, one per button per face.
  *
  * @remarks
- * The event is the stylesheet set a pressed button selects, which is the value the showcase reads
- * from that button. Each row is named for the button it presses, and the two rows pressing the
+ * The event is the face a pressed button selects, which is the value the showcase reads
+ * from that button. Each row is named for the button it presses, and the three rows pressing the
  * already selected button leave the face where they found it.
  *
  * @example
@@ -1141,7 +1680,29 @@ async function assertTheme(_showcase: Showcase, theme: Theme): Promise<void> {
 export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> = Object.freeze([
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'bootstrap becomes tailwindcss through the Bootstrap with Tailwind button',
+			name: 'bootstrap stays bootstrap through the Bootstrap only button',
+			from: 'bootstrap',
+			event: 'bootstrap',
+			to: 'bootstrap',
+		}),
+		arrange: arrangeFace,
+		act: actOnFace,
+		assert: assertFace,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'bootstrap becomes unexcluded through the Tailwind without the layer button',
+			from: 'bootstrap',
+			event: 'unexcluded',
+			to: 'unexcluded',
+		}),
+		arrange: arrangeFace,
+		act: actOnFace,
+		assert: assertFace,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'bootstrap becomes tailwindcss through the Tailwind with the layer button',
 			from: 'bootstrap',
 			event: 'tailwindcss',
 			to: 'tailwindcss',
@@ -1152,10 +1713,32 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'bootstrap stays bootstrap through the Bootstrap only button',
-			from: 'bootstrap',
+			name: 'unexcluded becomes bootstrap through the Bootstrap only button',
+			from: 'unexcluded',
 			event: 'bootstrap',
 			to: 'bootstrap',
+		}),
+		arrange: arrangeFace,
+		act: actOnFace,
+		assert: assertFace,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'unexcluded stays unexcluded through the Tailwind without the layer button',
+			from: 'unexcluded',
+			event: 'unexcluded',
+			to: 'unexcluded',
+		}),
+		arrange: arrangeFace,
+		act: actOnFace,
+		assert: assertFace,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'unexcluded becomes tailwindcss through the Tailwind with the layer button',
+			from: 'unexcluded',
+			event: 'tailwindcss',
+			to: 'tailwindcss',
 		}),
 		arrange: arrangeFace,
 		act: actOnFace,
@@ -1174,7 +1757,18 @@ export const FACE_SCENARIOS: ReadonlyArray<StateScenario<Face, Face, Showcase>> 
 	}),
 	Object.freeze({
 		transition: Object.freeze({
-			name: 'tailwindcss stays tailwindcss through the Bootstrap with Tailwind button',
+			name: 'tailwindcss becomes unexcluded through the Tailwind without the layer button',
+			from: 'tailwindcss',
+			event: 'unexcluded',
+			to: 'unexcluded',
+		}),
+		arrange: arrangeFace,
+		act: actOnFace,
+		assert: assertFace,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'tailwindcss stays tailwindcss through the Tailwind with the layer button',
 			from: 'tailwindcss',
 			event: 'tailwindcss',
 			to: 'tailwindcss',
@@ -1245,12 +1839,12 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
 	}),
 ])
 
-/** Names a stylesheet set and color mode selected together in the showcase header. */
+/** Names a face and color mode selected together in the showcase header. */
 export type ShowcaseSelection = `${Face}:${Theme}`
 
 /**
  * Reads both axes from the pressed header buttons.
- * @returns The selected stylesheet set and color mode.
+ * @returns The selected face and color mode.
  * @example
  * ```ts
  * readSelection() // 'bootstrap:light' on arrival
@@ -1262,22 +1856,26 @@ export function readSelection(): ShowcaseSelection {
 
 // Both buttons are pressed even when one axis already holds its destination.
 async function applySelection(_showcase: Showcase, selection: ShowcaseSelection): Promise<void> {
-	await applyFace(selection.startsWith('bootstrap:') ? 'bootstrap' : 'tailwindcss')
+	const face = requireValue(selection.split(':')[0])
+	if (!isFace(face)) throw new Error(`The selection ${selection} names no face`)
+	await applyFace(face)
 	await applyTheme(selection.endsWith(':light') ? 'light' : 'dark')
 }
 
 // Each axis must preserve the other axis's announced state and resolved witness.
 async function assertSelection(showcase: Showcase, selection: ShowcaseSelection): Promise<void> {
-	await assertFace(showcase, selection.startsWith('bootstrap:') ? 'bootstrap' : 'tailwindcss')
+	const face = requireValue(selection.split(':')[0])
+	if (!isFace(face)) throw new Error(`The selection ${selection} names no face`)
+	await assertFace(showcase, face)
 	await assertTheme(showcase, selection.endsWith(':light') ? 'light' : 'dark')
 }
 
 /**
- * Builds the face and theme cross-product, each pair reached from the opposite pair through both
- * buttons.
+ * Builds the face and theme cross-product, each pair reached from the next face and opposite theme
+ * through both buttons.
  * @remarks The caller passes the application's lists because a published-source test imports this
  * module, and the environment boundary refuses an application value on that graph.
- * @param faces - The stylesheet sets in button order.
+ * @param faces - The faces in button order.
  * @param themes - The color modes in button order.
  * @returns One scenario per pair, faces outermost.
  * @example
@@ -1290,12 +1888,12 @@ export function buildPairScenarios(
 	themes: ReadonlyArray<Choice<Theme>>,
 ): ReadonlyArray<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>> {
 	return Object.freeze(
-		faces.flatMap(({ value: face }) =>
+		faces.flatMap(({ value: face }, index) =>
 			themes.map(({ value: theme }) =>
 				Object.freeze<StateScenario<ShowcaseSelection, ShowcaseSelection, Showcase>>({
 					transition: Object.freeze({
 						name: `${face} and ${theme} through both header buttons`,
-						from: `${face === 'bootstrap' ? 'tailwindcss' : 'bootstrap'}:${theme === 'light' ? 'dark' : 'light'}`,
+						from: `${requireValue(faces[(index + 1) % faces.length]).value}:${theme === 'light' ? 'dark' : 'light'}`,
 						event: `${face}:${theme}`,
 						to: `${face}:${theme}`,
 					}),
