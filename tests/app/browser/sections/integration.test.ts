@@ -67,8 +67,8 @@ describe('section census', () => {
 				[...element.querySelectorAll('figure.card')].filter(
 					(figure) =>
 						figure.className !==
-						(figure.parentElement?.matches('.row > .col, .row > .col-xl-12') === true
-							? 'card h-100 mb-0'
+						(figure.parentElement?.matches('.row > .col.d-flex, .row > .col-xl-12.d-flex') === true
+							? 'card flex-fill mb-0'
 							: 'card mb-0'),
 				),
 			).toStrictEqual([])
@@ -77,6 +77,70 @@ describe('section census', () => {
 			).toBe(0)
 		},
 	)
+
+	it('places each Tailwind specimen in the copy order with its caption title', () => {
+		const section = requireValue(SECTIONS.find((entry) => entry.id === TAILWIND_SECTION))
+		const element = createSection(document, section, FAMILIES)
+		const expected = [
+			"Bootstrap card on Tailwind's reset",
+			'Bare heading beside a heading class',
+			'Bare image and list',
+			'Hidden attribute with a display utility',
+			'Icon in a Bootstrap button',
+			'Image in a Bootstrap figure',
+			'Bootstrap modal and offcanvas titles',
+			'Link in a Bootstrap alert',
+			'Bootstrap pagination list',
+			'Bootstrap table with bare cells',
+			'Bootstrap checkbox',
+			'Collapse, a name both systems declare',
+			'Container, a name both systems declare',
+			'Tailwind padding on a Bootstrap button',
+			'Tailwind grid in a card body',
+			'Tailwind variant at the md breakpoint',
+			'Arbitrary margin value',
+			'Tailwind color, ring, shadow, and size',
+			'Tailwind dividers and vertical spacing',
+			'Shared spacing, border, and radius',
+			'Border width without a border style',
+			'Pill radius beside rounded-full',
+			'Responsive alignment at the md breakpoint',
+		]
+		expect(
+			Array.from(element.querySelectorAll('figure.card > figcaption > span:first-child'), (title) =>
+				title.textContent.trim(),
+			),
+		).toStrictEqual(expected)
+		const columns = Array.from(element.querySelectorAll(':scope > .row > div'))
+		requireValue(columns[0]).before(requireValue(columns[1]))
+		expect(
+			Array.from(element.querySelectorAll('figure.card > figcaption > span:first-child'), (title) =>
+				title.textContent.trim(),
+			),
+		).not.toStrictEqual(expected)
+	})
+
+	it('keeps chrome classes off every replaced name', () => {
+		const elements = SECTIONS.map((section) => createSection(document, section, FAMILIES))
+		const figures = elements.flatMap((element) =>
+			Array.from(element.querySelectorAll('figure.card[aria-labelledby]')),
+		)
+		expect(figures.length).toBeGreaterThan(0)
+		const chrome = figures.flatMap((figure) => [
+			figure,
+			requireValue(figure.parentElement),
+			...figure.querySelectorAll(':scope > .card-body'),
+		])
+		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([])
+		expect(
+			figures.flatMap((figure) => Array.from(figure.querySelectorAll(':scope > .card-body.gap-3'))),
+		).toStrictEqual([])
+		const planted = requireValue(figures[0])
+		planted.classList.add('h-100')
+		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([planted])
+		planted.classList.remove('h-100')
+		expect(chrome.filter((element) => element.classList.contains('h-100'))).toStrictEqual([])
+	})
 
 	it('reports a removed owned class, a planted class, a style attribute, and a hidden element', () => {
 		const display = requireValue(SECTIONS.find((section) => section.id === 'display'))

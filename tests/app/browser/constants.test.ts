@@ -169,6 +169,14 @@ describe('OWNERSHIP', () => {
 })
 
 describe('SECTIONS', () => {
+	it('leads the Tailwind section with the three faces', () => {
+		const section = SECTIONS.find((entry) => entry.id === 'tailwindcss')
+		expect(section?.title).toBe('Tailwind on Bootstrap markup')
+		expect(section?.lead).toBe(
+			'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components to the utility names both systems declare.',
+		)
+	})
+
 	it('carries unique ids and unique titles', () => {
 		const ids = SECTIONS.map((section) => section.id)
 		const titles = SECTIONS.map((section) => section.title)
@@ -197,7 +205,7 @@ describe('SECTIONS', () => {
 			'Utilities',
 			'Engine states',
 			'Interactions',
-			'Bootstrap with Tailwind',
+			'Tailwind',
 		])
 		const titles = new Set(SECTIONS.map((section) => section.title))
 		expect(GROUPS.filter((group) => titles.has(group.title))).toStrictEqual([])
@@ -298,7 +306,8 @@ describe('choices', () => {
 	it('labels the stylesheet and color-mode buttons and titles the page', () => {
 		expect(FACES).toStrictEqual([
 			{ value: 'bootstrap', label: 'Bootstrap only' },
-			{ value: 'tailwindcss', label: 'Bootstrap with Tailwind' },
+			{ value: 'unexcluded', label: 'Tailwind without the layer' },
+			{ value: 'tailwindcss', label: 'Tailwind with the layer' },
 		])
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },

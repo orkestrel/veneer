@@ -156,6 +156,7 @@ export interface TailwindReading {
  */
 export const FACE_LABELS: Readonly<Record<Face, string>> = Object.freeze({
 	bootstrap: 'Bootstrap only',
+	unexcluded: 'Tailwind without the layer',
 	tailwindcss: 'Bootstrap with Tailwind',
 })
 

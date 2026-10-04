@@ -21,16 +21,17 @@ import type {
 export const TITLE = 'Veneer showcase'
 
 /**
- * Lists the stylesheet sets in button order, each with the label of the button that selects it.
+ * Lists the faces in button order, each with the label of the button that selects it.
  *
  * @example
  * ```ts
- * FACES.map((face) => face.label) // ['Bootstrap only', 'Bootstrap with Tailwind']
+ * FACES.map((face) => face.label) // ['Bootstrap only', 'Tailwind without the layer', 'Tailwind with the layer']
  * ```
  */
 export const FACES: ReadonlyArray<Choice<Face>> = Object.freeze([
 	Object.freeze({ value: 'bootstrap', label: 'Bootstrap only' }),
-	Object.freeze({ value: 'tailwindcss', label: 'Bootstrap with Tailwind' }),
+	Object.freeze({ value: 'unexcluded', label: 'Tailwind without the layer' }),
+	Object.freeze({ value: 'tailwindcss', label: 'Tailwind with the layer' }),
 ])
 
 /**
@@ -81,7 +82,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({ id: 'utilities', title: 'Utilities' }),
 	Object.freeze({ id: 'engine', title: 'Engine states' }),
 	Object.freeze({ id: 'interactions', title: 'Interactions' }),
-	Object.freeze({ id: 'tailwindcss', title: 'Bootstrap with Tailwind' }),
+	Object.freeze({ id: 'tailwindcss', title: 'Tailwind' }),
 ])
 
 /**
@@ -530,7 +531,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'tailwindcss',
 		title: 'Tailwind on Bootstrap markup',
 		group: 'tailwindcss',
-		lead: 'Tailwind utilities beside Bootstrap classes on the same markup, read under each stylesheet set.',
+		lead: 'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components to the utility names both systems declare.',
 	}),
 ])
 
@@ -1198,7 +1199,7 @@ export const ENGINE_SECTION = 'engine-states'
  * Lists, sorted and unique, the Tailwind classes the showcase places beside Bootstrap's.
  *
  * @remarks
- * No member is a Bootstrap registry class, so each one reads only under the Tailwind face.
+ * No member is a Bootstrap registry class, so each one reads only under both Tailwind faces.
  *
  * @example
  * ```ts

@@ -1,11 +1,35 @@
 <div class="alert alert-secondary mb-4">
-	Bootstrap with Tailwind loads a committed Tailwind compile of the following recipe before the same
-	Bootstrap sheet. The markup stays the same under both stylesheet sets: Bootstrap classes keep
-	Bootstrap's rules, and only the Tailwind classes in this section gain rules.
+	<p class="mb-2">
+		The Stylesheets buttons in the header switch the whole page between three faces, and the
+		specimens in this section show where the faces differ.
+	</p>
+	<p class="mb-2">
+		<strong>Bootstrap only</strong> holds the built <code>./bootstrap</code> sheet alone, the
+		baseline every departure is read against.
+	</p>
+	<p class="mb-2">
+		<strong>Tailwind without the layer</strong> holds the compile of the following recipe without
+		its <code>@orkestrel/veneer/tailwindcss</code> import, before that same
+		<code>./bootstrap</code> sheet: Tailwind's <code>collapse</code> and
+		<code>container</code> utilities reach Bootstrap's components, and Bootstrap's important
+		utilities outrank Tailwind's on every name both declare.
+	</p>
+	<p class="mb-2">
+		<strong>Tailwind with the layer</strong> holds the compile of the whole recipe alone, whose
+		<code>@orkestrel/veneer/tailwindcss</code> import is the layer, Bootstrap for Tailwind: Tailwind
+		wins at every conflict, and Bootstrap's components keep their look.
+	</p>
+	<p class="mb-0">
+		Switch faces and compare: an element that carries a utility name both systems declare, such as
+		the <code>mt-3</code> class, reads Bootstrap's value without the layer and Tailwind's with it; a
+		component name both declare, such as the <code>collapse</code> class, keeps Bootstrap's rule
+		alone with the layer; a heading, paragraph, or link that carries a component class keeps
+		Bootstrap's reboot through a curated copy; and a bare element reads Tailwind's preflight.
+	</p>
 </div>
 <p class="small text-body-secondary mb-2">Scroll sideways to read the complete recipe.</p>
 <pre
-	class="bg-body-tertiary border rounded p-3 mb-4"
+	class="bg-body-tertiary border-top border-end border-bottom border-start rounded-2 p-3 mb-4"
 	tabindex="0"
 	role="region"
 	aria-label="Tailwind recipe"
@@ -13,9 +37,362 @@
 @import 'tailwindcss';
 @import '@orkestrel/veneer/tailwindcss';</code></pre>
 <div class="row row-cols-1 row-cols-xl-2 g-4">
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-padding-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-card-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="card flex-fill">
+					<div class="card-body">
+						<h5 class="card-title">Coastal ferry</h5>
+						<p class="card-text">Departs the north pier every 40 minutes.</p>
+						<p>Timetables change on public holidays.</p>
+						<button type="button" class="btn btn-primary">View timetable</button>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-card-title" class="d-block fw-semibold"
+					>Bootstrap card on Tailwind's reset</span
+				><code class="text-body-secondary"
+					>card card-body card-title card-text btn btn-primary p</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: the <code>card-title</code> heading keeps weight 500 and the
+					<code>card-text</code> paragraph keeps its 16 px bottom margin. Bootstrap only and without
+					the layer: the bare paragraph keeps 16 px too. With the layer: the bare paragraph reads
+					preflight's 0 px, while curated copies of the reboot hold the title and the text.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-heading-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="flex-fill">
+					<h5>A bare h5 heading</h5>
+					<p class="h5">A paragraph with the h5 class</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-heading-title" class="d-block fw-semibold"
+					>Bare heading beside a heading class</span
+				><code class="text-body-secondary">h5 p.h5</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: both read 20 px. With the layer: the bare
+					<code>h5</code> element reads preflight's 16 px, and the <code>h5</code> class keeps
+					Bootstrap's 20 px.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-bare-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="w-100">
+					<p class="mb-2">
+						A bare image
+						<img
+							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+							alt="Grey hills"
+							width="48"
+							height="24"
+						/>
+						sits inline with the text under Bootstrap only.
+					</p>
+					<ul>
+						<li>A bare list shows bullets</li>
+						<li>under Bootstrap only</li>
+					</ul>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-bare-title" class="d-block fw-semibold">Bare image and list</span>
+				<code class="text-body-secondary">img ul</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: the image sits inline and the list shows bullets. Both Tailwind faces:
+					preflight makes the image a block and removes the bullets, because the reboot declares
+					neither property.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-departure-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="w-100">
+					<div hidden="" class="d-flex">
+						<span class="border rounded bg-body-tertiary px-2 me-2">Hidden element</span>
+						<span class="border rounded bg-body-tertiary px-2">with d-flex</span>
+					</div>
+					<p class="small text-body-secondary mb-0">
+						The row before this line shows under Bootstrap only and disappears under both Tailwind
+						faces.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-departure-title" class="d-block fw-semibold"
+					>Hidden attribute with a display utility</span
+				>
+				<code class="text-body-secondary">&lt;div hidden class="d-flex"&gt;</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: display flex, because the important rule of the <code>d-flex</code> class
+					outranks Bootstrap's [hidden] rule. Both Tailwind faces: display none, because preflight's
+					[hidden] rule is an important declaration inside a cascade layer, which outranks every
+					unlayered important declaration.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-icon-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<button type="button" class="btn btn-primary">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="1em"
+						height="1em"
+						aria-hidden="true"
+						focusable="false"
+						fill="currentColor"
+						class="bi bi-calendar-event"
+						viewBox="0 0 16 16"
+					>
+						<path
+							d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"
+						></path>
+						<path
+							d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"
+						></path>
+					</svg>
+					Book a crossing
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-icon-title" class="d-block fw-semibold"
+					>Icon in a Bootstrap button</span
+				><code class="text-body-secondary">btn btn-primary bi</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and with the layer: the icon sits inline beside the label. Without the
+					layer: preflight makes the <code>svg</code> element a block, which puts the icon on a line
+					of its own.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-figure-image-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<figure class="figure mb-0">
+					<img
+						class="figure-img"
+						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+						alt="Hills behind the north pier"
+						width="160"
+						height="80"
+					/>
+					<figcaption class="figure-caption">North pier at dusk.</figcaption>
+				</figure>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-figure-image-title" class="d-block fw-semibold"
+					>Image in a Bootstrap figure</span
+				><code class="text-body-secondary">figure figure-img figure-caption</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and with the layer: the image displays inline. Without the layer:
+					preflight makes it a block.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-titles-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="flex-fill">
+					<h1 class="modal-title fs-5">Crossing details</h1>
+					<h5 class="offcanvas-title">Crossing filters</h5>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-titles-title" class="d-block fw-semibold"
+					>Bootstrap modal and offcanvas titles</span
+				><code class="text-body-secondary">modal-title fs-5 offcanvas-title</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: both titles read Bootstrap's heading size at weight 500. With the layer, the
+					<code>fs-5</code> class sets the modal title's size and curated copies of the reboot's
+					heading rules hold the rest.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-alert-link-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="alert alert-info mb-0">
+					The 18:40 crossing leaves late. <a class="alert-link" href="#">See the revised time</a>.
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-alert-link-title" class="d-block fw-semibold"
+					>Link in a Bootstrap alert</span
+				><code class="text-body-secondary">alert alert-info alert-link</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: the link keeps its underline. With the layer, a curated copy of the reboot's
+					link rule holds it against preflight, which removes the underline from a bare link.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-pagination-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<nav aria-label="Timetable pages">
+					<ul class="pagination">
+						<li class="page-item"><a class="page-link" href="#">Early</a></li>
+						<li class="page-item"><a class="page-link" href="#">Midday</a></li>
+						<li class="page-item"><a class="page-link" href="#">Late</a></li>
+					</ul>
+				</nav>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-pagination-title" class="d-block fw-semibold"
+					>Bootstrap pagination list</span
+				><code class="text-body-secondary">pagination page-item page-link</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: the list keeps its 16 px bottom margin. With the layer, a curated copy of the
+					reboot's list rule holds it against preflight's 0 px.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-table-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<table class="table mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Ferry</th>
+							<th scope="col">Departs</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>Coastal ferry</td>
+							<td>08:20</td>
+						</tr>
+						<tr>
+							<td>Island shuttle</td>
+							<td>09:05</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-table-title" class="d-block fw-semibold"
+					>Bootstrap table with bare cells</span
+				><code class="text-body-secondary">table th td</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: each cell's bottom border takes the table's border color. With the layer, a
+					scoped copy of the reboot's cell rule holds it against preflight, which gives a bare
+					cell's border the text color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-checkbox-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="form-check">
+					<input class="form-check-input" type="checkbox" id="tailwindcss-night-crossings" /><label
+						class="form-check-label"
+						for="tailwindcss-night-crossings"
+						>Include night crossings</label
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-checkbox-title" class="d-block fw-semibold">Bootstrap checkbox</span
+				><code class="text-body-secondary">form-check form-check-input form-check-label</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and with the layer: the checkbox keeps the browser's own text color.
+					Without the layer: preflight makes it inherit the page's text color.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-collapse-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="collapse show w-100">
+					<div class="card card-body">
+						This panel shows wherever Bootstrap's collapse rule applies alone.
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-collapse-title" class="d-block fw-semibold"
+					>Collapse, a name both systems declare</span
+				>
+				<code class="text-body-secondary">collapse show</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and with the layer: the open panel shows. Without the layer: Tailwind's
+					<code>collapse</code> utility also applies and sets visibility to collapse, which hides
+					the panel.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-container-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="border rounded w-100">
+					<div class="container">
+						<p class="py-2 mb-0">A Bootstrap container holds this line inside the card.</p>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-container-title" class="d-block fw-semibold"
+					>Container, a name both systems declare</span
+				>
+				<code class="text-body-secondary">container</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Every face: 12 px inline padding. Bootstrap only and with the layer: a 1140 px maximum
+					width in a 1280 px viewport. Without the layer: 1280 px, because Tailwind's
+					<code>container</code> utility also applies.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-padding-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<button type="button" class="btn btn-primary px-8">Request a quote</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -24,104 +401,18 @@
 				>
 				<code class="text-body-secondary">btn btn-primary px-8</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: 12 px inline padding. Bootstrap with Tailwind: 32 px, because
-					<code>px-8</code> is a Tailwind utility and <code>btn</code> keeps Bootstrap's rule.</span
+					>Bootstrap only: 12 px inline padding. Both Tailwind faces: 32 px, because the
+					<code>px-8</code> class is a Tailwind utility and the <code>btn</code> class keeps
+					Bootstrap's rule.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-spacing-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="border rounded w-100 p-2">
-					<div class="d-flex gap-4 mt-3">
-						<span class="border rounded bg-body-tertiary px-2">Draft</span>
-						<span class="border rounded bg-body-tertiary px-2">Review</span>
-						<span class="border rounded bg-body-tertiary px-2">Published</span>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-spacing-title" class="d-block fw-semibold"
-					>Bootstrap spacing keeps its scale</span
-				>
-				<code class="text-body-secondary">d-flex gap-4 mt-3</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Both stylesheet sets: <code>mt-3</code> reads 16 px and <code>gap-4</code> reads 24 px.
-					Bootstrap's spacing utilities hold through their own !important declarations, not the
-					exclusion.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-collapse-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="collapse show w-100">
-					<div class="card card-body">
-						This panel stays open: Tailwind's collapse utility never reaches Bootstrap's collapse
-						class.
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-collapse-title" class="d-block fw-semibold"
-					>Collapse stays visible</span
-				>
-				<code class="text-body-secondary">collapse show</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Both stylesheet sets: display block and visibility visible.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-container-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="border rounded w-100">
-					<div class="container">
-						<p class="py-2 mb-0">
-							A Bootstrap container inside the card keeps Bootstrap's padding and widths.
-						</p>
-					</div>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-container-title" class="d-block fw-semibold"
-					>Container keeps Bootstrap's widths</span
-				>
-				<code class="text-body-secondary">container</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Both stylesheet sets: the same width and 12 px inline padding.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-radius-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<button
-					type="button"
-					class="btn btn-outline-secondary text-body-emphasis rounded-pill rounded-full"
-				>
-					Subscribe
-				</button>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-radius-title" class="d-block fw-semibold"
-					>Pill radius beside rounded-full</span
-				>
-				<code class="text-body-secondary">btn rounded-pill rounded-full</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Both stylesheet sets: Bootstrap's pill radius; <code>rounded-pill</code>'s important
-					declaration outranks Tailwind's <code>rounded-full</code>.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-grid-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-grid-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<div class="card w-100">
 					<div class="card-body grid grid-cols-3 gap-3 text-center">
 						<div>
@@ -145,14 +436,18 @@
 				>
 				<code class="text-body-secondary">card-body grid grid-cols-3 gap-3</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: the figures stack in a block. Bootstrap with Tailwind: a grid.</span
+					>Bootstrap only: the figures stack in a block. Both Tailwind faces: a three-column grid,
+					with a 16 px gap without the layer and a 12 px gap with it, because the
+					<code>gap-3</code> class is a shared utility.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-responsive-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-responsive-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<div class="md:flex gap-3 w-100">
 					<div class="border rounded bg-body-tertiary px-2 py-1">Warehouse</div>
 					<div class="border rounded bg-body-tertiary px-2 py-1">Carrier</div>
@@ -165,15 +460,18 @@
 				>
 				<code class="text-body-secondary">md:flex gap-3</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: stacked blocks. Bootstrap with Tailwind: a flex row from the md
-					breakpoint and stacked blocks below it.</span
+					>Bootstrap only: stacked blocks. Both Tailwind faces: a flex row from the md breakpoint
+					and stacked blocks narrower than it, with a 16 px gap without the layer and a 12 px gap
+					with it.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-arbitrary-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-arbitrary-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<div class="border rounded w-100 px-2">
 					<div class="mt-[1rem] border rounded bg-body-tertiary px-2">
 						Offset by an arbitrary value
@@ -186,44 +484,16 @@
 				>
 				<code class="text-body-secondary">mt-[1rem]</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: 0 px top margin. Bootstrap with Tailwind: 16 px.</span
+					>Bootstrap only: 0 px top margin. Both Tailwind faces: 16 px.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-bare-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="w-100">
-					<p class="mb-2">
-						A bare image
-						<img
-							src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
-							alt="Grey hills"
-							width="48"
-							height="24"
-						/>
-						sits inline with the text.
-					</p>
-					<ul>
-						<li>A bare list keeps its bullets</li>
-						<li>under both stylesheet sets</li>
-					</ul>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-bare-title" class="d-block fw-semibold">Bare image and list</span>
-				<code class="text-body-secondary">img ul</code>
-				<span class="d-block text-body-secondary mt-1"
-					>Both stylesheet sets: the image reads display inline and the list reads disc markers,
-					because the recipe reverts Tailwind's preflight.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-decoration-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-decoration-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<div class="d-flex align-items-center gap-3 w-100">
 					<div class="size-12 rounded-full bg-sky-500 shadow-xl flex-shrink-0"></div>
 					<span class="rounded px-2 py-1 ring-2 ring-sky-500 tracking-wide"
@@ -240,15 +510,17 @@
 				>
 				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: none of these classes has a rule, so the disc has no size and the name is
-					plain text. Bootstrap with Tailwind: a sky disc with a shadow, and a ringed, letter-spaced
+					plain text. Both Tailwind faces: a sky disc with a shadow, and a ringed, letter-spaced
 					name.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-stack-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-stack-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
 				<div class="w-100">
 					<ul class="list-unstyled divide-y border rounded px-3 mb-3">
 						<li class="py-2">Invoice INV-2048</li>
@@ -267,35 +539,101 @@
 				>
 				<code class="text-body-secondary">divide-y space-y-2</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: no rules between the invoices and no space between the steps. Bootstrap
-					with Tailwind: rules between invoices and space between steps.</span
+					>Bootstrap only: no lines between the invoices and no space between the steps. Both
+					Tailwind faces: dividing lines between the invoices and space between the steps.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
-	<div class="col-xl-12">
-		<figure class="card h-100 mb-0" aria-labelledby="tailwindcss-departure-title">
-			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-3">
-				<div class="w-100">
-					<div hidden class="d-flex">
-						<span class="border rounded bg-body-tertiary px-2 me-2">Hidden element</span>
-						<span class="border rounded bg-body-tertiary px-2">with d-flex</span>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-spacing-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="border rounded w-100 p-2">
+					<div class="d-flex gap-4 mt-3">
+						<span class="border rounded bg-body-tertiary px-2">Draft</span>
+						<span class="border rounded bg-body-tertiary px-2">Review</span>
+						<span class="border rounded bg-body-tertiary px-2">Published</span>
 					</div>
-					<p class="small text-body-secondary mb-0">
-						The row before this line shows under Bootstrap only and disappears under Bootstrap with
-						Tailwind.
-					</p>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="tailwindcss-departure-title" class="d-block fw-semibold"
-					>Hidden attribute with a display utility</span
+				<span id="tailwindcss-spacing-title" class="d-block fw-semibold"
+					>Shared spacing, border, and radius</span
 				>
-				<code class="text-body-secondary">&lt;div hidden class="d-flex"&gt;</code>
+				<code class="text-body-secondary">d-flex gap-4 mt-3 border rounded</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: display flex, because <code>d-flex</code> outranks Bootstrap's [hidden]
-					rule. Bootstrap with Tailwind: display none, because preflight's important [hidden] rule
-					outranks <code>d-flex</code>. This is the recipe's named departure.</span
+					>Bootstrap only and without the layer: the <code>mt-3</code> class reads 16 px, the
+					<code>gap-4</code> class 24 px, the <code>rounded</code> class 6 px, and the
+					<code>border</code> class draws in Bootstrap's border color. With the layer: 12 px, 16 px,
+					and 4 px, and the border takes the text color, because Tailwind owns every utility name
+					both systems declare.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-border-width-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="border-1 bg-body-tertiary px-2">Platform edge</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-border-width-title" class="d-block fw-semibold"
+					>Border width without a border style</span
+				><code class="text-body-secondary">border-1</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: no line, because the <code>border-1</code> class sets a width and no
+					style. Both Tailwind faces: a 1 px line, because preflight gives every element a solid
+					border style.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-radius-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<button
+					type="button"
+					class="btn btn-outline-secondary text-body-emphasis rounded-pill rounded-full"
+				>
+					Subscribe
+				</button>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-radius-title" class="d-block fw-semibold"
+					>Pill radius beside rounded-full</span
+				>
+				<code class="text-body-secondary">btn rounded-pill rounded-full</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Every face: Bootstrap's pill radius, because the <code>rounded-pill</code> class keeps
+					Bootstrap's important rule, which outranks Tailwind's <code>rounded-full</code> class
+					under both Tailwind faces.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-alignment-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<p class="text-center text-md-start mb-0 flex-fill">
+					Boarding closes 10 minutes before departure.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-alignment-title" class="d-block fw-semibold"
+					>Responsive alignment at the md breakpoint</span
+				><code class="text-body-secondary">text-center text-md-start</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: centered narrower than the md breakpoint and left-aligned from it, because
+					the <code>text-md-start</code> class keeps Bootstrap's important rule, which outranks the
+					<code>text-center</code> class from md even where Tailwind owns it.</span
 				>
 			</figcaption>
 		</figure>

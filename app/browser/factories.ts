@@ -441,7 +441,7 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  *
  * @param document - The document that owns the figure.
  * @param input - The figure's id, title, class list, and body.
- * @returns A `figure.card.h-100` labelled by its caption title, holding the body in a card body and
+ * @returns A `figure.card.flex-fill` labelled by its caption title, holding the body in a card body and
  * the title and the `createClassList` list of `input.code` in a footer caption.
  *
  * @remarks
@@ -456,7 +456,7 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  * ```
  */
 export function createFigure(document: Document, input: FigureInput): HTMLElement {
-	const figure = buildElement(document, 'figure', 'card h-100 mb-0')
+	const figure = buildElement(document, 'figure', 'card flex-fill mb-0')
 	figure.id = input.id
 	figure.setAttribute('aria-labelledby', `${input.id}-title`)
 	const body = buildElement(document, 'div', 'card-body')
@@ -605,7 +605,9 @@ export function createSection(
 		const cell = buildElement(
 			document,
 			'div',
-			responsive || section.id === 'background' || template === 'scroll' ? 'col-xl-12' : 'col',
+			responsive || section.id === 'background' || template === 'scroll'
+				? 'col-xl-12 d-flex'
+				: 'col d-flex',
 		)
 		cell.append(
 			createFigure(document, { id, title, code: renderPattern(owner.prefix, matrix), body }),
@@ -734,7 +736,7 @@ export function createChoices<TValue extends string>(
  * group of sections, each group a `div` holding its `h2` heading and its sections.
  *
  * @param document - The document that owns the page.
- * @param face - The selected stylesheet set, pressed in the Stylesheets group.
+ * @param face - The selected face, pressed in the Stylesheets group.
  * @param theme - The selected color mode, pressed in the Color mode group.
  * @returns A detached `div` holding the page.
  *
@@ -764,7 +766,7 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	const bar = buildElement(
 		document,
 		'div',
-		'container-xxl d-flex flex-wrap align-items-center gap-3 py-3',
+		'container-xxl d-flex flex-wrap align-items-center row-gap-3 column-gap-3 py-3',
 	)
 	const brand = buildElement(document, 'div', 'me-auto')
 	const title = buildElement(document, 'h1', 'h4 mb-0 d-flex align-items-center gap-2')
@@ -773,7 +775,11 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 		title,
 		buildElement(document, 'p', 'small text-body-secondary mb-0', 'Bootstrap 5.3.8 on Veneer CSS'),
 	)
-	const controls = buildElement(document, 'div', 'd-flex flex-wrap align-items-center gap-3')
+	const controls = buildElement(
+		document,
+		'div',
+		'd-flex flex-wrap align-items-center row-gap-3 column-gap-3',
+	)
 	const status = buildElement(
 		document,
 		'p',

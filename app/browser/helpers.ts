@@ -112,15 +112,15 @@ export function parseUtility(
 }
 
 /**
- * Describes the selected stylesheet set and color mode as the status line reads them.
+ * Describes the selected face and color mode as the status line reads them.
  *
- * @param face - The selected stylesheet set.
+ * @param face - The selected face.
  * @param theme - The selected color mode.
- * @returns The stylesheet set's button label, then the color mode.
+ * @returns The face's button label, then the color mode.
  *
  * @example
  * ```ts
- * describeState('tailwindcss', 'dark') // 'Bootstrap with Tailwind, dark color mode'
+ * describeState('tailwindcss', 'dark') // 'Tailwind with the layer, dark color mode'
  * ```
  */
 export function describeState(face: Face, theme: Theme): string {

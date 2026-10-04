@@ -417,7 +417,7 @@ describe('createFigure', () => {
 		try {
 			host.append(figure)
 			expect(figure.id).toBe('veneer-figure')
-			expect([...figure.classList]).toStrictEqual(['card', 'h-100', 'mb-0'])
+			expect([...figure.classList]).toStrictEqual(['card', 'flex-fill', 'mb-0'])
 			expect(figure.tagName).toBe('FIGURE')
 			expect(readName(figure)).toBe('p-*')
 			expect(body.parentElement?.classList.contains('card-body')).toBe(true)
@@ -592,7 +592,7 @@ describe('createSection', () => {
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
-			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12')
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-xl-12 d-flex')
 			expect(readName(requireValue(host.querySelector('figure')))).toBe('Display values')
 		} finally {
 			host.remove()
@@ -611,7 +611,7 @@ describe('createSection', () => {
 		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
 		expect(
 			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
-		).toBe('col')
+		).toBe('col d-flex')
 	})
 
 	it('hints that a matrix with infix columns scrolls below the xl breakpoint, and no other', () => {
@@ -771,6 +771,8 @@ describe('createShell', () => {
 	it.each([
 		['bootstrap', 'light'],
 		['bootstrap', 'dark'],
+		['unexcluded', 'light'],
+		['unexcluded', 'dark'],
 		['tailwindcss', 'light'],
 		['tailwindcss', 'dark'],
 	] as const)('presses %s and %s and reads them in the status line', (face, theme) => {
@@ -796,6 +798,13 @@ describe('createShell', () => {
 			expect(skip.classList.contains('visually-hidden-focusable')).toBe(true)
 			const header = requireValue(page.querySelector('header'))
 			expect(readRole(header)).toBe('banner')
+			expect(header.firstElementChild?.className).toBe(
+				'container-xxl d-flex flex-wrap align-items-center row-gap-3 column-gap-3 py-3',
+			)
+			expect(header.querySelector('[aria-label="Stylesheets"]')?.parentElement?.className).toBe(
+				'd-flex flex-wrap align-items-center row-gap-3 column-gap-3',
+			)
+			expect(header.querySelectorAll('.gap-3')).toHaveLength(0)
 			const title = requireValue(header.querySelector('h1'))
 			expect(readName(title)).toBe('Veneer')
 			expect(title.querySelector('svg.bi.bi-box-seam')).not.toBeNull()
@@ -805,7 +814,10 @@ describe('createShell', () => {
 					[...group.querySelectorAll('button')].map((button) => readName(button)),
 				]),
 			).toStrictEqual([
-				['Stylesheets', ['Bootstrap only', 'Bootstrap with Tailwind']],
+				[
+					'Stylesheets',
+					['Bootstrap only', 'Tailwind without the layer', 'Tailwind with the layer'],
+				],
 				['Color mode', ['Light', 'Dark']],
 			])
 			const contents = requireValue(page.querySelector('section[aria-label="Contents"]'))
@@ -870,6 +882,11 @@ describe('createShell', () => {
 			...ICON_TOKENS,
 			...TAILWIND_CLASSES,
 		])
+		expect(
+			[...readClasses(createShell(document, 'unexcluded', 'light'))].filter(
+				(token) => !admitted.has(token),
+			),
+		).toStrictEqual([])
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])
 		expect(page.querySelectorAll('[style]')).toHaveLength(0)

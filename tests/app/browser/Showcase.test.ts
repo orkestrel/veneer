@@ -17,7 +17,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
-import { recipe } from '../../../app/browser/recipe.json'
+import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import { parkShowcasePointer } from '../../setupBrowser.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
@@ -71,6 +71,7 @@ describe('Showcase', () => {
 			const style = requireValue(document.getElementById('veneer-bootstrap'))
 			expect(style.parentElement).toBe(document.head)
 			expect(style.textContent).toBe(sheet)
+			expect(document.getElementById('veneer-unexcluded')).toBeNull()
 			expect(document.getElementById('veneer-tailwindcss')).toBeNull()
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
@@ -82,7 +83,8 @@ describe('Showcase', () => {
 				]),
 			).toStrictEqual([
 				['Bootstrap only', 'true', true],
-				['Bootstrap with Tailwind', 'false', false],
+				['Tailwind without the layer', 'false', false],
+				['Tailwind with the layer', 'false', false],
 				['Light', 'true', true],
 				['Dark', 'false', false],
 			])
@@ -91,7 +93,7 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('inserts the Tailwind compile directly before the Bootstrap sheet under the Tailwind face', async () => {
+	it('holds the recipe compile alone under the tailwindcss face', async () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
@@ -99,31 +101,32 @@ describe('Showcase', () => {
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
 			).toStrictEqual(['veneer-bootstrap'])
 
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+			).toStrictEqual(['veneer-tailwindcss'])
 			const tailwindcss = requireValue(document.getElementById('veneer-tailwindcss'))
-			expect(tailwindcss.nextElementSibling?.id).toBe('veneer-bootstrap')
+			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			expect(tailwindcss.textContent).toBe(recipe)
-			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
+			expect(readPerception('Showcase state')).toBe('Tailwind with the layer, light color mode')
 			expect(
 				Array.from(
 					document.querySelectorAll('header button[aria-pressed="true"]'),
 					(button) => button.textContent,
 				),
-			).toStrictEqual(['Bootstrap with Tailwind', 'Light'])
+			).toStrictEqual(['Tailwind with the layer', 'Light'])
 
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+			).toStrictEqual(['veneer-tailwindcss'])
 
 			await clickAccessible('button', 'Bootstrap only')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
 			).toStrictEqual(['veneer-bootstrap'])
 			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
+			expect(document.getElementById('veneer-bootstrap')?.textContent).toBe(sheet)
 
 			await clickAccessible('button', 'Bootstrap only')
 			expect(
@@ -132,6 +135,113 @@ describe('Showcase', () => {
 		} finally {
 			await parkShowcasePointer()
 			showcase.destroy()
+		}
+	})
+
+	it('inserts the unexcluded compile directly before the Bootstrap sheet under the unexcluded face', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await clickAccessible('button', 'Tailwind without the layer')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+			).toStrictEqual(['veneer-unexcluded', 'veneer-bootstrap'])
+			const style = requireValue(document.getElementById('veneer-unexcluded'))
+			expect(style.nextElementSibling).toBe(document.getElementById('veneer-bootstrap'))
+			expect(style.textContent).toBe(unexcluded)
+			expect(readPerception('Showcase state')).toBe('Tailwind without the layer, light color mode')
+			const head = Array.from(document.head.childNodes)
+			await clickAccessible('button', 'Tailwind without the layer')
+			expect(Array.from(document.head.childNodes)).toStrictEqual(head)
+			await clickAccessible('button', 'Bootstrap only')
+			expect(
+				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
+			).toStrictEqual(['veneer-bootstrap'])
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+		}
+	})
+
+	it('moves between every pair of faces through the Stylesheets buttons', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const buttons = Array.from(
+				document.querySelectorAll<HTMLButtonElement>('[aria-label="Stylesheets"] button'),
+			)
+			expect(buttons.map((button) => button.value)).toStrictEqual([
+				'bootstrap',
+				'unexcluded',
+				'tailwindcss',
+			])
+			for (const from of buttons) {
+				for (const to of buttons.filter((button) => button !== from)) {
+					await clickAccessible('button', from.textContent)
+					await clickAccessible('button', to.textContent)
+					expect(
+						Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
+					).toStrictEqual(
+						to.value === 'bootstrap'
+							? ['veneer-bootstrap']
+							: to.value === 'unexcluded'
+								? ['veneer-unexcluded', 'veneer-bootstrap']
+								: ['veneer-tailwindcss'],
+					)
+					expect(
+						Array.from(
+							document.querySelectorAll('header button[aria-pressed="true"]'),
+							(button) => button.textContent,
+						),
+					).toStrictEqual([to.textContent, 'Light'])
+					expect(
+						buttons.map((button) => [
+							button.classList.contains('active'),
+							button.classList.contains('text-body-emphasis'),
+						]),
+					).toStrictEqual(buttons.map((button) => [button === to, button !== to]))
+					expect(readPerception('Showcase state')).toBe(`${to.textContent}, light color mode`)
+				}
+			}
+			showcase.destroy()
+			const styles = Array.from(document.querySelectorAll('style'))
+			for (const button of buttons) button.click()
+			expect(Array.from(document.querySelectorAll('style'))).toStrictEqual(styles)
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+		}
+	})
+
+	it('leaves a host stylesheet in place under each face', async () => {
+		const host = document.createElement('style')
+		host.id = 'host-sheet'
+		host.textContent = '.harbor-host { color: inherit; }'
+		document.head.append(host)
+		const head = Array.from(document.head.childNodes)
+		const showcase = new Showcase(document)
+		const after = document.createElement('meta')
+		try {
+			showcase.start()
+			document.head.append(after)
+			for (const label of [
+				'Tailwind with the layer',
+				'Tailwind without the layer',
+				'Bootstrap only',
+			]) {
+				await clickAccessible('button', label)
+				expect(Array.from(document.head.childNodes).slice(0, head.length)).toStrictEqual(head)
+				expect(document.head.lastChild).toBe(after)
+				expect(host.textContent).toBe('.harbor-host { color: inherit; }')
+			}
+			showcase.destroy()
+			expect(Array.from(document.head.childNodes)).toStrictEqual([...head, after])
+			expect(host.textContent).toBe('.harbor-host { color: inherit; }')
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			host.remove()
+			after.remove()
 		}
 	})
 
@@ -149,16 +259,16 @@ describe('Showcase', () => {
 				),
 			).toStrictEqual(['Bootstrap only', 'Dark'])
 
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
-			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, dark color mode')
+			expect(readPerception('Showcase state')).toBe('Tailwind with the layer, dark color mode')
 
 			await clickAccessible('button', 'Dark')
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 
 			await clickAccessible('button', 'Light')
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
-			expect(readPerception('Showcase state')).toBe('Bootstrap with Tailwind, light color mode')
+			expect(readPerception('Showcase state')).toBe('Tailwind with the layer, light color mode')
 		} finally {
 			await parkShowcasePointer()
 			showcase.destroy()
@@ -169,32 +279,46 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			const read = (): ReadonlyArray<readonly [string, string | null, boolean]> =>
+			expect(
 				Array.from(document.querySelectorAll('header button'), (button) => [
 					button.textContent,
 					button.getAttribute('aria-pressed'),
 					readContrast(button) >= 4.5,
-				])
-			expect(read()).toStrictEqual([
+				]),
+			).toStrictEqual([
 				['Bootstrap only', 'true', true],
-				['Bootstrap with Tailwind', 'false', true],
+				['Tailwind without the layer', 'false', true],
+				['Tailwind with the layer', 'false', true],
 				['Light', 'true', true],
 				['Dark', 'false', true],
 			])
 			await clickAccessible('button', 'Dark')
-			await clickAccessible('button', 'Bootstrap with Tailwind')
-			// A Bootstrap button transitions its colors, so contrast is read after those transitions end.
-			await waitForCondition('the header buttons finish their color transitions', () =>
-				Array.from(document.querySelectorAll('header button')).every(
-					(button) => button.getAnimations().length === 0,
-				),
-			)
-			expect(read()).toStrictEqual([
-				['Bootstrap only', 'false', true],
-				['Bootstrap with Tailwind', 'true', true],
-				['Light', 'false', true],
-				['Dark', 'true', true],
-			])
+			for (const label of [
+				'Bootstrap only',
+				'Tailwind without the layer',
+				'Tailwind with the layer',
+			]) {
+				await clickAccessible('button', label)
+				await parkShowcasePointer()
+				await waitForCondition('the header buttons finish their color transitions', () =>
+					Array.from(document.querySelectorAll('header button')).every(
+						(button) => button.getAnimations().length === 0,
+					),
+				)
+				expect(
+					Array.from(document.querySelectorAll('header button'), (button) => [
+						button.textContent,
+						button.getAttribute('aria-pressed'),
+						readContrast(button) >= 4.5,
+					]),
+				).toStrictEqual([
+					['Bootstrap only', String(label === 'Bootstrap only'), true],
+					['Tailwind without the layer', String(label === 'Tailwind without the layer'), true],
+					['Tailwind with the layer', String(label === 'Tailwind with the layer'), true],
+					['Light', 'false', true],
+					['Dark', 'true', true],
+				])
+			}
 		} finally {
 			await parkShowcasePointer()
 			showcase.destroy()
@@ -222,7 +346,8 @@ describe('Showcase', () => {
 					Array.from(document.body.children),
 				]
 				showcase.start()
-				await clickAccessible('button', 'Bootstrap with Tailwind')
+				await clickAccessible('button', 'Tailwind without the layer')
+				await clickAccessible('button', 'Tailwind with the layer')
 				await clickAccessible('button', attribute === 'dark' ? 'Light' : 'Dark')
 				expect([
 					document.title,
@@ -262,7 +387,7 @@ describe('Showcase', () => {
 			showcase.start()
 			const stale = requireValue(
 				Array.from(document.querySelectorAll('header button')).find(
-					(button) => button.textContent === 'Bootstrap with Tailwind',
+					(button) => button.textContent === 'Tailwind with the layer',
 				),
 			)
 			if (!(stale instanceof HTMLButtonElement)) throw new Error('The face button is not a button')
@@ -275,7 +400,7 @@ describe('Showcase', () => {
 			expect(document.getElementById('veneer-tailwindcss')).toBeNull()
 			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
 
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			expect(document.getElementById('veneer-tailwindcss')).not.toBeNull()
 		} finally {
 			await parkShowcasePointer()
@@ -287,7 +412,7 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			await clickAccessible('button', 'Dark')
 			showcase.destroy()
 			expect(document.querySelectorAll('main#content')).toHaveLength(0)
@@ -301,10 +426,10 @@ describe('Showcase', () => {
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(readPerception('Showcase state')).toBe('Bootstrap only, light color mode')
 
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-tailwindcss', 'veneer-bootstrap'])
+			).toStrictEqual(['veneer-tailwindcss'])
 		} finally {
 			await parkShowcasePointer()
 			showcase.destroy()
@@ -316,7 +441,7 @@ describe('Showcase', () => {
 		const title = document.title
 		try {
 			showcase.start()
-			await clickAccessible('button', 'Bootstrap with Tailwind')
+			await clickAccessible('button', 'Tailwind with the layer')
 			showcase.start()
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(

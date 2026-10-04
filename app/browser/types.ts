@@ -1,16 +1,17 @@
 /**
- * Names the stylesheet set the showcase document holds.
+ * Names the face the showcase document holds.
  *
  * @remarks
- * `bootstrap` holds the built Bootstrap sheet alone; `tailwindcss` inserts the committed Tailwind
- * compile before that same sheet.
+ * `bootstrap` holds the built Bootstrap sheet alone. `unexcluded` holds the recipe compile without
+ * the Veneer import directly before that sheet. `tailwindcss` holds the whole recipe compile alone,
+ * which embeds Bootstrap for Tailwind.
  *
  * @example
  * ```ts
  * const face: Face = 'tailwindcss'
  * ```
  */
-export type Face = 'bootstrap' | 'tailwindcss'
+export type Face = 'bootstrap' | 'unexcluded' | 'tailwindcss'
 
 /**
  * Names the Bootstrap color mode the document root carries in `data-bs-theme`.

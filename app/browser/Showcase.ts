@@ -5,15 +5,17 @@ import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
 import { describeState } from './helpers.js'
-import { recipe } from './recipe.json'
+import { recipe, unexcluded } from './recipe.json'
 
 /**
- * Mounts the showcase page into a document and switches its stylesheet set and color mode.
+ * Mounts the showcase page into a document and switches its face and color mode.
  *
  * @remarks
- * The Bootstrap face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
- * Tailwind face adds the committed Tailwind compile of the three-line recipe, as
- * `style#veneer-tailwindcss`, directly before that sheet. The Stylesheets and Color mode buttons
+ * The `bootstrap` face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
+ * `unexcluded` face holds `style#veneer-unexcluded`, the compile without the Veneer import, directly
+ * before that sheet. The `tailwindcss` face holds `style#veneer-tailwindcss`, the whole recipe
+ * compile alone. Each face occupies the Bootstrap sheet's original position in the head.
+ * The Stylesheets and Color mode buttons
  * select the face and the `data-bs-theme` value of the root element. Inside the main region, a
  * click on a link whose `href` is exactly `#` and the submission of a form do not navigate, as on
  * Bootstrap's documentation pages; every other link keeps its default. A button whose
@@ -32,6 +34,7 @@ import { recipe } from './recipe.json'
 export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
+	readonly #unexcluded: HTMLStyleElement
 	readonly #tailwindcss: HTMLStyleElement
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
@@ -49,6 +52,9 @@ export class Showcase {
 		this.#bootstrap = document.createElement('style')
 		this.#bootstrap.id = 'veneer-bootstrap'
 		this.#bootstrap.textContent = sheet
+		this.#unexcluded = document.createElement('style')
+		this.#unexcluded.id = 'veneer-unexcluded'
+		this.#unexcluded.textContent = unexcluded
 		this.#tailwindcss = document.createElement('style')
 		this.#tailwindcss.id = 'veneer-tailwindcss'
 		this.#tailwindcss.textContent = recipe
@@ -58,7 +64,7 @@ export class Showcase {
 	 * Mounts the page under the Bootstrap face and the light color mode, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
+	 * Appends only the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
 	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
 	 * the main region, and to the example dialog's open and close events. A `pagehide` event on the
 	 * document's window destroys the mount. The title and the root element's `data-bs-theme` value
@@ -97,7 +103,7 @@ export class Showcase {
 	}
 
 	/**
-	 * Removes the page and both sheets, and restores the title and the `data-bs-theme` value.
+	 * Removes the page and every face's sheets, and restores the title and the `data-bs-theme` value.
 	 *
 	 * @remarks
 	 * Does nothing when the showcase is not mounted. A later `start` mounts the page again.
@@ -121,6 +127,7 @@ export class Showcase {
 		page.remove()
 		this.#page = undefined
 		this.#tailwindcss.remove()
+		this.#unexcluded.remove()
 		this.#bootstrap.remove()
 		const document = this.#document
 		document.title = this.#title
@@ -161,7 +168,7 @@ export class Showcase {
 				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// Applies the value of a clicked Stylesheets or Color mode button, then repaints the header.
+	// A face replaces the sheet in place so host sheets retain their position across every transition.
 	#select(target: EventTarget | null): void {
 		const page = this.#page
 		if (page === undefined || !(target instanceof Element)) return
@@ -169,10 +176,26 @@ export class Showcase {
 		if (button === null) return
 		const face = FACES.find((choice) => choice.value === button.value)?.value
 		const theme = THEMES.find((choice) => choice.value === button.value)?.value
-		if (face === 'tailwindcss') this.#bootstrap.before(this.#tailwindcss)
-		else if (face === 'bootstrap') this.#tailwindcss.remove()
+		const current = this.#tailwindcss.isConnected
+			? 'tailwindcss'
+			: this.#unexcluded.isConnected
+				? 'unexcluded'
+				: 'bootstrap'
+		if (face === current) return
+		if (face === 'tailwindcss') {
+			this.#unexcluded.remove()
+			this.#bootstrap.replaceWith(this.#tailwindcss)
+		} else if (face !== undefined) {
+			if (this.#tailwindcss.isConnected) this.#tailwindcss.replaceWith(this.#bootstrap)
+			if (face === 'unexcluded') this.#bootstrap.before(this.#unexcluded)
+			else this.#unexcluded.remove()
+		}
 		if (theme !== undefined) this.#document.documentElement.setAttribute('data-bs-theme', theme)
-		const selected = this.#tailwindcss.isConnected ? 'tailwindcss' : 'bootstrap'
+		const selected = this.#tailwindcss.isConnected
+			? 'tailwindcss'
+			: this.#unexcluded.isConnected
+				? 'unexcluded'
+				: 'bootstrap'
 		const mode =
 			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
 		for (const choice of page.querySelectorAll('header button')) {
