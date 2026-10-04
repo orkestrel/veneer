@@ -1148,7 +1148,7 @@ describe('Tailwind comparison shapes', () => {
 		).toBe(expected)
 	})
 })
-import { isRecipeRecord, readExemptions } from './setup.js'
+import { isRecipeRecord } from './setup.js'
 
 describe('compatibility recipe guards and exemptions', () => {
 	it('guards every recipe field and nested package identity', () => {
@@ -1175,34 +1175,6 @@ describe('compatibility recipe guards and exemptions', () => {
 		expect(
 			isRecipeRecord({ ...record, tailwindcss: { ...record.tailwindcss, digest: 'bad' } }),
 		).toBe(false)
-	})
-	it('reads only the unique preflight table and refuses malformed rows', () => {
-		const table = '| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |\n'
-		const text =
-			'## Departures\n' +
-			table +
-			'| `.other` | color | all | Another proof |\n## Tailwind compatibility sheet\n' +
-			table
-		expect(readExemptions(text)).toEqual([])
-		expect(readExemptions(text.replaceAll('\n', '\r\n'))).toEqual([])
-		expect(readExemptions(text + '| `img` | `display` | `all` | Image proof |\n')).toEqual([
-			{ selector: 'img', property: 'display', condition: 'all', reason: 'Image proof' },
-		])
-		expect(readExemptions(text + '| `[hidden]` | `display` | | Hidden proof |\n')).toEqual([
-			{ selector: '[hidden]', property: 'display', condition: '', reason: 'Hidden proof' },
-		])
-		expect(readExemptions(text + '\n| Override | Result |\n| --- | --- |\n')).toEqual([])
-		expect(() => readExemptions('')).toThrow('Missing Tailwind compatibility sheet heading')
-		expect(() => readExemptions('## Tailwind compatibility sheet\n## Next\n' + table)).toThrow(
-			'Expected one preflight exemption table',
-		)
-		expect(() => readExemptions(text + table)).toThrow('Expected one preflight exemption table')
-		expect(() => readExemptions(text + '| img | display | all | proof')).toThrow(
-			'Unterminated row in the Tailwind exemption table',
-		)
-		expect(() => readExemptions(text + '| img | display | all | |')).toThrow(
-			'Incomplete row in the Tailwind exemption table',
-		)
 	})
 })
 import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'

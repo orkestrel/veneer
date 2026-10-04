@@ -8,6 +8,7 @@ import { bench, describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
 	INVENTORY_SAMPLE,
+	LAYER_STATEMENT,
 	collectInventoryImportant,
 	scanBootstrapSources,
 } from './setup.js'
@@ -955,7 +956,8 @@ describe('Tailwind comparison loaders', () => {
 	})
 })
 import {
-	collectMirror,
+	collectUtilityClasses,
+	compileUnexcluded,
 	collectRecipeClasses,
 	compileRecipe,
 	readRecipe,
@@ -963,6 +965,27 @@ import {
 } from './setupServer.js'
 
 describe('compatibility recipe infrastructure', () => {
+	it('reads only utilities selectors through nested conditions and removes the whole census with the layer', () => {
+		const utilities =
+			'@layer utilities { .flex { content: ".absent"; } @media (width > 1px) { .escaped\\:name {} } }'
+		const outside = '@layer bootstrap { .planted {} } .outside {}'
+		expect(collectUtilityClasses(outside + utilities + outside)).toEqual(['escaped:name', 'flex'])
+		expect(
+			collectUtilityClasses(
+				'@layer utilities{.flex{}}@layer bootstrap{.planted{}}@layer utilities{.grid{}}',
+			),
+		).toEqual(['flex', 'grid'])
+		expect(collectUtilityClasses(outside)).toEqual([])
+		expect(collectUtilityClasses('')).toEqual([])
+	})
+	it('compiles the unexcluded face without the tuned sheet and retains collapse', async () => {
+		const css = await compileUnexcluded(['collapse'])
+		expect(css).toBe(
+			await compileTailwind(`${LAYER_STATEMENT}\n@import 'tailwindcss';`, ['collapse']),
+		)
+		expect(collectUtilityClasses(css)).toEqual(['collapse'])
+		expect(collectUtilityClasses(await compileRecipe(RECIPE_INPUT, ['collapse']))).toEqual([])
+	})
 	it('reads recipe selectors without counting declarations or directive strings', () => {
 		expect(
 			collectRecipeClasses(
@@ -1014,53 +1037,5 @@ describe('compatibility recipe infrastructure', () => {
 		} finally {
 			scratch.destroy()
 		}
-	})
-	it('mirrors normal values and refuses important declarations without exemptions', async () => {
-		const css =
-			"img { display: block; width: 10px !important; @supports (color: red) { color: red; } } [hidden]:where(:not([hidden='until-found'])) { display: none !important; }"
-		const expected =
-			'@layer base { img { display: revert-layer; @supports (color: red) { color: revert-layer; } } }'
-		const exemptions = [
-			{ selector: 'img', property: 'width', condition: '', reason: 'Important width' },
-			{
-				selector: '[hidden]:where(:not([hidden=until-found]))',
-				property: 'display',
-				condition: '',
-				reason: 'Hidden elements',
-			},
-		]
-		const mirror = await collectMirror(css, exemptions)
-		expect(roundTrip(mirror)).toBe(roundTrip(expected))
-		expect(mirror).not.toContain('!important')
-		await expect(collectMirror(css, [])).rejects.toThrow(
-			'Preflight important declaration without an exemption row: img width',
-		)
-		await expect(collectMirror(css, exemptions.slice(0, 1))).rejects.toThrow(
-			"Preflight important declaration without an exemption row: [hidden]:where(:not([hidden='until-found'])) display",
-		)
-		const omitted = await collectMirror(css, [
-			...exemptions,
-			{
-				selector: 'img',
-				property: 'color',
-				condition: '@supports (color: red)',
-				reason: 'Condition proof',
-			},
-		])
-		expect(omitted).not.toContain('color: revert-layer')
-		expect(omitted).toContain('display: revert-layer')
-		await expect(
-			collectMirror(css, [
-				...exemptions,
-				{ selector: 'img', property: 'color', condition: 'all', reason: 'Wrong condition' },
-			]),
-		).rejects.toThrow('A preflight exemption matches no declaration')
-		await expect(
-			collectMirror(css, [
-				...exemptions,
-				{ selector: 'absent', property: 'display', condition: 'all', reason: 'Absent selector' },
-			]),
-		).rejects.toThrow('A preflight exemption matches no declaration')
-		expect(await collectMirror('', [])).toBe('@layer base {\n}\n')
 	})
 })

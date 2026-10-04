@@ -1989,15 +1989,6 @@ export const isRecipeRecord: Guard<RecipeRecord> = recordOf({
 	unexcluded: isString,
 })
 
-/** Carries one compiler node and its position while emitting the preflight mirror. */
-export interface MirrorFrame {
-	readonly node: TailwindNode
-	readonly selector: string
-	readonly context: readonly string[]
-	readonly depth: number
-	readonly closing: boolean
-}
-
 /** Carries every non-custom computed longhand for one class at one viewport width. */
 export interface ClassReading {
 	readonly name: string
@@ -2077,38 +2068,6 @@ export const isIncompatibleRecord: Guard<IncompatibleRecord> = whereOf(
 			return before < after || (before === after && previous.width < row.width)
 		}),
 )
-
-/**
- * Reads the preflight exemption table independently of the guide's other tables.
- * @param markdown - The complete guide.
- * @returns The exemption rows with backticked cells unwrapped.
- * @throws Thrown when the section or its unique exemption table is missing or malformed.
- * @example
- * ```ts
- * readExemptions('## Tailwind compatibility sheet\n| Selector | Property | Condition | Reason |\n| --- | --- | --- | --- |') // []
- * ```
- */
-export function readExemptions(markdown: string): readonly Departure[] {
-	const lines = markdown.split(/\r\n|\n/u)
-	const start = lines.findIndex((line) => line.trim() === '## Tailwind compatibility sheet')
-	if (start < 0) throw new Error('Missing Tailwind compatibility sheet heading')
-	const remaining = lines.slice(start + 1)
-	const end = remaining.findIndex((line) => /^#{1,2}\s/u.test(line))
-	const section = end < 0 ? remaining : remaining.slice(0, end)
-	const headers = section.flatMap((line, index) =>
-		/^\|\s*Selector\s*\|\s*Property\s*\|\s*Condition\s*\|\s*Reason\s*\|\s*$/u.test(line.trim())
-			? [index]
-			: [],
-	)
-	if (headers.length !== 1) throw new Error('Expected one preflight exemption table')
-	const table = section.slice(requireValue(headers[0]))
-	const boundary = table.findIndex((line) => !line.trim().startsWith('|'))
-	return readDepartures(
-		'## Departures\n' + (boundary < 0 ? table : table.slice(0, boundary)).join('\n'),
-		'Departures',
-		'Tailwind exemption table',
-	)
-}
 
 /** Carries one class repair and its independently readable witness. */
 export interface CurationRow {

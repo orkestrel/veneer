@@ -938,20 +938,32 @@ export async function readSimilar(
 	return record
 }
 
-import type { Departure, MirrorFrame, RecipeRecord } from './setup.js'
+import type { RecipeRecord } from './setup.js'
 import { isRecipeRecord, LAYER_STATEMENT } from './setup.js'
 
-/** Names the consumer entry whose import order preserves the compatibility mirror. */
+/**
+ * Names the consumer entry that loads Tailwind before the tuned Bootstrap sheet.
+ * @example
+ * ```ts
+ * await compileRecipe(RECIPE_INPUT, ['px-8'])
+ * ```
+ */
 export const RECIPE_INPUT = `${LAYER_STATEMENT}\n@import 'tailwindcss';\n@import '@orkestrel/veneer/tailwindcss';`
 
-/** Names the built compatibility sheet read by the recipe loader. */
+/**
+ * Names the built tuned Bootstrap sheet read by the recipe loader.
+ * @example
+ * ```ts
+ * readFileSync(TAILWIND_SHEET_PATH, 'utf8').includes('@source not inline') // true
+ * ```
+ */
 export const TAILWIND_SHEET_PATH = resolve(WORKSPACE_ROOT, 'dist/src/tailwindcss/index.css')
 
 /**
  * Compiles a consumer entry with the real Tailwind package and a disk-backed Veneer sheet.
  * @param input - The consumer entry CSS.
  * @param candidates - The candidate names to compile.
- * @param sheet - The built or scratch compatibility sheet path. Default: the built sheet.
+ * @param sheet - The built or scratch tuned sheet path. Default: the built sheet.
  * @returns The exact compiled CSS text from a fresh compiler.
  * @throws Thrown when an import fails or Tailwind refuses the entry.
  * @example
@@ -972,6 +984,24 @@ export async function compileRecipe(
 				: readTailwindStylesheet(TAILWIND_ROOT, id, base),
 	})
 	return compiler.build([...candidates])
+}
+
+/**
+ * Compiles the Tailwind face that consumers place after the lifted Bootstrap sheet.
+ * @param candidates - The candidate names to compile.
+ * @returns The exact Tailwind CSS with the shared order and no Veneer sheet import.
+ * @throws Thrown when an import fails or Tailwind refuses the entry.
+ * @remarks Reads only Tailwind stylesheets; Bootstrap's lifted sheet is composed by the consumer.
+ * @example
+ * ```ts
+ * (await compileUnexcluded(['collapse'])).includes('visibility: collapse') // true
+ * ```
+ */
+export async function compileUnexcluded(candidates: readonly string[]): Promise<string> {
+	return compileTailwind(
+		RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''),
+		candidates,
+	)
 }
 
 /**
@@ -998,80 +1028,6 @@ export function readRecipe(path = 'tests/fixtures/tailwindcss/recipe.json'): Rec
 }
 
 /**
- * Projects compiled preflight into a base-layer mirror through Tailwind's own CSS parser.
- * @param preflight - The record's compiled preflight text.
- * @param exemptions - Exact selector, property, and condition rows to omit; empty or `all` names an unconditional declaration.
- * @returns Plain CSS with every retained normal value replaced by the `revert-layer` keyword.
- * @throws Thrown when an important declaration has no exemption, an exemption matches no declaration, or the compiler refuses the text.
- * @remarks A temporary theme keyframe exposes the compiler AST without implementing another CSS parser. Nested conditions join with ` and `, as in the sheet placement reader.
- * @example
- * ```ts
- * await collectMirror('img { display: block; }', []) // '@layer base {\n  img {\n    display: revert-layer;\n  }\n}\n'
- * ```
- */
-export async function collectMirror(
-	preflight: string,
-	exemptions: readonly Departure[],
-): Promise<string> {
-	const system = await __unstable__loadDesignSystem(
-		`@theme { @keyframes veneer-preflight { ${preflight} } }`,
-	)
-	const root = requireValue(
-		system.theme.getKeyframes().find((node) => node.params === 'veneer-preflight'),
-	)
-	const pending: MirrorFrame[] = root.nodes
-		.toReversed()
-		.map((node) => ({ node, selector: '', context: [], depth: 1, closing: false }))
-	const matched = new Set<Departure>()
-	const lines = ['@layer base {']
-	while (pending.length > 0) {
-		const frame = requireValue(pending.pop())
-		const { node, selector, context, depth, closing } = frame
-		const indent = '  '.repeat(depth)
-		if (closing) {
-			if (lines.at(-1)?.endsWith(' {')) lines.pop()
-			else lines.push(`${indent}}`)
-			continue
-		}
-		if (node.kind === 'comment') continue
-		if (node.kind === 'declaration') {
-			const omissions = exemptions.filter(
-				(row) =>
-					(row.selector === selector ||
-						roundTrip(`${row.selector} { ${row.property}: revert-layer; }`) ===
-							roundTrip(`${selector} { ${node.property}: revert-layer; }`)) &&
-					row.property === node.property &&
-					(row.condition || 'all') === (context.join(' and ') || 'all'),
-			)
-			for (const row of omissions) matched.add(row)
-			if (node.important && omissions.length === 0)
-				throw new Error(
-					`Preflight important declaration without an exemption row: ${selector} ${node.property}`,
-				)
-			if (omissions.length === 0) lines.push(`${indent}${node.property}: revert-layer;`)
-			continue
-		}
-		if (node.kind !== 'rule' && node.kind !== 'at-rule')
-			throw new Error('Unexpected preflight compiler node')
-		const header =
-			node.kind === 'rule' ? node.selector : `${node.name}${node.params ? ` ${node.params}` : ''}`
-		lines.push(`${indent}${header} {`)
-		pending.push({ ...frame, closing: true })
-		for (const child of node.nodes.toReversed())
-			pending.push({
-				node: child,
-				selector: node.kind === 'rule' ? node.selector : selector,
-				context: node.kind === 'at-rule' ? [...context, header] : context,
-				depth: depth + 1,
-				closing: false,
-			})
-	}
-	if (matched.size !== exemptions.length)
-		throw new Error('A preflight exemption matches no declaration')
-	return [...lines, '}', ''].join('\n')
-}
-
-/**
  * Collects class names from the style-rule headers in compiled recipe text.
  * @param css - The compiler's CSS output.
  * @returns Unique selector class names in code-unit order.
@@ -1089,4 +1045,31 @@ export function collectRecipeClasses(css: string): readonly string[] {
 				.flatMap((statement) => collectSelectorClasses(statement.slice(0, -1))),
 		),
 	].sort()
+}
+
+/**
+ * Collects selector class names inside utilities layer blocks.
+ * @param css - Compiled CSS text in the statement reader's lexical domain.
+ * @returns Unique utilities selector classes sorted by code unit.
+ * @throws Thrown when a selector is outside the selector reader's supported lexical domain.
+ * @remarks Retains closing boundaries around the existing statement reader, which omits them.
+ * Conditions nested inside utilities retain that layer; declarations and other layers contribute no names.
+ * @example
+ * ```ts
+ * collectUtilityClasses('@layer bootstrap { .btn {} } @layer utilities { .flex {} }') // ['flex']
+ * ```
+ */
+export function collectUtilityClasses(css: string): readonly string[] {
+	const names = new Set<string>()
+	const blocks: string[] = []
+	for (const fragment of css.replace(/\/\*[\s\S]*?\*\//gu, '').split('}')) {
+		for (const statement of collectStatements(fragment)) {
+			if (!statement.endsWith('{')) continue
+			if (!statement.startsWith('@') && blocks.includes('@layer utilities'))
+				for (const name of collectSelectorClasses(statement.slice(0, -1))) names.add(name)
+			blocks.push(statement.slice(0, -1).trim())
+		}
+		blocks.pop()
+	}
+	return [...names].sort()
 }

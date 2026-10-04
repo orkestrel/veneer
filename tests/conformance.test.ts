@@ -1139,9 +1139,9 @@ describe('Tailwind similar-pair conformance', () => {
 	})
 })
 import { TAILWIND_CLASSES } from '../app/browser/constants.js'
-import { readExemptions } from './setup.js'
 import {
-	collectMirror,
+	collectUtilityClasses,
+	compileUnexcluded,
 	collectRecipeClasses,
 	compileRecipe,
 	readRecipe,
@@ -1150,68 +1150,137 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
-	it('pins the exclusion statement byte for byte directly after the order statement', () => {
+	it('pins the tuned-sheet statement sequence to the measured syntactic rewrites', async () => {
+		const sheet = readFileSync(TAILWIND_SHEET_PATH, 'utf8')
+		const record = readRecipe()
+		// Rewrite 1 joins adjacent identical selectors without dropping either declaration list.
+		// Rewrite 2 writes empty bootstrap blocks as statements; rewrite 3 consumes the source directive.
+		// Rewrite 4 writes the empty reset block as a statement.
+		// Rewrites 5 and 6 join adjacent identical bootstrap and media blocks without moving their contents.
+		expect(sheet.match(/@source not inline\("[^"]+"\);/gu)).toHaveLength(1)
+		const counts = new Map<string, number>()
+		const expected = sheet
+			.replace('/*$vite$:1*/', '')
+			.replace(/@source not inline\("[^"]+"\);/u, '')
+			.replace(/@layer (bootstrap|reset)\s*\{\s*\}/gu, (_, name: string) => {
+				counts.set(`empty ${name}`, (counts.get(`empty ${name}`) ?? 0) + 1)
+				return `@layer ${name};`
+			})
+		const lines = expected.split('\n')
+		const stack: string[] = []
+		const rewritten: string[] = []
+		// The built Sass text places every closing block delimiter on its own indented line.
+		for (let index = 0; index < lines.length; index += 1) {
+			const line = requireValue(lines[index])
+			if (line.trim() === '}' && stack.at(-1) === lines[index + 1]) {
+				const header = requireValue(stack.at(-1)).trim()
+				counts.set(header, (counts.get(header) ?? 0) + 1)
+				index += 1
+				continue
+			}
+			if (line.endsWith(' {')) stack.push(line)
+			if (line.trim() === '}') stack.pop()
+			rewritten.push(line)
+		}
+		expect(stack).toEqual([])
+		expect([...counts]).toEqual([
+			['empty reset', 1],
+			['empty bootstrap', 215],
+			['@layer bootstrap {', 45],
+			['.dropstart .dropdown-toggle::after {', 1],
+			['@media (min-width: 576px) {', 175],
+			['@media (min-width: 768px) {', 175],
+			['@media (min-width: 992px) {', 175],
+			['@media (min-width: 1200px) {', 178],
+			['@media (min-width: 1400px) {', 175],
+			['@media print {', 10],
+		])
+		const normalized = roundTrip(rewritten.join('\n'))
+		expect(normalized).toContain(
+			'.dropstart .dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";display:none}',
+		)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const control = scratch.write(
+				'sheet.css',
+				sheet + '\n@layer bootstrap { .planted { color: red } }',
+			)
+			const outputs = [
+				await compileRecipe(RECIPE_INPUT, record.candidates),
+				await compileRecipe(RECIPE_INPUT, record.candidates, control),
+			].map((css) => {
+				const start = css.indexOf(
+					LAYER_STATEMENT,
+					css.indexOf(LAYER_STATEMENT) + LAYER_STATEMENT.length,
+				)
+				const end = css.indexOf('@property ', start)
+				expect(start).toBeGreaterThan(0)
+				expect(end).toBeGreaterThan(start)
+				expect(css).not.toContain('@source')
+				return roundTrip(css.slice(start, end))
+			})
+			const actual = requireValue(outputs[0])
+			expect(collectStatements(actual)).toHaveLength(8532)
+			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
+			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
+				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),
+			)
+			expect(collectStatements(requireValue(outputs[1]))).not.toEqual(collectStatements(normalized))
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('pins the exclusion to the registry minus shared utilities after the Bootstrap tokens', () => {
 		const source = readFileSync(resolve(WORKSPACE_ROOT, 'src/tailwindcss/_tokens.scss'), 'utf8')
 		const sheet = readFileSync(TAILWIND_SHEET_PATH, 'utf8')
-		const expected = `@source not inline("${collectLeaves(CLASS_NAMES.bootstrap)
+		const utilities = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const shared = readComparison().shared.filter((name) => utilities.has(name))
+		expect(shared).toHaveLength(192)
+		const names = collectLeaves(CLASS_NAMES.bootstrap)
 			.map(([, name]) => name)
+			.filter((name) => !shared.includes(name))
 			.sort()
-			.join(' ')}");`
-		expect(collectStatements(source.replace(/^\/\/.*$/gmu, ''))).toEqual([
-			LAYER_STATEMENT,
-			expected,
-		])
-		expect(collectStatements(sheet).slice(0, 2)).toEqual([LAYER_STATEMENT, expected])
-		expect(sheet).toContain(expected)
-		expect(Buffer.byteLength(expected)).toBe(25082)
-	})
-	it('pins the complete mirror after one Sass round trip with exemptions read both ways', async () => {
-		const sheet = readFileSync(TAILWIND_SHEET_PATH, 'utf8')
-		const exemptions = readExemptions(
-			readFileSync(resolve(WORKSPACE_ROOT, 'guides/veneer.md'), 'utf8'),
+		expect(names).toHaveLength(1833)
+		const expected = '@source not inline("' + names.join(' ') + '");'
+		const configuration = requireValue(
+			/@use '\.\.\/bootstrap\/tokens' with \([\s\S]*?\);/u.exec(source)?.[0],
 		)
-		expect(exemptions).toEqual([
-			{
-				selector: '[hidden]:where(:not([hidden=until-found]))',
-				property: 'display',
-				condition: '',
-				reason: expect.any(String),
-			},
-		])
-		const preflight = readTailwindInventory().preflight
-		const mirror = await collectMirror(preflight, exemptions)
-		expect(mirror).not.toContain('!important')
-		await expect(collectMirror(preflight, [])).rejects.toThrow(
-			'Preflight important declaration without an exemption row:',
-		)
-		const built = sheet.slice(sheet.indexOf('@layer base {'))
-		expect(sheet.match(/@layer base\s*\{/gu)).toHaveLength(1)
-		expect(roundTrip(built)).toBe(roundTrip(mirror))
-		expect(
-			roundTrip(readFileSync(resolve(WORKSPACE_ROOT, 'src/tailwindcss/_reset.scss'), 'utf8')),
-		).toBe(roundTrip(mirror))
-		const dropped = built.replace(/\s*small\s*\{[^}]*\}/u, '')
-		expect(roundTrip(dropped)).not.toBe(roundTrip(mirror))
-		const changed = built.replace('box-sizing: revert-layer', 'box-sizing: border-box')
-		expect(roundTrip(changed)).not.toBe(roundTrip(mirror))
-		const planted = await collectMirror(preflight, [
-			...exemptions,
-			{
-				selector: 'small',
-				property: 'font-size',
-				condition: 'all',
-				reason: 'Planted exemption proof',
-			},
-		])
-		expect(roundTrip(built)).not.toBe(roundTrip(planted))
-		const unnamed = built.replace('font-size: revert-layer;', '')
-		expect(roundTrip(unnamed)).not.toBe(roundTrip(mirror))
+		expect(source.slice(source.indexOf(configuration) + configuration.length).trim()).toBe(expected)
+		const statements = collectStatements(stripCharset(sheet))
+		expect(statements[0]).toBe(LAYER_STATEMENT)
+		expect(statements.filter((statement) => statement.startsWith('@source'))).toEqual([expected])
+		const position = sheet.indexOf(expected)
+		expect(position).toBeGreaterThan(sheet.indexOf(':root'))
+		expect(sheet.slice(0, position).trimEnd()).toMatch(/\}\s*\}$/u)
+		expect(statements[statements.indexOf(expected) + 1]).toBe('@layer reset {')
+		expect(Buffer.byteLength(expected)).toBe(23585)
 	})
 	it('excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion', async () => {
 		const record = readRecipe()
-		const excluded = new Set(collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name))
-		const names = collectRecipeClasses(await compileRecipe(RECIPE_INPUT, record.candidates))
-		expect(names.filter((name) => excluded.has(name))).toEqual([])
+		const registry = new Set(collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name))
+		const utilities = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const shared = readComparison()
+			.shared.filter((name) => utilities.has(name))
+			.sort()
+		const names = collectUtilityClasses(await compileRecipe(RECIPE_INPUT, record.candidates))
+		expect(names.filter((name) => registry.has(name))).toEqual(shared)
+		expect(names).toContain('mt-3')
+		expect(
+			names.filter((name) =>
+				[
+					'collapse',
+					'container',
+					'table',
+					'col-auto',
+					'caption-top',
+					...Array.from({ length: 12 }, (_, index) => 'col-' + (index + 1)),
+				].includes(name),
+			),
+		).toEqual([])
 		expect(names).toContain('px-8')
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
@@ -1219,11 +1288,11 @@ describe('Tailwind compatibility recipe', () => {
 				'sheet.css',
 				readFileSync(TAILWIND_SHEET_PATH, 'utf8').replace(/@source not inline\("[^"]+"\);/u, ''),
 			)
-			const control = collectRecipeClasses(
+			const control = collectUtilityClasses(
 				await compileRecipe(RECIPE_INPUT, record.candidates, sheet),
-			).filter((name) => excluded.has(name))
+			).filter((name) => registry.has(name))
 			expect(control).not.toEqual([])
-			expect(control).toContain('mt-3')
+			expect(control).toContain('collapse')
 		} finally {
 			scratch.destroy()
 		}
@@ -1231,8 +1300,8 @@ describe('Tailwind compatibility recipe', () => {
 	it('excludes theme-generated and user-defined Bootstrap names', async () => {
 		const additions = '\n@theme { --color-primary: red; }\n@utility btn { color: red; }'
 		const names = ['bg-primary', 'btn', 'px-8']
-		const included = collectRecipeClasses(await compileRecipe(RECIPE_INPUT + additions, names))
-		const unexcluded = collectRecipeClasses(
+		const included = collectUtilityClasses(await compileRecipe(RECIPE_INPUT + additions, names))
+		const unexcluded = collectUtilityClasses(
 			await compileRecipe(
 				RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", '') + additions,
 				names,
@@ -1244,15 +1313,16 @@ describe('Tailwind compatibility recipe', () => {
 	})
 	it('excludes exact candidates while preserving authored selectors and variant and arbitrary names', async () => {
 		const css = await compileRecipe(
-			RECIPE_INPUT + '\n@utility escape { .mt-3 { margin-top: 99px } }\n@source inline("mt-3");',
-			['escape', 'mt-3', 'md:mt-3', 'mt-[1rem]'],
+			RECIPE_INPUT +
+				'\n@utility escape { .collapse { margin-top: 99px } }\n@source inline("collapse");',
+			['escape', 'collapse', 'md:collapse', 'mt-[1rem]'],
 		)
-		expect(css).toContain('.escape .mt-3 {\n    margin-top: 99px;')
-		expect(collectRecipeClasses(css)).toEqual(['escape', 'md:mt-3', 'mt-3', 'mt-[1rem]'])
-		const exact = await compileRecipe(RECIPE_INPUT + '\n@source inline("mt-3");', ['mt-3'])
-		expect(collectRecipeClasses(exact)).toEqual([])
-		expect(await compileRecipe(RECIPE_INPUT + '\n.evidence { @apply md:mt-3; }', [])).toContain(
-			'margin-top:',
+		expect(css).toContain('.escape .collapse {\n    margin-top: 99px;')
+		expect(collectUtilityClasses(css)).toEqual(['collapse', 'escape', 'md:collapse', 'mt-[1rem]'])
+		const exact = await compileRecipe(RECIPE_INPUT + '\n@source inline("collapse");', ['collapse'])
+		expect(collectUtilityClasses(exact)).toEqual([])
+		expect(await compileRecipe(RECIPE_INPUT + '\n.evidence { @apply md:collapse; }', [])).toContain(
+			'visibility: collapse',
 		)
 	})
 	it('pins the unexcluded Bootstrap census to accepted selector identities in the inventory', async () => {
@@ -1267,23 +1337,21 @@ describe('Tailwind compatibility recipe', () => {
 			)
 			.map(({ name }) => name)
 			.sort()
-		const css = await compileRecipe(
-			RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''),
-			names,
-		)
+		const css = await compileUnexcluded(names)
 		expect(collectRecipeClasses(css)).toEqual(expected)
 		expect(collectRecipeClasses(css).filter((name) => name !== 'collapse')).not.toEqual(expected)
 	})
-	it('refuses apply of an explicitly excluded Bootstrap utility', async () => {
-		const input = RECIPE_INPUT + '\n.evidence { @apply mt-3; }'
-		await expect(compileRecipe(input, [])).rejects.toThrow(
-			'Cannot apply utility class `mt-3` because it has been explicitly disabled: https://tailwindcss.com/docs/detecting-classes-in-source-files#explicitly-excluding-classes',
+	it('refuses apply of an excluded component utility and permits a shared utility', async () => {
+		await expect(
+			compileRecipe(RECIPE_INPUT + '\n.evidence { @apply collapse; }', []),
+		).rejects.toThrow(
+			'Cannot apply utility class `collapse` because it has been explicitly disabled: https://tailwindcss.com/docs/detecting-classes-in-source-files#explicitly-excluding-classes',
 		)
-		expect(
-			await compileRecipe(input.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''), []),
-		).toContain('margin-top:')
+		expect(await compileRecipe(RECIPE_INPUT + '\n.evidence { @apply mt-3; }', [])).toContain(
+			'margin-top:',
+		)
 	})
-	it('places properties before the literal order and Tailwind order and preflight before the mirror', async () => {
+	it('places properties before the literal order and Tailwind order and preflight before the tuned sheet', async () => {
 		const record = readRecipe()
 		const css = await compileRecipe(RECIPE_INPUT, record.candidates)
 		const statements = collectStatements(css)
@@ -1299,26 +1367,14 @@ describe('Tailwind compatibility recipe', () => {
 				1 +
 				collectStatements(readTailwindInventory().preflight).length,
 		)
-		const mirror = collectStatements(
-			compileString(
-				await collectMirror(
-					readTailwindInventory().preflight,
-					readExemptions(readFileSync(resolve(WORKSPACE_ROOT, 'guides/veneer.md'), 'utf8')),
-				),
-				{
-					style: 'expanded',
-				},
-			).css,
-		)
 		const base = statements.indexOf('@layer base {')
 		expect(statements.slice(base + 1, base + 1 + preflight.length)).toEqual(preflight)
-		const next = statements.indexOf('@layer base {', base + 1)
-		expect(next).toBeGreaterThan(base + preflight.length)
-		expect(statements.slice(next, next + mirror.length)).toEqual(mirror)
-		const withoutProperties = await compileRecipe(
-			RECIPE_INPUT,
-			record.candidates.filter((name) => name !== 'ring' && name !== 'translate-x-1'),
-		)
+		const tuned = statements.indexOf(LAYER_STATEMENT, 2)
+		expect(tuned).toBeGreaterThan(base + preflight.length)
+		expect(statements[tuned + 1]).toBe('@layer bootstrap {')
+		expect(statements[tuned + 2]).toBe(':root, [data-bs-theme=light] {')
+		expect(css).not.toContain('@source')
+		const withoutProperties = await compileRecipe(RECIPE_INPUT, ['mt-3', 'px-8'])
 		expect(collectStatements(withoutProperties)[0]).not.toBe('@layer properties;')
 		const withoutOrder = await compileRecipe(
 			RECIPE_INPUT.replace(LAYER_STATEMENT + '\n', ''),
@@ -1337,9 +1393,10 @@ describe('Tailwind compatibility recipe', () => {
 		)
 		expect(reversed.slice(0, 2)).toEqual(statements.slice(0, 2))
 		const firstBase = reversed.indexOf('@layer base {')
-		const secondBase = reversed.indexOf('@layer base {', firstBase + 1)
-		expect(reversed.slice(firstBase, firstBase + mirror.length)).toEqual(mirror)
-		expect(reversed.slice(secondBase + 1, secondBase + 1 + preflight.length)).toEqual(preflight)
+		const reversedTuned = reversed.indexOf(LAYER_STATEMENT, 2)
+		expect(reversedTuned).toBeLessThan(firstBase)
+		expect(reversed.slice(firstBase + 1, firstBase + 1 + preflight.length)).toEqual(preflight)
+		expect(reversed[reversedTuned + 1]).toBe('@layer bootstrap {')
 	})
 	it('pins the recipe record to live compiles, candidate membership, and the built-sheet digest', async () => {
 		const record = readRecipe()
@@ -1365,12 +1422,7 @@ describe('Tailwind compatibility recipe', () => {
 			createHash('sha256').update(readFileSync(TAILWIND_SHEET_PATH)).digest('hex'),
 		)
 		expect(record.recipe).toBe(await compileRecipe(RECIPE_INPUT, record.candidates))
-		expect(record.unexcluded).toBe(
-			await compileRecipe(
-				RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''),
-				record.candidates,
-			),
-		)
+		expect(record.unexcluded).toBe(await compileUnexcluded(record.candidates))
 		expect(record.recipe + '\n.planted { color: red }').not.toBe(
 			await compileRecipe(RECIPE_INPUT, record.candidates),
 		)
@@ -1389,15 +1441,18 @@ describe('Tailwind compatibility recipe', () => {
 		)
 		expect(record.candidates).toEqual([...new Set([...registry, ...TAILWIND_CLASSES])].sort())
 		const recipe = await compileRecipe(RECIPE_INPUT, record.candidates)
-		const unexcluded = await compileRecipe(
-			RECIPE_INPUT.replace("\n@import '@orkestrel/veneer/tailwindcss';", ''),
-			record.candidates,
-		)
+		const unexcluded = await compileUnexcluded(record.candidates)
 		expect(record.recipe).toBe(recipe)
 		expect(record.unexcluded).toBe(unexcluded)
-		const registered = new Set(registry)
-		expect(collectRecipeClasses(record.recipe).filter((name) => registered.has(name))).toEqual([])
-		expect(collectRecipeClasses(record.recipe)).toEqual([...TAILWIND_CLASSES].sort())
+		const utilities = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const shared = readComparison().shared.filter(
+			(name) => utilities.has(name) && record.candidates.includes(name),
+		)
+		expect(collectUtilityClasses(record.recipe)).toEqual(
+			[...new Set([...TAILWIND_CLASSES, ...shared])].sort(),
+		)
 		expect(collectRecipeClasses(record.unexcluded)).toEqual(
 			expect.arrayContaining(['collapse', 'container', 'mt-3']),
 		)
