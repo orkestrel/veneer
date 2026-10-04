@@ -1,5 +1,5 @@
 import type { Face } from '../../../app/browser/types.js'
-import type { PartitionOptions, PartitionSubject } from '../../setupBrowser.js'
+import type { ComponentSurface, PartitionOptions, PartitionSubject } from '../../setupBrowser.js'
 import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
@@ -95,6 +95,8 @@ import {
 	collectBootstrapGroups,
 	collectContrastSubjects,
 	collectPartition,
+	collectComponentSignatures,
+	collectComponentPreservation,
 	readPartitionRules,
 	collectOverlays,
 	countDialogs,
@@ -106,11 +108,22 @@ import {
 	readTailwind,
 	readTheme,
 	resolveExpectation,
+	resolveSpecimen,
 	startJourneyVeneer,
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
-import { adoptSheet, readClassLonghands, readLonghands, scanSheetRules } from '../../setupStyles.js'
+import {
+	adoptSheet,
+	matchesExcludedDeparture,
+	matchesInvisibleDeparture,
+	matchesLayoutDeparture,
+	matchesTypographyDeparture,
+	readClassLonghands,
+	readLonghands,
+	resolveDepartureExclusion,
+	scanSheetRules,
+} from '../../setupStyles.js'
 
 const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
@@ -1090,6 +1103,263 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 300_000)
+	// The preservation ruling selects light-1280; this case reads both widths itself.
+	it.skipIf(VARIANT !== 'light-1280')(
+		'attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths',
+		async () => {
+			const started = performance.now()
+			const failures: string[] = []
+			try {
+				for (const width of [1280, 390]) {
+					const measured = performance.now()
+					await buildJourney({ ...OWN, width }, true)
+					const lifted = new CSSStyleSheet()
+					lifted.replaceSync(
+						requireValue(document.getElementById('veneer-bootstrap')).textContent ?? '',
+					)
+					const parsed = await readPartitionRules([lifted])
+					const collected = collectComponentSignatures(
+						document.body,
+						collectNames(CLASS_NAMES.bootstrap.components),
+						requireValue(parsed.get(lifted)),
+					)
+					const main = page.getByRole('main').element()
+					const signatures = collected
+						.map(({ key, elements }) => ({
+							key,
+							elements: elements.filter((element) => main.contains(element)),
+						}))
+						.filter(({ elements }) => elements.length > 0)
+					const excluded =
+						collected.flatMap(({ elements }) => elements).length -
+						signatures.flatMap(({ elements }) => elements).length
+					expect(signatures.length).toBeGreaterThan(0)
+					const population = signatures.flatMap(({ elements }) => elements)
+					const readers = new Set(signatures.map(({ elements }) => requireValue(elements[0])))
+					for (const element of [...readers]) {
+						for (
+							let ancestor = element.parentElement;
+							ancestor !== null;
+							ancestor = ancestor.parentElement
+						)
+							readers.add(ancestor)
+					}
+					const ordered = [
+						document.documentElement,
+						...document.documentElement.querySelectorAll('*'),
+					].filter((element) => readers.has(element))
+					const surfaces = new Map<string, ComponentSurface>()
+					for (const face of ['bootstrap', 'tailwindcss'] as const) {
+						await applyFace(face)
+						window.scrollTo(0, 0)
+						await waitForPaint()
+						const animations = document
+							.getAnimations()
+							.filter((animation) => animation.playState === 'running')
+						for (const animation of animations) {
+							animation.pause()
+							animation.currentTime = 0
+						}
+						try {
+							const boxes = new Set<Element>()
+							const text = new Set<Element>()
+							for (const element of population) {
+								const box = element.getBoundingClientRect()
+								if (element.getClientRects().length > 0 && box.width > 0 && box.height > 0)
+									boxes.add(element)
+								if (
+									element instanceof HTMLElement &&
+									element.checkVisibility() &&
+									element.innerText.trim() !== ''
+								)
+									text.add(element)
+							}
+							surfaces.set(face, {
+								boxes,
+								text,
+								values: new Map(ordered.map((element) => [element, readLonghands(element)])),
+							})
+						} finally {
+							for (const animation of animations) animation.play()
+						}
+					}
+					const before = requireValue(surfaces.get('bootstrap'))
+					const after = requireValue(surfaces.get('tailwindcss'))
+					const served = requireValue(document.getElementById('veneer-tailwindcss'))
+					if (!(served instanceof HTMLStyleElement))
+						throw new Error('The recipe is not a style element')
+					const options = {
+						sheets: [requireValue(served.sheet)],
+						lifted,
+						shared: new Set(SHARED_UTILITIES),
+						tailwind: TAILWIND_CLASSES,
+					}
+					const result = collectComponentPreservation(signatures, before, after, options)
+					const admitted = result.departures.filter(({ cause }) => cause === 'admitted')
+					const rejected = result.departures.filter(
+						({ cause }) => cause === 'preflight' || cause === 'unattributed',
+					)
+					const expected = ['dl.row', 'dd.col-sm-9', 'dd.col-sm-8'].map(
+						(element) => `${element} margin-bottom`,
+					)
+					const observed = admitted.map(
+						(departure) =>
+							`${departure.element}.${departure.classes.join('.')} ${departure.longhand}`,
+					)
+					const missing = expected.filter((key) => !observed.includes(key))
+					console.info(
+						'Component preservation',
+						JSON.stringify({
+							width,
+							elements: population.length,
+							signatures: signatures.length,
+							boxes: before.boxes.size,
+							excluded,
+							seconds: (performance.now() - measured) / 1000,
+							...result,
+							admitted,
+							missing,
+						}),
+					)
+					rows.push(width + ' component preservation: ' + JSON.stringify(result))
+					failures.push(
+						...rejected.map((departure) => JSON.stringify({ width, ...departure })),
+						...result.lost.map((element) => `${width} lost box: ${element}`),
+						...missing.map((key) => `${width} admitted departure no longer occurs: ${key}`),
+					)
+					if (rejected.length > 0 || result.lost.length > 0 || missing.length > 0) continue
+					const witness = requireValue(
+						resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('.card-title'),
+					)
+					const signature = requireValue(
+						signatures.find(({ elements }) => elements.includes(witness)),
+					)
+					const original = served.textContent
+					try {
+						const stripped = new CSSStyleSheet()
+						stripped.replaceSync(original ?? '')
+						expect(stripCuration(stripped)).toBeGreaterThan(0)
+						served.textContent = [...stripped.cssRules].map((rule) => rule.cssText).join('\n')
+						await waitForPaint()
+						const control = collectComponentPreservation(
+							[signature],
+							before,
+							{
+								...after,
+								values: new Map([
+									...after.values,
+									[
+										requireValue(signature.elements[0]),
+										readLonghands(requireValue(signature.elements[0])),
+									],
+								]),
+							},
+							{ ...options, sheets: [requireValue(served.sheet)] },
+						)
+						console.info('Component control stripped curation', JSON.stringify(control.departures))
+						expect(control.departures.some(({ cause }) => cause === 'preflight')).toBe(true)
+						expect(() =>
+							expect(
+								control.departures.filter(
+									({ cause }) => cause === 'preflight' || cause === 'unattributed',
+								),
+							).toEqual([]),
+						).toThrow('to deeply equal []')
+					} finally {
+						served.textContent = original
+					}
+					const header = requireValue(document.querySelector('h6.dropdown-header'))
+					const headerSignature = requireValue(
+						signatures.find(({ elements }) => elements.includes(header)),
+					)
+					try {
+						served.textContent = original + '\n@layer base { h6 { font-weight: 300 } }'
+						await waitForPaint()
+						const control = collectComponentPreservation(
+							[headerSignature],
+							before,
+							{
+								...after,
+								values: new Map([
+									...after.values,
+									[
+										requireValue(headerSignature.elements[0]),
+										readLonghands(requireValue(headerSignature.elements[0])),
+									],
+								]),
+							},
+							{ ...options, sheets: [requireValue(served.sheet)] },
+						)
+						console.info('Component control preserved curation', JSON.stringify(control.departures))
+						expect(control.departures).toEqual([])
+					} finally {
+						served.textContent = original
+					}
+					const paragraph = requireValue(
+						resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('p.card-text'),
+					)
+					const paragraphSignature = requireValue(
+						signatures.find(({ elements }) => elements.includes(paragraph)),
+					)
+					const carrier = requireValue(paragraphSignature.elements[0])
+					const baseline = requireValue(before.values.get(carrier))
+					expect(carrier).toBeInstanceOf(HTMLElement)
+					if (!(carrier instanceof HTMLElement)) throw new Error('The carrier has no rendered text')
+					expect(carrier.checkVisibility()).toBe(true)
+					expect(carrier.innerText.trim()).not.toBe('')
+					expect(before.text.has(carrier) && after.text.has(carrier)).toBe(true)
+					expect(
+						scanSheetRules(lifted).filter(
+							({ rule }) =>
+								rule instanceof CSSStyleRule &&
+								carrier.matches(rule.selectorText) &&
+								rule.style.getPropertyValue('word-spacing') !== '',
+						),
+					).toEqual([])
+					try {
+						served.textContent = original + '\n@layer base { p { word-spacing: 0.25em } }'
+						await waitForPaint()
+						const changed = readLonghands(carrier)
+						expect(matchesLayoutDeparture('word-spacing')).toBe(false)
+						expect(matchesTypographyDeparture('word-spacing', baseline, changed)).toBe(false)
+						expect(matchesInvisibleDeparture('word-spacing', baseline, changed)).toBe(false)
+						expect(matchesExcludedDeparture('word-spacing')).toBe(false)
+						expect(
+							resolveDepartureExclusion('word-spacing', baseline, changed, true),
+						).toBeUndefined()
+						const control = collectComponentPreservation(
+							[paragraphSignature],
+							before,
+							{ ...after, values: new Map([...after.values, [carrier, changed]]) },
+							{ ...options, sheets: [requireValue(served.sheet)] },
+						)
+						console.info('Component control planted preflight', JSON.stringify(control.departures))
+						expect(control.departures).toContainEqual(
+							expect.objectContaining({ longhand: 'word-spacing', cause: 'preflight' }),
+						)
+						expect(() =>
+							expect(
+								control.departures.filter(
+									({ cause }) => cause === 'preflight' || cause === 'unattributed',
+								),
+							).toEqual([]),
+						).toThrow('to deeply equal []')
+					} finally {
+						served.textContent = original
+					}
+				}
+				expect(failures).toEqual([])
+			} finally {
+				console.info(
+					'Component preservation duration',
+					JSON.stringify({ variant: VARIANT, seconds: (performance.now() - started) / 1000 }),
+				)
+				await parkShowcasePointer()
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		300_000,
+	)
 	// The partition-scope ruling selects light-1280; this case reads both widths itself.
 	it.skipIf(VARIANT !== 'light-1280')(
 		'partitions the shared names under the three faces at both widths',

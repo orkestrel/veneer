@@ -32,6 +32,9 @@ import {
 	collectDeclaredLonghands,
 	flattenDeclarations,
 	removeLayerBlocks,
+	PHYSICAL_LONGHANDS,
+	resolveDepartureAnchor,
+	resolveDepartureExclusion,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -39,6 +42,82 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('excludes dependent colors with a textless color anchor and attributes them when text renders', () => {
+		const element = document.createElement('button')
+		document.body.append(element)
+		teardown.add(() => element.remove())
+		const baseline = adoptSheet('button { color: rgb(1, 2, 3) }')
+		teardown.add(() => baseline.release())
+		const before = readLonghands(element)
+		baseline.release()
+		const recipe = adoptSheet('@layer base { button { color: rgb(7, 8, 9) } }')
+		teardown.add(() => recipe.release())
+		const after = readLonghands(element)
+		const options = {
+			sheets: [recipe.sheet],
+			lifted: baseline.sheet,
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		for (const property of [
+			'color',
+			'caret-color',
+			'column-rule-color',
+			'outline-color',
+			'text-decoration-color',
+			'text-emphasis-color',
+			'-webkit-text-fill-color',
+			'-webkit-text-stroke-color',
+		]) {
+			expect(before.get(property)).toBe('rgb(1, 2, 3)')
+			expect(after.get(property)).toBe('rgb(7, 8, 9)')
+			expect(resolveDepartureAnchor(property, before, after)).toBe('color')
+			expect(resolveDepartureExclusion(property, before, after, element.innerText !== '')).toBe(
+				'invisible',
+			)
+			element.textContent = 'Route'
+			expect(
+				resolveDepartureExclusion(property, before, after, element.innerText !== ''),
+			).toBeUndefined()
+			expect(
+				attributeDeparture(element, resolveDepartureAnchor(property, before, after), options),
+			).toBe('preflight')
+			element.textContent = ''
+		}
+		const independent = new Map([...after, ['text-decoration-color', 'rgb(4, 5, 6)']])
+		expect(resolveDepartureAnchor('text-decoration-color', before, independent)).toBe(
+			'text-decoration-color',
+		)
+		expect(
+			resolveDepartureExclusion('text-decoration-color', before, independent, false),
+		).toBeUndefined()
+		expect(resolveDepartureAnchor('caret-color', before, before)).toBe('caret-color')
+	})
+	it('maps logical longhands to the physical values Chromium resolves', () => {
+		const element = document.createElement('div')
+		document.body.append(element)
+		teardown.add(() => element.remove())
+		for (const [logical, physical] of Object.entries(PHYSICAL_LONGHANDS)) {
+			element.style.cssText =
+				'writing-mode: horizontal-tb; direction: ltr; position: absolute; border-style: solid'
+			const value = logical.endsWith('color')
+				? 'rgb(1, 2, 3)'
+				: logical.endsWith('style')
+					? 'dashed'
+					: '17px'
+			element.style.setProperty(logical, value)
+			expect({ logical, value: getComputedStyle(element).getPropertyValue(physical) }).toEqual({
+				logical,
+				value,
+			})
+			element.style.removeProperty(logical)
+			expect({ logical, value: getComputedStyle(element).getPropertyValue(physical) }).not.toEqual({
+				logical,
+				value,
+			})
+		}
+	})
 	it('reads native specificity for selector lists, zero-weight scopes, and functional selectors', async () => {
 		const readings = await readSpecificities([
 			'tr, :where(.table) tr, .table tr',
@@ -184,13 +263,16 @@ describe('CSSOM instruments', () => {
 			ancestors: new Map([[parent, new Set(['font-weight', 'opacity'])]]),
 		}
 		expect(attributeDeparture(carrier, 'border-top-color', options)).toBe('utility')
+		expect(attributeDeparture(carrier, 'border-block-start-color', options)).toBe('utility')
 		expect(attributeDeparture(carrier, 'padding-inline-start', options)).toBe('utility')
+		expect(attributeDeparture(carrier, 'padding-left', options)).toBe('utility')
 		expect(attributeDeparture(carrier, 'color', options)).toBe('preflight')
 		expect(attributeDeparture(carrier, 'font-weight', options)).toBe('inherited')
 		for (const property of ['visibility', 'opacity', 'cursor', 'letter-spacing', 'word-spacing'])
 			expect(attributeDeparture(carrier, property, options)).toBe('unattributed')
 		carrier.classList.remove('border')
 		expect(attributeDeparture(carrier, 'border-top-color', options)).toBe('preflight')
+		expect(attributeDeparture(carrier, 'border-block-start-color', options)).toBe('preflight')
 		carrier.classList.remove('px-8')
 		expect(attributeDeparture(carrier, 'padding-inline-start', options)).toBe('unattributed')
 		recipe.replaceSync(
@@ -202,6 +284,39 @@ describe('CSSOM instruments', () => {
 		const absent = new CSSStyleSheet()
 		absent.replaceSync('@media (min-width: 99999px) { .px-8 { opacity: .5 } }')
 		expect(matchesConditions(scanSheetRules(absent).at(-1)?.rule, carrier)).toBe(false)
+	})
+	it('attributes a retained Bootstrap declaration to resolved and its removal to preflight', () => {
+		const carrier = document.createElement('h5')
+		carrier.className = 'card-title'
+		document.body.append(carrier)
+		teardown.add(() => carrier.remove())
+		const recipe = new CSSStyleSheet()
+		const options = {
+			sheets: [recipe],
+			lifted: new CSSStyleSheet(),
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		for (const declaration of [
+			'@layer bootstrap { .card-title { font-weight: 500 } }',
+			'.card-title { font-weight: 500 }',
+		]) {
+			recipe.replaceSync('@layer base { h5 { font-weight: inherit } } ' + declaration)
+			expect(attributeDeparture(carrier, 'font-weight', options)).toBe('resolved')
+			expect(
+				attributeDeparture(carrier, 'font-weight', {
+					...options,
+					rules: new Map([[recipe, scanSheetRules(recipe)]]),
+				}),
+			).toBe('resolved')
+		}
+		recipe.replaceSync('@layer base { h5 { font-weight: inherit } }')
+		expect(attributeDeparture(carrier, 'font-weight', options)).toBe('preflight')
+		recipe.replaceSync(
+			'@layer base { h5 { font-weight: inherit } } @layer bootstrap { @media (min-width: 99999px) { .card-title { font-weight: 500 } } .absent { font-weight: 500 } }',
+		)
+		expect(attributeDeparture(carrier, 'font-weight', options)).toBe('preflight')
 	})
 	it('bounds layout, typography, invisible, and shorthand exclusions independently', () => {
 		for (const property of [

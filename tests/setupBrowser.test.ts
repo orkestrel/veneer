@@ -30,6 +30,8 @@ import {
 	readShowcaseWindow,
 	observeShowcaseStability,
 	REFUSAL_ATTRIBUTES,
+	collectComponentSignatures,
+	collectComponentPreservation,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -240,7 +242,12 @@ afterEach(async () => {
 	}
 })
 
-const PADDING: TailwindReading = requireValue(TAILWIND_READINGS[0])
+const PADDING: TailwindReading = requireValue(
+	TAILWIND_READINGS.find(
+		({ specimen, subject }) =>
+			specimen === 'Tailwind padding on a Bootstrap button' && subject === 'button',
+	),
+)
 
 describe('showcase mount', () => {
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
@@ -843,52 +850,246 @@ describe('specimen readings', () => {
 			reading.values.tailwindcss,
 		)
 		expect(resolveExpectation(PADDING, 'bootstrap', 1)).toBe('12px')
+		const border = requireValue(
+			TAILWIND_READINGS.find(
+				({ specimen, subject }) =>
+					specimen === 'Bootstrap table with bare cells' && subject === 'th',
+			),
+		)
+		expect(resolveExpectation(border, 'tailwindcss', 390, 'light')).toBe('rgb(222, 226, 230)')
+		expect(resolveExpectation(border, 'tailwindcss', 390, 'dark')).toBe('rgb(73, 80, 87)')
+		expect(resolveExpectation(PADDING, 'tailwindcss', 390, 'dark')).toBe('32px')
 	})
 
-	it('reads every Tailwind reading the caption claims under the three faces', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		try {
-			await buildShowcase()
-			const readings: Array<{
-				width: number
-				face: 'bootstrap' | 'unexcluded' | 'tailwindcss'
-				values: string[]
-			}> = []
-			for (const width of [1280, 390]) {
-				await page.viewport(width, 1024)
-				for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
-					await applyFace(face)
-					readings.push({ width, face, values: TAILWIND_READINGS.map(readTailwind) })
+	describe.each([1280, 390])('at %i px', (width) => {
+		it.each(['light', 'dark'] as const)(
+			'reads every Tailwind reading the caption claims under the three faces in %s color mode',
+			async (theme) => {
+				const original = { width: innerWidth, height: innerHeight }
+				try {
+					await buildShowcase()
+					await applyTheme(theme)
+					await page.viewport(width, 1024)
+					const readings: Array<{
+						width: number
+						theme: 'light' | 'dark'
+						face: 'bootstrap' | 'unexcluded' | 'tailwindcss'
+						values: string[]
+					}> = []
+					for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
+						await applyFace(face)
+						readings.push({ width, theme, face, values: TAILWIND_READINGS.map(readTailwind) })
+					}
+					console.info('Tailwind specimen readings', JSON.stringify(readings))
+					for (const { face, values } of readings) {
+						expect(values, `${theme} ${width} ${face}`).toEqual(
+							TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, width, theme)),
+						)
+					}
+					await page.viewport(TAILWIND_MEDIUM, 1024)
+					const alignment = requireValue(
+						TAILWIND_READINGS.find(
+							({ specimen, subject }) =>
+								specimen === 'Responsive alignment at the md breakpoint' &&
+								subject === '.text-center.text-md-start',
+						),
+					)
+					const medium: string[] = []
+					for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
+						await applyFace(face)
+						medium.push(readTailwind(alignment))
+					}
+					console.info('Tailwind alignment at 768', JSON.stringify(medium))
+					expect(medium).toEqual(['left', 'left', 'left'])
+					expect(readTailwind(PADDING)).not.toBe(PADDING.values.bootstrap)
+					expect(() => readTailwind({ ...PADDING, subject: '.absent' })).toThrow(
+						`Specimen "${PADDING.specimen}" holds no .absent`,
+					)
+				} finally {
+					await page.viewport(original.width, original.height)
+					await parkShowcasePointer()
 				}
+			},
+		)
+	})
+})
+
+describe('component preservation readings', () => {
+	it('counts logical twins once and attributes dependent colors only when both faces follow color', () => {
+		const root = render('<div class="card rounded">Cargo</div>')
+		const element = requireValue(root.querySelector('.card'))
+		const baseline = adoptSheet(
+			'.card { border-radius: 17px; color: rgb(1, 2, 3); text-decoration-color: rgb(4, 5, 6) }',
+		)
+		try {
+			const signatures = collectComponentSignatures(root, ['card'], [])
+			const before = {
+				values: new Map([[element, readLonghands(element)]]),
+				boxes: new Set([element]),
+				text: new Set([element]),
 			}
-			console.info('Tailwind specimen readings', JSON.stringify(readings))
-			for (const { width, face, values } of readings) {
-				expect(values, `${width} ${face}`).toEqual(
-					TAILWIND_READINGS.map((reading) => resolveExpectation(reading, face, width)),
-				)
-			}
-			await page.viewport(TAILWIND_MEDIUM, 1024)
-			const alignment = requireValue(
-				TAILWIND_READINGS.find(
-					({ specimen, subject }) =>
-						specimen === 'Responsive alignment at the md breakpoint' &&
-						subject === '.text-center.text-md-start',
-				),
+			baseline.release()
+			const recipe = adoptSheet(
+				'@layer bootstrap { .card { color: rgb(7, 8, 9) } } @layer utilities { .rounded { border-radius: 23px } }',
 			)
-			const medium: string[] = []
-			for (const face of ['bootstrap', 'unexcluded', 'tailwindcss'] as const) {
-				await applyFace(face)
-				medium.push(readTailwind(alignment))
+			try {
+				const after = { ...before, values: new Map([[element, readLonghands(element)]]) }
+				const options = {
+					sheets: [recipe.sheet],
+					lifted: baseline.sheet,
+					shared: new Set(['rounded']),
+					tailwind: [],
+				}
+				const result = collectComponentPreservation(signatures, before, after, options)
+				expect(result.causes.utility).toBe(4)
+				expect(
+					result.departures.find(({ longhand }) => longhand === 'border-top-left-radius'),
+				).toMatchObject({
+					logical: ['border-start-start-radius'],
+					cause: 'utility',
+					before: '17px',
+					after: '23px',
+				})
+				expect(
+					result.departures.some(({ longhand }) => longhand === 'border-start-start-radius'),
+				).toBe(false)
+				expect(result.causes.dependent).toBe(6)
+				expect(result.departures.find(({ longhand }) => longhand === 'caret-color')).toMatchObject({
+					cause: 'resolved',
+					through: 'color',
+				})
+				expect(
+					result.departures.find(({ longhand }) => longhand === 'text-decoration-color'),
+				).toMatchObject({ cause: 'unattributed', through: undefined })
+				expect(
+					collectComponentPreservation(signatures, before, before, options).departures,
+				).toEqual([])
+			} finally {
+				recipe.release()
 			}
-			console.info('Tailwind alignment at 768', JSON.stringify(medium))
-			expect(medium).toEqual(['left', 'left', 'left'])
-			expect(readTailwind(PADDING)).not.toBe(PADDING.values.bootstrap)
-			expect(() => readTailwind({ ...PADDING, subject: '.absent' })).toThrow(
-				`Specimen "${PADDING.specimen}" holds no .absent`,
-			)
 		} finally {
-			await page.viewport(original.width, original.height)
-			await parkShowcasePointer()
+			baseline.release()
+			root.remove()
+		}
+	})
+	it('admits documented description-list spacing and refuses the same margin outside that figure', () => {
+		const root = render(
+			'<figure aria-labelledby="typography-documented-description-title"><span id="typography-documented-description-title">Description list in Bootstrap\'s markup</span><dl class="row"><dd class="col-sm-9">Cargo</dd><dd class="col-sm-8">Freight</dd></dl></figure>',
+		)
+		const baseline = adoptSheet('dl { margin-bottom: 16px } dd { margin-bottom: 8px }')
+		try {
+			const signatures = collectComponentSignatures(root, ['row', 'col-sm-9', 'col-sm-8'], [])
+			const elements = signatures.flatMap((signature) => signature.elements)
+			const before = {
+				values: new Map(elements.map((element) => [element, readLonghands(element)])),
+				boxes: new Set(elements),
+				text: new Set(elements),
+			}
+			baseline.release()
+			const recipe = adoptSheet('@layer base { dl, dd { margin-bottom: 0 } }')
+			try {
+				const after = {
+					...before,
+					values: new Map(elements.map((element) => [element, readLonghands(element)])),
+				}
+				const options = {
+					sheets: [recipe.sheet],
+					lifted: baseline.sheet,
+					shared: new Set<string>(),
+					tailwind: [],
+				}
+				const result = collectComponentPreservation(signatures, before, after, options)
+				expect(result.causes.admitted).toBe(3)
+				expect(result.causes.preflight).toBe(0)
+				for (const departure of result.departures)
+					expect(departure).toMatchObject({
+						cause: 'admitted',
+						reason: 'typography-documented-description',
+						longhand: 'margin-bottom',
+						logical: ['margin-block-end'],
+						after: '0px',
+					})
+				requireValue(root.querySelector('figure')).removeAttribute('aria-labelledby')
+				expect(
+					collectComponentPreservation(signatures, before, after, options).causes.preflight,
+				).toBe(3)
+			} finally {
+				recipe.release()
+			}
+		} finally {
+			baseline.release()
+			root.remove()
+		}
+	})
+	it('groups component carriers and matching descendants while excluding bare content', async () => {
+		const root = render(
+			'<section class="card"><p>Styled child</p><span>Bare content</span></section><section class="card"><p>Same signature</p></section><section data-bs-theme="dark"><div class="card"></div></section>',
+		)
+		try {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(
+				'.card > p { margin: 0 } @media (min-width: 99999px) { .card > span { opacity: .5 } }',
+			)
+			const rules = requireValue((await readPartitionRules([sheet])).get(sheet))
+			const groups = collectComponentSignatures(root, ['card'], rules)
+			expect(groups.map(({ elements }) => elements.length)).toEqual([2, 2, 1])
+			expect(
+				groups.flatMap(({ elements }) => elements).map((element) => element.localName),
+			).toEqual(['section', 'section', 'p', 'p', 'div'])
+			expect(
+				collectComponentSignatures(root, ['card'], [])
+					.flatMap(({ elements }) => elements)
+					.map((element) => element.localName),
+			).toEqual(['section', 'section', 'div'])
+			expect(collectComponentSignatures(root, [], [])).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('reports a planted preflight departure and a lost box through the preservation assertion', () => {
+		const root = render('<div class="card">Cargo</div>')
+		const element = requireValue(root.querySelector('.card'))
+		const baseline = adoptSheet('.card { opacity: 1 }')
+		try {
+			const signatures = collectComponentSignatures(root, ['card'], [])
+			const before = {
+				values: new Map([[element, readLonghands(element)]]),
+				boxes: new Set([element]),
+				text: new Set([element]),
+			}
+			baseline.release()
+			const planted = adoptSheet('@layer base { .card { opacity: .5 } }')
+			try {
+				const after = { ...before, values: new Map([[element, readLonghands(element)]]) }
+				const options = {
+					sheets: [planted.sheet],
+					lifted: baseline.sheet,
+					shared: new Set<string>(),
+					tailwind: [],
+				}
+				const result = collectComponentPreservation(signatures, before, after, options)
+				expect(result.departures).toEqual([
+					expect.objectContaining({
+						longhand: 'opacity',
+						before: '1',
+						after: '0.5',
+						cause: 'preflight',
+					}),
+				])
+				expect(() => expect(result.departures).toEqual([])).toThrow('to deeply equal []')
+				expect(
+					collectComponentPreservation(signatures, before, before, options).departures,
+				).toEqual([])
+				expect(
+					collectComponentPreservation(signatures, before, { ...after, boxes: new Set() }, options)
+						.lost,
+				).toEqual(['<div class="card">'])
+			} finally {
+				planted.release()
+			}
+		} finally {
+			baseline.release()
+			root.remove()
 		}
 	})
 })
@@ -1161,6 +1362,12 @@ describe('statechart tables', () => {
 		)
 		expect(resolvePartitionProperty('inset-block-start', new Map())).toBe('top')
 		expect(resolvePartitionProperty('inline-size', new Map())).toBe('width')
+		expect(resolvePartitionProperty('border-start-end-radius', new Map())).toBe(
+			'border-top-right-radius',
+		)
+		expect(
+			resolvePartitionProperty('border-start-end-radius', new Map([['direction', 'rtl']])),
+		).toBe('border-top-left-radius')
 		expect(() =>
 			resolvePartitionProperty('margin-inline-end', new Map([['writing-mode', 'vertical-rl']])),
 		).toThrow('Partition requires horizontal writing mode')

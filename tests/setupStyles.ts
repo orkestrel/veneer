@@ -6,6 +6,51 @@ import { isCDPSender, readCDPField } from './setupBrowser.js'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
 /**
+ * Maps logical longhands to physical twins under horizontal-tb and ltr.
+ * @remarks Consumers reading another direction must reverse inline sides; vertical writing modes are outside the showcase contract.
+ * @example
+ * ```ts
+ * PHYSICAL_LONGHANDS['border-start-end-radius'] // 'border-top-right-radius'
+ * ```
+ */
+export const PHYSICAL_LONGHANDS: Readonly<Record<string, string>> = Object.freeze({
+	'block-size': 'height',
+	'inline-size': 'width',
+	'min-block-size': 'min-height',
+	'max-block-size': 'max-height',
+	'min-inline-size': 'min-width',
+	'max-inline-size': 'max-width',
+	'inset-block-start': 'top',
+	'inset-block-end': 'bottom',
+	'inset-inline-start': 'left',
+	'inset-inline-end': 'right',
+	'margin-block-start': 'margin-top',
+	'margin-block-end': 'margin-bottom',
+	'margin-inline-start': 'margin-left',
+	'margin-inline-end': 'margin-right',
+	'padding-block-start': 'padding-top',
+	'padding-block-end': 'padding-bottom',
+	'padding-inline-start': 'padding-left',
+	'padding-inline-end': 'padding-right',
+	'border-block-start-color': 'border-top-color',
+	'border-block-end-color': 'border-bottom-color',
+	'border-inline-start-color': 'border-left-color',
+	'border-inline-end-color': 'border-right-color',
+	'border-block-start-style': 'border-top-style',
+	'border-block-end-style': 'border-bottom-style',
+	'border-inline-start-style': 'border-left-style',
+	'border-inline-end-style': 'border-right-style',
+	'border-block-start-width': 'border-top-width',
+	'border-block-end-width': 'border-bottom-width',
+	'border-inline-start-width': 'border-left-width',
+	'border-inline-end-width': 'border-right-width',
+	'border-start-start-radius': 'border-top-left-radius',
+	'border-start-end-radius': 'border-top-right-radius',
+	'border-end-start-radius': 'border-bottom-left-radius',
+	'border-end-end-radius': 'border-bottom-right-radius',
+})
+
+/**
  * Reads each selector list's specificities through Chromium's native selector parser.
  * @param selectors - CSSOM selector lists in the order to read.
  * @returns Each list's individual selectors and specificity tuples in browser order.
@@ -171,14 +216,17 @@ export function matchesConditions(rule: CSSRule | undefined, element: Element): 
 }
 
 /**
- * Attributes a departing longhand to a declared utility, preflight, or inherited candidate.
+ * Attributes a departing longhand to a declared utility, resolved, preflight, or inherited candidate.
  * @param element - The live departing element.
  * @param property - The departing longhand.
  * @param options - The recipe, lifted sheet, eligible names, and ancestor departures.
- * @returns The first declared candidate cause in utility, preflight, inherited order.
+ * @returns The first declared candidate cause in utility, resolved, preflight, inherited order, or unattributed.
+ * @remarks Logical declarations and departures use their physical twins under horizontal-tb and ltr. A matching recipe declaration in bootstrap or outside a layer is resolved: its declaration remains present while its computed value moves. Optional rules reuse the caller's scan of the same sheets; rebuild them after a sheet changes.
  * @example
  * ```ts
- * attributeDeparture(document.body, 'opacity', { sheets: [], lifted: new CSSStyleSheet(), shared: new Set(), tailwind: [], ancestors: new Map() }) // 'unattributed'
+ * const recipe = new CSSStyleSheet()
+ * recipe.replaceSync('@layer bootstrap { body { opacity: .5 } }')
+ * attributeDeparture(document.body, 'opacity', { sheets: [recipe], lifted: new CSSStyleSheet(), shared: new Set(), tailwind: [], ancestors: new Map() }) // 'resolved'
  * ```
  */
 export function attributeDeparture(
@@ -186,12 +234,14 @@ export function attributeDeparture(
 	property: string,
 	options: AttributionOptions,
 ): DepartureCause {
+	const physical = PHYSICAL_LONGHANDS[property] ?? property
 	let preflight = false
+	let resolved = false
 	for (const sheet of [...options.sheets, options.lifted]) {
-		for (const { rule, layer } of scanSheetRules(sheet)) {
+		for (const { rule, layer } of options.rules?.get(sheet) ?? scanSheetRules(sheet)) {
 			if (
 				!(rule instanceof CSSStyleRule) ||
-				!Array.from(rule.style).includes(property) ||
+				!Array.from(rule.style).some((name) => (PHYSICAL_LONGHANDS[name] ?? name) === physical) ||
 				!matchesConditions(rule, element)
 			)
 				continue
@@ -213,8 +263,11 @@ export function attributeDeparture(
 			)
 				return 'utility'
 			if (sheet !== options.lifted && layer === 'base') preflight = true
+			if (sheet !== options.lifted && (layer === 'bootstrap' || layer === undefined))
+				resolved = true
 		}
 	}
+	if (resolved) return 'resolved'
 	if (preflight) return 'preflight'
 	if (
 		/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
@@ -307,6 +360,67 @@ export function matchesExcludedDeparture(property: string): boolean {
 }
 
 /**
+ * Resolves a dependent color longhand to its departing color anchor.
+ * @param property - The departing longhand.
+ * @param before - The Bootstrap computed values.
+ * @param after - The recipe computed values.
+ * @returns Color when both readings follow the departing color; otherwise the original longhand.
+ * @example
+ * ```ts
+ * resolveDepartureAnchor('opacity', new Map(), new Map()) // 'opacity'
+ * ```
+ */
+export function resolveDepartureAnchor(
+	property: string,
+	before: ReadonlyMap<string, string>,
+	after: ReadonlyMap<string, string>,
+): string {
+	return /^(?:caret-color|column-rule-color|outline-color|text-emphasis-color|text-decoration-color|-webkit-text-fill-color|-webkit-text-stroke-color)$/u.test(
+		property,
+	) &&
+		before.get('color') !== after.get('color') &&
+		before.get(property) === before.get('color') &&
+		after.get(property) === after.get('color')
+		? 'color'
+		: property
+}
+
+/**
+ * Classifies a component departure's bounded exclusion through its color anchor.
+ * @param property - The departing longhand.
+ * @param before - The Bootstrap computed values.
+ * @param after - The recipe computed values.
+ * @param text - If true, either face renders text; if false, neither face renders text.
+ * @returns The exclusion category, or undefined when the departure requires attribution.
+ * @example
+ * ```ts
+ * resolveDepartureExclusion('color', new Map(), new Map(), false) // 'invisible'
+ * ```
+ */
+export function resolveDepartureExclusion(
+	property: string,
+	before: ReadonlyMap<string, string>,
+	after: ReadonlyMap<string, string>,
+	text: boolean,
+): string | undefined {
+	const anchor = resolveDepartureAnchor(property, before, after)
+	if (matchesLayoutDeparture(anchor)) return 'layout'
+	if (matchesTypographyDeparture(anchor, before, after)) return 'typography'
+	if (
+		matchesInvisibleDeparture(anchor, before, after) ||
+		(/^border-.+-color$/u.test(anchor) &&
+			before.get(anchor.replace(/color$/u, 'width')) === '0px' &&
+			after.get(anchor.replace(/color$/u, 'width')) === '0px') ||
+		(anchor === 'color' && !text)
+	)
+		return 'invisible'
+	if (matchesExcludedDeparture(anchor)) return 'excluded'
+	if (anchor === 'position-area') return 'position'
+	if (anchor === 'grid-template-columns' || anchor === 'grid-template-rows') return 'grid'
+	return undefined
+}
+
+/**
  * Collects declared CSSOM class names through every grouping and style-rule depth.
  * @param sheet - The parsed sheet.
  * @returns Unique decoded names sorted by code unit, excluding animation frames.
@@ -330,7 +444,7 @@ export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
 }
 
 /** Names a declared candidate cause of a computed departure. */
-export type DepartureCause = 'utility' | 'preflight' | 'inherited' | 'unattributed'
+export type DepartureCause = 'utility' | 'resolved' | 'preflight' | 'inherited' | 'unattributed'
 
 /** Supplies the sheets and ancestor departures used to attribute a longhand. */
 export interface AttributionOptions {
@@ -339,6 +453,7 @@ export interface AttributionOptions {
 	readonly shared: ReadonlySet<string>
 	readonly tailwind: readonly string[]
 	readonly ancestors: ReadonlyMap<Element, ReadonlySet<string>>
+	readonly rules?: ReadonlyMap<CSSStyleSheet, readonly SheetEntry[]>
 }
 
 /** Carries a declaration's selector, grouping context, property, and value. */

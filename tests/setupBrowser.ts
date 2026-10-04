@@ -21,6 +21,7 @@ import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { SelectorReading } from './types.js'
+import type { AttributionOptions, DepartureCause } from './setupStyles.js'
 import {
 	collectSelectorClasses,
 	createDepartureFamilies,
@@ -106,6 +107,10 @@ import {
 	scanSheetRules,
 	readLonghands,
 	readSpecificities,
+	attributeDeparture,
+	resolveDepartureAnchor,
+	resolveDepartureExclusion,
+	PHYSICAL_LONGHANDS,
 } from './setupStyles.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
 
@@ -148,6 +153,7 @@ declare module 'vitest/browser' {
  * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
  * role a person reaches them by. `values` holds the expected value per face, and
  * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
+ * `dark` replaces the face values in the dark color mode for theme-dependent readings.
  * `unexcluded` reads Tailwind, no layer beside the Bootstrap sheet.
  */
 export interface TailwindReading {
@@ -156,6 +162,45 @@ export interface TailwindReading {
 	readonly property: string
 	readonly values: Readonly<Record<Face, string>>
 	readonly narrow?: Readonly<Record<Face, string>>
+	readonly dark?: Readonly<Record<Face, string>>
+}
+
+/** Carries component elements sharing the partition's declaration signature. */
+export interface ComponentSignature {
+	readonly key: string
+	readonly elements: readonly Element[]
+}
+
+/** Holds same-page longhands, ancestor readings, and the component box population. */
+export interface ComponentSurface {
+	readonly values: ReadonlyMap<Element, ReadonlyMap<string, string>>
+	readonly boxes: ReadonlySet<Element>
+	readonly text: ReadonlySet<Element>
+}
+
+/** Identifies a component departure by its signature, specimen, longhand, and candidate cause. */
+export interface ComponentDeparture {
+	readonly key: string
+	readonly specimen: string
+	readonly element: string
+	readonly classes: readonly string[]
+	readonly longhand: string
+	readonly logical: readonly string[]
+	readonly before: string
+	readonly after: string
+	readonly cause: DepartureCause | 'admitted'
+	readonly through: 'color' | undefined
+	readonly reason: string | undefined
+}
+
+/** Reports the gate's attribution counts, exclusions, and unaccepted departures. */
+export interface ComponentPreservation {
+	readonly causes: Readonly<Record<DepartureCause | 'dependent' | 'admitted', number>>
+	readonly exclusions: Readonly<Record<string, number>>
+	/** Counts dependent longhands included in their anchor's exclusion category. */
+	readonly propagated: number
+	readonly departures: readonly ComponentDeparture[]
+	readonly lost: readonly string[]
 }
 
 /** Carries one shared-name element's readings under the served faces. */
@@ -424,6 +469,189 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		property: 'text-align',
 		values: Object.freeze({ bootstrap: 'left', unexcluded: 'left', tailwindcss: 'left' }),
 		narrow: Object.freeze({ bootstrap: 'center', unexcluded: 'center', tailwindcss: 'center' }),
+	}),
+	Object.freeze({
+		specimen: 'Image in a Bootstrap figure',
+		subject: 'img.figure-img',
+		property: 'display',
+		values: Object.freeze({ bootstrap: 'inline', unexcluded: 'block', tailwindcss: 'inline' }),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap modal and offcanvas titles',
+		subject: '.modal-title',
+		property: 'font-size',
+		values: Object.freeze({ bootstrap: '20px', unexcluded: '20px', tailwindcss: '20px' }),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap modal and offcanvas titles',
+		subject: '.modal-title',
+		property: 'font-weight',
+		values: Object.freeze({ bootstrap: '500', unexcluded: '500', tailwindcss: '500' }),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap modal and offcanvas titles',
+		subject: '.offcanvas-title',
+		property: 'font-size',
+		values: Object.freeze({ bootstrap: '20px', unexcluded: '20px', tailwindcss: '20px' }),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap modal and offcanvas titles',
+		subject: '.offcanvas-title',
+		property: 'font-weight',
+		values: Object.freeze({ bootstrap: '500', unexcluded: '500', tailwindcss: '500' }),
+	}),
+	Object.freeze({
+		specimen: 'Link in a Bootstrap alert',
+		subject: '.alert-link',
+		property: 'text-decoration-line',
+		values: Object.freeze({
+			bootstrap: 'underline',
+			unexcluded: 'underline',
+			tailwindcss: 'underline',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap pagination list',
+		subject: '.pagination',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '16px', unexcluded: '16px', tailwindcss: '16px' }),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap table with bare cells',
+		subject: 'th',
+		property: 'border-bottom-color',
+		values: Object.freeze({
+			bootstrap: 'rgb(222, 226, 230)',
+			unexcluded: 'rgb(222, 226, 230)',
+			tailwindcss: 'rgb(222, 226, 230)',
+		}),
+		dark: Object.freeze({
+			bootstrap: 'rgb(73, 80, 87)',
+			unexcluded: 'rgb(73, 80, 87)',
+			tailwindcss: 'rgb(73, 80, 87)',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap table with bare cells',
+		subject: 'td',
+		property: 'border-bottom-color',
+		values: Object.freeze({
+			bootstrap: 'rgb(222, 226, 230)',
+			unexcluded: 'rgb(222, 226, 230)',
+			tailwindcss: 'rgb(222, 226, 230)',
+		}),
+		dark: Object.freeze({
+			bootstrap: 'rgb(73, 80, 87)',
+			unexcluded: 'rgb(73, 80, 87)',
+			tailwindcss: 'rgb(73, 80, 87)',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Bootstrap checkbox',
+		subject: '.form-check-input',
+		property: 'color',
+		values: Object.freeze({
+			bootstrap: 'rgb(0, 0, 0)',
+			unexcluded: 'rgb(33, 37, 41)',
+			tailwindcss: 'rgb(0, 0, 0)',
+		}),
+		dark: Object.freeze({
+			bootstrap: 'rgb(255, 255, 255)',
+			unexcluded: 'rgb(222, 226, 230)',
+			tailwindcss: 'rgb(255, 255, 255)',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.size-12',
+		property: 'width',
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '48px', tailwindcss: '48px' }),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.size-12',
+		property: 'height',
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '48px', tailwindcss: '48px' }),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.size-12',
+		property: 'border-top-left-radius',
+		values: Object.freeze({
+			bootstrap: '0px',
+			unexcluded: '3.35544e+07px',
+			tailwindcss: '3.35544e+07px',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.bg-sky-500',
+		property: 'background-color',
+		values: Object.freeze({
+			bootstrap: 'rgba(0, 0, 0, 0)',
+			unexcluded: 'oklch(0.685 0.169 237.323)',
+			tailwindcss: 'oklch(0.685 0.169 237.323)',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.shadow-xl',
+		property: 'box-shadow',
+		values: Object.freeze({
+			bootstrap: 'none',
+			unexcluded:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px',
+			tailwindcss:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.ring-2',
+		property: 'box-shadow',
+		values: Object.freeze({
+			bootstrap: 'none',
+			unexcluded:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklch(0.685 0.169 237.323) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px',
+			tailwindcss:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklch(0.685 0.169 237.323) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind color, ring, shadow, and size',
+		subject: '.tracking-wide',
+		property: 'letter-spacing',
+		values: Object.freeze({ bootstrap: 'normal', unexcluded: '0.4px', tailwindcss: '0.4px' }),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind dividers and vertical spacing',
+		subject: '.divide-y > li',
+		property: 'border-bottom-width',
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '1px', tailwindcss: '1px' }),
+	}),
+	Object.freeze({
+		specimen: 'Tailwind dividers and vertical spacing',
+		subject: '.space-y-2 > div',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '0px', unexcluded: '8px', tailwindcss: '8px' }),
+	}),
+	Object.freeze({
+		specimen: "Description list in Bootstrap's markup",
+		subject: 'dl.row',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '16px', unexcluded: '16px', tailwindcss: '0px' }),
+	}),
+	Object.freeze({
+		specimen: "Description list in Bootstrap's markup",
+		subject: 'dd.col-sm-9',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '8px', unexcluded: '8px', tailwindcss: '0px' }),
+	}),
+	Object.freeze({
+		specimen: "Description list in Bootstrap's markup",
+		subject: 'dd.col-sm-8',
+		property: 'margin-bottom',
+		values: Object.freeze({ bootstrap: '8px', unexcluded: '8px', tailwindcss: '0px' }),
 	}),
 ])
 
@@ -846,15 +1074,24 @@ export function resolveSpecimen(title: string): HTMLElement {
  * @param reading - The reading.
  * @param face - The selected face or the unexcluded control compile.
  * @param width - The viewport width in pixels.
+ * @param theme - The color mode. Default: the mounted showcase's color mode.
  * @returns The `narrow` value below `TAILWIND_MEDIUM` where the reading declares one, and the
- * `values` entry otherwise.
+ * `values` entry otherwise; a declared `dark` entry takes precedence in dark color mode.
  *
  * @example
  * ```ts
  * resolveExpectation(reading, 'tailwindcss', 390)
  * ```
  */
-export function resolveExpectation(reading: TailwindReading, face: Face, width: number): string {
+export function resolveExpectation(
+	reading: TailwindReading,
+	face: Face,
+	width: number,
+	theme: Theme = document.documentElement.getAttribute('data-bs-theme') === 'dark'
+		? 'dark'
+		: 'light',
+): string {
+	if (theme === 'dark' && reading.dark !== undefined) return reading.dark[face]
 	const values = width < TAILWIND_MEDIUM ? (reading.narrow ?? reading.values) : reading.values
 	return values[face]
 }
@@ -1292,6 +1529,201 @@ export async function readPartitionRules(
 }
 
 /**
+ * Groups component carriers and lifted-rule descendants by the partition's signature.
+ * @param root - The mounted showcase root; this style population has no shared accessible role.
+ * @param components - Bootstrap component class names from the registry.
+ * @param rules - The lifted sheet's parsed selectors.
+ * @returns Component groups in document order, with every covered element retained.
+ * @example
+ * ```ts
+ * collectComponentSignatures(document.body, ['card'], []).length
+ * ```
+ */
+export function collectComponentSignatures(
+	root: ParentNode,
+	components: readonly string[],
+	rules: readonly PartitionRule[],
+): readonly ComponentSignature[] {
+	const selectors: Array<{ readonly selector: string; readonly rule: CSSRule }> = []
+	for (const entry of rules) {
+		for (const { selector } of entry.selectors) {
+			let boundary = 0
+			let depth = 0
+			let quote = ''
+			for (let index = 0; index < selector.length; index += 1) {
+				const character = requireValue(selector[index])
+				if (character === '\\') {
+					index += 1
+					continue
+				}
+				if (quote !== '') {
+					if (character === quote) quote = ''
+					continue
+				}
+				if (character === '"' || character === "'") quote = character
+				else if (character === '(' || character === '[') depth += 1
+				else if (character === ')' || character === ']') depth -= 1
+				else if (depth === 0 && /[\s>+~]/u.test(character)) boundary = index + 1
+			}
+			if (
+				collectSelectorClasses(selector.slice(0, boundary)).some((name) =>
+					components.includes(name),
+				)
+			)
+				selectors.push({ selector, rule: entry.rule })
+		}
+	}
+	const groups = new Map<string, Element[]>()
+	for (const element of root.querySelectorAll('*')) {
+		if (
+			![...element.classList].some((name) => components.includes(name)) &&
+			!selectors.some(
+				({ selector, rule }) => element.matches(selector) && matchesConditions(rule, element),
+			)
+		)
+			continue
+		const key = JSON.stringify([
+			element.localName,
+			[...element.classList].sort(),
+			element.closest('[data-bs-theme]')?.getAttribute('data-bs-theme'),
+			element.matches(':open'),
+		])
+		const elements = groups.get(key) ?? []
+		elements.push(element)
+		groups.set(key, elements)
+	}
+	return [...groups].map(([key, elements]) => ({ key, elements }))
+}
+
+/**
+ * Attributes component departures after the probe's bounded exclusions.
+ * @param signatures - Component groups read on the same page under both faces.
+ * @param before - Bootstrap readings, including ancestors in document order.
+ * @param after - Recipe readings of those same elements.
+ * @param options - The recipe sheets, lifted sheet, and eligible utility names.
+ * @returns Counts, canonical departures with their logical twins, and every component that lost its box.
+ * @remarks Ancestor departures include bare ancestors. Border colors at zero width and color without rendered text are invisible. Dependent colors retain the color cause with through: 'color'; their count is separate. The documented description-list margin is admitted by figure id. Physical/logical twins count once under horizontal-tb and ltr.
+ * @example
+ * ```ts
+ * collectComponentPreservation(signatures, before, after, options).departures
+ * ```
+ */
+export function collectComponentPreservation(
+	signatures: readonly ComponentSignature[],
+	before: ComponentSurface,
+	after: ComponentSurface,
+	options: Omit<AttributionOptions, 'ancestors'>,
+): ComponentPreservation {
+	const ancestors = new Map<Element, ReadonlySet<string>>()
+	for (const [element, values] of before.values) {
+		const changed = requireValue(after.values.get(element))
+		ancestors.set(
+			element,
+			new Set(
+				[...values].filter(([name, value]) => value !== changed.get(name)).map(([name]) => name),
+			),
+		)
+	}
+	const causes: Record<DepartureCause | 'dependent' | 'admitted', number> = {
+		utility: 0,
+		resolved: 0,
+		preflight: 0,
+		inherited: 0,
+		unattributed: 0,
+		dependent: 0,
+		admitted: 0,
+	}
+	const exclusions: Record<string, number> = {
+		layout: 0,
+		typography: 0,
+		invisible: 0,
+		excluded: 0,
+		position: 0,
+		grid: 0,
+	}
+	let propagated = 0
+	const departures: ComponentDeparture[] = []
+	const lost: string[] = []
+	const entries = new Map(
+		[...options.sheets, options.lifted].map((sheet) => [sheet, scanSheetRules(sheet)]),
+	)
+	for (const { key, elements } of signatures) {
+		for (const element of elements) {
+			if (before.boxes.has(element) && !after.boxes.has(element))
+				lost.push(element.outerHTML.split('>')[0] + '>')
+		}
+		const element = requireValue(elements[0])
+		const first = requireValue(before.values.get(element))
+		const second = requireValue(after.values.get(element))
+		for (const values of [first, second]) {
+			if (values.get('writing-mode') !== 'horizontal-tb' || values.get('direction') !== 'ltr')
+				throw new Error('Component preservation requires horizontal-tb and ltr')
+		}
+		// Keep the original CSSRule objects so condition and sheet identity checks still apply.
+		const rules = new Map(
+			[...entries].map(([sheet, population]) => [
+				sheet,
+				population.filter(
+					({ rule }) => rule instanceof CSSStyleRule && element.matches(rule.selectorText),
+				),
+			]),
+		)
+		for (const [longhand, value] of first) {
+			if (PHYSICAL_LONGHANDS[longhand] !== undefined) continue
+			const changed = requireValue(second.get(longhand))
+			if (value === changed) continue
+			const anchor = resolveDepartureAnchor(longhand, first, second)
+			const through = anchor === longhand ? undefined : 'color'
+			const exclusion = resolveDepartureExclusion(
+				longhand,
+				first,
+				second,
+				before.text.has(element) || after.text.has(element),
+			)
+			if (exclusion !== undefined) {
+				exclusions[exclusion] = requireValue(exclusions[exclusion]) + 1
+				if (through !== undefined) propagated += 1
+				continue
+			}
+			const admitted =
+				element.closest('figure')?.getAttribute('aria-labelledby') ===
+					'typography-documented-description-title' &&
+				longhand === 'margin-bottom' &&
+				(element.matches('dl.row') ||
+					(element.localName === 'dd' &&
+						[...element.classList].some((name) => /^col-sm-/u.test(name))))
+			const cause = admitted
+				? 'admitted'
+				: attributeDeparture(element, through ?? longhand, { ...options, ancestors, rules })
+			causes[through === undefined ? cause : 'dependent'] += 1
+			const figure = element.closest('figure[aria-labelledby]')
+			const title = figure?.getAttribute('aria-labelledby')
+			departures.push({
+				key,
+				specimen:
+					title === null || title === undefined
+						? ''
+						: (document.getElementById(title)?.textContent?.trim() ?? ''),
+				element: element.localName,
+				classes: [...element.classList],
+				longhand,
+				logical: Object.entries(PHYSICAL_LONGHANDS)
+					.filter(
+						([name, physical]) => physical === longhand && first.get(name) !== second.get(name),
+					)
+					.map(([name]) => name),
+				before: value,
+				after: changed,
+				cause,
+				through,
+				reason: admitted ? 'typography-documented-description' : undefined,
+			})
+		}
+	}
+	return { causes, exclusions, propagated, departures, lost }
+}
+
+/**
  * Maps a logical longhand to the physical longhand in a horizontal showcase reading.
  * @param property - The CSSOM longhand.
  * @param values - The element's computed writing mode and direction.
@@ -1309,15 +1741,11 @@ export function resolvePartitionProperty(
 	const mode = values.get('writing-mode')
 	if (mode !== undefined && mode !== 'horizontal-tb')
 		throw new Error('Partition requires horizontal writing mode')
-	const reversed = values.get('direction') === 'rtl'
-	return property
-		.replace('inline-start', reversed ? 'right' : 'left')
-		.replace('inline-end', reversed ? 'left' : 'right')
-		.replace('block-start', 'top')
-		.replace('block-end', 'bottom')
-		.replace('inline-size', 'width')
-		.replace('block-size', 'height')
-		.replace(/^inset-(top|right|bottom|left)$/, '$1')
+	const physical = PHYSICAL_LONGHANDS[property]
+	if (physical === undefined) return property
+	if (values.get('direction') !== 'rtl') return physical
+	if (physical.includes('left')) return physical.replace('left', 'right')
+	return physical.replace('right', 'left')
 }
 
 /**
