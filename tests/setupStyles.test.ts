@@ -704,6 +704,72 @@ import {
 } from './setupStyles.js'
 import lifted from '../dist/src/bootstrap/index.css?raw'
 import recipeRecord from './fixtures/tailwindcss/recipe.json'
+import tokenRecord from './fixtures/tailwindcss/tokens.json'
+import { readTokenRecord } from './setup.js'
+import { mapTokenSheet, substituteTokens, readTokenContrasts } from './setupStyles.js'
+
+describe('token instruments', () => {
+	it('substitutes each spelling once and preserves shorthand variables in the independent sheet', () => {
+		const record = readTokenRecord(tokenRecord)
+		const css =
+			':root { --border: #dee2e6 } .table { border-color: var(--border) } .chain { --colors: #f8f9fa #f9fafb; color: rgb(13, 110, 253) }'
+		const mapped = mapTokenSheet(css, record, 'color')
+		const adopted = adoptSheet(mapped)
+		try {
+			const rows = readSequences(adopted.sheet).normal
+			expect(rows).toContainEqual({
+				selector: ':root',
+				context: '',
+				property: '--border',
+				value: '#d1d5dc',
+			})
+			expect(rows).toContainEqual({
+				selector: '.chain',
+				context: '',
+				property: '--colors',
+				value: '#f9fafb #fafbfc',
+			})
+			expect(mapped).toContain('border-color: var(--border)')
+			expect(mapped).toContain('rgb(21, 93, 252)')
+		} finally {
+			adopted.release()
+		}
+		expect(() => mapTokenSheet('.unknown { color: #0d6efe }', record, 'color')).toThrow(
+			'Unrecorded token',
+		)
+		expect(substituteTokens([], record)).toEqual([])
+	})
+	it('separates scale and grid substitution and retains the RFS media condition', () => {
+		const record = readTokenRecord(tokenRecord)
+		const css =
+			':root { --bs-border-radius: .375rem } @media (min-width: 1200px) { .h1 { font-size: 2.5rem } } @media (min-width: 1200px) { .col-xl-6 { width: 50% } }'
+		const color = mapTokenSheet(css, record, 'color')
+		const scale = mapTokenSheet(css, record, 'scale')
+		const band = mapTokenSheet(css, record, 'band')
+		expect(color).not.toContain('var(--radius-md')
+		expect(scale).toContain('var(--radius-md, 0.375rem)')
+		expect(scale).not.toContain('80rem')
+		expect(band).toContain('@media (min-width: 1200px) {\n  .h1')
+		expect(band).toContain('@media (min-width: 80rem) {\n  .col-xl-6')
+	})
+	it('reads shorthand color addresses, resolves variables, and refuses a missing pairing', () => {
+		const css = ':root { --ink: #000 } .focus { border-color: var(--ink); background: #fff }'
+		const row = {
+			id: 'focus',
+			mode: 'light',
+			group: 'prior',
+			fg: ['.focus', 'border-color'],
+			bg: ['.focus', 'background-color'],
+		}
+		expect(readTokenContrasts(css, [row])).toEqual([
+			{ id: 'focus', foreground: 'rgb(0, 0, 0)', background: 'rgb(255, 255, 255)', ratio: 21 },
+		])
+		expect(() => readTokenContrasts(css, [{ ...row, fg: ['.missing', 'color'] }])).toThrow(
+			'Missing token pairing',
+		)
+		expect(readTokenContrasts(css, [])).toEqual([])
+	})
+})
 
 describe('preflight instruments', () => {
 	it('reads the live Chromium major and refuses a planted user agent', () => {

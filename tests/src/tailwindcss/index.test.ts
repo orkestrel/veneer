@@ -8,9 +8,11 @@ import theme from 'tailwindcss/theme.css?raw'
 import preflight from 'tailwindcss/preflight.css?raw'
 import utilities from 'tailwindcss/utilities.css?raw'
 import comparison from '../../fixtures/tailwindcss/comparison.json'
+import tokenRecord from '../../fixtures/tailwindcss/tokens.json'
 import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
+import { commands } from 'vitest/browser'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
 import {
 	collectLeaves,
@@ -18,6 +20,9 @@ import {
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	readCuration,
+	TOKEN_PAIRINGS,
+	readTokenRecord,
+	RELATION_WIDTHS,
 } from '../../setup.js'
 import {
 	adoptSheet,
@@ -31,9 +36,188 @@ import {
 	restrictSelector,
 	scopeSelector,
 	scanSheetRules,
+	readTokenContrasts,
+	substituteTokens,
+	mapTokenSheet,
+	readClassLonghands,
 } from '../../setupStyles.js'
 
 describe('tailwindcss entry', () => {
+	it('differs from Bootstrap alone by the token table and nothing else', async () => {
+		const utilityNames = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const names = comparison.shared.filter((name) => !utilityNames.has(name))
+		expect(names).toHaveLength(17)
+		const record = readTokenRecord(tokenRecord)
+		const baseline = readClassLonghands(names, RELATION_WIDTHS, [lifted])
+		const actual = readClassLonghands(names, RELATION_WIDTHS, [sheet])
+		const colors = readClassLonghands(names, RELATION_WIDTHS, [
+			mapTokenSheet(lifted, record, 'color'),
+		])
+		const scales = readClassLonghands(names, RELATION_WIDTHS, [
+			mapTokenSheet(lifted, record, 'scale'),
+		])
+		const bands = readClassLonghands(names, RELATION_WIDTHS, [
+			mapTokenSheet(lifted, record, 'band'),
+		])
+		const departures = actual.flatMap((row, index) =>
+			[...row.values].flatMap(([property, value]) => {
+				const before = requireValue(baseline[index]).values.get(property)
+				if (before === value) return []
+				const category =
+					colors[index]?.values.get(property) === value
+						? 'color'
+						: scales[index]?.values.get(property) === value
+							? 'scale'
+							: bands[index]?.values.get(property) === value
+								? 'band'
+								: 'unclassified'
+				return [{ name: row.name, width: row.width, property, before, value, category }]
+			}),
+		)
+		console.info('Token relation departures', JSON.stringify(departures))
+		await commands.writeFile(
+			'tmp/units/tokens-t2/relation.json',
+			JSON.stringify(departures, null, 2) + '\n',
+		)
+		expect(departures.filter((row) => row.category === 'unclassified')).toEqual([])
+		expect(departures).toHaveLength(5661)
+		const card = readClassLonghands(['card'], [640], [mapTokenSheet(lifted, record, 'band')])
+		const planted = readClassLonghands(['card'], [640], [sheet + '\n.card { padding: 13px }'])
+		expect(planted[0]?.values.get('padding-top')).not.toBe(card[0]?.values.get('padding-top'))
+		const identity = {
+			...record,
+			palette: record.palette.map((row) => ({ ...row, light: row.lifted })),
+			scale: [],
+		}
+		const original = readClassLonghands(
+			['btn btn-primary'],
+			[640],
+			[mapTokenSheet(lifted, identity, 'band')],
+		)
+		const button = readClassLonghands(['btn btn-primary'], [640], [sheet])
+		expect(original[0]?.values.get('background-color')).not.toBe(
+			button[0]?.values.get('background-color'),
+		)
+	}, 60000)
+	it('keeps every union text pairing at its floor and every adjacent surface distinct', async () => {
+		expect(TOKEN_PAIRINGS).toHaveLength(223)
+		expect(TOKEN_PAIRINGS.filter((row) => row.group === 'prior')).toHaveLength(142)
+		expect(TOKEN_PAIRINGS.slice(1)).not.toHaveLength(223)
+		const baseline = readTokenContrasts(lifted, TOKEN_PAIRINGS)
+		const readings = readTokenContrasts(sheet, TOKEN_PAIRINGS)
+		const records = readings.map((row, index) => {
+			const pairing = requireValue(TOKEN_PAIRINGS[index])
+			const bootstrap = requireValue(baseline[index]).ratio
+			const inherited = [
+				'focus-ring-dark@blue',
+				'btn-outline-light@gray',
+				'light-bg-subtle-page-light',
+			].includes(row.id)
+			return {
+				...row,
+				bootstrap,
+				group: pairing.group,
+				inherited,
+				floor: pairing.group === 'separation' ? 1.05 : Math.min(bootstrap, 4.5),
+			}
+		})
+		console.info('Token contrast readings', JSON.stringify(records))
+		await commands.writeFile(
+			'tmp/units/tokens-t2/contrast.json',
+			JSON.stringify(records, null, 2) + '\n',
+		)
+		expect(records.filter((row) => !row.inherited && row.ratio + 1e-9 < row.floor)).toEqual([])
+		for (const [css, id, expected] of [
+			[sheet.replaceAll('#155dfc', '#2b7fff'), 'btn-primary@blue', 3.76],
+			[
+				sheet.replaceAll('--bs-secondary-bg-subtle: #101828', '--bs-secondary-bg-subtle: #030712'),
+				'secondary-bg-subtle-page-dark',
+				1,
+			],
+		] as const) {
+			expect(css).not.toBe(sheet)
+			const pairing = requireValue(TOKEN_PAIRINGS.find((row) => row.id === id))
+			const control = requireValue(readTokenContrasts(css, [pairing])[0])
+			expect(control.ratio).toBeCloseTo(expected, 2)
+			expect(control.ratio).toBeLessThan(requireValue(records.find((row) => row.id === id)).floor)
+		}
+	})
+	it("keeps the RFS cap at 1200px and aligns every grid condition to Tailwind's breakpoints", () => {
+		const adopted = adoptSheet(sheet)
+		try {
+			const rows = readSequences(adopted.sheet)
+			const grid = [...rows.normal, ...rows.important].filter((row) =>
+				/\.(?:container|col|row|offset)(?:-|\b)/u.test(row.selector),
+			)
+			const conditions = [...new Set(grid.map((row) => row.context).filter(Boolean))].sort()
+			expect(conditions).toEqual(
+				[40, 48, 64, 80, 96].map((value) => `@media (min-width: ${value}rem)`),
+			)
+			const rfs = rows.normal.filter((row) => row.context === '@media (min-width: 1200px)')
+			expect(rfs.length).toBeGreaterThan(0)
+			expect(rfs.every((row) => row.property === 'font-size')).toBe(true)
+		} finally {
+			adopted.release()
+		}
+		const actual = readClassLonghands(['h1'], [1199, 1200, 1279, 1280], [sheet])
+		expect(actual.slice(1).map((row) => row.values.get('font-size'))).toEqual([
+			'40px',
+			'40px',
+			'40px',
+		])
+		const control = sheet.replaceAll('(min-width: 1200px)', '(min-width: 1280px)')
+		expect(control).not.toBe(sheet)
+		const planted = readClassLonghands(['h1'], [1279], [control])
+		expect(Number.parseFloat(requireValue(planted[0]?.values.get('font-size'))).toFixed(1)).toBe(
+			'41.2',
+		)
+	})
+	it('agrees every Bootstrap infix with its Tailwind variant at each aligned breakpoint', async () => {
+		const infixes = ['sm', 'md', 'lg', 'xl', 'xxl']
+		const variants = ['sm', 'md', 'lg', 'xl', '2xl']
+		const breakpoints = [640, 768, 1024, 1280, 1536]
+		const names = ['hidden', ...variants.map((variant) => variant + ':block')]
+		const outputs = []
+		for (const css of [sheet, '']) {
+			const compiled = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${css}`, {
+				async loadStylesheet(id) {
+					const sources: Readonly<Record<string, string>> = {
+						tailwindcss: tailwind,
+						'./theme.css': theme,
+						'./preflight.css': preflight,
+						'./utilities.css': utilities,
+					}
+					return { path: id, base: '', content: requireValue(sources[id]) }
+				},
+			})
+			outputs.push(compiled.build(names))
+		}
+		for (const [index, infix] of infixes.entries()) {
+			const breakpoint = requireValue(breakpoints[index])
+			const variant = requireValue(variants[index])
+			const readings = readClassLonghands(
+				[`d-none d-${infix}-block`, `hidden ${variant}:block`],
+				[breakpoint - 1, breakpoint, breakpoint + 1],
+				[requireValue(outputs[0])],
+			)
+			expect(readings.map((row) => row.values.get('display'))).toEqual([
+				'none',
+				'none',
+				'block',
+				'block',
+				'block',
+				'block',
+			])
+		}
+		const control = readClassLonghands(
+			['d-none d-sm-block', 'hidden sm:block'],
+			[600],
+			[lifted, requireValue(outputs[1])],
+		)
+		expect(control.map((row) => row.values.get('display'))).toEqual(['block', 'none'])
+	})
 	it('ships its declared order with reset and bootstrap ownership and unlayered importance', () => {
 		const owned = ['reset', 'bootstrap']
 		for (const text of [
@@ -114,7 +298,7 @@ describe('tailwindcss entry', () => {
 			adopted.release()
 		}
 	})
-	it('derives the tuned sequences by withholding, moving, copying, restoring, and nothing else', () => {
+	it('derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else', () => {
 		const rows = readCuration(guide)
 		const curated = rows.filter((row) => row.form === 'reboot').map((row) => row.selector)
 		const utilityNames = new Set(
@@ -124,7 +308,37 @@ describe('tailwindcss entry', () => {
 		const original = adoptSheet(lifted)
 		const adopted = adoptSheet(sheet)
 		try {
-			const sequences = readSequences(original.sheet)
+			const raw = readSequences(original.sheet)
+			const record = readTokenRecord(tokenRecord)
+			const sequences = {
+				normal: substituteTokens(raw.normal, record),
+				important: substituteTokens(raw.important, record),
+			}
+			expect(() =>
+				substituteTokens(
+					[{ selector: '.planted', context: '', property: 'color', value: '#0d6efe' }],
+					record,
+				),
+			).toThrow('Unrecorded token')
+			expect(() =>
+				substituteTokens(raw.normal, {
+					...record,
+					palette: record.palette.filter((row) => row.lifted !== '#0d6efd'),
+				}),
+			).toThrow('Unrecorded token')
+			const chained = substituteTokens(
+				[{ selector: '.chain', context: '', property: '--colors', value: '#f8f9fa #f9fafb' }],
+				record,
+			)
+			expect(chained[0]?.value).toBe('#f9fafb #fafbfc')
+			expect(
+				substituteTokens(raw.normal, {
+					...record,
+					palette: record.palette.map((row) =>
+						row.lifted === '#ffffff' ? { ...row, light: '#fffffe' } : row,
+					),
+				}),
+			).not.toEqual(sequences.normal)
 			const placement = readPlacement(original.sheet)
 			const normal = placement.filter((entry) => !entry.important)
 			const start = sequences.normal.findIndex((entry) => entry.selector === '*, ::before, ::after')
@@ -347,7 +561,7 @@ describe('tailwindcss entry', () => {
 			original.release()
 		}
 	})
-	it('pins every curation witness against the lifted sheet and rejects each removed repair', async () => {
+	it('pins every curation witness against the tuned sheet alone and rejects each removed repair', async () => {
 		const compiled = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${sheet}`, {
 			async loadStylesheet(id) {
 				const sources: Readonly<Record<string, string>> = {
@@ -362,8 +576,9 @@ describe('tailwindcss entry', () => {
 		const recipe = compiled.build(['mt-3', 'px-8'])
 		expect(recipe).not.toContain('@source')
 		expect(recipe).toContain('.mt-3')
+		const liftedControls: boolean[] = []
 		for (const row of readCuration(guide)) {
-			const readings = [lifted, recipe, recipe].map((text, index) => {
+			const readings = [sheet, recipe, recipe, lifted].map((text, index) => {
 				const frame = createPreflightFrame(text)
 				try {
 					if (index === 2) {
@@ -405,6 +620,8 @@ describe('tailwindcss entry', () => {
 			})
 			expect(readings[1], `${row.form} ${row.selector}`).toEqual(readings[0])
 			expect(readings[2], `removed ${row.form} ${row.selector}`).not.toEqual(readings[0])
+			if (row.selector === ':where(.navbar-text) a')
+				liftedControls.push(JSON.stringify(readings[3]) === JSON.stringify(readings[0]))
 			console.log(
 				JSON.stringify({
 					form: row.form,
@@ -414,8 +631,9 @@ describe('tailwindcss entry', () => {
 				}),
 			)
 		}
+		expect(liftedControls).toEqual([false])
 		for (const selector of ['a.card-link', 'svg.bi', 'input.btn-check', 'input.form-range']) {
-			const widths = [lifted, recipe].map((text) => {
+			const widths = [sheet, recipe].map((text) => {
 				const frame = createPreflightFrame(text)
 				try {
 					frame.document.body.innerHTML =

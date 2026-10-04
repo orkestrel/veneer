@@ -645,6 +645,18 @@
 		},
 		{
 			"element": "address",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "address",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "address",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -1401,6 +1413,18 @@
 		},
 		{
 			"element": "blockquote",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "blockquote",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "blockquote",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -1855,13 +1879,13 @@
 			"element": "button",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1879,7 +1903,7 @@
 			"element": "button",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1897,7 +1921,7 @@
 			"element": "button",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1915,7 +1939,7 @@
 			"element": "button",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1933,7 +1957,7 @@
 			"element": "button",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1951,7 +1975,7 @@
 			"element": "button",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1969,7 +1993,7 @@
 			"element": "button",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -1987,7 +2011,7 @@
 			"element": "button",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2005,7 +2029,7 @@
 			"element": "button",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2023,19 +2047,19 @@
 			"element": "button",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2053,7 +2077,7 @@
 			"element": "button",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2119,13 +2143,13 @@
 			"element": "button",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2144,21 +2168,21 @@
 			"pseudo": "::after",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2172,7 +2196,7 @@
 			"pseudo": "::after",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2186,7 +2210,7 @@
 			"pseudo": "::after",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2200,7 +2224,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2214,7 +2238,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2228,7 +2252,7 @@
 			"pseudo": "::after",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2242,7 +2266,7 @@
 			"pseudo": "::after",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2256,7 +2280,7 @@
 			"pseudo": "::after",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2270,28 +2294,28 @@
 			"pseudo": "::after",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2305,35 +2329,35 @@
 			"pseudo": "::after",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2347,7 +2371,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2361,7 +2385,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2375,7 +2399,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2389,7 +2413,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2403,7 +2427,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2417,7 +2441,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2431,7 +2455,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2452,28 +2476,28 @@
 			"pseudo": "::backdrop",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2487,35 +2511,35 @@
 			"pseudo": "::backdrop",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2529,7 +2553,7 @@
 			"pseudo": "::before",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2543,7 +2567,7 @@
 			"pseudo": "::before",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2557,7 +2581,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2571,7 +2595,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2585,7 +2609,7 @@
 			"pseudo": "::before",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2599,7 +2623,7 @@
 			"pseudo": "::before",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2613,7 +2637,7 @@
 			"pseudo": "::before",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2627,28 +2651,28 @@
 			"pseudo": "::before",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
@@ -2662,14 +2686,14 @@
 			"pseudo": "::before",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "canvas",
@@ -2935,6 +2959,12 @@
 		},
 		{
 			"element": "caption",
+			"longhand": "block-size",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
 			"longhand": "border-block-end-style",
 			"alone": "none",
 			"preflight": "solid"
@@ -2983,9 +3013,51 @@
 		},
 		{
 			"element": "caption",
+			"longhand": "height",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
+			"longhand": "padding-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
+			"longhand": "padding-block-start",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
+			"longhand": "padding-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
+			"longhand": "padding-top",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "caption",
+			"longhand": "perspective-origin",
+			"alone": "0px 8px",
+			"preflight": "0px 0px"
+		},
+		{
+			"element": "caption",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
+		},
+		{
+			"element": "caption",
+			"longhand": "transform-origin",
+			"alone": "0px 8px",
+			"preflight": "0px 0px"
 		},
 		{
 			"element": "caption",
@@ -3233,6 +3305,24 @@
 		},
 		{
 			"element": "code",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "code",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "code",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "code",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -3292,6 +3382,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "code",
+			"pseudo": "::after",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "code",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "code",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
 		},
 		{
 			"element": "code",
@@ -3366,6 +3477,27 @@
 		{
 			"element": "code",
 			"pseudo": "::backdrop",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "code",
+			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "code",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "code",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -3429,6 +3561,27 @@
 		{
 			"element": "code",
 			"pseudo": "::before",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "code",
+			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "code",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "code",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -3480,6 +3633,18 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "dd",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "dd",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
 		},
 		{
 			"element": "dd",
@@ -3980,6 +4145,18 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "dl",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "dl",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
 		},
 		{
 			"element": "dl",
@@ -4697,6 +4874,54 @@
 		},
 		{
 			"element": "fieldset",
+			"longhand": "border-block-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-block-start-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-bottom-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-inline-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-inline-start-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-left-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-right-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
+			"longhand": "border-top-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "fieldset",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -4947,6 +5172,18 @@
 		},
 		{
 			"element": "figure",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "figure",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "figure",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5197,6 +5434,36 @@
 		},
 		{
 			"element": "h1",
+			"longhand": "font-size",
+			"alone": "40px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h1",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h1",
+			"longhand": "line-height",
+			"alone": "48px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h1",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h1",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h1",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5256,6 +5523,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "40px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "48px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "h1",
@@ -5330,6 +5618,27 @@
 		{
 			"element": "h1",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "40px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "48px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5393,6 +5702,27 @@
 		{
 			"element": "h1",
 			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "40px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "48px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h1",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5447,6 +5777,36 @@
 		},
 		{
 			"element": "h2",
+			"longhand": "font-size",
+			"alone": "32px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h2",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h2",
+			"longhand": "line-height",
+			"alone": "38.4px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h2",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h2",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h2",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5506,6 +5866,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "32px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "38.4px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "h2",
@@ -5580,6 +5961,27 @@
 		{
 			"element": "h2",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "32px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "38.4px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5643,6 +6045,27 @@
 		{
 			"element": "h2",
 			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "32px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "38.4px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h2",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5697,6 +6120,36 @@
 		},
 		{
 			"element": "h3",
+			"longhand": "font-size",
+			"alone": "28px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h3",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h3",
+			"longhand": "line-height",
+			"alone": "33.6px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h3",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h3",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h3",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5756,6 +6209,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "28px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "33.6px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "h3",
@@ -5830,6 +6304,27 @@
 		{
 			"element": "h3",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "28px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "33.6px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5893,6 +6388,27 @@
 		{
 			"element": "h3",
 			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "28px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "33.6px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h3",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -5947,6 +6463,36 @@
 		},
 		{
 			"element": "h4",
+			"longhand": "font-size",
+			"alone": "24px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h4",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h4",
+			"longhand": "line-height",
+			"alone": "28.8px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h4",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h4",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h4",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6006,6 +6552,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "24px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "28.8px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "h4",
@@ -6080,6 +6647,27 @@
 		{
 			"element": "h4",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "24px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "28.8px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6143,6 +6731,27 @@
 		{
 			"element": "h4",
 			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "24px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "28.8px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h4",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6197,6 +6806,36 @@
 		},
 		{
 			"element": "h5",
+			"longhand": "font-size",
+			"alone": "20px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h5",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h5",
+			"longhand": "line-height",
+			"alone": "24px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h5",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h5",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h5",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6256,6 +6895,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "20px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "24px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "h5",
@@ -6330,6 +6990,27 @@
 		{
 			"element": "h5",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "20px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "24px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6393,6 +7074,27 @@
 		{
 			"element": "h5",
 			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "20px",
+			"preflight": "16px"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "24px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "h5",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6447,6 +7149,24 @@
 		},
 		{
 			"element": "h6",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h6",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h6",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "h6",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6506,6 +7226,13 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "h6",
+			"pseudo": "::after",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
 		},
 		{
 			"element": "h6",
@@ -6580,6 +7307,13 @@
 		{
 			"element": "h6",
 			"pseudo": "::backdrop",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h6",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -6643,9 +7377,76 @@
 		{
 			"element": "h6",
 			"pseudo": "::before",
+			"longhand": "font-weight",
+			"alone": "500",
+			"preflight": "400"
+		},
+		{
+			"element": "h6",
+			"pseudo": "::before",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-block-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-bottom-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-inline-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-inline-start-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-left-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "border-right-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "hr",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "hr",
+			"longhand": "margin-block-start",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "hr",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "hr",
+			"longhand": "margin-top",
+			"alone": "16px",
+			"preflight": "0px"
 		},
 		{
 			"element": "hr",
@@ -7098,6 +7899,54 @@
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-block-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-block-start-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-bottom-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-inline-end-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-inline-start-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-left-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-right-style",
+			"alone": "none",
+			"preflight": "solid"
+		},
+		{
+			"element": "iframe",
+			"longhand": "border-top-style",
+			"alone": "none",
+			"preflight": "solid"
 		},
 		{
 			"element": "iframe",
@@ -7620,13 +8469,13 @@
 			"element": "input",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7644,7 +8493,7 @@
 			"element": "input",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7662,7 +8511,7 @@
 			"element": "input",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7680,7 +8529,7 @@
 			"element": "input",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7698,7 +8547,7 @@
 			"element": "input",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7716,7 +8565,7 @@
 			"element": "input",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7734,7 +8583,7 @@
 			"element": "input",
 			"longhand": "border-left-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7752,7 +8601,7 @@
 			"element": "input",
 			"longhand": "border-right-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7770,7 +8619,7 @@
 			"element": "input",
 			"longhand": "border-top-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7788,19 +8637,19 @@
 			"element": "input",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7811,14 +8660,14 @@
 		{
 			"element": "input",
 			"longhand": "inline-size",
-			"alone": "208px",
-			"preflight": "200px"
+			"alone": "215px",
+			"preflight": "207px"
 		},
 		{
 			"element": "input",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7871,8 +8720,8 @@
 		{
 			"element": "input",
 			"longhand": "perspective-origin",
-			"alone": "104px 15px",
-			"preflight": "100px 12px"
+			"alone": "107.5px 15px",
+			"preflight": "103.5px 12px"
 		},
 		{
 			"element": "input",
@@ -7884,46 +8733,46 @@
 			"element": "input",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"longhand": "transform-origin",
-			"alone": "104px 15px",
-			"preflight": "100px 12px"
+			"alone": "107.5px 15px",
+			"preflight": "103.5px 12px"
 		},
 		{
 			"element": "input",
 			"longhand": "width",
-			"alone": "208px",
-			"preflight": "200px"
+			"alone": "215px",
+			"preflight": "207px"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7937,7 +8786,7 @@
 			"pseudo": "::after",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7951,7 +8800,7 @@
 			"pseudo": "::after",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7965,7 +8814,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7979,7 +8828,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -7993,7 +8842,7 @@
 			"pseudo": "::after",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8007,7 +8856,7 @@
 			"pseudo": "::after",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8021,7 +8870,7 @@
 			"pseudo": "::after",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8035,28 +8884,28 @@
 			"pseudo": "::after",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8070,35 +8919,35 @@
 			"pseudo": "::after",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8112,7 +8961,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8126,7 +8975,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8140,7 +8989,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8154,7 +9003,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8168,7 +9017,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8182,7 +9031,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8196,7 +9045,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8217,28 +9066,28 @@
 			"pseudo": "::backdrop",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8252,35 +9101,35 @@
 			"pseudo": "::backdrop",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8294,7 +9143,7 @@
 			"pseudo": "::before",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8308,7 +9157,7 @@
 			"pseudo": "::before",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8322,7 +9171,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8336,7 +9185,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8350,7 +9199,7 @@
 			"pseudo": "::before",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8364,7 +9213,7 @@
 			"pseudo": "::before",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8378,7 +9227,7 @@
 			"pseudo": "::before",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8392,28 +9241,28 @@
 			"pseudo": "::before",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
@@ -8427,14 +9276,14 @@
 			"pseudo": "::before",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "kbd",
@@ -8483,6 +9332,72 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "kbd",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "kbd",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-block-end",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-block-start",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-bottom",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-inline-end",
+			"alone": "6px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-inline-start",
+			"alone": "6px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-left",
+			"alone": "6px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-right",
+			"alone": "6px",
+			"preflight": "0px"
+		},
+		{
+			"element": "kbd",
+			"longhand": "padding-top",
+			"alone": "3px",
+			"preflight": "0px"
 		},
 		{
 			"element": "kbd",
@@ -8545,6 +9460,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::after",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
 		},
 		{
 			"element": "kbd",
@@ -8619,6 +9555,27 @@
 		{
 			"element": "kbd",
 			"pseudo": "::backdrop",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -8678,6 +9635,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::before",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "kbd",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
 		},
 		{
 			"element": "kbd",
@@ -8986,6 +9964,18 @@
 		},
 		{
 			"element": "legend",
+			"longhand": "margin-block-end",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "legend",
+			"longhand": "margin-bottom",
+			"alone": "8px",
+			"preflight": "0px"
+		},
+		{
+			"element": "legend",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -9233,6 +10223,54 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-block-end",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-block-start",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-bottom",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-inline-end",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-inline-start",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-left",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-right",
+			"alone": "3px",
+			"preflight": "0px"
+		},
+		{
+			"element": "mark",
+			"longhand": "padding-top",
+			"alone": "3px",
+			"preflight": "0px"
 		},
 		{
 			"element": "mark",
@@ -10067,6 +11105,30 @@
 		},
 		{
 			"element": "ol",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ol",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ol",
+			"longhand": "padding-inline-start",
+			"alone": "32px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ol",
+			"longhand": "padding-left",
+			"alone": "32px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ol",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -11151,6 +12213,18 @@
 		},
 		{
 			"element": "p",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "p",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "p",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -11401,6 +12475,36 @@
 		},
 		{
 			"element": "pre",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "pre",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "pre",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "pre",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "pre",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "pre",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -11460,6 +12564,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::after",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "pre",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
 		},
 		{
 			"element": "pre",
@@ -11534,6 +12659,27 @@
 		{
 			"element": "pre",
 			"pseudo": "::backdrop",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "pre",
+			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -11593,6 +12739,27 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::before",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "pre",
+			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "16px"
+		},
+		{
+			"element": "pre",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "24px"
 		},
 		{
 			"element": "pre",
@@ -11901,6 +13068,12 @@
 		},
 		{
 			"element": "samp",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "samp",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -11960,6 +13133,13 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "samp",
+			"pseudo": "::after",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
 		},
 		{
 			"element": "samp",
@@ -12034,6 +13214,13 @@
 		{
 			"element": "samp",
 			"pseudo": "::backdrop",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+		},
+		{
+			"element": "samp",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -12093,6 +13280,13 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "samp",
+			"pseudo": "::before",
+			"longhand": "font-family",
+			"alone": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+			"preflight": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
 		},
 		{
 			"element": "samp",
@@ -12105,13 +13299,13 @@
 			"element": "select",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12122,14 +13316,14 @@
 		{
 			"element": "select",
 			"longhand": "block-size",
-			"alone": "23px",
-			"preflight": "21px"
+			"alone": "21px",
+			"preflight": "19px"
 		},
 		{
 			"element": "select",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12141,7 +13335,7 @@
 			"element": "select",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12153,7 +13347,7 @@
 			"element": "select",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12165,7 +13359,7 @@
 			"element": "select",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12177,7 +13371,7 @@
 			"element": "select",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12189,7 +13383,7 @@
 			"element": "select",
 			"longhand": "border-left-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12201,7 +13395,7 @@
 			"element": "select",
 			"longhand": "border-right-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12213,7 +13407,7 @@
 			"element": "select",
 			"longhand": "border-top-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12225,25 +13419,25 @@
 			"element": "select",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "height",
-			"alone": "23px",
-			"preflight": "21px"
+			"alone": "21px",
+			"preflight": "19px"
 		},
 		{
 			"element": "select",
@@ -12255,13 +13449,13 @@
 			"element": "select",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "perspective-origin",
-			"alone": "11px 11.5px",
-			"preflight": "10px 10.5px"
+			"alone": "11px 10.5px",
+			"preflight": "10px 9.5px"
 		},
 		{
 			"element": "select",
@@ -12273,19 +13467,19 @@
 			"element": "select",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"longhand": "transform-origin",
-			"alone": "11px 11.5px",
-			"preflight": "10px 10.5px"
+			"alone": "11px 10.5px",
+			"preflight": "10px 9.5px"
 		},
 		{
 			"element": "select",
@@ -12298,21 +13492,21 @@
 			"pseudo": "::after",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12326,7 +13520,7 @@
 			"pseudo": "::after",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12340,7 +13534,7 @@
 			"pseudo": "::after",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12354,7 +13548,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12368,7 +13562,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12382,7 +13576,7 @@
 			"pseudo": "::after",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12396,7 +13590,7 @@
 			"pseudo": "::after",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12410,7 +13604,7 @@
 			"pseudo": "::after",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12424,28 +13618,28 @@
 			"pseudo": "::after",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12459,35 +13653,35 @@
 			"pseudo": "::after",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12501,7 +13695,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12515,7 +13709,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12529,7 +13723,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12543,7 +13737,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12557,7 +13751,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12571,7 +13765,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12585,7 +13779,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12606,28 +13800,28 @@
 			"pseudo": "::backdrop",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12641,35 +13835,35 @@
 			"pseudo": "::backdrop",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12683,7 +13877,7 @@
 			"pseudo": "::before",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12697,7 +13891,7 @@
 			"pseudo": "::before",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12711,7 +13905,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12725,7 +13919,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12739,7 +13933,7 @@
 			"pseudo": "::before",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12753,7 +13947,7 @@
 			"pseudo": "::before",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12767,7 +13961,7 @@
 			"pseudo": "::before",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12781,28 +13975,28 @@
 			"pseudo": "::before",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
@@ -12816,14 +14010,14 @@
 			"pseudo": "::before",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "small",
@@ -12872,6 +14066,18 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "small",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "12.8px"
+		},
+		{
+			"element": "small",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "small",
@@ -12934,6 +14140,20 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "small",
+			"pseudo": "::after",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "12.8px"
+		},
+		{
+			"element": "small",
+			"pseudo": "::after",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "small",
@@ -13008,6 +14228,20 @@
 		{
 			"element": "small",
 			"pseudo": "::backdrop",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "12.8px"
+		},
+		{
+			"element": "small",
+			"pseudo": "::backdrop",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "19.2px"
+		},
+		{
+			"element": "small",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -13067,6 +14301,20 @@
 			"longhand": "border-top-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "small",
+			"pseudo": "::before",
+			"longhand": "font-size",
+			"alone": "14px",
+			"preflight": "12.8px"
+		},
+		{
+			"element": "small",
+			"pseudo": "::before",
+			"longhand": "line-height",
+			"alone": "21px",
+			"preflight": "19.2px"
 		},
 		{
 			"element": "small",
@@ -14585,7 +15833,7 @@
 			"element": "table",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14597,7 +15845,7 @@
 			"element": "table",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14609,7 +15857,7 @@
 			"element": "table",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14621,7 +15869,7 @@
 			"element": "table",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14633,7 +15881,7 @@
 			"element": "table",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14645,7 +15893,7 @@
 			"element": "table",
 			"longhand": "border-left-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14657,7 +15905,7 @@
 			"element": "table",
 			"longhand": "border-right-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -14669,7 +15917,7 @@
 			"element": "table",
 			"longhand": "border-top-color",
 			"alone": "rgb(128, 128, 128)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "table",
@@ -15371,13 +16619,13 @@
 			"element": "textarea",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15395,7 +16643,7 @@
 			"element": "textarea",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15407,7 +16655,7 @@
 			"element": "textarea",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15419,7 +16667,7 @@
 			"element": "textarea",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15431,7 +16679,7 @@
 			"element": "textarea",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15443,7 +16691,7 @@
 			"element": "textarea",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15455,7 +16703,7 @@
 			"element": "textarea",
 			"longhand": "border-left-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15467,7 +16715,7 @@
 			"element": "textarea",
 			"longhand": "border-right-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15479,7 +16727,7 @@
 			"element": "textarea",
 			"longhand": "border-top-color",
 			"alone": "rgb(118, 118, 118)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15491,19 +16739,19 @@
 			"element": "textarea",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15514,14 +16762,14 @@
 		{
 			"element": "textarea",
 			"longhand": "inline-size",
-			"alone": "184px",
-			"preflight": "178px"
+			"alone": "207px",
+			"preflight": "201px"
 		},
 		{
 			"element": "textarea",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15574,8 +16822,8 @@
 		{
 			"element": "textarea",
 			"longhand": "perspective-origin",
-			"alone": "92px 27px",
-			"preflight": "89px 24px"
+			"alone": "103.5px 27px",
+			"preflight": "100.5px 24px"
 		},
 		{
 			"element": "textarea",
@@ -15587,46 +16835,46 @@
 			"element": "textarea",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"longhand": "transform-origin",
-			"alone": "92px 27px",
-			"preflight": "89px 24px"
+			"alone": "103.5px 27px",
+			"preflight": "100.5px 24px"
 		},
 		{
 			"element": "textarea",
 			"longhand": "width",
-			"alone": "184px",
-			"preflight": "178px"
+			"alone": "207px",
+			"preflight": "201px"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15640,7 +16888,7 @@
 			"pseudo": "::after",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15654,7 +16902,7 @@
 			"pseudo": "::after",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15668,7 +16916,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15682,7 +16930,7 @@
 			"pseudo": "::after",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15696,7 +16944,7 @@
 			"pseudo": "::after",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15710,7 +16958,7 @@
 			"pseudo": "::after",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15724,7 +16972,7 @@
 			"pseudo": "::after",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15738,28 +16986,28 @@
 			"pseudo": "::after",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15773,35 +17021,35 @@
 			"pseudo": "::after",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15815,7 +17063,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15829,7 +17077,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15843,7 +17091,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15857,7 +17105,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15871,7 +17119,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15885,7 +17133,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15899,7 +17147,7 @@
 			"pseudo": "::backdrop",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15920,28 +17168,28 @@
 			"pseudo": "::backdrop",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15955,35 +17203,35 @@
 			"pseudo": "::backdrop",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-fill-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "-webkit-text-stroke-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "border-block-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -15997,7 +17245,7 @@
 			"pseudo": "::before",
 			"longhand": "border-block-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16011,7 +17259,7 @@
 			"pseudo": "::before",
 			"longhand": "border-bottom-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16025,7 +17273,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-end-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16039,7 +17287,7 @@
 			"pseudo": "::before",
 			"longhand": "border-inline-start-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16053,7 +17301,7 @@
 			"pseudo": "::before",
 			"longhand": "border-left-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16067,7 +17315,7 @@
 			"pseudo": "::before",
 			"longhand": "border-right-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16081,7 +17329,7 @@
 			"pseudo": "::before",
 			"longhand": "border-top-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16095,28 +17343,28 @@
 			"pseudo": "::before",
 			"longhand": "caret-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "column-rule-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "outline-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
@@ -16130,14 +17378,14 @@
 			"pseudo": "::before",
 			"longhand": "text-decoration-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "text-emphasis-color",
 			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"preflight": "rgb(3, 7, 18)"
 		},
 		{
 			"element": "tfoot",
@@ -17084,6 +18332,30 @@
 			"longhand": "list-style-type",
 			"alone": "disc",
 			"preflight": "none"
+		},
+		{
+			"element": "ul",
+			"longhand": "margin-block-end",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ul",
+			"longhand": "margin-bottom",
+			"alone": "16px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ul",
+			"longhand": "padding-inline-start",
+			"alone": "32px",
+			"preflight": "0px"
+		},
+		{
+			"element": "ul",
+			"longhand": "padding-left",
+			"alone": "32px",
+			"preflight": "0px"
 		},
 		{
 			"element": "ul",

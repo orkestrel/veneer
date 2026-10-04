@@ -335,11 +335,11 @@ import {
 } from './setupStyles.js'
 
 describe('preflight reset drift', () => {
-	it('pins the live moved rows in both directions with planted and removed controls', () => {
+	it('pins the live moved rows in both directions with planted and removed controls', async () => {
 		expect(isPreflightRecord(preflightRecord)).toBe(true)
 		expect(preflightRecord.elements).toEqual(collectElementNames(reboot + '\n' + preflight))
 		expect(preflightRecord.pseudos).toEqual(collectPreflightPseudos(preflight))
-		const live = collectPreflightRows(built, preflight, reboot)
+		const live = collectPreflightRows(tuned, preflight, reboot)
 		const enumerated = [...readLonghands(document.body).keys()]
 		const portable = partitionPreflightRows(preflightRecord.rows, live, enumerated)
 		const matching = readChromiumMajor() === preflightRecord.chromium
@@ -366,7 +366,7 @@ describe('preflight reset drift', () => {
 			'portable preflight row',
 		)
 		expect(() => expect(preflightRecord.rows.slice(1)).toEqual(live)).toThrow('to deeply equal')
-		const removed = collectPreflightRows(built, '', reboot)
+		const removed = collectPreflightRows(tuned, '', reboot)
 		expect(removed).toEqual([])
 		expect(() => expect(removed).toEqual(preflightRecord.rows)).toThrow('to deeply equal')
 		expect(() => partitionPreflightRows(preflightRecord.rows, removed, enumerated)).toThrow(
@@ -374,14 +374,20 @@ describe('preflight reset drift', () => {
 		)
 		expect(live.every((row) => row.alone !== row.preflight)).toBe(true)
 		const rows = matching ? preflightRecord.rows : portable.reproduced
-		for (const [css, field] of [
-			[built, 'alone'],
-			[built + '\n' + recipeRecord.unexcluded, 'preflight'],
-			[recipeRecord.recipe, 'preflight'],
+		const compiler = await compile(
+			`${LAYER_STATEMENT}\n@layer theme { ${tailwindTheme} }\n@layer base { ${preflight} }`,
+		)
+		const themed = readPreflightValues(rows, tuned + '\n' + compiler.build([]))
+		// Compilation resolves --theme(); the raw function falls back to inherited body type.
+		expect(themed).not.toEqual(rows.map((row) => row.preflight))
+		for (const [css, expected] of [
+			[tuned, rows.map((row) => row.alone)],
+			[tuned + '\n' + recipeRecord.unexcluded, themed],
+			[recipeRecord.recipe, themed],
 		] as const) {
 			const values = readPreflightValues(rows, css)
 			for (const [index, row] of rows.entries())
-				expect({ row, value: values[index] }).toEqual({ row, value: row[field] })
+				expect({ row, value: values[index] }).toEqual({ row, value: expected[index] })
 		}
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(recipeRecord.recipe)
@@ -410,7 +416,7 @@ describe('preflight reset drift', () => {
 			expect(removeLayerBlocks(sheet, layer)).toBeGreaterThan(0)
 			return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
 		})
-		const readings = [recipeRecord.recipe, recipeRecord.unexcluded, built, ...controls].map(
+		const readings = [recipeRecord.recipe, recipeRecord.unexcluded, tuned, ...controls].map(
 			(css) => {
 				const frame = createPreflightFrame(css)
 				try {
@@ -504,9 +510,9 @@ describe('preflight reset drift', () => {
 		expect(counts.map((row) => row.element)).toEqual(PREFLIGHT_WITNESSES)
 		const recipeRows = requireValue(readings[0])
 		for (const row of recipeRows.filter((candidate) => /^h[1-6]$/u.test(candidate.name)))
-			expect(row.values.get('color')).toBe('rgb(33, 37, 41)')
+			expect(row.values.get('color')).toBe('rgb(3, 7, 18)')
 		const body = requireValue(recipeRows.find((row) => row.name === 'body'))
-		expect(body.values.get('color')).toBe('rgb(33, 37, 41)')
+		expect(body.values.get('color')).toBe('rgb(3, 7, 18)')
 		expect(body.values.get('background-color')).toBe('rgb(255, 255, 255)')
 		expect(readings[4]?.find((row) => row.name === 'body')?.values.get('color')).toBe(
 			'rgb(0, 0, 0)',
@@ -775,6 +781,7 @@ describe('computed Tailwind class relationships', () => {
 		const tailwind = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded])
 		const exposed = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.unexcluded])
 		const restored = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.recipe])
+		const tunedAlone = readClassLonghands(names, RELATION_WIDTHS, [tuned])
 		expect(alone).toHaveLength(names.length * RELATION_WIDTHS.length)
 		const relationships = names.map((name) => ({
 			name,
@@ -882,7 +889,7 @@ describe('computed Tailwind class relationships', () => {
 		expect(shared).toHaveLength(192)
 		expect(components).toHaveLength(17)
 		for (const [index, row] of restored.entries()) {
-			const reference = requireValue((utilities.has(row.name) ? tailwind : alone)[index])
+			const reference = requireValue((utilities.has(row.name) ? tailwind : tunedAlone)[index])
 			// A utility can be inert only on its reference baseline, such as border-black on black.
 			const delta = new Set([
 				...deriveClassDelta(row).keys(),
@@ -912,7 +919,7 @@ describe('computed Tailwind class relationships', () => {
 	}, 60000)
 
 	it('keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed', () => {
-		const alone = readClassLonghands(['collapse show'], RELATION_WIDTHS, [built])
+		const alone = readClassLonghands(['collapse show'], RELATION_WIDTHS, [tuned])
 		const restored = readClassLonghands(['collapse show'], RELATION_WIDTHS, [recipeRecord.recipe])
 		const exposed = readClassLonghands(['collapse show'], RELATION_WIDTHS, [
 			built,

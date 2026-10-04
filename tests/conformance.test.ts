@@ -1168,6 +1168,41 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
+	it('pins the palette and scale maps to the token record', () => {
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		const source = readFileSync('src/tailwindcss/_tokens.scss', 'utf8').split('$withhold:')[0]
+		const expected = [
+			...record.palette.map((row) => ({
+				selector: `[data-palette="${row.lifted}${row.context ? '@' + row.context : ''}"]`,
+				value: row.light,
+			})),
+			...record.scale.map((row) => ({ selector: `[data-scale=${row.role}]`, value: row.value })),
+		]
+		expect(record.palette).toHaveLength(126)
+		expect(record.scale).toHaveLength(26)
+		const variants = [
+			source,
+			source + '\n$palette: map.set($palette, "#0d6efe", "#155dfc");',
+			source + '\n$scale: map.remove($scale, "radius");',
+		]
+		const readings = variants.map((value) => {
+			const css = compileString(
+				`@use 'sass:map';\n${value}\n@each $key, $value in $palette { [data-palette="#{$key}"] { --value: #{$value}; } }\n@each $key, $value in $scale { [data-scale="#{$key}"] { --value: #{$value}; } }`,
+			).css
+			const rows: Array<{ readonly selector: string; readonly value: string }> = []
+			parse(css).walkRules((rule) => {
+				rule.walkDecls((declaration) => {
+					rows.push({ selector: rule.selector, value: declaration.value })
+				})
+			})
+			return rows
+		})
+		expect(readings[0]).toEqual(expected)
+		expect(readings[1]).not.toEqual(expected)
+		expect(readings[2]).not.toEqual(expected)
+	})
 	it('maps every lifted color literal through the token record or keeps it, in both directions', () => {
 		const record = readTokenRecord(
 			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
@@ -1668,11 +1703,12 @@ describe('Tailwind compatibility recipe', () => {
 			['@layer bootstrap {', 46],
 			[':where(.table) th {', 1],
 			['.dropstart .dropdown-toggle::after {', 1],
-			['@media (min-width: 576px) {', 175],
-			['@media (min-width: 768px) {', 175],
-			['@media (min-width: 992px) {', 175],
-			['@media (min-width: 1200px) {', 178],
-			['@media (min-width: 1400px) {', 175],
+			['@media (min-width: 40rem) {', 175],
+			['@media (min-width: 48rem) {', 175],
+			['@media (min-width: 64rem) {', 175],
+			['@media (min-width: 80rem) {', 175],
+			['@media (min-width: 96rem) {', 175],
+			['@media (min-width: 1200px) {', 3],
 			['@media print {', 10],
 		])
 		const normalized = roundTrip(rewritten.join('\n'))

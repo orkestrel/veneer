@@ -1,9 +1,221 @@
-import type { Departure, ClassReading, ClassRelationship, IncompatibleRow } from './setup.js'
+import type {
+	Departure,
+	ClassReading,
+	ClassRelationship,
+	IncompatibleRow,
+	TokenPairing,
+	TokenRecord,
+} from './setup.js'
 import type { SelectorReading } from './types.js'
 import { requireValue } from '@orkestrel/test'
+import { readContrast } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { isCDPSender, readCDPField } from './setupBrowser.js'
-import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+import {
+	collectSelectorClasses,
+	matchesBootstrapRoot,
+	collectTokenColors,
+	readTokenChannels,
+} from './setup.js'
+
+/**
+ * Builds an independent Bootstrap oracle by changing only recorded declaration values and conditions.
+ * @param css - Bootstrap alone, before curation or withholding.
+ * @param record - The guarded token table.
+ * @param phase - The cumulative color, scale, or breakpoint substitution phase.
+ * @returns The substituted Bootstrap sheet, preserving its rule structure.
+ * @example
+ * mapTokenSheet('', record, 'color') // ''
+ */
+export function mapTokenSheet(
+	css: string,
+	record: TokenRecord,
+	phase: 'color' | 'scale' | 'band',
+): string {
+	const sheet = new CSSStyleSheet()
+	sheet.replaceSync(css)
+	const selected = { ...record, scale: phase === 'color' ? [] : record.scale }
+	for (const { rule, context } of scanSheetRules(sheet)) {
+		if (rule instanceof CSSStyleRule) {
+			for (const property of Array.from(rule.style)) {
+				const value = rule.style.getPropertyValue(property)
+				const mapped = requireValue(
+					substituteTokens(
+						[{ selector: rule.selectorText, context, property, value }],
+						selected,
+					)[0],
+				)
+				if (mapped.value !== value)
+					rule.style.setProperty(property, mapped.value, rule.style.getPropertyPriority(property))
+			}
+		}
+	}
+	if (phase === 'band') {
+		for (const { rule } of scanSheetRules(sheet)) {
+			if (!(rule instanceof CSSMediaRule)) continue
+			const rfs = Array.from(rule.cssRules).every(
+				(child) =>
+					child instanceof CSSStyleRule &&
+					Array.from(child.style).every((property) => property === 'font-size'),
+			)
+			if (rfs && rule.conditionText === '(min-width: 1200px)') continue
+			rule.media.mediaText = rule.conditionText.replace(
+				/\b\d+(?:\.\d+)?px\b/gu,
+				(literal) =>
+					record.scale.find((row) => row.role.startsWith('breakpoint-') && row.literal === literal)
+						?.value ?? literal,
+			)
+		}
+	}
+	return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
+}
+
+/**
+ * Substitutes each lifted CSSOM occurrence once through the color and role maps.
+ * @param rows - The lifted declaration sequence before structural rewrites.
+ * @param record - The guarded token record.
+ * @returns Mapped declarations in unchanged encounter order.
+ * @throws Thrown when a color occurrence has no record row.
+ * @example
+ * substituteTokens([], record) // []
+ */
+export function substituteTokens(
+	rows: readonly SheetOccurrence[],
+	record: TokenRecord,
+): readonly SheetOccurrence[] {
+	return rows.map((row) => {
+		const declaration = row.property + ': ' + row.value + ';'
+		let value = ''
+		let position = row.property.length + 2
+		for (const occurrence of collectTokenColors(declaration)) {
+			const context =
+				row.selector.replace(/["'\s]/gu, '') === '[data-bs-theme=dark]' &&
+				/^--bs-(body-color|secondary-color|tertiary-color)(-rgb)?$/u.test(row.property) &&
+				occurrence.lifted === '#dee2e6'
+					? 'dark'
+					: undefined
+			const color = requireValue(
+				record.palette.find(
+					(entry) => entry.lifted === occurrence.lifted && entry.context === context,
+				),
+				'Unrecorded token: ' + occurrence.literal,
+			)
+			const replacement =
+				color.light === occurrence.lifted
+					? occurrence.literal
+					: occurrence.literal.startsWith('%23')
+						? '%23' + color.light.slice(1)
+						: occurrence.literal.startsWith('#')
+							? color.light
+							: readTokenChannels(color.light).join(', ')
+			value += declaration.slice(position, occurrence.offset) + replacement
+			position = occurrence.offset + occurrence.literal.length
+		}
+		value += declaration.slice(position, -1)
+		const scale = record.scale.find(
+			(entry) =>
+				row.property ===
+					'--bs-' +
+						entry.role.replace(/^shadow/u, 'box-shadow').replace(/^radius/u, 'border-radius') ||
+				(entry.role.startsWith('container-') &&
+					row.property === 'max-width' &&
+					row.selector.includes('.container') &&
+					row.value === entry.literal),
+		)
+		if (scale) value = scale.value
+		if (value !== row.value) {
+			const style = document.createElement('span').style
+			style.setProperty(row.property, value)
+			value = style.getPropertyValue(row.property)
+		}
+		const rfs = row.property === 'font-size' && row.context === '@media (min-width: 1200px)'
+		const context = rfs
+			? row.context
+			: row.context.replace(/\b\d+(?:\.\d+)?px\b/gu, (literal) => {
+					const mapped = record.scale.find(
+						(entry) => entry.role.startsWith('breakpoint-') && entry.literal === literal,
+					)?.value
+					if (!mapped) return literal
+					const normalized = new CSSStyleSheet()
+					normalized.replaceSync(`@media (width: ${mapped}) {}`)
+					const rule = normalized.cssRules[0]
+					if (!(rule instanceof CSSMediaRule)) throw new Error('Invalid mapped condition')
+					return rule.conditionText.slice('(width: '.length, -1)
+				})
+		return { ...row, value, context }
+	})
+}
+
+/** Carries the resolved colors and contrast ratio of a declared token pairing. */
+export interface TokenContrast {
+	readonly id: string
+	readonly foreground: string
+	readonly background: string
+	readonly ratio: number
+}
+
+/**
+ * Reads declared token pairings in an isolated document under one sheet.
+ * @param css - The complete sheet adopted alone.
+ * @param rows - The foreground and background declaration addresses.
+ * @returns Chromium's resolved colors with their composited contrast ratios.
+ * @example
+ * readTokenContrasts('', []) // []
+ */
+export function readTokenContrasts(
+	css: string,
+	rows: readonly TokenPairing[],
+): readonly TokenContrast[] {
+	const frame = createPreflightFrame(css)
+	try {
+		const view = requireValue(frame.document.defaultView)
+		const pending = Array.from(requireValue(frame.document.adoptedStyleSheets[0]).cssRules)
+		const declarations = new Map<string, CSSStyleDeclaration>()
+		while (pending.length > 0) {
+			const rule = requireValue(pending.shift())
+			if (rule instanceof view.CSSGroupingRule) pending.unshift(...Array.from(rule.cssRules))
+			if (rule instanceof view.CSSStyleRule) {
+				const key = rule.selectorText.replace(/["'\s]/gu, '')
+				const merged = declarations.get(key) ?? frame.document.createElement('span').style
+				merged.cssText += ';' + rule.style.cssText
+				declarations.set(key, merged)
+			}
+		}
+		return rows.map((row) => {
+			frame.document.documentElement.setAttribute('data-bs-theme', row.mode)
+			const colors = [row.fg, row.bg].map((address) => {
+				const selector = requireValue(address[0])
+				const property = requireValue(address[1])
+				const carrier = frame.document.createElement('div')
+				carrier.className = [...selector.matchAll(/\.([\w-]+)/gu)]
+					.map((match) => match[1])
+					.join(' ')
+				frame.document.body.append(carrier)
+				const witness = frame.document.createElement('span')
+				carrier.append(witness)
+				const declaration = declarations
+					.get(selector.replace(/["'\s]/gu, ''))
+					?.getPropertyValue(property)
+				if (!declaration) throw new Error('Missing token pairing: ' + row.id)
+				witness.style.color = declaration
+				const value = view.getComputedStyle(witness).color
+				carrier.remove()
+				return value
+			})
+			const foreground = requireValue(colors[0])
+			const background = requireValue(colors[1])
+			const witness = frame.document.createElement('span')
+			witness.style.cssText = `color:${foreground};background:${background}`
+			witness.textContent = row.id
+			frame.document.body.append(witness)
+			const ratio = readContrast(witness)
+			witness.remove()
+			return { id: row.id, foreground, background, ratio }
+		})
+	} finally {
+		frame.release()
+	}
+}
 
 /**
  * Maps logical longhands to physical twins under horizontal-tb and ltr.
