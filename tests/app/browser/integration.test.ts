@@ -1043,6 +1043,18 @@ describe('showcase statecharts', () => {
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.status)).toBe('passed')
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.passed)).toBe('4')
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.failed)).toBe('0')
+				} catch (cause) {
+					console.error(
+						'Showcase statechart failed',
+						JSON.stringify({
+							variant: VARIANT,
+							family: table.family,
+							status: harness.status,
+							failures: harness.failures,
+							markup: harness.root.outerHTML,
+						}),
+					)
+					throw cause
 				} finally {
 					harness.destroy()
 				}
@@ -1091,6 +1103,19 @@ describe('showcase statecharts', () => {
 					)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.failed)).toBe('0')
 					proven.add('Statechart')
+				} catch (cause) {
+					console.error(
+						'Showcase statechart failed',
+						JSON.stringify({
+							variant: VARIANT,
+							family: table.family,
+							motion: table.motion,
+							status: harness.status,
+							failures: harness.failures,
+							markup: harness.root.outerHTML,
+						}),
+					)
+					throw cause
 				} finally {
 					harness.destroy()
 				}

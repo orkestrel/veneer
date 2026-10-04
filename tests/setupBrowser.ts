@@ -2055,11 +2055,11 @@ async function arrangeDisclosureVisibility(
 	state: string,
 ): Promise<void> {
 	if (document.activeElement !== context.buttons?.get(context.control)) {
-		await actOnComponentButton(context, 'click')
+		await actOnDisclosureControl(context, 'click')
 		await assertDisclosureVisibility(context, readDisclosureVisibility(context))
 	}
 	if (readDisclosureVisibility(context) !== state) {
-		await actOnComponentButton(context, 'click')
+		await actOnDisclosureControl(context, 'click')
 		await assertDisclosureVisibility(context, state)
 	}
 }

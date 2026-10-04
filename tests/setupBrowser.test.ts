@@ -1,7 +1,7 @@
 import type { TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
-import { Registry, createButtonPlugin, createCollapse } from '@src/browser'
+import { COLLAPSE_EVENTS, Registry, createButtonPlugin, createCollapse } from '@src/browser'
 import {
 	buildEnginePlugin,
 	buildConflict,
@@ -158,6 +158,7 @@ import {
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
+	NAVBAR_SCENARIOS,
 	COMPONENT_WAIT,
 	DIALOG_DROPDOWN_SCENARIOS,
 	sequenceComponentScenarios,
@@ -335,6 +336,50 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it.each(
+		NAVBAR_SCENARIOS.filter(
+			({ specimen, transition }) =>
+				specimen.navigation === 'Expands from xl' && transition.event === '{Escape}',
+		),
+	)(
+		'settles disclosure arrangement at $transition.from when no CSS animation runs',
+		async (row) => {
+			try {
+				const variant = { name: 'dark-390', width: 390, height: 844 }
+				await buildJourney(variant, false)
+				const context = await buildComponent(row, variant)
+				const trigger = requireValue(context.buttons?.get(context.control))
+				const panel = requireValue(
+					document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+				)
+				// Opacity stays unchanged, so only the engine's computed completion timer can settle this act.
+				const sheet = adoptSheet('#navbar-expand-xl-menu.collapsing { transition: opacity 1s; }')
+				const controller = new AbortController()
+				const events = createRecorder<readonly [Event]>()
+				try {
+					for (const name of Object.values(COLLAPSE_EVENTS))
+						panel.addEventListener(name, events.handler, { signal: controller.signal })
+					await row.arrange(context, row.transition.from)
+					expect(panel.getAnimations()).toEqual([])
+					expect(events.calls.map(([event]) => event.type)).toEqual(
+						row.transition.from === 'shown'
+							? ['show.bs.collapse', 'shown.bs.collapse']
+							: ['show.bs.collapse', 'shown.bs.collapse', 'hide.bs.collapse', 'hidden.bs.collapse'],
+					)
+					events.clear()
+					await row.act(context, row.transition.event)
+					await row.assert(context, row.transition.to)
+					expect(events.calls).toEqual([])
+				} finally {
+					controller.abort()
+					sheet.release()
+				}
+			} finally {
+				await parkShowcasePointer()
+				await releaseMedia()
+			}
+		},
+	)
 	it('waits for a component animation beyond the default condition budget', async () => {
 		try {
 			const root = render('<div>Settling component</div>')
