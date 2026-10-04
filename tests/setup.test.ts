@@ -958,8 +958,12 @@ describe('preflight record binding', () => {
 					Object.fromEntries(Object.entries(PREFLIGHT_SAMPLE).filter(([name]) => name !== key)),
 				),
 			).toBe(false)
-			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, [key]: 1 })).toBe(false)
+			expect(
+				isPreflightRecord({ ...PREFLIGHT_SAMPLE, [key]: key === 'chromium' ? '141' : 1 }),
+			).toBe(false)
 		}
+		for (const chromium of [undefined, '141', 0, -1, 1.5, NaN, Infinity])
+			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, chromium })).toBe(false)
 		expect(isPreflightRecord(null)).toBe(false)
 		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['div', 'div'] })).toBe(false)
 		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['span', 'div'] })).toBe(false)

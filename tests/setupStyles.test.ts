@@ -25,6 +25,11 @@ import {
 	matchesTypographyDeparture,
 	matchesInvisibleDeparture,
 	matchesExcludedDeparture,
+	readChromiumMajor,
+	partitionPreflightRows,
+	collectDeclaredLonghands,
+	flattenDeclarations,
+	removeLayerBlocks,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -32,6 +37,68 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('preserves declaration multiplicity, context, layer, and priority without merging rules', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@layer bootstrap { @media (min-width: 0px) { .sample { display: inline-block } .sample { display: none !important } } }',
+		)
+		const expected = [
+			{
+				context: '@media (min-width: 0px)',
+				layer: 'bootstrap',
+				selector: '.sample',
+				property: 'display',
+				value: 'inline-block',
+				priority: '',
+			},
+			{
+				context: '@media (min-width: 0px)',
+				layer: 'bootstrap',
+				selector: '.sample',
+				property: 'display',
+				value: 'none',
+				priority: 'important',
+			},
+		]
+		expect(flattenDeclarations(sheet)).toEqual(expected)
+		const index = sheet.insertRule('.planted { opacity: .5 }', sheet.cssRules.length)
+		expect(flattenDeclarations(sheet)).not.toEqual(expected)
+		sheet.deleteRule(index)
+		expect(flattenDeclarations(sheet)).toEqual(expected)
+	})
+	it('collects matching declared longhands and excludes inactive and unmatched rules', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'div { margin: 1px 2px; --control: 1 } p { opacity: .5 } @media (min-width: 99999px) { div { color: red } } div::before { display: block }',
+		)
+		const element = document.createElement('div')
+		document.body.append(element)
+		teardown.add(() => element.remove())
+		expect(collectDeclaredLonghands(sheet, element)).toEqual(
+			new Map([
+				['margin-top', '1px'],
+				['margin-right', '2px'],
+				['margin-bottom', '1px'],
+				['margin-left', '2px'],
+			]),
+		)
+		sheet.insertRule('div { opacity: .25 }', sheet.cssRules.length)
+		expect(collectDeclaredLonghands(sheet, element).get('opacity')).toBe('0.25')
+		expect(collectDeclaredLonghands(new CSSStyleSheet(), element).size).toBe(0)
+	})
+	it('removes named layer blocks while preserving statements and other layers', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			'@layer reset, base; @layer base { div { opacity: .5 } } @media (min-width: 0px) { @layer base { p { opacity: .5 } } } @layer reset { div { color: red } }',
+		)
+		expect(removeLayerBlocks(sheet, 'absent')).toBe(0)
+		expect(removeLayerBlocks(sheet, 'base')).toBe(2)
+		expect(flattenDeclarations(sheet).map((row) => row.layer)).toEqual(['reset'])
+		expect(sheet.cssRules[0]?.cssText).toBe('@layer reset, base;')
+		expect(removeLayerBlocks(sheet, 'base')).toBe(0)
+		expect(removeLayerBlocks(sheet, 'reset')).toBe(1)
+		expect(flattenDeclarations(sheet)).toEqual([])
+	})
 	it('restricts reboot compounds without raising specificity or copying impossible selectors', () => {
 		const classes = ['card-text', 'modal-title']
 		expect(restrictSelector('h1, .h1', classes)).toBe('h1:where(.card-text, .modal-title), .h1')
@@ -476,8 +543,44 @@ import {
 	readPreflightValues,
 	mountPreflightElement,
 } from './setupStyles.js'
+import lifted from '../dist/src/bootstrap/index.css?raw'
+import recipeRecord from './fixtures/tailwindcss/recipe.json'
 
 describe('preflight instruments', () => {
+	it('reads the live Chromium major and refuses a planted user agent', () => {
+		expect(Number.isSafeInteger(readChromiumMajor())).toBe(true)
+		expect(readChromiumMajor()).toBeGreaterThanOrEqual(100)
+		expect(readChromiumMajor('Chrome/141.0.0.0')).toBe(141)
+		expect(readChromiumMajor('HeadlessChrome/153.0.0.0')).toBe(153)
+		for (const agent of ['Firefox/141.0', 'Chrome/0.0', 'Chrome/99999999999999999999.0'])
+			expect(() => readChromiumMajor(agent)).toThrow('Chromium major')
+	})
+	it('confines portable preflight differences and rejects planted and removed rows', () => {
+		const row = { element: 'div', longhand: 'opacity', alone: '1', preflight: '0.5' }
+		const control = { ...row, element: 'input', pseudo: '::before' }
+		const absent = { ...row, longhand: 'row-rule-color' }
+		const added = { ...row, element: 'html' }
+		const pseudo = { ...row, element: 'img', pseudo: '::backdrop' }
+		expect(
+			partitionPreflightRows([pseudo], [{ ...pseudo, preflight: '0.25' }], ['opacity']),
+		).toEqual({ reproduced: [], skipped: [pseudo], added: [] })
+		expect(
+			partitionPreflightRows([], [pseudo, { ...row, element: 'div::future' }], ['opacity']),
+		).toEqual({ reproduced: [], skipped: [], added: [] })
+		expect(partitionPreflightRows([row, control, absent], [row, added], ['opacity'])).toEqual({
+			reproduced: [row],
+			skipped: [control, absent],
+			added: [added],
+		})
+		expect(() => partitionPreflightRows([row], [], ['opacity'])).toThrow('portable preflight row')
+		expect(() =>
+			partitionPreflightRows([{ ...row, preflight: '.25' }], [row], ['opacity']),
+		).toThrow('portable preflight row')
+		expect(() => partitionPreflightRows([], [row], ['opacity'])).toThrow(
+			'unrecorded preflight mover',
+		)
+		expect(partitionPreflightRows([], [], [])).toEqual({ reproduced: [], skipped: [], added: [] })
+	})
 	it('mounts SVG in its namespace and distinguishes an HTML unknown-element control', () => {
 		const frame = createPreflightFrame('')
 		try {
@@ -503,6 +606,23 @@ describe('preflight instruments', () => {
 		])
 		expect(readPreflightValues(rows, '')).toEqual(['1', '1'])
 		expect(readPreflightValues([], '')).toEqual([])
+	})
+	it('isolates backdrop readings from a preceding host and refuses a planted overflow', () => {
+		const image = {
+			element: 'img',
+			pseudo: '::backdrop',
+			longhand: 'overflow-x',
+			alone: '',
+			preflight: '',
+		}
+		const rows = [{ ...image, element: 'div' }, image]
+		const css = lifted + '\n' + recipeRecord.unexcluded
+		const expected = readPreflightValues([image], css)
+		expect(readPreflightValues(rows, css).slice(1)).toEqual(expected)
+		expect(readPreflightValues([...rows].reverse(), css).slice(0, 1)).toEqual(expected)
+		expect(
+			readPreflightValues(rows, css + ' img::backdrop { overflow: hidden }').slice(1),
+		).not.toEqual(expected)
 	})
 	it('collects selector element names without declaration, attribute, or pseudo names', () => {
 		expect(

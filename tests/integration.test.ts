@@ -310,14 +310,22 @@ describe('cross-face composition', () => {
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import reboot from '../node_modules/bootstrap/dist/css/bootstrap-reboot.css?raw'
 import preflightRecord from './fixtures/tailwindcss/preflight.json'
-import { isPreflightRecord, LAYER_STATEMENT } from './setup.js'
+import { isPreflightRecord } from './setup.js'
 import {
+	collectDeclaredLonghands,
 	collectElementNames,
 	collectPreflightPseudos,
 	collectPreflightRows,
 	createPreflightFrame,
+	flattenDeclarations,
+	mountPreflightElement,
+	partitionPreflightRows,
+	PREFLIGHT_WITNESSES,
+	readChromiumMajor,
 	readLonghands,
 	readPreflightValues,
+	removeLayerBlocks,
+	scanSheetRules,
 } from './setupStyles.js'
 
 describe('preflight reset drift', () => {
@@ -326,43 +334,186 @@ describe('preflight reset drift', () => {
 		expect(preflightRecord.elements).toEqual(collectElementNames(reboot + '\n' + preflight))
 		expect(preflightRecord.pseudos).toEqual(collectPreflightPseudos(preflight))
 		const live = collectPreflightRows(built, preflight, reboot)
-		expect(live).toEqual(preflightRecord.rows)
-		expect(() =>
-			expect([
-				...preflightRecord.rows,
-				{ element: 'div', longhand: 'opacity', alone: '1', preflight: '.5' },
-			]).toEqual(live),
-		).toThrow('to deeply equal')
-		expect(() => expect(preflightRecord.rows.slice(1)).toEqual(live)).toThrow('to deeply equal')
-		expect(live.every((row) => row.alone !== row.preflight)).toBe(true)
-	})
-	it('restores every recorded longhand with base revert counters and fails with counters stripped', () => {
-		const cascade = `${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} }`
-		const counters = preflightRecord.rows
-			.map(
+		const enumerated = [...readLonghands(document.body).keys()]
+		const portable = partitionPreflightRows(preflightRecord.rows, live, enumerated)
+		const matching = readChromiumMajor() === preflightRecord.chromium
+		expect(matching ? live : portable.reproduced).toEqual(
+			matching
+				? preflightRecord.rows
+				: preflightRecord.rows.filter((row) => !portable.skipped.includes(row)),
+		)
+		expect(portable.reproduced.length).toBeGreaterThan(0)
+		expect(
+			portable.skipped.every(
 				(row) =>
-					`${row.element}${'pseudo' in row ? row.pseudo : ''} { ${row.longhand}: revert-layer }`,
-			)
-			.join('\n')
-		const restored = readPreflightValues(
-			preflightRecord.rows,
-			`${cascade}\n@layer base { ${counters} }`,
+					row.pseudo?.includes('::') ||
+					!enumerated.includes(row.longhand) ||
+					['button', 'input', 'select', 'textarea'].includes(row.element),
+			),
+		).toBe(true)
+		const planted = [
+			...preflightRecord.rows,
+			{ element: 'div', longhand: 'opacity', alone: '1', preflight: '.5' },
+		]
+		expect(() => expect(planted).toEqual(live)).toThrow('to deeply equal')
+		expect(() => partitionPreflightRows(planted, live, enumerated)).toThrow(
+			'portable preflight row',
 		)
-		const alone = preflightRecord.rows.map((row) => row.alone)
-		expect(restored).toEqual(alone)
-		const stripped = readPreflightValues(preflightRecord.rows, cascade)
-		expect(stripped).toEqual(preflightRecord.rows.map((row) => row.preflight))
-		expect(stripped.every((value, index) => value !== alone[index])).toBe(true)
-		expect(() => expect(stripped).toEqual(alone)).toThrow('to deeply equal')
+		expect(() => expect(preflightRecord.rows.slice(1)).toEqual(live)).toThrow('to deeply equal')
+		const removed = collectPreflightRows(built, '', reboot)
+		expect(removed).toEqual([])
+		expect(() => expect(removed).toEqual(preflightRecord.rows)).toThrow('to deeply equal')
+		expect(() => partitionPreflightRows(preflightRecord.rows, removed, enumerated)).toThrow(
+			'portable preflight row',
+		)
+		expect(live.every((row) => row.alone !== row.preflight)).toBe(true)
+		const rows = matching ? preflightRecord.rows : portable.reproduced
+		for (const [css, field] of [
+			[built, 'alone'],
+			[built + '\n' + recipeRecord.unexcluded, 'preflight'],
+			[recipeRecord.recipe, 'preflight'],
+		] as const) {
+			const values = readPreflightValues(rows, css)
+			for (const [index, row] of rows.entries())
+				expect({ row, value: values[index] }).toEqual({ row, value: row[field] })
+		}
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(recipeRecord.recipe)
+		expect(removeLayerBlocks(sheet, 'base')).toBeGreaterThan(0)
+		const stripped = readPreflightValues(
+			rows,
+			Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'),
+		)
+		expect(stripped).not.toEqual(rows.map((row) => row.preflight))
 	})
-	it('keeps the thumbnail max-width beside a counter and lets an unlayered consumer win', () => {
-		const frame = createPreflightFrame(
-			`${LAYER_STATEMENT}\n${built}\n@layer base { ${preflight} img { max-width: revert-layer } }`,
+	it('keeps preflight declarations by value class and reboot declarations that preflight never writes', () => {
+		const recipe = new CSSStyleSheet()
+		recipe.replaceSync(recipeRecord.recipe)
+		const base = new CSSStyleSheet()
+		base.replaceSync(
+			scanSheetRules(recipe)
+				.filter(({ rule }) => rule instanceof CSSLayerBlockRule && rule.name === 'base')
+				.map(({ rule }) => rule.cssText)
+				.join('\n'),
 		)
+		const rebootSheet = new CSSStyleSheet()
+		rebootSheet.replaceSync(reboot)
+		const controls = ['base', 'reset'].map((layer) => {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(recipeRecord.recipe)
+			expect(removeLayerBlocks(sheet, layer)).toBeGreaterThan(0)
+			return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
+		})
+		const readings = [recipeRecord.recipe, recipeRecord.unexcluded, built, ...controls].map(
+			(css) => {
+				const frame = createPreflightFrame(css)
+				try {
+					return PREFLIGHT_WITNESSES.map((name) => {
+						const element =
+							name === 'body' ? frame.document.body : mountPreflightElement(frame.document, name)
+						if (name === 'a') element.setAttribute('href', '#witness')
+						if (name === 'input') element.setAttribute('type', 'text')
+						const reading = {
+							name,
+							values: readLonghands(element),
+							parent: readLonghands(requireValue(element.parentElement)),
+							preflight: collectDeclaredLonghands(base, element),
+							reboot: collectDeclaredLonghands(rebootSheet, element),
+						}
+						if (name !== 'body') element.remove()
+						return reading
+					})
+				} finally {
+					frame.release()
+				}
+			},
+		)
+		const counts = []
+		const moved = []
+		for (const [index, row] of requireValue(readings[0]).entries()) {
+			const plain = requireValue(readings[1]?.[index])
+			const lifted = requireValue(readings[2]?.[index])
+			const stripped = requireValue(readings[3]?.[index])
+			const classes = { inherit: 0, currentcolor: 0, absolute: 0 }
+			expect(row.preflight.size).toBeGreaterThan(0)
+			for (const [longhand, declared] of row.preflight) {
+				const category =
+					declared === 'inherit'
+						? 'inherit'
+						: (declared.toLowerCase() === 'currentcolor' && longhand.endsWith('color')) ||
+							  (declared === 'initial' && /^border-.*-color$/u.test(longhand))
+							? 'currentcolor'
+							: 'absolute'
+				classes[category] += 1
+				const expected =
+					category === 'inherit'
+						? row.parent.get(longhand)
+						: category === 'currentcolor'
+							? row.values.get('color')
+							: plain.values.get(longhand)
+				expect({
+					element: row.name,
+					longhand,
+					declared,
+					category,
+					value: row.values.get(longhand),
+				}).toEqual({ element: row.name, longhand, declared, category, value: expected })
+				if (
+					stripped.values.get(longhand) !== row.values.get(longhand) &&
+					stripped.values.get(longhand) === lifted.values.get(longhand)
+				)
+					moved.push({ element: row.name, longhand })
+			}
+			for (const [longhand, declared] of row.reboot) {
+				if (row.preflight.has(longhand)) continue
+				const ratio = longhand === 'line-height' && /^\d+(?:\.\d+)?$/u.test(declared)
+				const actual = ratio
+					? Number(
+							(
+								parseFloat(requireValue(row.values.get(longhand))) /
+								parseFloat(requireValue(row.values.get('font-size')))
+							).toFixed(4),
+						)
+					: row.values.get(longhand)
+				const expected = ratio ? Number(declared) : lifted.values.get(longhand)
+				const reference = ratio
+					? Number(
+							(
+								parseFloat(requireValue(lifted.values.get(longhand))) /
+								parseFloat(requireValue(lifted.values.get('font-size')))
+							).toFixed(4),
+						)
+					: lifted.values.get(longhand)
+				expect({ element: row.name, longhand, value: actual }).toEqual({
+					element: row.name,
+					longhand,
+					value: expected,
+				})
+				expect(reference).toBe(expected)
+			}
+			counts.push({ element: row.name, ...classes })
+		}
+		expect(moved).toContainEqual({ element: 'h1', longhand: 'font-size' })
+		expect(moved).toContainEqual({ element: 'p', longhand: 'margin-bottom' })
+		expect(counts.map((row) => row.element)).toEqual(PREFLIGHT_WITNESSES)
+		const recipeRows = requireValue(readings[0])
+		for (const row of recipeRows.filter((candidate) => /^h[1-6]$/u.test(candidate.name)))
+			expect(row.values.get('color')).toBe('rgb(33, 37, 41)')
+		const body = requireValue(recipeRows.find((row) => row.name === 'body'))
+		expect(body.values.get('color')).toBe('rgb(33, 37, 41)')
+		expect(body.values.get('background-color')).toBe('rgb(255, 255, 255)')
+		expect(readings[4]?.find((row) => row.name === 'body')?.values.get('color')).toBe(
+			'rgb(0, 0, 0)',
+		)
+		expect(recipeRows.find((row) => row.name === 'hr')?.values.get('opacity')).toBe('0.25')
+		expect(recipeRows.find((row) => row.name === 'dt')?.values.get('font-weight')).toBe('700')
+	})
+	it('keeps preflight and thumbnail max-width and lets an unlayered consumer win', () => {
+		const frame = createPreflightFrame(recipeRecord.recipe)
 		try {
 			const img = frame.document.createElement('img')
 			frame.document.body.append(img)
-			expect(readLonghands(img).get('max-width')).toBe('none')
+			expect(readLonghands(img).get('max-width')).toBe('100%')
 			img.className = 'img-thumbnail'
 			expect(readLonghands(img).get('max-width')).toBe('100%')
 			const override = new (requireValue(frame.document.defaultView).CSSStyleSheet)()
@@ -378,40 +529,44 @@ describe('preflight reset drift', () => {
 		}
 	})
 })
-import compatibility from '../dist/src/tailwindcss/index.css?raw'
+import tuned from '../dist/src/tailwindcss/index.css?raw'
 import recipeRecord from './fixtures/tailwindcss/recipe.json'
 import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
 
 describe('compiled Tailwind compatibility recipe', () => {
 	it('keeps hidden elements hidden and records the display utility departure', () => {
-		const readings = []
-		for (const text of [
-			built,
-			built + '\n' + recipeRecord.recipe,
-			built +
-				'\n' +
-				recipeRecord.recipe +
-				'\n@layer base { [hidden]:where(:not([hidden=until-found])) { display: revert !important } }',
-		]) {
-			const frame = createPreflightFrame(text)
-			try {
-				const element = frame.document.createElement('div')
-				element.hidden = true
-				frame.document.body.append(element)
-				const plain = readStyle(element, 'display')
-				element.className = 'd-flex'
-				readings.push({ plain, utility: readStyle(element, 'display') })
-			} finally {
-				frame.release()
-			}
-		}
-		expect(readings[0]).toEqual({ plain: 'none', utility: 'flex' })
-		expect(readings[1]).toEqual({ plain: 'none', utility: 'none' })
-		expect(readings[2]).toEqual({ plain: 'block', utility: 'block' })
+		const readings = [built, built + '\n' + recipeRecord.unexcluded, recipeRecord.recipe].map(
+			(css) => {
+				const frame = createPreflightFrame(css)
+				try {
+					const element = frame.document.createElement('div')
+					element.hidden = true
+					frame.document.body.append(element)
+					const plain = readStyle(element, 'display')
+					element.className = 'd-flex'
+					const utility = readStyle(element, 'display')
+					element.className = ''
+					element.setAttribute('hidden', 'until-found')
+					return {
+						plain,
+						utility,
+						found: readStyle(element, 'display'),
+						visibility: readStyle(element, 'content-visibility'),
+					}
+				} finally {
+					frame.release()
+				}
+			},
+		)
+		expect(readings[0]).toMatchObject({ plain: 'none', utility: 'flex', found: 'none' })
+		for (const reading of readings.slice(1))
+			expect(reading).toMatchObject({ plain: 'none', utility: 'none' })
+		expect(readings[2]?.found).not.toBe('none')
+		expect(readings[2]?.visibility).toBe('hidden')
 	})
 	it('places properties below reset and rejects a separate Veneer sheet loaded first', () => {
 		const readings = [false, true].map((separate) => {
-			const earlier = separate ? adoptSheet(compatibility) : undefined
+			const earlier = separate ? adoptSheet(tuned) : undefined
 			const adopted = adoptSheet(recipeRecord.recipe + '\n' + propertyWitness)
 			const element = render('div', 'sheet-properties')
 			try {
@@ -425,48 +580,50 @@ describe('compiled Tailwind compatibility recipe', () => {
 		expect(readings).toEqual(['2px', '1px'])
 		expect(readings[1]).not.toBe(readings[0])
 	})
-	it('restores bare images and lists to lifted Bootstrap and rejects a removed mirror', () => {
-		const readings = []
-		const mirrors = []
-		for (const text of [
+	it('reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(recipeRecord.recipe)
+		expect(removeLayerBlocks(sheet, 'base')).toBeGreaterThan(0)
+		const readings = [
 			built,
-			built + '\n' + recipeRecord.recipe,
-			built + '\n' + recipeRecord.recipe,
-		]) {
-			const adopted = adoptSheet(text)
-			const image = render('img', '')
-			const list = render('ul', '')
+			built + '\n' + recipeRecord.unexcluded,
+			recipeRecord.recipe,
+			Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'),
+		].map((css) => {
+			const frame = createPreflightFrame(css)
 			try {
-				if (readings.length === 2) {
-					const indices = Array.from(adopted.sheet.cssRules).flatMap((rule, index) =>
-						rule instanceof CSSLayerBlockRule && rule.name === 'base' ? [index] : [],
-					)
-					mirrors.push(...indices)
-					adopted.sheet.deleteRule(requireValue(indices.at(-1)))
-				}
-				readings.push({
+				const heading = mountPreflightElement(frame.document, 'h1')
+				const paragraph = mountPreflightElement(frame.document, 'p')
+				const image = mountPreflightElement(frame.document, 'img')
+				const list = mountPreflightElement(frame.document, 'ul')
+				return {
+					heading: readStyle(heading, 'font-size'),
+					paragraph: readStyle(paragraph, 'margin-bottom'),
 					image: readStyle(image, 'display'),
 					list: readStyle(list, 'list-style-type'),
-				})
+				}
 			} finally {
-				image.remove()
-				list.remove()
-				adopted.release()
+				frame.release()
 			}
-		}
-		expect(mirrors).toHaveLength(2)
-		expect(readings[0]).toEqual({ image: 'inline', list: 'disc' })
-		expect(readings[1]).toEqual(readings[0])
-		expect(readings[2]).toEqual({ image: 'block', list: 'none' })
-		expect(readings[2]).not.toEqual(readings[0])
+		})
+		expect(readings[0]).toEqual({
+			heading: '40px',
+			paragraph: '16px',
+			image: 'inline',
+			list: 'disc',
+		})
+		expect(readings[1]).toEqual({
+			heading: '40px',
+			paragraph: '16px',
+			image: 'block',
+			list: 'none',
+		})
+		expect(readings[2]).toEqual({ heading: '16px', paragraph: '0px', image: 'block', list: 'none' })
+		expect(readings[3]).toEqual(readings[0])
 	})
-	it('keeps the height attribute of a sized image under the recipe and rejects a revert mirror', () => {
+	it('lets preflight auto height override a sized image attribute under both Tailwind faces', () => {
 		const readings = []
-		for (const text of [
-			built,
-			built + '\n' + recipeRecord.recipe,
-			built + '\n' + recipeRecord.recipe + '\n@layer base { img { height: revert } }',
-		]) {
+		for (const text of [built, recipeRecord.unexcluded + '\n' + built, recipeRecord.recipe]) {
 			const adopted = adoptSheet(text + '\n@layer bootstrap { .attribute-image { width: 96px } }')
 			const fixture = render(
 				`<img class="attribute-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3C/svg%3E" alt="Grey hills" width="48" height="24">`,
@@ -478,47 +635,16 @@ describe('compiled Tailwind compatibility recipe', () => {
 				adopted.release()
 			}
 		}
-		expect(readings).toEqual(['24px', '24px', '48px'])
-	})
-	it('keeps a reset layer value under the recipe and rejects a revert mirror', () => {
-		const earlier = '\n@layer reset { img { display: block } ul { list-style-type: square } }'
-		const readings = []
-		for (const text of [
-			built + earlier,
-			built + '\n' + recipeRecord.recipe + earlier,
-			built +
-				'\n' +
-				recipeRecord.recipe +
-				earlier +
-				'\n@layer base { img { display: revert } ul { list-style: revert } }',
-		]) {
-			const adopted = adoptSheet(text)
-			const image = render('img', '')
-			const list = render('ul', '')
-			try {
-				readings.push({
-					image: readStyle(image, 'display'),
-					list: readStyle(list, 'list-style-type'),
-				})
-			} finally {
-				image.remove()
-				list.remove()
-				adopted.release()
-			}
-		}
-		expect(readings).toEqual([
-			{ image: 'block', list: 'square' },
-			{ image: 'block', list: 'square' },
-			{ image: 'inline', list: 'disc' },
-		])
+		expect(readings).toEqual(['24px', '48px', '48px'])
 	})
 })
 
+import { CLASS_NAMES } from '../src/core/index.js'
 import comparisonRecord from './fixtures/tailwindcss/comparison.json'
 import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
 import builtStyles from '../dist/src/styles/index.css?raw'
 import builtThemes from '../dist/src/styles/themes/index.css?raw'
-import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
+import { collectLeaves, isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
 import {
 	collectLayerClasses,
 	deriveClassDelta,
@@ -528,7 +654,7 @@ import {
 } from './setupStyles.js'
 
 describe('computed Tailwind class relationships', () => {
-	it('partitions every shared name, pins incompatible rows both ways, and restores every carrier under the recipe', () => {
+	it('partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap', () => {
 		const started = performance.now()
 		const names = comparisonRecord.shared
 		expect(names).toContain('text-center')
@@ -538,12 +664,8 @@ describe('computed Tailwind class relationships', () => {
 		expect(incompatibleRecord.widths).toEqual(RELATION_WIDTHS)
 		const alone = readClassLonghands(names, RELATION_WIDTHS, [built])
 		const tailwind = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded])
-		const exposed = readClassLonghands(names, RELATION_WIDTHS, [
-			built,
-			recipeRecord.unexcluded,
-			compatibility,
-		])
-		const restored = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.recipe])
+		const exposed = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.unexcluded])
+		const restored = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.recipe])
 		expect(alone).toHaveLength(names.length * RELATION_WIDTHS.length)
 		const relationships = names.map((name) => ({
 			name,
@@ -612,9 +734,12 @@ describe('computed Tailwind class relationships', () => {
 		expect(live).toEqual(incompatibleRecord.rows)
 		const incompatible = [...new Set(live.map((row) => row.name))]
 		expect(incompatible.length).toBeGreaterThan(0)
-		expect(incompatible.filter((name) => !drift.includes(name))).toEqual([])
+		// Equal isolated deltas can still collide when composed: border-0 inherits preflight's style.
+		expect(incompatible.filter((name) => repeated.includes(name))).toEqual(['border-0'])
 		expect(() =>
-			expect([...incompatible, 'text-center'].filter((name) => !drift.includes(name))).toEqual([]),
+			expect([...incompatible, 'text-center'].filter((name) => repeated.includes(name))).toEqual([
+				'border-0',
+			]),
 		).toThrow('to deeply equal')
 		expect(() =>
 			expect([
@@ -627,7 +752,7 @@ describe('computed Tailwind class relationships', () => {
 		const controlExposed = readClassLonghands(
 			['text-center'],
 			[640],
-			[built, recipeRecord.unexcluded, compatibility, '.text-center { opacity: .5 }'],
+			[built, recipeRecord.unexcluded, '.text-center { opacity: .5 }'],
 		)
 		const added = deriveIncompatibleRows(controlAlone, controlExposed)
 		expect(added).toContainEqual({
@@ -640,42 +765,51 @@ describe('computed Tailwind class relationships', () => {
 		expect(() =>
 			expect(added).toEqual(live.filter((row) => row.name === 'text-center' && row.width === 640)),
 		).toThrow('to deeply equal')
-		expect(restored).toEqual(alone)
+		const utilities = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const shared = names.filter((name) => utilities.has(name))
+		const components = names.filter((name) => !utilities.has(name))
+		expect(shared).toHaveLength(192)
+		expect(components).toHaveLength(17)
+		for (const [index, row] of restored.entries()) {
+			const reference = requireValue((utilities.has(row.name) ? tailwind : alone)[index])
+			// A utility can be inert only on its reference baseline, such as border-black on black.
+			const delta = new Set([
+				...deriveClassDelta(row).keys(),
+				...deriveClassDelta(reference).keys(),
+			])
+			for (const longhand of delta)
+				expect({
+					name: row.name,
+					width: row.width,
+					longhand,
+					value: row.values.get(longhand),
+				}).toEqual({
+					name: row.name,
+					width: row.width,
+					longhand,
+					value: reference.values.get(longhand),
+				})
+		}
+		expect(
+			exposed.find((row) => row.name === 'mt-3' && row.width === 640)?.values.get('margin-top'),
+		).toBe('16px')
+		expect(
+			restored.find((row) => row.name === 'mt-3' && row.width === 640)?.values.get('margin-top'),
+		).toBe('12px')
 		expect(() => expect(exposed).toEqual(alone)).toThrow('to deeply equal')
 		expect(performance.now() - started).toBeLessThan(60000)
 	}, 60000)
 
-	it('restores every preflight row under the compiled recipe and exposes the row when its mirror is stripped', () => {
-		const alone = preflightRecord.rows.map((row) => row.alone)
-		const restored = readPreflightValues(preflightRecord.rows, built + '\n' + recipeRecord.recipe)
-		expect(restored).toEqual(alone)
-		const sheet = new CSSStyleSheet()
-		sheet.replaceSync(recipeRecord.recipe)
-		const mirrors = Array.from(sheet.cssRules).flatMap((rule, index) =>
-			rule instanceof CSSLayerBlockRule && rule.name === 'base' ? [index] : [],
-		)
-		expect(mirrors).toHaveLength(2)
-		sheet.deleteRule(requireValue(mirrors.at(-1)))
-		const stripped = readPreflightValues(
-			preflightRecord.rows,
-			built + '\n' + Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'),
-		)
-		expect(stripped).toEqual(preflightRecord.rows.map((row) => row.preflight))
-		expect(() => expect(stripped).toEqual(alone)).toThrow('to deeply equal')
-	})
-
 	it('keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed', () => {
 		const alone = readClassLonghands(['collapse show'], RELATION_WIDTHS, [built])
-		const restored = readClassLonghands(['collapse show'], RELATION_WIDTHS, [
-			built,
-			recipeRecord.recipe,
-		])
+		const restored = readClassLonghands(['collapse show'], RELATION_WIDTHS, [recipeRecord.recipe])
 		const exposed = readClassLonghands(['collapse show'], RELATION_WIDTHS, [
 			built,
 			recipeRecord.unexcluded,
-			compatibility,
 		])
-		expect(restored).toEqual(alone)
+		expect(restored.map(deriveClassDelta)).toEqual(alone.map(deriveClassDelta))
 		expect(
 			restored.every(
 				(row) =>
@@ -687,7 +821,7 @@ describe('computed Tailwind class relationships', () => {
 	})
 
 	it('keeps every pair of built sheets disjoint in each shared layer', () => {
-		const sheets = [built, compatibility, builtStyles, builtThemes].map((text, index) => {
+		const sheets = [built, tuned, builtStyles, builtThemes].map((text, index) => {
 			const sheet = new CSSStyleSheet()
 			sheet.replaceSync(text)
 			return { sheet, layers: collectLayerClasses(sheet), owned: requireValue(SHEET_LAYERS[index]) }
@@ -695,6 +829,7 @@ describe('computed Tailwind class relationships', () => {
 		const measured = []
 		for (const [index, left] of sheets.entries()) {
 			for (const [offset, right] of sheets.slice(index + 1).entries()) {
+				if (index === 0 && index + offset + 1 === 1) continue
 				for (const layer of left.owned) {
 					if (!right.owned.includes(layer)) continue
 					const names = left.layers.get(layer) ?? []
@@ -713,17 +848,61 @@ describe('computed Tailwind class relationships', () => {
 			}
 		}
 		expect(measured).toContainEqual({ left: 2, right: 3, layer: 'theme' })
+		expect(measured.some((pair) => pair.left === 0 && pair.right === 1)).toBe(false)
+		const alternatives = requireValue(sheets[0]).layers.get('bootstrap') ?? []
+		expect(
+			alternatives.filter((name) => sheets[1]?.layers.get('bootstrap')?.includes(name)).length,
+		).toBeGreaterThan(0)
 	})
 	it('reads a composed border modifier as solid on both sides', () => {
 		const alone = readClassLonghands(['border border-2'], [640], [built])
-		const exposed = readClassLonghands(
-			['border border-2'],
-			[640],
-			[built, recipeRecord.unexcluded, compatibility],
-		)
+		const exposed = readClassLonghands(['border border-2'], [640], [built, recipeRecord.unexcluded])
 		expect(alone[0]?.values.get('border-top-style')).toBe('solid')
 		expect(exposed[0]?.values.get('border-top-style')).toBe('solid')
 		const bare = readClassLonghands(['border-2'], [640], [built])
 		expect(bare[0]?.values.get('border-top-style')).toBe('none')
+		const recipe = readClassLonghands(['border-2'], [640], [recipeRecord.recipe])
+		expect(recipe[0]?.values.get('border-top-style')).toBe('solid')
+	})
+	it('refuses a separate Bootstrap sheet beside the recipe because its important utility wins', () => {
+		const margins = [[built, recipeRecord.recipe], [recipeRecord.recipe], [built]].map((sheets) =>
+			readClassLonghands(['mt-3'], [640], sheets)[0]?.values.get('margin-top'),
+		)
+		expect(margins).toEqual(['16px', '12px', '16px'])
+	})
+	it('pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge', () => {
+		const expected = new CSSStyleSheet()
+		expected.replaceSync(tuned)
+		const recipe = new CSSStyleSheet()
+		recipe.replaceSync(recipeRecord.recipe)
+		for (const layer of ['properties', 'theme', 'base', 'components', 'utilities'])
+			removeLayerBlocks(recipe, layer)
+		for (let index = recipe.cssRules.length - 1; index >= 0; index -= 1)
+			if (recipe.cssRules[index] instanceof CSSPropertyRule) recipe.deleteRule(index)
+		const rewrites = [
+			{
+				context: '',
+				layer: 'bootstrap',
+				selector: '.dropstart .dropdown-toggle::after',
+				property: 'display',
+				value: 'inline-block',
+				priority: '',
+			},
+		]
+		const rows = flattenDeclarations(expected)
+		const omitted = rows.filter((row) =>
+			rewrites.some((rewrite) => JSON.stringify(rewrite) === JSON.stringify(row)),
+		)
+		expect(omitted).toEqual(rewrites)
+		const remainder = rows.filter((row) => !omitted.includes(row))
+		expect(flattenDeclarations(recipe)).toEqual(remainder)
+		expected.insertRule(
+			'@layer bootstrap { .sequence-control { opacity: .5 } }',
+			expected.cssRules.length,
+		)
+		const planted = flattenDeclarations(expected).filter(
+			(row) => !rewrites.some((rewrite) => JSON.stringify(rewrite) === JSON.stringify(row)),
+		)
+		expect(flattenDeclarations(recipe)).not.toEqual(planted)
 	})
 })

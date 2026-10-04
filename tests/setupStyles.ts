@@ -458,6 +458,201 @@ export interface SheetPlacement {
 	readonly layer: string | undefined
 }
 
+/** Carries one declaration without merging neighboring rules. */
+export interface SheetDeclarationRow extends SheetOccurrence {
+	readonly layer: string | undefined
+	readonly priority: string
+}
+
+/** Partitions recorded rows by live reproduction and identifies unrecorded movers. */
+export interface PreflightPartition {
+	readonly reproduced: readonly PreflightRow[]
+	readonly skipped: readonly PreflightRow[]
+	readonly added: readonly PreflightRow[]
+}
+
+/** Lists the bare-element witnesses for the preflight and reboot declaration contract. */
+export const PREFLIGHT_WITNESSES: readonly string[] = Object.freeze([
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'p',
+	'a',
+	'img',
+	'svg',
+	'ul',
+	'button',
+	'input',
+	'small',
+	'table',
+	'hr',
+	'label',
+	'legend',
+	'pre',
+	'code',
+	'kbd',
+	'mark',
+	'sup',
+	'sub',
+	'figure',
+	'dl',
+	'dt',
+	'dd',
+	'blockquote',
+	'body',
+])
+
+/**
+ * Reads the Chromium major version from the browser's user-agent token.
+ * @param agent - The user-agent text. Default: navigator.userAgent.
+ * @returns The positive integer major version.
+ * @throws Thrown when no valid Chromium version token exists.
+ * @example
+ * ```ts
+ * readChromiumMajor('HeadlessChrome/141.0.0.0') // 141
+ * ```
+ */
+export function readChromiumMajor(agent = navigator.userAgent): number {
+	const token = /(?:^|\s)(?:HeadlessChrome|Chrome)\/(\d+)\./u.exec(agent)?.[1]
+	const major = Number(token)
+	if (token === undefined || !Number.isSafeInteger(major) || major <= 0)
+		throw new Error('The user agent has no valid Chromium major')
+	return major
+}
+
+/**
+ * Partitions live reset readings while enforcing the portable record boundary.
+ * @param recorded - The recorded moved rows.
+ * @param live - The live moved rows.
+ * @param enumerated - The host's enumerable computed longhand names.
+ * @returns Reproduced record rows, permitted skips, and permitted unrecorded movers.
+ * @throws Thrown when a supported non-control row differs or an unrecorded mover escapes the permitted elements.
+ * @remarks Pseudo-elements, form controls, and unenumerated longhands are skipped on both sides. Unrecorded element movers may also sit on html and table.
+ * @example
+ * ```ts
+ * partitionPreflightRows([], [], []) // { reproduced: [], skipped: [], added: [] }
+ * ```
+ */
+export function partitionPreflightRows(
+	recorded: readonly PreflightRow[],
+	live: readonly PreflightRow[],
+	enumerated: readonly string[],
+): PreflightPartition {
+	const controls = ['button', 'input', 'select', 'textarea']
+	const counterparts = new Map(
+		live.map((row) => [`${row.element}\0${row.pseudo ?? ''}\0${row.longhand}`, row]),
+	)
+	const reproduced: PreflightRow[] = []
+	const skipped: PreflightRow[] = []
+	for (const row of recorded) {
+		const key = `${row.element}\0${row.pseudo ?? ''}\0${row.longhand}`
+		const other = counterparts.get(key)
+		counterparts.delete(key)
+		if (
+			row.pseudo?.includes('::') ||
+			row.element.includes('::') ||
+			!enumerated.includes(row.longhand) ||
+			controls.includes(row.element)
+		)
+			skipped.push(row)
+		else if (other?.alone === row.alone && other.preflight === row.preflight) reproduced.push(row)
+		else throw new Error(`The portable preflight row differs: ${key}`)
+	}
+	const added = [...counterparts.values()].filter(
+		(row) =>
+			!row.pseudo?.includes('::') &&
+			!row.element.includes('::') &&
+			enumerated.includes(row.longhand),
+	)
+	if (added.some((row) => !['html', 'table', ...controls].includes(row.element)))
+		throw new Error('An unrecorded preflight mover escapes the permitted elements')
+	return { reproduced, skipped, added }
+}
+
+/**
+ * Collects CSSOM longhands declared by applicable rules matching an element.
+ * @param sheet - The parsed declaration source.
+ * @param element - The mounted witness used for selector and condition matching.
+ * @returns Declared longhands and their last matching authored values in source order.
+ * @throws Thrown when a matching selector or condition cannot be read by the browser.
+ * @remarks CSSOM expands shorthands; unsupported selector lists contribute no declarations.
+ * @example
+ * ```ts
+ * collectDeclaredLonghands(new CSSStyleSheet(), document.body).size // 0
+ * ```
+ */
+export function collectDeclaredLonghands(
+	sheet: CSSStyleSheet,
+	element: Element,
+): ReadonlyMap<string, string> {
+	const declared = new Map<string, string>()
+	for (const { rule } of scanSheetRules(sheet)) {
+		if (!(rule instanceof CSSStyleRule) || !matchesConditions(rule, element)) continue
+		if (!element.matches(rule.selectorText)) continue
+		for (const property of rule.style) {
+			if (!property.startsWith('--')) declared.set(property, rule.style.getPropertyValue(property))
+		}
+	}
+	return declared
+}
+
+/**
+ * Flattens CSSOM declarations in encounter order with multiplicity and placement intact.
+ * @param sheet - The parsed declaration source.
+ * @returns Ordered declaration rows, including repeated selectors and declarations in separate rules.
+ * @throws Thrown when the browser denies access to the sheet's rules.
+ * @remarks CSSOM already collapses overridden declarations within a single rule; grouping rules carry no row.
+ * @example
+ * ```ts
+ * flattenDeclarations(new CSSStyleSheet()) // []
+ * ```
+ */
+export function flattenDeclarations(sheet: CSSStyleSheet): readonly SheetDeclarationRow[] {
+	return scanSheetRules(sheet).flatMap(({ rule, context, layer }) =>
+		rule instanceof CSSStyleRule
+			? Array.from(rule.style, (property) => ({
+					context,
+					layer,
+					selector: rule.selectorText,
+					property,
+					value: rule.style.getPropertyValue(property),
+					priority: rule.style.getPropertyPriority(property),
+				}))
+			: [],
+	)
+}
+
+/**
+ * Removes every block of a named layer from a scratch sheet, including conditional blocks.
+ * @param sheet - The caller's mutable scratch sheet.
+ * @param name - The exact layer block name to remove.
+ * @returns The number of removed blocks.
+ * @throws Thrown when the browser denies a CSSOM mutation.
+ * @remarks This control mutates its explicit scratch resource and leaves order statements intact.
+ * @example
+ * ```ts
+ * removeLayerBlocks(new CSSStyleSheet(), 'base') // 0
+ * ```
+ */
+export function removeLayerBlocks(sheet: CSSStyleSheet, name: string): number {
+	const pending: Array<CSSStyleSheet | CSSGroupingRule> = [sheet]
+	let removed = 0
+	while (pending.length > 0) {
+		const parent = requireValue(pending.pop())
+		for (let index = parent.cssRules.length - 1; index >= 0; index -= 1) {
+			const rule = parent.cssRules[index]
+			if (rule instanceof CSSLayerBlockRule && rule.name === name) {
+				parent.deleteRule(index)
+				removed += 1
+			} else if (rule instanceof CSSGroupingRule) pending.push(rule)
+		}
+	}
+	return removed
+}
+
 /**
  * Adopts CSS text into the document with an idempotent release operation.
  * @param text - The compiled sheet text.
@@ -838,31 +1033,31 @@ export function collectPreflightRows(
  * @param rows - The element, pseudo, and longhand addresses to read.
  * @param css - The complete cascade, including the order statement.
  * @returns Computed values aligned with the supplied rows.
+ * @remarks Each element receives its own frame because Chromium can reuse a pseudo-element's resolved style across different hosts in the same document.
  * @example
  * ```ts
  * readPreflightValues([], '') // []
  * ```
  */
 export function readPreflightValues(rows: readonly PreflightRow[], css: string): readonly string[] {
-	const frame = createPreflightFrame(css)
-	try {
-		const readings = new Map<string, ReadonlyMap<string, string>>()
-		for (const name of new Set(rows.map((row) => row.element))) {
+	const readings = new Map<string, ReadonlyMap<string, string>>()
+	for (const name of new Set(rows.map((row) => row.element))) {
+		const frame = createPreflightFrame(css)
+		try {
 			const element = mountPreflightElement(frame.document, name)
 			for (const pseudo of new Set(
 				rows.filter((row) => row.element === name).map((row) => row.pseudo),
 			))
 				readings.set(`${name}\0${pseudo ?? ''}`, readLonghands(element, pseudo))
-			element.remove()
+		} finally {
+			frame.release()
 		}
-		return rows.map((row) =>
-			requireValue(
-				requireValue(readings.get(`${row.element}\0${row.pseudo ?? ''}`)).get(row.longhand),
-			),
-		)
-	} finally {
-		frame.release()
 	}
+	return rows.map((row) =>
+		requireValue(
+			requireValue(readings.get(`${row.element}\0${row.pseudo ?? ''}`)).get(row.longhand),
+		),
+	)
 }
 
 /**

@@ -1600,6 +1600,7 @@ export interface PreflightBinding {
 
 /** Carries the selector census and sorted computed-style departures. */
 export interface PreflightRecord extends PreflightBinding {
+	readonly chromium: number
 	readonly elements: readonly string[]
 	readonly pseudos: readonly string[]
 	readonly rows: readonly PreflightRow[]
@@ -1617,6 +1618,8 @@ export interface PreflightRecord extends PreflightBinding {
 export function isPreflightRecord(value: unknown): value is PreflightRecord {
 	try {
 		if (!isRecord(value) || !isRecord(value.tailwindcss) || !isRecord(value.bootstrap)) return false
+		if (!isNumber(value.chromium) || !Number.isSafeInteger(value.chromium) || value.chromium <= 0)
+			return false
 		for (const binding of [value.tailwindcss, value.bootstrap]) {
 			if (
 				!isString(binding.version) ||
@@ -1699,6 +1702,7 @@ export function readPreflight(value: unknown, binding: PreflightBinding): Prefli
 export const PREFLIGHT_SAMPLE: PreflightRecord = Object.freeze({
 	tailwindcss: { version: '4.3.3', integrity: 'sha512-control', digest: 'a'.repeat(64) },
 	bootstrap: { version: '5.3.8', digest: 'b'.repeat(64) },
+	chromium: 141,
 	elements: ['div'],
 	pseudos: ['::before'],
 	rows: [

@@ -8,6 +8,7 @@
 		"version": "5.3.8",
 		"digest": "4a50207b956a4ab943640ee993118b554a34e96a23261cfe58b9aa1807a7849b"
 	},
+	"chromium": 141,
 	"elements": [
 		"a",
 		"abbr",
@@ -1865,7 +1866,7 @@
 		{
 			"element": "button",
 			"longhand": "background-color",
-			"alone": "rgb(240, 240, 240)",
+			"alone": "rgb(239, 239, 239)",
 			"preflight": "rgba(0, 0, 0, 0)"
 		},
 		{
@@ -2110,12 +2111,6 @@
 		},
 		{
 			"element": "button",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "button",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -2295,13 +2290,6 @@
 			"element": "button",
 			"pseudo": "::after",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "button",
-			"pseudo": "::after",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -2490,13 +2478,6 @@
 		{
 			"element": "button",
 			"pseudo": "::backdrop",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "button",
-			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -2666,13 +2647,6 @@
 			"element": "button",
 			"pseudo": "::before",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "button",
-			"pseudo": "::before",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -7540,6 +7514,41 @@
 		{
 			"element": "img",
 			"pseudo": "::backdrop",
+			"longhand": "overflow-block",
+			"alone": "visible",
+			"preflight": "clip"
+		},
+		{
+			"element": "img",
+			"pseudo": "::backdrop",
+			"longhand": "overflow-clip-margin",
+			"alone": "0px",
+			"preflight": "content-box"
+		},
+		{
+			"element": "img",
+			"pseudo": "::backdrop",
+			"longhand": "overflow-inline",
+			"alone": "visible",
+			"preflight": "clip"
+		},
+		{
+			"element": "img",
+			"pseudo": "::backdrop",
+			"longhand": "overflow-x",
+			"alone": "visible",
+			"preflight": "clip"
+		},
+		{
+			"element": "img",
+			"pseudo": "::backdrop",
+			"longhand": "overflow-y",
+			"alone": "visible",
+			"preflight": "clip"
+		},
+		{
+			"element": "img",
+			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -7802,8 +7811,8 @@
 		{
 			"element": "input",
 			"longhand": "inline-size",
-			"alone": "189px",
-			"preflight": "181px"
+			"alone": "208px",
+			"preflight": "200px"
 		},
 		{
 			"element": "input",
@@ -7862,14 +7871,8 @@
 		{
 			"element": "input",
 			"longhand": "perspective-origin",
-			"alone": "94.5px 15px",
-			"preflight": "90.5px 12px"
-		},
-		{
-			"element": "input",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"alone": "104px 15px",
+			"preflight": "100px 12px"
 		},
 		{
 			"element": "input",
@@ -7892,14 +7895,14 @@
 		{
 			"element": "input",
 			"longhand": "transform-origin",
-			"alone": "94.5px 15px",
-			"preflight": "90.5px 12px"
+			"alone": "104px 15px",
+			"preflight": "100px 12px"
 		},
 		{
 			"element": "input",
 			"longhand": "width",
-			"alone": "189px",
-			"preflight": "181px"
+			"alone": "208px",
+			"preflight": "200px"
 		},
 		{
 			"element": "input",
@@ -8052,13 +8055,6 @@
 			"element": "input",
 			"pseudo": "::after",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "input",
-			"pseudo": "::after",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -8247,13 +8243,6 @@
 		{
 			"element": "input",
 			"pseudo": "::backdrop",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "input",
-			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -8423,13 +8412,6 @@
 			"element": "input",
 			"pseudo": "::before",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "input",
-			"pseudo": "::before",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -12134,14 +12116,14 @@
 		{
 			"element": "select",
 			"longhand": "background-color",
-			"alone": "rgb(255, 255, 255)",
+			"alone": "rgb(239, 239, 239)",
 			"preflight": "rgba(0, 0, 0, 0)"
 		},
 		{
 			"element": "select",
 			"longhand": "block-size",
-			"alone": "25px",
-			"preflight": "23px"
+			"alone": "23px",
+			"preflight": "21px"
 		},
 		{
 			"element": "select",
@@ -12260,8 +12242,8 @@
 		{
 			"element": "select",
 			"longhand": "height",
-			"alone": "25px",
-			"preflight": "23px"
+			"alone": "23px",
+			"preflight": "21px"
 		},
 		{
 			"element": "select",
@@ -12278,14 +12260,8 @@
 		{
 			"element": "select",
 			"longhand": "perspective-origin",
-			"alone": "11px 12.5px",
-			"preflight": "10px 11.5px"
-		},
-		{
-			"element": "select",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"alone": "11px 11.5px",
+			"preflight": "10px 10.5px"
 		},
 		{
 			"element": "select",
@@ -12308,8 +12284,8 @@
 		{
 			"element": "select",
 			"longhand": "transform-origin",
-			"alone": "11px 12.5px",
-			"preflight": "10px 11.5px"
+			"alone": "11px 11.5px",
+			"preflight": "10px 10.5px"
 		},
 		{
 			"element": "select",
@@ -12468,13 +12444,6 @@
 			"element": "select",
 			"pseudo": "::after",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "select",
-			"pseudo": "::after",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -12663,13 +12632,6 @@
 		{
 			"element": "select",
 			"pseudo": "::backdrop",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "select",
-			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -12839,13 +12801,6 @@
 			"element": "select",
 			"pseudo": "::before",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "select",
-			"pseudo": "::before",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -14628,9 +14583,21 @@
 		},
 		{
 			"element": "table",
+			"longhand": "border-block-end-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
+		},
+		{
+			"element": "table",
 			"longhand": "border-block-end-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "table",
+			"longhand": "border-block-start-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
 		},
 		{
 			"element": "table",
@@ -14640,9 +14607,21 @@
 		},
 		{
 			"element": "table",
+			"longhand": "border-bottom-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
+		},
+		{
+			"element": "table",
 			"longhand": "border-bottom-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "table",
+			"longhand": "border-inline-end-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
 		},
 		{
 			"element": "table",
@@ -14652,9 +14631,21 @@
 		},
 		{
 			"element": "table",
+			"longhand": "border-inline-start-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
+		},
+		{
+			"element": "table",
 			"longhand": "border-inline-start-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "table",
+			"longhand": "border-left-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
 		},
 		{
 			"element": "table",
@@ -14664,9 +14655,21 @@
 		},
 		{
 			"element": "table",
+			"longhand": "border-right-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
+		},
+		{
+			"element": "table",
 			"longhand": "border-right-style",
 			"alone": "none",
 			"preflight": "solid"
+		},
+		{
+			"element": "table",
+			"longhand": "border-top-color",
+			"alone": "rgb(128, 128, 128)",
+			"preflight": "rgb(33, 37, 41)"
 		},
 		{
 			"element": "table",
@@ -15511,8 +15514,8 @@
 		{
 			"element": "textarea",
 			"longhand": "inline-size",
-			"alone": "168px",
-			"preflight": "162px"
+			"alone": "184px",
+			"preflight": "178px"
 		},
 		{
 			"element": "textarea",
@@ -15571,14 +15574,8 @@
 		{
 			"element": "textarea",
 			"longhand": "perspective-origin",
-			"alone": "84px 27px",
-			"preflight": "81px 24px"
-		},
-		{
-			"element": "textarea",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
+			"alone": "92px 27px",
+			"preflight": "89px 24px"
 		},
 		{
 			"element": "textarea",
@@ -15601,14 +15598,14 @@
 		{
 			"element": "textarea",
 			"longhand": "transform-origin",
-			"alone": "84px 27px",
-			"preflight": "81px 24px"
+			"alone": "92px 27px",
+			"preflight": "89px 24px"
 		},
 		{
 			"element": "textarea",
 			"longhand": "width",
-			"alone": "168px",
-			"preflight": "162px"
+			"alone": "184px",
+			"preflight": "178px"
 		},
 		{
 			"element": "textarea",
@@ -15761,13 +15758,6 @@
 			"element": "textarea",
 			"pseudo": "::after",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "textarea",
-			"pseudo": "::after",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
@@ -15956,13 +15946,6 @@
 		{
 			"element": "textarea",
 			"pseudo": "::backdrop",
-			"longhand": "row-rule-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "textarea",
-			"pseudo": "::backdrop",
 			"longhand": "tab-size",
 			"alone": "8",
 			"preflight": "4"
@@ -16132,13 +16115,6 @@
 			"element": "textarea",
 			"pseudo": "::before",
 			"longhand": "outline-color",
-			"alone": "rgb(0, 0, 0)",
-			"preflight": "rgb(33, 37, 41)"
-		},
-		{
-			"element": "textarea",
-			"pseudo": "::before",
-			"longhand": "row-rule-color",
 			"alone": "rgb(0, 0, 0)",
 			"preflight": "rgb(33, 37, 41)"
 		},
