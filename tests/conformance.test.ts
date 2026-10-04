@@ -1157,7 +1157,12 @@ describe('Tailwind compatibility recipe', () => {
 		const rows = readCuration(guide)
 		const curation = requireValue(/\$curated:\s*\(([\s\S]*?)\);/u.exec(configuration)?.[1])
 		const names = [...curation.matchAll(/'([^']+)'/gu)].map((match) => match[1])
-		expect(rows.filter((row) => row.form === 'reboot').map((row) => row.selector)).toEqual(names)
+		const reboot = rows.filter((row) => row.form === 'reboot').map((row) => row.selector)
+		expect(reboot).toEqual(names)
+		expect(names).toHaveLength(38)
+		expect([...names, 'planted']).not.toEqual(reboot)
+		expect(reboot.slice(1)).not.toEqual(names)
+		expect([...reboot, 'planted']).not.toEqual(names)
 		const defaults = requireValue(/\$restored:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
 		const restored = [...defaults.matchAll(/'([^']+)':\s*\(\s*([a-z,\s-]+)\)/gu)].map((match) => ({
 			selector: match[1],
@@ -1166,11 +1171,16 @@ describe('Tailwind compatibility recipe', () => {
 				.map((value) => value.trim())
 				.filter(Boolean),
 		}))
-		expect(
-			rows
-				.filter((row) => row.form === 'restore')
-				.map(({ selector, longhands }) => ({ selector, longhands })),
-		).toEqual(restored)
+		const restores = rows
+			.filter((row) => row.form === 'restore')
+			.map(({ selector, longhands }) => ({ selector, longhands }))
+		expect(restores).toEqual(restored)
+		expect(restored).toHaveLength(11)
+		expect(restored.slice(1)).not.toEqual(restores)
+		expect(restores.slice(1)).not.toEqual(restored)
+		expect([...restores, { selector: 'div:where(.planted)', longhands: ['display'] }]).not.toEqual(
+			restored,
+		)
 		const scoped = requireValue(/\$scoped:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
 		const selectors = [...scoped.matchAll(/'([^']+)':\s*\(([^)]+)\)/gu)].flatMap((match) =>
 			[...requireValue(match[2]).matchAll(/'([^']+)'/gu)].map(
@@ -1179,6 +1189,8 @@ describe('Tailwind compatibility recipe', () => {
 		)
 		const documented = rows.filter((row) => row.form === 'scoped').map((row) => row.selector)
 		expect(selectors).toEqual(documented)
+		expect(selectors).toHaveLength(7)
+		expect(rows).toHaveLength(56)
 		expect(selectors.slice(1)).not.toEqual(documented)
 		expect([...selectors, ':where(.table) caption']).not.toEqual(documented)
 		expect(documented.slice(1)).not.toEqual(selectors)
@@ -1289,7 +1301,7 @@ describe('Tailwind compatibility recipe', () => {
 				return roundTrip(css.slice(start, end))
 			})
 			const actual = requireValue(outputs[0])
-			expect(collectStatements(actual)).toHaveLength(8568)
+			expect(collectStatements(actual)).toHaveLength(8573)
 			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
 			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
 				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),

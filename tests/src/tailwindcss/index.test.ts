@@ -198,9 +198,10 @@ describe('tailwindcss entry', () => {
 				}
 				index = boundary
 			}
+			console.info('Derivation counts', JSON.stringify({ originals, copies, scoped }))
 			expect(originals).toBe(73)
 			expect(copies).toBe(72)
-			expect(scoped).toBe(7)
+			expect(scoped).toBe(8)
 			const important = sequences.important.filter(
 				(entry) =>
 					entry.selector !== '[hidden]' && !shared.some((name) => entry.selector === `.${name}`),
@@ -288,7 +289,8 @@ describe('tailwindcss entry', () => {
 						})
 				}
 			}
-			expect(pairs).toHaveLength(79)
+			console.info('Precedence count', pairs.length)
+			expect(pairs).toHaveLength(80)
 			const readings = await readSpecificities(pairs.flatMap((pair) => [pair.original, pair.copy]))
 
 			const copy = requireValue(/:where\(\.table\) tr \{[^}]+\}/u.exec(sheet)?.[0])
@@ -391,7 +393,11 @@ describe('tailwindcss entry', () => {
 					expect(elements).toHaveLength(row.form === 'scoped' ? 2 : 1)
 					return elements.map((element) => {
 						const values = readLonghands(element)
-						return row.longhands.map((property) => requireValue(values.get(property)))
+						const properties =
+							row.selector === ':where(.navbar-text) a'
+								? [...row.longhands, 'color']
+								: row.longhands
+						return properties.map((property) => requireValue(values.get(property)))
 					})
 				} finally {
 					frame.release()

@@ -223,7 +223,15 @@ $curated: (
 	'display-4',
 	'display-5',
 	'list-unstyled',
-	'focus-ring'
+	'focus-ring',
+	'alert-heading',
+	'card-subtitle',
+	'card-header',
+	'dropdown-header',
+	'display-6',
+	'list-inline',
+	'figure',
+	'placeholder-wave'
 );
 
 $restored: (
@@ -237,6 +245,7 @@ $restored: (
 	'input:where(.btn-check)': (color,),
 	'input:where(.form-range)': (color,),
 	'button:where(.accordion-button)': (font-weight,),
+	'img:where(.img-thumbnail)': (display,),
 );
 
 $scoped: (
@@ -248,6 +257,7 @@ $scoped: (
 		'th',
 		'td',
 	),
+	'navbar-text': ('a',),
 );
 
 @use '../bootstrap/tokens' with (
