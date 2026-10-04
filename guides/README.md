@@ -25,6 +25,7 @@ tests, and showcase for each surface:
   [tests/integration.test.ts](../tests/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./tailwindcss` sheet: [Tailwind compatibility sheet](veneer.md#tailwind-compatibility-sheet),
   [src/tailwindcss](../src/tailwindcss), [tests/src/tailwindcss](../tests/src/tailwindcss) with
+  [tests/conformance.test.ts](../tests/conformance.test.ts) and
   [tests/integration.test.ts](../tests/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./styles` sheet: [Styles sheet](veneer.md#styles-sheet), [src/styles](../src/styles),
   [tests/src/styles](../tests/src/styles) with

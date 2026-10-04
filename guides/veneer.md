@@ -1192,18 +1192,37 @@ The Bootstrap sheet records no addition, because it holds no declaration that `b
 after one Sass pass lacks, and additions belong to the styles face that the Styles sheet section
 describes. The
 `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
-case reads no such declaration.
+case reads no such declaration. This section covers the `./bootstrap` sheet. The `./tailwindcss`
+sheet's curated, restored, and scoped copies are no additions either: each repeats a reboot
+declaration or reverts a preflight one, and the curation table in the following Tailwind
+compatibility sheet section records them.
 
 ## Tailwind compatibility sheet
 
-The `./tailwindcss` sheet ships only the compatibility changes that keep real Tailwind's styles
-aligned with Bootstrap instead of fighting it. It recreates no Tailwind rule and re-exports no
-Tailwind: you supply Tailwind, and the later Load real Tailwind section gives the recipe. The sheet
-carries the order statement, one exclusion statement, and the preflight mirror in the `base` layer,
-and no other rule. The
-`ships its declared order and writes no foreign layer or Bootstrap declarations` case pins the
-order statement as the first rule, the `base` layer as the only layer block and the home of every
-declaration, and no `--bs-*` declaration; see the
+The `./tailwindcss` sheet is Bootstrap for Tailwind: the Bootstrap recreation built for a page that
+loads real Tailwind, where Tailwind wins at every conflict. On a class name both systems declare,
+Tailwind's rule applies, and on a bare element both resets style, preflight's declaration applies;
+Bootstrap's components keep their look through the curation this section records. Veneer ships no
+Tailwind: you supply Tailwind, and the sheet recreates no Tailwind rule. The sheet compiles the
+same `src/bootstrap` partials as the `./bootstrap` sheet, configured through the `$withhold`,
+`$reset`, `$curated`, `$restored`, and `$scoped` switches of their `_tokens.scss` partial, which the
+`src/tailwindcss/_tokens.scss` partial sets. It carries the order statement, one exclusion
+statement, Bootstrap's normal declarations in the `reset` and `bootstrap` layers, and Bootstrap's
+important declarations outside every layer. The
+`ships its declared order with reset and bootstrap ownership and unlayered importance` case pins
+the order statement as the first rule, the `reset` and `bootstrap` layers as the only layer blocks
+and the home of every normal declaration, and every important declaration outside every layer; see
+the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
+`recreates the tuned built sheet from its Sass barrel after one round trip` case reads the built
+sheet equal to the Sass compile of the `src/tailwindcss/index.scss` barrel and refuses the `$reset`
+switch without layered output; see the [setup proofs](../tests/setup.test.ts).
+
+The sheet keeps Bootstrap's own design token values: every `--bs-*` declaration, the theme colors,
+grays, radii, font stacks, type scale, shadows, and focus ring among them, reads as the lifted
+`./bootstrap` sheet declares it. The
+`derives the tuned sequences by withholding, moving, copying, restoring, and nothing else` case
+reads every normal declaration of the sheet equal to the lifted sheet's, apart from the entries the
+following paragraphs name; see the
 [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
 
 Import the built sheet from CSS:
@@ -1229,61 +1248,169 @@ The sheet opens with the shared order statement:
 @layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
-Directly after the order statement, one `@source not inline(...)` statement names every Bootstrap
-class name, the 2025 members of the `CLASS_NAMES.bootstrap` group sorted by code unit. Real
-Tailwind reads the statement and generates none of those names, so a Bootstrap class keeps
-Bootstrap's rule. The
-`excludes every Bootstrap name in one directive and exposes no source rule in CSSOM` case reads the
-statement's names equal to the registry, with a dropped and an appended name as controls, and finds
-no `@source` rule in the adopted sheet; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
-`pins the exclusion statement byte for byte directly after the order statement` case pins the same
-25082-byte statement in the `_tokens.scss` partial and in the built sheet; see the
+Load the sheet through the recipe, three lines in your Tailwind entry that the later Load real
+Tailwind section explains line by line:
+
+```css
+@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+@import 'tailwindcss';
+@import '@orkestrel/veneer/tailwindcss';
+```
+
+The `places properties before the literal order and Tailwind order and preflight before the tuned sheet`
+case pins the compile's statement order, and the
+`pins the recipe record to live compiles, candidate membership, and the built-sheet digest` case
+pins the `tests/fixtures/tailwindcss/recipe.json` record of the recipe compile and the compile
+without the Veneer import; see the [conformance proofs](../tests/conformance.test.ts).
+
+Never link the `./bootstrap` sheet beside the recipe. The recipe compile embeds Bootstrap for
+Tailwind, and a separate `./bootstrap` sheet brings back the unlayered important rule of every
+shared utility name, which outranks Tailwind's layered rule: at 640 px the `mt-3` class reads
+`16px` with both sheets, `12px` under the recipe compile alone, and `16px` under the `./bootstrap`
+sheet alone, as the
+`refuses a separate Bootstrap sheet beside the recipe because its important utility wins` case
+reads; see the [composition proofs](../tests/integration.test.ts).
+
+Each composition resolves a reading as the following table states. The `bootstrap` column is the
+`./bootstrap` sheet alone, the `unexcluded` column is the recipe compiled without the
+`@orkestrel/veneer/tailwindcss` import and loaded beside the `./bootstrap` sheet, and the
+`tailwindcss` column is the recipe compile alone:
+
+| Reading                                                                                          | `bootstrap`           | `unexcluded`          | `tailwindcss`        | Case                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | --------------------- | --------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `margin-top` of `mt-3` at 640 px                                                                 | `16px`                | `16px`                | `12px`               | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
+| `visibility` of `collapse show`                                                                  | `visible`             | `collapse`            | `visible`            | `keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`                           |
+| `font-size` of a bare `h1`, `margin-bottom` of a bare `p`                                        | `40px`, `16px`        | `40px`, `16px`        | `16px`, `0px`        | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
+| `display` of a bare `img`, `list-style-type` of a bare `ul`                                      | `inline`, `disc`      | `block`, `none`       | `block`, `none`      | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
+| `display` of `<div hidden class="d-flex">`                                                       | `flex`                | `none`                | `none`               | `keeps hidden elements hidden and records the display utility departure`                                                     |
+| `height` of an `img` with `width="48" height="24"` under a `96px` width rule                     | `24px`                | `48px`                | `48px`               | `lets preflight auto height override a sized image attribute under both Tailwind faces`                                      |
+| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`        | `20px`, `20px`        | `16px`, `20px`       | `reads every Tailwind reading the caption claims under the three faces`                                                      |
+| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px` | `500`, `16px`, `16px` | `500`, `16px`, `0px` | `reads every Tailwind reading the caption claims under the three faces`                                                      |
+| `display` of `svg.bi` inside a `.btn`                                                            | `inline`              | `block`               | `inline`             | `reads every Tailwind reading the caption claims under the three faces`                                                      |
+| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`              | `1280px`              | `1140px`             | `reads every Tailwind reading the caption claims under the three faces`                                                      |
+
+Under the `unexcluded` composition, a shared component name reads Tailwind's value, because
+Tailwind's `utilities` layer beats Bootstrap's `bootstrap` layer: `.collapse` reads `visibility: collapse` and
+`.container` Tailwind's widths, as the
+`reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+and
+`compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
+cases read, while under the recipe the exclusion statement keeps the 17 shared component names
+out of Tailwind's compile and Bootstrap's values stand.
+
+Every one of the 192 shared utility names reads Tailwind's value under the recipe, so Bootstrap's
+documented markup that carries one reads Tailwind's meaning. The `w-100` class sets Tailwind's
+`calc(var(--spacing) * 100)` width, as the recipe record holds, not Bootstrap's `100%`; write
+Tailwind's `w-full` class for a full width. The
+`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
+case reads each shared utility name with the delta Tailwind alone gives it at every measured width;
+see the [composition proofs](../tests/integration.test.ts).
+
+Preflight wins on a bare element. The sheet moves the reboot's element rules to the `reset` layer,
+which precedes the `base` layer, so preflight wins every declaration both resets make, and the
+reboot still supplies what preflight never declares. Under the recipe, the body reads Bootstrap's
+`rgb(33, 37, 41)` text color on a `rgb(255, 255, 255)` background, every heading reads that text
+color, an `hr` element reads opacity `0.25`, and a `dt` element reads weight `700`. Every longhand
+the reboot declares and preflight does not reads what the `./bootstrap` sheet alone reads, a
+heading's line height as its declared ratio. A longhand that preflight declares as `inherit` or
+`currentColor` reads the parent's or the element's own value, and every other longhand preflight
+declares reads what the compile without the Veneer import reads alone. The
+`keeps preflight declarations by value class and reboot declarations that preflight never writes`
+case reads those values on the bare witnesses, and with the `reset` layer deleted the body reads
+`rgb(0, 0, 0)`; see the [composition proofs](../tests/integration.test.ts). The
+`keeps preflight and thumbnail max-width and lets an unlayered consumer win` case reads preflight's
+`max-width: 100%` on a bare image and on an `.img-thumbnail` image under the recipe.
+
+Preflight's important `[hidden]` rule decides the `hidden` attribute, because the sheet withholds
+Bootstrap's `[hidden]` rule. A hidden element reads `display: none` under every composition, and a
+hidden `.d-flex` element reads `none` under both compositions with Tailwind and `flex` under the
+`./bootstrap` sheet alone. An element with `hidden="until-found"` reads `none` under the
+`./bootstrap` sheet alone and, under the recipe, another display with the user agent's
+`content-visibility: hidden`. The
+`keeps hidden elements hidden and records the display utility departure` case reads each one; see
+the [composition proofs](../tests/integration.test.ts).
+
+The sheet derives from the lifted sheet by these steps and nothing else: it withholds every rule
+whose selector is exactly `.NAME` for a shared utility name, and the `[hidden]` rule; it moves the
+reboot's rules to the `reset` layer; it copies into the `bootstrap` layer each reboot rule whose
+selector it can restrict to the curated classes; it appends the restore rows; and it adds the scoped copies. The
+`derives the tuned sequences by withholding, moving, copying, restoring, and nothing else` case
+reads the sheet's normal and important sequences equal to the lifted sheet's transformed by those
+steps, with 73 reboot rules moved, 72 curated copies, and 7 scoped copies, and refuses a planted
+rule, an unwithheld `.mt-3` rule, and a copy missing the `modal-title` class. The
+`declares every lifted class name except the 192 withheld names` case reads the sheet's class
+census equal to the lifted sheet's without the shared utility names, with a planted `.mt-3` rule as
+the control; see the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+
+After the Bootstrap token blocks, one `@source not inline(...)` statement names every Bootstrap
+class name except the 192 shared utility names: 1833 members of the `CLASS_NAMES.bootstrap` group,
+sorted by code unit. Real Tailwind reads the statement and generates none of those names, so a
+shared component name such as `collapse` keeps Bootstrap's rule, and Tailwind generates the shared
+utility names as it does without Veneer. The
+`excludes every Bootstrap name except the shared utilities and exposes no source rule in CSSOM`
+case reads the statement's 1833 names equal to the registry without the shared utility names, with
+a dropped and an appended name as controls, and finds no `@source` rule in the adopted sheet; see
+the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
+`pins the exclusion to the registry minus shared utilities after the Bootstrap tokens` case pins
+the same 23585-byte statement at the end of the `src/tailwindcss/_tokens.scss` partial and in the
+built sheet, directly before the `reset` layer block; see the
 [conformance proofs](../tests/conformance.test.ts).
 
-The statement names every Bootstrap class name, not only the names Tailwind generates by default,
-because your `@theme` block or `@utility` rule can make Tailwind generate another Bootstrap name.
-With a `--color-primary` token in an `@theme` block and an `@utility btn` rule, the recipe still
-emits neither the `bg-primary` class nor the `btn` class and keeps the `px-8` class, as the
+The statement names every Bootstrap class name outside the 192, not only the names Tailwind
+generates by default, because your `@theme` block or `@utility` rule can make Tailwind generate
+another Bootstrap name. With a `--color-primary` token in an `@theme` block and an `@utility btn`
+rule, the recipe emits neither the `bg-primary` class nor the `btn` class and keeps the `px-8`
+class, and the same input without the Veneer import emits all three, as the
 `excludes theme-generated and user-defined Bootstrap names` case pins; see the
 [conformance proofs](../tests/conformance.test.ts).
 
-The sheet declares no class name in a style-rule selector; the exclusion statement names classes
-and is not a style rule. The `declares no class name` case reads an empty CSSOM class census, with a
-planted `.btn` rule and a planted `.collapse` rule as controls; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+Two cases pin the recipe compile to the sheet, and a third pins the compile without the Veneer
+import. The
+`pins the tuned-sheet statement sequence to the measured syntactic rewrites` case reads the
+recipe's 8568 statements equal to the built sheet's after the rewrites Tailwind makes when it
+inlines the sheet: the empty `reset` block and 215 empty `bootstrap` blocks written as statements,
+the exclusion directive consumed, 46 adjacent `bootstrap` blocks joined, the adjacent
+`:where(.table) th` and `.dropstart .dropdown-toggle::after` rules joined, and adjacent media
+blocks joined; see the [conformance proofs](../tests/conformance.test.ts). In Chromium, the
+`pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge` case reads
+the recipe's declarations, with Tailwind's own layers and `@property` rules removed, equal to the
+sheet's except the one `display: inline-block` declaration of the joined
+`.dropstart .dropdown-toggle::after` rule; see the
+[composition proofs](../tests/integration.test.ts). The
+`pins the unexcluded Bootstrap census to accepted selector identities in the inventory` case reads
+the Bootstrap names that the compile without the Veneer import declares equal to the names the
+Tailwind inventory accepts with a matching selector; see the
+[conformance proofs](../tests/conformance.test.ts). The `preflight.json` record names the Chromium
+version that wrote it, and the later Compare Bootstrap and Tailwind section states the version gate
+its case applies.
 
-The preflight mirror in the `_reset.scss` partial repeats every normal declaration of Tailwind's
-compiled preflight inside the `base` layer, in preflight's order, with every value replaced by
-`revert-layer`. An important declaration is never mirrored because a layered important
-declaration outranks every unlayered one. The exemption table names preflight's `[hidden]` rule
-and its departure: a `.d-*` utility on a hidden element shows nothing under the recipe. Under the
-recipe the mirror follows preflight in the same layer and wins by source order. Its normal
-declarations lose to every `bootstrap` layer rule and to every unlayered rule of yours. The
-`pins the complete mirror after one Sass round trip with exemptions read both ways` case pins the
-mirror to the record's preflight, with a dropped rule, a changed value, and an unnamed omission as
-controls; see the [conformance proofs](../tests/conformance.test.ts). The
-`keeps the thumbnail max-width beside a counter and lets an unlayered consumer win` case reads an
-`.img-thumbnail` image keeping `max-width: 100%` beside a `revert-layer` declaration in the `base`
-layer, and an unlayered `img` rule winning with `50%`; see the
-[composition proofs](../tests/integration.test.ts).
+Curation keeps a Bootstrap component's look where preflight would move it. A component element
+carries a `CLASS_NAMES.bootstrap.components` name, or a lifted-sheet rule matches it through a
+selector whose earlier compound names a component class, such as a bare `td` under `.table`; every
+other bare element is Tailwind's, inside a component too. The curation table records each repair
+in one of three forms:
 
-A `revert-layer` value rolls the cascade back to the layers before `base`, so a value from the
-`reset` layer and the presentational hint of an HTML attribute survive the mirror, where a `revert`
-value rolls back to the user origin and discards both. The
-`keeps a reset layer value under the recipe and rejects a revert mirror` case reads an `img`
-element's `display: block` and a `ul` element's `list-style-type: square` from the `reset` layer
-under the recipe. The
-`keeps the height attribute of a sized image under the recipe and rejects a revert mirror` case
-reads `24px` from an image's `height` attribute beside a `96px` width rule. A `revert` declaration
-in the `base` layer is the control of each and reads `inline`, `disc`, and `48px`; see the
-[composition proofs](../tests/integration.test.ts). Where no earlier layer and no attribute sets a
-value, the rollback reaches the user origin, so a user style sheet, where the browser applies one,
-supplies the value instead of the user-agent sheet. Every proof in this section runs without a user
-style sheet.
+- A `reboot` row names a component class. The sheet copies each reboot rule into the `bootstrap`
+  layer with every element compound restricted to `TAG:where(.CLASS)`, so an element carrying the
+  class keeps the reboot's declarations.
+- A `restore` row names a `TAG:where(.CLASS)` selector and the longhands that read `revert` in the
+  `bootstrap` layer, for a preflight declaration the reboot never makes.
+- A `scoped` row names a `:where(.ROOT) TAG` selector, a copy of each reboot rule for that tag
+  inside the root component, for a component element that carries no class.
 
-The mirror omits only a declaration that the following exemption table names, and each row keeps
-that preflight declaration in force. The table records the departure for Tailwind 4.3.3:
+The `pins every curation witness against the lifted sheet and rejects each removed repair` case
+mounts each row's witness under the recipe compile and reads every listed longhand equal to the
+lifted sheet alone, and reads a difference with the row's class removed from every copy or its
+rule disabled. The
+`keeps every curated and scoped copy at its original's specificity before the component rules`
+case reads the 72 curated copies and the scoped copies in the `bootstrap` layer at their
+original's specificity, before the first component rule, with a planted `.table tr` rule at a
+higher specificity and a copy placed after the component rules as controls; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
+`restricts reboot compounds without raising specificity or copying impossible selectors` and
+`scopes only exact final tag compounds from reboot rules` cases prove the selector instruments;
+see the [browser setup proofs](../tests/setupStyles.test.ts). The table records the curation for
+Tailwind 4.3.3:
 
 | Form    | Class or selector                 | Longhands                                                                                        | Witness                                                                                                                                                 | Reading                                |
 | ------- | --------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -1334,34 +1461,32 @@ that preflight declaration in force. The table records the departure for Tailwin
 | scoped  | `:where(.table) th`               | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tbody><tr><th>Archive row</th></tr><tr class="table-primary"><th>Archive variant</th></tr></tbody></table>`                      | Keeps plain and variant border colors  |
 | scoped  | `:where(.table) td`               | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tbody><tr><td>Archive row</td></tr><tr class="table-primary"><td>Archive variant</td></tr></tbody></table>`                      | Keeps plain and variant border colors  |
 
-The `pins the complete mirror after one Sass round trip with exemptions read both ways` case reads
-the table in both directions: a planted `small` `font-size` row changes the expected mirror, and a
-built mirror missing a declaration that no row names fails. Removing the `[hidden]` exemption
-row makes the mirror collector refuse the important declaration. The
-`keeps hidden elements hidden and records the display utility departure` case reads `none` on a
-hidden element under the recipe and Bootstrap alone, `none` under the recipe against `flex` alone
-on a hidden `.d-flex` element, and `block` with the important mirror restored; see the
-[composition proofs](../tests/integration.test.ts). The
-`reads only the unique preflight table and refuses malformed rows` case reads the cells as the
-Departures table reads them and refuses a second table in this section; see the
+The `pins the curation table and shared literals to their sources with planted and removed controls`
+case reads the table's `reboot` rows equal to the `$curation` list, its `restore` rows equal to the
+`$defaults` map, and its `scoped` rows equal to the `$scoped` map of the
+`src/tailwindcss/_tokens.scss` partial, and that partial's `$shared` list equal to the shared
+utility names of the comparison record, with planted and removed entries as controls. The
+`reads only the unique curation table and rejects planted, removed, and malformed rows` case reads
+the cells as the Departures table reads them and refuses a second table in this section; see the
 [setup proofs](../tests/setup.test.ts).
 
-A Tailwind utility or markup that relies on a preflight declaration does not receive it under the
-recipe, because the mirror reverts that declaration. A bare `img` element computes
-`display: inline` rather than preflight's `block`, and a bare `ul` element computes
-`list-style-type: disc` rather than `none`, as lifted Bootstrap alone computes them. The
-`restores bare images and lists to lifted Bootstrap and rejects a removed mirror` case pins both
-readings, with the mirror removed as the control; see the
-[composition proofs](../tests/integration.test.ts). Restore a declaration you rely on with your own
-unlayered rule, which wins over the mirror. Veneer keeps a preflight declaration only through a row
-in the exemption table, never by omitting preflight.
+A bare element reads preflight, inside a component too. Under the recipe a bare `img` element
+computes preflight's `display: block` and a bare `ul` element preflight's `list-style-type: none`,
+as the
+`reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base` case
+reads, with the recipe's `base` layer deleted as the control; see the
+[composition proofs](../tests/integration.test.ts). To keep a Bootstrap value on a bare element,
+give it the Bootstrap class that carries the value, such as the `h5` class, which keeps
+Bootstrap's 20 px heading size on a `p` element under the recipe, as the
+`reads every Tailwind reading the caption claims under the three faces` case reads, or write your
+own unlayered rule, which wins over preflight.
 
 Your overrides over the sheet resolve as the following table states:
 
-| Override                                    | Result                                        | Proof                                                                                                                                                    |
-| ------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An unlayered normal rule at any specificity | Wins over every rule the sheet writes         | `lets an unlayered rule beat both faces (consumer position: %s)` and `keeps the thumbnail max-width beside a counter and lets an unlayered consumer win` |
-| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 24 sheet permutations`                                                                                                 |
+| Override                                    | Result                                                          | Proof                                                                                                                                             |
+| ------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An unlayered normal rule at any specificity | Wins over every normal declaration the sheet and Tailwind write | `lets an unlayered rule beat both faces (consumer position: %s)` and `keeps preflight and thumbnail max-width and lets an unlayered consumer win` |
+| A rule in a layer later in the order        | Wins over an earlier layer at any specificity                   | `resolves the same cascade in all 24 sheet permutations`                                                                                          |
 
 ## Styles sheet
 
@@ -1479,14 +1604,18 @@ Every Veneer sheet opens with the same order statement. The first statement a pa
 order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first
 fixes the order and the others add nothing. The
 `resolves the same cascade in all 24 sheet permutations` case loads the Bootstrap, Tailwind
-compatibility, styles, and theme pack sheets in every order and reads one layer order and one
+compatibility, styles, and theme pack fixtures in every order and reads one layer order and one
 resolved style; see the [composition proofs](../tests/integration.test.ts).
 
 The order places each layer for a reason, as the following list states:
 
+- The `reset` layer precedes the `base` layer, so under the recipe Tailwind's preflight in `base`
+  beats the reboot's element rules, which the `./tailwindcss` sheet places in `reset`. Under the
+  `./bootstrap` sheet alone the reboot sits in the `bootstrap` layer.
+- The `bootstrap` layer follows the `base` layer, so a Bootstrap component rule and a curated copy
+  of the reboot beat preflight.
 - The `theme` layer follows the `bootstrap` layer, so a theme pack retunes a `--bs-*` token on the
   element where Bootstrap declares it by layer alone.
-- The `bootstrap` layer follows the `base` layer, so Bootstrap's reboot beats Tailwind's preflight.
 - The `surfaces`, `composables`, and `modifiers` layers precede the `utilities` layer, so a
   single-property class still wins over state chrome.
 
@@ -1509,40 +1638,48 @@ Each line keeps its place for the following reasons:
 1. The literal order statement comes first, so Veneer's order fixes every layer before Tailwind's
    own `@layer theme, base, components, utilities;` statement, which then names existing layers
    and adds nothing.
-2. The Tailwind import comes second, so preflight lands in the `base` layer ahead of the mirror.
-3. The Veneer import comes last. Tailwind inlines it, applies its exclusion statement, and places
-   its mirror after preflight inside the `base` layer, so the mirror wins by source order.
+2. The Tailwind import comes second, so preflight lands in the `base` layer and Tailwind's
+   utilities in the `utilities` layer.
+3. The Veneer import comes last. Tailwind inlines it after preflight, applies its exclusion
+   statement, and keeps Bootstrap for Tailwind in the `reset` and `bootstrap` layers and its
+   important declarations outside every layer.
 
 The compiled recipe places your order statement after Tailwind's `@layer properties;` prelude and
-before Tailwind's statement, and its preflight precedes the mirror, as the
-`places properties before the literal order and Tailwind order and preflight before the mirror`
-case pins; see the [conformance proofs](../tests/conformance.test.ts).
+before Tailwind's statement, and its preflight precedes the inlined sheet, whose first block is the
+`bootstrap` layer's token block, as the
+`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
+case pins; see the [conformance proofs](../tests/conformance.test.ts). The
+`compiles the recipe from the packed install and refuses a mutated sheet [requires the registry]`
+case compiles the same three lines against a packed install; see the
+[distribution proofs](../tests/distribution.test.ts).
 
-Under the recipe Tailwind generates no Bootstrap class name as an exact candidate: a variant form
-such as `md:mt-3` and an arbitrary form such as `mt-[1rem]` are other names and compile, and a
-selector you author inside an `@utility` rule is kept as you wrote it, as the
+Under the recipe Tailwind generates no excluded name as an exact candidate: a variant form such as
+`md:collapse` and an arbitrary form such as `mt-[1rem]` are other names and compile, and a selector
+you author inside an `@utility` rule is kept as you wrote it, as the
 `excludes exact candidates while preserving authored selectors and variant and arbitrary names`
-case pins; see the [conformance proofs](../tests/conformance.test.ts). Tailwind still generates its
-other utilities: the `px-8` class is emitted and the `mt-3` class is not, and stripping the exclusion
-statement brings the `mt-3` class back, as the
+case pins; see the [conformance proofs](../tests/conformance.test.ts). Tailwind generates the 192
+shared utility names and its other utilities: of the registry it emits exactly the shared utility
+names, the `mt-3` and `px-8` classes among its output, and none of the 17 shared component names,
+and stripping the exclusion statement brings the `collapse` class back, as the
 `excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion` case pins;
-see the [conformance proofs](../tests/conformance.test.ts). In
-Chromium, every shared name computes under lifted Bootstrap and the compiled recipe what lifted
-Bootstrap alone computes, at every measured width, so the `mt-3` class keeps Bootstrap's 16 px top
-margin instead of Tailwind's 12 px. The
-`partitions every shared name, pins incompatible rows both ways, and restores every carrier under the recipe`
-case pins these readings; see the [composition proofs](../tests/integration.test.ts).
+see the [conformance proofs](../tests/conformance.test.ts). In Chromium, the `mt-3` class then reads
+Tailwind's 12 px top margin, not Bootstrap's 16 px, as the
+`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
+case reads; see the [composition proofs](../tests/integration.test.ts).
 
-An `@apply` rule of the exact excluded name (`@apply md:mt-3` compiles), such as `@apply mt-3`,
-fails the compile with
-Tailwind's error that the utility class has been explicitly disabled, and the same input compiles
-without the Veneer import, as the `refuses apply of an explicitly excluded Bootstrap utility` case
-pins; see the [conformance proofs](../tests/conformance.test.ts).
+An `@apply` rule of an excluded name, such as `@apply collapse`, fails the compile with Tailwind's
+error that the utility class has been explicitly disabled, and an `@apply mt-3` rule compiles,
+because Tailwind owns the shared utility name, as the
+`refuses apply of an excluded component utility and permits a shared utility` case pins; see the
+[conformance proofs](../tests/conformance.test.ts). A variant form of an excluded name, such as
+`@apply md:collapse`, compiles, as the
+`excludes exact candidates while preserving authored selectors and variant and arbitrary names`
+case reads.
 
 Tailwind prepends its `@layer properties;` prelude when a generated utility registers a custom
 property: the recipe's compile opens with the prelude, and the same compile without the `ring` and
 `translate-x-1` candidates opens without it, as the
-`places properties before the literal order and Tailwind order and preflight before the mirror`
+`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
 case pins. The `properties` layer, which carries the `@property` fallback for engines without
 `@property` support, must stay first. Your literal statement follows the prelude, so the
 `properties` layer stays first: in Chromium a `reset` rule's `2px` text indent beats a `properties`
@@ -1550,14 +1687,17 @@ rule's `1px` under the compiled recipe. Never link a separate Veneer sheet ahead
 Tailwind sheet: its order statement then precedes the prelude, the `properties` layer lands last,
 and the same page reads `1px`, as the
 `places properties below reset and rejects a separate Veneer sheet loaded first` case pins; see the
-[composition proofs](../tests/integration.test.ts). Link the Bootstrap and styles sheets after the
-compiled Tailwind sheet; their order statements then name existing layers and add nothing, as the
-`resolves the same cascade in all 24 sheet permutations` case pins.
+[composition proofs](../tests/integration.test.ts). Link the `./styles` and `./styles/themes`
+sheets after the compiled Tailwind sheet; their order statements then name existing layers and add
+nothing, as the `resolves the same cascade in all 24 sheet permutations` case pins. Never link the
+`./bootstrap` sheet beside the recipe, as the
+`refuses a separate Bootstrap sheet beside the recipe because its important utility wins` case
+reads and the Tailwind compatibility sheet section states.
 
 When you omit the literal order statement, Tailwind's statement follows the prelude instead, and
-every Veneer layer Tailwind does not name, the `bootstrap` layer among them, lands after the
-`utilities` layer. The omitted-line control of the
-`places properties before the literal order and Tailwind order and preflight before the mirror`
+every Veneer layer Tailwind does not name, the `reset` and `bootstrap` layers among them, lands
+after the `utilities` layer. The omitted-line control of the
+`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
 case reads Tailwind's statement in that position, and the following Tailwind-first limit section
 states the cascade that results.
 
@@ -1566,8 +1706,9 @@ states the cascade that results.
 When Tailwind's own order statement loads before any Veneer statement, Tailwind's `theme`, `base`,
 `components`, and `utilities` layers come first. The layers Tailwind does not name, `reset`,
 `bootstrap`, `elements`, `surfaces`, `composables`, and `modifiers`, then land after the
-`utilities` layer, so a Bootstrap or Veneer normal declaration beats a Tailwind utility. The
-`reads 3px when a Tailwind order statement precedes every Veneer sheet` case pins the limit: a
+`utilities` layer, so a Bootstrap or Veneer normal declaration beats a Tailwind utility, and the
+reboot's element rules in the `reset` layer beat preflight: Tailwind no longer wins at a conflict.
+The `reads 3px when a Tailwind order statement precedes every Veneer sheet` case pins the limit: a
 `surfaces` rule's `3px` margin beats the `4px` margin of the `utilities` rule that the full order
 resolves; see the [composition proofs](../tests/integration.test.ts).
 
@@ -1602,9 +1743,14 @@ The
 `agrees on the shared set through record acceptance, projection intersection, and fresh build selectors`
 case derives the set three ways and finds them equal, and the
 `detects a planted record acceptance` case is its control; see the
-[conformance proofs](../tests/conformance.test.ts). A Bootstrap name outside the shared set can
-still be generated through your `@theme` block or `@utility` rule, which is why the compatibility
-sheet excludes every Bootstrap class name.
+[conformance proofs](../tests/conformance.test.ts). Filed by their `CLASS_NAMES.bootstrap`
+category, the shared names are 192 shared utility names and 17 shared component names, the
+`caption-top`, `col-1` to `col-12`, `col-auto`, `collapse`, `container`, and `table` classes, as
+the
+`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
+case pins; see the [composition proofs](../tests/integration.test.ts). A Bootstrap name outside the
+shared set can still be generated through your `@theme` block or `@utility` rule, which is why the
+`./tailwindcss` sheet excludes every Bootstrap class name except the 192 shared utility names.
 
 A correspondence is a Tailwind name that Tailwind's own canonicalizer produces from a Bootstrap
 rule whose selector is exactly `.NAME`: one class, no pseudo-class, combinator, or selector list.
@@ -1641,23 +1787,27 @@ names are repeated, 96 drift, and 145 have a nonempty overlap. The `text-center`
 with the `text-align` longhand in its overlap; the `mt-3` class drifts with the `margin-top`
 longhand in its overlap, 16 px under Bootstrap and 12 px under Tailwind at 640 px; and the
 `collapse` class drifts with an empty overlap. The
-`partitions every shared name, pins incompatible rows both ways, and restores every carrier under the recipe`
-case derives the partition and pins these readings; see the
-[composition proofs](../tests/integration.test.ts). The
+`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
+case derives the partition and pins these readings. Under the recipe compile alone, the same case
+reads each of the 192 shared utility names with the delta Tailwind alone gives it and each of the
+17 shared component names with the delta lifted Bootstrap alone gives it, at every width, so the
+`mt-3` class reads 12 px there; see the [composition proofs](../tests/integration.test.ts). The
 `isolates class deltas from sheet-wide changes and neighboring floats` and
 `reads adopted sheets at exact widths and derives repeated, drift, and overlap` cases prove the
 instruments; see the [browser setup proofs](../tests/setupStyles.test.ts).
 
-An incompatible row names a shared name, a longhand, and a width where Tailwind's rule, compiled
-without the exclusion and loaded beside lifted Bootstrap and the compatibility sheet, moves the
-computed value away from what lifted Bootstrap alone computes. Rows are read on a bare `div` and
-include derived longhands; a composed use can differ (`border border-2` reads `solid` on both
-sides). The `incompatible.json` fixture stores 2326 rows over 20 names, measured
-2026-10-01, among them the `border-1`, `container`, `table`, and `collapse` classes; Tailwind's
-`collapse` rule sets `visibility: collapse`. Every incompatible name drifts. The partition case
-that the preceding paragraph names pins the stored rows to the live reading in both directions,
-with a planted row, a removed row, and an extra rule as controls, and reads no moved longhand under
-the recipe. The
+An incompatible row names a shared name, a longhand, and a width where Tailwind's compile without
+the Veneer import, loaded beside lifted Bootstrap, moves the computed value away from what lifted
+Bootstrap alone computes. Rows are read on a bare `div` and include derived longhands; a composed
+use can differ (`border border-2` reads `solid` on both sides). The `incompatible.json` fixture
+stores 1870 rows over 22 names, measured 2026-10-04 in Chromium 141: the `border` class, the
+`border-0` to `border-5` classes, the `col-1` to `col-12` classes, and the `collapse`,
+`container`, and `table` classes. Tailwind's `collapse` rule sets `visibility: collapse`, and
+preflight's universal `border: 0 solid` declaration moves the border classes. Every incompatible
+name drifts except the `border-0` class, whose isolated deltas agree and whose composed reading
+takes preflight's border style. The partition case that the preceding paragraph names pins the
+stored rows to the live reading in both directions, with a planted row, a removed row, and an extra
+rule as controls. The
 `keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`
 case reads a `.collapse.show` element visible under the recipe and `visibility: collapse` with
 Tailwind's rule exposed; see the [composition proofs](../tests/integration.test.ts).
@@ -1666,24 +1816,31 @@ The reset drift is every computed longhand that Tailwind's preflight, placed in 
 moves away from what lifted Bootstrap alone computes on a bare element. The readings cover each
 element a preflight or reboot selector names, the `div` and `span` elements for the universal
 selector, and the `::before`, `::after`, and `::backdrop` pseudo-elements, which Chromium exposes
-independently. The `preflight.json` fixture stores 2598 rows, 674 on bare elements and 1924 on
-those pseudo-elements, measured in Chromium 153 on 2026-10-01; a bare `button` element, for
-example, loses its `2px` bottom border width to preflight's `0px`. The
-`pins the live moved rows in both directions with planted and removed controls` case pins the rows,
-and under the compiled recipe every row reads the value lifted Bootstrap alone computes, as the
-`restores every preflight row under the compiled recipe and exposes the row when its mirror is stripped`
-case pins; see the [composition proofs](../tests/integration.test.ts). The other pseudo-elements
-that preflight names, such as `::placeholder` and `::file-selector-button`, have no independent
-reading in Chromium, so their drift is not measured. The attribute-only `[hidden]` rule, the
-Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured rows; the
-`requires an independent pseudo reading and restores the probe state` case refuses the
+independently. The `preflight.json` fixture stores 2595 rows, 678 on bare elements and 1917 on
+those pseudo-elements, measured in Chromium 141 on 2026-10-04; a bare `button` element, for
+example, loses its `2px` bottom border width to preflight's `0px`. The record's `chromium` field
+names the major version that wrote it, `141`. The
+`pins the live moved rows in both directions with planted and removed controls` case reads the
+live rows equal to the record in both directions when the host's Chromium major equals that
+field. On another major it reads the record's portable rows instead: every skipped row sits on a
+pseudo-element, names a longhand the host does not enumerate, or sits on a `button`, `input`,
+`select`, or `textarea` element. The same case reads every row's preflight value under the recipe
+compile and under the `unexcluded` composition, and Bootstrap's value under the lifted sheet alone,
+so preflight wins every recorded row under the recipe; the recipe with its `base` layer deleted is
+the control; see the [composition proofs](../tests/integration.test.ts). The
+`confines portable preflight differences and rejects planted and removed rows` case proves the
+portable reading; see the [browser setup proofs](../tests/setupStyles.test.ts). The other
+pseudo-elements that preflight names, such as `::placeholder` and `::file-selector-button`, have no
+independent reading in Chromium, so their drift is not measured. The attribute-only `[hidden]`
+rule, the Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured
+rows; the `requires an independent pseudo reading and restores the probe state` case refuses the
 `::placeholder` pseudo-element on a bare element; see the
 [browser setup proofs](../tests/setupStyles.test.ts).
 
 ## Showcase
 
 The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
-two stylesheet sets, the faces. The `app/browser` application builds it, and the
+three faces. The `app/browser` application builds it, and the
 [browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
 classes alone: it carries no stylesheet of its own and no `style` attribute, as the
 `%s shows every class it owns and only admitted classes` case pins for each section; see the
@@ -1692,12 +1849,17 @@ every section through a native hash link, as the `J3 browses every section throu
 case pins.
 
 The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
-Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Bootstrap with
-Tailwind. The `SECTIONS` constant lists every section of those groups in page order, and the
-`reads the resolved values under its declared variant and both stylesheet sets` case reads the
-rendered groups that precede the Bootstrap with Tailwind group, and their sections, in that order.
+Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Tailwind. The
+`SECTIONS` constant lists every section of those groups in page order, and the
+`reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+case reads the rendered groups that precede the Tailwind group, and their sections, in that order.
 
-Paired specimen cards in one grid row share one height, because each figure carries `card h-100`.
+Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
+class and each figure the `flex-fill` class. The
+`%s shows every class it owns and only admitted classes` case reads every specimen figure's
+`card flex-fill mb-0` classes inside a `col d-flex` column, and the
+`keeps chrome classes off every replaced name` case refuses an `h-100` class on a figure, its
+column, or its card body; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
 Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
 two classes and never inside one, as the
 `lists each caption class as its own unbreakable token in every figure` case pins; see the
@@ -1720,56 +1882,97 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Faces
 
-The Stylesheets buttons in the page header select the face. Both faces render the same markup and
-differ only in the `style` elements the document holds, as the following table states:
+The Stylesheets buttons in the page header select the face, in the order Bootstrap only, Tailwind
+without the layer, and Tailwind with the layer. The three faces render the same markup and differ
+only in the `style` elements the document holds, as the following table states:
 
-| Face                    | Sheets in the document                                                                                                        | What the face proves                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Bootstrap only          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                                       | Every Bootstrap class renders under the lifted sheet alone, in both color modes                             |
-| Bootstrap with Tailwind | `style#veneer-tailwindcss`, the committed compile of the three-line recipe, directly before the same `style#veneer-bootstrap` | Bootstrap markup renders as it does under Bootstrap alone, and only the Tailwind group's classes gain rules |
+| Face                       | Sheets in the document                                                                                          | What the face proves                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bootstrap only             | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                      |
+| Tailwind without the layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name |
+| Tailwind with the layer    | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep their look                                                                                       |
 
-The compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
-`properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The
-`inserts the Tailwind compile directly before the Bootstrap sheet under the Tailwind face` case pins
-that order; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The Color mode
-buttons set the `data-bs-theme` attribute of the root element to `light` or `dark`, as the
+The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
+face on load. The
+`inserts the unexcluded compile directly before the Bootstrap sheet under the unexcluded face` case
+pins the two `style` elements of the `unexcluded` face in that order, and the
+`holds the recipe compile alone under the tailwindcss face` case pins the recipe compile as the one
+`style` element of the `tailwindcss` face, so the page never links the `./bootstrap` sheet beside
+the recipe, as the Tailwind compatibility sheet section requires. The
+`moves between every pair of faces through the Stylesheets buttons` case drives every switch; see
+the [Showcase proofs](../tests/app/browser/Showcase.test.ts). Under the `unexcluded` face the
+compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
+`properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The Color
+mode buttons set the `data-bs-theme` attribute of the root element to `light` or `dark`, as the
 `writes the selected color mode to data-bs-theme on the root element` case pins. The later
 Statecharts subsection covers the header tables that drive both switches; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
-The `reads the resolved values under its declared variant and both stylesheet sets` case proves
-that the faces agree on Bootstrap markup. In the `light-1280`, `dark-1280`, `light-390`, and
-`dark-390` variants, it reads under each face the computed longhands of every element that precedes
-the Bootstrap with Tailwind group, those of its `::before`, `::after`, `::marker`, `::placeholder`,
-and `::file-selector-button` pseudo-elements, and each box's size and position inside its section.
-Both faces must read the same, with no departure in any section. Adding the compile without the
-Veneer import is the control: it reports `visibility: collapse` on the `collapse show` specimen.
+Under the `unexcluded` face a shared component name reads Tailwind's value, because Tailwind's
+`utilities` layer beats Bootstrap's `bootstrap` layer: the `collapse show` specimen reads
+`visibility: collapse` and the `container` specimen Tailwind's `1280px` maximum width in a 1280 px
+viewport, as the
+`reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+case reads, and every shown collapse panel of the engine reads `visibility: collapse`, as the
+`compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
+case reads, while under the `tailwindcss` face the exclusion statement keeps the 17 shared
+component names out of Tailwind's compile and Bootstrap's values stand. The paired engine states
+case opens one row of each component table its variant places, under each face, and reads the
+engine's output equal over the three faces; under the `unexcluded` face it deletes Tailwind's
+`.collapse` rule as the control and reads each shown panel `visible`.
 
-Under the recipe, an `img` element that carries a `height` attribute beside a width rule keeps the
-attribute's height, as it does under Bootstrap alone, because the mirror's `height: revert-layer`
-declaration keeps the attribute's presentational hint. The same case adds a `height: revert`
-declaration in the `base` layer under the Bootstrap with Tailwind face as the control: the image
-boxes of the Object fit and Stretched link sections then depart in height.
+The `partitions the shared names under the three faces at both widths` case proves what each face
+computes on the page's shared names. It runs in the `light-1280` project and reads 1280 px and
+390 px. It reads every longhand under each face on one element per signature, the element's tag,
+sorted classes, nearest `data-bs-theme` value, and open state, among the elements that carry a
+shared name, and partitions each longhand by the system that wins it:
 
-The Bootstrap with Tailwind group places Tailwind utilities beside Bootstrap classes. Each specimen
-caption states its readings, and the `J4 compares the two stylesheet sets through the Stylesheets buttons`
-case reads them through the buttons in every variant, as the following table states:
+- Under the `tailwindcss` face, a shared utility name reads Tailwind's value on every longhand
+  Tailwind's rule declares, and a shared component name reads Bootstrap's value on every longhand
+  Bootstrap's rule declares.
+- Under the `unexcluded` face, a shared utility name reads Bootstrap's value wherever Bootstrap's
+  rule declares the longhand, because its unlayered important declaration wins, and a shared
+  component name reads Tailwind's value on every longhand Tailwind's rule declares.
 
-| Specimen                                | Reading                                                                  | Bootstrap only           | Bootstrap with Tailwind  |
-| --------------------------------------- | ------------------------------------------------------------------------ | ------------------------ | ------------------------ |
-| Tailwind padding on a Bootstrap button  | `padding-left` of `btn btn-primary px-8`                                 | `12px`                   | `32px`                   |
-| Bootstrap spacing keeps its scale       | `margin-top` of `mt-3`, `column-gap` of `gap-4`                          | `16px`, `24px`           | `16px`, `24px`           |
-| Collapse stays visible                  | `display` and `visibility` of `collapse show`                            | `block`, `visible`       | `block`, `visible`       |
-| Container keeps Bootstrap's widths      | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px | `12px`, `1140px`, `none` | `12px`, `1140px`, `none` |
-| Pill radius beside rounded-full         | `border-top-left-radius` of `rounded-pill rounded-full`                  | `800px`                  | `800px`                  |
-| Tailwind grid in a card body            | `display` of `card-body grid grid-cols-3`                                | `block`                  | `grid`                   |
-| Tailwind variant at the md breakpoint   | `display` of `md:flex` at 1280 px and 390 px                             | `block`, `block`         | `flex`, `block`          |
-| Arbitrary margin value                  | `margin-top` of `mt-[1rem]`                                              | `0px`                    | `16px`                   |
-| Bare image and list                     | `display` of `img`, `list-style-type` of `ul`                            | `inline`, `disc`         | `inline`, `disc`         |
-| Hidden attribute with a display utility | `display` of `<div hidden class="d-flex">`                               | `flex`                   | `none`                   |
+A Bootstrap winner compares against the same element under the `bootstrap` face, and a Tailwind
+winner against Tailwind's declared value resolved in a scratch frame. A competing class that
+outranks the shared name on the longhand, a resolved declared value such as `auto` or a
+percentage, a border width under a `none` style, and a layout-resolved longhand are skipped and
+counted. The case requires no violation, and each control fails: a planted `mt-3` rule in the
+`utilities` layer, the withheld `mt-3` important rule restored, the `unexcluded` readings in place
+of the `tailwindcss` readings, and the recipe with every curated copy stripped, which moves the
+weight of the card title. The `partitions a shared utility and detects a planted mismatch until its name is removed`
+and `compares only longhands declared by the winning system under each face` cases prove the
+partition instrument; see the [browser setup proofs](../tests/setupBrowser.test.ts).
 
-The last row is the `[hidden]` departure that the Tailwind compatibility sheet section names, and
-its specimen sets the `hidden` attribute.
+The Tailwind group's Tailwind on Bootstrap markup section places Bootstrap markup and Tailwind
+utilities under the three faces. Each specimen caption states its readings, and the
+`J4 compares the three faces through the Stylesheets buttons` case reads them through the buttons
+in every variant, as the following table states. The
+`reads every Tailwind reading the caption claims under the three faces` case reads the same values
+at 1280 px and 390 px, and the alignment at 768 px; see the
+[browser setup proofs](../tests/setupBrowser.test.ts).
+
+| Specimen                                  | Reading                                                                                | Bootstrap only           | Tailwind without the layer | Tailwind with the layer  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ | -------------------------- | ------------------------ |
+| Bootstrap card on Tailwind's reset        | `font-weight` of `card-title`, `margin-bottom` of `card-text` and of a bare `p`        | `500`, `16px`, `16px`    | `500`, `16px`, `16px`      | `500`, `16px`, `0px`     |
+| Bare heading beside a heading class       | `font-size` of a bare `h5` and of `p.h5`                                               | `20px`, `20px`           | `20px`, `20px`             | `16px`, `20px`           |
+| Bare image and list                       | `display` of `img`, `list-style-type` of `ul`                                          | `inline`, `disc`         | `block`, `none`            | `block`, `none`          |
+| Hidden attribute with a display utility   | `display` of `<div hidden class="d-flex">`                                             | `flex`                   | `none`                     | `none`                   |
+| Icon in a Bootstrap button                | `display` of `svg.bi`                                                                  | `inline`                 | `block`                    | `inline`                 |
+| Collapse, a name both systems declare     | `display` and `visibility` of `collapse show`                                          | `block`, `visible`       | `block`, `collapse`        | `block`, `visible`       |
+| Container, a name both systems declare    | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px               | `12px`, `1140px`, `none` | `12px`, `1280px`, `none`   | `12px`, `1140px`, `none` |
+| Tailwind padding on a Bootstrap button    | `padding-left` of `btn btn-primary px-8`                                               | `12px`                   | `32px`                     | `32px`                   |
+| Tailwind grid in a card body              | `display` of `card-body grid grid-cols-3`                                              | `block`                  | `grid`                     | `grid`                   |
+| Tailwind variant at the md breakpoint     | `display` of `md:flex` at 1280 px and 390 px                                           | `block`, `block`         | `flex`, `block`            | `flex`, `block`          |
+| Arbitrary margin value                    | `margin-top` of `mt-[1rem]`                                                            | `0px`                    | `16px`                     | `16px`                   |
+| Shared spacing, border, and radius        | `margin-top` of `mt-3`, `column-gap` of `gap-4`, `border-top-left-radius` of `rounded` | `16px`, `24px`, `6px`    | `16px`, `24px`, `6px`      | `12px`, `16px`, `4px`    |
+| Border width without a border style       | `border-top-width` of `border-1`                                                       | `0px`                    | `1px`                      | `1px`                    |
+| Pill radius beside rounded-full           | `border-top-left-radius` of `rounded-pill rounded-full`                                | `800px`                  | `800px`                    | `800px`                  |
+| Responsive alignment at the md breakpoint | `text-align` of `text-center text-md-start` at 1280 px and 390 px                      | `left`, `center`         | `left`, `center`           | `left`, `center`         |
+
+The hidden-attribute row is a preflight departure that the Tailwind compatibility sheet section
+states, and its specimen sets the `hidden` attribute.
 
 ### Class coverage
 
@@ -1793,13 +1996,15 @@ The following cases pin the coverage at three levels:
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
 - The `%s shows every class it owns and only admitted classes` case renders each section and finds
   every name it owns, no class outside the registry, the `UNDECLARED_CLASS_NAMES.slide` marker,
-  the icon tokens, and the Tailwind group's classes, no `style` attribute, and a `hidden` attribute only on the departure specimen. The
+  the icon tokens, and the Tailwind group's classes, no `style` attribute, and a `hidden`
+  attribute only inside the Tailwind on Bootstrap markup section. The
   `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
   its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
-- The `reads the resolved values under its declared variant and both stylesheet sets` case reads
-  the class tokens of the whole rendered page equal to the registry, the `TAILWIND_CLASSES`
-  constant, and the icon tokens, with a planted census fixture as the control; see the
-  [browser journeys](../tests/app/browser/integration.test.ts).
+- The
+  `reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+  case reads the class tokens of the whole rendered page equal to the registry, the
+  `TAILWIND_CLASSES` constant, and the icon tokens, with a planted census fixture as the control;
+  see the [browser journeys](../tests/app/browser/integration.test.ts).
 
 The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
 links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
@@ -1808,44 +2013,46 @@ The `bootstrap-icons` package is pinned at exactly `1.13.1` as a development dep
 `icons/NAME.svg` file the page uses as an `svg.bi` element sized `1em` and hidden from the
 accessibility tree, so Bootstrap's `.bi` selectors, such as `.icon-link > .bi`, match without the
 icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page census lists every
-`bi-NAME` token as undeclared under both faces.
+`bi-NAME` token as undeclared under each face.
 
 ### Tailwind record
 
-The Bootstrap with Tailwind face loads a committed compile, never the `tailwindcss` package: app
-code imports neither `tailwindcss` nor `bootstrap`. The `app/browser/recipe.json` record holds the
-following fields:
+The `unexcluded` and `tailwindcss` faces load committed compiles, never the `tailwindcss` package:
+app code imports neither `tailwindcss` nor `bootstrap`. The `app/browser/recipe.json` record holds
+the following fields:
 
 - `tailwindcss`: the installed package's version, lockfile integrity, and tree digest.
 - `sheet`: the SHA-256 of the built `./tailwindcss` sheet.
 - `candidates`: the sorted union of the `CLASS_NAMES.bootstrap` names and the `TAILWIND_CLASSES`
   constant.
-- `recipe`: the three-line recipe compiled over those candidates.
-- `unexcluded`: the same compile without the Veneer import, which the face-invariance control
-  reads.
+- `recipe`: the three-line recipe compiled over those candidates, which the `tailwindcss` face
+  loads.
+- `unexcluded`: the same compile without the Veneer import, which the `unexcluded` face loads.
 
-The page imports the `recipe` field alone. The
+The page imports the `recipe` and `unexcluded` fields. The
 `pins the showcase recipe record to live compiles over the registry and the Tailwind specimens`
 case reads the record equal to the installed package, the built sheet, the computed candidates,
-and two live compiles. It reads the `recipe` field's classes equal to the `TAILWIND_CLASSES`
-constant and none of the registry, and the `unexcluded` field's classes including `collapse`,
-`container`, and `mt-3`; a planted rule appended to either compile is its control; see the
+and two live compiles. It reads the Tailwind utilities of the `recipe` field equal to the
+`TAILWIND_CLASSES` constant and the shared utility names among the candidates, and the
+`unexcluded` field's classes including `collapse`, `container`, and `mt-3`; a planted rule
+appended to either compile is its control; see the
 [conformance proofs](../tests/conformance.test.ts). When the `TAILWIND_CLASSES` constant, the
 `tailwindcss` version, or the built `./tailwindcss` sheet changes, that case fails; regenerate
 the record from the same two compiles and rebuild the page.
 
 ### Census limit
 
-Under Bootstrap with Tailwind, the page census reads the `md:flex` and `mt-[1rem]` classes as
+Under both Tailwind faces, the page census reads the `md:flex` and `mt-[1rem]` classes as
 undeclared, although the compile declares both and the face readings show both rules applying. The
 `readCascade` function of `@orkestrel/test` 0.0.24 collects a class from a selector with the
 pattern `\.([a-zA-Z][\w-]*)`, which stops at an escaped character, so the `.md\:flex` selector
 yields `md` and the `.mt-\[1rem\]` selector yields `mt-`. The
-`reads the resolved values under its declared variant and both stylesheet sets` case asserts that
-exact list: under Bootstrap only, the undeclared tokens are the `TAILWIND_CLASSES` constant and the
-icon tokens; under Bootstrap with Tailwind, they are `md:flex`, `mt-[1rem]`, and the icon tokens.
-A `readCascade` function that parses escaped selectors fails that case, and the expected list then
-drops both names.
+`reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+case asserts that exact list: under the `bootstrap` face, the undeclared tokens are the
+`TAILWIND_CLASSES` constant, the `UNDECLARED_CLASS_NAMES.slide` marker, and the icon tokens; under
+the `unexcluded` and `tailwindcss` faces, they are `md:flex`, `mt-[1rem]`, the marker, and the icon
+tokens. A `readCascade` function that parses escaped selectors fails that case, and the expected
+list then drops both names.
 
 ### Color mode limit
 
@@ -1865,7 +2072,7 @@ change, links and buttons show their hover, active, and focus states, scrolling 
 text selects, with no script involved. The
 `J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine` case drives
 those controls through the interface, and the
-`J2 reaches the skip link, the four header buttons, the contents, and a specimen field by keyboard`
+`J2 reaches the skip link, the five header buttons, the contents, and a specimen field by keyboard`
 case reaches a specimen field by Tab; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
@@ -1959,13 +2166,13 @@ a proven set. The `places every registered state and writes the variant artifact
 portfolio case, requires that set to equal the declared families, as the following table states;
 see the [browser journeys](../tests/app/browser/integration.test.ts):
 
-| Family     | Cases                                                                                                                                                         | What the family proves                                                         | Declared when                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
-| Journey    | The J1, J2, J3, J4, J6, J7, and J8 cases                                                                                                                      | A person reaches, reads, and operates the page by role, name, and key          | Always                                         |
-| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                         | Always                                         |
-| Matrix     | `reads the resolved values under its declared variant and both stylesheet sets`                                                                               | The variant resolves its color mode, face readings, class census, and contrast | The journey config declares 2 or more variants |
-| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls`                                              | Every row of a transition table passes through the interface                   | Always                                         |
-| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                            | The `CAPTURE` environment variable is `1`      |
+| Family     | Cases                                                                                                                                                                                                                                                                      | What the family proves                                                                                                                      | Declared when                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Journey    | The J1, J2, J3, J4, J6, J7, and J8 cases                                                                                                                                                                                                                                   | A person reaches, reads, and operates the page by role, name, and key                                                                       | Always                                         |
+| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs`                                                                                                              | Disabled controls and frozen specimens                                                                                                      | Always                                         |
+| Matrix     | `reads the resolved values under its declared variant and partitions every departure of the tailwindcss face` and `compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover` | The variant resolves its color mode, face readings, class census, and contrast, and the engine writes the same output under the three faces | The journey config declares 2 or more variants |
+| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls`                                                                                                                                                           | Every row of a transition table passes through the interface                                                                                | Always                                         |
+| Capture    | `places every registered state and writes the variant artifact`                                                                                                                                                                                                            | Every capture state writes its file                                                                                                         | The `CAPTURE` environment variable is `1`      |
 
 In a statechart case title, Vitest replaces the `$family` placeholder with each table's family name, so the
 `modal` table's case is `drives the modal table through its controls`. Because each project reads
@@ -1976,23 +2183,23 @@ The `J1 arrives on the showcase and reads its header, state, and contents` case 
 `Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence
 `Bootstrap only, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
 It also reads the pressed state of the Stylesheets and Color mode buttons and exactly one rendered
-navigation in the Contents region. The J2 case tabs from the Skip to content link through the
-Bootstrap only, Bootstrap with Tailwind, Light, and Dark buttons to the Containers contents link,
-and moves focus to the main region by `{Enter}` on the skip link. The
-`J6 speaks no engine vocabulary under either stylesheet set` case reads the page text under each
-face and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and
-the Faces, Interaction, and Engine states subsections cover the other journeys and both refusal
-cases.
+navigation in the Contents region, and at 390 px it reads the three Stylesheets buttons on one row
+inside the viewport. The J2 case tabs from the Skip to content link through the Bootstrap only,
+Tailwind without the layer, Tailwind with the layer, Light, and Dark buttons to the Containers
+contents link, and moves focus to the main region by `{Enter}` on the skip link. The
+`J6 speaks no engine vocabulary under each face` case reads the page text under each face and
+refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and the Faces,
+Interaction, and Engine states subsections cover the other journeys and both refusal cases.
 
 Besides the face readings that the Faces and Census limit subsections state, the
-`reads the resolved values under its declared variant and both stylesheet sets` case, the matrix
-case, reads the viewport equal to the variant's size, and the `--bs-body-bg` token and the body
-background equal to `#fff` under `light` and `#212529` under `dark`, never the other mode's value.
-It also proves the page's lack of `style` attributes, which the Showcase introduction states, and
-reads no `style` element in the body, with a planted inline attribute and planted `style` elements
-as the control. It reads a contrast ratio of at least 4.5 for the page heading, the Containers
-lead, the Container widths caption title, and the Containers contents link, with one fixture under
-4.5 and one at or over it as the control.
+`reads the resolved values under its declared variant and partitions every departure of the tailwindcss face`
+case, the matrix case, reads the viewport equal to the variant's size, and the `--bs-body-bg` token
+and the body background equal to `#fff` under `light` and `#212529` under `dark`, never the other
+mode's value. It also proves the page's lack of `style` attributes, which the Showcase introduction
+states, and reads no `style` element in the body, with a planted inline attribute and planted
+`style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the
+Containers lead, the Container widths caption title, and the Containers contents link, with one
+fixture under 4.5 and one at or over it as the control.
 
 When the portfolio case runs and its placement checks pass, it writes the
 `tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the banner and the Contents region, the focus
@@ -2013,11 +2220,14 @@ the row's name.
 Each `drives the $family header table through the header buttons` case drives one of the `face`,
 `theme`, and `pair` tables:
 
-- The `face` table presses the Stylesheets buttons and reads the pressed pair, the
-  `Showcase state` sentence, and the `padding-left` reading of the Tailwind padding specimen.
+- The `face` table holds one row per starting face per Stylesheets button. It reads the pressed
+  state of the three buttons, the `Showcase state` sentence, the `padding-left` reading of the
+  Tailwind padding specimen, the `margin-top` reading of the `mt-3` class in the Shared spacing,
+  border, and radius specimen, and the `style` elements the face serves.
 - The `theme` table presses the Color mode buttons and reads the pressed pair, the sentence, and
   the body background.
-- The `pair` table presses both buttons from the opposite pair and reads both axes.
+- The `pair` table holds one row per face and color mode, arranged from the next face in button
+  order and the other color mode, and reads both axes.
 
 In the `face` and `theme` tables, the rows that press the button already selected leave the state
 unchanged.
@@ -2151,13 +2361,13 @@ and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`
 the state name. Without that setting, the journeys write no PNG capture. The following table lists
 the states and the case that places each:
 
-| State                                 | Element captured                                                               | Placed by |
-| ------------------------------------- | ------------------------------------------------------------------------------ | --------- |
-| `arrival`                             | The page banner                                                                | J1        |
-| `contents-index`                      | The rendered navigation of the Contents region                                 | J1        |
-| Each section id, such as `containers` | The section region                                                             | J3        |
-| `group-rhythm`                        | The Helpers group block, which holds more than one section                     | J3        |
-| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the Bootstrap with Tailwind face | J4        |
+| State                                 | Element captured                                                     | Placed by |
+| ------------------------------------- | -------------------------------------------------------------------- | --------- |
+| `arrival`                             | The page banner                                                      | J1        |
+| `contents-index`                      | The rendered navigation of the Contents region                       | J1        |
+| Each section id, such as `containers` | The section region                                                   | J3        |
+| `group-rhythm`                        | The Helpers group block, which holds more than one section           | J3        |
+| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the `tailwindcss` face | J4        |
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the
