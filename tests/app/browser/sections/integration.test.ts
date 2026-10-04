@@ -78,6 +78,108 @@ describe('section census', () => {
 		},
 	)
 
+	it('places each documented specimen directly after the figure it complements', () => {
+		for (const [id, slug, title, preceding] of [
+			[
+				'alerts',
+				'alerts-documented',
+				"Alert heading in Bootstrap's markup",
+				'Heading and additional content',
+			],
+			[
+				'card',
+				'card-documented-titles',
+				"Card titles in Bootstrap's markup",
+				'Image, title, subtitle, and links',
+			],
+			[
+				'card',
+				'card-documented-header',
+				"Card header heading in Bootstrap's markup",
+				'Header and footer with icons',
+			],
+			[
+				'dropdowns',
+				'dropdowns-documented-header',
+				"Dropdown header in Bootstrap's markup",
+				'Menu content',
+			],
+			[
+				'typography',
+				'typography-documented-display',
+				"Display headings in Bootstrap's markup",
+				'Display headings',
+			],
+			[
+				'typography',
+				'typography-documented-inline',
+				"Inline list in Bootstrap's markup",
+				'Unstyled and inline lists',
+			],
+			[
+				'typography',
+				'typography-documented-description',
+				"Description list in Bootstrap's markup",
+				"Inline list in Bootstrap's markup",
+			],
+			['figures', 'figures-documented', "Figure in Bootstrap's markup", 'Figure with a caption'],
+			[
+				'placeholders',
+				'placeholders-documented-animation',
+				"Placeholder animations in Bootstrap's markup",
+				'Glow and wave',
+			],
+			[
+				'images',
+				'images-documented-thumbnail',
+				"Image thumbnail in Bootstrap's markup",
+				'Image thumbnails',
+			],
+			[
+				'navbar',
+				'navbar-documented-text',
+				'Navbar text with a link',
+				'Open menu with a dropdown and text',
+			],
+			[
+				'accordion',
+				'accordion-documented',
+				"Accordion in Bootstrap's markup",
+				'One item open, two closed',
+			],
+		] as const) {
+			const section = requireValue(SECTIONS.find((entry) => entry.id === id))
+			const element = createSection(document, section, FAMILIES)
+			const figures = element.querySelectorAll(`figure[aria-labelledby="${slug}-title"]`)
+			expect(figures).toHaveLength(1)
+			const figure = requireValue(figures[0])
+			expect(
+				requireValue(
+					figure.querySelector(':scope > figcaption > span:first-child'),
+				).textContent.trim(),
+			).toBe(title)
+			const column = requireValue(figure.parentElement)
+			const previous = requireValue(column.previousElementSibling)
+			expect(
+				column.previousElementSibling
+					?.querySelector(':scope > figure > figcaption > span:first-child')
+					?.textContent.trim(),
+			).toBe(preceding)
+			previous.before(column)
+			try {
+				expect(() =>
+					expect(
+						column.previousElementSibling
+							?.querySelector(':scope > figure > figcaption > span:first-child')
+							?.textContent.trim(),
+					).toBe(preceding),
+				).toThrow('to be')
+			} finally {
+				previous.after(column)
+			}
+		}
+	})
+
 	it('places each Tailwind specimen in the copy order with its caption title', () => {
 		const section = requireValue(SECTIONS.find((entry) => entry.id === TAILWIND_SECTION))
 		const element = createSection(document, section, FAMILIES)
