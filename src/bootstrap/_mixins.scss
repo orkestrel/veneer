@@ -1,9 +1,101 @@
 @use 'sass:list';
+@use 'sass:selector';
 @use 'sass:map';
 @use 'sass:string';
 
 // _tokens.scss configures this switch for the whole face.
 $layered: true !default;
+$withhold: () !default;
+$reset: false !default;
+$curated: () !default;
+$restored: () !default;
+$-copying: false;
+
+@mixin reboot {
+	@if $reset {
+		@layer reset {
+			@content;
+		}
+	} @else {
+		@include layer {
+			@content;
+		}
+	}
+}
+@function restrict($input, $classes) {
+	$output: ();
+	$where: '';
+	@each $class in $classes {
+		@if $where != '' {
+			$where: $where + ', ';
+		}
+		$where: $where + '.' + $class;
+	}
+	@each $complex in $input {
+		$last: list.nth($complex, -1);
+		$classed: false;
+		@each $simple in selector.simple-selectors($last) {
+			@if string.slice($simple, 1, 1) == '.' {
+				$classed: true;
+			}
+		}
+		@if $classed and not list.index(selector.simple-selectors($last), ':not([class])') {
+			$output: list.append($output, $complex, comma);
+		} @else if $where != '' and not list.index(selector.simple-selectors($last), ':not([class])') {
+			$unified: selector.unify($last, ':where(' + $where + ')');
+			@if $unified {
+				@each $unified-complex in $unified {
+					$replacement: '#{$unified-complex}';
+					@if string.slice('#{$last}', 1, 1) == '*' and string.slice($replacement, 1, 1) == ':' {
+						$replacement: '*' + $replacement;
+					}
+					$prefix: '';
+					@if list.length($complex) > 1 {
+						@for $index from 1 to list.length($complex) {
+							$prefix: $prefix + list.nth($complex, $index) + ' ';
+						}
+					}
+					$output: list.append($output, string.unquote($prefix + $replacement), comma);
+				}
+			}
+		}
+	}
+	@if list.length($output) == 0 {
+		@return null;
+	}
+	@return $output;
+}
+@mixin curate($normal: true) {
+	@content;
+	@if $reset and $normal {
+		$copy: restrict(&, $curated);
+		@if $copy {
+			@at-root (without: layer rule) {
+				@layer bootstrap {
+					#{$copy} {
+						$previous: $-copying;
+						$-copying: true !global;
+						@content;
+						$-copying: $previous !global;
+					}
+				}
+			}
+		}
+	}
+}
+@mixin restore {
+	@if $reset {
+		@layer bootstrap {
+			@each $selector, $properties in $restored {
+				#{$selector} {
+					@each $property in $properties {
+						#{$property}: revert;
+					}
+				}
+			}
+		}
+	}
+}
 
 @mixin layer {
 	@if $layered {
@@ -44,25 +136,27 @@ $layered: true !default;
 			}
 		}
 		@each $selector in $selectors {
-			#{$selector} {
-				@if map.get($utility, css-var) {
-					$name: map.get($utility, css-variable-name) or $stem;
-					--bs-#{$name}: #{$value};
-				} @else {
-					@each $name, $local in (map.get($utility, local-vars) or ()) {
-						--bs-#{$name}: #{$local};
-					}
-					$pairs: ();
-					@each $property in map.get($utility, property) {
-						@if list.is-bracketed($value) {
-							@each $fallback in $value {
-								$pairs: list.append($pairs, ($property $fallback), comma);
-							}
-						} @else {
-							$pairs: list.append($pairs, ($property $value), comma);
+			@if not list.index($withhold, string.slice($selector, 2)) {
+				#{$selector} {
+					@if map.get($utility, css-var) {
+						$name: map.get($utility, css-variable-name) or $stem;
+						--bs-#{$name}: #{$value};
+					} @else {
+						@each $name, $local in (map.get($utility, local-vars) or ()) {
+							--bs-#{$name}: #{$local};
 						}
+						$pairs: ();
+						@each $property in map.get($utility, property) {
+							@if list.is-bracketed($value) {
+								@each $fallback in $value {
+									$pairs: list.append($pairs, ($property $fallback), comma);
+								}
+							} @else {
+								$pairs: list.append($pairs, ($property $value), comma);
+							}
+						}
+						@include unlayer($pairs);
 					}
-					@include unlayer($pairs);
 				}
 			}
 		}
@@ -71,7 +165,7 @@ $layered: true !default;
 
 // Ordered (property value) pairs preserve fallbacks; parenthesize comma-list values.
 @mixin unlayer($declarations) {
-	@if $layered {
+	@if $layered and not $-copying {
 		// Keep important declarations outside every layer in their priority order; Sass moves a lifted media rule after its enclosing media block.
 		@at-root (without: layer) {
 			@each $property, $value in $declarations {
@@ -82,7 +176,7 @@ $layered: true !default;
 				}
 			}
 		}
-	} @else {
+	} @else if not $-copying {
 		@each $property, $value in $declarations {
 			@if $value == '' and string.slice('#{$property}', 1, 2) == '--' {
 				#{$property}: #{$value} !important;

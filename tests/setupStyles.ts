@@ -3,6 +3,230 @@ import { requireValue } from '@orkestrel/test'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
 /**
+ * Restricts each reboot selector's final compound to curated classes while keeping class compounds.
+ * @param selector - The reboot selector text.
+ * @param classes - The curated class names.
+ * @returns The restricted selector, or undefined when no satisfiable compound remains.
+ * @remarks This bounded projection preserves combinators and places the restriction before pseudo-elements.
+ * @example
+ * ```ts
+ * restrictSelector('ol ul, .h1', ['card-text']) // 'ol ul:where(.card-text), .h1'
+ * ```
+ */
+export function restrictSelector(selector: string, classes: readonly string[]): string | undefined {
+	const output: string[] = []
+	let start = 0
+	let compound = 0
+	let depth = 0
+	let quote = ''
+	let classed = false
+	for (let index = 0; index <= selector.length; index += 1) {
+		const character = selector[index] ?? ','
+		if (character === '\\') {
+			index += 1
+			continue
+		}
+		if (quote !== '') {
+			if (character === quote) quote = ''
+			continue
+		}
+		if (character === '"' || character === "'") {
+			quote = character
+			continue
+		}
+		if (character === '(' || character === '[') depth += 1
+		if (character === ')' || character === ']') depth -= 1
+		if (depth !== 0) continue
+		if (character === ',') {
+			const last = selector.slice(compound, index).trim()
+			const whole = selector.slice(start, index).trim()
+			if (last !== '' && !last.includes(':not([class])')) {
+				if (classed) output.push(whole)
+				else if (classes.length > 0) {
+					const pseudo = last.indexOf('::')
+					const boundary = pseudo < 0 ? last.length : pseudo
+					output.push(
+						selector.slice(start, compound).trimStart() +
+							last.slice(0, boundary) +
+							`:where(${classes.map((name) => `.${name}`).join(', ')})` +
+							last.slice(boundary),
+					)
+				}
+			}
+			start = index + 1
+			compound = start
+			classed = false
+		} else if (/\s|[>+~]/u.test(character)) {
+			compound = index + 1
+			classed = false
+		} else if (character === '.') classed = true
+	}
+	return output.length > 0 ? output.join(', ') : undefined
+}
+
+/**
+ * Checks whether a rule's media and supports ancestors apply on the element's host.
+ * @param rule - The declaration rule.
+ * @param element - The live carrier.
+ * @returns True if every condition applies; false otherwise.
+ * @example
+ * ```ts
+ * matchesConditions(new CSSStyleSheet().cssRules[0], document.body) // true
+ * ```
+ */
+export function matchesConditions(rule: CSSRule | undefined, element: Element): boolean {
+	for (
+		let ancestor = rule?.parentRule;
+		ancestor !== null && ancestor !== undefined;
+		ancestor = ancestor.parentRule
+	) {
+		if (
+			ancestor instanceof CSSMediaRule &&
+			!element.ownerDocument.defaultView?.matchMedia(ancestor.conditionText).matches
+		)
+			return false
+		if (ancestor instanceof CSSSupportsRule && !CSS.supports(ancestor.conditionText)) return false
+	}
+	return true
+}
+
+/**
+ * Attributes a departing longhand to a declared utility, preflight, or inherited candidate.
+ * @param element - The live departing element.
+ * @param property - The departing longhand.
+ * @param options - The recipe, lifted sheet, eligible names, and ancestor departures.
+ * @returns The first declared candidate cause in utility, preflight, inherited order.
+ * @example
+ * ```ts
+ * attributeDeparture(document.body, 'opacity', { sheets: [], lifted: new CSSStyleSheet(), shared: new Set(), tailwind: [], ancestors: new Map() }) // 'unattributed'
+ * ```
+ */
+export function attributeDeparture(
+	element: Element,
+	property: string,
+	options: AttributionOptions,
+): DepartureCause {
+	let preflight = false
+	for (const sheet of [...options.sheets, options.lifted]) {
+		for (const { rule, layer } of scanSheetRules(sheet)) {
+			if (
+				!(rule instanceof CSSStyleRule) ||
+				!Array.from(rule.style).includes(property) ||
+				!matchesConditions(rule, element)
+			)
+				continue
+			let matches = false
+			try {
+				matches = element.matches(rule.selectorText)
+			} catch {
+				continue
+			}
+			if (!matches) continue
+			const name = rule.selectorText.slice(1)
+			const exact = element.classList.contains(name) && rule.selectorText === `.${CSS.escape(name)}`
+			if (
+				exact &&
+				((sheet === options.lifted && options.shared.has(name)) ||
+					(sheet !== options.lifted &&
+						layer === 'utilities' &&
+						(options.shared.has(name) || options.tailwind.includes(name))))
+			)
+				return 'utility'
+			if (sheet !== options.lifted && layer === 'base') preflight = true
+		}
+	}
+	if (preflight) return 'preflight'
+	if (
+		/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
+			property,
+		)
+	) {
+		for (
+			let ancestor = element.parentElement;
+			ancestor !== null;
+			ancestor = ancestor.parentElement
+		) {
+			if (options.ancestors.get(ancestor)?.has(property)) return 'inherited'
+		}
+	}
+	return 'unattributed'
+}
+
+/**
+ * Identifies layout-resolved longhands excluded from component departure comparison.
+ * @param property - The computed property name.
+ * @returns True if the property describes resolved geometry; false otherwise.
+ * @example
+ * ```ts
+ * matchesLayoutDeparture('width') // true
+ * ```
+ */
+export function matchesLayoutDeparture(property: string): boolean {
+	return /^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|top|right|bottom|left|inset(?:-.+)?|perspective-origin|transform-origin)$/u.test(
+		property,
+	)
+}
+
+/**
+ * Identifies a line-height departure beside the same element's font-size departure.
+ * @param property - The departing longhand.
+ * @param before - The lifted computed values.
+ * @param after - The recipe computed values.
+ * @returns True if line-height depends on a departing font size; false otherwise.
+ * @example
+ * ```ts
+ * matchesTypographyDeparture('color', new Map(), new Map()) // false
+ * ```
+ */
+export function matchesTypographyDeparture(
+	property: string,
+	before: ReadonlyMap<string, string>,
+	after: ReadonlyMap<string, string>,
+): boolean {
+	return property === 'line-height' && before.get('font-size') !== after.get('font-size')
+}
+
+/**
+ * Identifies border-style and list-style departures that paint no visible difference.
+ * @param property - The departing longhand.
+ * @param before - The lifted computed values.
+ * @param after - The recipe computed values.
+ * @returns True if both borders have zero width or neither element paints a list marker; false otherwise.
+ * @example
+ * ```ts
+ * matchesInvisibleDeparture('color', new Map(), new Map()) // false
+ * ```
+ */
+export function matchesInvisibleDeparture(
+	property: string,
+	before: ReadonlyMap<string, string>,
+	after: ReadonlyMap<string, string>,
+): boolean {
+	if (property.startsWith('list-style-'))
+		return before.get('display') !== 'list-item' && after.get('display') !== 'list-item'
+	return (
+		/^border-.+-style$/u.test(property) &&
+		before.get(property) === 'none' &&
+		after.get(property) === 'solid' &&
+		before.get(property.replace(/style$/u, 'width')) === '0px' &&
+		after.get(property.replace(/style$/u, 'width')) === '0px'
+	)
+}
+
+/**
+ * Identifies the tab-size exclusion and the text-decoration shorthand.
+ * @param property - The computed property name.
+ * @returns True if the property is excluded independently of its value; false otherwise.
+ * @example
+ * ```ts
+ * matchesExcludedDeparture('text-decoration-line') // false
+ * ```
+ */
+export function matchesExcludedDeparture(property: string): boolean {
+	return property === 'tab-size' || property === 'text-decoration'
+}
+
+/**
  * Collects declared CSSOM class names through every grouping and style-rule depth.
  * @param sheet - The parsed sheet.
  * @returns Unique decoded names sorted by code unit, excluding animation frames.
@@ -23,6 +247,18 @@ export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
 		} else if (rule instanceof CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
 	}
 	return [...names].sort()
+}
+
+/** Names a declared candidate cause of a computed departure. */
+export type DepartureCause = 'utility' | 'preflight' | 'inherited' | 'unattributed'
+
+/** Supplies the sheets and ancestor departures used to attribute a longhand. */
+export interface AttributionOptions {
+	readonly sheets: readonly CSSStyleSheet[]
+	readonly lifted: CSSStyleSheet
+	readonly shared: ReadonlySet<string>
+	readonly tailwind: readonly string[]
+	readonly ancestors: ReadonlyMap<Element, ReadonlySet<string>>
 }
 
 /** Carries a declaration's selector, grouping context, property, and value. */

@@ -323,7 +323,7 @@ export const isEngineRecord: Guard<EngineRecord> = whereOf(
 /** Names each built face's layer ownership from the roadmap's cascade contract. */
 export const SHEET_LAYERS: ReadonlyArray<readonly string[]> = Object.freeze([
 	Object.freeze(['bootstrap']),
-	Object.freeze(['base']),
+	Object.freeze(['reset', 'bootstrap']),
 	Object.freeze([
 		'theme',
 		'reset',
@@ -2108,4 +2108,70 @@ export function readExemptions(markdown: string): readonly Departure[] {
 		'Departures',
 		'Tailwind exemption table',
 	)
+}
+
+/** Carries one class repair and its independently readable witness. */
+export interface CurationRow {
+	readonly form: 'reboot' | 'restore'
+	readonly selector: string
+	readonly longhands: readonly string[]
+	readonly witness: string
+	readonly reading: string
+}
+
+/**
+ * Reads the unique curation table in the Tailwind compatibility section.
+ * @param markdown - The complete guide or a section fixture.
+ * @returns The repair forms, selectors, longhands, markup, and readings in table order.
+ * @throws Thrown when the section, unique table, or a complete row is missing or malformed.
+ * @example
+ * ```ts
+ * readCuration('## Tailwind compatibility sheet\n| Form | Class or selector | Longhands | Witness | Reading |\n| --- | --- | --- | --- | --- |') // []
+ * ```
+ */
+export function readCuration(markdown: string): readonly CurationRow[] {
+	const lines = markdown.split(/\r\n|\n/u)
+	const start = lines.findIndex((line) => line.trim() === '## Tailwind compatibility sheet')
+	if (start < 0) throw new Error('Missing Tailwind compatibility sheet heading')
+	const remaining = lines.slice(start + 1)
+	const end = remaining.findIndex((line) => /^#{1,2}\s/u.test(line))
+	const section = end < 0 ? remaining : remaining.slice(0, end)
+	const headers = section.flatMap((line, index) =>
+		/^\|\s*Form\s*\|\s*Class or selector\s*\|\s*Longhands\s*\|\s*Witness\s*\|\s*Reading\s*\|\s*$/u.test(
+			line.trim(),
+		)
+			? [index]
+			: [],
+	)
+	if (headers.length !== 1) throw new Error('Expected one curation table')
+	const table = section.slice(requireValue(headers[0]) + 1)
+	if (!/^\|(?:\s*:?-+:?\s*\|){5}\s*$/u.test(table[0] ?? ''))
+		throw new Error('Malformed curation separator')
+	const rows: CurationRow[] = []
+	for (const line of table.slice(1)) {
+		if (!line.trim().startsWith('|')) break
+		const cells = line
+			.trim()
+			.split('|')
+			.slice(1, -1)
+			.map((cell) => cell.trim().replace(/^`([^`]*)`$/u, '$1'))
+		const [form, selector, properties, witness, reading] = cells
+		if (
+			!line.trim().endsWith('|') ||
+			cells.length !== 5 ||
+			(form !== 'reboot' && form !== 'restore') ||
+			!selector ||
+			!properties ||
+			!witness ||
+			!reading
+		)
+			throw new Error('Malformed curation row')
+		const longhands = properties.split(',').map((property) => property.trim())
+		if (longhands.some((property) => !/^[a-z][a-z-]*$/u.test(property)) || !witness.startsWith('<'))
+			throw new Error('Malformed curation row')
+		if (rows.some((row) => row.form === form && row.selector === selector))
+			throw new Error('Duplicate curation row')
+		rows.push({ form, selector, longhands, witness, reading })
+	}
+	return rows
 }

@@ -18,6 +18,13 @@ import {
 	readKeyframes,
 	collectSheetNames,
 	collectSheetRootNames,
+	restrictSelector,
+	attributeDeparture,
+	matchesConditions,
+	matchesLayoutDeparture,
+	matchesTypographyDeparture,
+	matchesInvisibleDeparture,
+	matchesExcludedDeparture,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -25,6 +32,114 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('restricts reboot compounds without raising specificity or copying impossible selectors', () => {
+		const classes = ['card-text', 'modal-title']
+		expect(restrictSelector('h1, .h1', classes)).toBe('h1:where(.card-text, .modal-title), .h1')
+		expect(restrictSelector('*::before', classes)).toBe('*:where(.card-text, .modal-title)::before')
+		expect(restrictSelector('ol ul, a > code, legend + *', classes)).toBe(
+			'ol ul:where(.card-text, .modal-title), a > code:where(.card-text, .modal-title), legend + *:where(.card-text, .modal-title)',
+		)
+		expect(
+			restrictSelector('a:not([href]):not([class]), a:not([href]):not([class]):hover', classes),
+		).toBeUndefined()
+		expect(restrictSelector('p', [])).toBeUndefined()
+		expect(restrictSelector('p, .h1', [])).toBe('.h1')
+		expect(restrictSelector('[title="a, b"]::before', classes)).toBe(
+			'[title="a, b"]:where(.card-text, .modal-title)::before',
+		)
+		expect(restrictSelector('.escaped\\:name', [])).toBe('.escaped\\:name')
+		expect(restrictSelector('', classes)).toBeUndefined()
+	})
+	it('attributes shared shorthand departures to withheld rules and refuses unrelated utility names', () => {
+		const carrier = document.createElement('span')
+		const parent = document.createElement('div')
+		parent.append(carrier)
+		document.body.append(parent)
+		teardown.add(() => parent.remove())
+		carrier.className = 'border collapse px-8'
+		const lifted = new CSSStyleSheet()
+		lifted.replaceSync(
+			'.border { border: var(--bs-border-width) solid var(--bs-border-color) !important }',
+		)
+		const recipe = new CSSStyleSheet()
+		recipe.replaceSync(
+			'@layer base { * { border: 0 solid; color: inherit } } @layer utilities { .collapse { visibility: collapse } .px-8 { padding-inline: 2rem } @media (min-width: 99999px) { .border { opacity: .5 } } @supports (display: nonexistent) { .border { cursor: help } } .border:hover { letter-spacing: 1px } .border, .other { word-spacing: 1px } }',
+		)
+		const options = {
+			sheets: [recipe],
+			lifted,
+			shared: new Set(['border']),
+			tailwind: ['px-8'],
+			ancestors: new Map([[parent, new Set(['font-weight', 'opacity'])]]),
+		}
+		expect(attributeDeparture(carrier, 'border-top-color', options)).toBe('utility')
+		expect(attributeDeparture(carrier, 'padding-inline-start', options)).toBe('utility')
+		expect(attributeDeparture(carrier, 'color', options)).toBe('preflight')
+		expect(attributeDeparture(carrier, 'font-weight', options)).toBe('inherited')
+		for (const property of ['visibility', 'opacity', 'cursor', 'letter-spacing', 'word-spacing'])
+			expect(attributeDeparture(carrier, property, options)).toBe('unattributed')
+		carrier.classList.remove('border')
+		expect(attributeDeparture(carrier, 'border-top-color', options)).toBe('preflight')
+		carrier.classList.remove('px-8')
+		expect(attributeDeparture(carrier, 'padding-inline-start', options)).toBe('unattributed')
+		recipe.replaceSync(
+			'@layer utilities { @media (min-width: 0px) { @supports (display: block) { .px-8 { opacity: .5 } } } }',
+		)
+		carrier.classList.add('px-8')
+		expect(attributeDeparture(carrier, 'opacity', options)).toBe('utility')
+		expect(matchesConditions(undefined, carrier)).toBe(true)
+		const absent = new CSSStyleSheet()
+		absent.replaceSync('@media (min-width: 99999px) { .px-8 { opacity: .5 } }')
+		expect(matchesConditions(scanSheetRules(absent).at(-1)?.rule, carrier)).toBe(false)
+	})
+	it('bounds layout, typography, invisible, and shorthand exclusions independently', () => {
+		for (const property of [
+			'width',
+			'min-height',
+			'inline-size',
+			'inset-inline-start',
+			'perspective-origin',
+			'transform-origin',
+		])
+			expect(matchesLayoutDeparture(property)).toBe(true)
+		for (const property of ['display', 'margin-top', 'opacity', 'font-size'])
+			expect(matchesLayoutDeparture(property)).toBe(false)
+		const before = new Map([
+			['font-size', '20px'],
+			['border-top-style', 'none'],
+			['border-top-width', '0px'],
+			['display', 'block'],
+		])
+		const after = new Map([
+			['font-size', '16px'],
+			['border-top-style', 'solid'],
+			['border-top-width', '0px'],
+			['display', 'block'],
+		])
+		expect(matchesTypographyDeparture('line-height', before, after)).toBe(true)
+		expect(matchesTypographyDeparture('line-height', before, before)).toBe(false)
+		expect(matchesTypographyDeparture('color', before, after)).toBe(false)
+		expect(matchesInvisibleDeparture('border-top-style', before, after)).toBe(true)
+		expect(
+			matchesInvisibleDeparture(
+				'border-top-style',
+				before,
+				new Map([...after, ['border-top-width', '1px']]),
+			),
+		).toBe(false)
+		expect(matchesInvisibleDeparture('list-style-type', before, after)).toBe(true)
+		expect(
+			matchesInvisibleDeparture(
+				'list-style-type',
+				before,
+				new Map([...after, ['display', 'list-item']]),
+			),
+		).toBe(false)
+		expect(matchesInvisibleDeparture('color', before, after)).toBe(false)
+		expect(matchesExcludedDeparture('tab-size')).toBe(true)
+		expect(matchesExcludedDeparture('text-decoration')).toBe(true)
+		expect(matchesExcludedDeparture('text-decoration-line')).toBe(false)
+	})
 	it('reads classes at every layer and nesting depth and round-trips escaped identifiers', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(CLASS_SHEET_SAMPLE)

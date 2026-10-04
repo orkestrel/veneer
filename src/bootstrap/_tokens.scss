@@ -1,8 +1,20 @@
 // The barrel forwards this switch so one consumer @use can configure the whole face.
 $layered: true !default;
+$withhold: () !default;
+$reset: false !default;
+$curated: () !default;
+$restored: () !default;
 @use 'mixins' with (
-	$layered: $layered
+	$layered: $layered,
+	$withhold: $withhold,
+	$reset: $reset,
+	$curated: $curated,
+	$restored: $restored
 );
+
+@if $reset and not $layered {
+	@error 'The reset switch requires layered output';
+}
 
 // The first statement fixes every face's order; a later statement cannot move an existing layer.
 @if $layered {

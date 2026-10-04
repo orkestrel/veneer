@@ -1,5 +1,8 @@
 @use 'tokens';
-@use 'reset';
+@use '../bootstrap/reset';
+@use '../bootstrap/elements' as bootstrap-elements;
+@use '../bootstrap/components' as bootstrap-components;
+@use '../bootstrap/utilities' as bootstrap-utilities;
 @use 'elements';
 @use 'components';
 @use 'utilities';
