@@ -63,16 +63,18 @@ await new GuideCommand({
 				}),
 			)
 			expect(citations.length).toBeGreaterThan(0)
-			expect(citations).toContainEqual({
-				span: 'partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap',
-				line: 1283,
-				rule: 'column',
-			})
-			expect(citations).toContainEqual({
-				span: 'places every registered state and writes the variant artifact',
-				line: 2448,
-				rule: 'word',
-			})
+			expect(citations).toContainEqual(
+				expect.objectContaining({
+					span: 'partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap',
+					rule: 'column',
+				}),
+			)
+			expect(citations).toContainEqual(
+				expect.objectContaining({
+					span: 'places every registered state and writes the variant artifact',
+					rule: 'word',
+				}),
+			)
 			expect(new Set(citations.map(({ rule }) => rule))).toEqual(new Set(['word', 'column']))
 			expect(titles.length).toBeGreaterThan(0)
 			expect(unresolved, message).toEqual([])

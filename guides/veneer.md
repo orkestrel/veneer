@@ -670,7 +670,7 @@ const replacement = buildPlugin({
 	],
 })
 const veneer = createVeneer(root, { plugins: [...createBootstrapPlugins(), replacement] })
-engine.destroy()
+veneer.destroy()
 ```
 
 The browser factory proofs execute this composition and verify that a click reaches the replacement once.
@@ -1237,6 +1237,8 @@ The exclusion takes effect only when Tailwind compiles the Veneer sheet inside y
 entry. A built sheet you link beside a separately compiled Tailwind sheet, or compile through
 Sass, carries an `@source` statement the browser drops, so Tailwind's `collapse` rule hides
 `.collapse.show` there.
+The `reads no shared utility rule and no source rule under the built sheet linked alone` and
+`hides collapse show under the built sheet linked beside an unexcluded Tailwind compile` cases read both compositions.
 
 Compile it from Sass:
 
@@ -1278,18 +1280,27 @@ Each composition resolves a reading as the following table states. The `bootstra
 `@orkestrel/veneer/tailwindcss` import and loaded beside the `./bootstrap` sheet, and the
 `tailwindcss` column is the recipe compile alone:
 
-| Reading                                                                                          | `bootstrap`           | `unexcluded`          | `tailwindcss`        | Case                                                                                                                         |
-| ------------------------------------------------------------------------------------------------ | --------------------- | --------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `margin-top` of `mt-3` at 640 px                                                                 | `16px`                | `16px`                | `12px`               | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
-| `visibility` of `collapse` and `show`                                                            | `visible`             | `collapse`            | `visible`            | `keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`                           |
-| `font-size` of a bare `h1`, `margin-bottom` of a bare `p`                                        | `40px`, `16px`        | `40px`, `16px`        | `16px`, `0px`        | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
-| `display` of a bare `img`, `list-style-type` of a bare `ul`                                      | `inline`, `disc`      | `block`, `none`       | `block`, `none`      | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
-| `display` of `<div hidden class="d-flex">`                                                       | `flex`                | `none`                | `none`               | `keeps hidden elements hidden and records the display utility departure`                                                     |
-| `height` of an `img` with `width="48" height="24"` under a `96px` width rule                     | `24px`                | `48px`                | `48px`               | `lets preflight auto height override a sized image attribute under both Tailwind faces`                                      |
-| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`        | `20px`, `20px`        | `16px`, `20px`       | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px` | `500`, `16px`, `16px` | `500`, `16px`, `0px` | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `display` of `svg.bi` inside a `.btn`                                                            | `inline`              | `block`               | `inline`             | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`              | `1280px`              | `1280px`             | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| Reading                                                                                          | `bootstrap`            | `unexcluded`           | `tailwindcss`             | Case                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `margin-top` of `mt-3` at 640 px                                                                 | `16px`                 | `16px`                 | `12px`                    | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
+| `visibility` of `collapse` and `show`                                                            | `visible`              | `collapse`             | `visible`                 | `keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`                           |
+| `font-size` of a bare `h1`, `margin-bottom` of a bare `p`                                        | `40px`, `16px`         | `40px`, `16px`         | `16px`, `0px`             | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
+| `display` of a bare `img`, `list-style-type` of a bare `ul`                                      | `inline`, `disc`       | `block`, `none`        | `block`, `none`           | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
+| `display` of `<div hidden class="d-flex">`                                                       | `flex`                 | `none`                 | `none`                    | `keeps hidden elements hidden and records the display utility departure`                                                     |
+| `height` of an `img` with `width="48" height="24"` under a `96px` width rule                     | `24px`                 | `48px`                 | `48px`                    | `lets preflight auto height override a sized image attribute under both Tailwind faces`                                      |
+| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`         | `20px`, `20px`         | `16px`, `20px`            | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px`  | `500`, `16px`, `16px`  | `500`, `16px`, `0px`      | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `display` of `svg.bi` inside a `.btn`                                                            | `inline`               | `block`                | `inline`                  | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`               | `1280px`               | `1280px`                  | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `font-size` and `font-weight` of `h1.modal-title.fs-5`                                           | `20px`, `500`          | `20px`, `500`          | `20px`, `500`             | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `width` of `w-100`, `top` of `top-50`, and `inset-inline-start` of `start-100` at 640 px         | `640px`, `50%`, `100%` | `640px`, `50%`, `100%` | `400px`, `200px`, `400px` | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
+
+The two compositions that skip the recipe compile read as follows; the `./tailwindcss` sheet linked alone is unsupported, and the sheet linked beside a separately compiled Tailwind sheet hides a `.collapse.show` element:
+
+| Composition                                                        | Reading                                        | Value      | Case                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| `./tailwindcss` linked alone, Tailwind absent (unsupported)        | a `.mt-3` rule; an `@source` rule in the CSSOM | none; none | `reads no shared utility rule and no source rule under the built sheet linked alone`     |
+| `./tailwindcss` linked beside a separately compiled Tailwind sheet | `visibility` of `collapse` and `show`          | `collapse` | `hides collapse show under the built sheet linked beside an unexcluded Tailwind compile` |
 
 Under the `unexcluded` composition, a shared component name reads Tailwind's value, because
 Tailwind's `utilities` layer beats Bootstrap's `bootstrap` layer: `.collapse` reads `visibility: collapse` and
@@ -1310,6 +1321,8 @@ Tailwind's `w-full` class for a full width. The
 `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
 case reads each shared utility name with the delta Tailwind alone gives it at every measured width;
 see the [composition proofs](../tests/integration.test.ts).
+
+Under the recipe, the `w-25` class reads a `100px` width (`6.25rem` conversion), the `top-50` class a `200px` top offset (`12.5rem` conversion), and the `start-100` class a `400px` inline-start offset (`25rem` conversion) at 640 px, Tailwind's spacing multiples, where Bootstrap reads a `25%` width, a `50%` top offset, and a `100%` inline-start offset, as the `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` case reads.
 
 Preflight wins on a bare element. The sheet moves the reboot's element rules to the `reset` layer,
 which precedes the `base` layer, so preflight wins every declaration both resets make, and the
@@ -1395,7 +1408,8 @@ its case applies.
 Curation keeps a Bootstrap component's look where preflight would move it. A component element
 carries a `CLASS_NAMES.bootstrap.components` name, or a lifted-sheet rule matches it through a
 selector whose earlier compound names a component class, such as a bare `td` under `.table`; every
-other bare element is Tailwind's, inside a component too. The curation table records each repair
+other bare element is Tailwind's, inside a component too, except the description-list margins and
+the `.card > hr` residual, which stay yours. The curation table records each repair
 in one of three forms:
 
 - A `reboot` row names a component class. The sheet copies each reboot rule into the `bootstrap`
@@ -1405,6 +1419,18 @@ in one of three forms:
   `bootstrap` layer, for a preflight declaration the reboot never makes.
 - A `scoped` row names a `:where(.ROOT) TAG` selector, a copy of each reboot rule for that tag
   inside the root component, for a component element that carries no class.
+
+The description-list margins and the `.card > hr` residual stay yours. The documented `dl.row`
+element and its `dd` elements read bottom margins of 16 px and 8 px under the `bootstrap` face,
+and 0 px under the `tailwindcss` face, as the
+`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads;
+you can set the `mb-2` class on each `dd` element and the `mb-4` class on the `dl.row` element,
+or your own rule. A direct-child `hr` element of a `.card` element keeps Bootstrap's vertical
+margins under the `bootstrap` face and reads preflight's `0px` margins under the `tailwindcss`
+face; no documented markup carries it and no case reads it. The
+`attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths`
+case admits those description-list margin rows through the preservation reader; see the
+[browser setup](../tests/setupBrowser.ts) and the [journey proofs](../tests/app/browser/integration.test.ts).
 
 The `pins every curation witness against the tuned sheet alone and rejects each removed repair` case
 mounts each row's witness under the recipe compile and reads every listed longhand equal to the
@@ -2034,7 +2060,7 @@ rows equal to the record in both directions when the host's Chromium major equal
 another major it reads the record's portable rows instead: every skipped row sits on a
 pseudo-element, names a longhand the host does not enumerate, or sits on a `button`, `input`,
 `select`, or `textarea` element. The same case reads every row's preflight value under the recipe
-compile and under the `unexcluded` composition, and the recorded value under the `./tailwindcss`
+compile and under the `./tailwindcss` sheet beside the compile without the Veneer import, and the recorded value under the `./tailwindcss`
 sheet alone, so preflight wins every recorded row under the recipe; the recipe with its `base` layer
 deleted is the control; see the [composition proofs](../tests/integration.test.ts). The
 `confines portable preflight differences and rejects planted and removed rows` case proves the

@@ -546,6 +546,50 @@ import recipeRecord from './fixtures/tailwindcss/recipe.json'
 import propertyWitness from './fixtures/integration/sheet-properties.css?raw'
 
 describe('compiled Tailwind compatibility recipe', () => {
+	it('reads no shared utility rule and no source rule under the built sheet linked alone', () => {
+		const readings = [tuned, recipeRecord.recipe].map((css, index) => {
+			const composition = index === 0 ? 'linked alone' : 'recipe'
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(css)
+			const rules = scanSheetRules(sheet)
+			const frame = createPreflightFrame(css)
+			try {
+				const element = frame.document.createElement('div')
+				element.className = 'mt-3'
+				const bare = frame.document.createElement('div')
+				frame.document.body.append(element, bare)
+				const utility = rules.flatMap(({ rule }) =>
+					rule instanceof CSSStyleRule && rule.selectorText === '.mt-3'
+						? [rule.style.getPropertyValue('margin-top')]
+						: [],
+				)
+				const source = rules.filter(({ rule }) => /^@source\b/u.test(rule.cssText.trimStart()))
+				const margin = readStyle(element, 'margin-top')
+				const baseline = readStyle(bare, 'margin-top')
+				for (const [property, value] of [
+					['.mt-3 rule', utility],
+					['@source rule', source.map(({ rule }) => rule.cssText)],
+					['margin-top', margin],
+					['bare margin-top', baseline],
+				] as const)
+					console.info(JSON.stringify({ composition, property, value }))
+				return { utility, source, margin, baseline }
+			} finally {
+				frame.release()
+			}
+		})
+		const alone = requireValue(readings[0])
+		const recipe = requireValue(readings[1])
+		expect(alone.utility).toEqual([])
+		expect(alone.source).toEqual([])
+		expect(tuned).toMatch(/@source not inline\("[^"]+"\);/u)
+		const removed = tuned.replace(/@source not inline\("[^"]+"\);/u, '')
+		expect(() => expect(removed).toMatch(/@source not inline\("[^"]+"\);/u)).toThrow('to match')
+		expect(alone.margin).toBe(alone.baseline)
+		expect(recipe.utility).toEqual(['calc(var(--spacing) * 3)'])
+		expect(recipe.margin).toBe('12px')
+		expect(recipe.margin).not.toBe(recipe.baseline)
+	})
 	describe('Tailwind consumer overrides', () => {
 		let compiles: readonly string[] = []
 		beforeAll(async () => {
@@ -769,6 +813,25 @@ import {
 } from './setupStyles.js'
 
 describe('computed Tailwind class relationships', () => {
+	it('hides collapse show under the built sheet linked beside an unexcluded Tailwind compile', () => {
+		const readings = [tuned + '\n' + recipeRecord.unexcluded, recipeRecord.recipe].map(
+			(css, index) => {
+				const value = requireValue(
+					readClassLonghands(['collapse show'], [640], [css])[0],
+				).values.get('visibility')
+				console.info(
+					JSON.stringify({
+						composition: index === 0 ? 'linked beside' : 'recipe',
+						property: 'visibility',
+						value,
+					}),
+				)
+				return value
+			},
+		)
+		expect(readings[0]).toBe('collapse')
+		expect(readings[1]).toBe('visible')
+	})
 	it('partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap', () => {
 		const started = performance.now()
 		const names = comparisonRecord.shared
@@ -888,6 +951,24 @@ describe('computed Tailwind class relationships', () => {
 		const components = names.filter((name) => !utilities.has(name))
 		expect(shared).toHaveLength(192)
 		expect(components).toHaveLength(17)
+		for (const [composition, readings] of [
+			['bootstrap', alone],
+			['unexcluded', exposed],
+			['recipe', restored],
+		] as const) {
+			for (const [name, property, bootstrapValue, recipeValue] of [
+				['w-25', 'width', '160px', '100px'],
+				['w-100', 'width', '640px', '400px'],
+				['top-50', 'top', '50%', '200px'],
+				['start-100', 'inset-inline-start', '100%', '400px'],
+			] as const) {
+				const value = requireValue(
+					readings.find((row) => row.name === name && row.width === 640),
+				).values.get(property)
+				console.info(JSON.stringify({ composition, property: `${name} ${property}`, value }))
+				expect(value).toBe(composition === 'recipe' ? recipeValue : bootstrapValue)
+			}
+		}
 		for (const [index, row] of restored.entries()) {
 			const reference = requireValue((utilities.has(row.name) ? tailwind : tunedAlone)[index])
 			// A utility can be inert only on its reference baseline, such as border-black on black.
