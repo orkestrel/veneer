@@ -1890,7 +1890,7 @@ before Tailwind's statement, and its preflight precedes the inlined sheet, whose
 case pins; see the [conformance proofs](../tests/conformance.test.ts). The
 `compiles the recipe from the packed install and refuses a mutated sheet [requires the registry]`
 case compiles the same three lines against a packed install; see the
-[distribution proofs](../tests/distribution.test.ts).
+[distribution proofs](../tests/distribution.test.ts). The recipe is proved through Tailwind's `compile` API; the bundler path is unproven.
 
 Under the recipe Tailwind generates no excluded name as an exact candidate: a variant form such as
 `md:collapse` and an arbitrary form such as `mt-[1rem]` are other names and compile, and a selector
