@@ -1246,6 +1246,10 @@ Compile it from Sass:
 @use '@orkestrel/veneer/tailwindcss/scss';
 ```
 
+The `builds the bare Tailwind Sass export through Vite from a packed consumer [requires the registry]` and
+`compiles the Tailwind Sass export through a package importer [requires the registry]` cases build that fence from a
+packed consumer and read the same sheet as the packed `dist/src/tailwindcss/index.css` file.
+
 The sheet opens with the shared order statement:
 
 ```css
