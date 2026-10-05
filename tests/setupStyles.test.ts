@@ -33,6 +33,7 @@ import {
 	flattenDeclarations,
 	removeLayerBlocks,
 	PHYSICAL_LONGHANDS,
+	INHERITED_LONGHANDS,
 	resolveDepartureAnchor,
 	resolveDepartureExclusion,
 } from './setupStyles.js'
@@ -42,6 +43,94 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('attributes enumerated inherited longhands and confines table alignment to the inheriting parent', () => {
+		const root = document.createElement('div')
+		root.innerHTML = '<table><tbody><tr><td><span>Harbor</span></td></tr></tbody></table>'
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const table = requireValue(root.querySelector('table'))
+		const cell = requireValue(root.querySelector('td'))
+		const row = requireValue(root.querySelector('tr'))
+		const text = requireValue(root.querySelector('span'))
+		const options = {
+			sheets: [],
+			lifted: new CSSStyleSheet(),
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map([[table, new Set([...INHERITED_LONGHANDS, 'vertical-align', 'opacity'])]]),
+		}
+		const enumerated = readLonghands(text)
+		for (const name of INHERITED_LONGHANDS) {
+			expect({ name, enumerated: enumerated.has(name) }).toEqual({ name, enumerated: true })
+			expect({ name, cause: attributeDeparture(text, name, options) }).toEqual({
+				name,
+				cause: 'inherited',
+			})
+		}
+		expect(INHERITED_LONGHANDS.has('white-space')).toBe(false)
+		for (const name of [
+			'text-wrap-mode',
+			'text-wrap-style',
+			'white-space-collapse',
+			'font-family',
+			'list-style-type',
+			'user-select',
+		])
+			expect({ name, inherited: INHERITED_LONGHANDS.has(name) }).toEqual({ name, inherited: true })
+		expect(attributeDeparture(text, 'opacity', options)).toBe('unattributed')
+		expect(attributeDeparture(cell, 'vertical-align', options)).toBe('unattributed')
+		expect(
+			attributeDeparture(cell, 'vertical-align', {
+				...options,
+				ancestors: new Map([[row, new Set(['vertical-align'])]]),
+			}),
+		).toBe('inherited')
+		expect(
+			attributeDeparture(requireValue(root.querySelector('tbody')), 'vertical-align', options),
+		).toBe('unattributed')
+		expect(attributeDeparture(text, 'vertical-align', options)).toBe('unattributed')
+		expect(
+			attributeDeparture(cell, 'vertical-align', {
+				...options,
+				ancestors: new Map([[root, new Set(['vertical-align'])]]),
+			}),
+		).toBe('unattributed')
+		const changed = adoptSheet('table { white-space: nowrap; vertical-align: top }')
+		teardown.add(() => changed.release())
+		expect(readLonghands(text).get('text-wrap-mode')).toBe('nowrap')
+		expect(readLonghands(cell).get('vertical-align')).toBe('middle')
+		const inherited = adoptSheet('tbody { vertical-align: inherit }')
+		teardown.add(() => inherited.release())
+		expect(readLonghands(cell).get('vertical-align')).toBe('top')
+	})
+	it('follows overflow coupling and refuses unchanged twins and uncoupled values', () => {
+		const element = document.createElement('div')
+		document.body.append(element)
+		teardown.add(() => element.remove())
+		for (const property of ['overflow-x', 'overflow-y']) {
+			const twin = property === 'overflow-x' ? 'overflow-y' : 'overflow-x'
+			element.style.cssText = ''
+			const before = readLonghands(element)
+			element.style.setProperty(twin, 'hidden')
+			const after = readLonghands(element)
+			expect(before.get(property)).toBe('visible')
+			expect(after.get(property)).toBe('auto')
+			expect(resolveDepartureAnchor(property, before, after)).toBe(twin)
+			expect(resolveDepartureAnchor(property, before, after, false)).toBe(property)
+			expect(resolveDepartureAnchor(property, after, after)).toBe(property)
+			for (const value of ['visible', 'clip', 'hidden', undefined]) {
+				const original = new Map([
+					[property, 'visible'],
+					[twin, 'hidden'],
+				])
+				const changed = new Map([[property, 'auto']])
+				if (value !== undefined) changed.set(twin, value)
+				expect(resolveDepartureAnchor(property, original, changed)).toBe(property)
+			}
+			element.style.setProperty(twin, 'clip')
+			expect(resolveDepartureAnchor(property, before, readLonghands(element))).toBe(property)
+		}
+	})
 	it('excludes dependent colors with a textless color anchor and attributes them when text renders', () => {
 		const element = document.createElement('button')
 		document.body.append(element)
@@ -101,11 +190,13 @@ describe('CSSOM instruments', () => {
 		for (const [logical, physical] of Object.entries(PHYSICAL_LONGHANDS)) {
 			element.style.cssText =
 				'writing-mode: horizontal-tb; direction: ltr; position: absolute; border-style: solid'
-			const value = logical.endsWith('color')
-				? 'rgb(1, 2, 3)'
-				: logical.endsWith('style')
-					? 'dashed'
-					: '17px'
+			const value = logical.startsWith('overflow-')
+				? 'hidden'
+				: logical.endsWith('color')
+					? 'rgb(1, 2, 3)'
+					: logical.endsWith('style')
+						? 'dashed'
+						: '17px'
 			element.style.setProperty(logical, value)
 			expect({ logical, value: getComputedStyle(element).getPropertyValue(physical) }).toEqual({
 				logical,

@@ -56,6 +56,7 @@ import {
 	TITLE,
 } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
+import tunedBootstrap from '../../../dist/src/tailwindcss/index.css?raw'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import { shared } from '../../fixtures/tailwindcss/comparison.json'
 import { ICONS } from '../../../app/browser/templates.js'
@@ -98,6 +99,8 @@ import {
 	collectComponentSignatures,
 	collectComponentPreservation,
 	readPartitionRules,
+	readTokenScales,
+	mapReading,
 	collectOverlays,
 	countDialogs,
 	destroyShowcase,
@@ -115,6 +118,7 @@ import {
 } from '../../setupBrowser.js'
 import {
 	adoptSheet,
+	INHERITED_LONGHANDS,
 	matchesExcludedDeparture,
 	matchesInvisibleDeparture,
 	matchesLayoutDeparture,
@@ -386,7 +390,9 @@ describe('showcase journeys', () => {
 		}
 	}, 240_000)
 
+	// Four contending browser variants might push this complete face cycle past the 15-second default.
 	it('J4 compares the three faces through the Stylesheets buttons', async () => {
+		const started = performance.now()
 		try {
 			await buildJourney(OWN, CAPTURE)
 			startJourneyVeneer()
@@ -423,9 +429,13 @@ describe('showcase journeys', () => {
 			}
 			proven.add('Journey')
 		} finally {
+			console.info(
+				'Face journey duration',
+				JSON.stringify({ variant: VARIANT, seconds: (performance.now() - started) / 1000 }),
+			)
 			await parkShowcasePointer()
 		}
-	})
+	}, 60_000)
 
 	it('J6 speaks no engine vocabulary under each face', async () => {
 		try {
@@ -849,6 +859,7 @@ describe('showcase refusals', () => {
 
 describe('showcase matrix', () => {
 	it('compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover', async () => {
+		const began = performance.now()
 		try {
 			for (const table of COMPONENT_TABLES.filter((entry) => entry.variant === VARIANT)) {
 				const row = requireValue(
@@ -980,6 +991,10 @@ describe('showcase matrix', () => {
 			}
 			proven.add('Matrix')
 		} finally {
+			console.info(
+				'Paired engine duration',
+				JSON.stringify({ variant: VARIANT, seconds: (performance.now() - began) / 1000 }),
+			)
 			await parkShowcasePointer()
 		}
 	}, 120_000)
@@ -1081,6 +1096,7 @@ describe('showcase matrix', () => {
 				escapes.root.remove()
 			}
 
+			await applyFace('tailwindcss')
 			const subjects = collectContrastSubjects()
 			const ratios = subjects.map((subject) => readContrast(subject))
 			expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
@@ -1114,9 +1130,7 @@ describe('showcase matrix', () => {
 					const measured = performance.now()
 					await buildJourney({ ...OWN, width }, true)
 					const lifted = new CSSStyleSheet()
-					lifted.replaceSync(
-						requireValue(document.getElementById('veneer-bootstrap')).textContent ?? '',
-					)
+					lifted.replaceSync(tunedBootstrap)
 					const parsed = await readPartitionRules([lifted])
 					const collected = collectComponentSignatures(
 						document.body,
@@ -1148,6 +1162,9 @@ describe('showcase matrix', () => {
 						document.documentElement,
 						...document.documentElement.querySelectorAll('*'),
 					].filter((element) => readers.has(element))
+					const baselineSheet = requireValue(document.getElementById('veneer-bootstrap'))
+					const originalBaseline = baselineSheet.textContent
+					baselineSheet.textContent = tunedBootstrap
 					const surfaces = new Map<string, ComponentSurface>()
 					for (const face of ['bootstrap', 'tailwindcss'] as const) {
 						await applyFace(face)
@@ -1183,6 +1200,7 @@ describe('showcase matrix', () => {
 							for (const animation of animations) animation.play()
 						}
 					}
+					baselineSheet.textContent = originalBaseline
 					const before = requireValue(surfaces.get('bootstrap'))
 					const after = requireValue(surfaces.get('tailwindcss'))
 					const served = requireValue(document.getElementById('veneer-tailwindcss'))
@@ -1228,6 +1246,65 @@ describe('showcase matrix', () => {
 						...missing.map((key) => `${width} admitted departure no longer occurs: ${key}`),
 					)
 					if (rejected.length > 0 || result.lost.length > 0 || missing.length > 0) continue
+					console.info(
+						'Component repaired causes',
+						JSON.stringify({
+							width,
+							wrapping: result.departures.filter(
+								({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'inherited',
+							).length,
+							table: result.departures.filter(
+								({ longhand, cause }) => longhand === 'vertical-align' && cause === 'inherited',
+							).length,
+							logical: result.departures
+								.flatMap(({ logical }) => logical)
+								.filter((name) => name.startsWith('overflow-')).length,
+							coupling: result.departures.filter(({ through }) => through?.startsWith('overflow-'))
+								.length,
+						}),
+					)
+					const inherited = new Set(
+						[...INHERITED_LONGHANDS].filter((name) =>
+							/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
+								name,
+							),
+						),
+					)
+					const wrappingControl = collectComponentPreservation(signatures, before, after, {
+						...options,
+						inherited,
+					})
+					const wrappingRefusals = wrappingControl.departures.filter(
+						({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'unattributed',
+					)
+					expect(wrappingRefusals.length).toBeGreaterThan(0)
+					expect(() => expect(wrappingRefusals).toEqual([])).toThrow('to deeply equal []')
+					const overflowControl = collectComponentPreservation(signatures, before, after, {
+						...options,
+						coupled: false,
+					})
+					const overflowRefusals = overflowControl.departures.filter(
+						({ longhand, cause }) =>
+							['overflow-x', 'overflow-y'].includes(longhand) && cause === 'unattributed',
+					)
+					expect(new Set(overflowRefusals.map(({ longhand }) => longhand))).toEqual(
+						new Set(['overflow-x', 'overflow-y']),
+					)
+					expect(() => expect(overflowRefusals).toEqual([])).toThrow('to deeply equal []')
+					console.info(
+						'Component reader controls',
+						JSON.stringify({
+							width,
+							wrapping: wrappingRefusals.length,
+							overflow: overflowRefusals.map(
+								({ longhand, before: originalValue, after: changedValue }) => ({
+									longhand,
+									before: originalValue,
+									after: changedValue,
+								}),
+							),
+						}),
+					)
 					const witness = requireValue(
 						resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('.card-title'),
 					)
@@ -1419,7 +1496,10 @@ describe('showcase matrix', () => {
 								variables.add(requireValue(match[1]))
 						}
 					}
+					await applyFace('tailwindcss')
+					const scales = readTokenScales()
 					const options: PartitionOptions = {
+						scales,
 						bootstrap,
 						tailwind,
 						references,
@@ -1470,6 +1550,49 @@ describe('showcase matrix', () => {
 					console.info('Partition', JSON.stringify({ variant: VARIANT, width, ...partition }))
 					rows.push(width + ' partition: ' + JSON.stringify(partition))
 					expect(partition.violations).toEqual([])
+					const unmapped = collectPartition(subjects, { ...options, scales: undefined })
+					const containers = subjects.filter(({ element }) =>
+						element.classList.contains('container'),
+					)
+					expect(unmapped.violations).toEqual(
+						width === 1280
+							? containers.map(({ key }) => ({
+									key,
+									clause: 2,
+									face: 'tailwindcss',
+									winner: 'bootstrap',
+									longhand: 'max-width',
+									expected: '1140px',
+									read: '1280px',
+								}))
+							: [],
+					)
+					console.info(
+						'Partition unmapped control',
+						JSON.stringify({ width, violations: unmapped.violations }),
+					)
+					const primary = requireValue(
+						resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('.btn-primary'),
+					)
+					const tunedPrimary = readStyle(primary, 'background-color')
+					await applyFace('bootstrap')
+					const originalPrimary = readStyle(primary, 'background-color')
+					expect(mapReading(primary, 'background-color', originalPrimary, scales)).toBe(
+						tunedPrimary,
+					)
+					expect(() => expect(originalPrimary).toBe(tunedPrimary)).toThrow('to be')
+					console.info(
+						'Primary map demonstration',
+						JSON.stringify({ width, originalPrimary, tunedPrimary }),
+					)
+					const modal = requireValue(page.getByRole('main').element().querySelector('.modal-xl'))
+					const originalModal = readStyle(modal, 'max-width')
+					expect(originalModal).toBe(width === 1280 ? '1140px' : 'none')
+					expect(mapReading(modal, 'max-width', originalModal, scales)).toBe(originalModal)
+					await applyFace('tailwindcss')
+					expect(readStyle(modal, 'max-width')).toBe(originalModal)
+					console.info('Partition role control', JSON.stringify({ width, modal: originalModal }))
+					await applyFace('tailwindcss')
 					for (const [name, text, value] of [
 						['planted name', '@layer utilities { .mt-3 { margin-top: 2px } }', '2px'],
 						['withheld rule restored', '.mt-3 { margin-top: 1rem !important }', '16px'],

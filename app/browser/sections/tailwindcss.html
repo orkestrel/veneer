@@ -17,7 +17,7 @@
 	<p class="mb-2">
 		<strong>Tailwind + layer</strong> holds the compile of the whole recipe alone, whose
 		<code>@orkestrel/veneer/tailwindcss</code> import is the layer, Bootstrap for Tailwind: Tailwind
-		wins at every conflict, and Bootstrap's components keep their look.
+		wins at every conflict, and Bootstrap's components use Tailwind's mapped colors and scales.
 	</p>
 	<p class="mb-0">
 		Switch faces and compare: an element that carries a utility name both systems declare, such as
@@ -252,7 +252,10 @@
 				><code class="text-body-secondary">alert alert-info alert-link</code
 				><span class="d-block text-body-secondary mt-1"
 					>Every face: the link keeps its underline. With the layer, a curated copy of the reboot's
-					link rule holds it against preflight, which removes the underline from a bare link.</span
+					link rule holds it against preflight, which removes the underline from a bare link.
+					Bootstrap only and without the layer: alert text on fill is #055160 on #cff4fc in light
+					mode and #6edff6 on #032830 in dark mode. With the layer: #005f78 on #cefafe in light mode
+					and #53eafd on #053345 in dark mode.</span
 				>
 			</figcaption>
 		</figure>
@@ -312,7 +315,9 @@
 				><span class="d-block text-body-secondary mt-1"
 					>Every face: each cell's bottom border takes the table's border color. With the layer, a
 					scoped copy of the reboot's cell rule holds it against preflight, which gives a bare
-					cell's border the text color.</span
+					cell's border the text color. Bootstrap only and without the layer: #dee2e6 in light mode
+					and #495057 in dark mode. With the layer: #d1d5dc in light mode and #4a5565 in dark
+					mode.</span
 				>
 			</figcaption>
 		</figure>
@@ -381,9 +386,10 @@
 				>
 				<code class="text-body-secondary">container</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Every face: 12 px inline padding. Bootstrap only and with the layer: a 1140 px maximum
-					width in a 1280 px viewport. Without the layer: 1280 px, because Tailwind's
-					<code>container</code> utility also applies.</span
+					>Every face: 12 px inline padding and no maximum width at 390 px. Bootstrap only: a 1140
+					px maximum width in a 1280 px viewport. Both Tailwind faces: 1280 px; without the layer
+					Tailwind's <code>container</code> utility wins, and with the layer Bootstrap's
+					<code>container</code> class takes the mapped width.</span
 				>
 			</figcaption>
 		</figure>
@@ -634,6 +640,99 @@
 					>Every face: centered narrower than the md breakpoint and left-aligned from it, because
 					the <code>text-md-start</code> class keeps Bootstrap's important rule, which outranks the
 					<code>text-center</code> class from md even where Tailwind owns it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-tokens-primary-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<button type="button" class="btn btn-primary">Check token colors</button
+				><a class="focus-ring py-1 px-2" href="#tailwindcss">Read token colors</a>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-tokens-primary-title" class="d-block fw-semibold"
+					>Primary button, page link, and focus ring</span
+				><code class="text-body-secondary">btn btn-primary focus-ring</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: the button uses #0d6efd; the link uses #0d6efd in
+					light mode and #6ea8fe in dark mode; the focus halo uses rgba(13, 110, 253, 0.25). With
+					the layer: #155dfc, #155dfc / #8ec5ff, and rgba(21, 93, 252, 0.25). Every face: Tab from
+					the button to the link to see its 4 px halo.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-tokens-table-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<table class="table table-primary mb-0">
+					<thead>
+						<tr>
+							<th scope="col">Route</th>
+							<th scope="col">Pier</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>Harbor loop</td>
+							<td>North</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-tokens-table-title" class="d-block fw-semibold"
+					>Primary table colors</span
+				><code class="text-body-secondary">table table-primary</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: the cells use #cfe2ff. With the layer: #dbeafe.
+					Every face: black cell text in both color modes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-tokens-scale-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<div class="toast show position-static rounded-4">
+					<div class="toast-body">Harbor office</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-tokens-scale-title" class="d-block fw-semibold"
+					>Radius and shadow scales</span
+				><code class="text-body-secondary">toast show position-static rounded-4</code
+				><span class="d-block text-body-secondary mt-1"
+					>Every face: a 16 px corner radius. Bootstrap only and without the layer: a shadow offset
+					8 px down with 16 px blur at 15% black; the font stack starts with system-ui. With the
+					layer: shadows offset 4 px and 2 px down, with 6 px and 4 px blur, -1 px and -2 px spread,
+					at 10% black; the font stack starts with -apple-system.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-tokens-breakpoint-title">
+			<div
+				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
+			>
+				<p class="text-center text-sm-start w-100 mb-0">Board at the north pier.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-tokens-breakpoint-title" class="d-block fw-semibold"
+					>Mapped sm breakpoint</span
+				><code class="text-body-secondary">text-center text-sm-start</code
+				><span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: left-aligned from 576 px. With the layer:
+					left-aligned from 640 px. Every face: centered at 390 px and left-aligned at 1280
+					px.</span
 				>
 			</figcaption>
 		</figure>

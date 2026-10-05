@@ -207,6 +207,10 @@ describe('section census', () => {
 			'Border width without a border style',
 			'Pill radius beside rounded-full',
 			'Responsive alignment at the md breakpoint',
+			'Primary button, page link, and focus ring',
+			'Primary table colors',
+			'Radius and shadow scales',
+			'Mapped sm breakpoint',
 		]
 		expect(
 			Array.from(element.querySelectorAll('figure.card > figcaption > span:first-child'), (title) =>

@@ -32,6 +32,9 @@ import {
 	REFUSAL_ATTRIBUTES,
 	collectComponentSignatures,
 	collectComponentPreservation,
+	mapReading,
+	readTokenScales,
+	attributeChromeToken,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -795,9 +798,7 @@ describe('applyFace and applyTheme', () => {
 			}
 			await applyTheme('dark-390')
 			expect(readTheme()).toBe('dark')
-			expect(
-				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
-			).toBe(true)
+			expect(matchesColor(readStyle(document.body, 'background-color'), '#030712')).toBe(true)
 			await applyFace('bootstrap')
 			await applyTheme('light')
 			expect(readTailwind(PADDING)).toBe('12px')
@@ -822,6 +823,176 @@ describe('applyFace and applyTheme', () => {
 })
 
 describe('specimen readings', () => {
+	it('uses the mapped sm minimum at an intermediate viewport', () => {
+		const reading = requireValue(
+			TAILWIND_READINGS.find(({ specimen }) => specimen === 'Mapped sm breakpoint'),
+		)
+		expect(resolveExpectation(reading, 'bootstrap', 600, 'light')).toBe('left')
+		expect(resolveExpectation(reading, 'tailwindcss', 600, 'light')).toBe('center')
+	})
+	it('admits rendered chrome palette and radius pairs and refuses unrelated colors and geometry', () => {
+		const root = render(
+			'<header style="font-family: serif; color: #0d6efd; border-radius: 6px; width: 100px">Harbor</header>',
+		)
+		const element = requireValue(root.querySelector('header'))
+		const theme = adoptSheet('body { --radius-md: 12px }')
+		try {
+			const scales = readTokenScales()
+			const before = new Map([['0header', 'font-family: ' + readStyle(element, 'font-family')]])
+			const departure = {
+				block: 'header',
+				element: '0header',
+				property: 'color',
+				before: readStyle(element, 'color'),
+				after: 'rgb(21, 93, 252)',
+			}
+			element.style.color = '#155dfc'
+			expect(readStyle(element, 'color')).toBe(departure.after)
+			expect(attributeChromeToken(departure, [element], before, before, scales)).toBe('palette')
+			element.style.color = '#123456'
+			expect(
+				attributeChromeToken(
+					{ ...departure, after: readStyle(element, 'color') },
+					[element],
+					before,
+					before,
+					scales,
+				),
+			).toBeUndefined()
+			const radius = requireValue(
+				scales.find(
+					({ property, before: literal }) =>
+						property === 'border-top-left-radius' && literal === '6px',
+				),
+			)
+			expect(radius.after).toBe('12px')
+			element.style.borderTopLeftRadius = radius.after
+			expect(
+				attributeChromeToken(
+					{
+						...departure,
+						property: radius.property,
+						before: radius.before,
+						after: readStyle(element, radius.property),
+					},
+					[element],
+					before,
+					before,
+					scales,
+				),
+			).toBe('radius')
+			const width = readStyle(element, 'width')
+			element.style.width = '120px'
+			expect(
+				attributeChromeToken(
+					{ ...departure, property: 'width', before: width, after: readStyle(element, 'width') },
+					[element],
+					before,
+					before,
+					scales,
+				),
+			).toBeUndefined()
+		} finally {
+			theme.release()
+			root.remove()
+		}
+	})
+	it('maps each token caption reading from its rendered Bootstrap subject through the record in both modes', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			const rows = TAILWIND_READINGS.filter(({ specimen }) =>
+				[
+					'Primary button, page link, and focus ring',
+					'Primary table colors',
+					'Radius and shadow scales',
+					'Mapped sm breakpoint',
+					'Container, a name both systems declare',
+					'Bootstrap table with bare cells',
+					'Link in a Bootstrap alert',
+				].includes(specimen),
+			)
+			for (const theme of ['light', 'dark'] as const) {
+				await applyTheme(theme)
+				await applyFace('bootstrap')
+				const baseline = rows.map((reading) => readTailwind(reading))
+				await applyFace('tailwindcss')
+				const scales = readTokenScales()
+				for (const [index, reading] of rows.entries()) {
+					const element = requireValue(
+						resolveSpecimen(reading.specimen).querySelector(reading.subject),
+					)
+					expect({
+						specimen: reading.specimen,
+						property: reading.property,
+						theme,
+						value: mapReading(element, reading.property, requireValue(baseline[index]), scales),
+					}).toEqual({
+						specimen: reading.specimen,
+						property: reading.property,
+						theme,
+						value: resolveExpectation(reading, 'tailwindcss', 1280, theme),
+					})
+				}
+			}
+		} finally {
+			await parkShowcasePointer()
+			await page.viewport(original.width, original.height)
+		}
+	})
+	it('documents the dark dropdown color outside the mapReading context prerequisite', async () => {
+		try {
+			await buildShowcase()
+			await applyTheme('dark')
+			await applyFace('bootstrap')
+			const item = requireValue(
+				document.querySelector('.dropdown-menu-dark .dropdown-item:not(.active):not(.disabled)'),
+			)
+			const before = readStyle(item, 'color')
+			expect(before).toBe('rgb(222, 226, 230)')
+			await applyFace('tailwindcss')
+			expect(readStyle(item, 'color')).toBe('rgb(209, 213, 220)')
+			expect(mapReading(item, 'color', before, readTokenScales())).toBe('rgb(229, 231, 235)')
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+	it('maps palette and scale readings while keeping modal width independent of container width', async () => {
+		try {
+			await buildShowcase()
+			await applyFace('tailwindcss')
+			const scales = readTokenScales()
+			const primary = requireValue(
+				resolveSpecimen('Primary button, page link, and focus ring').querySelector('button'),
+			)
+			expect(mapReading(primary, 'color', 'rgb(222, 226, 230)', scales)).toBe('rgb(209, 213, 220)')
+			expect(mapReading(primary, 'background-color', 'rgb(13, 110, 253)', scales)).toBe(
+				'rgb(21, 93, 252)',
+			)
+			expect(mapReading(primary, 'padding-left', '12px', scales)).toBe('12px')
+			expect(mapReading(primary, 'background-color', 'rgb(18, 52, 86)', scales)).toBe(
+				'rgb(18, 52, 86)',
+			)
+			const container = document.createElement('div')
+			container.className = 'container'
+			const modal = document.createElement('div')
+			modal.className = 'modal-xl'
+			expect(mapReading(container, 'max-width', '1140px', scales)).toBe('1280px')
+			expect(mapReading(modal, 'max-width', '1140px', scales)).toBe('1140px')
+			const shadow = requireValue(
+				scales.find(({ role, property }) => role === 'shadow' && property === 'box-shadow'),
+			)
+			expect(shadow.before).toBe('rgba(0, 0, 0, 0.15) 0px 8px 16px 0px')
+			expect(mapReading(primary, 'box-shadow', shadow.before, scales)).toBe(
+				'rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px',
+			)
+			await applyTheme('dark')
+			expect(mapReading(primary, 'color', 'rgb(222, 226, 230)', scales)).toBe('rgb(229, 231, 235)')
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
 	it('resolves a specimen figure by its caption title and refuses an absent or doubled one', async () => {
 		try {
 			await buildShowcase()
@@ -856,8 +1027,8 @@ describe('specimen readings', () => {
 					specimen === 'Bootstrap table with bare cells' && subject === 'th',
 			),
 		)
-		expect(resolveExpectation(border, 'tailwindcss', 390, 'light')).toBe('rgb(222, 226, 230)')
-		expect(resolveExpectation(border, 'tailwindcss', 390, 'dark')).toBe('rgb(73, 80, 87)')
+		expect(resolveExpectation(border, 'tailwindcss', 390, 'light')).toBe('rgb(209, 213, 220)')
+		expect(resolveExpectation(border, 'tailwindcss', 390, 'dark')).toBe('rgb(74, 85, 101)')
 		expect(resolveExpectation(PADDING, 'tailwindcss', 390, 'dark')).toBe('32px')
 	})
 
@@ -915,6 +1086,45 @@ describe('specimen readings', () => {
 })
 
 describe('component preservation readings', () => {
+	it('keeps the declared overflow axis direct and attributes its coupled twin as dependent', () => {
+		const root = render('<div class="overflow-y-auto">Harbor</div>')
+		const element = requireValue(root.firstElementChild)
+		const before = {
+			values: new Map([[element, readLonghands(element)]]),
+			boxes: new Set([element]),
+			text: new Set([element]),
+		}
+		const recipe = adoptSheet('@layer utilities { .overflow-y-auto { overflow-y: auto } }')
+		try {
+			const signatures = [{ key: 'overflow-y-auto', elements: [element] }]
+			const after = { ...before, values: new Map([[element, readLonghands(element)]]) }
+			const options = {
+				sheets: [recipe.sheet],
+				lifted: new CSSStyleSheet(),
+				shared: new Set(['overflow-y-auto']),
+				tailwind: [],
+			}
+			const result = collectComponentPreservation(signatures, before, after, options)
+			expect(result.departures.find(({ longhand }) => longhand === 'overflow-y')).toMatchObject({
+				cause: 'utility',
+				through: undefined,
+			})
+			expect(result.departures.find(({ longhand }) => longhand === 'overflow-x')).toMatchObject({
+				cause: 'utility',
+				through: 'overflow-y',
+			})
+			expect(result.causes.dependent).toBe(1)
+			expect(
+				collectComponentPreservation(signatures, before, after, {
+					...options,
+					coupled: false,
+				}).departures.find(({ longhand }) => longhand === 'overflow-x'),
+			).toMatchObject({ cause: 'unattributed', through: undefined })
+		} finally {
+			recipe.release()
+			root.remove()
+		}
+	})
 	it('counts logical twins once and attributes dependent colors only when both faces follow color', () => {
 		const root = render('<div class="card rounded">Cargo</div>')
 		const element = requireValue(root.querySelector('.card'))
@@ -1374,6 +1584,54 @@ describe('statechart tables', () => {
 		expect(comparePartitionRanks([1, -11, 0, 1, 0, 0], [0, 10, 0, 1, 0, 1])).toBeGreaterThan(0)
 		expect(comparePartitionRanks([1, -11, 0, 1, 0, 0], [1, -2, 0, 1, 0, 1])).toBeLessThan(0)
 		expect(comparePartitionRanks([0, 10, 0, 1, 0, 1], [0, 10, 0, 1, 0, 1])).toBe(0)
+	})
+	it('maps a Bootstrap component color winner only when scales are supplied to the partition', async () => {
+		const root = render('<div class="container">Harbor</div>')
+		const element = requireValue(root.firstElementChild)
+		const baseline = adoptSheet('@layer bootstrap { .container { background-color: #0d6efd } }')
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync('@layer utilities { .container { display: block } }')
+		try {
+			const bootstrap = readLonghands(element)
+			baseline.release()
+			const recipe = adoptSheet('@layer bootstrap { .container { background-color: #155dfc } }')
+			try {
+				const subjects = [
+					{
+						key: 'container',
+						element,
+						values: { bootstrap, unexcluded: bootstrap, tailwindcss: readLonghands(element) },
+					},
+				]
+				const options = {
+					bootstrap: baseline.sheet,
+					tailwind,
+					references: new Map([['container', readLonghands(element)]]),
+					utilities: [],
+					components: ['container'],
+					rules: await readPartitionRules([baseline.sheet, tailwind, recipe.sheet]),
+					faces: { unexcluded: [tailwind, baseline.sheet], tailwindcss: [recipe.sheet] },
+					scales: readTokenScales(),
+				}
+				expect(collectPartition(subjects, { ...options, scales: undefined }).violations).toEqual([
+					{
+						key: 'container',
+						clause: 2,
+						face: 'tailwindcss',
+						winner: 'bootstrap',
+						longhand: 'background-color',
+						expected: 'rgb(13, 110, 253)',
+						read: 'rgb(21, 93, 252)',
+					},
+				])
+				expect(collectPartition(subjects, options).violations).toEqual([])
+			} finally {
+				recipe.release()
+			}
+		} finally {
+			baseline.release()
+			root.remove()
+		}
 	})
 	it('reads component winners and skips competing classes and resolved logical margins', async () => {
 		const root = render('<div class="container p-2 me-auto concealed"></div>')

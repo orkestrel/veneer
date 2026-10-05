@@ -226,6 +226,8 @@ export function readTokenContrasts(
  * ```
  */
 export const PHYSICAL_LONGHANDS: Readonly<Record<string, string>> = Object.freeze({
+	'overflow-block': 'overflow-y',
+	'overflow-inline': 'overflow-x',
 	'block-size': 'height',
 	'inline-size': 'width',
 	'min-block-size': 'min-height',
@@ -428,12 +430,140 @@ export function matchesConditions(rule: CSSRule | undefined, element: Element): 
 }
 
 /**
+ * Lists inherited longhands enumerated by Chromium 141's computed style.
+ * @remarks Source: see {@link https://raw.githubusercontent.com/chromium/chromium/141.0.7390.37/third_party/blink/renderer/core/css/css_properties.json5 | Chromium 141.0.7390.37 property metadata}.
+ * Includes computable longhand rows marked `inherited` behind no experimental flag,
+ * intersected with the `getComputedStyle` enumeration.
+ */
+export const INHERITED_LONGHANDS: ReadonlySet<string> = Object.freeze(
+	new Set([
+		'-webkit-border-horizontal-spacing',
+		'-webkit-border-vertical-spacing',
+		'-webkit-font-smoothing',
+		'-webkit-locale',
+		'-webkit-rtl-ordering',
+		'-webkit-tap-highlight-color',
+		'-webkit-text-combine',
+		'-webkit-text-decorations-in-effect',
+		'-webkit-text-fill-color',
+		'-webkit-text-orientation',
+		'-webkit-text-security',
+		'-webkit-text-stroke-color',
+		'-webkit-text-stroke-width',
+		'-webkit-user-modify',
+		'-webkit-writing-mode',
+		'accent-color',
+		'border-collapse',
+		'caption-side',
+		'caret-animation',
+		'caret-color',
+		'clip-rule',
+		'color',
+		'color-interpolation',
+		'color-interpolation-filters',
+		'color-rendering',
+		'cursor',
+		'direction',
+		'dominant-baseline',
+		'dynamic-range-limit',
+		'empty-cells',
+		'fill',
+		'fill-opacity',
+		'fill-rule',
+		'font-family',
+		'font-kerning',
+		'font-optical-sizing',
+		'font-palette',
+		'font-size',
+		'font-size-adjust',
+		'font-stretch',
+		'font-style',
+		'font-synthesis-small-caps',
+		'font-synthesis-style',
+		'font-synthesis-weight',
+		'font-variant-alternates',
+		'font-variant-caps',
+		'font-variant-east-asian',
+		'font-variant-emoji',
+		'font-variant-ligatures',
+		'font-variant-numeric',
+		'font-variant-position',
+		'font-weight',
+		'hyphenate-character',
+		'hyphenate-limit-chars',
+		'hyphens',
+		'image-orientation',
+		'image-rendering',
+		'interactivity',
+		'interpolate-size',
+		'letter-spacing',
+		'line-break',
+		'line-height',
+		'list-style-image',
+		'list-style-position',
+		'list-style-type',
+		'marker-end',
+		'marker-mid',
+		'marker-start',
+		'math-depth',
+		'math-shift',
+		'math-style',
+		'orphans',
+		'overflow-wrap',
+		'paint-order',
+		'pointer-events',
+		'print-color-adjust',
+		'ruby-align',
+		'ruby-position',
+		'scrollbar-color',
+		'shape-rendering',
+		'speak',
+		'stroke',
+		'stroke-dasharray',
+		'stroke-dashoffset',
+		'stroke-linecap',
+		'stroke-linejoin',
+		'stroke-miterlimit',
+		'stroke-opacity',
+		'stroke-width',
+		'tab-size',
+		'text-align',
+		'text-align-last',
+		'text-anchor',
+		'text-autospace',
+		'text-box-edge',
+		'text-decoration-skip-ink',
+		'text-emphasis-color',
+		'text-emphasis-position',
+		'text-emphasis-style',
+		'text-indent',
+		'text-rendering',
+		'text-shadow',
+		'text-size-adjust',
+		'text-spacing-trim',
+		'text-transform',
+		'text-underline-position',
+		'text-wrap-mode',
+		'text-wrap-style',
+		'user-select',
+		'visibility',
+		'white-space-collapse',
+		'widows',
+		'word-break',
+		'word-spacing',
+		'writing-mode',
+	]),
+)
+
+/**
  * Attributes a departing longhand to a declared utility, resolved, preflight, or inherited candidate.
  * @param element - The live departing element.
  * @param property - The departing longhand.
  * @param options - The recipe, lifted sheet, eligible names, and ancestor departures.
  * @returns The first declared candidate cause in utility, resolved, preflight, inherited order, or unattributed.
  * @remarks Logical declarations and departures use their physical twins under horizontal-tb and ltr. A matching recipe declaration in bootstrap or outside a layer is resolved: its declaration remains present while its computed value moves. Optional rules reuse the caller's scan of the same sheets; rebuild them after a sheet changes.
+ * The `inherited` option overrides the inherited-longhand set. Default: `INHERITED_LONGHANDS`.
+ * The `coupled` option controls overflow anchoring in the preservation collector for regression controls; this candidate reader does not resolve anchors. Default: `true`.
  * @example
  * ```ts
  * const recipe = new CSSStyleSheet()
@@ -481,11 +611,7 @@ export function attributeDeparture(
 	}
 	if (resolved) return 'resolved'
 	if (preflight) return 'preflight'
-	if (
-		/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
-			property,
-		)
-	) {
+	if ((options.inherited ?? INHERITED_LONGHANDS).has(property)) {
 		for (
 			let ancestor = element.parentElement;
 			ancestor !== null;
@@ -494,6 +620,14 @@ export function attributeDeparture(
 			if (options.ancestors.get(ancestor)?.has(property)) return 'inherited'
 		}
 	}
+	// Chromium's UA rules give the `tr`, `th`, and `td` elements `vertical-align: inherit`, which reads only the parent.
+	if (
+		property === 'vertical-align' &&
+		element.matches('tr, th, td') &&
+		element.parentElement !== null &&
+		options.ancestors.get(element.parentElement)?.has(property)
+	)
+		return 'inherited'
 	return 'unattributed'
 }
 
@@ -572,11 +706,12 @@ export function matchesExcludedDeparture(property: string): boolean {
 }
 
 /**
- * Resolves a dependent color longhand to its departing color anchor.
+ * Resolves a dependent color or overflow longhand to its departing anchor.
  * @param property - The departing longhand.
  * @param before - The Bootstrap computed values.
  * @param after - The recipe computed values.
- * @returns Color when both readings follow the departing color; otherwise the original longhand.
+ * @param coupled - If `true`, follow CSS Overflow 3 coupling; if `false`, keep the overflow longhand for a regression control. Default: `true`.
+ * @returns The departing anchor when the computed readings follow it; otherwise the original longhand.
  * @example
  * ```ts
  * resolveDepartureAnchor('opacity', new Map(), new Map()) // 'opacity'
@@ -586,7 +721,25 @@ export function resolveDepartureAnchor(
 	property: string,
 	before: ReadonlyMap<string, string>,
 	after: ReadonlyMap<string, string>,
+	coupled = true,
 ): string {
+	// A visible axis computes to auto when its twin scrolls; see {@link https://www.w3.org/TR/css-overflow-3/#overflow-properties | CSS Overflow 3 computed values}.
+	if (
+		coupled &&
+		(property === 'overflow-x' || property === 'overflow-y') &&
+		before.get(property) === 'visible' &&
+		after.get(property) === 'auto'
+	) {
+		const twin = property === 'overflow-x' ? 'overflow-y' : 'overflow-x'
+		const changed = after.get(twin)
+		if (
+			changed !== undefined &&
+			changed !== 'visible' &&
+			changed !== 'clip' &&
+			before.get(twin) !== changed
+		)
+			return twin
+	}
 	return /^(?:caret-color|column-rule-color|outline-color|text-emphasis-color|text-decoration-color|-webkit-text-fill-color|-webkit-text-stroke-color)$/u.test(
 		property,
 	) &&
@@ -598,7 +751,7 @@ export function resolveDepartureAnchor(
 }
 
 /**
- * Classifies a component departure's bounded exclusion through its color anchor.
+ * Classifies a component departure's bounded exclusion through its resolved anchor.
  * @param property - The departing longhand.
  * @param before - The Bootstrap computed values.
  * @param after - The recipe computed values.
@@ -666,6 +819,8 @@ export interface AttributionOptions {
 	readonly tailwind: readonly string[]
 	readonly ancestors: ReadonlyMap<Element, ReadonlySet<string>>
 	readonly rules?: ReadonlyMap<CSSStyleSheet, readonly SheetEntry[]>
+	readonly inherited?: ReadonlySet<string>
+	readonly coupled?: boolean
 }
 
 /** Carries a declaration's selector, grouping context, property, and value. */

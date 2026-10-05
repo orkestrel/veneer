@@ -113,6 +113,7 @@ import {
 	PHYSICAL_LONGHANDS,
 } from './setupStyles.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+import { palette, scale } from './fixtures/tailwindcss/tokens.json'
 
 /** Supplies authored family proof text, including the composition proof itself. */
 export const BROWSER_PROOFS = Object.freeze(
@@ -152,7 +153,8 @@ declare module 'vitest/browser' {
  * `specimen` is the caption title that names the specimen figure. `subject` selects the element
  * inside that figure the reading is taken on, because most subjects are styled boxes that carry no
  * role a person reaches them by. `values` holds the expected value per face, and
- * `narrow` replaces it below the Tailwind `md` breakpoint where the value depends on the viewport.
+ * `narrow` replaces it below the reading's `minimum` where the value depends on the viewport.
+ * `minimum` holds the per-face viewport width, in pixels, from which `values` applies. Default: `TAILWIND_MEDIUM`.
  * `dark` replaces the face values in the dark color mode for theme-dependent readings.
  * `unexcluded` reads Tailwind, no layer beside the Bootstrap sheet.
  */
@@ -163,6 +165,7 @@ export interface TailwindReading {
 	readonly values: Readonly<Record<Face, string>>
 	readonly narrow?: Readonly<Record<Face, string>>
 	readonly dark?: Readonly<Record<Face, string>>
+	readonly minimum?: Readonly<Record<Face, number>>
 }
 
 /** Carries component elements sharing the partition's declaration signature. */
@@ -189,7 +192,7 @@ export interface ComponentDeparture {
 	readonly before: string
 	readonly after: string
 	readonly cause: DepartureCause | 'admitted'
-	readonly through: 'color' | undefined
+	readonly through: string | undefined
 	readonly reason: string | undefined
 }
 
@@ -210,7 +213,12 @@ export interface PartitionSubject {
 	readonly values: Readonly<Record<Face, ReadonlyMap<string, string>>>
 }
 
-/** Supplies Tailwind reference readings, declared sheets, and shared name populations. */
+/**
+ * Supplies Tailwind reference readings, declared sheets, and shared name populations.
+ * @remarks The `scales` option supplies resolved token references for mapping Bootstrap winners
+ * on the `tailwindcss` face. Omitting it keeps the same element's Bootstrap reading unchanged.
+ * The `unexcluded` face always uses the same element's Bootstrap reading.
+ */
 export interface PartitionOptions {
 	readonly bootstrap: CSSStyleSheet
 	readonly tailwind: CSSStyleSheet
@@ -219,6 +227,202 @@ export interface PartitionOptions {
 	readonly components: readonly string[]
 	readonly rules: ReadonlyMap<CSSStyleSheet, readonly PartitionRule[]>
 	readonly faces: Readonly<Record<'unexcluded' | 'tailwindcss', readonly CSSStyleSheet[]>>
+	readonly scales?: readonly TokenScaleReading[] | undefined
+}
+
+/** Carries a scale row resolved independently through a temporary CSS declaration. */
+export interface TokenScaleReading {
+	readonly role: string
+	readonly property: string
+	readonly before: string
+	readonly after: string
+}
+
+/** Resolves the record's font, radius, and shadow references in the rendered theme.
+ * @returns Literal and reference readings keyed by scale role and longhand.
+ * @example
+ * ```ts
+ * const scales = readTokenScales()
+ * scales.find((row) => row.property === 'font-family')
+ * ```
+ */
+export function readTokenScales(): readonly TokenScaleReading[] {
+	const carrier = document.createElement('span')
+	document.body.append(carrier)
+	try {
+		return scale.flatMap((row) => {
+			const properties = row.role.startsWith('font-')
+				? ['font-family']
+				: row.role.startsWith('shadow')
+					? ['box-shadow']
+					: row.role.startsWith('radius')
+						? [
+								'border-top-left-radius',
+								'border-top-right-radius',
+								'border-bottom-left-radius',
+								'border-bottom-right-radius',
+								'border-start-start-radius',
+								'border-start-end-radius',
+								'border-end-start-radius',
+								'border-end-end-radius',
+							]
+						: []
+			return properties.map((property) => {
+				carrier.style.setProperty(property, row.literal)
+				const before = readStyle(carrier, property)
+				carrier.style.setProperty(property, row.value)
+				const after = readStyle(carrier, property)
+				carrier.style.removeProperty(property)
+				return { role: row.role, property, before, after }
+			})
+		})
+	} finally {
+		carrier.remove()
+	}
+}
+
+/** Maps a Bootstrap reading through the token record for its selector role and longhand.
+ * @param element - The same element read under the Bootstrap face.
+ * @param property - The resolved longhand.
+ * @param value - The Bootstrap reading.
+ * @param scales - Independently resolved scale references.
+ * @returns The mapped value, or the original for a property the map keeps.
+ * @remarks The dark context row requires a reading sourced from the `[data-bs-theme=dark]`
+ * block's variables. Computed values carry no declaring block, so the element's color mode
+ * selects that row. A dark-mode `#dee2e6` reading sourced elsewhere, such as the
+ * `.dropdown-menu-dark .dropdown-item` rule, is outside this helper's contract.
+ * @example
+ * ```ts
+ * mapReading(document.body, 'padding-top', '16px', []) // '16px'
+ * ```
+ */
+export function mapReading(
+	element: Element,
+	property: string,
+	value: string,
+	scales: readonly TokenScaleReading[],
+): string {
+	if (
+		property === 'max-width' &&
+		[...element.classList].some((name) => /^container(?:-(sm|md|lg|xl|xxl))?$/u.test(name))
+	) {
+		const row = scale.find(
+			(candidate) => candidate.role.startsWith('container-') && candidate.literal === value,
+		)
+		if (row) return `${Number.parseFloat(row.value) * 16}px`
+	}
+	const reference = scales.find((row) => row.property === property && row.before === value)
+	if (reference) return reference.after
+	if (!property.endsWith('color') && !['fill', 'stroke', 'box-shadow'].includes(property))
+		return value
+	return value.replace(
+		/(rgba?\()(\d+), (\d+), (\d+)([,)])/gu,
+		(whole, prefix: string, red: string, green: string, blue: string, suffix: string) => {
+			const lifted =
+				'#' +
+				[red, green, blue].map((channel) => Number(channel).toString(16).padStart(2, '0')).join('')
+			const dark = element.closest('[data-bs-theme]')?.getAttribute('data-bs-theme') === 'dark'
+			const row =
+				(dark
+					? palette.find((candidate) => candidate.lifted === lifted && candidate.context === 'dark')
+					: undefined) ??
+				palette.find((candidate) => candidate.lifted === lifted && candidate.context === undefined)
+			if (!row) return whole
+			const hex = dark ? row.dark : row.light
+			return (
+				prefix +
+				[1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)).join(', ') +
+				suffix
+			)
+		},
+	)
+}
+
+/** Attributes a header departure to a token row or its font-dependent geometry.
+ * @param departure - One changed longhand or box.
+ * @param elements - The banner's element population in document order.
+ * @param before - The normalized Bootstrap surface.
+ * @param after - The normalized layered surface.
+ * @param scales - Independently resolved scale references.
+ * @returns The admitted token category, or undefined for a refused departure.
+ * @throws Thrown when the `departure.element` index names no element or its surface entry is missing.
+ * @example
+ * ```ts
+ * attributeChromeToken(departure, elements, before, after, readTokenScales()) // 'palette'
+ * ```
+ */
+export function attributeChromeToken(
+	departure: SurfaceDeparture,
+	elements: readonly Element[],
+	before: ReadonlyMap<string, string>,
+	after: ReadonlyMap<string, string>,
+	scales: readonly TokenScaleReading[],
+): 'palette' | 'font' | 'radius' | 'shadow' | 'geometry' | undefined {
+	const element = requireValue(elements[Number.parseInt(departure.element)])
+	const { property } = departure
+	if (departure.before === undefined || departure.after === undefined) return undefined
+	if (
+		scales.some(
+			(row) =>
+				row.property === property &&
+				row.before === departure.before &&
+				row.after === departure.after,
+		)
+	)
+		return property === 'font-family' ? 'font' : property === 'box-shadow' ? 'shadow' : 'radius'
+	if (
+		(property.endsWith('color') || ['fill', 'stroke'].includes(property)) &&
+		mapReading(element, property, departure.before, scales) === departure.after
+	)
+		return 'palette'
+	if (
+		![
+			'box',
+			'width',
+			'height',
+			'inline-size',
+			'block-size',
+			'line-height',
+			'letter-spacing',
+			'transform-origin',
+			'perspective-origin',
+			'top',
+			'right',
+			'bottom',
+			'left',
+		].includes(property) &&
+		!/^(inset-|offset-|scroll-margin-)/u.test(property)
+	)
+		return undefined
+	for (
+		let ancestor: Element | null = element;
+		ancestor !== null;
+		ancestor = ancestor.parentElement
+	) {
+		const index = elements.indexOf(ancestor)
+		const key = [...before.keys()].find(
+			(candidate) => Number.parseInt(candidate) === index && !candidate.includes('::'),
+		)
+		if (key === undefined) continue
+		const first = new Map(
+			requireValue(before.get(key))
+				.split(/\r\n|\n/u)
+				.map(splitLine),
+		).get('font-family')
+		const second = new Map(
+			requireValue(after.get(key))
+				.split(/\r\n|\n/u)
+				.map(splitLine),
+		).get('font-family')
+		if (
+			first !== second &&
+			scales.some(
+				(row) => row.property === 'font-family' && row.before === first && row.after === second,
+			)
+		)
+			return 'geometry'
+	}
+	return undefined
 }
 
 /** Carries a CSSOM rule with Chromium's parsed selectors and its cascade position. */
@@ -321,7 +525,7 @@ export const TAILWIND_MEDIUM = 768
  *
  * @remarks
  * The rows follow the specimen walk from spacing and shared names through preflight, curated
- * components, and responsive alignment. Narrow values replace the default below the md breakpoint.
+ * components, and responsive alignment. Narrow values replace the default below the reading's `minimum`.
  *
  * @example
  * ```ts
@@ -375,7 +579,7 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		specimen: 'Container, a name both systems declare',
 		subject: '.container',
 		property: 'max-width',
-		values: Object.freeze({ bootstrap: '1140px', unexcluded: '1280px', tailwindcss: '1140px' }),
+		values: Object.freeze({ bootstrap: '1140px', unexcluded: '1280px', tailwindcss: '1280px' }),
 		narrow: Object.freeze({ bootstrap: 'none', unexcluded: 'none', tailwindcss: 'none' }),
 	}),
 	Object.freeze({
@@ -523,12 +727,12 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		values: Object.freeze({
 			bootstrap: 'rgb(222, 226, 230)',
 			unexcluded: 'rgb(222, 226, 230)',
-			tailwindcss: 'rgb(222, 226, 230)',
+			tailwindcss: 'rgb(209, 213, 220)',
 		}),
 		dark: Object.freeze({
 			bootstrap: 'rgb(73, 80, 87)',
 			unexcluded: 'rgb(73, 80, 87)',
-			tailwindcss: 'rgb(73, 80, 87)',
+			tailwindcss: 'rgb(74, 85, 101)',
 		}),
 	}),
 	Object.freeze({
@@ -538,12 +742,12 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		values: Object.freeze({
 			bootstrap: 'rgb(222, 226, 230)',
 			unexcluded: 'rgb(222, 226, 230)',
-			tailwindcss: 'rgb(222, 226, 230)',
+			tailwindcss: 'rgb(209, 213, 220)',
 		}),
 		dark: Object.freeze({
 			bootstrap: 'rgb(73, 80, 87)',
 			unexcluded: 'rgb(73, 80, 87)',
-			tailwindcss: 'rgb(73, 80, 87)',
+			tailwindcss: 'rgb(74, 85, 101)',
 		}),
 	}),
 	Object.freeze({
@@ -652,6 +856,124 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		subject: 'dd.col-sm-8',
 		property: 'margin-bottom',
 		values: Object.freeze({ bootstrap: '8px', unexcluded: '8px', tailwindcss: '0px' }),
+	}),
+	Object.freeze({
+		specimen: 'Primary button, page link, and focus ring',
+		subject: '.btn-primary',
+		property: 'background-color',
+		values: {
+			bootstrap: 'rgb(13, 110, 253)',
+			unexcluded: 'rgb(13, 110, 253)',
+			tailwindcss: 'rgb(21, 93, 252)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Primary button, page link, and focus ring',
+		subject: 'a',
+		property: 'color',
+		values: {
+			bootstrap: 'rgb(13, 110, 253)',
+			unexcluded: 'rgb(13, 110, 253)',
+			tailwindcss: 'rgb(21, 93, 252)',
+		},
+		dark: {
+			bootstrap: 'rgb(110, 168, 254)',
+			unexcluded: 'rgb(110, 168, 254)',
+			tailwindcss: 'rgb(142, 197, 255)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Primary button, page link, and focus ring',
+		subject: 'a',
+		property: '--bs-focus-ring-color',
+		values: {
+			bootstrap: 'rgba(13, 110, 253, 0.25)',
+			unexcluded: 'rgba(13, 110, 253, 0.25)',
+			tailwindcss: 'rgba(21, 93, 252, 0.25)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Link in a Bootstrap alert',
+		subject: '.alert',
+		property: 'color',
+		values: {
+			bootstrap: 'rgb(5, 81, 96)',
+			unexcluded: 'rgb(5, 81, 96)',
+			tailwindcss: 'rgb(0, 95, 120)',
+		},
+		dark: {
+			bootstrap: 'rgb(110, 223, 246)',
+			unexcluded: 'rgb(110, 223, 246)',
+			tailwindcss: 'rgb(83, 234, 253)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Link in a Bootstrap alert',
+		subject: '.alert',
+		property: 'background-color',
+		values: {
+			bootstrap: 'rgb(207, 244, 252)',
+			unexcluded: 'rgb(207, 244, 252)',
+			tailwindcss: 'rgb(206, 250, 254)',
+		},
+		dark: {
+			bootstrap: 'rgb(3, 40, 48)',
+			unexcluded: 'rgb(3, 40, 48)',
+			tailwindcss: 'rgb(5, 51, 69)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Primary table colors',
+		subject: 'td',
+		property: 'background-color',
+		values: {
+			bootstrap: 'rgb(207, 226, 255)',
+			unexcluded: 'rgb(207, 226, 255)',
+			tailwindcss: 'rgb(219, 234, 254)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Primary table colors',
+		subject: 'td',
+		property: 'color',
+		values: { bootstrap: 'rgb(0, 0, 0)', unexcluded: 'rgb(0, 0, 0)', tailwindcss: 'rgb(0, 0, 0)' },
+	}),
+	Object.freeze({
+		specimen: 'Radius and shadow scales',
+		subject: '.toast',
+		property: 'border-top-left-radius',
+		values: { bootstrap: '16px', unexcluded: '16px', tailwindcss: '16px' },
+	}),
+	Object.freeze({
+		specimen: 'Radius and shadow scales',
+		subject: '.toast',
+		property: 'box-shadow',
+		values: {
+			bootstrap: 'rgba(0, 0, 0, 0.15) 0px 8px 16px 0px',
+			unexcluded: 'rgba(0, 0, 0, 0.15) 0px 8px 16px 0px',
+			tailwindcss: 'rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Radius and shadow scales',
+		subject: '.toast',
+		property: 'font-family',
+		values: {
+			bootstrap:
+				'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+			unexcluded:
+				'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+			tailwindcss:
+				'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Mapped sm breakpoint',
+		subject: 'p',
+		property: 'text-align',
+		values: { bootstrap: 'left', unexcluded: 'left', tailwindcss: 'left' },
+		narrow: { bootstrap: 'center', unexcluded: 'center', tailwindcss: 'center' },
+		minimum: { bootstrap: 576, unexcluded: 576, tailwindcss: 640 },
 	}),
 ])
 
@@ -1075,8 +1397,8 @@ export function resolveSpecimen(title: string): HTMLElement {
  * @param face - The selected face or the unexcluded control compile.
  * @param width - The viewport width in pixels.
  * @param theme - The color mode. Default: the mounted showcase's color mode.
- * @returns The `narrow` value below `TAILWIND_MEDIUM` where the reading declares one, and the
- * `values` entry otherwise; a declared `dark` entry takes precedence in dark color mode.
+ * @returns The `narrow` value below the face's declared `minimum`, and the `values` entry otherwise;
+ * a declared `dark` entry takes precedence in dark color mode. Default: `TAILWIND_MEDIUM` for `minimum`.
  *
  * @example
  * ```ts
@@ -1092,7 +1414,10 @@ export function resolveExpectation(
 		: 'light',
 ): string {
 	if (theme === 'dark' && reading.dark !== undefined) return reading.dark[face]
-	const values = width < TAILWIND_MEDIUM ? (reading.narrow ?? reading.values) : reading.values
+	const values =
+		width < (reading.minimum?.[face] ?? TAILWIND_MEDIUM)
+			? (reading.narrow ?? reading.values)
+			: reading.values
 	return values[face]
 }
 
@@ -1602,7 +1927,9 @@ export function collectComponentSignatures(
  * @param after - Recipe readings of those same elements.
  * @param options - The recipe sheets, lifted sheet, and eligible utility names.
  * @returns Counts, canonical departures with their logical twins, and every component that lost its box.
- * @remarks Ancestor departures include bare ancestors. Border colors at zero width and color without rendered text are invisible. Dependent colors retain the color cause with through: 'color'; their count is separate. The documented description-list margin is admitted by figure id. Physical/logical twins count once under horizontal-tb and ltr.
+ * @remarks Ancestor departures include bare ancestors. Border colors at zero width and color without rendered text are invisible. Dependent colors and coupled overflow retain their anchor cause and name that longhand in the `through` field; their count is separate. The documented description-list margin is admitted by figure id. Physical/logical twins count once under horizontal-tb and ltr.
+ * The `inherited` option overrides the inherited-longhand set. Default: `INHERITED_LONGHANDS`.
+ * The `coupled` option enables overflow anchoring; set it to `false` for the regression control. Default: `true`.
  * @example
  * ```ts
  * collectComponentPreservation(signatures, before, after, options).departures
@@ -1672,8 +1999,15 @@ export function collectComponentPreservation(
 			if (PHYSICAL_LONGHANDS[longhand] !== undefined) continue
 			const changed = requireValue(second.get(longhand))
 			if (value === changed) continue
-			const anchor = resolveDepartureAnchor(longhand, first, second)
-			const through = anchor === longhand ? undefined : 'color'
+			// A declared auto value owns its axis; only an undeclared axis follows its twin.
+			const direct = longhand.startsWith('overflow-')
+				? attributeDeparture(element, longhand, { ...options, ancestors, rules })
+				: undefined
+			const anchor =
+				direct !== undefined && direct !== 'unattributed'
+					? longhand
+					: resolveDepartureAnchor(longhand, first, second, options.coupled)
+			const through = anchor === longhand ? undefined : anchor
 			const exclusion = resolveDepartureExclusion(
 				longhand,
 				first,
@@ -1793,8 +2127,11 @@ export function comparePartitionRanks(first: readonly number[], second: readonly
  * @returns Violations with winners, comparisons and skips per clause, and distinct differences.
  * @remarks Clause 1 is utility tailwindcss, clause 2 is component on both faces, and clause 3 is
  * utility unexcluded. Competing rules, resolved declarations, masked borders, and geometry are
- * skipped in that order. Bootstrap winners use the same element's Bootstrap reading.
+ * skipped in that order. Bootstrap winners use the same element's Bootstrap reading on the
+ * `unexcluded` face and the `mapReading` result on the `tailwindcss` face when `scales` is given.
+ * Omitting `scales` keeps the Bootstrap reading unchanged on both faces.
  * @throws Thrown when a Tailwind winner lacks a reference or a sheet lacks parsed rules.
+ * Thrown when a Bootstrap winner's longhand is absent from the Bootstrap reading under the mapped face.
  * @example
  * ```ts
  * collectPartition([], options).violations // []
@@ -1954,7 +2291,14 @@ export function collectPartition(
 					const expected =
 						winner === 'tailwindcss'
 							? requireValue(options.references.get(name)).get(property)
-							: subject.values.bootstrap.get(property)
+							: face === 'tailwindcss' && options.scales !== undefined
+								? mapReading(
+										subject.element,
+										property,
+										requireValue(subject.values.bootstrap.get(property)),
+										options.scales,
+									)
+								: subject.values.bootstrap.get(property)
 					const read = subject.values[face].get(property)
 					if (expected !== read)
 						violations.push({
@@ -2106,8 +2450,12 @@ async function assertTheme(_showcase: Showcase, theme: Theme): Promise<void> {
 	)
 	await waitForPaint()
 	const background = readStyle(document.body, 'background-color')
-	if (!matchesColor(background, BODY_BACKGROUNDS[theme])) {
-		throw new Error(`The body paints ${background} where ${BODY_BACKGROUNDS[theme]} is expected`)
+	const expected =
+		readFace() === 'tailwindcss' && theme === 'dark'
+			? requireValue(palette.find((row) => row.lifted === '#212529')).dark
+			: BODY_BACKGROUNDS[theme]
+	if (!matchesColor(background, expected)) {
+		throw new Error(`The body paints ${background} where ${expected} is expected`)
 	}
 }
 

@@ -1,12 +1,15 @@
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	buildContrast,
+	mount,
 	clickAccessible,
 	readContrast,
 	readPerception,
 	readStyle,
 	waitForFrame,
 	resolveAccessible,
+	pressKeys,
 } from '@orkestrel/test/browser'
 import {
 	Registry,
@@ -20,10 +23,78 @@ import { assert, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
-import { collectDepartures, parkShowcasePointer, readShowcaseChrome } from '../../setupBrowser.js'
+import {
+	collectContrastSubjects,
+	collectDepartures,
+	attributeChromeToken,
+	readTokenScales,
+	parkShowcasePointer,
+	readShowcaseChrome,
+	TAILWIND_READINGS,
+	readTailwind,
+	resolveExpectation,
+} from '../../setupBrowser.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 describe('Showcase', () => {
+	it('paints and clears the mapped focus halo through Tab under every face and theme', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await page.viewport(1280, 800)
+			for (const theme of ['Light', 'Dark']) {
+				await clickAccessible('button', theme)
+				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
+					await clickAccessible('button', face)
+					await clickAccessible('button', 'Check token colors')
+					await pressKeys('{Tab}')
+					const link = resolveAccessible('link', 'Read token colors')
+					expect(document.activeElement).toBe(link)
+					expect(link.matches(':focus-visible')).toBe(true)
+					const expected =
+						face === 'Tailwind + layer'
+							? 'rgba(21, 93, 252, 0.25) 0px 0px 0px 4px'
+							: 'rgba(13, 110, 253, 0.25) 0px 0px 0px 4px'
+					expect(readStyle(link, 'box-shadow')).toBe(expected)
+					await pressKeys('{Tab}')
+					expect(readStyle(link, 'box-shadow')).toBe('none')
+					console.info('Token focus ring', JSON.stringify({ theme, face, shadow: expected }))
+				}
+			}
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+	it('changes alignment at each mapped sm boundary under every face', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const alignment = requireValue(
+				TAILWIND_READINGS.find(({ specimen }) => specimen === 'Mapped sm breakpoint'),
+			)
+			for (const width of [575, 576, 639, 640, 1280]) {
+				await page.viewport(width, 800)
+				for (const [face, label] of [
+					['bootstrap', 'Bootstrap'],
+					['unexcluded', 'Tailwind, no layer'],
+					['tailwindcss', 'Tailwind + layer'],
+				] as const) {
+					await clickAccessible('button', label)
+					const value = readTailwind(alignment)
+					expect(value).toBe(resolveExpectation(alignment, face, width))
+					console.info('Token breakpoint', JSON.stringify({ width, face, value }))
+				}
+			}
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
 	it('destroys only its own toasts and preserves a toast registered by the engine first', async () => {
 		const showcase = new Showcase(document)
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
@@ -277,41 +348,50 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			expect(
-				Array.from(document.querySelectorAll('header button'), (button) => [
-					button.textContent,
-					button.getAttribute('aria-pressed'),
-					readContrast(button) >= 4.5,
-				]),
-			).toStrictEqual([
-				['Bootstrap', 'true', true],
-				['Tailwind, no layer', 'false', true],
-				['Tailwind + layer', 'false', true],
-				['Light', 'true', true],
-				['Dark', 'false', true],
-			])
-			await clickAccessible('button', 'Dark')
-			for (const label of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
-				await clickAccessible('button', label)
-				await parkShowcasePointer()
-				await waitForCondition('the header buttons finish their color transitions', () =>
-					Array.from(document.querySelectorAll('header button')).every(
-						(button) => button.getAnimations().length === 0,
-					),
-				)
-				expect(
-					Array.from(document.querySelectorAll('header button'), (button) => [
-						button.textContent,
-						button.getAttribute('aria-pressed'),
-						readContrast(button) >= 4.5,
-					]),
-				).toStrictEqual([
-					['Bootstrap', String(label === 'Bootstrap'), true],
-					['Tailwind, no layer', String(label === 'Tailwind, no layer'), true],
-					['Tailwind + layer', String(label === 'Tailwind + layer'), true],
-					['Light', 'false', true],
-					['Dark', 'true', true],
-				])
+			for (const theme of ['Light', 'Dark']) {
+				await clickAccessible('button', theme)
+				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
+					await clickAccessible('button', face)
+					await parkShowcasePointer()
+					await waitForCondition('the header buttons finish their color transitions', () =>
+						Array.from(document.querySelectorAll('header button')).every(
+							(button) => button.getAnimations().length === 0,
+						),
+					)
+					const readings = Array.from(document.querySelectorAll('header button'), (button) => ({
+						name: button.textContent,
+						pressed: button.getAttribute('aria-pressed'),
+						foreground: readStyle(button, 'color'),
+						background: readStyle(button, 'background-color'),
+						ratio: readContrast(button),
+					}))
+					console.info('Header contrast', JSON.stringify({ theme, face, readings }))
+					expect(readings.map(({ name, pressed }) => [name, pressed])).toStrictEqual([
+						['Bootstrap', String(face === 'Bootstrap')],
+						['Tailwind, no layer', String(face === 'Tailwind, no layer')],
+						['Tailwind + layer', String(face === 'Tailwind + layer')],
+						['Light', String(theme === 'Light')],
+						['Dark', String(theme === 'Dark')],
+					])
+					expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+					const subjects = collectContrastSubjects().map((subject) => ({
+						text: subject.textContent,
+						foreground: readStyle(subject, 'color'),
+						background: readStyle(subject, 'background-color'),
+						ratio: readContrast(subject),
+					}))
+					console.info('Showcase contrast', JSON.stringify({ theme, face, subjects }))
+					expect(subjects).toHaveLength(4)
+					expect(subjects.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+					const control = buildContrast(4.5)
+					mount(control.root)
+					try {
+						expect(readContrast(control.refused)).toBeLessThan(4.5)
+						expect(readContrast(control.accepted)).toBeGreaterThanOrEqual(4.5)
+					} finally {
+						control.root.remove()
+					}
+				}
 			}
 		} finally {
 			await parkShowcasePointer()
@@ -384,13 +464,14 @@ describe('Showcase', () => {
 	)
 
 	it('keeps the compact sticky header neutral under every face at narrow and wide viewports', async () => {
+		const started = performance.now()
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
 			const header = requireValue(document.querySelector('header'))
 			const bar = requireValue(header.firstElementChild)
-			for (const width of [390, 1280]) {
+			for (const width of [390, 768, 1280]) {
 				await page.viewport(width, width === 390 ? 844 : 800)
 				for (const theme of ['Light', 'Dark']) {
 					await clickAccessible('button', theme)
@@ -415,6 +496,40 @@ describe('Showcase', () => {
 							)
 							const box = header.getBoundingClientRect()
 							expect(box.height).toBeLessThanOrEqual(innerHeight * 0.3)
+							const groups = [...header.querySelectorAll('[role="group"]')]
+							for (const group of groups) {
+								const buttons = [...group.querySelectorAll('button')]
+								expect(
+									new Set(buttons.map((button) => button.getBoundingClientRect().top)).size,
+								).toBe(1)
+								expect(group.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth)
+								expect(group.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
+								for (const button of buttons) {
+									const style = getComputedStyle(button)
+									expect(button.getBoundingClientRect().height).toBeCloseTo(
+										Number.parseFloat(style.lineHeight) +
+											Number.parseFloat(style.paddingTop) +
+											Number.parseFloat(style.paddingBottom) +
+											Number.parseFloat(style.borderTopWidth) +
+											Number.parseFloat(style.borderBottomWidth),
+										1,
+									)
+								}
+							}
+							expect(
+								width < 768 ||
+									new Set(groups.map((group) => group.getBoundingClientRect().top)).size === 1,
+							).toBe(true)
+							expect(
+								width < 768 ||
+									requireValue(bar.firstElementChild).getBoundingClientRect().right <
+										requireValue(groups[0]).getBoundingClientRect().left,
+							).toBe(true)
+							if (!planted)
+								console.info(
+									'Header height',
+									JSON.stringify({ width, theme, face, height: box.height }),
+								)
 							readings.push({
 								position: readStyle(header, 'position'),
 								top: readStyle(header, 'top'),
@@ -426,9 +541,9 @@ describe('Showcase', () => {
 							})
 						}
 						expect(readings[1]).toStrictEqual(readings[0])
-						expect(JSON.stringify(readings[2]) === JSON.stringify(readings[0])).toBe(!planted)
 						expect(readings[0]).toMatchObject({ position: 'sticky', top: '0px', zIndex: '3' })
 						const baseline = requireValue(surfaces[0])
+						const scales = readTokenScales()
 						// flip-header-2 § The neutrality ruling excludes only these invisible classes.
 						const exclusions = [
 							'tab-size',
@@ -439,6 +554,14 @@ describe('Showcase', () => {
 							'inherited-preflight',
 						]
 						for (const [index, surface] of surfaces.entries()) {
+							const token: Record<string, number> = {
+								palette: 0,
+								font: 0,
+								radius: 0,
+								shadow: 0,
+								geometry: 0,
+							}
+							const longhands: Record<string, number> = {}
 							const remaining = collectDepartures(baseline, surface).filter((departure) => {
 								const element = requireValue(
 									[header, ...header.querySelectorAll('*')][Number.parseInt(departure.element)],
@@ -471,8 +594,27 @@ describe('Showcase', () => {
 														  ].includes(departure.property)
 														? 'inherited-preflight'
 														: undefined
-								return category === undefined || !exclusions.includes(category)
+								if (category !== undefined && exclusions.includes(category)) return false
+								const attribution =
+									index === 2
+										? attributeChromeToken(
+												departure,
+												[header, ...header.querySelectorAll('*')],
+												requireValue(baseline.get('header')),
+												requireValue(surface.get('header')),
+												scales,
+											)
+										: undefined
+								if (attribution === undefined) return true
+								token[attribution] = requireValue(token[attribution]) + 1
+								longhands[departure.property] = (longhands[departure.property] ?? 0) + 1
+								return false
 							})
+							if (!planted)
+								console.info(
+									'Header neutrality',
+									JSON.stringify({ width, theme, index, token, longhands, remaining }),
+								)
 							expect(remaining.length === 0).toBe(!(planted && index === 2))
 							expect(remaining.some((departure) => departure.property === 'padding-left')).toBe(
 								planted && index === 2,
@@ -486,7 +628,11 @@ describe('Showcase', () => {
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
 		}
-	}, 60_000)
+		console.info(
+			'Header neutrality duration',
+			JSON.stringify({ seconds: (performance.now() - started) / 1000 }),
+		)
+	}, 90_000)
 
 	it('lands first and deep contents headings below the sticky header after a viewport resize', async () => {
 		const original = { width: innerWidth, height: innerHeight }
