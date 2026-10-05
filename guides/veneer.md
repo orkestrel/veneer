@@ -1202,27 +1202,29 @@ compatibility sheet section records them.
 The `./tailwindcss` sheet is Bootstrap for Tailwind: the Bootstrap recreation built for a page that
 loads real Tailwind, where Tailwind wins at every conflict. On a class name both systems declare,
 Tailwind's rule applies, and on a bare element both resets style, preflight's declaration applies;
-Bootstrap's components keep their look through the curation this section records. Veneer ships no
-Tailwind: you supply Tailwind, and the sheet recreates no Tailwind rule. The sheet compiles the
-same `src/bootstrap` partials as the `./bootstrap` sheet, configured through the `$withhold`,
-`$reset`, `$curated`, `$restored`, and `$scoped` switches of their `_tokens.scss` partial, which the
-`src/tailwindcss/_tokens.scss` partial sets. It carries the order statement, one exclusion
-statement, Bootstrap's normal declarations in the `reset` and `bootstrap` layers, and Bootstrap's
-important declarations outside every layer. The
-`ships its declared order with reset and bootstrap ownership and unlayered importance` case pins
-the order statement as the first rule, the `reset` and `bootstrap` layers as the only layer blocks
-and the home of every normal declaration, and every important declaration outside every layer; see
-the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
+Bootstrap's components keep their look through the curation this section records, and take
+Tailwind's colors and scales through the token map the later Token map subsection records. Veneer
+ships no Tailwind: you supply Tailwind, and the sheet recreates no Tailwind rule. The sheet compiles
+the same `src/bootstrap` partials as the `./bootstrap` sheet, configured through the `$withhold`,
+`$reset`, `$curated`, `$restored`, `$scoped`, `$palette`, and `$scale` switches of their
+`_tokens.scss` partial, which the `src/tailwindcss/_tokens.scss` partial sets. It carries the order
+statement, one exclusion statement, Bootstrap's normal declarations in the `reset` and `bootstrap`
+layers, and Bootstrap's important declarations outside every layer. The
+`ships its declared order with reset and bootstrap ownership and unlayered importance` case pins the
+order statement as the first rule, the `reset` and `bootstrap` layers as the only layer blocks and
+the home of every normal declaration, and every important declaration outside every layer; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
 `recreates the tuned built sheet from its Sass barrel after one round trip` case reads the built
 sheet equal to the Sass compile of the `src/tailwindcss/index.scss` barrel and refuses the `$reset`
 switch without layered output; see the [conformance proofs](../tests/conformance.test.ts).
 
-The sheet keeps Bootstrap's own design token values: every `--bs-*` declaration, the theme colors,
-grays, radii, font stacks, shadows, and focus ring among them, reads as the lifted
-`./bootstrap` sheet declares it. Heading sizes remain literal declarations with Bootstrap's values. The
-`derives the tuned sequences by withholding, moving, copying, restoring, and nothing else` case
-reads every normal declaration of the sheet equal to the lifted sheet's, apart from the entries the
-following paragraphs name; see the
+The sheet takes Tailwind's values for Bootstrap's design tokens: the theme colors, the grays, their
+derived tints and shades, the body and border colors, the focus ring, the radii, the font stacks,
+the shadows, the breakpoints, and the container widths, as the later Token map subsection states.
+Heading sizes remain literal declarations with Bootstrap's values. The
+`derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else`
+case reads every normal declaration of the sheet equal to the lifted sheet's with each token record
+row substituted, apart from the entries the following paragraphs name; see the
 [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
 
 Import the built sheet from CSS:
@@ -1284,10 +1286,10 @@ Each composition resolves a reading as the following table states. The `bootstra
 | `display` of a bare `img`, `list-style-type` of a bare `ul`                                      | `inline`, `disc`      | `block`, `none`       | `block`, `none`      | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
 | `display` of `<div hidden class="d-flex">`                                                       | `flex`                | `none`                | `none`               | `keeps hidden elements hidden and records the display utility departure`                                                     |
 | `height` of an `img` with `width="48" height="24"` under a `96px` width rule                     | `24px`                | `48px`                | `48px`               | `lets preflight auto height override a sized image attribute under both Tailwind faces`                                      |
-| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`        | `20px`, `20px`        | `16px`, `20px`       | `reads every Tailwind reading the caption claims under the three faces`                                                      |
-| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px` | `500`, `16px`, `16px` | `500`, `16px`, `0px` | `reads every Tailwind reading the caption claims under the three faces`                                                      |
-| `display` of `svg.bi` inside a `.btn`                                                            | `inline`              | `block`               | `inline`             | `reads every Tailwind reading the caption claims under the three faces`                                                      |
-| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`              | `1280px`              | `1140px`             | `reads every Tailwind reading the caption claims under the three faces`                                                      |
+| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`        | `20px`, `20px`        | `16px`, `20px`       | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px` | `500`, `16px`, `16px` | `500`, `16px`, `0px` | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `display` of `svg.bi` inside a `.btn`                                                            | `inline`              | `block`               | `inline`             | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
+| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`              | `1280px`              | `1280px`             | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
 
 Under the `unexcluded` composition, a shared component name reads Tailwind's value, because
 Tailwind's `utilities` layer beats Bootstrap's `bootstrap` layer: `.collapse` reads `visibility: collapse` and
@@ -1296,7 +1298,10 @@ Tailwind's `utilities` layer beats Bootstrap's `bootstrap` layer: `.collapse` re
 and
 `compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
 cases read, while under the recipe the exclusion statement keeps the 17 shared component names
-out of Tailwind's compile and Bootstrap's values stand.
+out of Tailwind's compile and Bootstrap's rules stand with the mapped tokens. Both Tailwind
+compositions read `1280px` for the `container` class in a 1280 px viewport, for two causes:
+Tailwind's container utility under the `unexcluded` composition, and Bootstrap's container rule at
+the mapped `80rem` width under the recipe.
 
 Every one of the 192 shared utility names reads Tailwind's value under the recipe, so Bootstrap's
 documented markup that carries one reads Tailwind's meaning. The `w-100` class sets Tailwind's
@@ -1308,13 +1313,13 @@ see the [composition proofs](../tests/integration.test.ts).
 
 Preflight wins on a bare element. The sheet moves the reboot's element rules to the `reset` layer,
 which precedes the `base` layer, so preflight wins every declaration both resets make, and the
-reboot still supplies what preflight never declares. Under the recipe, the body reads Bootstrap's
-`rgb(33,37,41)` text color on a `rgb(255,255,255)` background, every heading reads that text
-color, an `hr` element reads opacity `0.25`, and a `dt` element reads weight `700`. Every longhand
-the reboot declares and preflight does not reads what the `./bootstrap` sheet alone reads, a
-heading's line height as its declared ratio. A longhand that preflight declares as `inherit` or
-`currentColor` reads the parent's or the element's own value, and every other longhand preflight
-declares reads what the compile without the Veneer import reads alone. The
+reboot still supplies what preflight never declares. Under the recipe, the body reads the mapped
+`rgb(3, 7, 18)` text color, Tailwind's `gray-950` step, on a `rgb(255, 255, 255)` background, every
+heading reads that text color, an `hr` element reads opacity `0.25`, and a `dt` element reads weight
+`700`. Every longhand the reboot declares and preflight does not reads what the `./tailwindcss`
+sheet alone reads, a heading's line height as its declared ratio. A longhand that preflight declares
+as `inherit` or `currentColor` reads the parent's or the element's own value, and every other
+longhand preflight declares reads what the compile without the Veneer import reads alone. The
 `keeps preflight declarations by value class and reboot declarations that preflight never writes`
 case reads those values on the bare witnesses, and with the `reset` layer deleted the body reads
 `rgb(0,0,0)`; see the [composition proofs](../tests/integration.test.ts). The
@@ -1330,17 +1335,20 @@ hidden `.d-flex` element reads `none` under both compositions with Tailwind and 
 `keeps hidden elements hidden and records the display utility departure` case reads each one; see
 the [composition proofs](../tests/integration.test.ts).
 
-The sheet derives from the lifted sheet by these steps and nothing else: it withholds every rule
-whose selector is exactly `.NAME` for a shared utility name, and the `[hidden]` rule; it moves the
-reboot's rules to the `reset` layer; it copies into the `bootstrap` layer each reboot rule whose
-selector it can restrict to the curated classes; it appends the restore rows; and it adds the scoped copies. The
-`derives the tuned sequences by withholding, moving, copying, restoring, and nothing else` case
-reads the sheet's normal and important sequences equal to the lifted sheet's transformed by those
-steps, with 73 reboot rules moved, 72 curated copies, and 7 scoped copies, and refuses a planted
-rule, an unwithheld `.mt-3` rule, and a copy missing the `modal-title` class. The
-`declares every lifted class name except the 192 withheld names` case reads the sheet's class
-census equal to the lifted sheet's without the shared utility names, with a planted `.mt-3` rule as
-the control; see the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+The sheet derives from the lifted sheet by these steps and nothing else: it substitutes each value
+the token record maps, in one pass per occurrence; it withholds every rule whose selector is exactly
+`.NAME` for a shared utility name, and the `[hidden]` rule; it moves the reboot's rules to the
+`reset` layer; it copies into the `bootstrap` layer each reboot rule whose selector it can restrict
+to the curated classes; it appends the restore rows; and it adds the scoped copies. The
+`derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else`
+case reads the sheet's normal and important sequences equal to the lifted sheet's transformed by
+those steps, with 73 reboot rules moved, 72 curated copies, and 8 scoped copies. It refuses an
+unrecorded `#0d6efe` literal, a record without the `#0d6efd` row, a recorded white read as
+`#fffffe`, a planted rule, an unwithheld `.mt-3` rule, and a copy missing the `modal-title` class,
+and it substitutes `#f8f9fa` and `#f9fafb` in one declaration exactly once each. The
+`declares every lifted class name except the 192 withheld names` case reads the sheet's class census
+equal to the lifted sheet's without the shared utility names, with a planted `.mt-3` rule as the
+control; see the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
 
 After the Bootstrap token blocks, one `@source not inline(...)` statement names every Bootstrap
 class name except the 192 shared utility names: 1833 members of the `CLASS_NAMES.bootstrap` group,
@@ -1367,7 +1375,7 @@ class, and the same input without the Veneer import emits all three, as the
 Two cases pin the recipe compile to the sheet, and a third pins the compile without the Veneer
 import. The
 `pins the tuned-sheet statement sequence to the measured syntactic rewrites` case reads the
-recipe's 8568 statements equal to the built sheet's after the rewrites Tailwind makes when it
+recipe's 8573 statements equal to the built sheet's after the rewrites Tailwind makes when it
 inlines the sheet: the empty `reset` block and 215 empty `bootstrap` blocks written as statements,
 the exclusion directive consumed, 46 adjacent `bootstrap` blocks joined, the adjacent
 `:where(.table) th` and `.dropstart .dropdown-toggle::after` rules joined, and adjacent media
@@ -1398,18 +1406,19 @@ in one of three forms:
 - A `scoped` row names a `:where(.ROOT) TAG` selector, a copy of each reboot rule for that tag
   inside the root component, for a component element that carries no class.
 
-The `pins every curation witness against the lifted sheet and rejects each removed repair` case
+The `pins every curation witness against the tuned sheet alone and rejects each removed repair` case
 mounts each row's witness under the recipe compile and reads every listed longhand equal to the
-lifted sheet alone, and reads a difference with the row's class removed from every copy or its
-rule disabled. The
-`keeps every curated and scoped copy at its original's specificity before the component rules`
-case reads the 72 curated copies and the scoped copies in the `bootstrap` layer at their
-original's specificity, before the first component rule, with a planted `.table tr` rule at a
-higher specificity and a copy placed after the component rules as controls; see the
+`./tailwindcss` sheet alone, and reads a difference with the row's class removed from every copy or
+its rule disabled; the lifted sheet as the baseline fails on the `navbar-text` link color, which the
+map moves. The
+`keeps every curated and scoped copy at its original's specificity before the component rules` case
+reads the 72 curated copies and the scoped copies in the `bootstrap` layer at their original's
+specificity, before the first component rule, with a planted `.table tr` rule at a higher
+specificity and a copy placed after the component rules as controls; see the
 [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
 `restricts reboot compounds without raising specificity or copying impossible selectors` and
-`scopes only exact final tag compounds from reboot rules` cases prove the selector instruments;
-see the [browser setup proofs](../tests/setupStyles.test.ts). The table records the curation for
+`scopes only exact final tag compounds from reboot rules` cases prove the selector instruments; see
+the [browser setup proofs](../tests/setupStyles.test.ts). The table records the curation for
 Tailwind 4.3.3:
 
 | Form    | Class or selector                 | Longhands                                                                                        | Witness                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Reading                                       |
@@ -1483,13 +1492,12 @@ the cells as the Departures table reads them and refuses a second table in this 
 
 A bare element reads preflight, inside a component too. Under the recipe a bare `img` element
 computes preflight's `display: block` and a bare `ul` element preflight's `list-style-type: none`,
-as the
-`reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base` case
-reads, with the recipe's `base` layer deleted as the control; see the
+as the `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`
+case reads, with the recipe's `base` layer deleted as the control; see the
 [composition proofs](../tests/integration.test.ts). To keep a Bootstrap value on a bare element,
-give it the Bootstrap class that carries the value, such as the `h5` class, which keeps
-Bootstrap's 20 px heading size on a `p` element under the recipe, as the
-`reads every Tailwind reading the caption claims under the three faces` case reads.
+give it the Bootstrap class that carries the value, such as the `h5` class, which keeps Bootstrap's
+20 px heading size on a `p` element under the recipe, as the
+`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads.
 
 Your overrides over the sheet resolve as the following table states:
 
@@ -1500,6 +1508,194 @@ Your overrides over the sheet resolve as the following table states:
 | A later unlayered `.mt-3 { margin-top: 2rem !important }` rule | Reads `32px` under the recipe; removing it reads `12px`                                               | `reads a later unlayered important margin override over the recipe`                                                                               |
 | Tailwind's `mt-3!` class                                       | Reads `12px` under both Tailwind faces                                                                | `reads mt-3! at 12px under both Tailwind faces and rejects its removed rule`                                                                      |
 | Tailwind's `dark:bg-black` class                               | Reads black under a dark color scheme; `data-bs-theme="dark"` alone leaves its background transparent | `reads dark:bg-black from the color scheme and leaves the Bootstrap theme attribute independent`                                                  |
+
+### Token map
+
+A Bootstrap token that names a role takes the Tailwind step its `step(MODE:ROLE)` record row names in
+each color mode, and a hue's base takes the nearest step of the same Tailwind family by OKLab
+distance that keeps every text pairing Bootstrap ships at or over the lesser of Bootstrap's own
+contrast ratio and 4.5:1, apart from the three inherited pairings a later paragraph lists. A value Bootstrap derives by an amount,
+such as a button's hover and active states, a table state, a link hover, or the focus border, is
+Bootstrap's own integer mix at Bootstrap's amount over the mapped inputs, and each `-rgb` triplet,
+`rgba()` form, and `%23` escape takes the channels of its resolved hex. Colors are the sRGB hex
+Chromium serializes from the installed Tailwind theme, the font stacks, radii, and shadows are
+`var(--TOKEN, LITERAL)` references, where `TOKEN` is the Tailwind token and `LITERAL` its Tailwind
+4.3.3 default, the breakpoints take Tailwind's `40rem` to `96rem`, and each container width equals
+its breakpoint. Type sizes, spacers, component paddings, transitions, z-indices, the `50rem` pill
+radius, the `1200px` fluid type cap, and the modal widths keep Bootstrap's values.
+
+The `src/tailwindcss/_tokens.scss` partial sets the `$palette` and `$scale` switches from the
+record, and the `src/bootstrap` partials read both through the `swatch` and `measure` functions of
+their `_mixins.scss` partial. The `./bootstrap` sheet leaves both switches empty, so both functions
+return Bootstrap's literal and the sheet keeps SHA-256
+`7932f7a573bbacf39037481c0e0bbc94a0de59c029b4d494fd1956f301c6d49f`, as the
+`keeps the Bootstrap digest under empty switches and changes it under a one-row palette` case pins;
+see the [conformance proofs](../tests/conformance.test.ts). The Prohibitions section of the
+`.claude/rules/styles.md` rule in `@orkestrel/scaffold` admits a derived build's substitution of the
+framework's token literals under a switch the guide records. That clause landed on the scaffold `main`
+branch at commit `4e94add7` on 2026-10-05; the 0.0.92 release and every earlier one lack it. This section records the `$palette` and `$scale` switches beside the other
+five.
+
+The following table lists each palette role group and each scale row of the
+`tests/fixtures/tailwindcss/tokens.json` record. A palette row names the Bootstrap token, the
+Tailwind token of each color mode, the resolved hex in each mode, and the record's origin
+expression: `base(NAME)` for a hue or a gray, and `step(MODE:ROLE)` for a role in one color mode. A
+dash marks the color mode in which the role's Bootstrap literal is a base color, which that base's
+own row maps. A scale row names the record's role, the Tailwind token, the emitted value, and the
+Bootstrap literal it replaces:
+
+| Bootstrap                      | Tailwind token                             | Light                                                                                                                                                                                                     | Dark                                                                                                                                                                                                      | Origin                                                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--bs-black`                   | `--color-black`                            | `#000000`                                                                                                                                                                                                 | `#000000`                                                                                                                                                                                                 | `base(black)`                                                                                                                                                                                     |
+| `--bs-blue`                    | `--color-blue-600`                         | `#155dfc`                                                                                                                                                                                                 | `#155dfc`                                                                                                                                                                                                 | `base(blue)`                                                                                                                                                                                      |
+| `--bs-body-color`              | `--color-gray-200`                         | —                                                                                                                                                                                                         | `#e5e7eb`                                                                                                                                                                                                 | `step(dark:body-color)`                                                                                                                                                                           |
+| `--bs-code-color`              | `--color-pink-300`                         | —                                                                                                                                                                                                         | `#fda5d5`                                                                                                                                                                                                 | `step(dark:code-color)`                                                                                                                                                                           |
+| `--bs-cyan`                    | `--color-cyan-500`                         | `#00b8db`                                                                                                                                                                                                 | `#00b8db`                                                                                                                                                                                                 | `base(cyan)`                                                                                                                                                                                      |
+| `--bs-danger-bg-subtle`        | `--color-red-100`, `--color-red-950`       | `#ffe2e2`                                                                                                                                                                                                 | `#460809`                                                                                                                                                                                                 | `step(light:danger-bg-subtle)`, `step(dark:danger-bg-subtle)`                                                                                                                                     |
+| `--bs-danger-border-subtle`    | `--color-red-200`, `--color-red-800`       | `#ffc9c9`                                                                                                                                                                                                 | `#9f0712`                                                                                                                                                                                                 | `step(light:danger-border-subtle)`, `step(dark:danger-border-subtle)`                                                                                                                             |
+| `--bs-danger-text-emphasis`    | `--color-red-800`, `--color-red-300`       | `#9f0712`                                                                                                                                                                                                 | `#ffa2a2`                                                                                                                                                                                                 | `step(light:danger-text-emphasis)`, `step(dark:danger-text-emphasis)`                                                                                                                             |
+| `--bs-gray-100`                | `--color-gray-50`                          | `#f9fafb`                                                                                                                                                                                                 | `#f9fafb`                                                                                                                                                                                                 | `base(gray-100)`                                                                                                                                                                                  |
+| `--bs-gray-200`                | `--color-gray-200`                         | `#e5e7eb`                                                                                                                                                                                                 | `#e5e7eb`                                                                                                                                                                                                 | `base(gray-200)`                                                                                                                                                                                  |
+| `--bs-gray-300`                | `--color-gray-300`                         | `#d1d5dc`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `base(gray-300)`                                                                                                                                                                                  |
+| `--bs-gray-400`                | `--color-gray-300`                         | `#d1d5dc`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `base(gray-400)`                                                                                                                                                                                  |
+| `--bs-gray-500`                | `--color-gray-400`                         | `#99a1af`                                                                                                                                                                                                 | `#99a1af`                                                                                                                                                                                                 | `base(gray-500)`                                                                                                                                                                                  |
+| `--bs-gray-600`                | `--color-gray-500`                         | `#6a7282`                                                                                                                                                                                                 | `#6a7282`                                                                                                                                                                                                 | `base(gray-600)`                                                                                                                                                                                  |
+| `--bs-gray-700`                | `--color-gray-600`                         | `#4a5565`                                                                                                                                                                                                 | `#4a5565`                                                                                                                                                                                                 | `base(gray-700)`                                                                                                                                                                                  |
+| `--bs-gray-800`                | `--color-gray-800`                         | `#1e2939`                                                                                                                                                                                                 | `#1e2939`                                                                                                                                                                                                 | `base(gray-800)`                                                                                                                                                                                  |
+| `--bs-gray-900`                | `--color-gray-950`                         | `#030712`                                                                                                                                                                                                 | `#030712`                                                                                                                                                                                                 | `base(gray-900)`                                                                                                                                                                                  |
+| `--bs-green`                   | `--color-green-700`                        | `#008236`                                                                                                                                                                                                 | `#008236`                                                                                                                                                                                                 | `base(green)`                                                                                                                                                                                     |
+| `--bs-indigo`                  | `--color-indigo-600`                       | `#4f39f6`                                                                                                                                                                                                 | `#4f39f6`                                                                                                                                                                                                 | `base(indigo)`                                                                                                                                                                                    |
+| `--bs-info-bg-subtle`          | `--color-cyan-100`, `--color-cyan-950`     | `#cefafe`                                                                                                                                                                                                 | `#053345`                                                                                                                                                                                                 | `step(light:info-bg-subtle)`, `step(dark:info-bg-subtle)`                                                                                                                                         |
+| `--bs-info-border-subtle`      | `--color-cyan-200`, `--color-cyan-800`     | `#a2f4fd`                                                                                                                                                                                                 | `#005f78`                                                                                                                                                                                                 | `step(light:info-border-subtle)`, `step(dark:info-border-subtle)`                                                                                                                                 |
+| `--bs-info-text-emphasis`      | `--color-cyan-800`, `--color-cyan-300`     | `#005f78`                                                                                                                                                                                                 | `#53eafd`                                                                                                                                                                                                 | `step(light:info-text-emphasis)`, `step(dark:info-text-emphasis)`                                                                                                                                 |
+| `--bs-orange`                  | `--color-orange-400`                       | `#ff8904`                                                                                                                                                                                                 | `#ff8904`                                                                                                                                                                                                 | `base(orange)`                                                                                                                                                                                    |
+| `--bs-pink`                    | `--color-pink-600`                         | `#e60076`                                                                                                                                                                                                 | `#e60076`                                                                                                                                                                                                 | `base(pink)`                                                                                                                                                                                      |
+| `--bs-primary-bg-subtle`       | `--color-blue-100`, `--color-blue-950`     | `#dbeafe`                                                                                                                                                                                                 | `#162556`                                                                                                                                                                                                 | `step(light:primary-bg-subtle)`, `step(dark:primary-bg-subtle)`                                                                                                                                   |
+| `--bs-primary-border-subtle`   | `--color-blue-200`, `--color-blue-800`     | `#bedbff`                                                                                                                                                                                                 | `#193cb8`                                                                                                                                                                                                 | `step(light:primary-border-subtle)`, `step(dark:primary-border-subtle)`                                                                                                                           |
+| `--bs-primary-text-emphasis`   | `--color-blue-800`, `--color-blue-300`     | `#193cb8`                                                                                                                                                                                                 | `#8ec5ff`                                                                                                                                                                                                 | `step(light:primary-text-emphasis)`, `step(dark:primary-text-emphasis)`                                                                                                                           |
+| `--bs-purple`                  | `--color-purple-800`                       | `#6e11b0`                                                                                                                                                                                                 | `#6e11b0`                                                                                                                                                                                                 | `base(purple)`                                                                                                                                                                                    |
+| `--bs-red`                     | `--color-red-600`                          | `#e7000b`                                                                                                                                                                                                 | `#e7000b`                                                                                                                                                                                                 | `base(red)`                                                                                                                                                                                       |
+| `--bs-secondary-bg-subtle`     | `--color-gray-100`, `--color-gray-900`     | `#f3f4f6`                                                                                                                                                                                                 | `#101828`                                                                                                                                                                                                 | `step(light:secondary-bg-subtle)`, `step(dark:secondary-bg-subtle)`                                                                                                                               |
+| `--bs-secondary-border-subtle` | `--color-gray-200`, `--color-gray-800`     | `#e5e7eb`                                                                                                                                                                                                 | `#1e2939`                                                                                                                                                                                                 | `step(light:secondary-border-subtle)`, `step(dark:secondary-border-subtle)`                                                                                                                       |
+| `--bs-secondary-text-emphasis` | `--color-gray-800`, `--color-gray-300`     | `#1e2939`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `step(light:secondary-text-emphasis)`, `step(dark:secondary-text-emphasis)`                                                                                                                       |
+| `--bs-success-bg-subtle`       | `--color-green-100`, `--color-green-950`   | `#dbfce7`                                                                                                                                                                                                 | `#032e15`                                                                                                                                                                                                 | `step(light:success-bg-subtle)`, `step(dark:success-bg-subtle)`                                                                                                                                   |
+| `--bs-success-border-subtle`   | `--color-green-200`, `--color-green-800`   | `#b9f8cf`                                                                                                                                                                                                 | `#016630`                                                                                                                                                                                                 | `step(light:success-border-subtle)`, `step(dark:success-border-subtle)`                                                                                                                           |
+| `--bs-success-text-emphasis`   | `--color-green-800`, `--color-green-300`   | `#016630`                                                                                                                                                                                                 | `#7bf1a8`                                                                                                                                                                                                 | `step(light:success-text-emphasis)`, `step(dark:success-text-emphasis)`                                                                                                                           |
+| `--bs-teal`                    | `--color-teal-400`                         | `#00d5be`                                                                                                                                                                                                 | `#00d5be`                                                                                                                                                                                                 | `base(teal)`                                                                                                                                                                                      |
+| `--bs-warning-bg-subtle`       | `--color-yellow-100`, `--color-yellow-950` | `#fef9c2`                                                                                                                                                                                                 | `#432004`                                                                                                                                                                                                 | `step(light:warning-bg-subtle)`, `step(dark:warning-bg-subtle)`                                                                                                                                   |
+| `--bs-warning-border-subtle`   | `--color-yellow-200`, `--color-yellow-800` | `#fff085`                                                                                                                                                                                                 | `#894b00`                                                                                                                                                                                                 | `step(light:warning-border-subtle)`, `step(dark:warning-border-subtle)`                                                                                                                           |
+| `--bs-warning-text-emphasis`   | `--color-yellow-800`, `--color-yellow-300` | `#894b00`                                                                                                                                                                                                 | `#ffdf20`                                                                                                                                                                                                 | `step(light:warning-text-emphasis)`, `step(dark:warning-text-emphasis)`                                                                                                                           |
+| `--bs-white`                   | `--color-white`                            | `#ffffff`                                                                                                                                                                                                 | `#ffffff`                                                                                                                                                                                                 | `base(white)`                                                                                                                                                                                     |
+| `--bs-yellow`                  | `--color-yellow-500`                       | `#f0b100`                                                                                                                                                                                                 | `#f0b100`                                                                                                                                                                                                 | `base(yellow)`                                                                                                                                                                                    |
+| `breakpoint-sm`                | `--breakpoint-sm`                          | `40rem`                                                                                                                                                                                                   | `40rem`                                                                                                                                                                                                   | `576px`                                                                                                                                                                                           |
+| `breakpoint-sm-down`           | `--breakpoint-sm`                          | `39.99875rem`                                                                                                                                                                                             | `39.99875rem`                                                                                                                                                                                             | `575.98px`                                                                                                                                                                                        |
+| `container-sm`                 | `--breakpoint-sm`                          | `40rem`                                                                                                                                                                                                   | `40rem`                                                                                                                                                                                                   | `540px`                                                                                                                                                                                           |
+| `breakpoint-md`                | `--breakpoint-md`                          | `48rem`                                                                                                                                                                                                   | `48rem`                                                                                                                                                                                                   | `768px`                                                                                                                                                                                           |
+| `breakpoint-md-down`           | `--breakpoint-md`                          | `47.99875rem`                                                                                                                                                                                             | `47.99875rem`                                                                                                                                                                                             | `767.98px`                                                                                                                                                                                        |
+| `container-md`                 | `--breakpoint-md`                          | `48rem`                                                                                                                                                                                                   | `48rem`                                                                                                                                                                                                   | `720px`                                                                                                                                                                                           |
+| `breakpoint-lg`                | `--breakpoint-lg`                          | `64rem`                                                                                                                                                                                                   | `64rem`                                                                                                                                                                                                   | `992px`                                                                                                                                                                                           |
+| `breakpoint-lg-down`           | `--breakpoint-lg`                          | `63.99875rem`                                                                                                                                                                                             | `63.99875rem`                                                                                                                                                                                             | `991.98px`                                                                                                                                                                                        |
+| `container-lg`                 | `--breakpoint-lg`                          | `64rem`                                                                                                                                                                                                   | `64rem`                                                                                                                                                                                                   | `960px`                                                                                                                                                                                           |
+| `breakpoint-xl`                | `--breakpoint-xl`                          | `80rem`                                                                                                                                                                                                   | `80rem`                                                                                                                                                                                                   | `1200px`                                                                                                                                                                                          |
+| `breakpoint-xl-down`           | `--breakpoint-xl`                          | `79.99875rem`                                                                                                                                                                                             | `79.99875rem`                                                                                                                                                                                             | `1199.98px`                                                                                                                                                                                       |
+| `container-xl`                 | `--breakpoint-xl`                          | `80rem`                                                                                                                                                                                                   | `80rem`                                                                                                                                                                                                   | `1140px`                                                                                                                                                                                          |
+| `breakpoint-xxl`               | `--breakpoint-2xl`                         | `96rem`                                                                                                                                                                                                   | `96rem`                                                                                                                                                                                                   | `1400px`                                                                                                                                                                                          |
+| `breakpoint-xxl-down`          | `--breakpoint-2xl`                         | `95.99875rem`                                                                                                                                                                                             | `95.99875rem`                                                                                                                                                                                             | `1399.98px`                                                                                                                                                                                       |
+| `container-xxl`                | `--breakpoint-2xl`                         | `96rem`                                                                                                                                                                                                   | `96rem`                                                                                                                                                                                                   | `1320px`                                                                                                                                                                                          |
+| `font-sans-serif`              | `--font-sans`                              | `var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji')` | `var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji')` | `system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"` |
+| `font-monospace`               | `--font-mono`                              | `var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace)`                                                                                    | `var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace)`                                                                                    | `SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`                                                                                                            |
+| `radius`                       | `--radius-md`                              | `var(--radius-md, 0.375rem)`                                                                                                                                                                              | `var(--radius-md, 0.375rem)`                                                                                                                                                                              | `0.375rem`                                                                                                                                                                                        |
+| `radius-sm`                    | `--radius-sm`                              | `var(--radius-sm, 0.25rem)`                                                                                                                                                                               | `var(--radius-sm, 0.25rem)`                                                                                                                                                                               | `0.25rem`                                                                                                                                                                                         |
+| `radius-lg`                    | `--radius-lg`                              | `var(--radius-lg, 0.5rem)`                                                                                                                                                                                | `var(--radius-lg, 0.5rem)`                                                                                                                                                                                | `0.5rem`                                                                                                                                                                                          |
+| `radius-xl`                    | `--radius-2xl`                             | `var(--radius-2xl, 1rem)`                                                                                                                                                                                 | `var(--radius-2xl, 1rem)`                                                                                                                                                                                 | `1rem`                                                                                                                                                                                            |
+| `radius-xxl`                   | `--radius-4xl`                             | `var(--radius-4xl, 2rem)`                                                                                                                                                                                 | `var(--radius-4xl, 2rem)`                                                                                                                                                                                 | `2rem`                                                                                                                                                                                            |
+| `shadow`                       | `--shadow-md`                              | `var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1))`                                                                                                                      | `var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1))`                                                                                                                      | `0 0.5rem 1rem rgba(0, 0, 0, 0.15)`                                                                                                                                                               |
+| `shadow-sm`                    | `--shadow-sm`                              | `var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1))`                                                                                                                         | `var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1))`                                                                                                                         | `0 0.125rem 0.25rem rgba(0, 0, 0, 0.075)`                                                                                                                                                         |
+| `shadow-lg`                    | `--shadow-lg`                              | `var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1))`                                                                                                                    | `var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1))`                                                                                                                    | `0 1rem 3rem rgba(0, 0, 0, 0.175)`                                                                                                                                                                |
+| `shadow-inset`                 | `--inset-shadow-xs`                        | `var(--inset-shadow-xs, inset 0 1px 1px rgb(0 0 0 / 0.05))`                                                                                                                                               | `var(--inset-shadow-xs, inset 0 1px 1px rgb(0 0 0 / 0.05))`                                                                                                                                               | `inset 0 1px 2px rgba(0, 0, 0, 0.075)`                                                                                                                                                            |
+
+The `pins the guide token table to the token record` case derives the table from the record and
+reads it equal, with a planted row and a removed row as controls; see the
+[guide proofs](../tests/guides.test.ts). The record's other palette rows carry no Tailwind token:
+each is a value Bootstrap derives by an amount, and the record's `amounts` list places it at its
+selector and property.
+
+The record maps each lifted value to one tuned value, as the
+`reads the token record as a function of the lifted value` case pins. Its one exception is
+`#dee2e6`, Bootstrap's light border color and dark body color, which takes the `gray-300` step as
+the border color and the `gray-200` step as the dark body color. The
+`maps every lifted color literal through the token record or keeps it, in both directions` case
+reads every color literal of the lifted sheet as a record row or a kept literal. The
+`evaluates every token record row's origin over Bootstrap's bases and over the map's bases` and
+`agrees every tuned amount row with Bootstrap's own Sass compiled from the map's bases within one channel unit`
+cases recompute each derived value, and the `pins the palette and scale maps to the token record`
+case reads both switches equal to the record; see the
+[conformance proofs](../tests/conformance.test.ts). In Chromium, the
+`differs from Bootstrap alone by the token table and nothing else` case reads every computed
+departure of the 17 shared component names from the `./bootstrap` sheet alone, at the 19 widths
+the Compare Bootstrap and Tailwind section names, as a record row or a breakpoint band; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+
+The `tests/fixtures/tailwindcss/palette.json` record holds each Tailwind 4.3.3 color as Chromium 141
+serializes its `oklch()` value to sRGB hex. The
+`resolves every palette row from the installed Tailwind theme as Chromium serializes it` case reads
+each recorded raw value equal to the installed theme and Node's own conversion within one channel
+unit of the recorded hex; see the [conformance proofs](../tests/conformance.test.ts).
+
+Your Tailwind theme reaches Bootstrap's font stacks, radii, and shadows, and none of its colors.
+Under an `@theme` block that sets the `--font-sans`, `--radius-md`, `--shadow-md`, and
+`--color-blue-600` tokens, the recipe compile emits your font, radius, and shadow values, which the
+sheet reads through its `--bs-font-sans-serif`, `--bs-border-radius`, and `--bs-box-shadow`
+references, and the `.btn-primary` rule keeps the `--bs-btn-bg: #155dfc` declaration with no reference to
+the `--color-blue-600` token. Under the `@import 'tailwindcss' prefix(tw)` form the theme declares no
+unprefixed `--font-sans`, `--radius-md`, or `--shadow-md` variable, so the references read their
+fallbacks, Tailwind 4.3.3's defaults. The
+`reaches the sheet from a consumer theme through font, radius, and shadow references and never through a color`
+case compiles both forms over the sheet compiled from the `src/tailwindcss/index.scss` barrel; see
+the [guide proofs](../tests/guides.test.ts).
+
+Bootstrap's documented layouts move in four bands. From 576 to 639 px, 992 to 1023 px, 1200 to
+1279 px, and 1400 to 1535 px, a layout that switches at Bootstrap's `sm`, `lg`, `xl`, or `xxl`
+infix reads its narrower form under the recipe, because those infixes switch at 640, 1024, 1280,
+and 1536 px; the `md` infix keeps 768 px, and the `xxl` infix joins Tailwind's `2xl` variant. The
+`differs from Bootstrap alone by the token table and nothing else` case reads the band departures
+at 576, 639, 992, 1023, 1200, 1279, 1400, and 1535 px. The
+`agrees every Bootstrap infix with its Tailwind variant at each aligned breakpoint` case reads each
+infix switching with its Tailwind variant at the pixel before, at, and after 640, 768, 1024, 1280,
+and 1536 px, with Bootstrap beside the compile without the Veneer import disagreeing at 600 px as
+the control. The fluid type cap stays at `1200px`: the
+`keeps the RFS cap at 1200px and aligns every grid condition to Tailwind's breakpoints` case reads
+the `.h1` heading at 40 px at 1279 px, and a cap moved to `1280px` reads 41.2 px; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+
+Two Bootstrap grays share one value: the `--bs-gray-400` token joins the `--bs-gray-300` token at
+Tailwind's `gray-300` step, `#d1d5dc`, so the `.alert-dark` fill, Bootstrap's `--bs-gray-400` in
+light mode, reads its text at a contrast ratio of 5.13 against Bootstrap's 5.47, as the contrast
+case of the following paragraph reads.
+
+Every text pairing reads at or over the lesser of Bootstrap's own contrast ratio and 4.5:1, and each
+adjacent surface, a subtle fill or border against its page, a button state against its base, or a
+table state against its table, separates at a ratio of 1.05 or more, apart from three inherited
+pairings that Bootstrap ships under 1.5:1 and the case lists and exempts: the light
+`--bs-light-bg-subtle` fill on the light page reads 1.019 against Bootstrap's 1.025, the focus halo
+on the dark page 1.23 against 1.29, and the `.btn-outline-light` label on the light page 1.045
+against 1.054. The `keeps every union text pairing at its floor and every adjacent surface distinct`
+case reads all 223 pairings in Chromium, under the `./tailwindcss` sheet alone and the `./bootstrap`
+sheet alone, with a `blue-500` primary button at 3.76 and a dark secondary fill on the `gray-950`
+step at 1.00 as the controls; see the
+[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
+
+Seven hue bases lie outside sRGB as Tailwind's `oklch()` values: the `pink-600`, `red-600`,
+`orange-400`, `yellow-500`, `green-700`, `teal-400`, and `cyan-500` steps. The per-channel clip to
+sRGB hex moves the `yellow-500` step the farthest, by an OKLab distance of 0.0225. The
+`reads seven hue bases outside sRGB and the farthest clip on yellow-500` case reads both from the
+`palette.json` record; see the [guide proofs](../tests/guides.test.ts). On an sRGB display the clip
+changes no pixel: the token probe of 2026-10-04 in Chromium 141.0.7390.37 read a per-channel
+difference of 0 between six Tailwind utilities and the Bootstrap elements that carry the same mapped
+step, five components and a `--bs-teal` swatch, the `bg-blue-600` utility beside the `.btn-primary`
+button among them. A wide-gamut display might paint a Tailwind utility of an out-of-gamut step and
+its mapped component differently, because Tailwind emits the `oklch()` value and the sheet emits the
+clipped hex.
 
 ## Styles sheet
 
@@ -1826,27 +2022,27 @@ case reads a `.collapse.show` element visible under the recipe and `visibility: 
 Tailwind's rule exposed; see the [composition proofs](../tests/integration.test.ts).
 
 The reset drift is every computed longhand that Tailwind's preflight, placed in the `base` layer,
-moves away from what lifted Bootstrap alone computes on a bare element. The readings cover each
-element a preflight or reboot selector names, the `div` and `span` elements for the universal
+moves away from what the `./tailwindcss` sheet alone computes on a bare element. The readings cover
+each element a preflight or reboot selector names, the `div` and `span` elements for the universal
 selector, and the `::before`, `::after`, and `::backdrop` pseudo-elements, which Chromium exposes
-independently. The `preflight.json` fixture stores 2595 rows, 678 on bare elements and 1917 on
-those pseudo-elements, measured in Chromium 141 on 2026-10-04; a bare `button` element, for
-example, loses its `2px` bottom border width to preflight's `0px`. The record's `chromium` field
-names the major version that wrote it, `141`. The
-`pins the live moved rows in both directions with planted and removed controls` case reads the
-live rows equal to the record in both directions when the host's Chromium major equals that
-field. On another major it reads the record's portable rows instead: every skipped row sits on a
+independently. The `preflight.json` fixture stores 2793 rows, 792 on bare elements and 2001 on those
+pseudo-elements, measured in Chromium 141 on 2026-10-04; a bare `button` element, for example, loses
+its `2px` bottom border width to preflight's `0px`. The record's `chromium` field names the major
+version that wrote it, `141`. The
+`pins the live moved rows in both directions with planted and removed controls` case reads the live
+rows equal to the record in both directions when the host's Chromium major equals that field. On
+another major it reads the record's portable rows instead: every skipped row sits on a
 pseudo-element, names a longhand the host does not enumerate, or sits on a `button`, `input`,
 `select`, or `textarea` element. The same case reads every row's preflight value under the recipe
-compile and under the `unexcluded` composition, and Bootstrap's value under the lifted sheet alone,
-so preflight wins every recorded row under the recipe; the recipe with its `base` layer deleted is
-the control; see the [composition proofs](../tests/integration.test.ts). The
+compile and under the `unexcluded` composition, and the recorded value under the `./tailwindcss`
+sheet alone, so preflight wins every recorded row under the recipe; the recipe with its `base` layer
+deleted is the control; see the [composition proofs](../tests/integration.test.ts). The
 `confines portable preflight differences and rejects planted and removed rows` case proves the
 portable reading; see the [browser setup proofs](../tests/setupStyles.test.ts). The other
 pseudo-elements that preflight names, such as `::placeholder` and `::file-selector-button`, have no
-independent reading in Chromium, so their drift is not measured. The attribute-only `[hidden]`
-rule, the Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured
-rows; the `requires an independent pseudo reading and restores the probe state` case refuses the
+independent reading in Chromium, so their drift is not measured. The attribute-only `[hidden]` rule,
+the Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured rows; the
+`requires an independent pseudo reading and restores the probe state` case refuses the
 `::placeholder` pseudo-element on a bare element; see the
 [browser setup proofs](../tests/setupStyles.test.ts).
 
@@ -1911,12 +2107,24 @@ root's `scroll-padding-top` as the height plus 8 px, so a contents link lands it
 toolbar, writes the sticky contents' `top` and `max-height`, and restores the root's inline style
 on `destroy`. The
 `lands first and deep contents headings below the sticky header after a viewport resize` case reads
-the first and the deepest contents heading landing 8 px under the header, within 1 px, and the
-`keeps the compact sticky header neutral under every face at narrow and wide viewports` case reads
-no box and no longhand of the header that differs between the three faces, after the exclusions it
-declares: the `tab-size` longhand, the style and color of a zero-width border, the replaced-class
-longhands of a `d-flex` column and a `flex-fill` figure, and the font longhands Tailwind's
-preflight sets on the root and the body; see the
+the first and the deepest contents heading landing 8 px under the header, within 1 px; see the
+[showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+The chrome departs between faces only by the token rows: in the light-mode header, the `tailwindcss`
+face has 134 palette and 16 font departures at 390, 768, and 1280 px, plus 50 font-related geometry
+departures at 390 px and 60 at 768 and 1280 px; the `unexcluded` face has no remaining departure
+after the exclusions the neutrality case declares. A header probe read those counts in two
+byte-identical runs on 2026-10-04 in Chromium 141.0.7390.37. The
+`keeps the compact sticky header neutral under every face at narrow and wide viewports` case
+attributes every header departure of the `tailwindcss` face to a palette row, a scale row, or a
+geometry change on an element whose `font-family` departs by a scale row, and reads no other
+departure under any face in either color mode, after the exclusions it declares: the `tab-size`
+longhand, the style and color of a zero-width border, the replaced-class longhands of a `d-flex`
+column and a `flex-fill` figure, and the font longhands Tailwind's preflight sets on the root and
+the body. A planted `px-3` class on the header bar is its control. The
+`reads every header button at 4.5:1 or more, pressed or not, in both color modes` case reads each
+header button and the four contrast subjects the later Journey families subsection names at 4.5:1 or
+more under each face in both color modes; see the
 [showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Faces
@@ -1925,11 +2133,11 @@ The Stylesheets buttons in the page header select the face, in the order Bootstr
 layer, and Tailwind + layer. The three faces render the same markup and differ only in the `style`
 elements the document holds, as the following table states:
 
-| Face               | Sheets in the document                                                                                          | What the face proves                                                                                                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                                                                                                                                        |
-| Tailwind, no layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name                                                                                                                   |
-| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep their look, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths` case reads over every main-region component signature at 1280 and 390 px |
+| Face               | Sheets in the document                                                                                          | What the face proves                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bootstrap          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                                                                                                                                                                                                                           |
+| Tailwind, no layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name                                                                                                                                                                                                      |
+| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep the look the `./tailwindcss` sheet alone gives them, with Tailwind's mapped colors and scales, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths` case reads over every main-region component signature at 1280 and 390 px |
 
 The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
 face on load. The
@@ -1951,16 +2159,17 @@ Under the `unexcluded` face a shared component name reads Tailwind's value, beca
 `utilities` layer beats Bootstrap's `bootstrap` layer: the `collapse` and `show` specimen reads
 `visibility: collapse` and the `container` specimen Tailwind's `1280px` maximum width in a 1280 px
 viewport, as the
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-case reads, and every shown collapse panel of the engine reads `visibility: collapse`, as the
+`reads resolved values, Tailwind readings, the census, and contrast under its declared variant` case
+reads, and every shown collapse panel of the engine reads `visibility: collapse`, as the
 `compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
-case reads, while under the `tailwindcss` face the exclusion statement keeps the 17 shared
-component names out of Tailwind's compile and Bootstrap's values stand. The paired engine states
-case opens one row of each component table its variant places, under each face, centers the row's
-trigger in the viewport before the act, because anchor positioning picks a fallback from the
-trigger's position and the faces' specimen heights differ by fractions of a pixel, and reads the
-engine's output equal over the three faces; under the `unexcluded` face it deletes Tailwind's
-`.collapse` rule as the control and reads each shown panel `visible`.
+case reads, while under the `tailwindcss` face the exclusion statement keeps the 17 shared component
+names out of Tailwind's compile and Bootstrap's rules stand: the `container` specimen reads
+Bootstrap's container rule at the mapped `1280px` width. The paired engine states case opens one row
+of each component table its variant places, under each face, centers the row's trigger in the
+viewport before the act, because anchor positioning picks a fallback from the trigger's position and
+the faces' specimen heights differ by fractions of a pixel, and reads the engine's output equal over
+the three faces; under the `unexcluded` face it deletes Tailwind's `.collapse` rule as the control
+and reads each shown panel `visible`.
 
 The `partitions the shared names under the three faces at both widths` case proves what each face
 computes on the page's shared names. It runs in the `light-1280` project and reads 1280 px and
@@ -1975,45 +2184,64 @@ shared name, and partitions each longhand by the system that wins it:
   rule declares the longhand, because its unlayered important declaration wins, and a shared
   component name reads Tailwind's value on every longhand Tailwind's rule declares.
 
-A Bootstrap winner compares against the same element under the `bootstrap` face, and a Tailwind
-winner against Tailwind's declared value resolved in a scratch frame. A competing class that
-outranks the shared name on the longhand, a resolved declared value such as `auto` or a
-percentage, a border width under a `none` style, and a layout-resolved longhand are skipped and
-counted. The case requires no violation, and each control fails: a planted `mt-3` rule in the
-`utilities` layer, the withheld `mt-3` important rule restored, the `unexcluded` readings in place
-of the `tailwindcss` readings, and the recipe with every curated copy stripped, which moves the
-weight of the card title. The `partitions a shared utility and detects a planted mismatch until its name is removed`
-and `compares only longhands declared by the winning system under each face` cases prove the
-partition instrument; see the [browser setup proofs](../tests/setupBrowser.test.ts).
+A Bootstrap winner compares against the same element under the `bootstrap` face, its reading mapped
+through the token record by the element's selector role and longhand, and a Tailwind winner against
+Tailwind's declared value resolved in a scratch frame. The map keys a width by role: the `container`
+class maps to `1280px` at 1280 px, and the `.modal-xl` dialog keeps `1140px` under the `bootstrap`
+and `tailwindcss` faces. A competing class that outranks the shared name on the longhand, a resolved
+declared value such as `auto` or a percentage, a border width under a `none` style, and a
+layout-resolved longhand are skipped and counted. The case requires no violation, and each control
+fails: a planted `mt-3` rule in the `utilities` layer, the withheld `mt-3` important rule restored,
+the `unexcluded` readings in place of the `tailwindcss` readings, the recipe with every curated copy
+stripped, which moves the weight of the card title, and the partition without the map, which reads
+the `max-width` of the `container` signatures at 1280 px as `1140px` expected against `1280px` read.
+The `partitions a shared utility and detects a planted mismatch until its name is removed` and
+`compares only longhands declared by the winning system under each face` cases prove the partition
+instrument; see the [browser setup proofs](../tests/setupBrowser.test.ts).
 
 The Tailwind group's Tailwind on Bootstrap markup section places Bootstrap markup and Tailwind
 utilities under the three faces. Each specimen caption states its readings, and the
-`J4 compares the three faces through the Stylesheets buttons` case reads them through the buttons
-in every variant, as the following table states. The
-`reads every Tailwind reading the caption claims under the three faces` case reads the same values
-at 1280 px and 390 px, and the alignment at 768 px; see the
-[browser setup proofs](../tests/setupBrowser.test.ts).
+`J4 compares the three faces through the Stylesheets buttons` case reads them through the buttons in
+every variant, as the following table states. The
+`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads
+the same values at 1280 px and 390 px, and the alignment at 768 px; see the
+[browser setup proofs](../tests/setupBrowser.test.ts). The
+`changes alignment at each mapped sm boundary under every face` case reads the Mapped sm breakpoint
+specimen at 575, 576, 639, and 640 px, and the
+`paints and clears the mapped focus halo through Tab under every face and theme` case reads the
+link's 4 px focus halo in its face's color after Tab and `none` after the next Tab; see the
+[showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-| Specimen                                  | Reading                                                                                | Bootstrap                | Tailwind, no layer       | Tailwind + layer         |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ | ------------------------ | ------------------------ |
-| Bootstrap card on Tailwind's reset        | `font-weight` of `card-title`, `margin-bottom` of `card-text` and of a bare `p`        | `500`, `16px`, `16px`    | `500`, `16px`, `16px`    | `500`, `16px`, `0px`     |
-| Bare heading beside a heading class       | `font-size` of a bare `h5` and of `p.h5`                                               | `20px`, `20px`           | `20px`, `20px`           | `16px`, `20px`           |
-| Bare image and list                       | `display` of `img`, `list-style-type` of `ul`                                          | `inline`, `disc`         | `block`, `none`          | `block`, `none`          |
-| Hidden attribute with a display utility   | `display` of `<div hidden class="d-flex">`                                             | `flex`                   | `none`                   | `none`                   |
-| Icon in a Bootstrap button                | `display` of `svg.bi`                                                                  | `inline`                 | `block`                  | `inline`                 |
-| Collapse, a name both systems declare     | `display` and `visibility` of `collapse` and `show`                                    | `block`, `visible`       | `block`, `collapse`      | `block`, `visible`       |
-| Container, a name both systems declare    | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px               | `12px`, `1140px`, `none` | `12px`, `1280px`, `none` | `12px`, `1140px`, `none` |
-| Tailwind padding on a Bootstrap button    | `padding-left` of `btn btn-primary px-8`                                               | `12px`                   | `32px`                   | `32px`                   |
-| Tailwind grid in a card body              | `display` of `card-body grid grid-cols-3`                                              | `block`                  | `grid`                   | `grid`                   |
-| Tailwind variant at the md breakpoint     | `display` of `md:flex` at 1280 px and 390 px                                           | `block`, `block`         | `flex`, `block`          | `flex`, `block`          |
-| Arbitrary margin value                    | `margin-top` of `mt-[1rem]`                                                            | `0px`                    | `16px`                   | `16px`                   |
-| Shared spacing, border, and radius        | `margin-top` of `mt-3`, `column-gap` of `gap-4`, `border-top-left-radius` of `rounded` | `16px`, `24px`, `6px`    | `16px`, `24px`, `6px`    | `12px`, `16px`, `4px`    |
-| Border width without a border style       | `border-top-width` of `border-1`                                                       | `0px`                    | `1px`                    | `1px`                    |
-| Pill radius beside rounded-full           | `border-top-left-radius` of `rounded-pill rounded-full`                                | `800px`                  | `800px`                  | `800px`                  |
-| Responsive alignment at the md breakpoint | `text-align` of `text-center text-md-start` at 1280 px and 390 px                      | `left`, `center`         | `left`, `center`         | `left`, `center`         |
+| Specimen                                  | Reading                                                                                                          | Bootstrap                                                                                  | Tailwind, no layer                                                                         | Tailwind + layer                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Bootstrap card on Tailwind's reset        | `font-weight` of `card-title`, `margin-bottom` of `card-text` and of a bare `p`                                  | `500`, `16px`, `16px`                                                                      | `500`, `16px`, `16px`                                                                      | `500`, `16px`, `0px`                                                                                |
+| Bare heading beside a heading class       | `font-size` of a bare `h5` and of `p.h5`                                                                         | `20px`, `20px`                                                                             | `20px`, `20px`                                                                             | `16px`, `20px`                                                                                      |
+| Bare image and list                       | `display` of `img`, `list-style-type` of `ul`                                                                    | `inline`, `disc`                                                                           | `block`, `none`                                                                            | `block`, `none`                                                                                     |
+| Hidden attribute with a display utility   | `display` of `<div hidden class="d-flex">`                                                                       | `flex`                                                                                     | `none`                                                                                     | `none`                                                                                              |
+| Icon in a Bootstrap button                | `display` of `svg.bi`                                                                                            | `inline`                                                                                   | `block`                                                                                    | `inline`                                                                                            |
+| Collapse, a name both systems declare     | `display` and `visibility` of `collapse` and `show`                                                              | `block`, `visible`                                                                         | `block`, `collapse`                                                                        | `block`, `visible`                                                                                  |
+| Container, a name both systems declare    | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px                                         | `12px`, `1140px`, `none`                                                                   | `12px`, `1280px`, `none`                                                                   | `12px`, `1280px`, `none`                                                                            |
+| Tailwind padding on a Bootstrap button    | `padding-left` of `btn btn-primary px-8`                                                                         | `12px`                                                                                     | `32px`                                                                                     | `32px`                                                                                              |
+| Tailwind grid in a card body              | `display` of `card-body grid grid-cols-3`                                                                        | `block`                                                                                    | `grid`                                                                                     | `grid`                                                                                              |
+| Tailwind variant at the md breakpoint     | `display` of `md:flex` at 1280 px and 390 px                                                                     | `block`, `block`                                                                           | `flex`, `block`                                                                            | `flex`, `block`                                                                                     |
+| Arbitrary margin value                    | `margin-top` of `mt-[1rem]`                                                                                      | `0px`                                                                                      | `16px`                                                                                     | `16px`                                                                                              |
+| Shared spacing, border, and radius        | `margin-top` of `mt-3`, `column-gap` of `gap-4`, `border-top-left-radius` of `rounded`                           | `16px`, `24px`, `6px`                                                                      | `16px`, `24px`, `6px`                                                                      | `12px`, `16px`, `4px`                                                                               |
+| Border width without a border style       | `border-top-width` of `border-1`                                                                                 | `0px`                                                                                      | `1px`                                                                                      | `1px`                                                                                               |
+| Pill radius beside rounded-full           | `border-top-left-radius` of `rounded-pill rounded-full`                                                          | `800px`                                                                                    | `800px`                                                                                    | `800px`                                                                                             |
+| Responsive alignment at the md breakpoint | `text-align` of `text-center text-md-start` at 1280 px and 390 px                                                | `left`, `center`                                                                           | `left`, `center`                                                                           | `left`, `center`                                                                                    |
+| Link in a Bootstrap alert                 | `color` and `background-color` of `alert` in light mode, then in dark mode                                       | `rgb(5, 81, 96)`, `rgb(207, 244, 252)`, `rgb(110, 223, 246)`, `rgb(3, 40, 48)`             | `rgb(5, 81, 96)`, `rgb(207, 244, 252)`, `rgb(110, 223, 246)`, `rgb(3, 40, 48)`             | `rgb(0, 95, 120)`, `rgb(206, 250, 254)`, `rgb(83, 234, 253)`, `rgb(5, 51, 69)`                      |
+| Bootstrap table with bare cells           | `border-bottom-color` of a bare `th` and `td` in light mode, then in dark mode                                   | `rgb(222, 226, 230)`, `rgb(73, 80, 87)`                                                    | `rgb(222, 226, 230)`, `rgb(73, 80, 87)`                                                    | `rgb(209, 213, 220)`, `rgb(74, 85, 101)`                                                            |
+| Primary button, page link, and focus ring | `background-color` of `btn-primary`, `color` of the link in light and dark mode, and its `--bs-focus-ring-color` | `rgb(13, 110, 253)`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`, `rgba(13, 110, 253, 0.25)` | `rgb(13, 110, 253)`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`, `rgba(13, 110, 253, 0.25)` | `rgb(21, 93, 252)`, `rgb(21, 93, 252)`, `rgb(142, 197, 255)`, `rgba(21, 93, 252, 0.25)`             |
+| Primary table colors                      | `background-color` and `color` of a cell in a `table table-primary` table                                        | `rgb(207, 226, 255)`, `rgb(0, 0, 0)`                                                       | `rgb(207, 226, 255)`, `rgb(0, 0, 0)`                                                       | `rgb(219, 234, 254)`, `rgb(0, 0, 0)`                                                                |
+| Radius and shadow scales                  | `border-top-left-radius` and `box-shadow` of `toast`, and the first family of its `font-family`                  | `16px`, `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`, `system-ui`                                | `16px`, `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`, `system-ui`                                | `16px`, `rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px`, `-apple-system` |
+| Mapped sm breakpoint                      | `text-align` of a `text-center text-sm-start` paragraph below and from the face's `sm` width                     | `center` below 576 px, `left` from 576 px                                                  | `center` below 576 px, `left` from 576 px                                                  | `center` below 640 px, `left` from 640 px                                                           |
 
 The hidden-attribute row is a preflight departure that the Tailwind compatibility sheet section
-states, and its specimen sets the `hidden` attribute.
+states, and its specimen sets the `hidden` attribute. The Link in a Bootstrap alert, Bootstrap
+table with bare cells, Primary button, page link, and focus ring, Primary table colors, Radius and
+shadow scales, and Mapped sm breakpoint rows read the token map: the `unexcluded` face keeps
+Bootstrap's values there, because it loads the `./bootstrap` sheet, and the `tailwindcss` face
+reads the mapped values the Token map subsection lists.
 
 ### Class coverage
 
@@ -2104,6 +2332,20 @@ page uses no `dark:` utility: the `TAILWIND_CLASSES` constant holds none, and th
 the page's class tokens to that constant. The Color mode buttons switch Bootstrap's color modes
 alone. See [dark mode](https://tailwindcss.com/docs/dark-mode) in Tailwind's documentation for the
 variant.
+
+To make the `dark:` variant follow the `data-bs-theme` attribute on a page of your own, add the
+following line to your Tailwind entry after the recipe:
+
+```css
+@custom-variant dark (&:where([data-bs-theme=dark], [data-bs-theme=dark] *));
+```
+
+With that line, Tailwind 4.3.3 compiles the `dark:bg-black` class under the
+`:where([data-bs-theme=dark], [data-bs-theme=dark] *)` selector and outside every
+`prefers-color-scheme` query, as the
+`compiles the dark variant fence onto the Bootstrap color mode attribute` case reads, with the
+compile without the line as the control; see the [guide proofs](../tests/guides.test.ts). The
+showcase keeps the exact recipe and adds no such line.
 
 ### Interaction
 
@@ -2240,9 +2482,9 @@ and the body background equal to `#fff` under `light` and `#212529` under `dark`
 mode's value. It also proves the page's lack of `style` attributes, which the Showcase introduction
 states, admitting only the sticky contents' `top` and `max-height` that the Header subsection
 states, and reads no `style` element in the body, with a planted inline attribute and planted
-`style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the
-Containers lead, the Container widths caption title, and the Containers contents link, with one
-fixture under 4.5 and one at or over it as the control.
+`style` elements as the control. Under the `tailwindcss` face it reads a contrast ratio of at least
+4.5 for the page heading, the Containers lead, the Container widths caption title, and the
+Containers contents link, with one fixture under 4.5 and one at or over it as the control.
 
 When the portfolio case runs and its placement checks pass, it writes the
 `tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the banner and the Contents region, the focus

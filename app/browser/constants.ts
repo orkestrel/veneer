@@ -531,7 +531,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'tailwindcss',
 		title: 'Tailwind on Bootstrap markup',
 		group: 'tailwindcss',
-		lead: 'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components to the utility names both systems declare.',
+		lead: 'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components and the utility names both systems declare to the tokens the layer maps.',
 	}),
 ])
 

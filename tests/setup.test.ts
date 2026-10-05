@@ -13,6 +13,8 @@ import {
 	encodeTokenHex,
 	collectTokenColors,
 	convertTokenColor,
+	measureTokenGamut,
+	readTokenLinear,
 	compareTokenColors,
 	resolveTokenPalette,
 	evaluateTokenOrigin,
@@ -82,6 +84,21 @@ describe('token record readers', () => {
 		expect(encodeTokenHex([-3, 127.5, 300])).toBe('#0080ff')
 		expect(compareTokenColors('#123456', '#143656')).toBe(2)
 		expect(() => readTokenChannels('transparent')).toThrow('Invalid token color')
+	})
+	it('reads linear channels and measures gamut membership and the clip distance of an OKLCH value', () => {
+		const inside = measureTokenGamut('oklch(54.6% 0.245 262.881)')
+		const outside = measureTokenGamut('oklch(79.5% 0.184 86.047)')
+		expect(inside.outside).toBe(false)
+		expect(inside.distance).toBeLessThan(0.001)
+		expect(outside.outside).toBe(true)
+		expect(outside.distance.toFixed(4)).toBe('0.0225')
+		expect(readTokenLinear('oklch(79.5% 0.184 86.047)').some((channel) => channel < 0)).toBe(true)
+		expect(measureTokenGamut('oklch(75% 0.183 55.934)').outside).toBe(true)
+		expect(readTokenLinear('oklch(75% 0.183 55.934)').some((channel) => channel > 1)).toBe(true)
+		expect(readTokenLinear('oklch(0% 0 none)').map(Math.abs)).toEqual([0, 0, 0])
+		expect(measureTokenGamut('oklch(0% 0 none)')).toEqual({ outside: false, distance: 0 })
+		expect(() => measureTokenGamut('#fff')).toThrow('Unsupported palette value')
+		expect(() => readTokenLinear('hsl(0 0% 0%)')).toThrow('Unsupported palette value')
 	})
 	it('reads recorded Chromium hexes and refuses changed raw values and conversion defects', () => {
 		const record = readPaletteRecord(paletteFixture)

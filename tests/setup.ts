@@ -38,6 +38,12 @@ export interface TokenColor {
 	readonly context?: 'dark'
 }
 
+/** Carries an OKLCH color's sRGB gamut membership and how far its per-channel clip moves it. */
+export interface TokenGamut {
+	readonly outside: boolean
+	readonly distance: number
+}
+
 /** Carries a role-keyed scale substitution or an explicitly kept literal. */
 export interface TokenMeasure {
 	readonly role: string
@@ -440,6 +446,27 @@ export function collectTokenColors(css: string): readonly TokenOccurrence[] {
  */
 export function convertTokenColor(raw: string): string {
 	if (raw.startsWith('#')) return encodeTokenHex(readTokenChannels(raw))
+	return encodeTokenHex(
+		readTokenLinear(raw).map(
+			(channel) =>
+				Math.sign(channel) *
+				(Math.abs(channel) <= 0.0031308
+					? Math.abs(channel) * 12.92
+					: 1.055 * Math.abs(channel) ** (1 / 2.4) - 0.055) *
+				255,
+		),
+	)
+}
+
+/**
+ * Reads an OKLCH value's linear sRGB channels before any clip.
+ * @param raw - The installed theme's raw OKLCH value.
+ * @returns The red, green, and blue linear channels, each outside [0, 1] where sRGB cannot hold it.
+ * @throws Thrown when the value is not an OKLCH spelling.
+ * @example
+ * readTokenLinear('oklch(0% 0 none)') // [0, 0, 0]
+ */
+export function readTokenLinear(raw: string): readonly number[] {
 	const match = /^oklch\(([\d.]+)% ([\d.]+) ([\d.]+|none)\)$/u.exec(raw)
 	if (!match) throw new Error('Unsupported palette value: ' + raw)
 	const lightness = Number(match[1]) / 100
@@ -450,20 +477,46 @@ export function convertTokenColor(raw: string): string {
 	const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
 	const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
 	const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
-	return encodeTokenHex(
-		[
-			4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-			-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-			-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-		].map(
-			(channel) =>
-				Math.sign(channel) *
-				(Math.abs(channel) <= 0.0031308
-					? Math.abs(channel) * 12.92
-					: 1.055 * Math.abs(channel) ** (1 / 2.4) - 0.055) *
-				255,
-		),
+	return [
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+	]
+}
+
+/**
+ * Measures whether an OKLCH value lies outside sRGB and how far the emitted hex moves it.
+ * @param raw - The installed theme's raw OKLCH value.
+ * @returns Whether a linear channel lies outside [0, 1] before the clip, and the OKLab distance
+ * from the source to the hex the `convertTokenColor` function emits.
+ * @throws Thrown when the value is not an OKLCH spelling.
+ * @example
+ * measureTokenGamut('oklch(79.5% 0.184 86.047)').outside // true
+ */
+export function measureTokenGamut(raw: string): TokenGamut {
+	const linear = readTokenLinear(raw)
+	const clipped = readTokenChannels(convertTokenColor(raw)).map((channel) =>
+		channel / 255 <= 0.04045 ? channel / 255 / 12.92 : ((channel / 255 + 0.055) / 1.055) ** 2.4,
 	)
+	const [source, target] = [linear, clipped].map((channels) => {
+		const red = requireValue(channels[0])
+		const green = requireValue(channels[1])
+		const blue = requireValue(channels[2])
+		const l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue)
+		const m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue)
+		const s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue)
+		return [
+			0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+			1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+			0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+		]
+	})
+	return {
+		outside: linear.some((channel) => channel < 0 || channel > 1),
+		distance: Math.hypot(
+			...requireValue(source).map((value, index) => value - requireValue(target?.[index])),
+		),
+	}
 }
 
 /**

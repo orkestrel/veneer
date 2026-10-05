@@ -25,7 +25,14 @@ await new GuideCommand({
 	const { requireValue } = await import('@orkestrel/test')
 	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
 	const { describe, expect, it } = await import('vitest')
-	const { RECIPE_INPUT } = await import('./setupServer.js')
+	const { resolve } = await import('node:path')
+	const { createScratch } = await import('@orkestrel/test/server')
+	const { LAYER_STATEMENT, measureTokenGamut, readPaletteRecord, readTokenRecord } =
+		await import('./setup.js')
+	const { RECIPE_INPUT, WORKSPACE_ROOT, compileRecipe, compileSass, compileTailwind } =
+		await import('./setupServer.js')
+	const { default: tokenFixture } = await import('./fixtures/tailwindcss/tokens.json')
+	const { default: paletteFixture } = await import('./fixtures/tailwindcss/palette.json')
 
 	describe('guides', () => {
 		it('indexes every manifest input', () => {
@@ -100,6 +107,150 @@ await new GuideCommand({
 			const guide = requireValue(files['guides/veneer.md'])
 			const fence = /### Load real Tailwind\r?\n[\s\S]*?```css\r?\n([\s\S]*?)\r?\n```/u.exec(guide)
 			expect(requireValue(fence?.[1]).replaceAll('\r\n', '\n')).toBe(RECIPE_INPUT)
+		})
+		it('pins the guide token table to the token record', () => {
+			const record = readTokenRecord(tokenFixture)
+			const roles = Map.groupBy(
+				record.palette.filter(({ token }) => token !== ''),
+				({ origin }) =>
+					'--bs-' +
+					requireValue(/^(?:base|step)\((?:light:|dark:)?([a-z0-9-]+)\)$/u.exec(origin)?.[1]),
+			)
+			const expected = [
+				...[...roles]
+					.toSorted(([first], [second]) => (first < second ? -1 : 1))
+					.map(([name, members]) => {
+						const ordered = members.toSorted(
+							(first, second) =>
+								Number(first.origin.includes('(dark:')) - Number(second.origin.includes('(dark:')),
+						)
+						const light = ordered.find(({ origin }) => !origin.includes('(dark:'))
+						const dark = ordered.find(({ origin }) => !origin.includes('(light:'))
+						return [
+							`\`${name}\``,
+							[...new Set(ordered.map(({ token }) => `\`${token}\``))].join(', '),
+							light === undefined ? '—' : `\`${light.light}\``,
+							dark === undefined ? '—' : `\`${dark.dark}\``,
+							ordered.map(({ origin }) => `\`${origin}\``).join(', '),
+						]
+					}),
+				...record.scale.map(({ role, token, value, literal }) => [
+					`\`${role}\``,
+					`\`${requireValue(token)}\``,
+					`\`${value}\``,
+					`\`${value}\``,
+					`\`${literal}\``,
+				]),
+			]
+			const lines = requireValue(files['guides/veneer.md']).split(/\r?\n/u)
+			const header =
+				/^\|\s*Bootstrap\s*\|\s*Tailwind token\s*\|\s*Light\s*\|\s*Dark\s*\|\s*Origin\s*\|$/u
+			expect(lines.filter((line) => header.test(line))).toHaveLength(1)
+			const start = lines.findIndex((line) => header.test(line)) + 2
+			expect(lines[start - 1]).toMatch(/^\|(?:\s*-+\s*\|){5}$/u)
+			const [live, planted, removed] = [
+				lines,
+				lines.toSpliced(
+					start,
+					0,
+					'| `--bs-planted` | `--color-planted` | `#123456` | `#123456` | `base(planted)` |',
+				),
+				lines.toSpliced(start, 1),
+			].map((source) =>
+				source
+					.slice(start, start + source.slice(start).findIndex((line) => !line.startsWith('|')))
+					.map((line) =>
+						line
+							.split('|')
+							.slice(1, -1)
+							.map((cell) => cell.trim()),
+					),
+			)
+			expect(live).toEqual(expected)
+			expect(live).toHaveLength(67)
+			expect(planted).not.toEqual(expected)
+			expect(removed).not.toEqual(expected)
+		})
+		it('reaches the sheet from a consumer theme through font, radius, and shadow references and never through a color', async () => {
+			const theme =
+				"@theme { --font-sans: 'Harbor Sans', sans-serif; --radius-md: 0.75rem; --shadow-md: 0 2px 8px rgb(1 2 3 / 0.4); --color-blue-600: #ff0000; }"
+			const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+			try {
+				const sheet = scratch.write('tailwindcss.css', compileSass('src/tailwindcss/index.scss'))
+				const [themed, prefixed] = await Promise.all(
+					[
+						RECIPE_INPUT,
+						RECIPE_INPUT.replace("@import 'tailwindcss';", "@import 'tailwindcss' prefix(tw);"),
+					].map((input) => compileRecipe(`${input}\n${theme}`, ['btn-primary'], sheet)),
+				)
+				for (const declaration of [
+					"--font-sans: 'Harbor Sans', sans-serif;",
+					'--radius-md: 0.75rem;',
+					'--shadow-md: 0 2px 8px rgb(1 2 3 / 0.4);',
+					'--bs-font-sans-serif: var(--font-sans,',
+					'--bs-border-radius: var(--radius-md, 0.375rem);',
+					'--bs-box-shadow: var(--shadow-md,',
+					'--bs-btn-bg: #155dfc;',
+				])
+					expect(themed).toContain(declaration)
+				expect(themed).not.toContain('var(--color-blue-600')
+				expect(themed).not.toMatch(/var\(--color-/u)
+				expect(themed).not.toContain('#ff0000')
+				expect(prefixed).toContain("--tw-font-sans: 'Harbor Sans', sans-serif;")
+				expect(prefixed).toContain('--bs-font-sans-serif: var(--font-sans,')
+				expect(prefixed).not.toMatch(/^\s*--(?:font-sans|radius-md|shadow-md):/mu)
+			} finally {
+				scratch.destroy()
+			}
+		})
+		it('reads seven hue bases outside sRGB and the farthest clip on yellow-500', () => {
+			const raws = new Map(
+				readPaletteRecord(paletteFixture).rows.map(({ name, raw }) => [name, raw]),
+			)
+			const readings = readTokenRecord(tokenFixture)
+				.palette.filter(({ origin }) => /^base\((?!gray|black|white)[a-z]+\)$/u.test(origin))
+				.map(({ token }) => ({ token, ...measureTokenGamut(requireValue(raws.get(token))) }))
+			expect(readings).toHaveLength(10)
+			expect(
+				readings
+					.filter(({ outside }) => outside)
+					.map(({ token }) => token)
+					.toSorted(),
+			).toEqual([
+				'--color-cyan-500',
+				'--color-green-700',
+				'--color-orange-400',
+				'--color-pink-600',
+				'--color-red-600',
+				'--color-teal-400',
+				'--color-yellow-500',
+			])
+			const farthest = requireValue(
+				readings.toSorted((first, second) => second.distance - first.distance)[0],
+			)
+			expect(farthest.token).toBe('--color-yellow-500')
+			expect(farthest.distance.toFixed(4)).toBe('0.0225')
+		})
+		it('compiles the dark variant fence onto the Bootstrap color mode attribute', async () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const fence = /### Color mode limit\r?\n[\s\S]*?```css\r?\n([\s\S]*?)\r?\n```/u.exec(guide)
+			const line = requireValue(fence?.[1]).replaceAll('\r\n', '\n')
+			expect(line).toBe(
+				'@custom-variant dark (&:where([data-bs-theme=dark], [data-bs-theme=dark] *));',
+			)
+			const [variant, plain] = await Promise.all(
+				[`\n${line}`, ''].map((addition) =>
+					compileTailwind(`${LAYER_STATEMENT}\n@import 'tailwindcss';${addition}`, [
+						'dark:bg-black',
+					]),
+				),
+			)
+			expect(variant).toContain(
+				'.dark\\:bg-black:where([data-bs-theme=dark], [data-bs-theme=dark] *) {',
+			)
+			expect(variant).not.toContain('prefers-color-scheme')
+			expect(plain).toContain('@media (prefers-color-scheme: dark) {\n    .dark\\:bg-black {')
+			expect(plain).not.toContain('[data-bs-theme=dark]')
 		})
 		it('reads the registry names claimed by the flagship fence', () => {
 			expect(TOKEN_NAMES.bootstrap.primary.base).toBe('--bs-primary')

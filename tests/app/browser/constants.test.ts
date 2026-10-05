@@ -173,7 +173,7 @@ describe('SECTIONS', () => {
 		const section = SECTIONS.find((entry) => entry.id === 'tailwindcss')
 		expect(section?.title).toBe('Tailwind on Bootstrap markup')
 		expect(section?.lead).toBe(
-			'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components to the utility names both systems declare.',
+			'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components and the utility names both systems declare to the tokens the layer maps.',
 		)
 	})
 
