@@ -1,4 +1,5 @@
 import type {
+	CaseTitle,
 	EngineRecord,
 	InventoryNode,
 	InventoryRecord,
@@ -14,14 +15,52 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
-import { createScratch } from '@orkestrel/test/server'
+import { createScratch, readInventory } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
 import { __unstable__loadDesignSystem, compile as compileTailwindCSS } from 'tailwindcss'
 import { CLASS_NAMES } from '../src/core/constants.js'
-import { collectLeaves, isEngineRecord, isInventoryRecord, isTailwindRecord } from './setup.js'
+import {
+	readCaseRegistrations,
+	collectLeaves,
+	isEngineRecord,
+	isInventoryRecord,
+	isTailwindRecord,
+} from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
+
+/**
+ * Reads TypeScript test titles from disk and separates todo and nonliteral titles.
+ * @param root - Workspace containing the tests directory. Default: WORKSPACE_ROOT.
+ * @returns Matchable, excluded, and todo titles with workspace-relative files and title lines.
+ * @throws Thrown when the test inventory cannot be read or a registration file yields no lexed titles.
+ * @example
+ * readCaseTitles().titles.some(({ title }) => title === 'guides') // true
+ */
+export function readCaseTitles(root = WORKSPACE_ROOT): {
+	readonly titles: readonly CaseTitle[]
+	readonly excluded: readonly CaseTitle[]
+	readonly todo: readonly CaseTitle[]
+} {
+	const titles: CaseTitle[] = []
+	const excluded: CaseTitle[] = []
+	const todo: CaseTitle[] = []
+	for (const [file, text] of Object.entries(
+		readInventory(root, ['tests'], { extensions: ['.ts'] }),
+	)) {
+		const registrations = readCaseRegistrations(text)
+		if (registrations.heads > 0 && registrations.titles.length === 0)
+			throw new Error(`lexed: ${file}: registration heads yielded no titles`)
+		for (const title of registrations.titles) {
+			const record: CaseTitle = { ...title, file }
+			if (record.modifiers.includes('todo')) todo.push(record)
+			else if (record.matcher === undefined) excluded.push(record)
+			else titles.push(record)
+		}
+	}
+	return { titles, excluded, todo }
+}
 
 /** Names the installed Tailwind package root. */
 export const TAILWIND_ROOT = dirname(

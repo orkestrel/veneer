@@ -12,6 +12,319 @@ import {
 	whereOf,
 } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
+import { escapeRegExp } from '@orkestrel/guide'
+
+/** Records an admitted guide citation and its location. */
+export interface CaseCitation {
+	readonly span: string
+	readonly line: number
+	readonly rule: 'word' | 'column'
+}
+
+/** Records a registration title, its modifiers, its matcher, and its optional disk location. */
+export interface CaseTitle {
+	readonly title: string
+	readonly line: number
+	readonly modifiers: readonly string[]
+	readonly file?: string
+	readonly matcher: RegExp | undefined
+}
+
+/** Maps quoted escape letters to their decoded values. */
+export const CASE_ESCAPES: Readonly<Record<string, string>> = Object.freeze({
+	n: '\n',
+	r: '\r',
+	t: '\t',
+	b: '\b',
+	f: '\f',
+	v: '\v',
+	'0': '\0',
+})
+
+/**
+ * Reads one lexical token, preserving literal values and hiding comments and string contents.
+ * @param source - TypeScript source text.
+ * @param offset - Offset at which to start reading, including trivia.
+ * @param previous - Preceding token, used to distinguish division from a regular expression. Default: an empty string.
+ * @returns Token bounds and text, with a decoded title for string tokens.
+ * @example
+ * readCaseToken(" 'panel'", 0).title // 'panel'
+ */
+export function readCaseToken(
+	source: string,
+	offset: number,
+	previous = '',
+): {
+	readonly start: number
+	readonly end: number
+	readonly text: string
+	readonly title?: string
+} {
+	let start = offset
+	while (start < source.length) {
+		const trivia = /^(?:\s+|\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$))/u.exec(source.slice(start))
+		if (trivia === null) break
+		start += trivia[0].length
+	}
+	const quote = source[start]
+	if (quote === "'" || quote === '"' || quote === '`') {
+		let title = ''
+		let end = start + 1
+		while (end < source.length) {
+			const character = source[end]
+			if (character === quote)
+				return { start, end: end + 1, text: source.slice(start, end + 1), title }
+			if (quote === '`' && source.startsWith('${', end)) {
+				const closing = scanCaseGroup(source, end + 1)
+				if (closing === undefined) break
+				title += '${...}'
+				end = closing
+			} else if (character === '\\') {
+				const escape =
+					/^\\(?:u\{([\da-fA-F]+)\}|u([\da-fA-F]{4})|x([\da-fA-F]{2})|(\r\n|[\s\S]))/u.exec(
+						source.slice(end),
+					)
+				if (escape === null) break
+				const hex = escape[1] ?? escape[2] ?? escape[3]
+				const value = escape[4] ?? ''
+				if (hex !== undefined) {
+					const point = Number.parseInt(hex, 16)
+					if (point > 0x10ffff) break
+					title += String.fromCodePoint(point)
+				} else if (!/^[\r\n\u2028\u2029]/u.test(value)) {
+					title += CASE_ESCAPES[value] ?? value
+				}
+				end += escape[0].length
+			} else {
+				if (quote !== '`' && /[\r\n\u2028\u2029]/u.test(character ?? ''))
+					return { start, end, text: source.slice(start, end) }
+				if (character === '\r') {
+					title += '\n'
+					end += source[end + 1] === '\n' ? 2 : 1
+				} else {
+					title += character
+					end += 1
+				}
+			}
+		}
+		return { start, end: source.length, text: source.slice(start) }
+	}
+	const identifier = /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(previous)
+	const keyword =
+		/^(?:await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|false|finally|for|function|if|import|in|instanceof|let|new|null|return|super|switch|this|throw|true|try|typeof|var|void|while|with|yield|implements|interface|package|private|protected|public|static)$/u.test(
+			previous,
+		)
+	const division =
+		(identifier && !keyword) ||
+		/^\d/u.test(previous) ||
+		/^["'`]/u.test(previous) ||
+		previous === ')' ||
+		previous === ']'
+	if (quote === '/' && !division) {
+		const expression = /^\/(?:\\[^\r\n]|\[(?:\\[^\r\n]|[^\]\\\r\n])*\]|[^/\\[\r\n])+\/[a-z]*/u.exec(
+			source.slice(start),
+		)
+		if (expression !== null)
+			return { start, end: start + expression[0].length, text: expression[0] }
+	}
+	const text = /^[\w$]+|=>|&&|\|\||\?\?|[^\s]/u.exec(source.slice(start))?.[0] ?? ''
+	return { start, end: start + text.length, text }
+}
+
+/**
+ * Skips a balanced bracket group while ignoring brackets in comments and literals.
+ * @param source - TypeScript source text.
+ * @param offset - Opening parenthesis, brace, bracket, or type-argument angle offset.
+ * @returns Offset after the matching close, or undefined for malformed groups.
+ * @example
+ * scanCaseGroup('(false)', 0) // 7
+ */
+export function scanCaseGroup(source: string, offset: number): number | undefined {
+	const opening = source[offset]
+	if (opening === undefined || !'([{<'.includes(opening)) return undefined
+	const pending = [opening]
+	let end = offset + 1
+	let previous = opening
+	while (end < source.length) {
+		const token = readCaseToken(source, end, previous)
+		if (token.end <= end || token.text === '') return undefined
+		if ('([{'.includes(token.text) || (opening === '<' && token.text === '<'))
+			pending.push(token.text)
+		else if (')]}'.includes(token.text) || (opening === '<' && token.text === '>')) {
+			if ('([{<'.indexOf(pending.pop() ?? '') !== ')]}>'.indexOf(token.text)) return undefined
+			if (pending.length === 0) return token.end
+		}
+		previous = token.text
+		end = token.end
+	}
+	return undefined
+}
+
+/**
+ * Reads literal titles from bounded Vitest registration forms outside comments and strings.
+ * @param source - TypeScript source text.
+ * @returns Decoded title records and the number of registration heads encountered.
+ * @remarks Reads only the registration grammar and never evaluates code.
+ * @example
+ * readCaseRegistrations("it('opens', () => {})").titles[0]?.title // 'opens'
+ */
+export function readCaseRegistrations(source: string): {
+	readonly titles: readonly CaseTitle[]
+	readonly heads: number
+} {
+	const titles: CaseTitle[] = []
+	let heads = 0
+	let offset = 0
+	let previous = ''
+	while (offset < source.length) {
+		const head = readCaseToken(source, offset, previous)
+		if (head.end <= offset) break
+		if (['it', 'test', 'describe'].includes(head.text) && previous !== '.') {
+			let next = readCaseToken(source, head.end, head.text)
+			const modifiers: string[] = []
+			if (
+				next.text === '(' ||
+				(next.text === '.' &&
+					/^(?:skip|only|todo|concurrent|each|skipIf|runIf)$/u.test(
+						readCaseToken(source, next.end, '.').text,
+					))
+			)
+				heads += 1
+			while (next.text === '.') {
+				const modifier = readCaseToken(source, next.end, '.')
+				modifiers.push(modifier.text)
+				next = readCaseToken(source, modifier.end, modifier.text)
+				if (next.text === '<') {
+					const end = scanCaseGroup(source, next.start)
+					if (end === undefined) {
+						next = modifier
+						break
+					}
+					next = readCaseToken(source, end, '>')
+				}
+				if (['each', 'skipIf', 'runIf'].includes(modifier.text) && next.text === '(') {
+					const end = scanCaseGroup(source, next.start)
+					if (end === undefined) {
+						next = modifier
+						break
+					}
+					next = readCaseToken(source, end, ')')
+				} else if (!['skip', 'only', 'todo', 'concurrent'].includes(modifier.text)) {
+					next = modifier
+					break
+				}
+			}
+			if (next.text === '(') {
+				const argument = readCaseToken(source, next.end, '(')
+				const following = readCaseToken(source, argument.end, argument.text)
+				if (argument.title !== undefined && [',', ')'].includes(following.text)) {
+					titles.push({
+						title: argument.title,
+						line: source.slice(0, argument.start).split(/\r\n|[\r\n\u2028\u2029]/u).length,
+						modifiers,
+						matcher: buildCaseMatcher(argument.title),
+					})
+				}
+			}
+		}
+		previous = head.text
+		offset = head.end
+	}
+	return { titles, heads }
+}
+
+/**
+ * Reads case citations outside fenced examples with their opening line and admission rule.
+ * @param guide - Markdown guide text.
+ * @returns Word citations and single-span cells under Case or Cases headers.
+ * @example
+ * readCaseCitations('The `opens a panel` case')[0]?.line // 1
+ */
+export function readCaseCitations(guide: string): readonly CaseCitation[] {
+	const citations: CaseCitation[] = []
+	const lines = guide.split(/\r?\n/u)
+	let offset = 0
+	let columns: readonly number[] = []
+	let fence = ''
+	for (const [index, line] of lines.entries()) {
+		const marker = /^\s*(`{3,}|~{3,})/u.exec(line)?.[1]
+		if (marker !== undefined) {
+			if (fence === '') fence = marker
+			else if (marker[0] === fence[0] && marker.length >= fence.length) fence = ''
+		} else if (fence === '') {
+			const cells = line.split('|')
+			if (!line.startsWith('|')) columns = []
+			if (line.startsWith('|') && /^\|[\s:|-]+\|\s*$/u.test(lines[index + 1] ?? '')) {
+				columns = cells.flatMap((cell, column) => (/^Cases?$/u.test(cell.trim()) ? [column] : []))
+			}
+			for (const match of line.matchAll(/`([^`]+)`/gu)) {
+				const span = match[1]
+				if (span === undefined) continue
+				const column = line.slice(0, match.index).split('|').length - 1
+				const suffix = guide.slice(offset + match.index + match[0].length)
+				if (columns.includes(column) && cells[column]?.trim() === match[0]) {
+					citations.push({ span, line: index + 1, rule: 'column' })
+				} else if (/^(?:\s|[),]|and\b|`[^`]+`)*cases?\b/u.test(suffix)) {
+					citations.push({ span, line: index + 1, rule: 'word' })
+				}
+			}
+		}
+		offset += line.length + (guide[offset + line.length] === '\r' ? 2 : 1)
+	}
+	return citations
+}
+
+/**
+ * Builds an anchored literal title matcher with Vitest fields widened to arbitrary text.
+ * @param title - A parsed title with template expressions represented as placeholder fields.
+ * @returns The matcher, or undefined when the literal text has no letter or digit.
+ * @example
+ * buildCaseMatcher('opens %s panels')?.test('opens three panels') // true
+ */
+export function buildCaseMatcher(title: string): RegExp | undefined {
+	let pattern = ''
+	let literal = ''
+	let offset = 0
+	for (const match of title.matchAll(/%[sd]|\$[\w]+|\$\{[^}]*\}/gu)) {
+		const part = title.slice(offset, match.index)
+		literal += part
+		pattern += escapeRegExp(part) + '[\\s\\S]*'
+		offset = match.index + match[0].length
+	}
+	literal += title.slice(offset)
+	if (!/[\p{L}\p{N}]/u.test(literal)) return undefined
+	pattern += escapeRegExp(title.slice(offset))
+	return new RegExp(`^(?:${pattern})$`, 'u')
+}
+
+/**
+ * Filters citations without a stored matcher from a non-todo title.
+ * @param citations - Admitted guide spans.
+ * @param titles - Title records with stored matchers; neither collection is modified.
+ * @returns Unresolved citation records.
+ * @example
+ * filterUnresolvedCases(readCaseCitations('`missing` case'), [])[0]?.span // 'missing'
+ */
+export function filterUnresolvedCases(
+	citations: readonly CaseCitation[],
+	titles: readonly CaseTitle[],
+): readonly CaseCitation[] {
+	return citations.filter(
+		({ span }) =>
+			!titles.some(({ matcher, modifiers }) => !modifiers.includes('todo') && matcher?.test(span)),
+	)
+}
+
+/**
+ * Describes unresolved citations with their guide lines.
+ * @param unresolved - Unresolved citation records.
+ * @returns One line per unresolved span, or an empty string when every span resolves.
+ * @example
+ * describeUnresolvedCases(readCaseCitations('`missing` case')) // '1: missing'
+ */
+export function describeUnresolvedCases(unresolved: readonly CaseCitation[]): string {
+	return unresolved.map(({ line, span }) => `${line}: ${span}`).join('\n')
+}
 
 /** Carries a Chromium palette serialization and its rounding provenance. */
 export interface PaletteRow {

@@ -27,14 +27,57 @@ await new GuideCommand({
 	const { describe, expect, it } = await import('vitest')
 	const { resolve } = await import('node:path')
 	const { createScratch } = await import('@orkestrel/test/server')
-	const { LAYER_STATEMENT, measureTokenGamut, readPaletteRecord, readTokenRecord } =
-		await import('./setup.js')
-	const { RECIPE_INPUT, WORKSPACE_ROOT, compileRecipe, compileSass, compileTailwind } =
-		await import('./setupServer.js')
+	const {
+		LAYER_STATEMENT,
+		measureTokenGamut,
+		readPaletteRecord,
+		readTokenRecord,
+		readCaseCitations,
+		filterUnresolvedCases,
+		describeUnresolvedCases,
+	} = await import('./setup.js')
+	const {
+		RECIPE_INPUT,
+		WORKSPACE_ROOT,
+		compileRecipe,
+		compileSass,
+		compileTailwind,
+		readCaseTitles,
+	} = await import('./setupServer.js')
 	const { default: tokenFixture } = await import('./fixtures/tailwindcss/tokens.json')
 	const { default: paletteFixture } = await import('./fixtures/tailwindcss/palette.json')
 
 	describe('guides', () => {
+		it('resolves every cited case span to a test title', () => {
+			const citations = readCaseCitations(requireValue(files['guides/veneer.md']))
+			const { titles, excluded, todo } = readCaseTitles()
+			const unresolved = filterUnresolvedCases(citations, titles)
+			const message = describeUnresolvedCases(unresolved)
+			console.info(
+				JSON.stringify({
+					spans: citations.length,
+					titles: titles.length,
+					resolved: citations.length - unresolved.length,
+					excluded: excluded.length,
+					todo: todo.length,
+				}),
+			)
+			expect(citations.length).toBeGreaterThan(0)
+			expect(citations).toContainEqual({
+				span: 'partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap',
+				line: 1283,
+				rule: 'column',
+			})
+			expect(citations).toContainEqual({
+				span: 'places every registered state and writes the variant artifact',
+				line: 2448,
+				rule: 'word',
+			})
+			expect(new Set(citations.map(({ rule }) => rule))).toEqual(new Set(['word', 'column']))
+			expect(titles.length).toBeGreaterThan(0)
+			expect(unresolved, message).toEqual([])
+		})
+
 		it('indexes every manifest input', () => {
 			expect(root.length).toBeGreaterThan(0)
 			expect(report.input).toEqual([])

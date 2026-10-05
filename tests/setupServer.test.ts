@@ -14,6 +14,7 @@ import {
 } from './setup.js'
 import {
 	TAILWIND_ROOT,
+	readCaseTitles,
 	TAILWIND_INPUT,
 	digestPackage,
 	readTailwindStylesheet,
@@ -41,6 +42,100 @@ import {
 	collectStatements,
 	diffStatements,
 } from './setupServer.js'
+
+describe('test title inventory', () => {
+	it('reads nested TypeScript registrations and excludes placeholder-only titles', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'tests/nested/cases.ts',
+				[
+					"describe('suite', () => {",
+					'  it("double quoted", () => {})',
+					'  test(`plain template`, () => {})',
+					"  it.each(['value'])('reads %s at %d', () => {})",
+					"  it.skipIf(false)('conditional', () => {})",
+					'  it(`reads ${choose({ value: 1 })} result`, () => {})',
+					"  it.each([{ name: 'value' }])('$name', () => {})",
+					"  it('%s%d', () => {})",
+					'  test(`${value}`, () => {})',
+					"  // it('comment impostor', () => {})",
+					'  const source = "it(\'string impostor\', () => {})"',
+					"  other('non-test', () => {})",
+					'  it(title, () => {})',
+					'})',
+				].join('\n'),
+			)
+			scratch.write('tests/root.ts', "test('root title', () => {})")
+			scratch.write('tests/conditional.ts', "it.runIf(true)('enabled title', () => {})")
+			scratch.write('tests/ignored.js', "it('wrong extension', () => {})")
+			scratch.write('outside.ts', "it('outside tree', () => {})")
+			scratch.write('tests/punctuation.ts', "it.each([])('$plugin-$motion', () => {})")
+			scratch.write('tests/pending.ts', "it.only.todo('pending title')")
+			const { titles, excluded, todo } = readCaseTitles(scratch.path)
+			expect(
+				titles
+					.map(({ title, file, line }) => ({ title, file, line }))
+					.sort((first, second) => first.line - second.line),
+			).toEqual([
+				{ title: 'enabled title', file: 'tests/conditional.ts', line: 1 },
+				{ title: 'suite', file: 'tests/nested/cases.ts', line: 1 },
+				{ title: 'root title', file: 'tests/root.ts', line: 1 },
+				{ title: 'double quoted', file: 'tests/nested/cases.ts', line: 2 },
+				{ title: 'plain template', file: 'tests/nested/cases.ts', line: 3 },
+				{ title: 'reads %s at %d', file: 'tests/nested/cases.ts', line: 4 },
+				{ title: 'conditional', file: 'tests/nested/cases.ts', line: 5 },
+				{ title: 'reads ${...} result', file: 'tests/nested/cases.ts', line: 6 },
+			])
+			expect(
+				excluded
+					.toSorted((first, second) => first.line - second.line)
+					.map(({ title, file, line }) => ({ title, file, line })),
+			).toEqual([
+				{ title: '$plugin-$motion', file: 'tests/punctuation.ts', line: 1 },
+				{ title: '$name', file: 'tests/nested/cases.ts', line: 7 },
+				{ title: '%s%d', file: 'tests/nested/cases.ts', line: 8 },
+				{ title: '${...}', file: 'tests/nested/cases.ts', line: 9 },
+			])
+			expect(
+				titles
+					.find(({ title }) => title === 'reads ${...} result')
+					?.matcher?.test('reads a nested value result'),
+			).toBe(true)
+			expect(titles.some(({ matcher }) => matcher?.test('walks the moon on a Tuesday'))).toBe(false)
+			expect(todo).toMatchObject([
+				{ title: 'pending title', file: 'tests/pending.ts', line: 1, modifiers: ['only', 'todo'] },
+			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('returns no titles for an empty test tree and reports missing roots', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.ensure('tests')
+			expect(readCaseTitles(scratch.path)).toEqual({ titles: [], excluded: [], todo: [] })
+			expect(() => readCaseTitles(resolve(scratch.path, 'missing'))).toThrow('ENOENT')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('reports a lexed failure for a registration file without titles', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('tests/literals.ts', '// it(\nconst source = "test.todo(ghost)"')
+			expect(readCaseTitles(scratch.path)).toEqual({ titles: [], excluded: [], todo: [] })
+			scratch.write('tests/broken.ts', "it('unterminated\n")
+			expect(() => readCaseTitles(scratch.path)).toThrow(
+				'lexed: tests/broken.ts: registration heads yielded no titles',
+			)
+			scratch.write('tests/broken.ts', 'test.skipIf(true)(dynamic)')
+			expect(() => readCaseTitles(scratch.path)).toThrow('lexed: tests/broken.ts')
+		} finally {
+			scratch.destroy()
+		}
+	})
+})
 
 describe('Tailwind disk inventory', () => {
 	it('hashes sorted package paths and changes when one byte changes', () => {

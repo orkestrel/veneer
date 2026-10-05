@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
+import {
+	buildCaseMatcher,
+	describeUnresolvedCases,
+	filterUnresolvedCases,
+	CASE_ESCAPES,
+	readCaseCitations,
+	readCaseToken,
+	scanCaseGroup,
+	readCaseRegistrations,
+} from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { readCuration } from './setup.js'
 import tokenFixture from './fixtures/tailwindcss/tokens.json'
@@ -22,6 +32,260 @@ import {
 	readTokenCoverage,
 	readTokenFunctions,
 } from './setup.js'
+
+describe('guide case readers', () => {
+	it('reads lexical tokens with escapes and hides comments and literal contents', () => {
+		expect(Object.isFrozen(CASE_ESCAPES)).toBe(true)
+		const source = '// ignored\n/* ignored */ "panel\\\" title"'
+		expect(readCaseToken(source, 0)).toEqual({
+			start: 25,
+			end: source.length,
+			text: '"panel\\\" title"',
+			title: 'panel" title',
+		})
+		expect(readCaseToken("'\\x41\\u0042\\u{1f600}\\n\\t\\\\\\\'\\q\\0\\b\\f\\v\\r'", 0).title).toBe(
+			"AB😀\n\t\\'q\0\b\f\v\r",
+		)
+		expect(readCaseToken("'joined\\\r\nline'", 0).title).toBe('joinedline')
+		expect(readCaseToken('`first\r\nsecond\rthird`', 0).title).toBe('first\nsecond\nthird')
+		expect(readCaseToken('`reads ${choose({ value: `nested ${1}` })} result`', 0).title).toBe(
+			'reads ${...} result',
+		)
+		expect(readCaseToken('/["\']it\\(/u', 0, '=')).toEqual({
+			start: 0,
+			end: 11,
+			text: '/["\']it\\(/u',
+		})
+		expect(readCaseToken('/ 2', 0, 'value').text).toBe('/')
+		expect(readCaseToken('/* unfinished', 0).text).toBe('')
+		expect(readCaseToken('', 0).text).toBe('')
+		expect(readCaseToken("'unfinished", 0).title).toBeUndefined()
+		expect(readCaseToken("'invalid\nline'", 0).title).toBeUndefined()
+		expect(readCaseToken("'\\u{110000}'", 0).title).toBeUndefined()
+	})
+	it('balances modifier arguments and template substitutions through nested literals', () => {
+		const source =
+			'({ values: [")", `text ${choose({ brace: "}" })}`, /[)]/], /* ) */ ready: true })'
+		expect(scanCaseGroup(source, 0)).toBe(source.length)
+		expect(scanCaseGroup('(// )\ntrue)', 0)).toBe(11)
+		expect(scanCaseGroup('([)]', 0)).toBeUndefined()
+		expect(scanCaseGroup('(true', 0)).toBeUndefined()
+		expect(scanCaseGroup('("unfinished)', 0)).toBeUndefined()
+		expect(scanCaseGroup('word', 0)).toBeUndefined()
+		expect(scanCaseGroup('', 0)).toBeUndefined()
+		const generic = '<Record<string, { value: readonly string[] }>>'
+		expect(scanCaseGroup(generic, 0)).toBe(generic.length)
+	})
+	it('reads the bounded registration grammar and opening lines without literal impostors', () => {
+		const source = [
+			"describe.only('suite', () => {",
+			"it.skip('skipped title', () => {})",
+			'test.todo("pending title")',
+			'it.concurrent.each(',
+			'  [{ value: `nested ${choose({ text: ")" })}` }],',
+			') /* between calls */ (',
+			"  'parameter %s', () => {})",
+			'test.skipIf((() => [false, ")"])()[0])("conditional", () => {})',
+			'describe.runIf(true)(`first line',
+			'${choose({ value: `nested ${1}` })} last line`, () => {})',
+			"it.only.concurrent.runIf(true)('chained', () => {})",
+			"// it('line comment impostor', () => {})",
+			"/* test('block comment impostor', () => {}) */",
+			'const text = "it(\'string impostor\', () => {})"',
+			'const template = `it("template impostor", () => {}) ${"test(\\"nested impostor\\")"}`',
+			'const pattern = /it\\(["\']regex impostor["\']/u',
+			"object.it('property impostor', () => {})",
+			"it.extend('unsupported modifier', () => {})",
+			"it('dynamic ' + suffix, () => {})",
+			'it(dynamic, () => {})',
+			"it /* comment */ .runIf(/* ) */ true)(/* title */ 'spaced', () => {})",
+			"it.each<Scenario>([{ name: 'value' }])('$name', () => {})",
+			'})',
+		].join('\n')
+		expect(
+			readCaseRegistrations(source).titles.map(({ title, line, modifiers }) => ({
+				title,
+				line,
+				modifiers,
+			})),
+		).toEqual([
+			{ title: 'suite', line: 1, modifiers: ['only'] },
+			{ title: 'skipped title', line: 2, modifiers: ['skip'] },
+			{ title: 'pending title', line: 3, modifiers: ['todo'] },
+			{ title: 'parameter %s', line: 7, modifiers: ['concurrent', 'each'] },
+			{ title: 'conditional', line: 8, modifiers: ['skipIf'] },
+			{ title: 'first line\n${...} last line', line: 9, modifiers: ['runIf'] },
+			{ title: 'chained', line: 11, modifiers: ['only', 'concurrent', 'runIf'] },
+			{ title: 'spaced', line: 21, modifiers: ['runIf'] },
+			{ title: '$name', line: 22, modifiers: ['each'] },
+		])
+		expect(readCaseRegistrations("it(\r\n'opening quote', () => {})").titles).toMatchObject([
+			{ title: 'opening quote', line: 2, modifiers: [] },
+		])
+		expect(readCaseRegistrations('')).toEqual({ titles: [], heads: 0 })
+		expect(readCaseRegistrations('it.each(["unfinished"]')).toEqual({ titles: [], heads: 1 })
+	})
+	it('distinguishes regex literals after operators from division after values', () => {
+		expect(readCaseRegistrations("x && /it('ghost')/")).toEqual({ titles: [], heads: 0 })
+		expect(
+			readCaseRegistrations("ok || /'/\nit('real registration', () => {})").titles.map(
+				({ title }) => title,
+			),
+		).toEqual(['real registration'])
+		for (const previous of ['value', '12', "'value'", '`value`', ')', ']'])
+			expect(readCaseToken('/ 2', 0, previous).text).toBe('/')
+		for (const previous of ['&&', '||', '??', '+', 'return', 'throw', 'typeof', 'yield'])
+			expect(readCaseToken("/it('ghost')/", 0, previous).text).toBe("/it('ghost')/")
+	})
+	it('recovers the next registration after an unterminated quoted line', () => {
+		const source = "it('broken\nit('after bad line', () => {})"
+		expect(readCaseToken(source, 3)).toEqual({ start: 3, end: 10, text: "'broken" })
+		expect(
+			readCaseRegistrations(source).titles.map(({ title, line }) => ({ title, line })),
+		).toEqual([{ title: 'after bad line', line: 2 }])
+	})
+	it('admits word citations and lists with punctuation across line endings', () => {
+		expect(
+			readCaseCitations('The (`first`), `second` and `third`\r\ncases; `fourth` case.'),
+		).toEqual([
+			{ span: 'first', line: 1, rule: 'word' },
+			{ span: 'second', line: 1, rule: 'word' },
+			{ span: 'third', line: 1, rule: 'word' },
+			{ span: 'fourth', line: 2, rule: 'word' },
+		])
+		expect(readCaseCitations('`first`\ncase\n`second` case')).toEqual([
+			{ span: 'first', line: 1, rule: 'word' },
+			{ span: 'second', line: 3, rule: 'word' },
+		])
+	})
+	it('ignores examples and prose inside case columns', () => {
+		expect(readCaseCitations('```ts\n`example` case\n```\n~~~text\n`other` case\n~~~')).toEqual([])
+		expect(
+			readCaseCitations(
+				'| Cases |\n| --- |\n| prose with `CAPTURE=1` |\n| `light-390` and `dark-1280` |',
+			),
+		).toEqual([])
+		expect(readCaseCitations('| Reading |\n| --- |\n| `1280px` |\n\n`ordinary`')).toEqual([])
+		expect(readCaseCitations('')).toEqual([])
+	})
+	it('anchors literals and widens only declared title placeholders', () => {
+		const literal = buildCaseMatcher('reads [a.b] (x+y)? ^z$ {2} | \\ path')
+		expect(literal?.test('reads [a.b] (x+y)? ^z$ {2} | \\ path')).toBe(true)
+		expect(literal?.test('prefix reads [a.b] (x+y)? ^z$ {2} | \\ path')).toBe(false)
+		expect(buildCaseMatcher('literal')?.test('literal suffix')).toBe(false)
+		expect(buildCaseMatcher('literal')?.test('literal\n')).toBe(false)
+		expect(
+			buildCaseMatcher('reads %s at %d with $name and ${value}')?.test(
+				'reads panels at 42 with night and anything',
+			),
+		).toBe(true)
+		expect(buildCaseMatcher('reads %s')?.test('reads ')).toBe(true)
+		expect(buildCaseMatcher('reads %s')?.test('reads first\nsecond')).toBe(true)
+		expect(buildCaseMatcher('reads %f')?.test('reads 1.5')).toBe(false)
+		expect(buildCaseMatcher('reads %f')?.test('reads %f')).toBe(true)
+		expect(buildCaseMatcher('$name')).toBeUndefined()
+		expect(buildCaseMatcher('%s%d${value}$name')).toBeUndefined()
+		expect(buildCaseMatcher('')).toBeUndefined()
+		expect(buildCaseMatcher('$plugin-$motion')).toBeUndefined()
+		expect(buildCaseMatcher(' -- ')).toBeUndefined()
+		expect(buildCaseMatcher('é %s')?.test('é anything')).toBe(true)
+		expect(buildCaseMatcher('1 %s')?.test('1 anything')).toBe(true)
+	})
+	it('reports every unresolved span with its line', () => {
+		const citations = readCaseCitations('`first` case\n`second` case\n`third` case')
+		const unresolved = filterUnresolvedCases(citations, [
+			{ title: 'second', line: 1, modifiers: [], matcher: /^second$/u },
+		])
+		expect(unresolved).toEqual([citations[0], citations[2]])
+		expect(describeUnresolvedCases(unresolved)).toBe('1: first\n3: third')
+		expect(
+			describeUnresolvedCases(
+				filterUnresolvedCases(citations, [
+					{ title: 'first', line: 1, modifiers: [], matcher: /^first$/u },
+					{ title: 'second', line: 1, modifiers: [], matcher: /^second$/u },
+					{ title: 'third', line: 1, modifiers: [], matcher: /^third$/u },
+				]),
+			),
+		).toBe('')
+		expect(
+			filterUnresolvedCases(citations, [
+				{ title: 'first', line: 1, modifiers: [], matcher: /^second$/u },
+			]),
+		).toEqual([citations[0], citations[2]])
+	})
+	it('names a planted unresolved word citation', () => {
+		const source = 'the `an existing title` case'
+		const planted = readCaseCitations(source + '\n\nthe `walks the moon on a Tuesday` case')
+		const message = describeUnresolvedCases(
+			filterUnresolvedCases(planted, [
+				{
+					title: 'an existing title',
+					line: 1,
+					modifiers: [],
+					matcher: buildCaseMatcher('an existing title'),
+				},
+			]),
+		)
+		expect(message).toBe('3: walks the moon on a Tuesday')
+	})
+	it('does not read a planted CSS value as a citation', () => {
+		const citations = readCaseCitations(guide)
+		expect(readCaseCitations(guide + '\n\n`1280px`')).toHaveLength(citations.length)
+	})
+	it('resolves a single-span case column when its title exists', () => {
+		const column = readCaseCitations('| Case |\n| --- |\n| `walks the moon on a Tuesday` |')
+		expect(column).toEqual([{ span: 'walks the moon on a Tuesday', line: 3, rule: 'column' }])
+		expect(
+			describeUnresolvedCases(
+				filterUnresolvedCases(column, [
+					{
+						title: 'walks the moon on a Tuesday',
+						line: 1,
+						modifiers: [],
+						matcher: buildCaseMatcher('walks the moon on a Tuesday'),
+					},
+				]),
+			),
+		).toBe('')
+	})
+	it('refuses a single-span cases column when its title is absent', () => {
+		const column = readCaseCitations('| Cases |\n| --- |\n| `walks the moon on a Tuesday` |')
+		expect(describeUnresolvedCases(filterUnresolvedCases(column, []))).toBe(
+			'3: walks the moon on a Tuesday',
+		)
+	})
+	it('refuses a planted citation despite a catch-all title', () => {
+		const planted = readCaseCitations('the `walks the moon on a Tuesday` case')
+		expect(
+			describeUnresolvedCases(
+				filterUnresolvedCases(planted, [
+					{ title: '$name', line: 1, modifiers: [], matcher: buildCaseMatcher('$name') },
+				]),
+			),
+		).toBe('1: walks the moon on a Tuesday')
+	})
+	it('refuses a planted citation despite punctuation between placeholders', () => {
+		const planted = readCaseCitations('the `walks-the-moon` case')
+		const titles = [
+			{
+				title: '$plugin-$motion',
+				line: 1,
+				modifiers: [],
+				matcher: buildCaseMatcher('$plugin-$motion'),
+			},
+		]
+		expect(describeUnresolvedCases(filterUnresolvedCases(planted, titles))).toBe(
+			'1: walks-the-moon',
+		)
+	})
+	it('refuses a planted citation backed only by a todo title', () => {
+		const planted = readCaseCitations('the `walks the moon on a Tuesday` case')
+		const titles = readCaseRegistrations("it.only.todo('walks the moon on a Tuesday')").titles
+		expect(describeUnresolvedCases(filterUnresolvedCases(planted, titles))).toBe(
+			'1: walks the moon on a Tuesday',
+		)
+	})
+})
 
 describe('token record readers', () => {
 	it('accepts the written records and refuses malformed fields and rows', () => {
