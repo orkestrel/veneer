@@ -1432,8 +1432,8 @@ you can set the `mb-2` class on each `dd` element and the `mb-4` class on the `d
 or your own rule. A direct-child `hr` element of a `.card` element keeps Bootstrap's vertical
 margins under the `bootstrap` face and reads preflight's `0px` margins under the `tailwindcss`
 face; no documented markup carries it and no case reads it. The
-`attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths`
-case admits those description-list margin rows through the preservation reader; see the
+`attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px`
+cases admit those description-list margin rows through the preservation reader; see the
 [browser setup](../tests/setupBrowser.ts) and the [journey proofs](../tests/app/browser/integration.test.ts).
 
 The `pins every curation witness against the tuned sheet alone and rejects each removed repair` case
@@ -2167,7 +2167,7 @@ elements the document holds, as the following table states:
 | ------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bootstrap          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                                                                                                                                                                                                                           |
 | Tailwind, no layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name                                                                                                                                                                                                      |
-| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep the look the `./tailwindcss` sheet alone gives them, with Tailwind's mapped colors and scales, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at both widths` case reads over every main-region component signature at 1280 and 390 px |
+| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep the look the `./tailwindcss` sheet alone gives them, with Tailwind's mapped colors and scales, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px` cases read across every main-region component signature at 1280 and 390 px |
 
 The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
 face on load. The
@@ -2201,9 +2201,9 @@ the faces' specimen heights differ by fractions of a pixel, and reads the engine
 the three faces; under the `unexcluded` face it deletes Tailwind's `.collapse` rule as the control
 and reads each shown panel `visible`.
 
-The `partitions the shared names under the three faces at both widths` case proves what each face
-computes on the page's shared names. It runs in the `light-1280` project and reads 1280 px and
-390 px. It reads every longhand under each face on one element per signature, the element's tag,
+The `partitions the shared names under the three faces at $width px` cases prove what each face
+computes on the page's shared names. Each builds its page from the `light-1280` variant at its named
+width, 1280 px or 390 px, and § Variant placement names the project that runs it. Each reads every longhand under each face on one element per signature, the element's tag,
 sorted classes, nearest `data-bs-theme` value, and open state, among the elements that carry a
 shared name, and partitions each longhand by the system that wins it:
 
@@ -2608,7 +2608,11 @@ each table.
 ### Variant placement
 
 A case runs in every variant unless the `JOURNEY_PLACEMENTS` or `COMPONENT_TABLES` constant places
-it, as the following table states; see the [journey setup](../tests/setupBrowser.ts):
+it, as the following table states; see the [journey setup](../tests/setupBrowser.ts). The preservation
+and partition cases each register their 1280 px and 390 px halves in the `dark-390` project. Each
+half builds its page from the `light-1280` variant object at its named width and restores the host
+viewport afterwards. The `theme` header table runs in `light-390`.
+Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
 
 | Variant      | Header tables               | Component tables                                                                         | Shared cases                      |
 | ------------ | --------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |

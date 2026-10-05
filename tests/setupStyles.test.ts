@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import { cdp } from 'vitest/browser'
+import { isCDPSender, readCDPField } from './setupBrowser.js'
+import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import plain from './fixtures/styles/plain.css?inline'
 import layered from './fixtures/styles/layered.css?inline'
 import adjacent from './fixtures/styles/adjacent.css?inline'
@@ -43,6 +45,49 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('keeps cached longhand keys order and values for each window element kind and pseudo', () => {
+		const frame = createPreflightFrame('')
+		try {
+			for (const target of [document, frame.document]) {
+				for (const tag of ['div', 'input', 'li', 'dialog', 'svg']) {
+					for (const index of [0, 1]) {
+						const element =
+							tag === 'svg'
+								? target.createElementNS('http://www.w3.org/2000/svg', 'svg')
+								: target.createElement(tag)
+						element.setAttribute(
+							'style',
+							`--lane-${index}: ${index}; color: rgb(${index + 10}, 20, 30)`,
+						)
+						target.body.append(element)
+						try {
+							for (const pseudo of [
+								undefined,
+								'::before',
+								'::after',
+								'::placeholder',
+								'::file-selector-button',
+								'::backdrop',
+								'::marker',
+								'::first-letter',
+								'::first-line',
+							]) {
+								const style = requireValue(target.defaultView).getComputedStyle(element, pseudo)
+								const expected = Array.from(style)
+									.filter((name) => !name.startsWith('--'))
+									.map((name) => [name, style.getPropertyValue(name)])
+								expect([...readLonghands(element, pseudo)], `${tag} ${pseudo}`).toEqual(expected)
+							}
+						} finally {
+							element.remove()
+						}
+					}
+				}
+			}
+		} finally {
+			frame.release()
+		}
+	})
 	it('attributes enumerated inherited longhands and confines table alignment to the inheriting parent', () => {
 		const root = document.createElement('div')
 		root.innerHTML = '<table><tbody><tr><td><span>Harbor</span></td></tr></tbody></table>'
@@ -238,6 +283,137 @@ describe('CSSOM instruments', () => {
 		expect(await readSpecificities([])).toEqual([])
 		await expect(readSpecificities(['['])).rejects.toThrow('SyntaxError Rule text is not valid.')
 		expect((await readSpecificities(['th']))[0]?.[0]?.specificity).toEqual([0, 0, 1])
+	})
+	it('disables specificity domains after readings and selector refusals without changing the document', async () => {
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Specificity proof requires Chromium')
+		const head = document.head.innerHTML
+		const sheets = [...document.styleSheets]
+		const first = await readSpecificities(['.harbor', '#harbor > p'])
+		expect(await readSpecificities(['.harbor', '#harbor > p'])).toEqual(first)
+		expect(document.head.innerHTML).toBe(head)
+		expect([...document.styleSheets]).toEqual(sheets)
+		const readings: unknown[] = []
+		const refusals: unknown[] = []
+		for (const phase of ['enabled', 'disabled', 'cleaned', 'refused']) {
+			if (phase === 'enabled') {
+				await session.send('DOM.enable')
+				await session.send('CSS.enable')
+			} else if (phase === 'disabled') {
+				await session.send('CSS.disable')
+				await session.send('DOM.disable')
+			} else if (phase === 'cleaned') {
+				await readSpecificities(['.harbor', '#harbor > p'])
+			} else {
+				try {
+					await readSpecificities(['['])
+				} catch (error) {
+					refusals.push(error)
+				}
+			}
+			const css = await session.send('CSS.getComputedStyleForNode', { nodeId: 2147483647 }).then(
+				() => 'success',
+				(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+			)
+			const dom = await session.send('DOM.disable').then(
+				() => 'success',
+				(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+			)
+			readings.push({ phase, css, dom })
+			if (phase === 'enabled') await session.send('DOM.enable')
+		}
+		expect(refusals).toHaveLength(1)
+		expect(refusals[0]).toMatchObject({
+			message: expect.stringContaining('SyntaxError Rule text is not valid.'),
+		})
+		expect(readings, `${JSON.stringify(readings)}`).toEqual(
+			['enabled', 'disabled', 'cleaned', 'refused'].map((phase) => ({
+				phase,
+				css:
+					phase === 'enabled'
+						? 'cdpSession.send: Protocol error (CSS.getComputedStyleForNode): Could not find node with given id'
+						: 'cdpSession.send: Protocol error (CSS.getComputedStyleForNode): CSS agent was not enabled',
+				dom:
+					phase === 'enabled'
+						? 'success'
+						: "cdpSession.send: Protocol error (DOM.disable): DOM agent hasn't been enabled",
+			})),
+		)
+		expect(document.head.innerHTML).toBe(head)
+		expect([...document.styleSheets]).toEqual(sheets)
+	})
+	it('disables specificity domains after partial setup and cleanup failures with error precedence', async () => {
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Specificity proof requires Chromium')
+		for (const failure of ['partial', 'reset', 'body', 'cleanup']) {
+			await session.send('DOM.enable')
+			await session.send('CSS.enable')
+			const enabledCSS = await session
+				.send('CSS.getComputedStyleForNode', { nodeId: 2147483647 })
+				.then(
+					() => 'success',
+					(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+				)
+			const enabledDOM = await session.send('DOM.disable').then(
+				() => 'success',
+				(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+			)
+			await session.send('DOM.enable')
+			await session.send('CSS.disable')
+			await session.send('DOM.disable')
+			const commands = createRecorder<readonly [string]>()
+			const errors: unknown[] = []
+			try {
+				await readSpecificities(
+					failure === 'body' ? ['['] : ['.harbor'],
+					async (method, params) => {
+						commands.handler(method)
+						if (failure === 'partial' && method === 'CSS.enable')
+							throw new Error('Partial setup refusal')
+						const reply = await session.send(method, params)
+						if (method === 'CSS.setStyleSheetText') throw new Error('Reset refusal')
+						if (failure === 'cleanup' && method === 'CSS.disable')
+							throw new Error('Disable refusal')
+						return reply
+					},
+				)
+			} catch (error) {
+				errors.push(error)
+			}
+			const disabledCSS = await session
+				.send('CSS.getComputedStyleForNode', { nodeId: 2147483647 })
+				.then(
+					() => 'success',
+					(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+				)
+			const disabledDOM = await session.send('DOM.disable').then(
+				() => 'success',
+				(error: unknown) => readCDPField(error, ['message']) ?? JSON.stringify(error),
+			)
+			const contrast = JSON.stringify({ failure, enabledCSS, enabledDOM, disabledCSS, disabledDOM })
+			expect(errors, `${failure}`).toHaveLength(1)
+			expect(readCDPField(errors[0], ['message']), `${failure}`).toEqual(
+				expect.stringContaining(
+					failure === 'partial'
+						? 'Partial setup refusal'
+						: failure === 'body'
+							? 'SyntaxError Rule text is not valid.'
+							: 'Reset refusal',
+				),
+			)
+			expect(commands.calls.slice(0, 2), `${failure}`).toEqual([['DOM.enable'], ['CSS.enable']])
+			expect(commands.calls.slice(-2), `${failure}`).toEqual([['CSS.disable'], ['DOM.disable']])
+			expect(enabledCSS, `${contrast}`).toBe(
+				'cdpSession.send: Protocol error (CSS.getComputedStyleForNode): Could not find node with given id',
+			)
+			expect(enabledDOM, `${contrast}`).toBe('success')
+			expect(disabledCSS, `${contrast}`).toBe(
+				'cdpSession.send: Protocol error (CSS.getComputedStyleForNode): CSS agent was not enabled',
+			)
+			expect(disabledDOM, `${contrast}`).toBe(
+				"cdpSession.send: Protocol error (DOM.disable): DOM agent hasn't been enabled",
+			)
+		}
 	})
 	it('preserves declaration multiplicity, context, layer, and priority without merging rules', () => {
 		const sheet = new CSSStyleSheet()

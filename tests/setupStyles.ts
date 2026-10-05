@@ -7,6 +7,7 @@ import type {
 	TokenRecord,
 } from './setup.js'
 import type { SelectorReading } from './types.js'
+import type { CDPSender } from './setupBrowser.js'
 import { requireValue } from '@orkestrel/test'
 import { readContrast } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
@@ -277,9 +278,11 @@ export const PHYSICAL_LONGHANDS: Readonly<Record<string, string>> = Object.freez
 
 /**
  * Reads each selector list's specificities through Chromium's native selector parser.
+ * Disables the CDP DOM and CSS domains after the reading.
  * @param selectors - CSSOM selector lists in the order to read.
+ * @param sender - The protocol command sender. Default: the Chromium session's own send method.
  * @returns Each list's individual selectors and specificity tuples in browser order.
- * @throws Thrown when Chromium rejects a selector or omits a required protocol field.
+ * @throws Thrown when Chromium rejects a selector, omits a required protocol field, or refuses a reset or disable. A body error takes precedence over cleanup errors; otherwise the first cleanup error propagates after both disables are attempted.
  * @example
  * ```ts
  * await readSpecificities([':where(.table) tr']) // [[{ selector: ':where(.table) tr', specificity: [0, 0, 1] }]]
@@ -287,22 +290,27 @@ export const PHYSICAL_LONGHANDS: Readonly<Record<string, string>> = Object.freez
  */
 export async function readSpecificities(
 	selectors: readonly string[],
+	sender?: CDPSender['send'],
 ): Promise<ReadonlyArray<readonly SelectorReading[]>> {
 	if (selectors.length === 0) return []
 	const session: unknown = cdp()
 	if (!isCDPSender(session)) throw new Error('Specificity reader requires Chromium')
-	await session.send('DOM.enable')
-	await session.send('CSS.enable')
-	const frames = await session.send('Page.getFrameTree')
-	const frameId = readCDPField(frames, ['frameTree', 'frame', 'id'])
-	if (typeof frameId !== 'string') throw new Error('Missing Chromium frame')
-	const created = await session.send('CSS.createStyleSheet', { frameId, force: true })
-	const styleSheetId = readCDPField(created, ['styleSheetId'])
-	if (typeof styleSheetId !== 'string') throw new Error('Missing Chromium stylesheet')
+	const send = sender ?? session.send.bind(session)
+	let sheet: string | undefined
+	const failures: unknown[] = []
+	const readings: SelectorReading[][] = []
 	try {
-		const readings: SelectorReading[][] = []
+		await send('DOM.enable')
+		await send('CSS.enable')
+		const frames = await send('Page.getFrameTree')
+		const frameId = readCDPField(frames, ['frameTree', 'frame', 'id'])
+		if (typeof frameId !== 'string') throw new Error('Missing Chromium frame')
+		const created = await send('CSS.createStyleSheet', { frameId, force: true })
+		const styleSheetId = readCDPField(created, ['styleSheetId'])
+		if (typeof styleSheetId !== 'string') throw new Error('Missing Chromium stylesheet')
+		sheet = styleSheetId
 		for (const selector of selectors) {
-			const reply = await session.send('CSS.addRule', {
+			const reply = await send('CSS.addRule', {
 				styleSheetId,
 				ruleText: `${selector} {}`,
 				location: { startLine: 0, startColumn: 0, endLine: 0, endColumn: 0 },
@@ -327,10 +335,26 @@ export async function readSpecificities(
 				}),
 			)
 		}
-		return readings
+	} catch (error) {
+		failures.push(error)
 	} finally {
-		await session.send('CSS.setStyleSheetText', { styleSheetId, text: '' })
+		if (sheet !== undefined) {
+			try {
+				await send('CSS.setStyleSheetText', { styleSheetId: sheet, text: '' })
+			} catch (error) {
+				failures.push(error)
+			}
+		}
+		for (const domain of ['CSS', 'DOM']) {
+			try {
+				await send(`${domain}.disable`)
+			} catch (error) {
+				failures.push(error)
+			}
+		}
 	}
+	if (failures.length > 0) throw failures[0]
+	return readings
 }
 
 /**
@@ -830,6 +854,8 @@ export interface AttributionOptions {
 	readonly tailwind: readonly string[]
 	readonly ancestors: ReadonlyMap<Element, ReadonlySet<string>>
 	readonly rules?: ReadonlyMap<CSSStyleSheet, readonly SheetEntry[]>
+	/** Supplies matches to `collectComponentPreservation`; `attributeDeparture` ignores this field. */
+	readonly index?: ReadonlyMap<Element, ReadonlyMap<CSSStyleSheet, readonly SheetEntry[]>>
 	readonly inherited?: ReadonlySet<string>
 	readonly coupled?: boolean
 }
@@ -1452,6 +1478,8 @@ export function collectPreflightPseudos(css: string): readonly string[] {
 	return [...names].sort()
 }
 
+const longhandNames = new WeakMap<Window, Map<string | undefined, readonly string[]>>()
+
 /**
  * Reads the browser's enumerable non-custom computed longhands from a mounted element.
  * @param element - The mounted bare element.
@@ -1467,11 +1495,17 @@ export function readLonghands(element: Element, pseudo?: string): ReadonlyMap<st
 	if (!element.isConnected) throw new Error('The computed-style element is detached')
 	const view = requireValue(element.ownerDocument.defaultView)
 	const style = view.getComputedStyle(element, pseudo)
-	return new Map(
-		Array.from(style)
-			.filter((name) => !name.startsWith('--'))
-			.map((name) => [name, style.getPropertyValue(name)]),
-	)
+	let pseudos = longhandNames.get(view)
+	if (pseudos === undefined) {
+		pseudos = new Map()
+		longhandNames.set(view, pseudos)
+	}
+	let names = pseudos.get(pseudo)
+	if (names === undefined) {
+		names = Array.from(style).filter((name) => !name.startsWith('--'))
+		pseudos.set(pseudo, names)
+	}
+	return new Map(names.map((name) => [name, style.getPropertyValue(name)]))
 }
 
 /**

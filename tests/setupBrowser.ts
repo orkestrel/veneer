@@ -21,7 +21,7 @@ import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Choice, Face, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { SelectorReading } from './types.js'
-import type { AttributionOptions, DepartureCause } from './setupStyles.js'
+import type { AttributionOptions, DepartureCause, SheetEntry } from './setupStyles.js'
 import {
 	collectSelectorClasses,
 	createDepartureFamilies,
@@ -218,6 +218,8 @@ export interface PartitionSubject {
  * @remarks The `scales` option supplies resolved token references for mapping Bootstrap winners
  * on the `tailwindcss` face. Omitting it keeps the same element's Bootstrap reading unchanged.
  * The `unexcluded` face always uses the same element's Bootstrap reading.
+ * The optional `memo` belongs to one rules-map identity and a stable selector state. Its matched
+ * maps are keyed by rules-map, element, and Bootstrap-reading identity; changed states require a fresh memo.
  */
 export interface PartitionOptions {
 	readonly bootstrap: CSSStyleSheet
@@ -228,6 +230,24 @@ export interface PartitionOptions {
 	readonly rules: ReadonlyMap<CSSStyleSheet, readonly PartitionRule[]>
 	readonly faces: Readonly<Record<'unexcluded' | 'tailwindcss', readonly CSSStyleSheet[]>>
 	readonly scales?: readonly TokenScaleReading[] | undefined
+	readonly memo?: PartitionMemo | undefined
+}
+
+/** Shares matched declarations across stable partition readings.
+ * @remarks The caller owns this mutable cache and hands it to `collectPartition` to fill.
+ */
+export interface PartitionMemo {
+	readonly rules: PartitionOptions['rules']
+	readonly matches: WeakMap<
+		PartitionOptions['rules'],
+		WeakMap<
+			Element,
+			WeakMap<
+				ReadonlyMap<string, string>,
+				ReadonlyMap<CSSStyleSheet, ReadonlyMap<string, readonly PartitionDeclaration[]>>
+			>
+		>
+	>
 }
 
 /** Carries a scale row resolved independently through a temporary CSS declaration. */
@@ -1436,11 +1456,35 @@ export function resolveExpectation(
  * ```
  */
 export function readTailwind(reading: TailwindReading): string {
-	const subject = requireValue(
-		resolveSpecimen(reading.specimen).querySelector(reading.subject),
-		`Specimen "${reading.specimen}" holds no ${reading.subject}`,
-	)
-	return readStyle(subject, reading.property)
+	return requireValue(readTailwindSet([reading])[0])
+}
+
+/**
+ * Reads a set of Tailwind values with one exact-name resolution per specimen title.
+ *
+ * @param readings - The readings in their output order.
+ * @returns The resolved values in reading order.
+ * @throws Thrown when a specimen does not resolve or holds no reading subject.
+ *
+ * @example
+ * ```ts
+ * readTailwindSet([]) // []
+ * ```
+ */
+export function readTailwindSet(readings: readonly TailwindReading[]): readonly string[] {
+	const figures = new Map<string, HTMLElement>()
+	return readings.map((reading) => {
+		let figure = figures.get(reading.specimen)
+		if (figure === undefined) {
+			figure = resolveSpecimen(reading.specimen)
+			figures.set(reading.specimen, figure)
+		}
+		const subject = requireValue(
+			figure.querySelector(reading.subject),
+			`Specimen "${reading.specimen}" holds no ${reading.subject}`,
+		)
+		return readStyle(subject, reading.property)
+	})
 }
 
 /**
@@ -1856,11 +1900,47 @@ export async function readPartitionRules(
 }
 
 /**
+ * Collects matching selector entries per representative and sheet in scan order.
+ * @param elements - Representatives in document order.
+ * @param sheets - Selector entries in each sheet's scan order.
+ * @returns Each representative's sheet lists, retaining entry identity and duplicate entries.
+ * @throws Thrown when a selector is invalid, with the `DOMException` error that the `Element.matches` method raises.
+ * @remarks Each distinct selector is evaluated once per representative. Conditions remain the caller's responsibility.
+ * @example
+ * ```ts
+ * collectSelectorMatches([document.body], new Map())
+ * ```
+ */
+export function collectSelectorMatches<T extends { readonly selector: string }>(
+	elements: readonly Element[],
+	sheets: ReadonlyMap<CSSStyleSheet, readonly T[]>,
+): ReadonlyMap<Element, ReadonlyMap<CSSStyleSheet, readonly T[]>> {
+	const representatives = [...new Set(elements)]
+	const matches = new Map<string, readonly Element[]>()
+	const result = new Map<Element, Map<CSSStyleSheet, T[]>>(
+		representatives.map((element) => [element, new Map()]),
+	)
+	for (const [sheet, entries] of sheets) {
+		for (const element of representatives) requireValue(result.get(element)).set(sheet, [])
+		for (const entry of entries) {
+			let matched = matches.get(entry.selector)
+			if (matched === undefined) {
+				matched = representatives.filter((element) => element.matches(entry.selector))
+				matches.set(entry.selector, matched)
+			}
+			for (const element of matched) requireValue(result.get(element)?.get(sheet)).push(entry)
+		}
+	}
+	return result
+}
+
+/**
  * Groups component carriers and lifted-rule descendants by the partition's signature.
  * @param root - The mounted showcase root; this style population has no shared accessible role.
  * @param components - Bootstrap component class names from the registry.
  * @param rules - The lifted sheet's parsed selectors.
  * @returns Component groups in document order, with every covered element retained.
+ * @throws Thrown when an eligible component-descendant rule is detached from its sheet.
  * @example
  * ```ts
  * collectComponentSignatures(document.body, ['card'], []).length
@@ -1871,8 +1951,13 @@ export function collectComponentSignatures(
 	components: readonly string[],
 	rules: readonly PartitionRule[],
 ): readonly ComponentSignature[] {
-	const selectors: Array<{ readonly selector: string; readonly rule: CSSRule }> = []
+	const names = new Set(components)
+	const population = [...root.querySelectorAll('*')]
+	const host = population[0]
+	if (host === undefined) return []
+	const selectors = new Map<CSSStyleSheet, Array<{ readonly selector: string }>>()
 	for (const entry of rules) {
+		if (!matchesConditions(entry.rule, host)) continue
 		for (const { selector } of entry.selectors) {
 			let boundary = 0
 			let depth = 0
@@ -1892,21 +1977,26 @@ export function collectComponentSignatures(
 				else if (character === ')' || character === ']') depth -= 1
 				else if (depth === 0 && /[\s>+~]/u.test(character)) boundary = index + 1
 			}
-			if (
-				collectSelectorClasses(selector.slice(0, boundary)).some((name) =>
-					components.includes(name),
-				)
-			)
-				selectors.push({ selector, rule: entry.rule })
+			if (collectSelectorClasses(selector.slice(0, boundary)).some((name) => names.has(name))) {
+				const sheet = requireValue(entry.rule.parentStyleSheet)
+				const entries = selectors.get(sheet) ?? []
+				entries.push({ selector })
+				selectors.set(sheet, entries)
+			}
 		}
 	}
+	const carriers = new Set(
+		population.filter((element) => [...element.classList].some((name) => names.has(name))),
+	)
+	const matches = collectSelectorMatches(
+		population.filter((element) => !carriers.has(element)),
+		selectors,
+	)
 	const groups = new Map<string, Element[]>()
-	for (const element of root.querySelectorAll('*')) {
+	for (const element of population) {
 		if (
-			![...element.classList].some((name) => components.includes(name)) &&
-			!selectors.some(
-				({ selector, rule }) => element.matches(selector) && matchesConditions(rule, element),
-			)
+			!carriers.has(element) &&
+			![...requireValue(matches.get(element)).values()].some((entries) => entries.length > 0)
 		)
 			continue
 		const key = JSON.stringify([
@@ -1923,6 +2013,41 @@ export function collectComponentSignatures(
 }
 
 /**
+ * Collects selector-matched sheet entries for each component representative in scan order.
+ * @param signatures - Component groups whose first elements represent their signatures.
+ * @param sheets - The recipe and lifted sheets used by preservation attribution.
+ * @returns Matched entries retaining their original rules, contexts, and layers.
+ * @remarks Build after the last sheet or DOM change; attribution checks sheet identities, not staleness.
+ * @throws Thrown when a signature has no representative or a selector is invalid.
+ * @example
+ * ```ts
+ * collectPreservationIndex(signatures, [recipe, lifted])
+ * ```
+ */
+export function collectPreservationIndex(
+	signatures: readonly ComponentSignature[],
+	sheets: readonly CSSStyleSheet[],
+): ReadonlyMap<Element, ReadonlyMap<CSSStyleSheet, readonly SheetEntry[]>> {
+	const matches = collectSelectorMatches(
+		signatures.map(({ elements }) => requireValue(elements[0])),
+		new Map(
+			sheets.map((sheet) => [
+				sheet,
+				scanSheetRules(sheet).flatMap((entry) =>
+					entry.rule instanceof CSSStyleRule ? [{ entry, selector: entry.rule.selectorText }] : [],
+				),
+			]),
+		),
+	)
+	return new Map(
+		[...matches].map(([element, entries]) => [
+			element,
+			new Map([...entries].map(([sheet, rules]) => [sheet, rules.map(({ entry }) => entry)])),
+		]),
+	)
+}
+
+/**
  * Attributes component departures after the probe's bounded exclusions.
  * @param signatures - Component groups read on the same page under both faces.
  * @param before - Bootstrap readings, including ancestors in document order.
@@ -1932,6 +2057,9 @@ export function collectComponentSignatures(
  * @remarks Ancestor departures include bare ancestors. Border colors at zero width and color without rendered text are invisible. Dependent colors and coupled overflow retain their anchor cause and name that longhand in the `through` field; their count is separate. The documented description-list margin is admitted by figure id. Physical/logical twins count once under horizontal-tb and ltr.
  * The `inherited` option overrides the inherited-longhand set. Default: `INHERITED_LONGHANDS`.
  * The `coupled` option enables overflow anchoring; set it to `false` for the regression control. Default: `true`.
+ * The `index` option shares selector matches from the same sheets and representatives. Default: scan each sheet.
+ * Build the index after the last sheet or DOM change; an index with the same sheets is not checked for staleness.
+ * @throws Thrown when the index names other sheets or omits a representative, or readings are not horizontal-tb and ltr.
  * @example
  * ```ts
  * collectComponentPreservation(signatures, before, after, options).departures
@@ -1973,8 +2101,21 @@ export function collectComponentPreservation(
 	let propagated = 0
 	const departures: ComponentDeparture[] = []
 	const lost: string[] = []
+	const sheets = new Set([...options.sheets, options.lifted])
+	if (options.index !== undefined) {
+		for (const rules of options.index.values()) {
+			if (rules.size !== sheets.size || [...sheets].some((sheet) => !rules.has(sheet)))
+				throw new Error('Component preservation index requires the same sheets')
+		}
+		for (const { elements } of signatures) {
+			if (!options.index.has(requireValue(elements[0])))
+				throw new Error('Component preservation index requires every representative')
+		}
+	}
 	const entries = new Map(
-		[...options.sheets, options.lifted].map((sheet) => [sheet, scanSheetRules(sheet)]),
+		options.index === undefined
+			? [...sheets].map((sheet) => [sheet, scanSheetRules(sheet)] as const)
+			: [],
 	)
 	for (const { key, elements } of signatures) {
 		for (const element of elements) {
@@ -1989,14 +2130,16 @@ export function collectComponentPreservation(
 				throw new Error('Component preservation requires horizontal-tb and ltr')
 		}
 		// Keep the original CSSRule objects so condition and sheet identity checks still apply.
-		const rules = new Map(
-			[...entries].map(([sheet, population]) => [
-				sheet,
-				population.filter(
-					({ rule }) => rule instanceof CSSStyleRule && element.matches(rule.selectorText),
-				),
-			]),
-		)
+		const rules =
+			options.index?.get(element) ??
+			new Map(
+				[...entries].map(([sheet, population]) => [
+					sheet,
+					population.filter(
+						({ rule }) => rule instanceof CSSStyleRule && element.matches(rule.selectorText),
+					),
+				]),
+			)
 		for (const [longhand, value] of first) {
 			if (PHYSICAL_LONGHANDS[longhand] !== undefined) continue
 			const changed = requireValue(second.get(longhand))
@@ -2135,6 +2278,7 @@ export function comparePartitionRanks(first: readonly number[], second: readonly
  * @throws Thrown when a Tailwind winner lacks a reference or a sheet lacks parsed rules.
  * Thrown when a Bootstrap winner's longhand is absent from the Bootstrap reading under the mapped face.
  * Thrown when a matched rule names a layer outside `LAYER_ORDER`.
+ * Thrown when the memo belongs to a different rules map.
  * @example
  * ```ts
  * collectPartition([], options).violations // []
@@ -2144,6 +2288,33 @@ export function collectPartition(
 	subjects: readonly PartitionSubject[],
 	options: PartitionOptions,
 ): PartitionResult {
+	if (options.memo !== undefined && options.memo.rules !== options.rules)
+		throw new Error('Partition memo belongs to a different rules map')
+	const matches =
+		options.memo?.matches.get(options.rules) ??
+		new WeakMap<
+			Element,
+			WeakMap<
+				ReadonlyMap<string, string>,
+				ReadonlyMap<CSSStyleSheet, ReadonlyMap<string, readonly PartitionDeclaration[]>>
+			>
+		>()
+	const pending = subjects.filter(
+		(subject) => !matches.get(subject.element)?.has(subject.values.bootstrap),
+	)
+	const entries = collectSelectorMatches(
+		pending.map(({ element }) => element),
+		options.rules,
+	)
+	const selectors = collectSelectorMatches(
+		pending.map(({ element }) => element),
+		new Map(
+			[...options.rules].map(([sheet, rules]) => [
+				sheet,
+				rules.flatMap((entry) => entry.selectors),
+			]),
+		),
+	)
 	const violations: PartitionViolation[] = []
 	const clauses: Record<number, number> = { 1: 0, 2: 0, 3: 0 }
 	const skipped: Record<number, Record<string, number>> = Object.fromEntries(
@@ -2159,45 +2330,54 @@ export function collectPartition(
 		}
 	}
 	for (const subject of subjects) {
-		const matched = new Map<CSSStyleSheet, Map<string, PartitionDeclaration[]>>()
-		for (const [sheet, rules] of options.rules) {
-			const declarations = new Map<string, PartitionDeclaration[]>()
-			for (const entry of rules) {
-				if (
-					!subject.element.matches(entry.selector) ||
-					!matchesConditions(entry.rule, subject.element)
-				)
-					continue
-				for (const selector of entry.selectors) {
-					if (!subject.element.matches(selector.selector)) continue
-					const names = collectSelectorClasses(selector.selector)
-					for (const property of entry.rule.style) {
-						if (property.startsWith('--')) continue
-						const physical = resolvePartitionProperty(property, subject.values.bootstrap)
-						const important = entry.rule.style.getPropertyPriority(property) === 'important'
-						const layer =
-							entry.layer === undefined
-								? LAYER_ORDER.length + 1
-								: LAYER_ORDER.findIndex((name) => name === entry.layer) + 1
-						if (layer === 0) throw new Error('Unknown partition layer: ' + entry.layer)
-						const declaration: PartitionDeclaration = {
-							value: readPartitionValue(entry.rule.style, property),
-							selector: selector.selector,
-							names,
-							rank: [
-								Number(important),
-								important ? -layer : layer,
-								...selector.specificity,
-								entry.order,
-							],
+		let matched = matches.get(subject.element)?.get(subject.values.bootstrap)
+		if (matched === undefined) {
+			const collected = new Map<CSSStyleSheet, Map<string, PartitionDeclaration[]>>()
+			for (const [sheet, rules] of requireValue(entries.get(subject.element))) {
+				const declarations = new Map<string, PartitionDeclaration[]>()
+				const selected = new Set(selectors.get(subject.element)?.get(sheet))
+				for (const entry of rules) {
+					if (!matchesConditions(entry.rule, subject.element)) continue
+					for (const selector of entry.selectors) {
+						if (!selected.has(selector)) continue
+						const names = collectSelectorClasses(selector.selector)
+						for (const property of entry.rule.style) {
+							if (property.startsWith('--')) continue
+							const physical = resolvePartitionProperty(property, subject.values.bootstrap)
+							const important = entry.rule.style.getPropertyPriority(property) === 'important'
+							const layer =
+								entry.layer === undefined
+									? LAYER_ORDER.length + 1
+									: LAYER_ORDER.findIndex((name) => name === entry.layer) + 1
+							if (layer === 0) throw new Error('Unknown partition layer: ' + entry.layer)
+							const declaration: PartitionDeclaration = {
+								value: readPartitionValue(entry.rule.style, property),
+								selector: selector.selector,
+								names,
+								rank: [
+									Number(important),
+									important ? -layer : layer,
+									...selector.specificity,
+									entry.order,
+								],
+							}
+							const population = declarations.get(physical) ?? []
+							population.push(declaration)
+							declarations.set(physical, population)
 						}
-						const population = declarations.get(physical) ?? []
-						population.push(declaration)
-						declarations.set(physical, population)
 					}
 				}
+				collected.set(sheet, declarations)
 			}
-			matched.set(sheet, declarations)
+			matched = collected
+			if (options.memo !== undefined) {
+				const readings =
+					matches.get(subject.element) ??
+					new WeakMap<ReadonlyMap<string, string>, NonNullable<typeof matched>>()
+				readings.set(subject.values.bootstrap, matched)
+				matches.set(subject.element, readings)
+				options.memo.matches.set(options.rules, matches)
+			}
 		}
 		for (const name of subject.element.classList) {
 			const utility = options.utilities.includes(name)
@@ -2847,7 +3027,7 @@ export async function walkShowcaseFocus(
 	stop?: (element: HTMLElement) => boolean,
 ): Promise<readonly HTMLElement[]> {
 	const reached = new Set<HTMLElement>()
-	for (let count = 0; count <= document.querySelectorAll('*').length; count++) {
+	for (let count = 0; count <= document.getElementsByTagName('*').length; count++) {
 		const active = document.activeElement
 		if (!(active instanceof HTMLElement) || active === document.body || reached.has(active))
 			return [...reached]
@@ -5338,8 +5518,17 @@ export function sequenceComponentScenarios(
 	return ordered
 }
 
-/** Places header and width-dependent interaction claims in their required variants. */
+/** Places header, interaction, preservation, and partition claims in their required variants. */
 export const JOURNEY_PLACEMENTS = Object.freeze({
+	// Each half reads the light-1280 variant at its own width; the host project is the one with measured slack.
+	preservation: Object.freeze([
+		{ variant: 'dark-390', width: 1280 },
+		{ variant: 'dark-390', width: 390 },
+	]),
+	partition: Object.freeze([
+		{ variant: 'dark-390', width: 1280 },
+		{ variant: 'dark-390', width: 390 },
+	]),
 	// Face rows run under the variant's theme, which the status sentence names, so one light and one dark variant run them; no reading takes the width.
 	face: Object.freeze(['light-390', 'dark-1280']),
 	// Theme rows set the theme from a fresh Bootstrap-face mount and pair rows set both axes; neither reads a width or the variant's theme, so one variant runs each.
