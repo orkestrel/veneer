@@ -101,6 +101,7 @@ import {
 	createPopoverPlugin,
 	createVeneer,
 	createBootstrapPlugins,
+	resolveTargets,
 } from '../src/browser/index.js'
 import {
 	collectPreflightPseudos,
@@ -3449,7 +3450,15 @@ export async function observeShowcaseStability(
 		'hidePrevented',
 	].map((event) => `${event}.bs.${family}`)
 	for (const name of names)
-		document.addEventListener(name, recorder.handler, { capture: true, signal: controller.signal })
+		document.addEventListener(
+			name,
+			(event) => {
+				const target = event.target
+				if (target instanceof Node && roots.some((root) => root.contains(target)))
+					recorder.handler(event)
+			},
+			{ capture: true, signal: controller.signal },
+		)
 	try {
 		await act()
 		recorder.clear()
@@ -3477,6 +3486,9 @@ export async function observeShowcaseStability(
 }
 
 /** Observes an unchanged row's specimen and checks its independent rendered state.
+ * Tooltip and popover roots are the trigger and its ARIA-controlled and described elements;
+ * a sibling inside the same figure is an independent specimen. Other families observe the
+ * trigger's figure (or region) and its engine-resolved targets, including targets outside it.
  * @param scenario - The unchanged transition to observe.
  * @param context - The mounted specimen.
  * @param state - The independent rendered-state reader.
@@ -3496,15 +3508,20 @@ export async function observeShowcaseRefusal(
 				: requireValue(family.split('-')[0])
 	const trigger = context.buttons?.get(context.control) ?? context.tabs?.get(context.control)
 	const root =
-		trigger?.closest('figure') ??
-		page.getByRole('region', { name: context.region, exact: true }).element()
+		profile === 'tooltip' || profile === 'popover'
+			? requireValue(trigger)
+			: (trigger?.closest('figure') ??
+				page.getByRole('region', { name: context.region, exact: true }).element())
 	const roots = [root]
-	for (const attribute of ['aria-controls', 'aria-describedby']) {
-		for (const id of trigger?.getAttribute(attribute)?.split(/\s+/u) ?? []) {
-			const target = document.getElementById(id)
-			if (target && !root.contains(target)) roots.push(target)
+	if (profile === 'tooltip' || profile === 'popover') {
+		for (const attribute of ['aria-controls', 'aria-describedby']) {
+			for (const id of trigger?.getAttribute(attribute)?.split(/\s+/u) ?? []) {
+				const target = document.getElementById(id)
+				if (target && !root.contains(target)) roots.push(target)
+			}
 		}
-	}
+	} else if (trigger)
+		roots.push(...resolveTargets(trigger).filter((target) => !root.contains(target)))
 	await observeShowcaseStability(roots, profile, () =>
 		scenario.act(context, scenario.transition.event),
 	)
@@ -3877,11 +3894,11 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 				? ['hide.bs.collapse', 'hidden.bs.collapse']
 				: ['show.bs.collapse', 'shown.bs.collapse']
 	const recorder = createRecorder<readonly [Event]>()
-	const inputs = createRecorder<readonly [boolean]>()
+	const inputs = createRecorder<readonly [Event]>()
 	const listening = new AbortController()
 	const names = ['show.bs.collapse', 'shown.bs.collapse', 'hide.bs.collapse', 'hidden.bs.collapse']
 	for (const name of names) panel.addEventListener(name, recorder.handler)
-	trigger.addEventListener('click', () => inputs.handler(!panel.classList.contains('collapsing')), {
+	trigger.addEventListener('click', inputs.handler, {
 		capture: true,
 		signal: listening.signal,
 	})
@@ -3890,7 +3907,11 @@ async function actOnDisclosureControl(context: ComponentSpecimen, event: string)
 		if (event === '{Enter}{Enter}') {
 			if (inputs.count !== 2)
 				throw new Error(`${context.control} did not receive both burst activations`)
-			const accepted = inputs.calls.filter(([available]) => available).length
+			// The engine emits show.bs.collapse or hide.bs.collapse only for an activation it accepts.
+			const accepted = recorder.calls.filter(
+				([recorded]) =>
+					recorded.type === 'show.bs.collapse' || recorded.type === 'hide.bs.collapse',
+			).length
 			disclosureBursts.set(context, accepted)
 			if (accepted === 2)
 				expected.push(

@@ -701,6 +701,12 @@ describe('showcase journeys', () => {
 					expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
 
 					await clickAccessible('button', 'Show the upload toast')
+					await waitForCondition('the upload toast finishes showing', () => {
+						const toast = page
+							.getByRole('status', { name: 'Uploads', exact: true, includeHidden: true })
+							.element()
+						return toast.classList.contains('show') && !toast.classList.contains('showing')
+					})
 					await waitForPaint()
 					await waitForText(
 						'the upload toast shows',

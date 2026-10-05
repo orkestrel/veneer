@@ -1,7 +1,13 @@
 import type { PartitionMemo, PartitionOptions, TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
-import { COLLAPSE_EVENTS, Registry, createButtonPlugin, createCollapse } from '@src/browser'
+import {
+	COLLAPSE_EVENTS,
+	Registry,
+	createButtonPlugin,
+	createCollapse,
+	createToast,
+} from '@src/browser'
 import {
 	buildEnginePlugin,
 	collectOverflows,
@@ -33,6 +39,7 @@ import {
 	settleShowcaseScroll,
 	readShowcaseWindow,
 	observeShowcaseStability,
+	observeShowcaseRefusal,
 	REFUSAL_ATTRIBUTES,
 	collectComponentSignatures,
 	collectSelectorMatches,
@@ -364,6 +371,87 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('settles accepted disclosure bursts and excludes refused clicks and sibling lifecycles', async () => {
+		const cleanup = createTeardown()
+		cleanup.add(releaseMedia)
+		cleanup.add(parkShowcasePointer)
+		try {
+			const variant = { name: 'dark-390', width: 390, height: 844 }
+			await buildJourney(variant, false)
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'collapse'))
+			const row = requireValue(
+				guardShowcaseScenarios(table).find(
+					({ specimen, transition }) =>
+						specimen.control === 'Expand details' &&
+						transition.from === 'hidden' &&
+						transition.event === '{Enter}{Enter}',
+				),
+			)
+			const context = await buildComponent(row, variant)
+			const trigger = requireValue(context.buttons?.get(context.control))
+			const panel = requireValue(
+				document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
+			)
+			const controller = new AbortController()
+			cleanup.add(() => controller.abort())
+			const events = createRecorder<readonly [Event]>()
+			const inputs = createRecorder<readonly [Event]>()
+			for (const name of Object.values(COLLAPSE_EVENTS))
+				panel.addEventListener(name, events.handler, { signal: controller.signal })
+			trigger.addEventListener('click', inputs.handler, { signal: controller.signal })
+			const immediate = adoptSheet(`#${CSS.escape(panel.id)}.collapsing { transition: height 1s; }`)
+			cleanup.add(() => immediate.release())
+			const completion = new AbortController()
+			cleanup.add(() => completion.abort())
+			// Finishing native transitions makes both activations eligible before the next key arrives.
+			trigger.addEventListener(
+				'click',
+				() => {
+					for (const animation of panel.getAnimations()) animation.finish()
+				},
+				{ signal: completion.signal },
+			)
+			await row.arrange(context, row.transition.from)
+			events.clear()
+			inputs.clear()
+			await row.act(context, row.transition.event)
+			expect(inputs.count).toBe(2)
+			expect(table.state(context)).toBe('hidden')
+			expect(events.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.collapse',
+				'shown.bs.collapse',
+				'hide.bs.collapse',
+				'hidden.bs.collapse',
+			])
+			await row.assert(context, row.transition.to)
+			await row.arrange(context, row.transition.from)
+			completion.abort()
+			immediate.release()
+			const delayed = adoptSheet(`#${CSS.escape(panel.id)}.collapsing { transition: opacity 1s; }`)
+			cleanup.add(() => delayed.release())
+			const outside = render('<div class="collapse">Unrelated panel</div>')
+			cleanup.add(() => outside.remove())
+			const sibling = requireValue(outside.querySelector<HTMLElement>('.collapse'))
+			const component = createCollapse(sibling, { toggle: false })
+			cleanup.add(() => component.destroy())
+			const unrelated = createRecorder<readonly [Event]>()
+			sibling.addEventListener('show.bs.collapse', unrelated.handler, { signal: controller.signal })
+			trigger.addEventListener('click', () => component.show(), { signal: controller.signal })
+			events.clear()
+			inputs.clear()
+			await row.act(context, row.transition.event)
+			expect(inputs.count).toBe(2)
+			expect(unrelated.count).toBe(1)
+			expect(events.calls.map(([event]) => event.type)).toEqual([
+				'show.bs.collapse',
+				'shown.bs.collapse',
+			])
+			await row.assert(context, row.transition.to)
+		} finally {
+			await cleanup.destroy()
+		}
+	})
+
 	it.each(
 		NAVBAR_SCENARIOS.filter(
 			({ specimen, transition }) =>
@@ -2607,6 +2695,181 @@ describe('statechart tables', () => {
 			root.remove()
 		}
 	})
+	it('filters delayed sibling lifecycle events while rejecting root and descendant events', async () => {
+		const root = render('<section><div class="toast"></div></section><div class="toast"></div>')
+		const parent = requireValue(root.querySelector('section'))
+		const panel = requireValue(parent.querySelector<HTMLElement>('.toast'))
+		const sibling = requireValue(root.querySelector<HTMLElement>(':scope > .toast'))
+		const inside = createToast(panel, { animation: false, dismiss: { automatic: false } })
+		const outside = createToast(sibling, { animation: false, dismiss: { automatic: false } })
+		const delivered = createRecorder<readonly [Event]>()
+		const controller = new AbortController()
+		let timer: ReturnType<typeof setTimeout> | undefined
+		try {
+			sibling.addEventListener('shown.bs.toast', delivered.handler, { signal: controller.signal })
+			await observeShowcaseStability([panel], 'toast', async () => {
+				timer = setTimeout(() => outside.show(), 0)
+			})
+			expect(delivered.count).toBe(1)
+			expect(delivered.calls[0]?.[0].target).toBe(sibling)
+			await expect(
+				observeShowcaseStability([panel], 'toast', async () => {
+					timer = setTimeout(() => inside.show(), 0)
+				}),
+			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
+			inside.hide()
+			await expect(
+				observeShowcaseStability([parent], 'toast', async () => {
+					timer = setTimeout(() => inside.show(), 0)
+				}),
+			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
+		} finally {
+			clearTimeout(timer)
+			controller.abort()
+			inside.destroy()
+			outside.destroy()
+			root.remove()
+		}
+	})
+
+	it.each(COMPONENT_TABLES.filter(({ family }) => family === 'tooltip' || family === 'popover'))(
+		'excludes a planted sibling from $family refusal roots while observing the trigger and its tips',
+		async (table) => {
+			const root = render(
+				'<figure><button aria-controls="refusal-controlled" aria-describedby="refusal-described">Observed tip</button><button>Sibling tip</button><div id="refusal-controlled" role="tooltip">Controlled tip</div></figure><div id="refusal-described" role="tooltip">Described tip</div>',
+			)
+			const trigger = requireValue(root.querySelector('button'))
+			const sibling = requireValue(root.querySelector('button + button'))
+			const controlled = requireValue(root.querySelector('#refusal-controlled'))
+			const described = requireValue(root.querySelector('#refusal-described'))
+			const row = requireValue(table.scenarios[0])
+			const context = {
+				...row.specimen,
+				control: 'Observed tip',
+				buttons: new Map([['Observed tip', trigger]]),
+			}
+			const delivered = createRecorder<readonly [Event]>()
+			const controller = new AbortController()
+			let timer: ReturnType<typeof setTimeout> | undefined
+			try {
+				sibling.addEventListener(`shown.bs.${table.family}`, delivered.handler, {
+					signal: controller.signal,
+				})
+				await observeShowcaseRefusal(
+					{
+						...row,
+						transition: { ...row.transition, from: 'shown', to: 'shown' },
+						act: async () => {
+							timer = setTimeout(() => {
+								sibling.setAttribute('aria-describedby', described.id)
+								sibling.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
+							}, 0)
+						},
+					},
+					context,
+					table.state,
+					table.family,
+				)
+				expect(delivered.count).toBe(1)
+				expect(delivered.calls[0]?.[0].target).toBe(sibling)
+				for (const target of [trigger, controlled, described]) {
+					await expect(
+						observeShowcaseRefusal(
+							{
+								...row,
+								transition: { ...row.transition, from: 'shown', to: 'shown' },
+								act: async () => {
+									timer = setTimeout(() => {
+										target.dispatchEvent(new Event(`shown.bs.${table.family}`, { bubbles: true }))
+									}, 0)
+								},
+							},
+							context,
+							table.state,
+							table.family,
+						),
+					).rejects.toThrow('Refusal emitted a delayed lifecycle event')
+				}
+				await expect(
+					observeShowcaseRefusal(
+						{
+							...row,
+							transition: { ...row.transition, from: 'shown', to: 'shown' },
+							act: async () => {
+								trigger.removeAttribute('aria-describedby')
+							},
+						},
+						context,
+						table.state,
+						table.family,
+					),
+				).rejects.toThrow(`Refusal changed state: ${row.transition.name}`)
+			} finally {
+				clearTimeout(timer)
+				controller.abort()
+				root.remove()
+			}
+		},
+	)
+
+	it('observes an engine target outside the refusal figure and excludes an unrelated outside element', async () => {
+		const root = render(
+			'<figure><button data-bs-target="#refusal-modal">Open dialog</button></figure><div id="refusal-modal" class="modal"></div><div id="refusal-unrelated"></div>',
+		)
+		const trigger = requireValue(root.querySelector('button'))
+		const target = requireValue(root.querySelector('#refusal-modal'))
+		const unrelated = requireValue(root.querySelector('#refusal-unrelated'))
+		const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'modal'))
+		const row = requireValue(table.scenarios[0])
+		const context = {
+			...row.specimen,
+			control: 'Open dialog',
+			buttons: new Map([['Open dialog', trigger]]),
+		}
+		const delivered = createRecorder<readonly [Event]>()
+		const controller = new AbortController()
+		let timer: ReturnType<typeof setTimeout> | undefined
+		try {
+			unrelated.addEventListener('hide.bs.modal', delivered.handler, { signal: controller.signal })
+			await observeShowcaseRefusal(
+				{
+					...row,
+					transition: { ...row.transition, from: 'hidden', to: 'hidden' },
+					act: async () => {
+						timer = setTimeout(() => {
+							unrelated.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+						}, 0)
+					},
+				},
+				context,
+				table.state,
+				table.family,
+			)
+			expect(delivered.count).toBe(1)
+			expect(delivered.calls[0]?.[0].target).toBe(unrelated)
+			await expect(
+				observeShowcaseRefusal(
+					{
+						...row,
+						transition: { ...row.transition, from: 'hidden', to: 'hidden' },
+						act: async () => {
+							timer = setTimeout(() => {
+								target.dispatchEvent(new Event('hide.bs.modal', { bubbles: true }))
+							}, 0)
+						},
+					},
+					context,
+					table.state,
+					table.family,
+				),
+			).rejects.toThrow('Refusal emitted a delayed lifecycle event')
+		} finally {
+			clearTimeout(timer)
+			controller.abort()
+			root.remove()
+		}
+	})
+
 	it('accepts a stable specimen before and after a change to its initial state', async () => {
 		const root = render('<button aria-expanded="false">Stable</button>')
 		try {
