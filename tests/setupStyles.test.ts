@@ -830,6 +830,42 @@ describe('token instruments', () => {
 		)
 		expect(substituteTokens([], record)).toEqual([])
 	})
+	it('maps only exact container selector lists through the container scale', () => {
+		const record = readTokenRecord(tokenRecord)
+		const adopted = adoptSheet(lifted)
+		try {
+			const container = requireValue(
+				readSequences(adopted.sheet).normal.find(
+					(row) =>
+						row.context === '@media (min-width: 1200px)' &&
+						row.property === 'max-width' &&
+						row.value === '1140px',
+				),
+			)
+			const scale = requireValue(record.scale.find((row) => row.role === 'container-xl'))
+			expect(container.selector.split(',').map((selector) => selector.trim())).toEqual([
+				'.container-xl',
+				'.container-lg',
+				'.container-md',
+				'.container-sm',
+				'.container',
+			])
+			expect(substituteTokens([container], record)[0]?.value).toBe(scale.value)
+			for (const selector of [
+				'.container .child',
+				'.container-card',
+				'.sidebar',
+				'.container, .sidebar',
+			]) {
+				expect({
+					selector,
+					value: substituteTokens([{ ...container, selector }], record)[0]?.value,
+				}).toEqual({ selector, value: container.value })
+			}
+		} finally {
+			adopted.release()
+		}
+	})
 	it('separates scale and grid substitution and retains the RFS media condition', () => {
 		const record = readTokenRecord(tokenRecord)
 		const css =

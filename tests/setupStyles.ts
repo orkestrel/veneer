@@ -119,7 +119,18 @@ export function substituteTokens(
 						entry.role.replace(/^shadow/u, 'box-shadow').replace(/^radius/u, 'border-radius') ||
 				(entry.role.startsWith('container-') &&
 					row.property === 'max-width' &&
-					row.selector.includes('.container') &&
+					row.selector
+						.split(',')
+						.every((selector) =>
+							[
+								'.container',
+								'.container-sm',
+								'.container-md',
+								'.container-lg',
+								'.container-xl',
+								'.container-xxl',
+							].includes(selector.trim()),
+						) &&
 					row.value === entry.literal),
 		)
 		if (scale) value = scale.value
@@ -865,7 +876,7 @@ export interface SheetName {
  * Reads the whole sheet's stable normal and important declaration sequences.
  * @param sheet - The parsed sheet.
  * @returns Declarations in encounter order across layers, partitioned by priority without sorting.
- * @remarks Chromium retains an empty custom property as an empty string, discards unsupported declarations including the `-webkit-sticky` fallback, and collapses overridden duplicates. The Node text oracle covers those losses. Sass hoists important rules out of a layer after the enclosing media block, in separate media blocks in source order; whole-sheet sequences preserve each priority's order despite intervening selectors.
+ * @remarks Chromium retains an empty custom property as an empty string, discards unsupported declarations including the `-webkit-sticky` fallback, and collapses overridden duplicates. The Node conformance case `preserves prefixed declarations and keyframes through the token map in shared rules` compares declarations whose property or value carries `-webkit-`, `-moz-`, or `-ms-` in rules shared by selector and context, plus every keyframe block. It covers those prefixed declarations that CSSOM drops or rewrites, not every duplicate or unsupported declaration. Sass hoists important rules out of a layer after the enclosing media block, in separate media blocks in source order; whole-sheet sequences preserve each priority's order despite intervening selectors.
  * @example
  * ```ts
  * readSequences(new CSSStyleSheet()) // { normal: [], important: [] }

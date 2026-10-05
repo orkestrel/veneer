@@ -30,6 +30,7 @@ import {
 	collectSheetClasses,
 	createPreflightFrame,
 	readLayerNames,
+	readKeyframes,
 	readLonghands,
 	readPlacement,
 	readSequences,
@@ -51,38 +52,55 @@ describe('tailwindcss entry', () => {
 		const names = comparison.shared.filter((name) => !utilityNames.has(name))
 		expect(names).toHaveLength(17)
 		const record = readTokenRecord(tokenRecord)
-		const baseline = readClassLonghands(names, RELATION_WIDTHS, [lifted])
-		const actual = readClassLonghands(names, RELATION_WIDTHS, [sheet])
-		const colors = readClassLonghands(names, RELATION_WIDTHS, [
-			mapTokenSheet(lifted, record, 'color'),
+		const readings = (
+			[
+				[sheet, names, RELATION_WIDTHS],
+				[sheet + '\n.container { padding-top: 13px }', ['container'], [640]],
+			] as const
+		).map(([css, selected, widths]) => {
+			const baseline = readClassLonghands(selected, widths, [lifted])
+			const actual = readClassLonghands(selected, widths, [css])
+			const colors = readClassLonghands(selected, widths, [mapTokenSheet(lifted, record, 'color')])
+			const scales = readClassLonghands(selected, widths, [mapTokenSheet(lifted, record, 'scale')])
+			const bands = readClassLonghands(selected, widths, [mapTokenSheet(lifted, record, 'band')])
+			const departures = actual.flatMap((row, index) =>
+				[...row.values].flatMap(([property, value]) => {
+					const before = requireValue(baseline[index]).values.get(property)
+					if (before === value) return []
+					const category =
+						colors[index]?.values.get(property) === value
+							? 'color'
+							: scales[index]?.values.get(property) === value
+								? 'scale'
+								: bands[index]?.values.get(property) === value
+									? 'band'
+									: 'unclassified'
+					return [{ name: row.name, width: row.width, property, before, value, category }]
+				}),
+			)
+			console.info('Token relation departures', JSON.stringify(departures))
+			return departures
+		})
+		const shipped = requireValue(readings[0])
+		expect(shipped.filter((row) => row.category === 'unclassified')).toEqual([])
+		expect(shipped).toHaveLength(5661)
+		expect(
+			requireValue(readings[1]).filter(
+				(row) =>
+					row.category === 'unclassified' &&
+					row.name === 'container' &&
+					row.property === 'padding-top',
+			),
+		).toEqual([
+			{
+				name: 'container',
+				width: 640,
+				property: 'padding-top',
+				before: '0px',
+				value: '13px',
+				category: 'unclassified',
+			},
 		])
-		const scales = readClassLonghands(names, RELATION_WIDTHS, [
-			mapTokenSheet(lifted, record, 'scale'),
-		])
-		const bands = readClassLonghands(names, RELATION_WIDTHS, [
-			mapTokenSheet(lifted, record, 'band'),
-		])
-		const departures = actual.flatMap((row, index) =>
-			[...row.values].flatMap(([property, value]) => {
-				const before = requireValue(baseline[index]).values.get(property)
-				if (before === value) return []
-				const category =
-					colors[index]?.values.get(property) === value
-						? 'color'
-						: scales[index]?.values.get(property) === value
-							? 'scale'
-							: bands[index]?.values.get(property) === value
-								? 'band'
-								: 'unclassified'
-				return [{ name: row.name, width: row.width, property, before, value, category }]
-			}),
-		)
-		console.info('Token relation departures', JSON.stringify(departures))
-		expect(departures.filter((row) => row.category === 'unclassified')).toEqual([])
-		expect(departures).toHaveLength(5661)
-		const card = readClassLonghands(['card'], [640], [mapTokenSheet(lifted, record, 'band')])
-		const planted = readClassLonghands(['card'], [640], [sheet + '\n.card { padding: 13px }'])
-		expect(planted[0]?.values.get('padding-top')).not.toBe(card[0]?.values.get('padding-top'))
 		const identity = {
 			...record,
 			palette: record.palette.map((row) => ({ ...row, light: row.lifted })),
@@ -298,6 +316,25 @@ describe('tailwindcss entry', () => {
 		const adopted = adoptSheet(sheet)
 		try {
 			const raw = readSequences(original.sheet)
+			console.info(
+				'Chromium support',
+				JSON.stringify({
+					browser: navigator.userAgent,
+					webkitTextDecorationColor: CSS.supports('-webkit-text-decoration-color', 'red'),
+				}),
+			)
+			expect(readKeyframes(adopted.sheet)).toEqual(readKeyframes(original.sheet))
+			const changedKeyframes = sheet.replace(
+				/(@keyframes placeholder-glow\s*\{\s*50%\s*\{\s*opacity:) 0\.2;/u,
+				'$1 0.3;',
+			)
+			expect(changedKeyframes).not.toBe(sheet)
+			const animation = adoptSheet(changedKeyframes)
+			try {
+				expect(readKeyframes(animation.sheet)).not.toEqual(readKeyframes(original.sheet))
+			} finally {
+				animation.release()
+			}
 			const record = readTokenRecord(tokenRecord)
 			const sequences = {
 				normal: substituteTokens(raw.normal, record),

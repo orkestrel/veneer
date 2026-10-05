@@ -1818,6 +1818,127 @@ describe('Tailwind compatibility recipe', () => {
 		}
 	})
 
+	it('preserves prefixed declarations and keyframes through the token map in shared rules', () => {
+		const lifted = readFileSync('dist/src/bootstrap/index.css', 'utf8')
+		const tuned = readFileSync('dist/src/tailwindcss/index.css', 'utf8')
+		const record = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		const fallback = tuned.replace('position: -webkit-sticky;', '')
+		const rotation = tuned.replace('rotate(360deg)', 'rotate(180deg)')
+		const readings = [lifted, tuned, fallback, rotation].map((text, index) => {
+			const root = parse(text)
+			root.walkDecls((declaration) => {
+				let value = declaration.value
+				for (const occurrence of [...collectTokenColors(value)].reverse()) {
+					const color =
+						index === 0
+							? requireValue(
+									record.palette.find(
+										(row) => row.lifted === occurrence.lifted && row.context === undefined,
+									),
+									'Unrecorded token: ' + occurrence.literal,
+								).light
+							: occurrence.lifted
+					const replacement = occurrence.literal.startsWith('%23')
+						? color.replace('#', '%23')
+						: occurrence.literal.startsWith('#')
+							? color
+							: readTokenChannels(color).join(', ')
+					value =
+						value.slice(0, occurrence.offset) +
+						replacement +
+						value.slice(occurrence.offset + occurrence.literal.length)
+				}
+				declaration.value = value
+			})
+			const rules = new Map<string, string[]>()
+			let count = 0
+			root.walkRules((rule) => {
+				const context: string[] = []
+				for (
+					let parent = rule.parent;
+					parent;
+					parent = parent.type === 'root' ? undefined : parent.parent
+				) {
+					if (parent.type === 'atrule' && parent.name !== 'layer')
+						context.unshift('@' + parent.name + ' ' + parent.params)
+				}
+				if (context.some((entry) => /keyframes /u.test(entry))) return
+				count += 1
+				const key = JSON.stringify([context, rule.selector.replace(/\s+/gu, ' ')])
+				const declarations = rules.get(key) ?? []
+				for (const declaration of rule.nodes) {
+					if (
+						declaration.type === 'decl' &&
+						/-(webkit|moz|ms)-/u.test(declaration.prop + ':' + declaration.value)
+					)
+						declarations.push(
+							JSON.stringify([declaration.prop, declaration.value, Boolean(declaration.important)]),
+						)
+				}
+				rules.set(key, declarations.sort())
+			})
+			const animations: string[] = []
+			root.walkAtRules(/keyframes$/u, (animation) => {
+				const context: string[] = []
+				for (
+					let parent = animation.parent;
+					parent;
+					parent = parent.type === 'root' ? undefined : parent.parent
+				) {
+					if (parent.type === 'atrule' && parent.name !== 'layer')
+						context.unshift('@' + parent.name + ' ' + parent.params)
+				}
+				animations.push(
+					JSON.stringify([
+						context,
+						animation.name,
+						animation.params,
+						animation.nodes
+							?.filter((frame) => frame.type === 'rule')
+							.map((frame) => [
+								frame.selector,
+								frame.nodes
+									.filter((declaration) => declaration.type === 'decl')
+									.map((declaration) => [
+										declaration.prop,
+										declaration.value,
+										Boolean(declaration.important),
+									]),
+							]),
+					]),
+				)
+			})
+			return { rules, animations, count }
+		})
+		const original = requireValue(readings[0])
+		const adopted = requireValue(readings[1])
+		// Withheld, copied, and restored selectors have no counterpart; layers can move.
+		const shared = [...original.rules.keys()].filter((key) => adopted.rules.has(key))
+		expect(shared.length).toBeGreaterThan(0)
+		expect(original.animations.length).toBeGreaterThan(0)
+		console.info(
+			'Node derivation counts',
+			JSON.stringify({
+				lifted: original.count,
+				tuned: adopted.count,
+				shared: shared.length,
+				prefixed: shared.filter((key) => requireValue(original.rules.get(key)).length > 0).length,
+				keyframes: original.animations.length,
+			}),
+		)
+		const expected = shared.map((key) => [key, original.rules.get(key)])
+		expect(shared.map((key) => [key, adopted.rules.get(key)])).toEqual(expected)
+		expect(adopted.animations).toEqual(original.animations)
+		expect(fallback).not.toBe(tuned)
+		expect(rotation).not.toBe(tuned)
+		expect(shared.map((key) => [key, requireValue(readings[2]).rules.get(key)])).not.toEqual(
+			expected,
+		)
+		expect(requireValue(readings[3]).animations).not.toEqual(original.animations)
+	})
+
 	it('pins the curation table and shared literals to their sources with planted and removed controls', () => {
 		const configuration = readFileSync('src/tailwindcss/_tokens.scss', 'utf8')
 		const rows = readCuration(guide)

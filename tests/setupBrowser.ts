@@ -287,10 +287,12 @@ export function readTokenScales(): readonly TokenScaleReading[] {
  * @param value - The Bootstrap reading.
  * @param scales - Independently resolved scale references.
  * @returns The mapped value, or the original for a property the map keeps.
- * @remarks The dark context row requires a reading sourced from the `[data-bs-theme=dark]`
- * block's variables. Computed values carry no declaring block, so the element's color mode
- * selects that row. A dark-mode `#dee2e6` reading sourced elsewhere, such as the
- * `.dropdown-menu-dark .dropdown-item` rule, is outside this helper's contract.
+ * @remarks The dark context row requires a reading sourced from `--bs-body-color`,
+ * `--bs-secondary-color`, `--bs-tertiary-color`, or their `-rgb` twins in the
+ * `[data-bs-theme=dark]` block. Computed values carry no declaring block, so the element's
+ * color mode selects that row. The `--bs-dark-text-emphasis` and `--bs-highlight-color`
+ * variables take the light row and are outside this helper's contract, as is a dark-mode
+ * `#dee2e6` reading from the `.dropdown-menu-dark .dropdown-item` rule.
  * @example
  * ```ts
  * mapReading(document.body, 'padding-top', '16px', []) // '16px'
@@ -2132,6 +2134,7 @@ export function comparePartitionRanks(first: readonly number[], second: readonly
  * Omitting `scales` keeps the Bootstrap reading unchanged on both faces.
  * @throws Thrown when a Tailwind winner lacks a reference or a sheet lacks parsed rules.
  * Thrown when a Bootstrap winner's longhand is absent from the Bootstrap reading under the mapped face.
+ * Thrown when a matched rule names a layer outside `LAYER_ORDER`.
  * @example
  * ```ts
  * collectPartition([], options).violations // []

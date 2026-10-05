@@ -958,6 +958,28 @@ describe('specimen readings', () => {
 			await parkShowcasePointer()
 		}
 	})
+	it('documents the dark mark highlight background outside the mapReading context prerequisite', async () => {
+		const mark = document.createElement('mark')
+		try {
+			await buildShowcase()
+			await applyTheme('dark')
+			await applyFace('bootstrap')
+			// Bootstrap uses highlight-color for text; this carrier also reads it as a background.
+			mark.style.backgroundColor = 'var(--bs-highlight-color)'
+			document.body.append(mark)
+			expect(mark.closest('[data-bs-theme]')?.getAttribute('data-bs-theme')).toBe('dark')
+			const before = readStyle(mark, 'background-color')
+			expect(before).toBe('rgb(222, 226, 230)')
+			await applyFace('tailwindcss')
+			expect(readStyle(mark, 'background-color')).toBe('rgb(209, 213, 220)')
+			expect(mapReading(mark, 'background-color', before, readTokenScales())).toBe(
+				'rgb(229, 231, 235)',
+			)
+		} finally {
+			mark.remove()
+			await parkShowcasePointer()
+		}
+	})
 	it('maps palette and scale readings while keeping modal width independent of container width', async () => {
 		try {
 			await buildShowcase()
