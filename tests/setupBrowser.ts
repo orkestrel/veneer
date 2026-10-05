@@ -28,7 +28,7 @@ import {
 	matchesDepartureProof,
 	LAYER_ORDER,
 } from './setup.js'
-import { isObject } from '@orkestrel/contract'
+import { isObject, parseNumber } from '@orkestrel/contract'
 import {
 	createRecorder,
 	requireValue,
@@ -52,6 +52,7 @@ import {
 	matchesColor,
 	pressKeys,
 	readName,
+	readPixels,
 	readPerception,
 	readRole,
 	readStates,
@@ -505,6 +506,228 @@ export const FACE_LABELS: Readonly<Record<Face, string>> = Object.freeze({
 	unexcluded: 'Tailwind, no layer',
 	tailwindcss: 'Tailwind + layer',
 })
+
+/** Names specimen frames; their descendant box population has no shared accessible role. */
+export const SPECIMEN_SELECTOR = 'figure.card'
+
+/** Names painted progress fills, which carry no accessible role of their own. */
+export const PROGRESS_FILL_SELECTOR = ':scope > .progress-bar'
+
+/** Names stacked tracks, whose container carries no accessible role. */
+export const PROGRESS_STACK_SELECTOR = '.progress-stacked'
+
+/** Names the stage and panels, which carry no accessible roles inside the named specimen. */
+export const Z_INDEX_SELECTORS = Object.freeze({
+	stage: '.card-body > .ratio',
+	panels: '.z-3, .z-2, .z-1',
+})
+
+/** Lists shared names whose Bootstrap rule declares a percentage and whose Tailwind rule declares a spacing multiple. */
+export const PERCENTAGE_NAMES: readonly string[] = Object.freeze([
+	'w-25',
+	'w-50',
+	'w-75',
+	'w-100',
+	'h-25',
+	'h-50',
+	'h-75',
+	'h-100',
+	'top-50',
+	'top-100',
+	'bottom-50',
+	'bottom-100',
+	'start-50',
+	'start-100',
+	'end-50',
+	'end-100',
+])
+
+/** Names class-bearing elements because a class inventory spans every accessible role. */
+export const PERCENTAGE_SELECTOR = PERCENTAGE_NAMES.map((name) => `.${name}`).join(', ')
+
+/** Carries an unclipped descendant's edges outside its specimen frame. */
+export interface SpecimenOverflow {
+	readonly figure: string
+	readonly index: number
+	readonly edges: readonly string[]
+}
+
+/** Carries a painted length and the length its announced geometry requires. */
+export interface SpecimenLength {
+	readonly subject: string
+	readonly property: string
+	readonly actual: number
+	readonly expected: number
+}
+
+/**
+ * Collects descendant border boxes that leave their figure by more than 1 px.
+ * @param root - The specimen population's root.
+ * @returns Findings in figure and descendant order, with sorted edge names.
+ * @remarks Fixed boxes, unpainted boxes, and descendants of clipped ancestors are excluded.
+ * The geometry census includes painted aria-hidden decoration, so an accessibility predicate
+ * cannot select this population.
+ * @example
+ * ```ts
+ * collectOverflows(document.body) // []
+ * ```
+ */
+export function collectOverflows(root: ParentNode): readonly SpecimenOverflow[] {
+	const findings: SpecimenOverflow[] = []
+	for (const [ordinal, figure] of [...root.querySelectorAll(SPECIMEN_SELECTOR)].entries()) {
+		const box = figure.getBoundingClientRect()
+		if (box.width === 0 && box.height === 0) continue
+		for (const [index, element] of [...figure.querySelectorAll('*')].entries()) {
+			const style = getComputedStyle(element)
+			if (style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden')
+				continue
+			const rect = element.getBoundingClientRect()
+			if (rect.width === 0 && rect.height === 0) continue
+			let clipped = false
+			for (
+				let ancestor = element.parentElement;
+				ancestor !== null && ancestor !== figure;
+				ancestor = ancestor.parentElement
+			) {
+				if (
+					readStyle(ancestor, 'overflow-x') !== 'visible' ||
+					readStyle(ancestor, 'overflow-y') !== 'visible'
+				) {
+					clipped = true
+					break
+				}
+			}
+			if (clipped) continue
+			const edges = Object.entries({
+				bottom: rect.bottom - box.bottom,
+				left: box.left - rect.left,
+				right: rect.right - box.right,
+				top: box.top - rect.top,
+			})
+				.filter(([, distance]) => distance > 1)
+				.map(([edge]) => edge)
+				.sort()
+			if (edges.length > 0)
+				findings.push({
+					figure:
+						figure.getAttribute('aria-labelledby') ??
+						`${figure.closest('section')?.id ?? 'SECTION'}#${ordinal + 1}`,
+					index,
+					edges,
+				})
+		}
+	}
+	return findings
+}
+
+/**
+ * Parses an announced progress range into its fraction.
+ * @param value - The aria-valuenow attribute.
+ * @param minimum - The aria-valuemin attribute.
+ * @param maximum - The aria-valuemax attribute.
+ * @returns The fraction, or undefined when the range is invalid.
+ * @example
+ * ```ts
+ * parseProgressFraction('30', '10', '90') // 0.25
+ * ```
+ */
+export function parseProgressFraction(
+	value: string | null,
+	minimum: string | null,
+	maximum: string | null,
+): number | undefined {
+	const current = parseNumber(value)
+	const start = parseNumber(minimum)
+	const end = parseNumber(maximum)
+	if (
+		current === undefined ||
+		start === undefined ||
+		end === undefined ||
+		end <= start ||
+		current < start ||
+		current > end
+	)
+		return undefined
+	return (current - start) / (end - start)
+}
+
+/**
+ * Reads progress lengths against the fraction each track announces.
+ * @param root - The page or independent control containing the progress tracks.
+ * @returns One reading per track: its fill when standalone, or its segment within a stack.
+ * @throws Thrown when a track has no fill, or its announced range is invalid.
+ * @example
+ * ```ts
+ * readProgressLengths(document.body).every((row) => Math.abs(row.actual - row.expected) <= 1)
+ * ```
+ */
+export function readProgressLengths(root: ParentNode): readonly SpecimenLength[] {
+	return [...root.querySelectorAll('[role="progressbar"]')].flatMap((track) => {
+		const fraction = parseProgressFraction(
+			track.getAttribute('aria-valuenow'),
+			track.getAttribute('aria-valuemin'),
+			track.getAttribute('aria-valuemax'),
+		)
+		if (fraction === undefined) throw new Error('Progress range is invalid')
+		const fill = requireValue(track.querySelector(PROGRESS_FILL_SELECTOR))
+		const stack =
+			track.parentElement?.matches(PROGRESS_STACK_SELECTOR) === true
+				? track.parentElement
+				: undefined
+		const container = stack ?? track
+		const content =
+			container.getBoundingClientRect().width -
+			['border-left-width', 'border-right-width', 'padding-left', 'padding-right'].reduce(
+				(sum, property) => sum + readPixels(container, property),
+				0,
+			)
+		const subject = readName(track)
+		return [
+			{
+				subject,
+				property: stack === undefined ? 'fill' : 'segment',
+				actual: (stack === undefined ? fill : track).getBoundingClientRect().width,
+				expected: content * fraction,
+			},
+		]
+	})
+}
+
+/**
+ * Reads each z-index panel's half-stage dimensions and anchored position.
+ * @param figure - The named z-index specimen or an independent control.
+ * @returns Dimension and position readings for every panel.
+ * @throws Thrown when the stage is absent.
+ * @example
+ * ```ts
+ * readPanelLengths(resolveSpecimen('Index over source order'))
+ * ```
+ */
+export function readPanelLengths(figure: Element): readonly SpecimenLength[] {
+	const stage = requireValue(figure.querySelector(Z_INDEX_SELECTORS.stage)).getBoundingClientRect()
+	return [...figure.querySelectorAll(Z_INDEX_SELECTORS.panels)].flatMap((panel) => {
+		const box = panel.getBoundingClientRect()
+		const centered = panel.classList.contains('z-2')
+		const origin = panel.classList.contains('z-3')
+		const subject = origin ? 'z-3' : centered ? 'z-2' : 'z-1'
+		return [
+			{ subject, property: 'width', actual: box.width, expected: stage.width / 2 },
+			{ subject, property: 'height', actual: box.height, expected: stage.height / 2 },
+			{
+				subject,
+				property: 'x',
+				actual: centered ? box.x + box.width / 2 : origin ? box.left : box.right,
+				expected: centered ? stage.x + stage.width / 2 : origin ? stage.left : stage.right,
+			},
+			{
+				subject,
+				property: 'y',
+				actual: centered ? box.y + box.height / 2 : origin ? box.top : box.bottom,
+				expected: centered ? stage.y + stage.height / 2 : origin ? stage.top : stage.bottom,
+			},
+		]
+	})
+}
 
 /**
  * Holds the visible label of the Color mode button that selects each color mode.
@@ -5518,8 +5741,11 @@ export function sequenceComponentScenarios(
 	return ordered
 }
 
-/** Places header, interaction, preservation, and partition claims in their required variants. */
+/** Places header, interaction, preservation, partition, containment, and progress claims in their required variants. */
 export const JOURNEY_PLACEMENTS = Object.freeze({
+	// Geometry reads both widths itself in the dark color mode used by the containment captures.
+	containment: Object.freeze(['dark-1280']),
+	progress: Object.freeze(['dark-1280']),
 	// Each half reads the light-1280 variant at its own width; the host project is the one with measured slack.
 	preservation: Object.freeze([
 		{ variant: 'dark-390', width: 1280 },

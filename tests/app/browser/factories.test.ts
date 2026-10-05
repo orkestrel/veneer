@@ -529,6 +529,7 @@ describe('createSection', () => {
 		host.className = 'w-25'
 		host.append(
 			createShape(document, 'wrap', 'flex-wrap'),
+			createShape(document, 'wrap', 'flex-nowrap'),
 			createShape(document, 'wrap', 'align-content-start'),
 			createShape(document, 'wrap', 'align-content-end'),
 		)
@@ -544,6 +545,19 @@ describe('createSection', () => {
 			)
 			const start = requireValue(host.querySelector('[class$="align-content-start"]'))
 			const end = requireValue(host.querySelector('.align-content-end'))
+			const nowrap = requireValue(host.querySelector('.flex-nowrap'))
+			const bounds = nowrap.getBoundingClientRect()
+			expect(
+				[...nowrap.children].map((child) => {
+					const box = child.getBoundingClientRect()
+					return (
+						box.left >= bounds.left &&
+						box.right <= bounds.right &&
+						box.top >= bounds.top &&
+						box.bottom <= bounds.bottom
+					)
+				}),
+			).toStrictEqual([true, true, true, true])
 			expect(
 				requireValue(end.firstElementChild).getBoundingClientRect().top -
 					end.getBoundingClientRect().top,

@@ -12,6 +12,11 @@ import {
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
+import { PERCENTAGE_NAMES, PERCENTAGE_SELECTOR } from '../../../setupBrowser.js'
+import { scanSheetRules } from '../../../setupStyles.js'
+import { shared } from '../../../fixtures/tailwindcss/comparison.json'
+import sheet from '../../../../dist/src/bootstrap/index.css?raw'
+import { unexcluded } from '../../../../app/browser/recipe.json'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -39,6 +44,66 @@ const ROUTES =
 	'[data-bs-toggle], [data-bs-dismiss], [data-bs-target], [data-bs-slide], [data-bs-slide-to]'
 
 describe('section census', () => {
+	it('spells the percentage names only in the sizing matrix and the position section', () => {
+		const stylesheet = new CSSStyleSheet()
+		stylesheet.replaceSync(sheet)
+		const rules = scanSheetRules(stylesheet)
+		const tailwind = new CSSStyleSheet()
+		tailwind.replaceSync(unexcluded)
+		// Grid and component widths also declare percentages; the disputed names map to spacing.
+		const spacing = new Set(
+			scanSheetRules(tailwind).flatMap(({ rule }) =>
+				rule instanceof CSSStyleRule &&
+				Array.from(rule.style).some((property) =>
+					rule.style.getPropertyValue(property).includes('var(--spacing)'),
+				)
+					? rule.selectorText.split(',').map((selector) => selector.trim())
+					: [],
+			),
+		)
+		expect([...PERCENTAGE_NAMES].sort()).toStrictEqual(
+			shared
+				.filter(
+					(name) =>
+						spacing.has(`.${CSS.escape(name)}`) &&
+						rules.some(
+							({ rule }) =>
+								rule instanceof CSSStyleRule &&
+								rule.selectorText
+									.split(',')
+									.map((selector) => selector.trim())
+									.includes(`.${CSS.escape(name)}`) &&
+								Array.from(rule.style).some((property) =>
+									rule.style.getPropertyValue(property).includes('%'),
+								),
+						),
+				)
+				.sort(),
+		)
+		const elements = SECTIONS.filter(
+			(section) => section.id !== 'sizing' && section.id !== 'position-utilities',
+		).map((section) => createSection(document, section, FAMILIES))
+		const escaped = elements.flatMap((element) =>
+			[...element.querySelectorAll(PERCENTAGE_SELECTOR)].map((subject) => ({
+				section: element.id,
+				names: [...subject.classList].filter((name) => PERCENTAGE_NAMES.includes(name)),
+			})),
+		)
+		console.info('Percentage inventory', JSON.stringify(escaped))
+		expect.soft(escaped).toStrictEqual([])
+		const alerts = requireValue(elements.find((element) => element.id === 'alerts'))
+		const alert = requireValue(alerts.querySelector('[role="alert"]'))
+		const classes = alert.className
+		try {
+			alert.classList.add('w-100')
+			expect([...alerts.querySelectorAll(PERCENTAGE_SELECTOR)]).toContain(alert)
+		} finally {
+			alert.className = classes
+		}
+		expect
+			.soft(elements.flatMap((element) => [...element.querySelectorAll(PERCENTAGE_SELECTOR)]))
+			.toStrictEqual([])
+	})
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',
 		(_title, section) => {
@@ -237,9 +302,9 @@ describe('section census', () => {
 			requireValue(figure.parentElement),
 			...figure.querySelectorAll(':scope > .card-body'),
 		])
-		for (const name of ['h-100', 'rounded', 'border', 'gap-3', 'w-100']) {
+		for (const name of new Set(['h-100', 'rounded', 'border', 'gap-3', ...PERCENTAGE_NAMES])) {
 			const population =
-				name === 'gap-3' || name === 'w-100'
+				name === 'gap-3' || (name !== 'h-100' && PERCENTAGE_NAMES.includes(name))
 					? figures.flatMap((figure) => Array.from(figure.querySelectorAll(':scope > .card-body')))
 					: chrome
 			expect(population.filter((element) => element.classList.contains(name))).toStrictEqual([])

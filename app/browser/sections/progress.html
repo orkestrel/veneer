@@ -1,10 +1,8 @@
 <div class="row row-cols-1 row-cols-xl-2 g-4">
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-values-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="vstack gap-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
 					<div
 						class="progress"
 						role="progressbar"
@@ -13,7 +11,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar w-25">25%</div>
+						<div class="progress-bar col-3">25%</div>
 					</div>
 					<div
 						class="progress"
@@ -23,7 +21,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar w-50">50%</div>
+						<div class="progress-bar col-6">50%</div>
 					</div>
 					<div
 						class="progress"
@@ -33,7 +31,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar w-75">75%</div>
+						<div class="progress-bar col-9">75%</div>
 					</div>
 					<div
 						class="progress"
@@ -43,25 +41,24 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar w-100">100%</div>
+						<div class="progress-bar col-12">100%</div>
 					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="progress-values-title" class="d-block fw-semibold">Values with labels</span>
-				<code class="text-body-secondary">progress progress-bar w-25 w-50 w-75 w-100</code>
+				<code class="text-body-secondary">progress progress-bar col-3 col-6 col-9 col-12</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Width utilities set each bar in quarter steps, so no style attribute is needed.</span
+					>Grid column classes set each bar in quarter steps, so no style attribute is needed, and
+					each bar reads the same width under every face.</span
 				>
 			</figcaption>
 		</figure>
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-colors-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="vstack gap-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
 					<div
 						class="progress"
 						role="progressbar"
@@ -70,7 +67,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar bg-success w-25"></div>
+						<div class="progress-bar bg-success col-3"></div>
 					</div>
 					<div
 						class="progress"
@@ -80,7 +77,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar text-bg-info w-50"></div>
+						<div class="progress-bar text-bg-info col-6"></div>
 					</div>
 					<div
 						class="progress"
@@ -90,7 +87,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar text-bg-warning w-75"></div>
+						<div class="progress-bar text-bg-warning col-9"></div>
 					</div>
 					<div
 						class="progress"
@@ -100,7 +97,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar bg-danger w-100"></div>
+						<div class="progress-bar bg-danger col-12"></div>
 					</div>
 				</div>
 			</div>
@@ -114,10 +111,8 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-striped-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="vstack gap-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
 					<div
 						class="progress"
 						role="progressbar"
@@ -126,7 +121,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar progress-bar-striped w-25"></div>
+						<div class="progress-bar progress-bar-striped col-3"></div>
 					</div>
 					<div
 						class="progress"
@@ -136,7 +131,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar progress-bar-striped bg-success w-50"></div>
+						<div class="progress-bar progress-bar-striped bg-success col-6"></div>
 					</div>
 					<div
 						class="progress"
@@ -146,7 +141,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar progress-bar-striped text-bg-warning w-75"></div>
+						<div class="progress-bar progress-bar-striped text-bg-warning col-9"></div>
 					</div>
 				</div>
 			</div>
@@ -158,10 +153,8 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-animated-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="vstack gap-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
 					<div
 						class="progress"
 						role="progressbar"
@@ -170,7 +163,7 @@
 						aria-valuemin="0"
 						aria-valuemax="100"
 					>
-						<div class="progress-bar progress-bar-striped progress-bar-animated w-75"></div>
+						<div class="progress-bar progress-bar-striped progress-bar-animated col-9"></div>
 					</div>
 				</div>
 			</div>
@@ -183,12 +176,10 @@
 	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="progress-stacked-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="progress-stacked w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="progress-stacked">
 					<div
-						class="progress w-25"
+						class="progress col-3"
 						role="progressbar"
 						aria-label="Documents"
 						aria-valuenow="25"
@@ -198,7 +189,7 @@
 						<div class="progress-bar">Documents</div>
 					</div>
 					<div
-						class="progress w-25"
+						class="progress col-3"
 						role="progressbar"
 						aria-label="Photos"
 						aria-valuenow="25"
@@ -208,7 +199,7 @@
 						<div class="progress-bar bg-success">Photos</div>
 					</div>
 					<div
-						class="progress w-25"
+						class="progress col-3"
 						role="progressbar"
 						aria-label="Backups"
 						aria-valuenow="25"
@@ -223,7 +214,7 @@
 				<span id="progress-stacked-title" class="d-block fw-semibold"
 					>Stacked segments of storage</span
 				>
-				<code class="text-body-secondary">progress-stacked progress w-25 progress-bar</code>
+				<code class="text-body-secondary">progress-stacked progress col-3 progress-bar</code>
 			</figcaption>
 		</figure>
 	</div>

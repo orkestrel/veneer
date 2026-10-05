@@ -32,11 +32,9 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-fade-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="alert alert-info fade show w-100 mb-0">Faded in: fade with show.</div>
-				<div class="border rounded w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="alert alert-info fade show mb-0">Faded in: fade with show.</div>
+				<div class="border rounded">
 					<div class="alert alert-info fade mb-0">Faded out: fade without show.</div>
 				</div>
 			</div>
@@ -57,10 +55,8 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-collapsed-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="accordion w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="accordion">
 					<div class="accordion-item">
 						<h4 class="accordion-header">
 							<button class="accordion-button" type="button" aria-expanded="true">
@@ -93,17 +89,17 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-collapsing-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<button
-					class="btn btn-outline-secondary text-body-emphasis"
-					type="button"
-					aria-expanded="true"
-				>
-					Order notes
-				</button>
-				<div class="collapsing w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3">
+					<button
+						class="btn btn-outline-secondary text-body-emphasis"
+						type="button"
+						aria-expanded="true"
+					>
+						Order notes
+					</button>
+				</div>
+				<div class="collapsing">
 					<div class="card card-body">Leave parcels with the reception desk.</div>
 				</div>
 			</div>
@@ -124,23 +120,23 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-showing-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-16x9 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span> <span class="placeholder col-10"></span>
 						</div>
-						<div
-							class="offcanvas offcanvas-start showing position-absolute w-75"
-							aria-labelledby="engine-states-showing-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="engine-states-showing-heading">Sliding in</h4>
-							</div>
-							<div class="offcanvas-body small">
-								showing makes the panel visible and drops its transform.
+						<div class="position-absolute top-0 bottom-0 start-0 col-9">
+							<div
+								class="offcanvas offcanvas-start showing position-absolute"
+								aria-labelledby="engine-states-showing-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="engine-states-showing-heading">Sliding in</h4>
+								</div>
+								<div class="offcanvas-body small">
+									showing makes the panel visible and drops its transform.
+								</div>
 							</div>
 						</div>
 					</div>
@@ -160,22 +156,22 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-hiding-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-16x9 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-16x9 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span> <span class="placeholder col-10"></span>
 						</div>
-						<div
-							class="offcanvas offcanvas-start hiding position-absolute w-75"
-							aria-labelledby="engine-states-hiding-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="engine-states-hiding-heading">Sliding out</h4>
+						<div class="position-absolute top-0 bottom-0 start-0 col-9">
+							<div
+								class="offcanvas offcanvas-start hiding position-absolute"
+								aria-labelledby="engine-states-hiding-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="engine-states-hiding-heading">Sliding out</h4>
+								</div>
+								<div class="offcanvas-body small">hiding restores the off-screen transform.</div>
 							</div>
-							<div class="offcanvas-body small">hiding restores the off-screen transform.</div>
 						</div>
 					</div>
 				</div>
@@ -195,15 +191,13 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="engine-states-pointer-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="carousel pointer-event w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="carousel pointer-event">
 					<div class="carousel-inner rounded">
 						<div class="carousel-item active">
 							<img
 								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230f5132'/%3E%3Cpath d='M0 320 160 230 330 300 540 190 800 290V400H0Z' fill='%23146c43'/%3E%3Ccircle cx='170' cy='110' r='40' fill='%23a3cfbb'/%3E%3C/svg%3E"
-								class="d-block w-100"
+								class="d-block col-12"
 								alt="Green hills"
 							/>
 						</div>

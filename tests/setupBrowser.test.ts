@@ -4,6 +4,10 @@ import { FACES, THEMES } from '@app/browser'
 import { COLLAPSE_EVENTS, Registry, createButtonPlugin, createCollapse } from '@src/browser'
 import {
 	buildEnginePlugin,
+	collectOverflows,
+	parseProgressFraction,
+	readProgressLengths,
+	readPanelLengths,
 	buildConflict,
 	buildOverlayHolds,
 	readOverlayHolds,
@@ -826,6 +830,95 @@ describe('applyFace and applyTheme', () => {
 })
 
 describe('specimen readings', () => {
+	it('reports overflowing edges and ignores clipped, fixed, hidden, and zero-size controls', () => {
+		const root = render(
+			'<section id="control"><figure class="card" aria-labelledby="control-title" style="position:relative;width:100px;height:100px;margin:0;border:0"><div style="position:absolute;left:-2px;top:-2px;width:104px;height:104px" aria-hidden="true"></div><div style="position:absolute;inset:0;overflow:hidden"><div style="width:300px;height:300px"></div></div><div style="position:fixed;left:-100px;top:-100px;width:300px;height:300px"></div><div style="display:none;width:300px;height:300px"></div><div style="visibility:hidden;position:absolute;left:-50px;top:-50px;width:300px;height:300px"></div><div style="position:absolute;left:-50px;top:-50px;width:0;height:0"></div></figure></section>',
+		)
+		try {
+			expect(collectOverflows(root)).toStrictEqual([
+				{ figure: 'control-title', index: 0, edges: ['bottom', 'left', 'right', 'top'] },
+			])
+			const figure = requireValue(root.querySelector('figure'))
+			figure.removeAttribute('aria-labelledby')
+			expect(collectOverflows(root)[0]?.figure).toBe('control#1')
+			const planted = requireValue(figure.firstElementChild)
+			planted.setAttribute('style', 'position:absolute;left:-1px;top:-1px;width:102px;height:102px')
+			expect(collectOverflows(root)).toStrictEqual([])
+			planted.remove()
+			expect(collectOverflows(root)).toStrictEqual([])
+		} finally {
+			root.remove()
+		}
+		expect(collectOverflows(document.createDocumentFragment())).toStrictEqual([])
+	})
+	it('reads progress fractions from a nonzero range and the content box of a stacked track', () => {
+		const root = render(
+			'<div role="progressbar" aria-label="Control" aria-valuenow="30" aria-valuemin="10" aria-valuemax="90" style="box-sizing:content-box;width:200px;padding:5px;border:2px solid"><div class="progress-bar" style="width:50px"></div></div><div class="progress-stacked" style="box-sizing:content-box;width:200px;padding:5px;border:2px solid"><div role="progressbar" aria-label="Stack control" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" style="width:100px"><div class="progress-bar"></div></div></div>',
+		)
+		try {
+			expect(readProgressLengths(root)).toStrictEqual([
+				{ subject: 'Control', property: 'fill', actual: 50, expected: 50 },
+				{ subject: 'Stack control', property: 'segment', actual: 100, expected: 100 },
+			])
+			const fill = requireValue(root.querySelector('.progress-bar'))
+			fill.setAttribute('style', 'width:75px')
+			expect(readProgressLengths(root)[0]?.actual).toBe(75)
+			fill.setAttribute('style', 'width:50px')
+			expect(readProgressLengths(root).every((row) => row.actual === row.expected)).toBe(true)
+			const track = requireValue(root.querySelector('[role="progressbar"]'))
+			for (const maximum of ['10', 'invalid']) {
+				track.setAttribute('aria-valuemax', maximum)
+				expect(() => readProgressLengths(root)).toThrow('Progress range is invalid')
+			}
+			track.setAttribute('aria-valuemax', '90')
+			fill.remove()
+			expect(() => readProgressLengths(root)).toThrow('Value is required')
+		} finally {
+			root.remove()
+		}
+		expect(readProgressLengths(document.createDocumentFragment())).toStrictEqual([])
+	})
+	it('reads half-stage panel dimensions and detects a displaced center', () => {
+		const root = render(
+			'<figure><div class="card-body"><div class="ratio" style="position:relative;width:200px;height:100px"><div class="z-3" style="position:absolute;left:0;top:0;width:100px;height:50px"></div><div class="z-2" style="position:absolute;left:50px;top:25px;width:100px;height:50px"></div><div class="z-1" style="position:absolute;right:0;bottom:0;width:100px;height:50px"></div></div></div></figure>',
+		)
+		try {
+			expect(readPanelLengths(root).every((row) => row.actual === row.expected)).toBe(true)
+			expect(
+				readPanelLengths(root)
+					.filter((row) => row.property === 'width')
+					.map((row) => row.actual),
+			).toStrictEqual([100, 100, 100])
+			const center = requireValue(root.querySelector('.z-2'))
+			const style = requireValue(center.getAttribute('style'))
+			center.setAttribute('style', style.replace('left:50px', 'left:60px'))
+			expect(
+				readPanelLengths(root)
+					.filter((row) => row.actual !== row.expected)
+					.map((row) => row.property),
+			).toStrictEqual(['x'])
+			center.setAttribute('style', style)
+			expect(readPanelLengths(root).every((row) => row.actual === row.expected)).toBe(true)
+		} finally {
+			root.remove()
+		}
+		expect(() => readPanelLengths(document.createElement('figure'))).toThrow('Value is required')
+	})
+	it('parses progress fractions and refuses invalid ranges', () => {
+		expect(parseProgressFraction('30', '10', '90')).toBe(0.25)
+		expect(parseProgressFraction('10', '10', '90')).toBe(0)
+		expect(parseProgressFraction('90', '10', '90')).toBe(1)
+		expect(parseProgressFraction('30', '10', '10')).toBeUndefined()
+		expect(parseProgressFraction('30', '90', '10')).toBeUndefined()
+		expect(parseProgressFraction('9', '10', '90')).toBeUndefined()
+		expect(parseProgressFraction('91', '10', '90')).toBeUndefined()
+		expect(parseProgressFraction('invalid', '10', '90')).toBeUndefined()
+		expect(parseProgressFraction('30', 'invalid', '90')).toBeUndefined()
+		expect(parseProgressFraction('30', '10', 'invalid')).toBeUndefined()
+		expect(parseProgressFraction('Infinity', '10', '90')).toBeUndefined()
+		expect(parseProgressFraction('', '10', '90')).toBeUndefined()
+		expect(parseProgressFraction(null, '10', '90')).toBeUndefined()
+	})
 	it('uses the mapped sm minimum at an intermediate viewport', () => {
 		const reading = requireValue(
 			TAILWIND_READINGS.find(({ specimen }) => specimen === 'Mapped sm breakpoint'),

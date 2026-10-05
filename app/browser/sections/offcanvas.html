@@ -153,31 +153,31 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-start-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-4x3 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span>
 							<span class="placeholder col-10"></span>
 							<span class="placeholder col-8"></span>
 						</div>
-						<div class="offcanvas-backdrop fade show position-absolute w-100 h-100"></div>
-						<div
-							class="offcanvas offcanvas-start showing w-75 position-absolute"
-							aria-labelledby="offcanvas-start-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-start-heading">Filters</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="list-unstyled mb-0">
-									<li>Region: Europe</li>
-									<li>Channel: Online</li>
-									<li>Period: Q3 2026</li>
-								</ul>
+						<div class="offcanvas-backdrop fade show position-absolute"></div>
+						<div class="position-absolute top-0 bottom-0 start-0 col-9">
+							<div
+								class="offcanvas offcanvas-start showing position-absolute"
+								aria-labelledby="offcanvas-start-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="offcanvas-start-heading">Filters</h4>
+									<button type="button" class="btn-close" aria-label="Close"></button>
+								</div>
+								<div class="offcanvas-body">
+									<ul class="list-unstyled mb-0">
+										<li>Region: Europe</li>
+										<li>Channel: Online</li>
+										<li>Period: Q3 2026</li>
+									</ul>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -190,7 +190,8 @@
 					offcanvas-backdrop</code
 				>
 				<span class="d-block text-body-secondary mt-1"
-					><code>w-75</code> and <code>position-absolute</code> hold the panel inside this frame;
+					>A <code>position-absolute</code> wrapper with <code>col-9</code> holds the panel to three
+					quarters of this frame, because the panel's own maximum width follows its container;
 					<code>showing</code> holds it open, where <code>show</code> would let the engine open it
 					over the page.</span
 				>
@@ -202,31 +203,31 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-end-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-4x3 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span>
 							<span class="placeholder col-10"></span>
 							<span class="placeholder col-8"></span>
 						</div>
-						<div class="offcanvas-backdrop fade show position-absolute w-100 h-100"></div>
-						<div
-							class="offcanvas offcanvas-end showing w-75 position-absolute"
-							aria-labelledby="offcanvas-end-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-end-heading">Filters</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
-							</div>
-							<div class="offcanvas-body">
-								<ul class="list-unstyled mb-0">
-									<li>Region: Europe</li>
-									<li>Channel: Online</li>
-									<li>Period: Q3 2026</li>
-								</ul>
+						<div class="offcanvas-backdrop fade show position-absolute"></div>
+						<div class="position-absolute top-0 bottom-0 end-0 col-9">
+							<div
+								class="offcanvas offcanvas-end showing position-absolute"
+								aria-labelledby="offcanvas-end-heading"
+							>
+								<div class="offcanvas-header">
+									<h4 class="offcanvas-title h5" id="offcanvas-end-heading">Filters</h4>
+									<button type="button" class="btn-close" aria-label="Close"></button>
+								</div>
+								<div class="offcanvas-body">
+									<ul class="list-unstyled mb-0">
+										<li>Region: Europe</li>
+										<li>Channel: Online</li>
+										<li>Period: Q3 2026</li>
+									</ul>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -248,27 +249,29 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-top-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-4x3 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span>
 							<span class="placeholder col-10"></span>
 							<span class="placeholder col-8"></span>
 						</div>
-						<div class="offcanvas-backdrop fade show position-absolute w-100 h-100"></div>
-						<div
-							class="offcanvas offcanvas-top showing h-50 position-absolute"
-							aria-labelledby="offcanvas-top-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-top-heading">Filters</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
-							</div>
-							<div class="offcanvas-body">
-								<p class="mb-0">Europe, online, Q3 2026</p>
+						<div class="offcanvas-backdrop fade show position-absolute"></div>
+						<div class="position-absolute top-0 start-0 end-0">
+							<div class="ratio ratio-21x9">
+								<div
+									class="offcanvas offcanvas-top showing position-absolute"
+									aria-labelledby="offcanvas-top-heading"
+								>
+									<div class="offcanvas-header">
+										<h4 class="offcanvas-title h5" id="offcanvas-top-heading">Filters</h4>
+										<button type="button" class="btn-close" aria-label="Close"></button>
+									</div>
+									<div class="offcanvas-body">
+										<p class="mb-0">Europe, online, Q3 2026</p>
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -278,7 +281,8 @@
 				<span id="offcanvas-top-title" class="d-block fw-semibold">Open from the top edge</span>
 				<code class="text-body-secondary">offcanvas offcanvas-top showing</code>
 				<span class="d-block text-body-secondary mt-1"
-					><code>h-50</code> holds the panel height to this frame.</span
+					>A <code>ratio-21x9</code> wrapper holds the panel height inside this frame, because the
+					panel's own maximum height follows its container.</span
 				>
 				<span class="d-block text-body-secondary mt-1"
 					>Frozen panel preview. Use Open the start panel for the live example.</span
@@ -288,27 +292,29 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-bottom-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="ratio ratio-4x3 rounded border overflow-hidden w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-4x3 rounded border overflow-hidden">
 					<div class="bg-body-tertiary z-0">
 						<div class="p-3" aria-hidden="true">
 							<span class="placeholder col-6"></span>
 							<span class="placeholder col-10"></span>
 							<span class="placeholder col-8"></span>
 						</div>
-						<div class="offcanvas-backdrop fade show position-absolute w-100 h-100"></div>
-						<div
-							class="offcanvas offcanvas-bottom showing h-50 position-absolute"
-							aria-labelledby="offcanvas-bottom-heading"
-						>
-							<div class="offcanvas-header">
-								<h4 class="offcanvas-title h5" id="offcanvas-bottom-heading">Filters</h4>
-								<button type="button" class="btn-close" aria-label="Close"></button>
-							</div>
-							<div class="offcanvas-body">
-								<p class="mb-0">Europe, online, Q3 2026</p>
+						<div class="offcanvas-backdrop fade show position-absolute"></div>
+						<div class="position-absolute bottom-0 start-0 end-0">
+							<div class="ratio ratio-21x9">
+								<div
+									class="offcanvas offcanvas-bottom showing position-absolute"
+									aria-labelledby="offcanvas-bottom-heading"
+								>
+									<div class="offcanvas-header">
+										<h4 class="offcanvas-title h5" id="offcanvas-bottom-heading">Filters</h4>
+										<button type="button" class="btn-close" aria-label="Close"></button>
+									</div>
+									<div class="offcanvas-body">
+										<p class="mb-0">Europe, online, Q3 2026</p>
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -320,7 +326,8 @@
 				>
 				<code class="text-body-secondary">offcanvas offcanvas-bottom showing</code>
 				<span class="d-block text-body-secondary mt-1"
-					><code>h-50</code> holds the panel height to this frame.</span
+					>A <code>ratio-21x9</code> wrapper holds the panel height inside this frame, because the
+					panel's own maximum height follows its container.</span
 				>
 				<span class="d-block text-body-secondary mt-1"
 					>Frozen panel preview. Use Open the start panel for the live example.</span
@@ -330,10 +337,8 @@
 	</div>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="offcanvas-responsive-title">
-			<div
-				class="card-body d-flex flex-wrap align-content-start align-items-start row-gap-3 column-gap-3"
-			>
-				<div class="vstack gap-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="vstack gap-3">
 					<div class="border rounded p-3">
 						<p class="small text-body-secondary mb-2">
 							Inline from sm<span class="d-sm-none"

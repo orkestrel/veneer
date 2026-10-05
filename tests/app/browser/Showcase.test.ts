@@ -21,10 +21,15 @@ import {
 } from '@src/browser'
 import { assert, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
+import { DIALOG_STATUS, TITLE, FACES } from '../../../app/browser/constants.js'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import {
 	collectContrastSubjects,
+	applyFace,
+	applyTheme,
+	readPanelLengths,
+	resolveSpecimen,
+	Z_INDEX_SELECTORS,
 	collectDepartures,
 	attributeChromeToken,
 	readTokenScales,
@@ -37,6 +42,61 @@ import {
 import { Showcase } from '../../../app/browser/Showcase.js'
 
 describe('Showcase', () => {
+	it('holds each z-index panel at half its stage under every face', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await applyTheme('dark')
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 800)
+				const figure = resolveSpecimen('Index over source order')
+				for (const { value: face } of FACES) {
+					await applyFace(face)
+					const readings = readPanelLengths(figure)
+					expect([...new Set(readings.map((row) => row.subject))].sort()).toStrictEqual([
+						'z-1',
+						'z-2',
+						'z-3',
+					])
+					console.info('Z-index', JSON.stringify({ width, face, readings }))
+					expect
+						.soft(
+							readings.filter((row) => Math.abs(row.actual - row.expected) > 1),
+							`${width} ${face}`,
+						)
+						.toStrictEqual([])
+				}
+				const panels = [...figure.querySelectorAll(Z_INDEX_SELECTORS.panels)]
+				const classes = panels.map((panel) => panel.className)
+				try {
+					for (const panel of panels) {
+						panel.classList.remove('col-6')
+						panel.classList.add('w-50', 'h-50')
+						if (panel.classList.contains('z-2')) {
+							panel.classList.remove('bottom-0', 'end-0')
+							panel.classList.add('top-50', 'start-50')
+						}
+					}
+					const broken = readPanelLengths(figure).filter(
+						(row) => Math.abs(row.actual - row.expected) > 1,
+					)
+					console.info('Z-index control', JSON.stringify({ width, broken }))
+					expect(broken).not.toStrictEqual([])
+				} finally {
+					for (const [index, panel] of panels.entries())
+						panel.className = requireValue(classes[index])
+				}
+				expect
+					.soft(readPanelLengths(figure).filter((row) => Math.abs(row.actual - row.expected) > 1))
+					.toStrictEqual([])
+			}
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
 	it('paints and clears the mapped focus halo through Tab under every face and theme', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)

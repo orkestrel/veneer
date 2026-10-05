@@ -142,7 +142,7 @@ export function createShape(document: Document, template: Template, name: string
 				'Box',
 			)
 		case 'container': {
-			const container = buildElement(document, 'div', `d-flex w-100 border rounded p-1 ${name}`)
+			const container = buildElement(document, 'div', `d-flex border rounded p-1 ${name}`)
 			container.append(
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-1 small', '1'),
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-1 py-2 small', '2'),
@@ -167,7 +167,12 @@ export function createShape(document: Document, template: Template, name: string
 			)
 			for (const label of ['1', '2', '3', '4'])
 				container.append(
-					buildElement(document, 'span', 'w-50 border bg-body-tertiary small', label),
+					buildElement(
+						document,
+						'span',
+						'col-6 flex-shrink-1 border bg-body-tertiary small',
+						label,
+					),
 				)
 			frame.append(container)
 			return frame
@@ -180,7 +185,7 @@ export function createShape(document: Document, template: Template, name: string
 				'Text',
 			)
 		case 'item': {
-			const container = buildElement(document, 'div', 'd-flex w-100 border rounded p-1')
+			const container = buildElement(document, 'div', 'd-flex border rounded p-1')
 			container.append(
 				buildElement(document, 'span', 'border rounded bg-body-tertiary px-2 py-2 small', '1'),
 				buildElement(document, 'span', `${name} border rounded bg-primary-subtle px-2 small`, '2'),
@@ -258,7 +263,7 @@ export function createShape(document: Document, template: Template, name: string
 		}
 		case 'margin': {
 			const band = buildElement(document, 'div', 'bg-primary-subtle border border-primary-subtle')
-			band.append(buildElement(document, 'div', `bg-body w-75 ${name} p-2`))
+			band.append(buildElement(document, 'div', `bg-body col-9 ${name} p-2`))
 			return band
 		}
 		case 'padding': {

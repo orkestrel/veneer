@@ -5,15 +5,13 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="position-helpers-fixed-title"
 		>
-			<div class="card-body d-flex flex-wrap align-items-start row-gap-3 column-gap-3">
-				<div class="ratio ratio-16x9 w-100 border rounded overflow-hidden bg-body-tertiary">
-					<div class="top-50 start-50 translate-middle">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-16x9 border rounded overflow-hidden bg-body-tertiary">
+					<div class="offset-6 translate-middle-x d-flex align-items-center justify-content-center">
 						<div class="fixed-top bg-body border-bottom px-3 py-2 small fw-semibold">
 							Dispatch board
 						</div>
-						<div class="h-100 d-flex align-items-center justify-content-center small">
-							Gate 3 is clear for loading.
-						</div>
+						<div class="small">Gate 3 is clear for loading.</div>
 						<div class="fixed-bottom bg-body border-top px-3 py-2 small">
 							3 trucks wait at the gate
 						</div>
@@ -26,8 +24,9 @@
 				>
 				<code class="text-body-secondary">fixed-top fixed-bottom</code>
 				<span class="d-block text-body-secondary mt-1"
-					>The frame's <code>translate-middle</code> transform makes it the containing block, so the
-					bars pin to the frame instead of the window.</span
+					>The frame's <code>translate-middle-x</code> transform, which <code>offset-6</code> moves
+					back into place, makes it the containing block, so the bars pin to the frame instead of
+					the window.</span
 				>
 			</figcaption>
 		</figure>
@@ -38,8 +37,8 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="position-helpers-sticky-title"
 		>
-			<div class="card-body d-flex flex-wrap align-items-start row-gap-3 column-gap-3">
-				<div class="ratio ratio-16x9 w-100 border rounded">
+			<div class="card-body vstack row-gap-3">
+				<div class="ratio ratio-16x9 border rounded">
 					<div class="overflow-y-auto">
 						<div class="sticky-top bg-body-tertiary border-bottom px-3 py-2 small fw-semibold">
 							Gate log
@@ -76,8 +75,8 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="position-helpers-responsive-title"
 		>
-			<div class="card-body d-flex flex-wrap align-items-start row-gap-3 column-gap-3">
-				<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 w-100">
+			<div class="card-body vstack row-gap-3">
+				<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
 					<div class="col">
 						<div class="ratio ratio-4x3 border rounded">
 							<div class="overflow-y-auto">

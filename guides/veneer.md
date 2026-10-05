@@ -2110,6 +2110,13 @@ renders on a fixed frame of the opposite tone, so it shows in both color modes, 
 J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
 above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
 
+A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
+and those specimens carry no width class, because a `vstack` child takes the full width under every
+face; a card body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes. The
+`keeps chrome classes off every replaced name` case refuses each percentage name the later Specimen
+geometry subsection lists on a card body; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts).
+
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
 ```sh
@@ -2272,6 +2279,49 @@ table with bare cells, Primary button, page link, and focus ring, Primary table 
 shadow scales, and Mapped sm breakpoint rows read the token map: the `unexcluded` face keeps
 Bootstrap's values there, because it loads the `./bootstrap` sheet, and the `tailwindcss` face
 reads the mapped values the Token map subsection lists.
+
+### Specimen geometry
+
+Every specimen holds the geometry the `bootstrap` face gives it under the other two faces. Tailwind
+defines Bootstrap's percentage names `w-25`, `w-50`, `w-75`, `w-100`, `h-25`, `h-50`, `h-75`,
+`h-100`, `top-50`, `top-100`, `bottom-50`, `bottom-100`, `start-50`, `start-100`, `end-50`, and
+`end-100` as spacing multiples, so under the `tailwindcss` face the `w-100` class reads `400px`, as
+the composition table in the Tailwind compatibility sheet section states. The page writes those
+names only in the Sizing matrix and the Position utilities section, which demonstrate them: their
+frames clip, so a marker that Tailwind's reading moves stays inside its figure, and each caption
+states the reading under the layer. Elsewhere the page spells each intent with names both systems
+read alike, as the following table states:
+
+| Intent                                       | Spelling                                                                               | Specimen                         |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------- |
+| Fill the card body                           | a `vstack` card body and no width class                                                | Alerts                           |
+| A fraction of the container                  | `col-3`, `col-6`, `col-9`, or `col-12`                                                 | Progress, the carousels          |
+| Center a sized box on one axis               | `start-0 end-0 mx-auto`, or `top-0 bottom-0 my-auto`                                   | Tooltip and popover arrows       |
+| Center content over a box                    | `top-0 start-0 bottom-0 end-0` with `d-flex align-items-center justify-content-center` | Layer below the content          |
+| Center a badge on a corner                   | a `top-0 end-0` anchor holding a `top-0 start-0 translate-middle` badge                | Counters on buttons              |
+| A transform that keeps its place             | `offset-6 translate-middle-x`                                                          | Fixed top and bottom             |
+| Hold a frozen panel inside its frame         | a positioned wrapper sized by `col-9` or by a `ratio-21x9` box                         | The offcanvas previews           |
+| A term that truncates inside a wrapping body | `mw-100` on the wrapper                                                                | The Typography description lists |
+
+Bootstrap documents the grid column classes as widths outside a row for placeholders, and the
+exclusion keeps them Bootstrap's under the recipe, so a page of your own can write `col-12` where
+Bootstrap markup must read the same width with and without Tailwind. The
+`keeps every specimen inside its figure under every face at both widths` case reads, in the dark
+color mode at 1280 px and 390 px, every painted descendant of a specimen figure that is neither
+fixed nor inside a clipping ancestor, and refuses one whose box leaves its figure by more than 1 px
+under any face; see the [browser journeys](../tests/app/browser/integration.test.ts). The
+`paints progress bars at their announced fraction under every face` case reads each progress fill at
+its announced fraction of its track, and each stacked segment at that fraction of its stack, within
+1 px at both widths, and a restored `w-25` fill under the `tailwindcss` face is its control; see the
+[browser journeys](../tests/app/browser/integration.test.ts). The
+`holds each z-index panel at half its stage under every face` case reads each Index over source
+order panel at half its stage's width and height, anchored at its corner or its center, within 1 px
+at both widths, and restored `w-50` and `h-50` panels are its control; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). The
+`spells the percentage names only in the sizing matrix and the position section` case derives the
+percentage names from the Bootstrap sheet and the Tailwind compile, requires them to equal the list
+in this subsection, and refuses them in every other section; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts).
 
 ### Class coverage
 
@@ -2646,6 +2696,12 @@ When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and ev
 `COMPONENT_TABLES` row that names it, because a placement under an undeclared name runs in no
 variant and no case refuses it.
 
+The `containment` and `progress` entries of `JOURNEY_PLACEMENTS` select `dark-1280`. Each of their
+cases reads 1280 px and 390 px under every face in the dark color mode used by the containment
+captures, then restores the host viewport.
+The containment case requires every rendered, unclipped, non-fixed descendant's border box to stay within 1 px of its figure's.
+The progress case compares each fill or stacked segment with its announced fraction.
+
 ### Reduced motion
 
 The `motion` argument of the `buildJourney` function in the journey setup declares each case's
@@ -2662,7 +2718,7 @@ preference. The following table states each case's motion:
 | Motion      | Cases                                                                                                                      |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Reduced     | J2, J6, J7, both refusal cases, every header table, and the portfolio case; J1, J3, and J4 without the `CAPTURE=1` setting |
-| Default     | The matrix case, every component table, and J1, J3, and J4 under the `CAPTURE=1` setting                                   |
+| Default     | The matrix, containment, and progress cases, every component table, and J1, J3, and J4 under the `CAPTURE=1` setting       |
 | Per variant | J8: default in the `light-390` variant and reduced in the `dark-1280` variant, as the case reads                           |
 
 In every run, the J3 case requires each clicked section's heading to land in the upper quarter of

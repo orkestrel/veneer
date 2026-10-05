@@ -67,6 +67,10 @@ import { shared } from '../../fixtures/tailwindcss/comparison.json'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
+	collectOverflows,
+	readProgressLengths,
+	PROGRESS_FILL_SELECTOR,
+	SPECIMEN_SELECTOR,
 	COMPONENT_TABLES,
 	collectShowcaseControls,
 	collectShowcaseTabStops,
@@ -209,6 +213,81 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it.each(JOURNEY_PLACEMENTS.containment.filter((variant) => variant === VARIANT))(
+		'keeps every specimen inside its figure under every face at both widths',
+		async () => {
+			try {
+				for (const width of [1280, 390]) {
+					await buildJourney({ ...OWN, width }, true)
+					expect(document.body.querySelectorAll(SPECIMEN_SELECTOR).length).toBeGreaterThan(0)
+					for (const { value: face } of FACES) {
+						await applyFace(face)
+						const findings = collectOverflows(document.body)
+						console.info('Containment', JSON.stringify({ variant: VARIANT, width, face, findings }))
+						expect.soft(findings, `${width} ${face}`).toStrictEqual([])
+					}
+					destroyShowcase()
+				}
+			} finally {
+				destroyShowcase()
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		120_000,
+	)
+	it.each(JOURNEY_PLACEMENTS.progress.filter((variant) => variant === VARIANT))(
+		'paints progress bars at their announced fraction under every face',
+		async () => {
+			try {
+				for (const width of [1280, 390]) {
+					await buildJourney({ ...OWN, width }, true)
+					for (const { value: face } of FACES) {
+						await applyFace(face)
+						const readings = readProgressLengths(document.body)
+						expect(readings.some((row) => row.property === 'fill')).toBe(true)
+						expect(readings.some((row) => row.property === 'segment')).toBe(true)
+						console.info('Progress', JSON.stringify({ variant: VARIANT, width, face, readings }))
+						expect
+							.soft(
+								readings.filter((row) => Math.abs(row.actual - row.expected) > 1),
+								`${width} ${face}`,
+							)
+							.toStrictEqual([])
+					}
+					const track = requireValue(
+						page.getByRole('progressbar', { name: 'Upload progress', exact: true }).elements()[0],
+					)
+					const fill = requireValue(track.querySelector(PROGRESS_FILL_SELECTOR))
+					const classes = fill.className
+					try {
+						fill.classList.remove('col-3')
+						fill.classList.add('w-25')
+						await waitForPaint()
+						const broken = readProgressLengths(document.body).filter(
+							(row) => Math.abs(row.actual - row.expected) > 1,
+						)
+						console.info('Progress control', JSON.stringify({ variant: VARIANT, width, broken }))
+						expect(broken).not.toStrictEqual([])
+					} finally {
+						fill.className = classes
+					}
+					await waitForPaint()
+					expect
+						.soft(
+							readProgressLengths(document.body).filter(
+								(row) => Math.abs(row.actual - row.expected) > 1,
+							),
+						)
+						.toStrictEqual([])
+					destroyShowcase()
+				}
+			} finally {
+				destroyShowcase()
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		120_000,
+	)
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
 		try {
 			await buildJourney(OWN, CAPTURE)
