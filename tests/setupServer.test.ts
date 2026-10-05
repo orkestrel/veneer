@@ -1,5 +1,5 @@
 import type { InventoryNode } from './setup.js'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
@@ -41,6 +41,7 @@ import {
 	collectBootstrapPartials,
 	collectStatements,
 	diffStatements,
+	readStyleSources,
 } from './setupServer.js'
 
 describe('test title inventory', () => {
@@ -131,6 +132,46 @@ describe('test title inventory', () => {
 			)
 			scratch.write('tests/broken.ts', 'test.skipIf(true)(dynamic)')
 			expect(() => readCaseTitles(scratch.path)).toThrow('lexed: tests/broken.ts')
+		} finally {
+			scratch.destroy()
+		}
+	})
+})
+
+describe('styles face disk inventory', () => {
+	it('reads every Sass and TypeScript file in the styles faces and nothing else', () => {
+		const files = readStyleSources()
+		const expected = globSync('src/{bootstrap,tailwindcss,styles}/**/*.{scss,ts}', {
+			cwd: WORKSPACE_ROOT,
+		})
+			.map((file) => file.replaceAll('\\', '/'))
+			.sort()
+		expect([...files.keys()].sort()).toEqual(expected)
+		for (const face of ['bootstrap', 'tailwindcss', 'styles']) {
+			expect(files.has(`src/${face}/index.scss`)).toBe(true)
+			expect(files.has(`src/${face}/index.ts`)).toBe(true)
+		}
+		expect(files.has('src/styles/themes/sheet.ts')).toBe(true)
+		expect(files.has('src/bootstrap/components/_accordion.scss')).toBe(true)
+		for (const [file, text] of files)
+			expect(text).toBe(readFileSync(resolve(WORKSPACE_ROOT, file), 'utf8'))
+		console.info(JSON.stringify({ files: files.size }))
+	})
+
+	it('excludes other extensions and faces from a supplied root', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write('src/bootstrap/index.scss', "@use 'tokens';\n")
+			scratch.write('src/tailwindcss/sheet.ts', "import './index.scss'\n")
+			scratch.write('src/styles/themes/_tokens.scss', '$accent: blue;\n')
+			scratch.write('src/styles/index.css', '.surface { color: blue; }\n')
+			scratch.write('src/styles/README.md', '# Styles\n')
+			scratch.write('src/browser/index.ts', 'export {}\n')
+			expect([...readStyleSources(scratch.path)].sort()).toEqual([
+				['src/bootstrap/index.scss', "@use 'tokens';\n"],
+				['src/styles/themes/_tokens.scss', '$accent: blue;\n'],
+				['src/tailwindcss/sheet.ts', "import './index.scss'\n"],
+			])
 		} finally {
 			scratch.destroy()
 		}

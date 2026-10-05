@@ -62,6 +62,25 @@ export function readCaseTitles(root = WORKSPACE_ROOT): {
 	return { titles, excluded, todo }
 }
 
+/**
+ * Loads the Sass and TypeScript source population of the styles faces.
+ * Retains TypeScript files for S46's Oxlint proof and a later TypeScript reader,
+ * though the Sass reader ignores them.
+ * @param root - Workspace directory to read. Default: WORKSPACE_ROOT.
+ * @returns Workspace-relative path keys and exact disk contents under the styles faces.
+ * @example
+ * readStyleSources().get('src/tailwindcss/index.scss')
+ */
+export function readStyleSources(root: string = WORKSPACE_ROOT): ReadonlyMap<string, string> {
+	return new Map(
+		Object.entries(
+			readInventory(root, ['src/bootstrap', 'src/tailwindcss', 'src/styles'], {
+				extensions: ['.scss', '.ts'],
+			}),
+		),
+	)
+}
+
 /** Names the installed Tailwind package root. */
 export const TAILWIND_ROOT = dirname(
 	createRequire(import.meta.url).resolve('tailwindcss/package.json'),

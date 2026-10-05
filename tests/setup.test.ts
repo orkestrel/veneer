@@ -1,3 +1,4 @@
+import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
 import {
@@ -31,7 +32,168 @@ import {
 	readTokenBases,
 	readTokenCoverage,
 	readTokenFunctions,
+	scanStyleLoads,
+	inferStyleFace,
+	STYLE_LOAD_SAMPLE,
+	STYLE_LOAD_CONTROLS,
+	STYLE_LOAD_EDGES,
 } from './setup.js'
+import { readStyleSources } from './setupServer.js'
+
+describe('styles face load reader', () => {
+	it('admits the shipped Sass reuse and preserves its locations', () => {
+		const result = scanStyleLoads(STYLE_LOAD_SAMPLE)
+		expect(result.violations).toEqual([])
+		expect(result.admitted).toEqual([
+			{
+				file: 'src/tailwindcss/index.scss',
+				line: 2,
+				statement: '@use',
+				target: '../bootstrap/reset',
+			},
+			{
+				file: 'src/tailwindcss/index.scss',
+				line: 3,
+				statement: '@use',
+				target: '../bootstrap/elements',
+			},
+			{
+				file: 'src/tailwindcss/index.scss',
+				line: 4,
+				statement: '@use',
+				target: '../bootstrap/components',
+			},
+			{
+				file: 'src/tailwindcss/index.scss',
+				line: 5,
+				statement: '@use',
+				target: '../bootstrap/utilities',
+			},
+			{
+				file: 'src/tailwindcss/_tokens.scss',
+				line: 422,
+				statement: '@use',
+				target: '../bootstrap/tokens',
+			},
+		])
+		expect(scanStyleLoads(new Map())).toEqual({ admitted: [], violations: [] })
+	})
+
+	it('refuses each planted cross-face control without changing the source map', () => {
+		const files = readStyleSources()
+		const before = [...files]
+		for (const control of STYLE_LOAD_CONTROLS) {
+			const text = requireValue(files.get(control.file), 'Missing control source: ' + control.file)
+			const changed = new Map(files)
+			changed.set(control.file, `${text}\n${control.statement} '${control.target}';\n`)
+			const snapshot = [...changed]
+			const result = scanStyleLoads(changed)
+			expect([...changed]).toEqual(snapshot)
+			expect(result.violations).toEqual([{ ...control, line: text.split(/\r\n|\n/u).length + 1 }])
+			const messages = result.violations.map(
+				(load) => `${load.file}:${load.line} ${load.statement} -> ${load.target}`,
+			)
+			expect(messages).toEqual([
+				`${control.file}:${text.split(/\r\n|\n/u).length + 1} ${control.statement} -> ${control.target}`,
+			])
+			console.info(JSON.stringify({ violations: messages }))
+		}
+		expect([...files]).toEqual(before)
+	})
+
+	it('refuses every edge that omits a Sass admission conjunct', () => {
+		for (const { file, text, statement, target } of STYLE_LOAD_EDGES) {
+			const result = scanStyleLoads(new Map([[file, text]]))
+			expect(result.admitted).toEqual([])
+			expect(result.violations).toEqual([{ file, line: 1, statement, target }])
+			console.info(JSON.stringify({ violations: [`${file}:1 ${statement} -> ${target}`] }))
+		}
+	})
+
+	it('reads Sass import lists and load-css calls while ignoring comments and quoted prose', () => {
+		const result = scanStyleLoads(
+			new Map([
+				[
+					'src/styles/index.scss',
+					[
+						"// @use '../tailwindcss/tokens';",
+						"/* @forward '../bootstrap/mixins'; */",
+						`$example: "@use '../bootstrap/tokens';";`,
+						"@use 'sass:meta'; @use './tokens'; @use 'bootstrap';",
+						"@import './tokens', '../bootstrap/reset', '../tailwindcss/mixins';",
+						"@include meta.load-css(\n '../bootstrap/components');",
+						"@import url('../bootstrap/index.css');",
+						"@import './tokens' screen, url(../bootstrap/reset.css), '../tailwindcss/index' print;",
+						"@import url(//cdn.example/reset.css), '../bootstrap/reset';",
+					].join('\r\n'),
+				],
+			]),
+		)
+		expect(result.admitted).toEqual([])
+		expect(result.violations).toEqual([
+			{
+				file: 'src/styles/index.scss',
+				line: 5,
+				statement: '@import',
+				target: '../bootstrap/reset',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 5,
+				statement: '@import',
+				target: '../tailwindcss/mixins',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 6,
+				statement: 'meta.load-css()',
+				target: '../bootstrap/components',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 8,
+				statement: '@import',
+				target: '../bootstrap/index.css',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 9,
+				statement: '@import',
+				target: '../bootstrap/reset.css',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 9,
+				statement: '@import',
+				target: '../tailwindcss/index',
+			},
+			{
+				file: 'src/styles/index.scss',
+				line: 10,
+				statement: '@import',
+				target: '../bootstrap/reset',
+			},
+		])
+	})
+
+	it('infers normalized relative targets and excludes other faces and file extensions', () => {
+		expect(inferStyleFace('src/tailwindcss/../bootstrap/tokens')).toBe('bootstrap')
+		expect(inferStyleFace('src/styles/./themes/index.scss')).toBe('styles')
+		expect(inferStyleFace('src/browser/index.ts')).toBeUndefined()
+		expect(inferStyleFace('src/bootstrap-other/index.ts')).toBeUndefined()
+		expect(inferStyleFace('app/styles/index.ts')).toBeUndefined()
+		const result = scanStyleLoads(
+			new Map([
+				['src/styles/themes/index.scss', "@use '../../styles/tokens'; @use '../../core/tokens';"],
+				['src/browser/index.ts', "import '../bootstrap/sheet.js';"],
+				['src/tailwindcss/index.ts', "import '../bootstrap/sheet.js';"],
+				['src/styles/index.css', "@import '../bootstrap/index.css';"],
+			]),
+		)
+		expect(result.admitted).toEqual([])
+		expect(result.violations).toEqual([])
+	})
+})
 
 describe('guide case readers', () => {
 	it('reads lexical tokens with escapes and hides comments and literal contents', () => {

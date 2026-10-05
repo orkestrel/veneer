@@ -326,6 +326,154 @@ export function describeUnresolvedCases(unresolved: readonly CaseCitation[]): st
 	return unresolved.map(({ line, span }) => `${line}: ${span}`).join('\n')
 }
 
+/** Carries a relative load between styles faces at its source location. */
+export interface StyleLoad {
+	readonly file: string
+	readonly line: number
+	readonly statement: string
+	readonly target: string
+}
+
+/** Separates the permitted Sass reuse from forbidden cross-face loads. */
+export interface StyleLoadResult {
+	readonly admitted: readonly StyleLoad[]
+	readonly violations: readonly StyleLoad[]
+}
+
+/** Pins the shipped Sass reuse locations independently of disk discovery. */
+export const STYLE_LOAD_SAMPLE: ReadonlyMap<string, string> = Object.freeze(
+	new Map([
+		[
+			'src/tailwindcss/index.scss',
+			"@use 'tokens';\n@use '../bootstrap/reset';\n@use '../bootstrap/elements' as bootstrap-elements;\n@use '../bootstrap/components' as bootstrap-components;\n@use '../bootstrap/utilities' as bootstrap-utilities;",
+		],
+		[
+			'src/tailwindcss/_tokens.scss',
+			'\n'.repeat(421) + "@use '../bootstrap/tokens' with ($reset: true);",
+		],
+	]),
+)
+
+/** Names the forbidden edges planted into independent source copies. */
+export const STYLE_LOAD_CONTROLS = Object.freeze([
+	{ file: 'src/styles/_tokens.scss', statement: '@use', target: '../tailwindcss/tokens' },
+	{ file: 'src/styles/_tokens.scss', statement: '@forward', target: '../bootstrap/mixins' },
+	{
+		file: 'src/bootstrap/components/_index.scss',
+		statement: '@use',
+		target: '../../tailwindcss/mixins',
+	},
+])
+
+/** Isolates each required conjunct of the Sass reuse admission rule. */
+export const STYLE_LOAD_EDGES = Object.freeze([
+	{
+		file: 'src/styles/index.scss',
+		text: "@use '../bootstrap/tokens';",
+		statement: '@use',
+		target: '../bootstrap/tokens',
+	},
+	{
+		file: 'src/tailwindcss/index.scss',
+		text: "@forward '../bootstrap/mixins';",
+		statement: '@forward',
+		target: '../bootstrap/mixins',
+	},
+	{
+		file: 'src/tailwindcss/index.scss',
+		text: "@import '../bootstrap/reset';",
+		statement: '@import',
+		target: '../bootstrap/reset',
+	},
+	{
+		file: 'src/tailwindcss/index.scss',
+		text: "@include meta.load-css('../bootstrap/components');",
+		statement: 'meta.load-css()',
+		target: '../bootstrap/components',
+	},
+	{
+		file: 'src/tailwindcss/index.scss',
+		text: "@use '../styles/tokens';",
+		statement: '@use',
+		target: '../styles/tokens',
+	},
+])
+
+/**
+ * Infers a workspace path key's styles face after collapsing dot segments.
+ * @param path - A slash-separated workspace path key.
+ * @returns The styles face, or undefined outside the styles population.
+ * @example
+ * inferStyleFace('src/tailwindcss/../bootstrap/tokens') // 'bootstrap'
+ */
+export function inferStyleFace(path: string): string | undefined {
+	const segments: string[] = []
+	for (const segment of path.split('/')) {
+		if (segment === '..') segments.pop()
+		else if (segment !== '.' && segment !== '') segments.push(segment)
+	}
+	const face = segments[1]
+	return segments[0] === 'src' &&
+		face !== undefined &&
+		['bootstrap', 'tailwindcss', 'styles'].includes(face)
+		? face
+		: undefined
+}
+
+/**
+ * Scans literal Sass loads for forbidden crossings between styles faces.
+ * @param files - Workspace path keys and unchanged source text.
+ * @returns Source locations admitted only for Tailwind Sass uses of Bootstrap, and violations.
+ * @example
+ * scanStyleLoads(new Map([['src/styles/index.scss', "@use '../bootstrap/tokens';"]])).violations
+ */
+export function scanStyleLoads(files: ReadonlyMap<string, string>): StyleLoadResult {
+	const admitted: StyleLoad[] = []
+	const violations: StyleLoad[] = []
+	for (const [file, text] of files) {
+		const face = inferStyleFace(file)
+		if (face === undefined || !file.endsWith('.scss')) continue
+		// Preserve offsets and quoted comment markers so diagnostics refer to the original text.
+		const source = text.replace(
+			/'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|url\(\s*[^'"\s)]*\)|\/\/[^\r\n]*/gu,
+			(fragment) => (fragment.startsWith('/') ? fragment.replace(/[^\r\n]/gu, ' ') : fragment),
+		)
+		const quoted = String.raw`(?:'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|\x60(?:\\[\s\S]|[^\x60\\])*\x60)`
+		const pattern = String.raw`@import\b\s*(?<imports>(?:${quoted}|[^;])*)|(?<statement>@(?:use|forward)\b|\bmeta\.load-css\s*\()\s*(?:\$url\s*:\s*)?(?<targets>${quoted})|${quoted}`
+		for (const match of source.matchAll(new RegExp(pattern, 'gu'))) {
+			const targets = match.groups?.imports ?? match.groups?.targets
+			const statement =
+				match.groups?.imports !== undefined
+					? '@import'
+					: match.groups?.statement?.replace(/\s*\($/u, '()')
+			if (statement === undefined || targets === undefined) continue
+			for (const literal of targets.matchAll(
+				new RegExp(String.raw`${quoted}|url\(\s*(?<url>[^'"\s)]+)\s*\)`, 'gu'),
+			)) {
+				const target = literal.groups?.url ?? literal[0].slice(1, -1)
+				if (!/^\.\.?\//u.test(target)) continue
+				const destination = inferStyleFace(file.slice(0, file.lastIndexOf('/') + 1) + target)
+				if (destination === undefined || destination === face) continue
+				const load = {
+					file,
+					line: source.slice(0, match.index).split(/\r\n|\n/u).length,
+					statement,
+					target,
+				}
+				if (face === 'tailwindcss' && statement === '@use' && destination === 'bootstrap')
+					admitted.push(load)
+				else violations.push(load)
+			}
+		}
+	}
+	return {
+		admitted,
+		violations: violations.sort(
+			(left, right) => left.file.localeCompare(right.file) || left.line - right.line,
+		),
+	}
+}
+
 /** Carries a Chromium palette serialization and its rounding provenance. */
 export interface PaletteRow {
 	readonly name: string

@@ -21,6 +21,7 @@ import {
 	readTokenChannels,
 	resolveTokenPalette,
 	convertTokenColor,
+	scanStyleLoads,
 } from './setup.js'
 import guide from '../guides/veneer.md?raw'
 import { readCuration, isComparisonRecord } from './setup.js'
@@ -69,6 +70,7 @@ import {
 	compileTailwind,
 	loadTailwindSystem,
 	readTailwindStylesheet,
+	readStyleSources,
 } from './setupServer.js'
 
 describe('Tailwind artifact conformance', () => {
@@ -1168,6 +1170,26 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
+	it('admits only Tailwind Sass uses of Bootstrap across styles faces', () => {
+		const result = scanStyleLoads(readStyleSources())
+		expect(
+			result.violations.map(
+				(load) => `${load.file}:${load.line} ${load.statement} -> ${load.target}`,
+			),
+		).toEqual([])
+		const admitted = result.admitted
+			.map((load) => `${load.file}:${load.line} -> ${load.target}`)
+			.sort()
+		console.info(JSON.stringify(admitted))
+		expect(admitted).toEqual([
+			'src/tailwindcss/_tokens.scss:422 -> ../bootstrap/tokens',
+			'src/tailwindcss/index.scss:2 -> ../bootstrap/reset',
+			'src/tailwindcss/index.scss:3 -> ../bootstrap/elements',
+			'src/tailwindcss/index.scss:4 -> ../bootstrap/components',
+			'src/tailwindcss/index.scss:5 -> ../bootstrap/utilities',
+		])
+	})
+
 	it('pins the palette and scale maps to the token record', () => {
 		const record = readTokenRecord(
 			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
