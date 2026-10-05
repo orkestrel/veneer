@@ -22,6 +22,9 @@ import {
 	resolveTokenPalette,
 	convertTokenColor,
 	scanStyleLoads,
+	TOKEN_PAIRINGS,
+	TOKEN_EXEMPTIONS,
+	computePairingFloor,
 } from './setup.js'
 import guide from '../guides/veneer.md?raw'
 import { readCuration, isComparisonRecord } from './setup.js'
@@ -40,6 +43,8 @@ import {
 	digestSimilar,
 } from './setup.js'
 import {
+	contrastColor,
+	contrastRatio,
 	BROWSER_SURFACE_PATH,
 	BROWSER_BUILD_SCRIPT,
 	VUE_SURFACE_PATH,
@@ -1489,6 +1494,211 @@ describe('Tailwind compatibility recipe', () => {
 				/Palette (raw|rounding|conversion) differs/u,
 			)
 		}
+		const tokens = readTokenRecord(
+			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
+		)
+		for (const row of tokens.palette.filter((entry) => /^(?:base|step)\(/u.test(entry.origin))) {
+			expect({ [row.origin]: row.light }).toEqual({ [row.origin]: resolved.get(row.token) })
+			expect({ [row.origin]: row.dark }).toEqual({ [row.origin]: resolved.get(row.token) })
+		}
+		const declarations: TokenDeclaration[] = []
+		parse(readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')).walkRules((rule) => {
+			rule.walkDecls((declaration) => {
+				declarations.push({
+					selector: rule.selector,
+					property: declaration.prop,
+					value: declaration.value,
+				})
+			})
+		})
+		const pairings = TOKEN_PAIRINGS.map((pairing) => ({
+			...pairing,
+			colors: [pairing.fg, pairing.bg].map((address) => {
+				const declaration = requireValue(
+					declarations.findLast(
+						(row) =>
+							row.selector.replace(/["'\s]/gu, '') ===
+								requireValue(address[0]).replace(/["'\s]/gu, '') && row.property === address[1],
+					),
+					'Missing pairing: ' + pairing.id,
+				)
+				let value = declaration.value
+				while (value.includes('var(')) {
+					const previous = value
+					value = value.replace(
+						/var\((--[\w-]+)(?:,\s*([^()]+))?\)/gu,
+						(_match, name: string, fallback: string | undefined) => {
+							const variable = declarations.findLast(
+								(row) =>
+									row.property === name &&
+									(row.selector === declaration.selector ||
+										row.selector.includes(':root') ||
+										(pairing.mode === 'dark' &&
+											row.selector.replace(/["'\s]/gu, '') === '[data-bs-theme=dark]')),
+							)
+							return requireValue(
+								variable?.value ?? fallback,
+								'Missing variable: ' + pairing.id + ' / ' + name,
+							)
+						},
+					)
+					if (value === previous)
+						throw new Error('Unresolved pairing: ' + pairing.id + ' / ' + value)
+				}
+				const literal = encodeTokenHex(readTokenChannels(value))
+				const context =
+					pairing.mode === 'dark' &&
+					literal === '#dee2e6' &&
+					/body-color|secondary-color|tertiary-color/u.test(requireValue(address[1]))
+						? 'dark'
+						: undefined
+				const row = requireValue(
+					tokens.palette.find((entry) => entry.lifted === literal && entry.context === context),
+					'Missing record pairing: ' + pairing.id + ' / ' + literal,
+				)
+				return { row, alpha: Number(/rgba\([^)]*,\s*([\d.]+)\)$/u.exec(value)?.[1] ?? 1) }
+			}),
+		}))
+		const candidates = tokens.palette
+			.filter((row) =>
+				/^base\((blue|indigo|purple|pink|red|orange|yellow|green|teal|cyan)\)$/u.test(row.origin),
+			)
+			.flatMap((base) =>
+				record.rows
+					.filter((row) => row.name.startsWith(base.token.replace(/\d+$/u, '')))
+					.map((step) => ({ base, step })),
+			)
+		for (const base of tokens.palette.filter(
+			(row) =>
+				/^base\([a-z]+\)$/u.test(row.origin) &&
+				!['base(black)', 'base(white)'].includes(row.origin),
+		)) {
+			const family = requireValue(/^base\(([^)]+)\)$/u.exec(base.origin)?.[1])
+			const steps = candidates
+				.filter((candidate) => candidate.base === base)
+				.map(({ step }) => step.name)
+			expect({ ['Same-family candidates: ' + base.token]: steps }).toEqual({
+				['Same-family candidates: ' + base.token]: record.rows
+					.filter((row) => row.name.startsWith('--color-' + family + '-'))
+					.map((row) => row.name),
+			})
+			expect(steps).toContain(base.token)
+		}
+		const identity = {
+			...tokens,
+			palette: tokens.palette.map((row) =>
+				row.origin === 'base(blue)' ? { ...row, token: '--color-blue-500' } : row,
+			),
+		}
+		expect(identity).not.toEqual(tokens)
+		const readings = [
+			tokens,
+			identity,
+			...candidates.map((candidate) => ({
+				...tokens,
+				palette: tokens.palette.map((row) =>
+					row === candidate.base ? { ...row, token: candidate.step.name } : row,
+				),
+			})),
+		].map((reading) => {
+			const mapped = readTokenBases(declarations, reading, record, true)
+			const failures: string[] = []
+			for (const pairing of pairings) {
+				const foreground = requireValue(pairing.colors[0])
+				const background = requireValue(pairing.colors[1])
+				const colors = [false, true].map((mappedValue) => {
+					const back = mappedValue
+						? evaluateTokenOrigin(background.row.origin, mapped)
+						: background.row.lifted
+					const front = mappedValue
+						? evaluateTokenOrigin(foreground.row.origin, mapped)
+						: foreground.row.lifted
+					const channels = readTokenChannels(back)
+					const opaque = encodeTokenHex(
+						readTokenChannels(front).map(
+							(channel, index) =>
+								channel * foreground.alpha + requireValue(channels[index]) * (1 - foreground.alpha),
+						),
+					)
+					return { back, front, ratio: contrastRatio(back, opaque) }
+				})
+				const original = requireValue(colors[0])
+				const tuned = requireValue(colors[1])
+				if (
+					!TOKEN_EXEMPTIONS.includes(pairing.id) &&
+					tuned.ratio < computePairingFloor(pairing.group, original.ratio)
+				)
+					failures.push('Pairing floor: ' + pairing.id)
+				if (
+					foreground.alpha === 1 &&
+					['#ffffff', '#000000'].includes(foreground.row.lifted) &&
+					encodeTokenHex(readTokenChannels(contrastColor(tuned.back))) !== tuned.front
+				)
+					failures.push('Identity text row: ' + pairing.id + ' / ' + pairing.fg.join(' / '))
+			}
+			return failures
+		})
+		expect(readings[0]).toEqual([])
+		expect(readings[1]).toContain(
+			'Identity text row: btn-primary@blue / .btn-primary / --bs-btn-color',
+		)
+		console.info('Identity control', readings[1])
+		const eligible = new Map<string, string[]>()
+		for (const [index, candidate] of candidates.entries()) {
+			if (requireValue(readings[index + 2]).length === 0)
+				eligible.set(candidate.base.token, [
+					...(eligible.get(candidate.base.token) ?? []),
+					candidate.step.name,
+				])
+		}
+		const measurements = compileString(
+			"@use 'sass:color';" +
+				candidates
+					.map(
+						({ base, step }, index) =>
+							`a { --distance-${index}: #{color.channel(color.to-space(${base.lifted}, oklab), 'lightness')} #{color.channel(color.to-space(${base.lifted}, oklab), 'a')} #{color.channel(color.to-space(${base.lifted}, oklab), 'b')} #{color.channel(color.to-space(${step.raw}, oklab), 'lightness')} #{color.channel(color.to-space(${step.raw}, oklab), 'a')} #{color.channel(color.to-space(${step.raw}, oklab), 'b')}; }`,
+					)
+					.join('\n'),
+		).css
+		const distances = new Map<string, number>()
+		parse(measurements).walkDecls((declaration) => {
+			const candidate = requireValue(
+				candidates[Number(declaration.prop.replace('--distance-', ''))],
+			)
+			const channels = declaration.value.split(/\s+/u).map(Number.parseFloat)
+			expect(declaration.value.split(/\s+/u)[0]).toMatch(/%$/u)
+			expect(declaration.value.split(/\s+/u)[3]).toMatch(/%$/u)
+			distances.set(
+				candidate.step.name,
+				Math.hypot(
+					(requireValue(channels[0]) - requireValue(channels[3])) / 100,
+					requireValue(channels[1]) - requireValue(channels[4]),
+					requireValue(channels[2]) - requireValue(channels[5]),
+				),
+			)
+			console.info('Palette candidate distance', {
+				base: candidate.base.token,
+				step: candidate.step.name,
+				distance: distances.get(candidate.step.name),
+			})
+		})
+		for (const [token, distance] of [
+			['--color-blue-600', 0.038],
+			['--color-indigo-600', 0.052],
+			['--color-purple-800', 0.077],
+			['--color-orange-400', 0.027],
+		] as const)
+			expect({
+				['Verdict OKLab distance: ' + token]: Number(requireValue(distances.get(token)).toFixed(3)),
+			}).toEqual({ ['Verdict OKLab distance: ' + token]: distance })
+		for (const [selected, steps] of eligible) {
+			const nearest = steps.toSorted(
+				(first, second) => requireValue(distances.get(first)) - requireValue(distances.get(second)),
+			)[0]
+			expect({ ['Nearest eligible same-family step: ' + selected]: nearest }).toEqual({
+				['Nearest eligible same-family step: ' + selected]: selected,
+			})
+		}
 	})
 
 	it('spells every swatch form and returns the Bootstrap literal under an empty palette', () => {
@@ -1575,7 +1785,7 @@ describe('Tailwind compatibility recipe', () => {
 		).toThrow('The scale carries no role breakpoint-md')
 	})
 
-	it('keeps the Bootstrap digest under empty switches and changes it under a one-row palette', () => {
+	it('keeps the Bootstrap digest under empty switches and changes it under a palette that changes one row', () => {
 		const built = readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8')
 		const record = readTokenRecord(
 			JSON.parse(readFileSync('tests/fixtures/tailwindcss/tokens.json', 'utf8')),
@@ -1583,7 +1793,7 @@ describe('Tailwind compatibility recipe', () => {
 		expect(createHash('sha256').update(built).digest('hex')).toBe(
 			'7932f7a573bbacf39037481c0e0bbc94a0de59c029b4d494fd1956f301c6d49f',
 		)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp/units/tokens-t1') })
+		const scratch = createScratch()
 		try {
 			cpSync('src/bootstrap', scratch.ensure('bootstrap'), { recursive: true })
 			const palette = record.palette

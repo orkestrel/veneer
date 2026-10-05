@@ -21,6 +21,7 @@ import { __unstable__loadDesignSystem, compile as compileTailwindCSS } from 'tai
 import { CLASS_NAMES } from '../src/core/constants.js'
 import {
 	readCaseRegistrations,
+	readTokenChannels,
 	collectLeaves,
 	isEngineRecord,
 	isInventoryRecord,
@@ -29,6 +30,164 @@ import {
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
+
+/** Reads Bootstrap's rounded channel lookup rather than substituting the unrounded WCAG formula. */
+export const BOOTSTRAP_LUMINANCE: readonly number[] = Object.freeze(
+	requireValue(
+		/\$_luminance-list:\s*([^;]+);/u.exec(
+			readFileSync(resolve(WORKSPACE_ROOT, 'node_modules/bootstrap/scss/_functions.scss'), 'utf8'),
+		)?.[1],
+	)
+		.trim()
+		.split(/\s+/u)
+		.map(Number),
+)
+
+/** Configures Bootstrap's candidate text colors and minimum contrast ratio. */
+export interface ContrastOptions {
+	readonly light?: string
+	readonly dark?: string
+	readonly minimum?: number
+}
+
+/** Reads the installed Bootstrap variables as the text-color defaults. */
+export const BOOTSTRAP_CONTRAST = Object.freeze(
+	readContrastDefaults(
+		readFileSync(resolve(WORKSPACE_ROOT, 'node_modules/bootstrap/scss/_variables.scss'), 'utf8'),
+	),
+)
+
+/**
+ * Reads Bootstrap's contrast defaults, resolving their Sass variable references.
+ * @param source - The installed Bootstrap variables source.
+ * @returns The light and dark candidates and minimum ratio.
+ * @throws Thrown when a required variable is missing or cyclic.
+ * @example
+ * readContrastDefaults(readFileSync('node_modules/bootstrap/scss/_variables.scss', 'utf8'))
+ */
+export function readContrastDefaults(source: string): Required<ContrastOptions> {
+	const variables = new Map(
+		[...source.matchAll(/^\$([\w-]+):\s*([^;]+?)\s*!default;/gmu)].map((match) => [
+			requireValue(match[1]),
+			requireValue(match[2]),
+		]),
+	)
+	const values = ['color-contrast-light', 'color-contrast-dark', 'min-contrast-ratio'].map(
+		(name) => {
+			let value = '$' + name
+			const visited = new Set<string>()
+			while (value.startsWith('$')) {
+				if (visited.has(value)) throw new Error('Cyclic contrast variable: ' + value)
+				visited.add(value)
+				value = requireValue(variables.get(value.slice(1)), 'Missing contrast variable: ' + value)
+			}
+			return value
+		},
+	)
+	return {
+		light: requireValue(values[0]),
+		dark: requireValue(values[1]),
+		minimum: Number(requireValue(values[2])),
+	}
+}
+
+/**
+ * Reproduces Bootstrap's decimal division with its default precision.
+ * @param dividend - Nonnegative numerator.
+ * @param divisor - Positive denominator.
+ * @returns The quotient rounded by Bootstrap's repeated-subtraction arithmetic.
+ * @throws Thrown when an operand is nonfinite, the numerator is negative, or the denominator is not positive.
+ * @example
+ * divideContrast(1, 2) // 0.5
+ */
+export function divideContrast(dividend: number, divisor: number): number {
+	if (!Number.isFinite(dividend) || !Number.isFinite(divisor) || dividend < 0 || divisor <= 0)
+		throw new Error('Invalid contrast division: ' + dividend + ' / ' + divisor)
+	let remainder = dividend
+	let result = 0
+	let factor = 10
+	let precision = 10
+	while (remainder > 0 && precision >= 0) {
+		let quotient = 0
+		while (remainder >= divisor) {
+			remainder -= divisor
+			quotient += 1
+		}
+		result = result * 10 + quotient
+		factor *= 0.1
+		remainder *= 10
+		precision -= 1
+		if (precision < 0 && remainder >= divisor * 5) result += 1
+	}
+	return result * factor
+}
+
+/**
+ * Computes Bootstrap's relative brightness for an opaque hex color.
+ * @param color - A three-digit or six-digit hex color.
+ * @returns The weighted luminance using Bootstrap's channel table and division.
+ * @throws Thrown when the hex color is malformed, naming the supplied value.
+ * @example
+ * luminance('#000') // 0
+ */
+export function luminance(color: string): number {
+	if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/iu.test(color))
+		throw new Error('Invalid contrast hex: ' + color)
+	const channels = readTokenChannels(color).map((channel) =>
+		divideContrast(channel, 255) < 0.04045
+			? divideContrast(divideContrast(channel, 255), 12.92)
+			: requireValue(BOOTSTRAP_LUMINANCE[channel]),
+	)
+	return (
+		requireValue(channels[0]) * 0.2126 +
+		requireValue(channels[1]) * 0.7152 +
+		requireValue(channels[2]) * 0.0722
+	)
+}
+
+/**
+ * Computes Bootstrap's contrast ratio between opaque hex colors.
+ * @param background - A three-digit or six-digit background hex color.
+ * @param foreground - A three-digit or six-digit foreground hex color. Default: #fff.
+ * @returns The ratio produced by Bootstrap's luminance and division arithmetic.
+ * @throws Thrown when either hex color is malformed.
+ * @example
+ * contrastRatio('#000', '#fff') // 21
+ */
+export function contrastRatio(background: string, foreground = '#fff'): number {
+	const first = luminance(background)
+	const second = luminance(foreground)
+	return divideContrast(Math.max(first, second) + 0.05, Math.min(first, second) + 0.05)
+}
+
+/**
+ * Chooses Bootstrap's first passing text color or its highest-contrast fallback.
+ * @param background - A three-digit or six-digit background hex color.
+ * @param options - Candidate colors and required ratio.
+ * @remarks Default: the installed Bootstrap contrast variables. White and black follow the supplied candidates, matching Bootstrap's fallback order.
+ * @returns The first passing candidate, or the first candidate with the greatest ratio.
+ * @throws Thrown when a hex color is malformed.
+ * @example
+ * contrastColor('#0d6efd') // '#fff'
+ */
+export function contrastColor(background: string, options?: ContrastOptions): string {
+	let maximum = 0
+	let selected = '#fff'
+	for (const color of [
+		options?.light ?? BOOTSTRAP_CONTRAST.light,
+		options?.dark ?? BOOTSTRAP_CONTRAST.dark,
+		'#fff',
+		'#000',
+	]) {
+		const ratio = contrastRatio(background, color)
+		if (ratio >= (options?.minimum ?? BOOTSTRAP_CONTRAST.minimum)) return color
+		if (ratio > maximum) {
+			maximum = ratio
+			selected = color
+		}
+	}
+	return selected
+}
 
 /**
  * Reads TypeScript test titles from disk and separates todo and nonliteral titles.

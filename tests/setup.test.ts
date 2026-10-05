@@ -2,6 +2,9 @@ import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
 import {
+	TOKEN_EXEMPTIONS,
+	TOKEN_PAIRINGS,
+	computePairingFloor,
 	buildCaseMatcher,
 	describeUnresolvedCases,
 	filterUnresolvedCases,
@@ -39,6 +42,24 @@ import {
 	STYLE_LOAD_EDGES,
 } from './setup.js'
 import { readStyleSources } from './setupServer.js'
+
+describe('token pairing policy', () => {
+	it('shares the inherited exemptions and the text and separation floors', () => {
+		expect(TOKEN_EXEMPTIONS).toEqual([
+			'focus-ring-dark@blue',
+			'btn-outline-light@gray',
+			'light-bg-subtle-page-light',
+		])
+		expect(TOKEN_EXEMPTIONS.every((id) => TOKEN_PAIRINGS.some((row) => row.id === id))).toBe(true)
+		expect(TOKEN_PAIRINGS.filter((row) => row.group !== 'separation')).toHaveLength(159)
+		expect(TOKEN_PAIRINGS.filter((row) => row.group === 'separation')).toHaveLength(64)
+		for (const group of new Set(TOKEN_PAIRINGS.map((row) => row.group))) {
+			expect(computePairingFloor(group, 3)).toBe(group === 'separation' ? 1.05 : 3)
+			expect(computePairingFloor(group, 4.5)).toBe(group === 'separation' ? 1.05 : 4.5)
+			expect(computePairingFloor(group, 7)).toBe(group === 'separation' ? 1.05 : 4.5)
+		}
+	})
+})
 
 describe('styles face load reader', () => {
 	it('admits the shipped Sass reuse and preserves its locations', () => {

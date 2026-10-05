@@ -3183,6 +3183,25 @@ export interface TokenPairing {
 	readonly bg: readonly string[]
 }
 
+/** Lists the inherited pairing failures exempted by the token design verdict. */
+export const TOKEN_EXEMPTIONS: readonly string[] = Object.freeze([
+	'focus-ring-dark@blue',
+	'btn-outline-light@gray',
+	'light-bg-subtle-page-light',
+])
+
+/**
+ * Computes the token verdict's floor for a pairing group.
+ * @param group - The declared pairing group.
+ * @param bootstrap - The pairing's contrast ratio under Bootstrap.
+ * @returns The separation floor or the lesser of Bootstrap's ratio and the text minimum.
+ * @example
+ * computePairingFloor('separation', 1) // 1.05
+ */
+export function computePairingFloor(group: string, bootstrap: number): number {
+	return group === 'separation' ? 1.05 : Math.min(bootstrap, 4.5)
+}
+
 /** Lists the T0 M1 union of shipped pairings, judge additions, and adjacent surfaces. */
 export const TOKEN_PAIRINGS: readonly TokenPairing[] = Object.freeze([
 	{

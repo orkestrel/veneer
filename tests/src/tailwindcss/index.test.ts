@@ -12,7 +12,6 @@ import tokenRecord from '../../fixtures/tailwindcss/tokens.json'
 import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
-import { commands } from 'vitest/browser'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
 import {
 	collectLeaves,
@@ -21,6 +20,8 @@ import {
 	LAYER_STATEMENT,
 	readCuration,
 	TOKEN_PAIRINGS,
+	TOKEN_EXEMPTIONS,
+	computePairingFloor,
 	readTokenRecord,
 	RELATION_WIDTHS,
 } from '../../setup.js'
@@ -43,7 +44,7 @@ import {
 } from '../../setupStyles.js'
 
 describe('tailwindcss entry', () => {
-	it('differs from Bootstrap alone by the token table and nothing else', async () => {
+	it('differs from Bootstrap alone by the token table and nothing else', () => {
 		const utilityNames = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
 		)
@@ -77,10 +78,6 @@ describe('tailwindcss entry', () => {
 			}),
 		)
 		console.info('Token relation departures', JSON.stringify(departures))
-		await commands.writeFile(
-			'tmp/units/tokens-t2/relation.json',
-			JSON.stringify(departures, null, 2) + '\n',
-		)
 		expect(departures.filter((row) => row.category === 'unclassified')).toEqual([])
 		expect(departures).toHaveLength(5661)
 		const card = readClassLonghands(['card'], [640], [mapTokenSheet(lifted, record, 'band')])
@@ -101,7 +98,7 @@ describe('tailwindcss entry', () => {
 			button[0]?.values.get('background-color'),
 		)
 	}, 60000)
-	it('keeps every union text pairing at its floor and every adjacent surface distinct', async () => {
+	it('keeps every union text pairing at its floor and every adjacent surface distinct', () => {
 		expect(TOKEN_PAIRINGS).toHaveLength(223)
 		expect(TOKEN_PAIRINGS.filter((row) => row.group === 'prior')).toHaveLength(142)
 		expect(TOKEN_PAIRINGS.slice(1)).not.toHaveLength(223)
@@ -110,24 +107,16 @@ describe('tailwindcss entry', () => {
 		const records = readings.map((row, index) => {
 			const pairing = requireValue(TOKEN_PAIRINGS[index])
 			const bootstrap = requireValue(baseline[index]).ratio
-			const inherited = [
-				'focus-ring-dark@blue',
-				'btn-outline-light@gray',
-				'light-bg-subtle-page-light',
-			].includes(row.id)
+			const inherited = TOKEN_EXEMPTIONS.includes(row.id)
 			return {
 				...row,
 				bootstrap,
 				group: pairing.group,
 				inherited,
-				floor: pairing.group === 'separation' ? 1.05 : Math.min(bootstrap, 4.5),
+				floor: computePairingFloor(pairing.group, bootstrap),
 			}
 		})
 		console.info('Token contrast readings', JSON.stringify(records))
-		await commands.writeFile(
-			'tmp/units/tokens-t2/contrast.json',
-			JSON.stringify(records, null, 2) + '\n',
-		)
 		expect(records.filter((row) => !row.inherited && row.ratio + 1e-9 < row.floor)).toEqual([])
 		for (const [css, id, expected] of [
 			[sheet.replaceAll('#155dfc', '#2b7fff'), 'btn-primary@blue', 3.76],
@@ -430,15 +419,25 @@ describe('tailwindcss entry', () => {
 						!shared.some((name) => entry.selector === `.${name}`),
 				),
 			)
-			for (const changed of [
-				sheet + '\n@layer bootstrap { .planted-rule { opacity: .5 } }',
-				sheet + '\n.mt-3 { margin-top: 1rem !important }',
-				sheet.replace(':where(.modal-title,', ':where('),
-			]) {
-				expect(changed).not.toBe(sheet)
+			for (const [label, changed] of [
+				['planted rule', sheet + '\n@layer bootstrap { .planted-rule { opacity: .5 } }'],
+				['unwithheld margin', sheet + '\n.mt-3 { margin-top: 1rem !important }'],
+				['removed modal title', sheet.replace(':where(.modal-title,', ':where(')],
+				[
+					'container --bs-gutter-x',
+					sheet.replace('--bs-gutter-x: 1.5rem;', '--bs-gutter-x: 2rem;'),
+				],
+				[
+					'xl container breakpoint',
+					sheet.replace('@media (min-width: 80rem)', '@media (min-width: 1200px)'),
+				],
+			] as const) {
+				expect({ [label]: changed }).not.toEqual({ [label]: sheet })
 				const control = adoptSheet(changed)
 				try {
-					expect(readSequences(control.sheet)).not.toEqual({ normal: expected, important })
+					expect({ [label]: readSequences(control.sheet) }).not.toEqual({
+						[label]: { normal: expected, important },
+					})
 				} finally {
 					control.release()
 				}

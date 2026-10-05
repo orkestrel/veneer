@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
+import { compileString } from 'sass'
 import { bench, describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
@@ -13,6 +14,13 @@ import {
 	scanBootstrapSources,
 } from './setup.js'
 import {
+	BOOTSTRAP_CONTRAST,
+	readContrastDefaults,
+	BOOTSTRAP_LUMINANCE,
+	divideContrast,
+	luminance,
+	contrastRatio,
+	contrastColor,
 	TAILWIND_ROOT,
 	readCaseTitles,
 	TAILWIND_INPUT,
@@ -43,6 +51,98 @@ import {
 	diffStatements,
 	readStyleSources,
 } from './setupServer.js'
+
+describe('Bootstrap contrast arithmetic', () => {
+	it('matches Sass printed ratios and text choices and refuses malformed hex', () => {
+		for (const [background, foreground] of [
+			['#0d6efd', '#fff'],
+			['#ffc107', '#000'],
+		] as const) {
+			const css = compileString(
+				`@import 'bootstrap/scss/functions'; @import 'bootstrap/scss/variables'; a { ratio: contrast-ratio(${background}, ${foreground}); luminance: luminance(${background}); color: color-contrast(${background}); light: $color-contrast-light; dark: $color-contrast-dark; minimum: $min-contrast-ratio; }`,
+				{
+					loadPaths: ['node_modules'],
+					silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],
+				},
+			).css
+			const ratio = requireValue(/ratio: ([\d.]+);/u.exec(css)?.[1])
+			const light = requireValue(/luminance: ([\d.]+);/u.exec(css)?.[1])
+			const defaults = {
+				light: requireValue(/light: ([^;]+);/u.exec(css)?.[1]),
+				dark: requireValue(/dark: ([^;]+);/u.exec(css)?.[1]),
+				minimum: Number(requireValue(/minimum: ([\d.]+);/u.exec(css)?.[1])),
+			}
+			expect(BOOTSTRAP_CONTRAST).toEqual(defaults)
+			console.info('Bootstrap contrast reference', {
+				defaults,
+				background,
+				foreground,
+				ratio,
+				luminance: light,
+			})
+			expect(contrastRatio(background, foreground).toFixed(ratio.split('.')[1]?.length ?? 0)).toBe(
+				ratio,
+			)
+			expect(luminance(background).toFixed(light.split('.')[1]?.length ?? 0)).toBe(light)
+			expect(contrastColor(background)).toBe(foreground)
+			expect(css).toContain('color: ' + foreground)
+		}
+		expect(BOOTSTRAP_LUMINANCE).toHaveLength(256)
+		expect(divideContrast(0, 255)).toBe(0)
+		expect(divideContrast(1, 2)).toBeCloseTo(0.5, 10)
+		for (const [dividend, divisor] of [
+			[-1, 1],
+			[1, 0],
+			[1, -1],
+			[NaN, 1],
+			[1, Infinity],
+		] as const)
+			expect(() => divideContrast(dividend, divisor)).toThrow('Invalid contrast division:')
+		expect(luminance('#000')).toBe(0)
+		expect(luminance('#fff')).toBe(1)
+		expect(contrastColor('#fff', { light: '#123', dark: '#456' })).toBe('#123')
+		expect(contrastColor('#000', { light: '#123', dark: '#456', minimum: 22 })).toBe('#fff')
+		expect(contrastColor('#000', { light: '#ffffff', minimum: 22 })).toBe('#ffffff')
+		expect(contrastColor('#fff', { light: '#eee', dark: '#ddd', minimum: 22 })).toBe('#000')
+		for (const color of ['#12', '#ggg', 'rgb(0, 0, 0)', '#12345678']) {
+			expect(() => luminance(color)).toThrow('Invalid contrast hex: ' + color)
+			expect(() => contrastRatio('#fff', color)).toThrow('Invalid contrast hex: ' + color)
+			expect(() => contrastColor(color)).toThrow('Invalid contrast hex: ' + color)
+		}
+	})
+	it('uses the installed minimum for a background between four and four and a half', () => {
+		const background = requireValue(
+			Array.from(
+				{ length: 256 },
+				(_value, channel) => '#' + channel.toString(16).padStart(2, '0').repeat(3),
+			).find((color) => contrastRatio(color, '#fff') > 4 && contrastRatio(color, '#fff') < 4.5),
+		)
+		console.info('Bootstrap minimum control', {
+			background,
+			ratio: contrastRatio(background, '#fff'),
+		})
+		expect(contrastColor(background, { minimum: 4 })).toBe('#fff')
+		expect(contrastColor(background)).toBe('#000')
+	})
+	it('reads installed defaults and refuses missing or cyclic variable references', () => {
+		const source = readFileSync(
+			resolve(WORKSPACE_ROOT, 'node_modules/bootstrap/scss/_variables.scss'),
+			'utf8',
+		)
+		expect(readContrastDefaults(source)).toEqual(BOOTSTRAP_CONTRAST)
+		expect(() => readContrastDefaults('')).toThrow(
+			'Missing contrast variable: $color-contrast-light',
+		)
+		expect(() =>
+			readContrastDefaults(
+				source.replace(
+					'$color-contrast-light:     $white',
+					'$color-contrast-light:     $color-contrast-light',
+				),
+			),
+		).toThrow('Cyclic contrast variable: $color-contrast-light')
+	})
+})
 
 describe('test title inventory', () => {
 	it('reads nested TypeScript registrations and excludes placeholder-only titles', () => {

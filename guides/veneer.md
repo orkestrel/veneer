@@ -1559,7 +1559,7 @@ record, and the `src/bootstrap` partials read both through the `swatch` and `mea
 their `_mixins.scss` partial. The `./bootstrap` sheet leaves both switches empty, so both functions
 return Bootstrap's literal and the sheet keeps SHA-256
 `7932f7a573bbacf39037481c0e0bbc94a0de59c029b4d494fd1956f301c6d49f`, as the
-`keeps the Bootstrap digest under empty switches and changes it under a one-row palette` case pins;
+`keeps the Bootstrap digest under empty switches and changes it under a palette that changes one row` case pins;
 see the [conformance proofs](../tests/conformance.test.ts). The Prohibitions section of the
 `.claude/rules/styles.md` rule in `@orkestrel/scaffold` admits a derived build's substitution of the
 framework's token literals under a switch the guide records. That clause landed on the scaffold `main`
