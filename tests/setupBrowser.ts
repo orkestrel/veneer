@@ -4564,7 +4564,41 @@ export const TOOLTIP_SCENARIOS: ReadonlyArray<
 		),
 )
 
+/** Dismisses other specimens' popovers through their named controls before the next click.
+ * @param context - The specimen whose own popover must remain untouched.
+ * @returns Resolves after every other popover panel leaves the document.
+ */
+export async function dismissOtherPopovers(context: ComponentSpecimen): Promise<void> {
+	const host = requireValue(context.buttons?.get(context.control))
+	const panel = document.getElementById(host.getAttribute('aria-describedby') ?? '') ?? undefined
+	const base = CLASS_NAMES.bootstrap.components.popover.base
+	for (const other of readStrayTipPanels(panel)) {
+		if (!other.classList.contains(base) || !other.classList.contains('show')) continue
+		const trigger = requireValue(
+			document.querySelector(`[aria-describedby~="${CSS.escape(other.id)}"]`),
+		)
+		const region = requireValue(
+			page
+				.getByRole('region')
+				.elements()
+				.find((element) => element.contains(trigger)),
+		)
+		await clickAccessibleWithin(readName(region), 'button', readName(trigger))
+		await waitForCondition(
+			`${readName(trigger)} popover leaves the document`,
+			() => !other.isConnected,
+			COMPONENT_WAIT,
+		)
+	}
+	await waitForCondition(
+		`${context.control} has no other popover panel`,
+		() => !readStrayTipPanels(panel).some((element) => element.classList.contains(base)),
+		COMPONENT_WAIT,
+	)
+}
+
 async function arrangePopoverVisibility(context: ComponentSpecimen, state: string): Promise<void> {
+	await dismissOtherPopovers(context)
 	const shown = readTipVisibility(context) === 'shown'
 	if (document.activeElement !== context.buttons?.get(context.control)) {
 		await clickAccessibleWithin(context.region, 'button', context.control)

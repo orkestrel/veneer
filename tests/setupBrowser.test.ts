@@ -403,6 +403,56 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it('removes the preceding popover before clicking the next specimen', async () => {
+		const controller = new AbortController()
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await buildJourney(variant, true)
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'popover'))
+			const first = requireValue(
+				table.scenarios.find(({ specimen }) => specimen.control === 'Delivery status'),
+			)
+			const second = requireValue(
+				table.scenarios.find(({ specimen }) => specimen.control === 'Billing status'),
+			)
+			const previous = await buildComponent(first, variant)
+			await first.arrange(previous, 'shown')
+			const panel = requireValue(
+				document.getElementById(
+					requireValue(previous.buttons?.get(previous.control)?.getAttribute('aria-describedby')),
+				),
+			)
+			const context = await buildComponent(second, variant)
+			const trigger = requireValue(context.buttons?.get(context.control))
+			const readings =
+				createRecorder<readonly [boolean, readonly Element[], Element | null, boolean]>()
+			trigger.addEventListener(
+				'pointerdown',
+				(event) => {
+					const box = trigger.getBoundingClientRect()
+					readings.handler(
+						panel.isConnected,
+						readStrayTipPanels(undefined),
+						document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+						event.isTrusted,
+					)
+				},
+				{ signal: controller.signal },
+			)
+			await second.arrange(context, 'shown')
+			expect(readings.calls).toEqual([[false, [], trigger, true]])
+			expect(table.state(context)).toBe('shown')
+			const owned = requireValue(
+				document.getElementById(requireValue(trigger.getAttribute('aria-describedby'))),
+			)
+			await second.arrange(context, 'shown')
+			expect(owned.isConnected).toBe(true)
+			expect(readings.count).toBe(1)
+		} finally {
+			controller.abort()
+			await parkShowcasePointer()
+		}
+	}, 30_000)
 	it.each([true, false])('fires scrollend for ArrowDown with motion=%s', async (motion) => {
 		try {
 			await stageMedia({ motion })
