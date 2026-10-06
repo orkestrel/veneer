@@ -1,3 +1,4 @@
+import { Placement } from '../src/browser/Placement.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
 import { isCDPSender, readCDPField } from './setupBrowser.js'
@@ -45,6 +46,104 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('attributes important preflight over an engine inline placement to preflight', () => {
+		const root = document.createElement('div')
+		root.innerHTML = '<button>Anchor</button><div class="popover show">Open popover</div>'
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const panel = requireValue(root.querySelector<HTMLElement>('.popover'))
+		const engine = new Placement({
+			reference: requireValue(root.querySelector('button')),
+			element: panel,
+			placement: 'bottom',
+			offset: { skid: 0, distance: 9 },
+		})
+		teardown.add(() => engine.destroy())
+		const recipe = adoptSheet('@layer base { .popover { margin-top: 0 !important } }')
+		teardown.add(() => recipe.release())
+		expect(panel.style.marginTop).not.toBe('0px')
+		expect(getComputedStyle(panel).marginTop).toBe('0px')
+		expect(
+			attributeDeparture(panel, 'margin-top', {
+				sheets: [recipe.sheet],
+				lifted: new CSSStyleSheet(),
+				shared: new Set<string>(),
+				tailwind: [],
+				ancestors: new Map(),
+			}),
+		).toBe('preflight')
+	})
+	it('attributes a recipe-only planted copy on a non-witness element to curated', () => {
+		const root = document.createElement('div')
+		root.className = 'cargo-probe'
+		root.innerHTML = '<p>Departing cargo</p>'
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const element = requireValue(root.querySelector('p'))
+		const lifted = new CSSStyleSheet()
+		const recipe = adoptSheet(
+			'@layer bootstrap { .cargo-probe p { opacity: .37 } :where(.cargo-probe) p { opacity: .37 } }',
+		)
+		teardown.add(() => recipe.release())
+		const options = {
+			sheets: [recipe.sheet],
+			lifted,
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		expect(scanSheetRules(lifted)).toEqual([])
+		expect(attributeDeparture(element, 'opacity', options)).toBe('curated')
+		recipe.sheet.replaceSync(
+			'@layer bootstrap { @media (min-width: 99999px) { :where(.cargo-probe) p { opacity: .37 } } }',
+		)
+		expect(attributeDeparture(element, 'opacity', options)).toBe('unattributed')
+		recipe.sheet.replaceSync(':where(.cargo-probe) p { opacity: .37 }')
+		expect(attributeDeparture(element, 'opacity', options)).toBe('resolved')
+		recipe.sheet.replaceSync('@layer base { :where(.cargo-probe) p { opacity: .37 } }')
+		expect(attributeDeparture(element, 'opacity', options)).toBe('preflight')
+	})
+	it('confines inline placement departures to marked open panels and their arrows', () => {
+		const root = document.createElement('div')
+		root.innerHTML =
+			'<div class="cargo-probe"></div><div class="popover show" data-popper-placement="top"><div class="popover-arrow"></div><div class="popover-body"></div></div><div class="tooltip show" data-popper-placement="bottom"><div class="tooltip-arrow"></div></div><div class="dropdown-menu show" data-popper-placement="bottom-start"></div>'
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const options = {
+			sheets: [],
+			lifted: new CSSStyleSheet(),
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		for (const panel of root.querySelectorAll<HTMLElement>('[data-popper-placement]'))
+			panel.style.setProperty('position-anchor', '--vn-placement-1')
+		for (const element of root.querySelectorAll<HTMLElement>('*')) {
+			const before = readLonghands(element).get('translate')
+			element.style.translate = '37px'
+			expect(readLonghands(element).get('translate')).not.toBe(before)
+			const expected = element.matches('.cargo-probe, .popover-body') ? 'unattributed' : 'placement'
+			expect({
+				element: element.outerHTML,
+				cause: attributeDeparture(element, 'translate', options),
+			}).toEqual({ element: element.outerHTML, cause: expected })
+			expect(attributeDeparture(element, 'opacity', options)).toBe('unattributed')
+		}
+		for (const panel of root.querySelectorAll('[data-popper-placement]')) {
+			if (!(panel instanceof HTMLElement)) throw new Error('Panel has no inline style')
+			panel.style.removeProperty('position-anchor')
+			for (const element of [panel, ...panel.children])
+				expect(attributeDeparture(element, 'translate', options)).toBe('unattributed')
+			panel.style.setProperty('position-anchor', '--vn-placement-1')
+			panel.removeAttribute('data-popper-placement')
+			for (const element of [panel, ...panel.children])
+				expect(attributeDeparture(element, 'translate', options)).toBe('unattributed')
+			panel.setAttribute('data-popper-placement', 'top')
+			panel.classList.remove('show')
+			for (const element of [panel, ...panel.children])
+				expect(attributeDeparture(element, 'translate', options)).toBe('unattributed')
+		}
+	})
 	it('keeps cached longhand keys order and values for each window element kind and pseudo', () => {
 		const frame = createPreflightFrame('')
 		try {

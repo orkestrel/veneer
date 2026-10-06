@@ -1436,11 +1436,15 @@ face; no documented markup carries it and no case reads it. The
 cases admit those description-list margin rows through the preservation reader; see the
 [browser setup](../tests/setupBrowser.ts) and the [journey proofs](../tests/app/browser/integration.test.ts).
 
-The `pins every curation witness against the tuned sheet alone and rejects each removed repair` case
-mounts each row's witness under the recipe compile and reads every listed longhand equal to the
-`./tailwindcss` sheet alone, and reads a difference with the row's class removed from every copy or
-its rule disabled; the lifted sheet as the baseline fails on the `navbar-text` link color, which the
-map moves. The
+The `pins every curation witness against the mapped copy-free frame for scoped rows and rejects each removed repair`
+case mounts each row's witness under the recipe compile and reads every listed longhand equal to
+the row's baseline: the mapped band frame, `mapTokenSheet(lifted, record, 'band')`, which carries
+no copy, for a scoped row, and the `./tailwindcss` sheet alone for a curated or reboot row. It reads
+a difference with the row's class removed from every copy or its rule disabled, and the unmapped
+lifted sheet as the baseline fails on the `navbar-text` link color, which the map moves. The
+`catches a planted copy outranking table-primary against the mapped band baseline` case plants a
+`:where(.table) tr.table-primary` border color in the `bootstrap` layer and reads the row's border
+color move against the mapped band baseline and against the sheet. The
 `keeps every curated and scoped copy at its original's specificity before the component rules` case
 reads the 72 curated copies and the scoped copies in the `bootstrap` layer at their original's
 specificity, before the first component rule, with a planted `.table tr` rule at a higher

@@ -591,12 +591,15 @@ export const INHERITED_LONGHANDS: ReadonlySet<string> = Object.freeze(
 )
 
 /**
- * Attributes a departing longhand to a declared utility, resolved, preflight, or inherited candidate.
+ * Attributes a departing longhand to a placement write or a declared stylesheet candidate.
  * @param element - The live departing element.
  * @param property - The departing longhand.
  * @param options - The recipe, lifted sheet, eligible names, and ancestor departures.
- * @returns The first declared candidate cause in utility, resolved, preflight, inherited order, or unattributed.
- * @remarks Logical declarations and departures use their physical twins under horizontal-tb and ltr. A matching recipe declaration in bootstrap or outside a layer is resolved: its declaration remains present while its computed value moves. Optional rules reuse the caller's scan of the same sheets; rebuild them after a sheet changes.
+ * @returns A winning marked inline placement write, otherwise the first candidate in utility, curated, resolved, preflight, inherited order, or unattributed.
+ * @remarks Logical declarations and departures use their physical twins under horizontal-tb and ltr.
+ * A matching recipe declaration in the bootstrap layer whose selector carries the curation's `:where()` restriction is curated, including scoped copies and restored declarations.
+ * Other matching recipe declarations in bootstrap or outside a layer are resolved: their declarations remain present while computed values move.
+ * Stylesheet causes name declared candidates, not cascade winners. Optional rules reuse the caller's scan of the same sheets; rebuild them after a sheet changes.
  * The `inherited` option overrides the inherited-longhand set. Default: `INHERITED_LONGHANDS`.
  * The `coupled` option controls overflow anchoring in the preservation collector for regression controls; this candidate reader does not resolve anchors. Default: `true`.
  * @example
@@ -612,8 +615,22 @@ export function attributeDeparture(
 	options: AttributionOptions,
 ): DepartureCause {
 	const physical = PHYSICAL_LONGHANDS[property] ?? property
+	const panel = element.matches('.tooltip-arrow, .popover-arrow') ? element.parentElement : element
+	if (
+		(element instanceof HTMLElement || element instanceof SVGElement) &&
+		panel instanceof HTMLElement &&
+		/^--vn-placement-\d+$/u.test(panel.style.getPropertyValue('position-anchor')) &&
+		element.style.getPropertyValue(property) !== '' &&
+		getComputedStyle(element).getPropertyValue(property) ===
+			element.style.getPropertyValue(property) &&
+		element.matches(
+			'.show[data-popper-placement]:is(.tooltip, .popover, .dropdown-menu), .tooltip.show[data-popper-placement] > .tooltip-arrow, .popover.show[data-popper-placement] > .popover-arrow',
+		)
+	)
+		return 'placement'
 	let preflight = false
 	let resolved = false
+	let curated = false
 	for (const sheet of [...options.sheets, options.lifted]) {
 		for (const { rule, layer, selector } of options.rules?.get(sheet) ?? scanSheetRules(sheet)) {
 			if (
@@ -641,10 +658,13 @@ export function attributeDeparture(
 			)
 				return 'utility'
 			if (sheet !== options.lifted && layer === 'base') preflight = true
-			if (sheet !== options.lifted && (layer === 'bootstrap' || layer === undefined))
-				resolved = true
+			if (sheet !== options.lifted && (layer === 'bootstrap' || layer === undefined)) {
+				if (layer === 'bootstrap' && selector.includes(':where(')) curated = true
+				else resolved = true
+			}
 		}
 	}
+	if (curated) return 'curated'
 	if (resolved) return 'resolved'
 	if (preflight) return 'preflight'
 	if ((options.inherited ?? INHERITED_LONGHANDS).has(property)) {
@@ -844,8 +864,23 @@ export function collectSheetClasses(sheet: CSSStyleSheet): readonly string[] {
 	return [...names].sort()
 }
 
-/** Names a declared candidate cause of a computed departure. */
-export type DepartureCause = 'utility' | 'resolved' | 'preflight' | 'inherited' | 'unattributed'
+/**
+ * Names a computed departure’s engine, stylesheet candidate, or anchor cause.
+ * The `placement` cause covers a winning inline declaration on an open panel carrying the engine’s
+ * position-anchor and placement markers, or its arrow. The write follows the face’s geometry.
+ * The `curated` cause names a matching declaration of a bootstrap-layer `:where()` curation rule:
+ * a scoped copy, reboot copy, or restore. It does not assert that the declaration won the cascade.
+ * The `dependent` cause counts a longhand attributed through another longhand’s anchor.
+ */
+export type DepartureCause =
+	| 'placement'
+	| 'utility'
+	| 'curated'
+	| 'resolved'
+	| 'preflight'
+	| 'inherited'
+	| 'unattributed'
+	| 'dependent'
 
 /** Supplies the sheets and ancestor departures used to attribute a longhand. */
 export interface AttributionOptions {

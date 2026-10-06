@@ -44,6 +44,7 @@ import {
 	collectComponentSignatures,
 	collectSelectorMatches,
 	collectComponentPreservation,
+	collectCurationCopies,
 	collectPreservationIndex,
 	mapReading,
 	readTokenScales,
@@ -244,6 +245,7 @@ import {
 } from './setupBrowser.js'
 import {
 	adoptSheet,
+	attributeDeparture,
 	collectPreflightPseudos,
 	readClassLonghands,
 	readLonghands,
@@ -1345,6 +1347,56 @@ describe('specimen readings', () => {
 })
 
 describe('component preservation readings', () => {
+	it('counts a planted copy before a matching resolved rule and forces its departing tuple', () => {
+		const element = document.createElement('p')
+		element.className = 'cargo-probe'
+		element.textContent = 'Departing cargo'
+		document.body.append(element)
+		teardown.add(() => element.remove())
+		const before = {
+			values: new Map([[element, readLonghands(element)]]),
+			boxes: new Set([element]),
+			text: new Set([element]),
+		}
+		const lifted = new CSSStyleSheet()
+		const recipe = adoptSheet(
+			'@layer bootstrap { .cargo-probe { opacity: .37 } :where(.cargo-probe) { opacity: .37 } }',
+		)
+		teardown.add(() => recipe.release())
+		const after = { ...before, values: new Map([[element, readLonghands(element)]]) }
+		const signatures = [{ key: 'cargo', elements: [element] }]
+		const options = { sheets: [recipe.sheet], lifted, shared: new Set<string>(), tailwind: [] }
+		for (const index of [undefined, collectPreservationIndex(signatures, [recipe.sheet, lifted])]) {
+			const result = collectComponentPreservation(signatures, before, after, {
+				...options,
+				...(index ? { index } : {}),
+			})
+			expect(result.departures).toContainEqual(
+				expect.objectContaining({
+					longhand: 'opacity',
+					before: '1',
+					after: '0.37',
+					cause: 'curated',
+				}),
+			)
+			expect(result.causes.curated).toBe(1)
+			expect(result.causes.resolved).toBe(0)
+			const original = element.getAttribute('style')
+			const forced = collectCurationCopies(signatures, result.departures, recipe.sheet)
+			expect(forced.tested).toBe(1)
+			expect(forced.hits).toEqual(result.departures)
+			expect(element.getAttribute('style')).toBe(original)
+			console.info(
+				'Planted copy control',
+				JSON.stringify({
+					indexed: index !== undefined,
+					causes: result.causes,
+					tested: forced.tested,
+					hits: forced.hits.length,
+				}),
+			)
+		}
+	})
 	it('evaluates each distinct selector once per representative across sheets', () => {
 		const recorder = createRecorder<readonly [Element, string]>()
 		const name = `selector-recorder-${crypto.randomUUID()}`
@@ -1463,6 +1515,59 @@ describe('component preservation readings', () => {
 		if (!(actual instanceof DOMException)) throw new Error('The helper did not throw')
 		expect(actual.name).toBe(native.name)
 		expect(actual.code).toBe(native.code)
+	})
+	it('reads nested media declarations through direct, uncached, and indexed preservation beside a flat control', () => {
+		const root = render('<div class="card">Cargo</div>')
+		const element = requireValue(root.querySelector('.card'))
+		const baseline = adoptSheet('.card { opacity: 1 }')
+		const before = {
+			values: new Map([[element, readLonghands(element)]]),
+			boxes: new Set([element]),
+			text: new Set([element]),
+		}
+		baseline.release()
+		try {
+			for (const text of [
+				'@layer base { .card { @media (min-width: 0px) { opacity: .5 } } }',
+				'@layer base { @media (min-width: 0px) { .card { opacity: .5 } } }',
+			]) {
+				const recipe = adoptSheet(text)
+				try {
+					const signatures = [{ key: 'card', elements: [element] }]
+					const options = {
+						sheets: [recipe.sheet],
+						lifted: new CSSStyleSheet(),
+						shared: new Set<string>(),
+						tailwind: [],
+					}
+					const after = {
+						...before,
+						values: new Map([[element, readLonghands(element)]]),
+					}
+					expect(after.values.get(element)?.get('opacity')).toBe('0.5')
+					expect(attributeDeparture(element, 'opacity', { ...options, ancestors: new Map() })).toBe(
+						'preflight',
+					)
+					const uncached = collectComponentPreservation(signatures, before, after, options)
+					const indexed = collectComponentPreservation(signatures, before, after, {
+						...options,
+						index: collectPreservationIndex(signatures, [...options.sheets, options.lifted]),
+					})
+					for (const result of [uncached, indexed]) {
+						expect(result.departures).toContainEqual(
+							expect.objectContaining({ longhand: 'opacity', cause: 'preflight' }),
+						)
+						expect(result.causes.unattributed).toBe(0)
+					}
+					expect(indexed).toEqual(uncached)
+				} finally {
+					recipe.release()
+				}
+			}
+		} finally {
+			baseline.release()
+			root.remove()
+		}
 	})
 	it('shares preservation matches and refuses foreign sheets and missing representatives', () => {
 		const root = render(

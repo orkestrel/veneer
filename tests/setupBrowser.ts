@@ -200,7 +200,8 @@ export interface ComponentDeparture {
 
 /** Reports the gate's attribution counts, exclusions, and unaccepted departures. */
 export interface ComponentPreservation {
-	readonly causes: Readonly<Record<DepartureCause | 'dependent' | 'admitted', number>>
+	/** Counts canonical, non-excluded departures: placement engine writes; utility declarations; curated curation declarations; resolved other retained declarations; preflight base declarations; inherited ancestor departures; unattributed departures without a candidate; admitted documented margins. Each counts direct departures only; dependent counts departures attributed through an anchor. */
+	readonly causes: Readonly<Record<DepartureCause | 'admitted', number>>
 	readonly exclusions: Readonly<Record<string, number>>
 	/** Counts dependent longhands included in their anchor's exclusion category. */
 	readonly propagated: number
@@ -2212,6 +2213,8 @@ export function collectComponentSignatures(
  * @param sheets - The recipe and lifted sheets used by preservation attribution.
  * @returns Matched entries retaining their original rules, contexts, and layers.
  * @remarks Build after the last sheet or DOM change; attribution checks sheet identities, not staleness.
+ * The sheet walk surfaces nested declarations with their enclosing selector, so the index retains them for parity with direct attribution.
+ * The walk refuses style rules nested in style rules; no relative selector reaches the index.
  * @throws Thrown when a signature has no representative or a selector is invalid.
  * @example
  * ```ts
@@ -2228,7 +2231,10 @@ export function collectPreservationIndex(
 			sheets.map((sheet) => [
 				sheet,
 				scanSheetRules(sheet).flatMap((entry) =>
-					entry.rule instanceof CSSStyleRule ? [{ entry, selector: entry.rule.selectorText }] : [],
+					(entry.rule instanceof CSSStyleRule || entry.rule instanceof CSSNestedDeclarations) &&
+					entry.selector !== undefined
+						? [{ entry, selector: entry.selector }]
+						: [],
 				),
 			]),
 		),
@@ -2244,7 +2250,7 @@ export function collectPreservationIndex(
 /**
  * Attributes component departures after the probe's bounded exclusions.
  * @param signatures - Component groups read on the same page under both faces.
- * @param before - Bootstrap readings, including ancestors in document order.
+ * @param before - Bootstrap readings, including ancestors; iteration order is immaterial.
  * @param after - Recipe readings of those same elements.
  * @param options - The recipe sheets, lifted sheet, and eligible utility names.
  * @returns Counts, canonical departures with their logical twins, and every component that lost its box.
@@ -2275,8 +2281,10 @@ export function collectComponentPreservation(
 			),
 		)
 	}
-	const causes: Record<DepartureCause | 'dependent' | 'admitted', number> = {
+	const causes: Record<DepartureCause | 'admitted', number> = {
+		placement: 0,
 		utility: 0,
+		curated: 0,
 		resolved: 0,
 		preflight: 0,
 		inherited: 0,
@@ -2330,7 +2338,10 @@ export function collectComponentPreservation(
 				[...entries].map(([sheet, population]) => [
 					sheet,
 					population.filter(
-						({ rule }) => rule instanceof CSSStyleRule && element.matches(rule.selectorText),
+						({ rule, selector }) =>
+							(rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations) &&
+							selector !== undefined &&
+							element.matches(selector),
 					),
 				]),
 			)
@@ -2394,6 +2405,57 @@ export function collectComponentPreservation(
 		}
 	}
 	return { causes, exclusions, propagated, departures, lost }
+}
+
+/**
+ * Forces matching curation declarations on departing representatives to test whether they reproduce the recipe value.
+ * @param signatures - The measured component groups.
+ * @param departures - Canonical departures from the copy-free frame.
+ * @param sheet - The recipe sheet carrying curation rules.
+ * @returns The forcing-trial count and departures whose changed value a copy reproduces.
+ * @remarks A hit proves reproducibility, not cascade rank or a preservation failure.
+ * @example
+ * collectCurationCopies(signatures, result.departures, recipe).tested
+ */
+export function collectCurationCopies(
+	signatures: readonly ComponentSignature[],
+	departures: readonly ComponentDeparture[],
+	sheet: CSSStyleSheet,
+): { readonly tested: number; readonly hits: readonly ComponentDeparture[] } {
+	const copies = scanSheetRules(sheet).filter(
+		({ layer, selector }) => layer === 'bootstrap' && selector?.includes(':where('),
+	)
+	let tested = 0
+	const hits: ComponentDeparture[] = []
+	for (const departure of departures) {
+		if (departure.cause !== 'curated') continue
+		const element = requireValue(signatures.find(({ key }) => key === departure.key)?.elements[0])
+		if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue
+		for (const { rule, selector } of copies) {
+			if (
+				!(rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations) ||
+				selector === undefined ||
+				!element.matches(selector) ||
+				!matchesConditions(rule, element)
+			)
+				continue
+			const value = readPartitionValue(rule.style, departure.longhand)
+			if (value === '') continue
+			const original = element.getAttribute('style')
+			try {
+				element.style.setProperty(departure.longhand, value, 'important')
+				tested += 1
+				if (getComputedStyle(element).getPropertyValue(departure.longhand) === departure.after)
+					hits.push(departure)
+			} finally {
+				if (original === null) {
+					element.setAttribute('style', '')
+					element.removeAttribute('style')
+				} else element.setAttribute('style', original)
+			}
+		}
+	}
+	return { tested, hits }
 }
 
 /**

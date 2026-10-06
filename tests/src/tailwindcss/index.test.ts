@@ -597,7 +597,29 @@ describe('tailwindcss entry', () => {
 			original.release()
 		}
 	})
-	it('pins every curation witness against the tuned sheet alone and rejects each removed repair', async () => {
+	it('catches a planted copy outranking table-primary against the mapped band baseline', () => {
+		const baseline = mapTokenSheet(lifted, readTokenRecord(tokenRecord), 'band')
+		const planted =
+			'\n@layer bootstrap { :where(.table) tr.table-primary { border-color: rgb(1, 2, 3) } }'
+		const values = [baseline, sheet, baseline + planted, sheet + planted].map((css) => {
+			const frame = createPreflightFrame(css)
+			try {
+				frame.document.body.innerHTML =
+					'<table class="table"><tbody><tr class="table-primary"><td>Archive variant</td></tr></tbody></table>'
+				return readLonghands(requireValue(frame.document.querySelector('tr'))).get(
+					'border-top-color',
+				)
+			} finally {
+				frame.release()
+			}
+		})
+		expect(values[1]).toBe(values[0])
+		expect(values[2]).toBe('rgb(1, 2, 3)')
+		expect(values[3]).toBe(values[2])
+		expect(values[3]).not.toBe(values[0])
+		console.info('Mapped witness control', JSON.stringify(values))
+	})
+	it('pins every curation witness against the mapped copy-free frame for scoped rows and rejects each removed repair', async () => {
 		const compiled = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${sheet}`, {
 			async loadStylesheet(id) {
 				const sources: Readonly<Record<string, string>> = {
@@ -613,47 +635,51 @@ describe('tailwindcss entry', () => {
 		expect(recipe).not.toContain('@source')
 		expect(recipe).toContain('.mt-3')
 		const liftedControls: boolean[] = []
+		const record = readTokenRecord(tokenRecord)
+		const baseline = mapTokenSheet(lifted, record, 'band')
 		for (const row of readCuration(guide)) {
-			const readings = [sheet, recipe, recipe, lifted].map((text, index) => {
-				const frame = createPreflightFrame(text)
-				try {
-					if (index === 2) {
-						const active = requireValue(frame.document.adoptedStyleSheets[0])
-						const host = requireValue(frame.document.defaultView)
-						const pending = Array.from(active.cssRules)
-						while (pending.length > 0) {
-							const rule = requireValue(pending.pop())
-							if (rule instanceof host.CSSStyleRule) {
-								if (row.form === 'reboot' && rule.selectorText.includes(':where(')) {
-									rule.selectorText = rule.selectorText
-										.replaceAll(
-											new RegExp(`([,(]\\s*)\\.${row.selector}(?=\\s*[,\\)])[,]?\\s*`, 'gu'),
-											'$1',
-										)
-										.replaceAll(', )', ')')
-								} else if (row.form !== 'reboot' && rule.selectorText === row.selector)
-									rule.selectorText = ':not(*)'
+			const readings = [row.form === 'scoped' ? baseline : sheet, recipe, recipe, lifted].map(
+				(text, index) => {
+					const frame = createPreflightFrame(text)
+					try {
+						if (index === 2) {
+							const active = requireValue(frame.document.adoptedStyleSheets[0])
+							const host = requireValue(frame.document.defaultView)
+							const pending = Array.from(active.cssRules)
+							while (pending.length > 0) {
+								const rule = requireValue(pending.pop())
+								if (rule instanceof host.CSSStyleRule) {
+									if (row.form === 'reboot' && rule.selectorText.includes(':where(')) {
+										rule.selectorText = rule.selectorText
+											.replaceAll(
+												new RegExp(`([,(]\\s*)\\.${row.selector}(?=\\s*[,\\)])[,]?\\s*`, 'gu'),
+												'$1',
+											)
+											.replaceAll(', )', ')')
+									} else if (row.form !== 'reboot' && rule.selectorText === row.selector)
+										rule.selectorText = ':not(*)'
+								}
+								if (rule instanceof host.CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
 							}
-							if (rule instanceof host.CSSGroupingRule) pending.push(...Array.from(rule.cssRules))
 						}
+						frame.document.body.innerHTML = row.witness
+						const selector = row.form === 'reboot' ? `.${row.selector}` : row.selector
+						const elements = Array.from(frame.document.querySelectorAll(selector))
+						expect(elements.length, `empty witness ${row.form} ${row.selector}`).toBeGreaterThan(0)
+						expect(elements).toHaveLength(row.form === 'scoped' ? 2 : 1)
+						return elements.map((element) => {
+							const values = readLonghands(element)
+							const properties =
+								row.selector === ':where(.navbar-text) a'
+									? [...row.longhands, 'color']
+									: row.longhands
+							return properties.map((property) => requireValue(values.get(property)))
+						})
+					} finally {
+						frame.release()
 					}
-					frame.document.body.innerHTML = row.witness
-					const selector = row.form === 'reboot' ? `.${row.selector}` : row.selector
-					const elements = Array.from(frame.document.querySelectorAll(selector))
-					expect(elements.length, `empty witness ${row.form} ${row.selector}`).toBeGreaterThan(0)
-					expect(elements).toHaveLength(row.form === 'scoped' ? 2 : 1)
-					return elements.map((element) => {
-						const values = readLonghands(element)
-						const properties =
-							row.selector === ':where(.navbar-text) a'
-								? [...row.longhands, 'color']
-								: row.longhands
-						return properties.map((property) => requireValue(values.get(property)))
-					})
-				} finally {
-					frame.release()
-				}
-			})
+				},
+			)
 			expect(readings[1], `${row.form} ${row.selector}`).toEqual(readings[0])
 			expect(readings[2], `removed ${row.form} ${row.selector}`).not.toEqual(readings[0])
 			if (row.selector === ':where(.navbar-text) a')

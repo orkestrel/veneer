@@ -5,7 +5,13 @@ import type {
 	PartitionOptions,
 	PartitionSubject,
 } from '../../setupBrowser.js'
-import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
+import {
+	STATECHART_ATTRIBUTES,
+	requireValue,
+	waitForCondition,
+	waitForText,
+	waitForDelay,
+} from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
 	releaseMedia,
@@ -61,7 +67,10 @@ import {
 	TITLE,
 } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
+import liftedBootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import tunedBootstrap from '../../../dist/src/tailwindcss/index.css?raw'
+import tokenRecord from '../../fixtures/tailwindcss/tokens.json'
+import { readTokenRecord } from '../../setup.js'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import { shared } from '../../fixtures/tailwindcss/comparison.json'
 import { ICONS } from '../../../app/browser/templates.js'
@@ -107,6 +116,7 @@ import {
 	collectPartition,
 	collectComponentSignatures,
 	collectComponentPreservation,
+	collectCurationCopies,
 	collectPreservationIndex,
 	readPartitionRules,
 	readTokenScales,
@@ -128,6 +138,7 @@ import {
 } from '../../setupBrowser.js'
 import {
 	adoptSheet,
+	mapTokenSheet,
 	INHERITED_LONGHANDS,
 	matchesExcludedDeparture,
 	matchesInvisibleDeparture,
@@ -1210,324 +1221,473 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 300_000)
-	// Each half reads the light theme at its own width; JOURNEY_PLACEMENTS names its host project.
+	// Open-state scoping bounds repeated style reads while retaining nodes created only by the engine.
 	it.each(JOURNEY_PLACEMENTS.preservation.filter(({ variant }) => variant === VARIANT))(
 		'attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px',
 		async ({ width }) => {
-			const reading = {
-				...requireValue(VARIANTS.find(({ name }) => name === 'light-1280')),
-				name: `light-${width}`,
-				width,
-			}
 			const started = performance.now()
 			const failures: string[] = []
+			const mapped = mapTokenSheet(liftedBootstrap, readTokenRecord(tokenRecord), 'band')
 			try {
-				const measured = performance.now()
-				await buildJourney(reading, true)
-				const lifted = new CSSStyleSheet()
-				lifted.replaceSync(tunedBootstrap)
-				const parsed = await readPartitionRules([lifted])
-				const collected = collectComponentSignatures(
-					document.body,
-					collectNames(CLASS_NAMES.bootstrap.components),
-					requireValue(parsed.get(lifted)),
-				)
-				const main = page.getByRole('main').element()
-				const signatures = collected
-					.map(({ key, elements }) => ({
-						key,
-						elements: elements.filter((element) => main.contains(element)),
-					}))
-					.filter(({ elements }) => elements.length > 0)
-				const excluded =
-					collected.flatMap(({ elements }) => elements).length -
-					signatures.flatMap(({ elements }) => elements).length
-				expect(signatures.length).toBeGreaterThan(0)
-				const population = signatures.flatMap(({ elements }) => elements)
-				const readers = new Set(signatures.map(({ elements }) => requireValue(elements[0])))
-				for (const element of [...readers]) {
-					for (
-						let ancestor = element.parentElement;
-						ancestor !== null;
-						ancestor = ancestor.parentElement
-					)
-						readers.add(ancestor)
-				}
-				const ordered = [
-					document.documentElement,
-					...document.documentElement.querySelectorAll('*'),
-				].filter((element) => readers.has(element))
-				const baselineSheet = requireValue(document.getElementById('veneer-bootstrap'))
-				const originalBaseline = baselineSheet.textContent
-				baselineSheet.textContent = tunedBootstrap
-				const surfaces = new Map<string, ComponentSurface>()
-				for (const face of ['bootstrap', 'tailwindcss'] as const) {
-					await applyFace(face)
-					window.scrollTo(0, 0)
-					await waitForPaint()
-					const animations = document
-						.getAnimations()
-						.filter((animation) => animation.playState === 'running')
-					for (const animation of animations) {
-						animation.pause()
-						animation.currentTime = 0
-					}
-					try {
-						const boxes = new Set<Element>()
-						const text = new Set<Element>()
-						for (const element of population) {
-							const box = element.getBoundingClientRect()
-							if (element.getClientRects().length > 0 && box.width > 0 && box.height > 0)
-								boxes.add(element)
-							if (
-								element instanceof HTMLElement &&
-								element.checkVisibility() &&
-								element.innerText.trim() !== ''
-							)
-								text.add(element)
+				for (const theme of ['light', 'dark']) {
+					for (const state of [
+						'closed',
+						'tooltip',
+						'popover',
+						'dropdown',
+						'modal',
+						'offcanvas',
+						'toast',
+					]) {
+						const reading = {
+							...requireValue(VARIANTS.find(({ name }) => name === theme + '-1280')),
+							name: theme + '-' + width,
+							width,
 						}
-						surfaces.set(face, {
-							boxes,
-							text,
-							values: new Map(ordered.map((element) => [element, readLonghands(element)])),
+						const measured = performance.now()
+						await buildJourney(reading, true)
+						const scenario =
+							state === 'closed'
+								? undefined
+								: requireValue(
+										requireValue(
+											COMPONENT_TABLES.find(({ family }) => family === state),
+										).scenarios.find(
+											({ transition }) =>
+												transition.from !== transition.to &&
+												['shown', 'expanded=true'].includes(transition.to) &&
+												(state !== 'tooltip' || transition.event === 'focus'),
+										),
+									)
+						const context =
+							scenario === undefined ? undefined : await buildComponent(scenario, reading)
+						if (scenario !== undefined && context !== undefined) {
+							await scenario.arrange(context, scenario.transition.from)
+							await scenario.act(context, scenario.transition.event)
+							await scenario.assert(context, scenario.transition.to)
+						}
+						const trigger =
+							context === undefined
+								? undefined
+								: requireValue(
+										context.buttons?.get(
+											state === 'toast' ? requireValue(context.opener) : context.control,
+										),
+									)
+						// Static specimens share roles and names; only the engine's bound panel belongs to this state.
+						const panels =
+							state === 'closed'
+								? []
+								: state === 'tooltip' || state === 'popover' || state === 'toast'
+									? [
+											requireValue(
+												document.getElementById(
+													requireValue(
+														requireValue(trigger).getAttribute(
+															state === 'toast' ? 'aria-controls' : 'aria-describedby',
+														),
+													),
+												),
+											),
+										]
+									: document.querySelectorAll(
+											state === 'dropdown'
+												? '.dropdown-menu.show[data-popper-placement]'
+												: `.${state}.show[aria-modal="true"]`,
+										)
+						expect(panels).toHaveLength(state === 'closed' ? 0 : 1)
+						const panel = panels[0]
+						const backdrops =
+							state === 'modal'
+								? document.body.querySelectorAll(':scope > div.modal-backdrop.fade.show')
+								: state === 'offcanvas'
+									? requireValue(requireValue(panel).parentElement).querySelectorAll(
+											':scope > div.offcanvas-backdrop.fade.show',
+										)
+									: []
+						expect(backdrops).toHaveLength(state === 'modal' || state === 'offcanvas' ? 1 : 0)
+						const headers =
+							state === 'popover' ? requireValue(panel).querySelectorAll('h3.popover-header') : []
+						expect(headers).toHaveLength(state === 'popover' ? 1 : 0)
+						const lifted = new CSSStyleSheet()
+						lifted.replaceSync(liftedBootstrap)
+						const populationSheet = new CSSStyleSheet()
+						populationSheet.replaceSync(tunedBootstrap)
+						const parsed = await readPartitionRules([populationSheet])
+						const collected = collectComponentSignatures(
+							document.body,
+							collectNames(CLASS_NAMES.bootstrap.components),
+							requireValue(parsed.get(populationSheet)),
+						)
+						const main = page.getByRole('main').element()
+						const signatures = collected
+							.map(({ key, elements }) => ({
+								key,
+								elements: elements.filter((element) =>
+									state === 'closed'
+										? main.contains(element)
+										: element === trigger ||
+											panel?.contains(element) === true ||
+											[...backdrops].includes(element),
+								),
+							}))
+							.filter(({ elements }) => elements.length > 0)
+						const excluded =
+							collected.flatMap(({ elements }) => elements).length -
+							signatures.flatMap(({ elements }) => elements).length
+						expect(signatures.length).toBeGreaterThan(0)
+						const population = signatures.flatMap(({ elements }) => elements)
+						for (const backdrop of backdrops) expect(population).toContain(backdrop)
+						const readers = new Set(signatures.map(({ elements }) => requireValue(elements[0])))
+						for (const element of [...readers]) {
+							for (
+								let ancestor = element.parentElement;
+								ancestor !== null;
+								ancestor = ancestor.parentElement
+							)
+								readers.add(ancestor)
+						}
+						const ordered = [...readers]
+						const baselineSheet = requireValue(document.getElementById('veneer-bootstrap'))
+						const originalBaseline = baselineSheet.textContent
+						baselineSheet.textContent = mapped
+						const surfaces = new Map<string, ComponentSurface>()
+						for (const face of ['bootstrap', 'tailwindcss'] as const) {
+							if (state === 'closed') await applyFace(face)
+							else {
+								// Keep the same open panel while measuring sheets; overlays make the face buttons unreachable.
+								baselineSheet.textContent = face === 'bootstrap' ? mapped : recipe
+							}
+							// Smooth scrolling would keep scheduling placement corrections after the frame wait.
+							window.scrollTo({ left: 0, top: 0, behavior: 'instant' })
+							await settleShowcaseScroll()
+							await waitForPaint()
+							// Placement has no settle signal. Its resize observer can queue a correction for the next frame.
+							await waitForDelay()
+							await waitForPaint()
+							await waitForDelay()
+							const animations = document
+								.getAnimations()
+								.filter((animation) => animation.playState === 'running')
+							for (const animation of animations) {
+								animation.pause()
+								animation.currentTime = 0
+							}
+							try {
+								const boxes = new Set<Element>()
+								const text = new Set<Element>()
+								for (const element of population) {
+									const box = element.getBoundingClientRect()
+									if (element.getClientRects().length > 0 && box.width > 0 && box.height > 0)
+										boxes.add(element)
+									if (
+										element instanceof HTMLElement &&
+										element.checkVisibility() &&
+										element.innerText.trim() !== ''
+									)
+										text.add(element)
+								}
+								for (const backdrop of backdrops) {
+									expect(ordered).toContain(backdrop)
+									for (const property of ['position', 'background-color', 'color', 'opacity'])
+										expect(readLonghands(backdrop).get(property)).toBeTruthy()
+								}
+								surfaces.set(face, {
+									boxes,
+									text,
+									values: new Map(ordered.map((element) => [element, readLonghands(element)])),
+								})
+							} finally {
+								for (const animation of animations) animation.play()
+							}
+						}
+						if (state === 'closed') baselineSheet.textContent = originalBaseline
+						const before = requireValue(surfaces.get('bootstrap'))
+						const after = requireValue(surfaces.get('tailwindcss'))
+						const served =
+							state === 'closed'
+								? requireValue(document.getElementById('veneer-tailwindcss'))
+								: baselineSheet
+						if (!(served instanceof HTMLStyleElement))
+							throw new Error('The recipe is not a style element')
+						const options = {
+							sheets: [requireValue(served.sheet)],
+							lifted,
+							shared: new Set(SHARED_UTILITIES),
+							tailwind: TAILWIND_CLASSES,
+						}
+						const index = collectPreservationIndex(signatures, [...options.sheets, options.lifted])
+						const result = collectComponentPreservation(signatures, before, after, {
+							...options,
+							index,
 						})
-					} finally {
-						for (const animation of animations) animation.play()
-					}
-				}
-				baselineSheet.textContent = originalBaseline
-				const before = requireValue(surfaces.get('bootstrap'))
-				const after = requireValue(surfaces.get('tailwindcss'))
-				const served = requireValue(document.getElementById('veneer-tailwindcss'))
-				if (!(served instanceof HTMLStyleElement))
-					throw new Error('The recipe is not a style element')
-				const options = {
-					sheets: [requireValue(served.sheet)],
-					lifted,
-					shared: new Set(SHARED_UTILITIES),
-					tailwind: TAILWIND_CLASSES,
-				}
-				const index = collectPreservationIndex(signatures, [...options.sheets, options.lifted])
-				const result = collectComponentPreservation(signatures, before, after, {
-					...options,
-					index,
-				})
-				const admitted = result.departures.filter(({ cause }) => cause === 'admitted')
-				const rejected = result.departures.filter(
-					({ cause }) => cause === 'preflight' || cause === 'unattributed',
-				)
-				const expected = ['dl.row', 'dd.col-sm-9', 'dd.col-sm-8'].map(
-					(element) => `${element} margin-bottom`,
-				)
-				const observed = admitted.map(
-					(departure) =>
-						`${departure.element}.${departure.classes.join('.')} ${departure.longhand}`,
-				)
-				const missing = expected.filter((key) => !observed.includes(key))
-				console.info(
-					'Component preservation',
-					JSON.stringify({
-						width,
-						elements: population.length,
-						signatures: signatures.length,
-						boxes: before.boxes.size,
-						excluded,
-						seconds: (performance.now() - measured) / 1000,
-						...result,
-						admitted,
-						missing,
-					}),
-				)
-				rows.push(reading.name + ' component preservation: ' + JSON.stringify(result))
-				failures.push(
-					...rejected.map((departure) => JSON.stringify({ width, ...departure })),
-					...result.lost.map((element) => `${width} lost box: ${element}`),
-					...missing.map((key) => `${width} admitted departure no longer occurs: ${key}`),
-				)
-				expect(failures).toEqual([])
-				console.info(
-					'Component repaired causes',
-					JSON.stringify({
-						width,
-						wrapping: result.departures.filter(
-							({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'inherited',
-						).length,
-						table: result.departures.filter(
-							({ longhand, cause }) => longhand === 'vertical-align' && cause === 'inherited',
-						).length,
-						logical: result.departures
-							.flatMap(({ logical }) => logical)
-							.filter((name) => name.startsWith('overflow-')).length,
-						coupling: result.departures.filter(({ through }) => through?.startsWith('overflow-'))
-							.length,
-					}),
-				)
-				const inherited = new Set(
-					[...INHERITED_LONGHANDS].filter((name) =>
-						/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
-							name,
-						),
-					),
-				)
-				const wrappingControl = collectComponentPreservation(signatures, before, after, {
-					...options,
-					index,
-					inherited,
-				})
-				const wrappingRefusals = wrappingControl.departures.filter(
-					({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'unattributed',
-				)
-				expect(wrappingRefusals.length).toBeGreaterThan(0)
-				expect(() => expect(wrappingRefusals).toEqual([])).toThrow('to deeply equal []')
-				const overflowControl = collectComponentPreservation(signatures, before, after, {
-					...options,
-					index,
-					coupled: false,
-				})
-				const overflowRefusals = overflowControl.departures.filter(
-					({ longhand, cause }) =>
-						['overflow-x', 'overflow-y'].includes(longhand) && cause === 'unattributed',
-				)
-				expect(new Set(overflowRefusals.map(({ longhand }) => longhand))).toEqual(
-					new Set(['overflow-x', 'overflow-y']),
-				)
-				expect(() => expect(overflowRefusals).toEqual([])).toThrow('to deeply equal []')
-				console.info(
-					'Component reader controls',
-					JSON.stringify({
-						width,
-						wrapping: wrappingRefusals.length,
-						overflow: overflowRefusals.map(
-							({ longhand, before: originalValue, after: changedValue }) => ({
-								longhand,
-								before: originalValue,
-								after: changedValue,
+						const copies = collectCurationCopies(
+							signatures,
+							result.departures,
+							requireValue(served.sheet),
+						)
+						const admitted = result.departures.filter(({ cause }) => cause === 'admitted')
+						const rejected = result.departures.filter(
+							({ cause }) => cause === 'preflight' || cause === 'unattributed',
+						)
+						const expected = ['dl.row', 'dd.col-sm-9', 'dd.col-sm-8'].map(
+							(element) => `${element} margin-bottom`,
+						)
+						const observed = admitted.map(
+							(departure) =>
+								`${departure.element}.${departure.classes.join('.')} ${departure.longhand}`,
+						)
+						const missing =
+							state === 'closed' ? expected.filter((key) => !observed.includes(key)) : []
+						const summary = {
+							width,
+							theme,
+							state,
+							elements: population.length,
+							signatures: signatures.length,
+							boxes: before.boxes.size,
+							excluded,
+							seconds: (performance.now() - measured) / 1000,
+							causes: result.causes,
+							copies: { tested: copies.tested, hits: copies.hits.length },
+							exclusions: result.exclusions,
+							propagated: result.propagated,
+							lost: result.lost.length,
+							missing: missing.length,
+							undeclared: [
+								...new Set(
+									(state === 'closed'
+										? [main]
+										: [requireValue(trigger), requireValue(panel)]
+									).flatMap((root) => readCensus(root).undeclared),
+								),
+							].sort(),
+						}
+						console.info('Component preservation', JSON.stringify(summary))
+						rows.push(
+							reading.name + ' ' + state + ' component preservation: ' + JSON.stringify(summary),
+						)
+						failures.push(
+							...rejected.map((departure) => JSON.stringify({ width, theme, state, ...departure })),
+							...result.lost.map((element) => `${width} lost box: ${element}`),
+							...missing.map((key) => `${width} admitted departure no longer occurs: ${key}`),
+						)
+						expect(failures).toEqual([])
+						if (scenario !== undefined && context !== undefined) {
+							await scenario.assert(context, scenario.transition.to)
+							baselineSheet.textContent = originalBaseline
+						}
+						if (theme !== 'light' || state !== 'closed') continue
+						// Withheld utilities create the departures that these reader-removal controls must detect.
+						baselineSheet.textContent = tunedBootstrap
+						await applyFace('bootstrap')
+						const controlBefore = {
+							...before,
+							values: new Map(ordered.map((element) => [element, readLonghands(element)])),
+						}
+						await applyFace('tailwindcss')
+						baselineSheet.textContent = originalBaseline
+						const readerResult = collectComponentPreservation(signatures, controlBefore, after, {
+							...options,
+							index,
+						})
+
+						console.info(
+							'Component repaired causes',
+							JSON.stringify({
+								width,
+								theme,
+								state,
+								wrapping: readerResult.departures.filter(
+									({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'inherited',
+								).length,
+								table: readerResult.departures.filter(
+									({ longhand, cause }) => longhand === 'vertical-align' && cause === 'inherited',
+								).length,
+								logical: readerResult.departures
+									.flatMap(({ logical }) => logical)
+									.filter((name) => name.startsWith('overflow-')).length,
+								coupling: readerResult.departures.filter(({ through }) =>
+									through?.startsWith('overflow-'),
+								).length,
 							}),
-						),
-					}),
-				)
-				const witness = requireValue(
-					resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('.card-title'),
-				)
-				const signature = requireValue(
-					signatures.find(({ elements }) => elements.includes(witness)),
-				)
-				const original = served.textContent
-				try {
-					const stripped = new CSSStyleSheet()
-					stripped.replaceSync(original ?? '')
-					expect(stripCuration(stripped)).toBeGreaterThan(0)
-					served.textContent = [...stripped.cssRules].map((rule) => rule.cssText).join('\n')
-					await waitForPaint()
-					const control = collectComponentPreservation(
-						[signature],
-						before,
-						{
-							...after,
-							values: new Map([
-								...after.values,
-								[
-									requireValue(signature.elements[0]),
-									readLonghands(requireValue(signature.elements[0])),
-								],
-							]),
-						},
-						{ ...options, sheets: [requireValue(served.sheet)] },
-					)
-					console.info('Component control stripped curation', JSON.stringify(control.departures))
-					expect(control.departures.some(({ cause }) => cause === 'preflight')).toBe(true)
-					expect(() =>
-						expect(
-							control.departures.filter(
-								({ cause }) => cause === 'preflight' || cause === 'unattributed',
+						)
+						const inherited = new Set(
+							[...INHERITED_LONGHANDS].filter((name) =>
+								/^(?:color|font-.+|line-height|letter-spacing|word-spacing|text-align|text-indent|text-transform|white-space|visibility|cursor|list-style-.+|quotes|tab-size)$/u.test(
+									name,
+								),
 							),
-						).toEqual([]),
-					).toThrow('to deeply equal []')
-				} finally {
-					served.textContent = original
-				}
-				const header = requireValue(document.querySelector('h6.dropdown-header'))
-				const headerSignature = requireValue(
-					signatures.find(({ elements }) => elements.includes(header)),
-				)
-				try {
-					served.textContent = original + '\n@layer base { h6 { font-weight: 300 } }'
-					await waitForPaint()
-					const control = collectComponentPreservation(
-						[headerSignature],
-						before,
-						{
-							...after,
-							values: new Map([
-								...after.values,
-								[
-									requireValue(headerSignature.elements[0]),
-									readLonghands(requireValue(headerSignature.elements[0])),
-								],
-							]),
-						},
-						{ ...options, sheets: [requireValue(served.sheet)] },
-					)
-					console.info('Component control preserved curation', JSON.stringify(control.departures))
-					expect(control.departures).toEqual([])
-				} finally {
-					served.textContent = original
-				}
-				const paragraph = requireValue(
-					resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('p.card-text'),
-				)
-				const paragraphSignature = requireValue(
-					signatures.find(({ elements }) => elements.includes(paragraph)),
-				)
-				const carrier = requireValue(paragraphSignature.elements[0])
-				const baseline = requireValue(before.values.get(carrier))
-				expect(carrier).toBeInstanceOf(HTMLElement)
-				if (!(carrier instanceof HTMLElement)) throw new Error('The carrier has no rendered text')
-				expect(carrier.checkVisibility()).toBe(true)
-				expect(carrier.innerText.trim()).not.toBe('')
-				expect(before.text.has(carrier) && after.text.has(carrier)).toBe(true)
-				expect(
-					scanSheetRules(lifted).filter(
-						({ rule }) =>
-							rule instanceof CSSStyleRule &&
-							carrier.matches(rule.selectorText) &&
-							rule.style.getPropertyValue('word-spacing') !== '',
-					),
-				).toEqual([])
-				try {
-					served.textContent = original + '\n@layer base { p { word-spacing: 0.25em } }'
-					await waitForPaint()
-					const changed = readLonghands(carrier)
-					expect(matchesLayoutDeparture('word-spacing')).toBe(false)
-					expect(matchesTypographyDeparture('word-spacing', baseline, changed)).toBe(false)
-					expect(matchesInvisibleDeparture('word-spacing', baseline, changed)).toBe(false)
-					expect(matchesExcludedDeparture('word-spacing')).toBe(false)
-					expect(resolveDepartureExclusion('word-spacing', baseline, changed, true)).toBeUndefined()
-					const control = collectComponentPreservation(
-						[paragraphSignature],
-						before,
-						{ ...after, values: new Map([...after.values, [carrier, changed]]) },
-						{ ...options, sheets: [requireValue(served.sheet)] },
-					)
-					console.info('Component control planted preflight', JSON.stringify(control.departures))
-					expect(control.departures).toContainEqual(
-						expect.objectContaining({ longhand: 'word-spacing', cause: 'preflight' }),
-					)
-					expect(() =>
+						)
+						const wrappingControl = collectComponentPreservation(signatures, controlBefore, after, {
+							...options,
+							index,
+							inherited,
+						})
+						const wrappingRefusals = wrappingControl.departures.filter(
+							({ longhand, cause }) => longhand === 'text-wrap-mode' && cause === 'unattributed',
+						)
+						expect(wrappingRefusals.length).toBeGreaterThan(0)
+						expect(() => expect(wrappingRefusals).toEqual([])).toThrow('to deeply equal []')
+						const overflowControl = collectComponentPreservation(signatures, controlBefore, after, {
+							...options,
+							index,
+							coupled: false,
+						})
+						const overflowRefusals = overflowControl.departures.filter(
+							({ longhand, cause }) =>
+								['overflow-x', 'overflow-y'].includes(longhand) && cause === 'unattributed',
+						)
+						expect(new Set(overflowRefusals.map(({ longhand }) => longhand))).toEqual(
+							new Set(['overflow-x', 'overflow-y']),
+						)
+						expect(() => expect(overflowRefusals).toEqual([])).toThrow('to deeply equal []')
+						console.info(
+							'Component reader controls',
+							JSON.stringify({
+								width,
+								theme,
+								state,
+								wrapping: wrappingRefusals.length,
+								overflow: overflowRefusals.length,
+							}),
+						)
+						const witness = requireValue(
+							resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('.card-title'),
+						)
+						const signature = requireValue(
+							signatures.find(({ elements }) => elements.includes(witness)),
+						)
+						const original = served.textContent
+						try {
+							const stripped = new CSSStyleSheet()
+							stripped.replaceSync(original ?? '')
+							expect(stripCuration(stripped)).toBeGreaterThan(0)
+							served.textContent = [...stripped.cssRules].map((rule) => rule.cssText).join('\n')
+							await waitForPaint()
+							const control = collectComponentPreservation(
+								[signature],
+								controlBefore,
+								{
+									...after,
+									values: new Map([
+										...after.values,
+										[
+											requireValue(signature.elements[0]),
+											readLonghands(requireValue(signature.elements[0])),
+										],
+									]),
+								},
+								{ ...options, sheets: [requireValue(served.sheet)] },
+							)
+							console.info(
+								'Component control stripped curation',
+								JSON.stringify({ width, theme, state, causes: control.causes }),
+							)
+							expect(control.departures.some(({ cause }) => cause === 'preflight')).toBe(true)
+							expect(() =>
+								expect(
+									control.departures.filter(
+										({ cause }) => cause === 'preflight' || cause === 'unattributed',
+									),
+								).toEqual([]),
+							).toThrow('to deeply equal []')
+						} finally {
+							served.textContent = original
+						}
+						const header = requireValue(document.querySelector('h6.dropdown-header'))
+						const headerSignature = requireValue(
+							signatures.find(({ elements }) => elements.includes(header)),
+						)
+						try {
+							served.textContent = original + '\n@layer base { h6 { font-weight: 300 } }'
+							await waitForPaint()
+							const control = collectComponentPreservation(
+								[headerSignature],
+								controlBefore,
+								{
+									...after,
+									values: new Map([
+										...after.values,
+										[
+											requireValue(headerSignature.elements[0]),
+											readLonghands(requireValue(headerSignature.elements[0])),
+										],
+									]),
+								},
+								{ ...options, sheets: [requireValue(served.sheet)] },
+							)
+							console.info(
+								'Component control preserved curation',
+								JSON.stringify({ width, theme, state, causes: control.causes }),
+							)
+							expect(control.departures).toEqual([])
+						} finally {
+							served.textContent = original
+						}
+						const paragraph = requireValue(
+							resolveSpecimen("Bootstrap card on Tailwind's reset").querySelector('p.card-text'),
+						)
+						const paragraphSignature = requireValue(
+							signatures.find(({ elements }) => elements.includes(paragraph)),
+						)
+						const carrier = requireValue(paragraphSignature.elements[0])
+						const baseline = requireValue(controlBefore.values.get(carrier))
+						expect(carrier).toBeInstanceOf(HTMLElement)
+						if (!(carrier instanceof HTMLElement))
+							throw new Error('The carrier has no rendered text')
+						expect(carrier.checkVisibility()).toBe(true)
+						expect(carrier.innerText.trim()).not.toBe('')
+						expect(controlBefore.text.has(carrier) && after.text.has(carrier)).toBe(true)
 						expect(
-							control.departures.filter(
-								({ cause }) => cause === 'preflight' || cause === 'unattributed',
+							scanSheetRules(lifted).filter(
+								({ rule }) =>
+									rule instanceof CSSStyleRule &&
+									carrier.matches(rule.selectorText) &&
+									rule.style.getPropertyValue('word-spacing') !== '',
 							),
-						).toEqual([]),
-					).toThrow('to deeply equal []')
-				} finally {
-					served.textContent = original
+						).toEqual([])
+						try {
+							served.textContent = original + '\n@layer base { p { word-spacing: 0.25em } }'
+							await waitForPaint()
+							const changed = readLonghands(carrier)
+							expect(matchesLayoutDeparture('word-spacing')).toBe(false)
+							expect(matchesTypographyDeparture('word-spacing', baseline, changed)).toBe(false)
+							expect(matchesInvisibleDeparture('word-spacing', baseline, changed)).toBe(false)
+							expect(matchesExcludedDeparture('word-spacing')).toBe(false)
+							expect(
+								resolveDepartureExclusion('word-spacing', baseline, changed, true),
+							).toBeUndefined()
+							const control = collectComponentPreservation(
+								[paragraphSignature],
+								controlBefore,
+								{ ...after, values: new Map([...after.values, [carrier, changed]]) },
+								{ ...options, sheets: [requireValue(served.sheet)] },
+							)
+							console.info(
+								'Component control planted preflight',
+								JSON.stringify({ width, theme, state, causes: control.causes }),
+							)
+							expect(control.departures).toContainEqual(
+								expect.objectContaining({ longhand: 'word-spacing', cause: 'preflight' }),
+							)
+							expect(() =>
+								expect(
+									control.departures.filter(
+										({ cause }) => cause === 'preflight' || cause === 'unattributed',
+									),
+								).toEqual([]),
+							).toThrow('to deeply equal []')
+						} finally {
+							served.textContent = original
+						}
+					}
 				}
 			} finally {
 				console.info(
 					'Component preservation duration',
 					JSON.stringify({
-						variant: reading.name,
+						width,
 						host: VARIANT,
 						seconds: (performance.now() - started) / 1000,
 					}),
