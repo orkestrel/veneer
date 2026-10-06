@@ -1447,7 +1447,6 @@ describe('showcase matrix', () => {
 							signatures: signatures.length,
 							boxes: before.boxes.size,
 							excluded,
-							seconds: (performance.now() - measured) / 1000,
 							causes: result.causes,
 							copies: { tested: copies.tested, hits: copies.hits.length },
 							exclusions: result.exclusions,
@@ -1464,6 +1463,15 @@ describe('showcase matrix', () => {
 							].sort(),
 						}
 						console.info('Component preservation', JSON.stringify(summary))
+						console.info(
+							'Component preservation state duration',
+							JSON.stringify({
+								width,
+								theme,
+								state,
+								seconds: (performance.now() - measured) / 1000,
+							}),
+						)
 						rows.push(
 							reading.name + ' ' + state + ' component preservation: ' + JSON.stringify(summary),
 						)
