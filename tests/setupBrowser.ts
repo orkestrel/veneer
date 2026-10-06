@@ -6811,6 +6811,49 @@ export function buildScrollspy(viewport = false) {
 	return { element, navigation, spy, markup: element.outerHTML }
 }
 
+/** Waits for an intersection delivery in the section container's realm.
+ * @param spy - Fixture container, after creation, refresh, or an instant scroll.
+ * @param sections - IDs observed by the spy at its last refresh. Default: the fixture's eligible sections.
+ * @param options - Matching intersection options; the root follows the fixture's overflow.
+ * @returns Completion after the delivery task, including updates with no activation or class write.
+ * @remarks Call after the spy's observer exists and after scrolling has stopped. A fresh observer
+ * receives initial entries even when the spy's thresholds do not change. The document's notification
+ * task delivers queued observers together; timer polling resumes after that task, independently of
+ * callback order. See https://www.w3.org/TR/intersection-observer/#notify-intersection-observers-algo
+ * and https://www.w3.org/TR/intersection-observer/#update-intersection-observations-algo.
+ */
+export async function settleScrollspy(
+	spy: HTMLElement,
+	sections: readonly string[] = ['first', 'second', 'café'],
+	options: IntersectionObserverInit = {},
+): Promise<void> {
+	const realm = requireValue(spy.ownerDocument.defaultView)
+	const delivered = new Set<Element>()
+	const targets = sections.map((id) => requireValue(spy.querySelector(`[id="${id}"]`)))
+	if (targets.length === 0) throw new Error('Scrollspy delivery requires a witness target')
+	const observer = new realm.IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) delivered.add(entry.target)
+		},
+		{
+			root: realm.getComputedStyle(spy).overflowY === 'visible' ? null : spy,
+			rootMargin: '0px 0px -25%',
+			threshold: [0.1, 0.5, 1],
+			...options,
+		},
+	)
+	try {
+		for (const target of targets) observer.observe(target)
+		await waitForCondition(
+			`Scrollspy intersection delivery at ${spy.scrollTop}`,
+			() => targets.every((target) => delivered.has(target)),
+			{ budget: 5000 },
+		)
+	} finally {
+		observer.disconnect()
+	}
+}
+
 /** Builds dropdown markup shared by the native placement and Bootstrap oracle.
  * @param options - Identity and menu text.
  * @returns Detached parent, toggle, menu, and serialized markup.

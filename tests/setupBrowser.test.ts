@@ -58,6 +58,8 @@ import {
 	mapReading,
 	readTokenScales,
 	attributeChromeToken,
+	buildScrollspy,
+	settleScrollspy,
 } from './setupBrowser.js'
 import {
 	createRecorder,
@@ -93,6 +95,53 @@ import {
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+
+describe('Scrollspy delivery witness', () => {
+	it('waits for each realm at initial, changed, and unchanged intersections', async () => {
+		const fixture = buildScrollspy()
+		const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.markup })
+		oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
+		document.body.append(fixture.element)
+		try {
+			for (const spy of [
+				requireValue(oracle.root.querySelector<HTMLElement>('#spy')),
+				fixture.spy,
+			]) {
+				const realm = requireValue(spy.ownerDocument.defaultView)
+				const readings = createRecorder<readonly [readonly IntersectionObserverEntry[]]>()
+				const observer = new realm.IntersectionObserver(readings.handler, {
+					root: spy,
+					rootMargin: '0px 0px -25%',
+					threshold: [0.1, 0.5, 1],
+				})
+				try {
+					for (const id of ['first', 'second', 'café'])
+						observer.observe(requireValue(spy.querySelector(`[id="${id}"]`)))
+					await settleScrollspy(spy)
+					expect(
+						readings.calls.flatMap(([entries]) => entries.map((entry) => entry.target.id)),
+					).toEqual(['first', 'second', 'café'])
+					spy.scrollTo({ top: 420, behavior: 'instant' })
+					await settleScrollspy(spy)
+					expect(
+						readings.calls
+							.at(-1)?.[0]
+							.some((entry) => entry.target.id === 'second' && entry.isIntersecting),
+					).toBe(true)
+					const count = readings.count
+					spy.scrollTo({ top: 430, behavior: 'instant' })
+					await settleScrollspy(spy)
+					expect(readings.count).toBe(count)
+				} finally {
+					observer.disconnect()
+				}
+			}
+		} finally {
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+})
 
 describe('consumer plugin recorder', () => {
 	it.each([

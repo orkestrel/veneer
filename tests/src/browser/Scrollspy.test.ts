@@ -9,11 +9,12 @@ import {
 } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
-import { build, createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
+import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
 	buildScrollspy,
+	settleScrollspy,
 	createOracle,
 	recordTranscript,
 } from '../../setupBrowser.js'
@@ -45,8 +46,7 @@ describe('Scrollspy lifetime', () => {
 		try {
 			expect(component.element).toBe(fixture.spy)
 			expect(component.current).toBeUndefined()
-			await waitForFrame()
-			await waitForFrame()
+			await settleScrollspy(fixture.spy)
 			await waitForCondition('initial activation hook', () => hooks.count > 0)
 			expect(hooks.calls).toEqual([['first-link', true, true]])
 			expect(bubbled.calls[0]?.[0].defaultPrevented).toBe(true)
@@ -54,8 +54,7 @@ describe('Scrollspy lifetime', () => {
 			requireValue(component.current).classList.remove('active')
 			expect(component.current).toBeUndefined()
 			fixture.spy.scrollTo({ top: 400, behavior: 'instant' })
-			await waitForFrame()
-			await waitForFrame()
+			await settleScrollspy(fixture.spy)
 			expect(component.current?.id).toBe('second-link')
 			expect(hooks.calls.at(-1)).toEqual(['second-link', true, true])
 			component.destroy()
@@ -88,11 +87,9 @@ describe('Scrollspy lifetime', () => {
 		})
 		const component = createScrollspy(fixture.spy, options)
 		try {
-			await waitForFrame()
-			await waitForFrame()
+			await settleScrollspy(fixture.spy, undefined, { rootMargin: '0px', threshold: [0] })
 			fixture.spy.scrollTo({ top: 250, behavior: 'instant' })
-			await waitForFrame()
-			await waitForFrame()
+			await settleScrollspy(fixture.spy, undefined, { rootMargin: '0px', threshold: [0] })
 			expect(component.current?.id).toBe('second-link')
 			expect(options.intersection).toEqual({ margin: '0px', threshold: [0], offset: 0 })
 			const cancellations = createRecorder<readonly [boolean]>()
@@ -144,15 +141,15 @@ describe('Scrollspy lifetime', () => {
 		const empty = build('nav')
 		const component = createScrollspy(fixture.spy, { target: empty })
 		try {
-			await waitForFrame()
-			await waitForFrame()
+			// With no eligible targets, witness a delivery opportunity on the fixture sections.
+			await settleScrollspy(fixture.spy)
 			expect(component.current).toBeUndefined()
 			expect(activations.count).toBe(0)
 			component.destroy()
 			const pending = createScrollspy(fixture.spy)
 			pending.destroy()
-			await waitForFrame()
-			await waitForFrame()
+			// A disconnected spy must remain silent through the next real delivery opportunity.
+			await settleScrollspy(fixture.spy)
 			expect(activations.count).toBe(0)
 		} finally {
 			component.destroy()
@@ -170,6 +167,10 @@ describe('Scrollspy oracle', () => {
 	it.each(['hidden', 'disabled'])(
 		'skips the %s section until refresh admits it',
 		async (scenario) => {
+			const scheduler: unknown = Reflect.get(window, 'scheduler')
+			if (!isObject(scheduler)) throw new Error('Missing scheduler')
+			const post: unknown = Reflect.get(scheduler, 'postTask')
+			if (typeof post !== 'function') throw new Error('Missing postTask')
 			const fixture = buildScrollspy()
 			const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.markup })
 			oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
@@ -178,9 +179,25 @@ describe('Scrollspy oracle', () => {
 			const component = createScrollspy(fixture.spy)
 			oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			// User-blocking work lets rendering advance while observer delivery is queued.
+			// Restoring the two-frame boundary must fail the initial-selection reading.
+			const pressure = Promise.all(
+				Array.from({ length: scenario === 'hidden' ? 20 : 0 }, () =>
+					Reflect.apply(post, scheduler, [
+						() => {
+							const end = performance.now() + 50
+							while (performance.now() < end) {
+								/* Induce task pressure. */
+							}
+						},
+						{ priority: 'user-blocking' },
+					]),
+				),
+			)
 			try {
-				await waitForFrame()
-				await waitForFrame()
+				for (const root of [expectedRoot, fixture.element])
+					await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
+				expect(expectedRoot.querySelector('#first-link')?.classList.contains('active')).toBe(true)
 				for (const root of [expectedRoot, fixture.element])
 					transcripts.push(
 						await recordTranscript(root, async (checkpoint) => {
@@ -192,14 +209,17 @@ describe('Scrollspy oracle', () => {
 								requireValue(root.querySelector<HTMLElement>('#hidden')).style.display = 'block'
 							else link.classList.remove('disabled')
 							spy.scrollTo({ top: scenario === 'hidden' ? 1600 : 1200, behavior: 'instant' })
-							await waitForFrame()
-							await waitForFrame()
+							await settleScrollspy(spy)
 							checkpoint('scrollspy:excluded')
 							expect(link.classList.contains('active')).toBe(false)
 							if (root === expectedRoot) oracle.call(spy, 'refresh')
 							else component.refresh()
-							await waitForFrame()
-							await waitForFrame()
+							await settleScrollspy(spy, [
+								'first',
+								'second',
+								'café',
+								scenario === 'hidden' ? 'hidden' : 'unavailable',
+							])
 							checkpoint('scrollspy:admitted')
 							expect(link.classList.contains('active')).toBe(true)
 						}),
@@ -211,6 +231,7 @@ describe('Scrollspy oracle', () => {
 				component.destroy()
 				oracle.destroy()
 				fixture.element.remove()
+				await pressure
 			}
 		},
 	)
@@ -225,8 +246,8 @@ describe('Scrollspy oracle', () => {
 		oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 		try {
-			await waitForFrame()
-			await waitForFrame()
+			for (const root of [expectedRoot, fixture.element])
+				await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
 			for (const root of [expectedRoot, fixture.element]) {
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
@@ -245,22 +266,18 @@ describe('Scrollspy oracle', () => {
 						navigation.append(link)
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
 						else component.refresh()
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy, ['first', 'second', 'café', 'appended'])
 						checkpoint('scrollspy:refresh')
 						spy.scrollTo({ top: 2200, behavior: 'instant' })
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy, ['first', 'second', 'café', 'appended'])
 						checkpoint('scrollspy:appended')
 						expect(link.classList.contains('active')).toBe(true)
 						link.remove()
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
 						else component.refresh()
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy)
 						spy.scrollTo({ top: 0, behavior: 'instant' })
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy)
 						checkpoint('scrollspy:removed')
 					}),
 				)
@@ -287,14 +304,12 @@ describe('Scrollspy oracle', () => {
 		try {
 			const expected = await recordTranscript(expectedRoot, async (checkpoint) => {
 				oracle.window.dispatchEvent(new Event('load'))
-				await waitForFrame()
-				await waitForFrame()
+				await settleScrollspy(expectedSpy)
 				checkpoint('scrollspy:load')
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
 				createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-				await waitForFrame()
-				await waitForFrame()
+				await settleScrollspy(fixture.spy)
 				checkpoint('scrollspy:load')
 			})
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
@@ -321,8 +336,8 @@ describe('Scrollspy oracle', () => {
 		oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 		try {
-			await waitForFrame()
-			await waitForFrame()
+			for (const root of [expectedRoot, fixture.element])
+				await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
 			for (const root of [expectedRoot, fixture.element])
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
@@ -330,12 +345,10 @@ describe('Scrollspy oracle', () => {
 						spy.scrollTo({ top: 400, behavior: 'instant' })
 						if (root === expectedRoot) oracle.call(spy, 'dispose')
 						else component.destroy()
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy)
 						checkpoint('scrollspy:destroy')
 						spy.scrollTo({ top: 800, behavior: 'instant' })
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy)
 						checkpoint('scrollspy:destroyed')
 					}),
 				)
@@ -368,8 +381,8 @@ describe('Scrollspy oracle', () => {
 		oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 		try {
-			await waitForFrame()
-			await waitForFrame()
+			for (const root of [expectedRoot, fixture.element])
+				await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
 			for (const root of [expectedRoot, fixture.element]) {
 				const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
 				const events = createRecorder<readonly [Event]>()
@@ -377,8 +390,7 @@ describe('Scrollspy oracle', () => {
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
 						spy.scrollTo({ top: 400, behavior: 'instant' })
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy)
 						const event = requireValue(events.calls[0]?.[0])
 						const detail: unknown = Reflect.get(event, 'detail')
 						const related: unknown = isObject(detail) ? Reflect.get(detail, 'related') : undefined
@@ -436,6 +448,15 @@ describe('Scrollspy oracle', () => {
 		'activate veto',
 	])('matches real scrolling down and up for %s', async (scenario) => {
 		const viewport = scenario === 'viewport'
+		const intersection: IntersectionObserverInit = {
+			rootMargin:
+				scenario === 'offset truthy'
+					? '80px 0px -30%'
+					: scenario === 'offset zero' || scenario === 'margin'
+						? '0px 0px -60%'
+						: '0px 0px -25%',
+			threshold: scenario.startsWith('threshold') ? [0, 0.25, 0.75] : [0.1, 0.5, 1],
+		}
 		const fixture = buildScrollspy(viewport)
 		if (scenario === 'nested nav') {
 			const nested = build('nav', { classes: 'nav flex-column' })
@@ -489,8 +510,7 @@ describe('Scrollspy oracle', () => {
 					await recordTranscript(root, async (checkpoint) => {
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
 						else component = createScrollspy(spy)
-						await waitForFrame()
-						await waitForFrame()
+						await settleScrollspy(spy, undefined, intersection)
 						checkpoint('scrollspy:initial')
 						const height = viewport ? 1200 : 400
 						for (const top of [
@@ -509,8 +529,7 @@ describe('Scrollspy oracle', () => {
 						]) {
 							const scroller = viewport ? requireValue(root.ownerDocument.defaultView) : spy
 							scroller.scrollTo({ top, behavior: 'instant' })
-							await waitForFrame()
-							await waitForFrame()
+							await settleScrollspy(spy, undefined, intersection)
 							checkpoint(
 								`scrollspy:${scenario}:${top}`,
 								viewport
@@ -574,8 +593,8 @@ describe('Scrollspy oracle', () => {
 			oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
 			try {
-				await waitForFrame()
-				await waitForFrame()
+				for (const root of [expectedRoot, fixture.element])
+					await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
 				for (const root of [expectedRoot, fixture.element]) {
 					const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
 					const link = requireValue(
@@ -590,8 +609,7 @@ describe('Scrollspy oracle', () => {
 							}, 'smooth scroll completion')
 							const prevented = !link.dispatchEvent(createPointerEvent('click'))
 							await ended
-							await waitForFrame()
-							await waitForFrame()
+							await settleScrollspy(spy)
 							checkpoint('scrollspy:smooth', [
 								{ path: '$', property: 'prevented', value: String(prevented) },
 								...(viewport
