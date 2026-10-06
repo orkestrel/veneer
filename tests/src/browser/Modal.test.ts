@@ -15,6 +15,7 @@ import {
 	readTargetEvents,
 	DepartureLedger,
 	buildModal,
+	isModalSettled,
 	createOracle,
 	runSteps,
 } from '../../setupBrowser.js'
@@ -407,12 +408,7 @@ describe('modal', () => {
 							return oracle.call(element, 'handleUpdate')
 						}
 						if (method === 'settle')
-							return waitForCondition(
-								'Bootstrap static transition',
-								() =>
-									!element.classList.contains('modal-static') &&
-									element.getAttribute('style')?.includes('overflow-y') !== true,
-							)
+							return waitForCondition('Bootstrap static transition', () => isModalSettled(element))
 						if (method === 'drag') {
 							requireValue(element.querySelector('.modal-dialog')).dispatchEvent(
 								createPointerEvent('mousedown'),
@@ -462,12 +458,7 @@ describe('modal', () => {
 									throw new Error('Engine fixture must overflow')
 								modal.update()
 							} else if (method === 'settle')
-								await waitForCondition(
-									'Engine static transition',
-									() =>
-										!element.classList.contains('modal-static') &&
-										element.getAttribute('style')?.includes('overflow-y') !== true,
-								)
+								await waitForCondition('Engine static transition', () => isModalSettled(element))
 							else if (method === 'drag') {
 								requireValue(element.querySelector('.modal-dialog')).dispatchEvent(
 									createPointerEvent('mousedown'),

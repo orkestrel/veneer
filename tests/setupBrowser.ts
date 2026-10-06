@@ -5126,6 +5126,18 @@ async function arrangeOverlayVisibility(context: ComponentSpecimen, state: strin
 	await assertOverlayVisibility(context, state)
 }
 
+/**
+ * Checks whether a modal's refused-action bounce has released its class and inline overflow.
+ * @param element - The overlay host to inspect.
+ * @returns True if neither bounce marker remains; false otherwise.
+ */
+export function isModalSettled(element: Element): boolean {
+	return (
+		!element.classList.contains(CLASS_NAMES.bootstrap.components.modal.static) &&
+		element.getAttribute('style')?.includes('overflow-y') !== true
+	)
+}
+
 async function actOnOverlayControl(context: ComponentSpecimen, event: string): Promise<void> {
 	const host = readOverlayHost(context)
 	const profile = requireValue(
@@ -5190,6 +5202,8 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 			() => recorder.count === expected.length,
 			COMPONENT_WAIT,
 		)
+		if (refused)
+			await waitForCondition('the modal bounce settles', () => isModalSettled(host), COMPONENT_WAIT)
 		await waitForAnimations(host)
 		await waitForFrame()
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))

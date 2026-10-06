@@ -32,6 +32,8 @@ import {
 	collectFrozenShowcase,
 	readFrozenShowcase,
 	guardShowcaseScenarios,
+	isModalSettled,
+	clickDialogBackdrop,
 	readShowcaseChrome,
 	readOpenShowcase,
 	collectShowcaseControls,
@@ -201,6 +203,7 @@ import {
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
+	MODAL_SCENARIOS,
 	NAVBAR_SCENARIOS,
 	COMPONENT_WAIT,
 	DIALOG_DROPDOWN_SCENARIOS,
@@ -397,6 +400,98 @@ describe('showcase mount', () => {
 })
 
 describe('component statechart setup', () => {
+	it.each(
+		MODAL_SCENARIOS.filter(
+			({ specimen, transition }) =>
+				specimen.control === 'Open the static dialog' &&
+				(transition.event === 'escape:shown' || transition.event === 'backdrop:shown'),
+		),
+	)('records the modal bounce through $transition.event under reduced motion', async (row) => {
+		const cleanup = createTeardown()
+		cleanup.add(releaseMedia)
+		cleanup.add(parkShowcasePointer)
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await stageMedia({ motion: false })
+			await buildJourney(variant, false)
+			const context = await buildComponent(row, variant)
+			await row.arrange(context, row.transition.from)
+			const host = page
+				.getByRole('dialog', { name: requireValue(context.dialog), exact: true })
+				.element()
+			const records: MutationRecord[] = []
+			const observer = new MutationObserver((mutations) => records.push(...mutations))
+			observer.observe(host, { attributes: true, attributeOldValue: true, childList: true })
+			try {
+				if (row.transition.event === 'escape:shown') await pressKeys('{Escape}')
+				else await clickDialogBackdrop(requireValue(context.dialog))
+				await waitForCondition(
+					'the modal bounce settles',
+					() => isModalSettled(host),
+					COMPONENT_WAIT,
+				)
+			} finally {
+				records.push(...observer.takeRecords())
+				observer.disconnect()
+				console.info(
+					'Modal bounce mutations',
+					JSON.stringify({
+						event: row.transition.event,
+						count: records.length,
+						records: records.map((record) => ({
+							attribute: record.attributeName,
+							before: record.oldValue,
+						})),
+					}),
+				)
+			}
+			const changes = records.filter((record) => record.attributeName === 'class')
+			const states = changes.map((record) => record.oldValue?.split(/\s+/u) ?? [])
+			states.push([...host.classList])
+			const name = CLASS_NAMES.bootstrap.components.modal.static
+			expect(
+				states.some((state, index) => !state.includes(name) && states[index + 1]?.includes(name)),
+			).toBe(true)
+			expect(
+				states.some(
+					(state, index) => state.includes(name) && states[index + 1]?.includes(name) === false,
+				),
+			).toBe(true)
+			expect(isModalSettled(host)).toBe(true)
+		} finally {
+			await cleanup.destroy()
+		}
+	})
+
+	it('settles the static dialog refusals before guarded acts return under reduced motion', async () => {
+		const cleanup = createTeardown()
+		cleanup.add(releaseMedia)
+		cleanup.add(parkShowcasePointer)
+		try {
+			const variant = { name: 'light-1280', width: 1280, height: 800 }
+			await stageMedia({ motion: false })
+			await buildJourney(variant, false)
+			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'modal'))
+			const rows = guardShowcaseScenarios(table).filter(
+				({ specimen, transition }) =>
+					specimen.control === 'Open the static dialog' &&
+					(transition.event === 'escape:shown' || transition.event === 'backdrop:shown'),
+			)
+			expect(rows.map((row) => row.transition.event)).toEqual(['escape:shown', 'backdrop:shown'])
+			for (const row of rows) {
+				const context = await buildComponent(row, variant)
+				await row.arrange(context, row.transition.from)
+				const host = page
+					.getByRole('dialog', { name: requireValue(context.dialog), exact: true })
+					.element()
+				await row.act(context, row.transition.event)
+				expect(isModalSettled(host)).toBe(true)
+			}
+		} finally {
+			await cleanup.destroy()
+		}
+	})
+
 	it('settles accepted disclosure bursts and excludes refused clicks and sibling lifecycles', async () => {
 		const cleanup = createTeardown()
 		cleanup.add(releaseMedia)
