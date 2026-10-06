@@ -98,6 +98,97 @@ describe('Showcase', () => {
 			await page.viewport(original.width, original.height)
 		}
 	})
+	it('keeps every specimen layer under the sticky header at narrow and wide viewports', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		const engine = createVeneer(document, { plugins: [createToastPlugin()] })
+		try {
+			showcase.start()
+			const header = requireValue(document.querySelector('header'))
+			const body = requireValue(
+				document.querySelector('figure[aria-labelledby="tooltips-placements-title"] > .card-body'),
+			)
+			const tooltip = requireValue(body.querySelector('.tooltip.show.position-relative'))
+			for (const width of [390, 1280]) {
+				await page.viewport(width, width === 390 ? 844 : 800)
+				await clickAccessible('button', 'Light')
+				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
+					await clickAccessible('button', face)
+					await parkShowcasePointer()
+					await waitForFrame()
+					const layers = [...document.querySelectorAll('main *')].filter(
+						(element) => Number.parseFloat(getComputedStyle(element).zIndex) >= 3,
+					)
+					expect(layers).toContain(tooltip)
+					try {
+						for (const removed of [false, true]) {
+							if (removed) body.classList.remove('z-0')
+							for (const element of removed ? [tooltip] : layers) {
+								// Hidden panels paint nothing; the viewport toast is proved while shown.
+								if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+									continue
+								if (element.matches('.toast-container.position-fixed')) {
+									assert.isNull(element.querySelector('.toast.show'))
+									continue
+								}
+								const message = `${width} ${face}: section ${element.closest('section')?.id}, figure ${element.closest('figure')?.getAttribute('aria-labelledby')}, ${element.className}, removed=${removed}`
+								element.scrollIntoView({ block: 'start', behavior: 'instant' })
+								scrollBy({
+									top:
+										element.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
+									behavior: 'instant',
+								})
+								await waitForFrame()
+								const box = element.getBoundingClientRect()
+								const banner = header.getBoundingClientRect()
+								const left = Math.max(box.left, banner.left, 0)
+								const right = Math.min(box.right, banner.right, innerWidth)
+								const top = Math.max(box.top, banner.top, 0)
+								const bottom = Math.min(box.bottom, banner.bottom, innerHeight)
+								assert.isAbove(right - left, 0, message)
+								assert.isAtLeast(bottom - top, 4, message)
+								const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+								assert.isTrue((removed ? tooltip : header).contains(hit), message)
+							}
+							if (!removed) {
+								await clickAccessible('button', 'Show the upload toast')
+								const toast = requireValue(document.getElementById('toasts-live-toast'))
+								await waitForCondition(
+									'the upload toast finishes opening',
+									() =>
+										toast.classList.contains('show') &&
+										!toast.classList.contains('showing') &&
+										toast.getAnimations().length === 0,
+									COMPONENT_WAIT,
+								)
+								const close = requireValue(toast.querySelector('.btn-close'))
+								const box = close.getBoundingClientRect()
+								assert.isTrue(
+									toast.contains(
+										document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+									),
+									`${width} ${face}: the upload toast close control is uncovered`,
+								)
+								await clickAccessible('button', 'Close the upload toast')
+								await waitForCondition(
+									'the upload toast closes',
+									() => !toast.classList.contains('show'),
+									COMPONENT_WAIT,
+								)
+							}
+						}
+					} finally {
+						body.classList.add('z-0')
+					}
+				}
+			}
+		} finally {
+			await parkShowcasePointer()
+			engine.destroy()
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	}, 60_000)
 	it('paints and clears the mapped focus halo through Tab under every face and theme', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
