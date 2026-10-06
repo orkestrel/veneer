@@ -115,6 +115,11 @@ export class Showcase {
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
 		if (disclosure instanceof HTMLDetailsElement && panel !== null) {
 			disclosure.addEventListener('toggle', () => this.#drive(disclosure, panel), { signal })
+			disclosure.addEventListener(
+				'focusout',
+				(event) => this.#leave(disclosure, panel, event.relatedTarget),
+				{ signal },
+			)
 			for (const name of ['transitionend', 'transitioncancel'])
 				panel.addEventListener(name, (event) => this.#finish(panel, event), { signal })
 			panel.addEventListener('click', (event) => this.#pick(disclosure, event.target), { signal })

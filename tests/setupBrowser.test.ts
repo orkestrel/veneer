@@ -11,6 +11,8 @@ import {
 } from '@src/browser'
 import {
 	buildEnginePlugin,
+	openContents,
+	clickContents,
 	collectOverflows,
 	parseProgressFraction,
 	readProgressLengths,
@@ -83,6 +85,8 @@ import {
 	readName,
 	readPerception,
 	readRole,
+	readStates,
+	isRendered,
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
@@ -300,6 +304,46 @@ const PADDING: TailwindReading = requireValue(
 )
 
 describe('showcase mount', () => {
+	it('opens Contents idempotently and folds it after a section pick', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const href = location.href
+		try {
+			await buildShowcase()
+			const summary = requireValue(
+				document.querySelector('summary[aria-controls="contents-panel"]'),
+			)
+			const panel = requireValue(document.getElementById('contents-panel'))
+			await openContents()
+			expect(readStates(summary)).toContain('expanded')
+			expect(isRendered(requireValue(panel.querySelector('nav')))).toBe(true)
+			await openContents()
+			expect(readStates(summary)).toContain('expanded')
+			await clickContents('Accordion')
+			expect(location.hash).toBe('#accordion')
+			expect(readStates(summary)).toContain('collapsed')
+			expect(readStyle(panel, 'visibility')).toBe('hidden')
+			expect(
+				['show', 'showing', 'hiding'].filter((name) => panel.classList.contains(name)),
+			).toEqual([])
+			await expect(clickAccessibleWithin('Contents', 'link', 'Accordion')).rejects.toThrow(
+				'Interactive target "Accordion" is not reachable inside "Contents"',
+			)
+			for (const name of ['Background', 'Float', 'Text']) {
+				await clickContents(name)
+				expect(location.hash).toBe(`#${name.toLowerCase()}`)
+				expect(readStates(summary)).toContain('collapsed')
+			}
+			await page.viewport(1280, 800)
+			await openContents()
+			expect(isRendered(summary)).toBe(false)
+			expect(readStates(summary)).toContain('collapsed')
+			expect(isRendered(requireValue(panel.querySelector('nav')))).toBe(true)
+		} finally {
+			await parkShowcasePointer()
+			history.replaceState(null, '', href)
+			await page.viewport(original.width, original.height)
+		}
+	})
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
 		try {
 			const original = { width: innerWidth, height: innerHeight }
@@ -2273,6 +2317,7 @@ describe('population readings', () => {
 			expect(blocks.map(({ id }) => id)).toContain('engine-states')
 			expect(blocks.map(({ id }) => id)).not.toContain('group-tailwindcss')
 			expect(blocks.map(({ id }) => id)).not.toContain('tailwindcss')
+			await openContents()
 			expect(collectContrastSubjects().map(({ localName }) => localName)).toEqual([
 				'h1',
 				'p',

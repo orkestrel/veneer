@@ -4,6 +4,13 @@ import {
 	buildContrast,
 	mount,
 	clickAccessible,
+	clickDisclosure,
+	isRendered,
+	isReachable,
+	readName,
+	readRole,
+	readStates,
+	resolveRendered,
 	readContrast,
 	readPerception,
 	readStyle,
@@ -20,12 +27,16 @@ import {
 	createToastPlugin,
 } from '@src/browser'
 import { assert, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE, FACES } from '../../../app/browser/constants.js'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import {
 	COMPONENT_WAIT,
 	collectContrastSubjects,
+	openContents,
+	clickContents,
+	countDialogs,
+	collectOverlays,
 	applyFace,
 	applyTheme,
 	readPanelLengths,
@@ -529,6 +540,23 @@ describe('Showcase', () => {
 						['Dark', String(theme === 'Dark')],
 					])
 					expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+					const summary = requireValue(
+						document.querySelector('summary[aria-controls="contents-panel"]'),
+					)
+					await waitForCondition(
+						'the folded Contents summary finishes its color transition',
+						() => readStates(summary).includes('collapsed') && summary.getAnimations().length === 0,
+						COMPONENT_WAIT,
+					)
+					expect(readContrast(summary)).toBeGreaterThanOrEqual(4.5)
+					await openContents()
+					await parkShowcasePointer()
+					await waitForCondition(
+						'the expanded Contents summary finishes its color transition',
+						() => readStates(summary).includes('expanded') && summary.getAnimations().length === 0,
+						COMPONENT_WAIT,
+					)
+					expect(readContrast(summary)).toBeGreaterThanOrEqual(4.5)
 					const subjects = collectContrastSubjects().map((subject) => ({
 						text: subject.textContent,
 						foreground: readStyle(subject, 'color'),
@@ -707,6 +735,7 @@ describe('Showcase', () => {
 							'replaced-column',
 							'replaced-figure',
 							'inherited-preflight',
+							'auto-margin',
 						]
 						for (const [index, surface] of surfaces.entries()) {
 							const token: Record<string, number> = {
@@ -717,6 +746,9 @@ describe('Showcase', () => {
 								geometry: 0,
 							}
 							const longhands: Record<string, number> = {}
+							const disclosure = requireValue(header.querySelector('details'))
+							// Reclassify the same captured departure without its declaring utility.
+							if (planted) disclosure.classList.remove('ms-auto')
 							const remaining = collectDepartures(baseline, surface).filter((departure) => {
 								const element = requireValue(
 									[header, ...header.querySelectorAll('*')][Number.parseInt(departure.element)],
@@ -727,28 +759,31 @@ describe('Showcase', () => {
 										departure.property,
 									)
 								const category =
-									departure.property === 'tab-size'
-										? 'tab-size'
-										: border && before.split('\n').includes(`border-${border[1]}-width: 0px`)
-											? `border-${border[2]}-zero`
-											: departure.property === 'display' &&
-												  element.matches('div.d-flex') &&
-												  element.querySelector(':scope > figure.card.flex-fill') !== null
-												? 'replaced-column'
-												: ['flex-grow', 'min-height', 'min-block-size'].includes(
-															departure.property,
-													  ) && element.matches('figure.card.flex-fill')
-													? 'replaced-figure'
-													: element.matches('html, body') &&
-														  [
-																'font-family',
-																'line-height',
-																'-webkit-text-size-adjust',
-																'font-feature-settings',
-																'font-variation-settings',
-														  ].includes(departure.property)
-														? 'inherited-preflight'
-														: undefined
+									['margin-left', 'margin-inline-start'].includes(departure.property) &&
+									element.classList.contains('ms-auto')
+										? 'auto-margin'
+										: departure.property === 'tab-size'
+											? 'tab-size'
+											: border && before.split('\n').includes(`border-${border[1]}-width: 0px`)
+												? `border-${border[2]}-zero`
+												: departure.property === 'display' &&
+													  element.matches('div.d-flex') &&
+													  element.querySelector(':scope > figure.card.flex-fill') !== null
+													? 'replaced-column'
+													: ['flex-grow', 'min-height', 'min-block-size'].includes(
+																departure.property,
+														  ) && element.matches('figure.card.flex-fill')
+														? 'replaced-figure'
+														: element.matches('html, body') &&
+															  [
+																	'font-family',
+																	'line-height',
+																	'-webkit-text-size-adjust',
+																	'font-feature-settings',
+																	'font-variation-settings',
+															  ].includes(departure.property)
+															? 'inherited-preflight'
+															: undefined
 								if (category !== undefined && exclusions.includes(category)) return false
 								const attribution =
 									index === 2
@@ -765,6 +800,13 @@ describe('Showcase', () => {
 								longhands[departure.property] = (longhands[departure.property] ?? 0) + 1
 								return false
 							})
+							disclosure.classList.add('ms-auto')
+							if (planted && index === 2 && width === 390)
+								assert.isTrue(
+									remaining.some((departure) =>
+										['margin-left', 'margin-inline-start'].includes(departure.property),
+									),
+								)
 							if (!planted)
 								console.info(
 									'Header neutrality',
@@ -789,6 +831,160 @@ describe('Showcase', () => {
 		)
 	}, 90_000)
 
+	it('folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const href = location.href
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(390, 844)
+			showcase.start()
+			const summary = requireValue(
+				document.querySelector('summary[aria-controls="contents-panel"]'),
+			)
+			const panel = requireValue(document.getElementById('contents-panel'))
+			const disclosure = requireValue(summary.closest('details'))
+			const header = page.getByRole('banner').element()
+			expect(isRendered(summary)).toBe(true)
+			expect(readStates(summary)).toContain('collapsed')
+			expect(readStyle(panel, 'position')).toBe('fixed')
+			expect(readStyle(panel, 'visibility')).toBe('hidden')
+			expect(() => resolveRendered('link', 'Containers')).toThrow(
+				'Interactive target "Containers" is not visible and focus-reachable',
+			)
+			await clickDisclosure('Contents')
+			await waitForCondition(
+				'the disclosed Contents drawer settles open',
+				() =>
+					readStyle(panel, 'visibility') === 'visible' &&
+					panel.classList.contains('show') &&
+					!panel.classList.contains('showing') &&
+					!panel.classList.contains('hiding'),
+				COMPONENT_WAIT,
+			)
+			expect(readStates(summary)).toContain('expanded')
+			expect(readStyle(panel, 'transform')).toBe('none')
+			const navigations = [...panel.querySelectorAll('nav')].filter(isRendered)
+			expect(navigations).toHaveLength(1)
+			const links = [...requireValue(navigations[0]).querySelectorAll('a')]
+			expect(links).toHaveLength(72)
+			expect(links.every((link) => isRendered(link) && isReachable(link))).toBe(true)
+			expect(countDialogs()).toBe(0)
+			expect(collectOverlays()).toEqual([])
+			expect(document.activeElement).toBe(summary)
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(resolveRendered('link', 'Containers'))
+			await pressKeys('{Shift>}{Tab}{/Shift}')
+			expect(document.activeElement).toBe(summary)
+			expect(readStates(summary)).toContain('expanded')
+			for (const route of ['Escape', 'heading', 'Accordion']) {
+				await openContents()
+				if (route === 'Escape') await pressKeys('{Escape}')
+				else if (route === 'heading')
+					await page.getByRole('heading', { name: 'Veneer', exact: true }).click()
+				else await clickContents('Accordion')
+				await waitForCondition(
+					`the Contents drawer folds after ${route}`,
+					() =>
+						readStyle(panel, 'visibility') === 'hidden' &&
+						!['show', 'showing', 'hiding'].some((name) => panel.classList.contains(name)),
+					COMPONENT_WAIT,
+				)
+				expect(readStates(summary)).toContain('collapsed')
+				if (route === 'Escape') assert.equal(document.activeElement, summary)
+			}
+			expect(location.hash).toBe('#accordion')
+			const heading = page
+				.getByRole('heading', { name: 'Accordion', exact: true, level: 3 })
+				.element()
+			await waitForCondition(
+				'the picked Accordion heading settles under the header',
+				() =>
+					Math.abs(
+						heading.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 8,
+					) < 1,
+				COMPONENT_WAIT,
+			)
+			// Fragment navigation leaves the body active; the next native Tab starts in the section.
+			expect(document.activeElement).toBe(document.body)
+			await userEvent.keyboard('{Tab}')
+			const landing = requireValue(document.activeElement)
+			expect(landing).toBe(resolveRendered('button', 'Shipping and delivery'))
+			expect(landing.matches('button.accordion-button')).toBe(true)
+			expect(landing.closest('section')?.id).toBe('accordion')
+			console.info(
+				'Contents pick Tab landing',
+				JSON.stringify({
+					role: readRole(landing),
+					name: readName(landing),
+					section: landing.closest('section')?.id,
+				}),
+			)
+			for (const name of ['Tooltips', 'Popovers']) {
+				await clickContents(name)
+				const section = page.getByRole('region', { name, exact: true }).element()
+				section.scrollIntoView({ block: 'start', behavior: 'instant' })
+				await openContents()
+				for (const link of links) {
+					link.scrollIntoView({ block: 'center', behavior: 'instant' })
+					const box = link.getBoundingClientRect()
+					expect(
+						link.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
+						`${name}: ${readName(link)}`,
+					).toBe(true)
+				}
+			}
+			await page.viewport(1280, 800)
+			await waitForCondition(
+				'the open drawer becomes the sticky sidebar',
+				() =>
+					readStyle(panel, 'position') === 'sticky' &&
+					!disclosure.open &&
+					!['show', 'showing', 'hiding'].some((name) => panel.classList.contains(name)),
+				COMPONENT_WAIT,
+			)
+			expect(isRendered(summary)).toBe(false)
+			const styles = [...document.body.querySelectorAll('[style]')].map((element) => [
+				element,
+				element.getAttribute('style'),
+			])
+			disclosure.open = true
+			await waitForCondition(
+				'the planted disclosure toggle is consumed',
+				() => summary.classList.contains('active'),
+				COMPONENT_WAIT,
+			)
+			expect(isRendered(summary)).toBe(false)
+			expect([...document.querySelectorAll('#contents nav')].filter(isRendered)).toHaveLength(1)
+			expect(
+				[...document.body.querySelectorAll('[style]')].map((element) => [
+					element,
+					element.getAttribute('style'),
+				]),
+			).toEqual(styles)
+			await page.getByRole('heading', { name: 'Veneer', exact: true }).click()
+			await waitForCondition('the planted disclosure folds', () => !disclosure.open, COMPONENT_WAIT)
+			await page.viewport(390, 844)
+			await openContents()
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(resolveRendered('link', 'Containers'))
+			await pressKeys('{Shift>}{Tab}{Tab}{/Shift}')
+			expect(document.activeElement).toBe(resolveRendered('button', 'Dark'))
+			await waitForCondition(
+				'the Contents drawer folds after focusout',
+				() =>
+					readStyle(panel, 'visibility') === 'hidden' &&
+					!['show', 'showing', 'hiding'].some((name) => panel.classList.contains(name)),
+				COMPONENT_WAIT,
+			)
+			expect(readStates(summary)).toContain('collapsed')
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+			history.replaceState(null, '', href)
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('lands first and deep contents headings below the sticky header after a viewport resize', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const href = location.href
@@ -809,7 +1005,14 @@ describe('Showcase', () => {
 				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
 					await clickAccessible('button', face)
 					for (const name of ['Tailwind on Bootstrap markup', 'Containers']) {
-						await clickAccessible('link', name)
+						await clickContents(name)
+						if (width === 390)
+							assert.include(
+								readStates(
+									requireValue(document.querySelector('summary[aria-controls="contents-panel"]')),
+								),
+								'collapsed',
+							)
 						const heading = page.getByRole('heading', { name, exact: true, level: 3 }).element()
 						await waitForCondition(
 							'the contents heading settles below the toolbar',
@@ -843,7 +1046,7 @@ describe('Showcase', () => {
 					}
 				}
 				document.documentElement.style.scrollPaddingTop = '0px'
-				await clickAccessible('link', 'Tailwind on Bootstrap markup')
+				await clickContents('Tailwind on Bootstrap markup')
 				const heading = page
 					.getByRole('heading', { name: 'Tailwind on Bootstrap markup', exact: true, level: 3 })
 					.element()

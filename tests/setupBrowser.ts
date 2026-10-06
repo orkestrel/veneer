@@ -44,6 +44,7 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
+	clickDisclosure,
 	hoverAccessible,
 	createPointerEvent,
 	isReachable,
@@ -1374,6 +1375,64 @@ export function collectContrastSubjects(): readonly Element[] {
 		requireValue(figure.querySelector('figcaption > span'), 'The specimen carries no title'),
 		resolveRendered('link', 'Containers'),
 	])
+}
+
+/**
+ * Opens the mounted showcase's Contents drawer when its disclosure renders and is folded.
+ * @returns A promise that resolves after the drawer settles open, or immediately for an open
+ * disclosure or the wide sidebar.
+ * @throws Thrown when the mounted drawer is missing or does not settle within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await openContents()
+ * collectContrastSubjects()
+ * ```
+ */
+export async function openContents(): Promise<void> {
+	const summary = document.querySelector('summary[aria-controls="contents-panel"]')
+	if (summary === null || !isRendered(summary) || summary.parentElement?.hasAttribute('open'))
+		return
+	await clickDisclosure('Contents')
+	const panel = requireValue(document.getElementById('contents-panel'))
+	await waitForCondition(
+		'the Contents drawer settles open',
+		() =>
+			readStyle(panel, 'visibility') === 'visible' &&
+			panel.classList.contains('show') &&
+			!panel.classList.contains('showing') &&
+			!panel.classList.contains('hiding'),
+		COMPONENT_WAIT,
+	)
+}
+
+/**
+ * Opens the mounted Contents index and follows one of its section links.
+ * @param name - The section link's exact accessible name.
+ * @returns A promise that resolves after the drawer folds, or after the sidebar link is clicked.
+ * @throws Thrown when the link is unreachable or the drawer does not settle within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await clickContents('Accordion')
+ * location.hash // '#accordion'
+ * ```
+ */
+export async function clickContents(name: string): Promise<void> {
+	await openContents()
+	// The shared scoped helper uses substring matching (Background also matches Color and background).
+	await page
+		.getByRole('region', { name: 'Contents', exact: true })
+		.getByRole('link', { name, exact: true })
+		.click()
+	const summary = requireValue(document.querySelector('summary[aria-controls="contents-panel"]'))
+	if (!isRendered(summary)) return
+	const panel = requireValue(document.getElementById('contents-panel'))
+	await waitForCondition(
+		'the Contents drawer settles folded',
+		() =>
+			readStyle(panel, 'visibility') === 'hidden' &&
+			!['show', 'showing', 'hiding'].some((token) => panel.classList.contains(token)),
+		COMPONENT_WAIT,
+	)
 }
 
 // A second mount would put every control on the page twice, so each build takes the last one out.
@@ -3828,11 +3887,7 @@ export function readAlertVisibility(
 }
 
 async function arrangeAlertVisibility(context: ComponentSpecimen, state: string): Promise<void> {
-	await clickAccessibleWithin(
-		'Contents',
-		'link',
-		context.region === 'Alerts' ? 'Alerts' : 'Live components',
-	)
+	await clickContents(context.region === 'Alerts' ? 'Alerts' : 'Live components')
 	await traverseAccessibleWithin(context.region, 'button', context.control)
 	await assertAlertVisibility(context, state)
 }
@@ -4107,7 +4162,7 @@ async function arrangeAccordionSelection(context: ComponentSpecimen, state: stri
 		)
 		const distance = siblings.indexOf(context.control) - focused
 		if (focused < 0) {
-			await clickAccessibleWithin('Contents', 'link', 'Accordion')
+			await clickContents('Accordion')
 			await traverseAccessibleWithin(context.region, 'button', context.control)
 		} else {
 			await pressKeys(
@@ -4486,7 +4541,7 @@ async function arrangeTooltipVisibility(context: ComponentSpecimen, state: strin
 	await assertTipVisibility(context, 'hidden')
 	if (state === 'shown') {
 		if (context.focused) {
-			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await clickContents('Tooltips')
 			await traverseAccessibleWithin(context.region, 'button', context.control)
 		} else await hoverAccessible('button', context.control)
 		await assertTipVisibility(context, state)
@@ -4506,7 +4561,7 @@ async function actOnTipControl(context: ComponentSpecimen, event: string): Promi
 		if (event === 'hover') await hoverAccessible('button', context.control)
 		else if (event === 'leave') await hoverAccessible('button', 'Bootstrap')
 		else if (event === 'focus') {
-			await clickAccessibleWithin('Contents', 'link', 'Tooltips')
+			await clickContents('Tooltips')
 			await traverseAccessibleWithin(context.region, 'button', context.control)
 		} else if (event === 'blur') await pressKeys('{Tab}')
 		else await actOnComponentButton(context, event)
@@ -4715,11 +4770,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 			? requireValue(context.opener)
 			: context.control
 	if (keys !== 'click' && document.activeElement !== context.buttons?.get(control)) {
-		await clickAccessibleWithin(
-			'Contents',
-			'link',
-			context.region === 'Toasts' ? 'Toasts' : 'Live components',
-		)
+		await clickContents(context.region === 'Toasts' ? 'Toasts' : 'Live components')
 		await traverseAccessibleWithin(context.region, 'button', control)
 	}
 	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
@@ -5199,11 +5250,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		keys !== 'click' &&
 		document.activeElement !== context.buttons?.get(context.control)
 	) {
-		await clickAccessibleWithin(
-			'Contents',
-			'link',
-			context.region === 'Live examples' ? 'Live components' : context.region,
-		)
+		await clickContents(context.region === 'Live examples' ? 'Live components' : context.region)
 		await traverseAccessibleWithin(context.region, 'button', context.control)
 	}
 	const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
@@ -5793,7 +5840,7 @@ async function assertScrollspySelection(context: ComponentSpecimen, state: strin
 async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
 	if (document.activeElement !== region || isOutsideViewport(region.getBoundingClientRect())) {
-		await clickAccessibleWithin('Contents', 'link', 'Live components')
+		await clickContents('Live components')
 		await traverseAccessibleWithin('Live components', 'region', context.region)
 		await settleShowcaseScroll()
 	}

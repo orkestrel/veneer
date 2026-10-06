@@ -115,6 +115,8 @@ import {
 	buildPairScenarios,
 	collectBootstrapGroups,
 	collectContrastSubjects,
+	openContents,
+	clickContents,
 	collectPartition,
 	collectComponentSignatures,
 	collectComponentPreservation,
@@ -160,6 +162,7 @@ const THEME = requireValue(parseTheme(VARIANT))
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'contents-index',
+	'contents-drawer',
 	...SECTIONS.map(({ id }) => id),
 	'group-rhythm',
 	'tailwindcss-face',
@@ -317,7 +320,30 @@ describe('showcase journeys', () => {
 			expect(
 				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
 			).toContain('pressed=false')
-			const contents = readPerception('Contents')
+			const summary = requireValue(
+				document.querySelector('summary[aria-controls="contents-panel"]'),
+			)
+			expect(isRendered(summary)).toBe(OWN.width === 390)
+			if (OWN.width === 390) {
+				assert.equal(readRole(summary), 'button')
+				assert.equal(readName(summary), 'Contents')
+				assert.include(readStates(summary), 'collapsed')
+				assert.throws(
+					() => resolveRendered('link', 'Containers'),
+					'Interactive target "Containers" is not visible and focus-reachable',
+				)
+				await openContents()
+				JOURNAL.record('open', 'Contents', 'expanded')
+			}
+			placed.add('contents-drawer')
+			await PORTFOLIO.place(
+				'contents-drawer',
+				requireValue(document.getElementById('contents-panel')),
+			)
+			// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
+			const panel = requireValue(document.getElementById('contents-panel'))
+			expect(isRendered(panel)).toBe(true)
+			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain('TAILWIND Tailwind on Bootstrap markup')
 			if (OWN.width === 390) {
@@ -391,6 +417,7 @@ describe('showcase journeys', () => {
 				['button', 'Tailwind + layer'],
 				['button', 'Light'],
 				['button', 'Dark'],
+				...(OWN.width === 390 ? [['button', 'Contents'] as const] : []),
 				['link', 'Containers'],
 			] as const) {
 				const focused = requireValue(document.activeElement)
@@ -398,7 +425,40 @@ describe('showcase journeys', () => {
 				expect(isRendered(focused)).toBe(true)
 				expect([readRole(focused), readName(focused)]).toEqual([role, name])
 				JOURNAL.record('tab', name, readFocus() ?? '')
+				if (name === 'Contents') {
+					assert.include(readStates(focused), 'collapsed')
+					await pressKeys('{Enter}')
+					const panel = requireValue(document.getElementById('contents-panel'))
+					await waitForCondition(
+						'the Contents drawer settles open after Enter',
+						() =>
+							readStyle(panel, 'visibility') === 'visible' &&
+							panel.classList.contains('show') &&
+							!panel.classList.contains('showing') &&
+							!panel.classList.contains('hiding'),
+						COMPONENT_WAIT,
+					)
+					assert.include(readStates(focused), 'expanded')
+					JOURNAL.record('press', 'Enter on Contents', 'expanded')
+				}
 				if (name !== 'Containers') await pressKeys('{Tab}')
+			}
+			if (OWN.width === 390) {
+				await pressKeys('{Escape}')
+				const panel = requireValue(document.getElementById('contents-panel'))
+				await waitForCondition(
+					'the Contents drawer settles folded after Escape',
+					() =>
+						readStyle(panel, 'visibility') === 'hidden' &&
+						!['show', 'showing', 'hiding'].some((name) => panel.classList.contains(name)),
+					COMPONENT_WAIT,
+				)
+				const summary = requireValue(
+					document.querySelector('summary[aria-controls="contents-panel"]'),
+				)
+				assert.equal(document.activeElement, summary)
+				assert.include(readStates(summary), 'collapsed')
+				JOURNAL.record('press', 'Escape on Contents', 'collapsed')
 			}
 			const field = await traverseFocus('textbox', 'Email address')
 			expect(document.activeElement).toBe(field)
@@ -434,6 +494,7 @@ describe('showcase journeys', () => {
 			const margins: number[] = []
 			const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
 			for (const section of SECTIONS) {
+				await openContents()
 				expect(contents.contains(resolveRendered('link', section.title))).toBe(true)
 				const heading = headings(section.title)
 				if (!CAPTURE && section === SECTIONS.at(-1)) {
@@ -449,7 +510,19 @@ describe('showcase journeys', () => {
 				if (!CAPTURE && section !== SECTIONS[0]) {
 					margins.push(before - innerHeight / 4)
 				}
-				await clickAccessible('link', section.title)
+				await clickContents(section.title)
+				if (OWN.width === 390) {
+					assert.include(
+						readStates(
+							requireValue(document.querySelector('summary[aria-controls="contents-panel"]')),
+						),
+						'collapsed',
+					)
+					assert.equal(
+						readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
+						'hidden',
+					)
+				}
 				// A section at a fractional offset scrolls its heading up to a pixel above the viewport edge.
 				await waitForCondition(
 					`the ${section.title} heading lands in the upper quarter of the viewport`,
@@ -1227,6 +1300,7 @@ describe('showcase matrix', () => {
 			}
 
 			await applyFace('tailwindcss')
+			await openContents()
 			const subjects = collectContrastSubjects()
 			const ratios = subjects.map((subject) => readContrast(subject))
 			expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
