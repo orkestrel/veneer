@@ -640,9 +640,9 @@ export function createSection(
  * @param document - The document that owns the navigation.
  * @param groups - The groups in page order.
  * @param sections - The sections in page order.
- * @returns A `nav` whose groups sit in two or three columns below the `lg` breakpoint and in one
- * column with no horizontal gutter from it, so the row's margins never overflow an unpadded
- * scrolling parent; a group with no section is left out.
+ * @returns A `nav` whose groups sit in two columns below the `lg` breakpoint and in one column with
+ * no horizontal gutter from it, so the row's margins never overflow an unpadded scrolling parent; a
+ * group with no section is left out.
  *
  * @example
  * ```ts
@@ -655,11 +655,7 @@ export function createContents(
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
-	const columns = buildElement(
-		document,
-		'div',
-		'row row-cols-2 row-cols-md-3 row-cols-lg-1 g-3 gx-lg-0',
-	)
+	const columns = buildElement(document, 'div', 'row row-cols-2 row-cols-lg-1 g-3 gx-lg-0')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
@@ -747,9 +743,11 @@ export function createChoices<TValue extends string>(
  *
  * @remarks
  * The Stylesheets and Color mode groups come from `createChoices`, and the status line reads
- * `describeState(face, theme)`. The contents region renders its navigation twice: a flowing copy
- * below the `lg` breakpoint, and a sticky copy that scrolls within the viewport height from it, so
- * only one copy renders at any width.
+ * `describeState(face, theme)`. The contents region `section#contents` renders one navigation inside
+ * `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below the `lg` breakpoint it is a
+ * hidden fixed drawer that the header's `Contents` disclosure controls, and from `lg` it is a sticky
+ * sidebar that scrolls within the viewport height, where the disclosure does not render. Every
+ * section but its group's last ends on a rule, and every group heading on a primary rule.
  *
  * @example
  * ```ts
@@ -778,37 +776,52 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	title.append(createIcon(document, 'box-seam'), 'Veneer')
 	brand.append(
 		title,
-		buildElement(document, 'span', 'small text-body-secondary', 'Bootstrap 5.3.8'),
+		buildElement(
+			document,
+			'span',
+			'small text-body-secondary d-md-none d-lg-inline',
+			'Bootstrap 5.3.8',
+		),
 	)
 	const controls = buildElement(
 		document,
 		'div',
 		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 	)
+	const disclosure = buildElement(document, 'details', 'd-lg-none ms-auto')
+	const summary = buildElement(
+		document,
+		'summary',
+		'btn btn-sm btn-outline-secondary text-body-emphasis',
+		'Contents',
+	)
+	summary.setAttribute('aria-controls', 'contents-panel')
+	disclosure.append(summary)
 	const status = buildElement(document, 'p', 'visually-hidden', describeState(face, theme))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(
 		createChoices(document, 'Stylesheets', FACES, face),
 		createChoices(document, 'Color mode', THEMES, theme),
+		disclosure,
 		status,
 	)
 	bar.append(brand, controls)
 	header.append(bar)
 
 	const body = buildElement(document, 'div', 'container-xxl px-4 py-5')
-	const row = buildElement(document, 'div', 'row g-5')
+	const row = buildElement(document, 'div', 'row gx-5')
 	const contents = buildElement(document, 'section', 'col-lg-3')
+	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
-	const flowing = buildElement(document, 'div', 'd-lg-none')
-	flowing.append(createContents(document, GROUPS, SECTIONS))
-	const sticky = buildElement(
+	const panel = buildElement(
 		document,
 		'div',
-		'd-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3',
+		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3',
 	)
-	sticky.append(createContents(document, GROUPS, SECTIONS))
-	contents.append(flowing, sticky)
+	panel.id = 'contents-panel'
+	panel.append(createContents(document, GROUPS, SECTIONS))
+	contents.append(panel)
 
 	const main = buildElement(document, 'main', 'col-lg-9')
 	main.id = 'content'
@@ -821,13 +834,21 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 			document,
 			'h2',
 			main.childElementCount === 0
-				? 'h3 mb-4 pb-2 border-bottom'
-				: 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom',
+				? 'h3 mb-4 pb-2 border-bottom border-primary'
+				: 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom border-primary',
 			group.title,
 		)
 		heading.id = `group-${group.id}`
 		const block = buildElement(document, 'div')
-		block.append(heading, ...members.map((section) => createSection(document, section, families)))
+		const last = members.length - 1
+		block.append(
+			heading,
+			...members.map((section, index) => {
+				const element = createSection(document, section, families)
+				if (index < last) element.classList.add('pb-4', 'border-bottom')
+				return element
+			}),
+		)
 		main.append(block)
 	}
 	row.append(contents, main)

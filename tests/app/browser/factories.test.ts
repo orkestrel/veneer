@@ -1,7 +1,14 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { mount, readClasses, readContrast, readName, readRole } from '@orkestrel/test/browser'
+import {
+	mount,
+	readClasses,
+	readContrast,
+	readName,
+	readRole,
+	readStates,
+} from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer, createBootstrapPlugins } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -830,6 +837,9 @@ describe('createShell', () => {
 			expect(readName(title)).toBe('Veneer')
 			expect(title.querySelector('svg.bi.bi-box-seam')).not.toBeNull()
 			expect(title.nextElementSibling?.textContent).toBe('Bootstrap 5.3.8')
+			expect(title.nextElementSibling?.className).toBe(
+				'small text-body-secondary d-md-none d-lg-inline',
+			)
 			expect(title.parentElement?.className).toBe(
 				'd-flex align-items-center column-gap-2 text-nowrap',
 			)
@@ -846,16 +856,33 @@ describe('createShell', () => {
 				['Stylesheets', ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']],
 				['Color mode', ['Light', 'Dark']],
 			])
+			expect(header.querySelectorAll('button')).toHaveLength(5)
+			const summary = requireValue(header.querySelector('summary'))
+			expect(readRole(summary)).toBe('button')
+			expect(readName(summary)).toBe('Contents')
+			expect(summary.getAttribute('aria-controls')).toBe('contents-panel')
+			expect(summary.className).toBe('btn btn-sm btn-outline-secondary text-body-emphasis')
+			expect(readStates(summary)).toContain('collapsed')
+			const disclosure = requireValue(header.querySelector('details'))
+			expect(summary.parentElement).toBe(disclosure)
+			expect(disclosure.className).toBe('d-lg-none ms-auto')
+			expect([...disclosure.children]).toStrictEqual([summary])
+			expect(disclosure.open).toBe(false)
+			expect(disclosure.previousElementSibling).toBe(
+				header.querySelector('[aria-label="Color mode"]'),
+			)
 			const contents = requireValue(page.querySelector('section[aria-label="Contents"]'))
 			expect(readRole(contents)).toBe('region')
+			expect(contents.id).toBe('contents')
 			const navigations = [...contents.querySelectorAll('nav')]
-			expect(navigations.map((navigation) => navigation.parentElement?.className)).toStrictEqual([
-				'd-lg-none',
-				'd-none d-lg-block sticky-lg-top vh-100 overflow-y-auto py-3',
-			])
-			expect(
-				navigations.map((navigation) => navigation.querySelectorAll('a').length),
-			).toStrictEqual([SECTIONS.length, SECTIONS.length])
+			expect(navigations).toHaveLength(1)
+			const panel = requireValue(navigations[0]?.parentElement)
+			expect(panel.id).toBe('contents-panel')
+			expect(panel.className).toBe(
+				'offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3',
+			)
+			expect([...contents.children]).toStrictEqual([panel])
+			expect(navigations[0]?.querySelectorAll('a')).toHaveLength(SECTIONS.length)
 			const main = requireValue(page.querySelector('main'))
 			expect(readRole(main)).toBe('main')
 			expect(main.id).toBe('content')
@@ -896,8 +923,38 @@ describe('createShell', () => {
 		expect(
 			[...main.querySelectorAll(':scope > div > section')].map((section) => section.id),
 		).toStrictEqual(SECTIONS.map((section) => section.id))
-		expect(main.querySelector(':scope > div > h2')?.classList.contains('mt-5')).toBe(false)
+		expect(main.querySelector(':scope > div > h2')?.className).toBe(
+			'h3 mb-4 pb-2 border-bottom border-primary',
+		)
 		expect(main.querySelectorAll(':scope > div > h2.mt-5')).toHaveLength(GROUPS.length - 1)
+		expect(
+			[...main.querySelectorAll(':scope > div > h2.mt-5')].filter(
+				(heading) => heading.className !== 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom border-primary',
+			),
+		).toStrictEqual([])
+		expect(
+			[...main.querySelectorAll(':scope > div')].map((block) =>
+				[...block.querySelectorAll(':scope > section')].map((section) => [
+					section.classList.contains('pb-4'),
+					section.classList.contains('border-bottom'),
+				]),
+			),
+		).toStrictEqual(
+			GROUPS.map((group) =>
+				SECTIONS.filter((section) => section.group === group.id).map((_section, index, members) =>
+					index < members.length - 1 ? [true, true] : [false, false],
+				),
+			),
+		)
+		const sections = [...main.querySelectorAll(':scope > div > section')]
+		expect(
+			sections.filter((section) => [...section.classList].some((token) => token.startsWith('pt-'))),
+		).toStrictEqual([])
+		const planted = requireValue(sections[1])
+		planted.classList.add('pt-4')
+		expect(
+			sections.filter((section) => [...section.classList].some((token) => token.startsWith('pt-'))),
+		).toStrictEqual([planted])
 	})
 
 	it('carries only registry, engine marker, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {

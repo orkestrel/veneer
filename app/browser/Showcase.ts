@@ -23,6 +23,15 @@ import { recipe, unexcluded } from './recipe.json'
  * has no route that shows a toast. The dialog status sentence of the Live components section follows
  * the example dialog as it opens and closes.
  *
+ * Below the `lg` breakpoint the Contents panel is a drawer, and the `open` attribute of the
+ * header's `Contents` disclosure is its one state. The panel follows that attribute through
+ * Bootstrap's offcanvas classes and transition, with no engine: opening adds `showing` and swaps it
+ * for `show` when the `transform` transition ends, and folding adds `hiding` and removes `show`
+ * and `hiding` when it ends. A step with no transition to run, under reduced motion or from `lg`,
+ * completes in the same task. The drawer folds on a link pick in the panel, on Escape, which returns
+ * focus to the summary, on focus or a click outside the panel and the disclosure, and when the
+ * viewport reaches `lg`. It traps no focus, declares no dialog role, and locks no scrolling.
+ *
  * @example
  * ```ts
  * const showcase = new Showcase(document)
@@ -68,10 +77,12 @@ export class Showcase {
 	 * @remarks
 	 * Appends only the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
 	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
-	 * the main region, and to the example dialog's open and close events. A `pagehide` event on the
-	 * document's window destroys the mount. Observes the header's height to reserve its space for
-	 * anchor scrolling and the sticky contents. The title and the root element's `data-bs-theme`
-	 * and inline style in place before the first start are what `destroy` restores.
+	 * the main region, and to the example dialog's open and close events. Drives the contents
+	 * drawer from the disclosure's `toggle` event, the panel's transitions, link clicks, and focus,
+	 * and the document's clicks and Escape key. A `pagehide` event on the document's window destroys
+	 * the mount. Observes the header's height to reserve its space for anchor scrolling and to place
+	 * the contents panel under it. The title and the root element's `data-bs-theme` and inline
+	 * style in place before the first start are what `destroy` restores.
 	 *
 	 * @example
 	 * ```ts
@@ -100,6 +111,23 @@ export class Showcase {
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
+		const disclosure = page.querySelector('header details')
+		const panel = page.querySelector<HTMLElement>('#contents-panel')
+		if (disclosure instanceof HTMLDetailsElement && panel !== null) {
+			disclosure.addEventListener('toggle', () => this.#drive(disclosure, panel), { signal })
+			for (const name of ['transitionend', 'transitioncancel'])
+				panel.addEventListener(name, (event) => this.#finish(panel, event), { signal })
+			panel.addEventListener('click', (event) => this.#pick(disclosure, event.target), { signal })
+			panel.addEventListener(
+				'focusout',
+				(event) => this.#leave(disclosure, panel, event.relatedTarget),
+				{ signal },
+			)
+			document.addEventListener('click', (event) => this.#leave(disclosure, panel, event.target), {
+				signal,
+			})
+			document.addEventListener('keydown', (event) => this.#escape(disclosure, event), { signal })
+		}
 		document.defaultView?.addEventListener('pagehide', () => this.destroy(), { once: true, signal })
 		document.body.append(page)
 		this.#page = page
@@ -150,17 +178,102 @@ export class Showcase {
 		else document.documentElement.setAttribute('style', this.#style)
 	}
 
-	// The contents and native anchors reserve the toolbar's measured space after every reflow.
+	// The contents panel and native anchors reserve the toolbar's measured space after every reflow:
+	// the panel's top and height place the drawer under the header and bound the sticky sidebar. A
+	// panel that is no longer fixed has left the drawer's breakpoint, so an open drawer folds at once.
 	#offset(): void {
 		const header = this.#page?.querySelector('header')
 		if (header === undefined || header === null) return
 		const height = header.getBoundingClientRect().height
 		this.#document.documentElement.style.scrollPaddingTop = `${height + 8}px`
 		const sticky = this.#page?.querySelector<HTMLElement>('.sticky-lg-top')
-		if (sticky !== undefined && sticky !== null) {
-			sticky.style.top = `${height}px`
-			sticky.style.maxHeight = `calc(100vh - ${height}px)`
+		if (sticky === undefined || sticky === null) return
+		sticky.style.top = `${height}px`
+		sticky.style.maxHeight = `calc(100vh - ${height}px)`
+		const disclosure = this.#page?.querySelector('header details')
+		if (
+			!(disclosure instanceof HTMLDetailsElement) ||
+			!disclosure.open ||
+			getComputedStyle(sticky).position === 'fixed'
+		)
+			return
+		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
+		sticky.classList.remove(show, showing, hiding)
+		disclosure.open = false
+	}
+
+	// The disclosure's open attribute is the drawer's one state; the summary and the panel follow it.
+	#drive(disclosure: HTMLDetailsElement, panel: HTMLElement): void {
+		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
+		const open = disclosure.open
+		const summary = disclosure.querySelector('summary')
+		summary?.classList.toggle('active', open)
+		summary?.classList.toggle('text-body-emphasis', !open)
+		const classes = panel.classList
+		if (open) {
+			if (classes.contains(showing) || (classes.contains(show) && !classes.contains(hiding))) return
+			classes.remove(hiding)
+			classes.add(showing)
+		} else {
+			if (classes.contains(hiding) || !(classes.contains(show) || classes.contains(showing))) return
+			classes.remove(showing)
+			classes.add(hiding)
 		}
+		if (!this.#moving(panel)) this.#settle(panel)
+	}
+
+	// A reversed transition cancels the one it replaces, so an end or a cancel that leaves a transform
+	// transition running belongs to the step a later route superseded.
+	#finish(panel: HTMLElement, event: Event): void {
+		if (
+			event.target !== panel ||
+			!(event instanceof TransitionEvent) ||
+			event.propertyName !== 'transform' ||
+			this.#moving(panel)
+		)
+			return
+		this.#settle(panel)
+	}
+
+	// Completes the pending step the panel's classes name, as Bootstrap's offcanvas completes it.
+	#settle(panel: HTMLElement): void {
+		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
+		const classes = panel.classList
+		if (classes.contains(hiding)) classes.remove(show, hiding)
+		else if (classes.contains(showing)) classes.replace(showing, show)
+	}
+
+	// A zero transition-duration, under reduced motion or from lg, starts no transition to wait for.
+	#moving(panel: HTMLElement): boolean {
+		return panel
+			.getAnimations()
+			.some(
+				(animation) =>
+					animation instanceof CSSTransition && animation.transitionProperty === 'transform',
+			)
+	}
+
+	// A link pick folds the drawer and leaves its hash navigation to run.
+	#pick(disclosure: HTMLDetailsElement, target: EventTarget | null): void {
+		if (target instanceof Element && target.closest('a') !== null) disclosure.open = false
+	}
+
+	// Focus that moves to no element, as when the focused link blurs or hides, keeps the drawer open.
+	#leave(disclosure: HTMLDetailsElement, panel: HTMLElement, target: EventTarget | null): void {
+		if (
+			disclosure.open &&
+			target instanceof Element &&
+			!panel.contains(target) &&
+			!disclosure.contains(target)
+		)
+			disclosure.open = false
+	}
+
+	// Escape returns focus to the summary, because the folded panel takes its focused link with it.
+	#escape(disclosure: HTMLDetailsElement, event: KeyboardEvent): void {
+		if (event.key !== 'Escape' || !disclosure.open) return
+		disclosure.open = false
+		disclosure.querySelector('summary')?.focus()
 	}
 
 	// A placeholder href would jump to the top and rewrite the URL; Bootstrap's docs stop both.
