@@ -840,6 +840,173 @@ describe('CSSOM instruments', () => {
 		expect(document.adoptedStyleSheets).toEqual(previous)
 	})
 
+	it('reads nested container declarations with their media context and layer beside a flat control', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync('@layer x { .container { @media (min-width: 40rem) { max-width: 40rem } } }')
+		const flat = new CSSStyleSheet()
+		flat.replaceSync('.container { max-width: 40rem }')
+		const block = requireValue(sheet.cssRules[0])
+		if (!(block instanceof CSSLayerBlockRule)) throw new Error('Expected a layer block')
+		const container = requireValue(block.cssRules[0])
+		if (!(container instanceof CSSStyleRule)) throw new Error('Expected a style rule')
+		const media = requireValue(container.cssRules[0])
+		if (!(media instanceof CSSMediaRule)) throw new Error('Expected a media rule')
+		const declaration = requireValue(media.cssRules[0])
+		if (!(declaration instanceof CSSNestedDeclarations))
+			throw new Error('Expected nested declarations')
+		const entries = scanSheetRules(sheet).map(({ rule, context, layer, selector }) => ({
+			rule: rule.constructor.name,
+			context,
+			layer: layer ?? '<undefined>',
+			selector: selector ?? '<undefined>',
+		}))
+		const control = scanSheetRules(flat).map(({ rule, context, layer, selector }) => ({
+			rule: rule.constructor.name,
+			context,
+			layer: layer ?? '<undefined>',
+			selector: selector ?? '<undefined>',
+		}))
+		console.info(
+			'Nested container reading',
+			JSON.stringify({ entries, control, grouping: container instanceof CSSGroupingRule }),
+		)
+		expect(declaration.style.getPropertyValue('max-width')).toBe('40rem')
+		expect(control).toEqual([
+			{ rule: 'CSSStyleRule', context: '', layer: '<undefined>', selector: '.container' },
+		])
+		expect(requireValue(flat.cssRules[0]) instanceof CSSStyleRule).toBe(true)
+		expect(entries).toEqual([
+			{ rule: 'CSSLayerBlockRule', context: '', layer: '<undefined>', selector: '<undefined>' },
+			{ rule: 'CSSStyleRule', context: '', layer: 'x', selector: '.container' },
+			{ rule: 'CSSMediaRule', context: '', layer: 'x', selector: '<undefined>' },
+			{
+				rule: 'CSSNestedDeclarations',
+				context: '@media (min-width: 40rem)',
+				layer: 'x',
+				selector: '.container',
+			},
+		])
+	})
+	it('reads nested preflight placeholder declarations from the recipe sheet', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(recipeRecord.recipe)
+		const entries = scanSheetRules(sheet)
+		const placeholder = requireValue(
+			entries.find(
+				({ rule, layer }) =>
+					layer === 'base' &&
+					rule instanceof CSSStyleRule &&
+					rule.selectorText === '::placeholder' &&
+					Array.from(rule.cssRules).some((child) => child instanceof CSSSupportsRule),
+			),
+		)
+		if (!(placeholder.rule instanceof CSSStyleRule)) throw new Error('Expected a style rule')
+		const supports = requireValue(
+			Array.from(placeholder.rule.cssRules).find((rule) => rule instanceof CSSSupportsRule),
+		)
+		const declaration = requireValue(
+			Array.from(supports.cssRules).find((rule) => rule instanceof CSSNestedDeclarations),
+		)
+		const reading = entries
+			.filter(({ rule }) => rule === placeholder.rule || rule === supports || rule === declaration)
+			.map(({ rule, context, layer, selector }) => ({
+				rule: rule.constructor.name,
+				context,
+				layer,
+				selector: selector ?? '<undefined>',
+			}))
+		console.info(
+			'Nested placeholder reading',
+			JSON.stringify({ sheet: placeholder.rule.cssText, reading }),
+		)
+		expect(declaration.style.getPropertyValue('color')).not.toBe('')
+		const outer =
+			'@supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px)'
+		expect(reading).toEqual([
+			{ rule: 'CSSStyleRule', context: outer, layer: 'base', selector: '::placeholder' },
+			{ rule: 'CSSSupportsRule', context: outer, layer: 'base', selector: '<undefined>' },
+			{
+				rule: 'CSSNestedDeclarations',
+				context: `${outer} and @supports (color: color-mix(in lab, red, red))`,
+				layer: 'base',
+				selector: '::placeholder',
+			},
+		])
+	})
+	it('reads nested departure attribution as resolved beside a resolved flat declaration control', () => {
+		const carrier = document.createElement('div')
+		carrier.className = 'a'
+		document.body.append(carrier)
+		teardown.add(() => carrier.remove())
+		const nested = adoptSheet('.a { @media (min-width: 1px) { color: red } }')
+		teardown.add(() => nested.release())
+		const flat = new CSSStyleSheet()
+		flat.replaceSync('.a { color: red }')
+		const options = {
+			lifted: new CSSStyleSheet(),
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		const reading = {
+			nested: attributeDeparture(carrier, 'color', { ...options, sheets: [nested.sheet] }),
+			flat: attributeDeparture(carrier, 'color', { ...options, sheets: [flat] }),
+			computed: getComputedStyle(carrier).color,
+		}
+		console.info('Nested attribution reading', JSON.stringify(reading))
+		expect(reading).toEqual({
+			nested: 'resolved',
+			flat: 'resolved',
+			computed: 'rgb(255, 0, 0)',
+		})
+	})
+	it('refuses nested style rules and their descendants with unattributed readings beside a resolved flat control', () => {
+		const nested = new CSSStyleSheet()
+		nested.replaceSync('.a { &.b { color: red } }')
+		const grouped = new CSSStyleSheet()
+		grouped.replaceSync(
+			'.a { @media (min-width: 1px) { &.b { color: red; @supports (display: block) { background-color: red } } } }',
+		)
+		const flat = new CSSStyleSheet()
+		flat.replaceSync('.a.b { color: red }')
+		const carrier = document.createElement('div')
+		carrier.className = 'b'
+		const matching = document.createElement('div')
+		matching.className = 'a b'
+		const options = {
+			lifted: new CSSStyleSheet(),
+			shared: new Set<string>(),
+			tailwind: [],
+			ancestors: new Map<Element, ReadonlySet<string>>(),
+		}
+		expect(scanSheetRules(nested)).toEqual([
+			{ rule: nested.cssRules[0], selector: '.a', context: '', layer: undefined },
+		])
+		const parent = requireValue(grouped.cssRules[0])
+		if (!(parent instanceof CSSStyleRule)) throw new Error('Expected a style rule')
+		expect(scanSheetRules(grouped)).toEqual([
+			{ rule: parent, selector: '.a', context: '', layer: undefined },
+			{ rule: parent.cssRules[0], selector: undefined, context: '', layer: undefined },
+		])
+		const reading = {
+			nested: attributeDeparture(carrier, 'color', { ...options, sheets: [nested] }),
+			matching: attributeDeparture(matching, 'color', { ...options, sheets: [nested] }),
+			grouped: attributeDeparture(matching, 'color', { ...options, sheets: [grouped] }),
+			descendant: attributeDeparture(matching, 'background-color', {
+				...options,
+				sheets: [grouped],
+			}),
+			flat: attributeDeparture(matching, 'color', { ...options, sheets: [flat] }),
+		}
+		console.info('Nested style refusal reading', JSON.stringify(reading))
+		expect(reading).toEqual({
+			nested: 'unattributed',
+			matching: 'unattributed',
+			grouped: 'unattributed',
+			descendant: 'unattributed',
+			flat: 'resolved',
+		})
+	})
 	it('compares layered and unlayered fixture sequences with nested grouping context', () => {
 		const original = adoptSheet(plain)
 		teardown.add(() => original.release())

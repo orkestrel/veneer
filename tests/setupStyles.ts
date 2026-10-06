@@ -615,22 +615,23 @@ export function attributeDeparture(
 	let preflight = false
 	let resolved = false
 	for (const sheet of [...options.sheets, options.lifted]) {
-		for (const { rule, layer } of options.rules?.get(sheet) ?? scanSheetRules(sheet)) {
+		for (const { rule, layer, selector } of options.rules?.get(sheet) ?? scanSheetRules(sheet)) {
 			if (
-				!(rule instanceof CSSStyleRule) ||
+				!(rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations) ||
+				selector === undefined ||
 				!Array.from(rule.style).some((name) => (PHYSICAL_LONGHANDS[name] ?? name) === physical) ||
 				!matchesConditions(rule, element)
 			)
 				continue
 			let matches = false
 			try {
-				matches = element.matches(rule.selectorText)
+				matches = element.matches(selector)
 			} catch {
 				continue
 			}
 			if (!matches) continue
-			const name = rule.selectorText.slice(1)
-			const exact = element.classList.contains(name) && rule.selectorText === `.${CSS.escape(name)}`
+			const name = selector.slice(1)
+			const exact = element.classList.contains(name) && selector === `.${CSS.escape(name)}`
 			if (
 				exact &&
 				((sheet === options.lifted && options.shared.has(name)) ||
@@ -745,7 +746,7 @@ export function matchesExcludedDeparture(property: string): boolean {
  * @param property - The departing longhand.
  * @param before - The Bootstrap computed values.
  * @param after - The recipe computed values.
- * @param coupled - If `true`, follow CSS Overflow 3 coupling; if `false`, keep the overflow longhand for a regression control. Default: `true`.
+ * @param coupled - If `true`, follow the visible-to-auto half of CSS Overflow 3 coupling; if `false`, keep the overflow longhand for a regression control. A clip-to-hidden coupling reads `unattributed` and fails closed. Default: `true`.
  * @returns The departing anchor when the computed readings follow it; otherwise the original longhand.
  * @example
  * ```ts
@@ -1032,6 +1033,8 @@ export interface SheetEntry {
 	readonly rule: CSSRule
 	readonly context: string
 	readonly layer: string | undefined
+	/** Carries the style rule's `selectorText`, the enclosing style rule's selector for a `CSSNestedDeclarations` entry, or `undefined` for a rule with no selector. */
+	readonly selector: string | undefined
 }
 
 /** Carries one declaration read from a style rule. */
@@ -1279,24 +1282,38 @@ export function adoptSheet(text: string): { readonly sheet: CSSStyleSheet; relea
 /**
  * Scans CSSOM rules in source order with their enclosing layer and conditions.
  * @param sheet - The parsed sheet.
- * @returns Rules paired with their ancestor context; an empty layer name denotes an anonymous layer.
+ * @returns Rules paired with their ancestor context and selector; an empty layer name denotes an anonymous layer.
+ * @remarks Descends through grouping and style rules in source order. Nested declarations retain the enclosing style selector, conditions, and layer.
+ * Omits style rules nested inside another style rule, directly or through grouping rules, and all their descendants: no reader resolves their relative selectors. Their declarations read `unattributed`, so a gate on such a sheet fails closed.
  * @example
  * ```ts
  * scanSheetRules(new CSSStyleSheet()) // []
  * ```
  */
 export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
-	const pending: SheetEntry[] = Array.from(sheet.cssRules, (rule) => ({
-		rule,
-		context: '',
-		layer: undefined,
-	})).reverse()
+	const pending: Array<Omit<SheetEntry, 'selector'> & { readonly enclosing: string | undefined }> =
+		Array.from(sheet.cssRules, (rule) => ({
+			rule,
+			context: '',
+			layer: undefined,
+			enclosing: undefined,
+		})).reverse()
 	const entries: SheetEntry[] = []
 	while (pending.length > 0) {
 		const entry = requireValue(pending.pop())
-		entries.push(entry)
 		const { rule } = entry
-		if (!(rule instanceof CSSGroupingRule)) continue
+		if (rule instanceof CSSStyleRule && entry.enclosing !== undefined) continue
+		const selector = rule instanceof CSSStyleRule ? rule.selectorText : entry.enclosing
+		entries.push({
+			rule,
+			context: entry.context,
+			layer: entry.layer,
+			selector:
+				rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations
+					? selector
+					: undefined,
+		})
+		if (!(rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule)) continue
 		const layer =
 			rule instanceof CSSLayerBlockRule
 				? entry.layer === undefined
@@ -1315,7 +1332,7 @@ export function scanSheetRules(sheet: CSSStyleSheet): readonly SheetEntry[] {
 						.join(' and ')
 				: entry.context
 		for (const child of Array.from(rule.cssRules).reverse()) {
-			pending.push({ rule: child, context, layer })
+			pending.push({ rule: child, context, layer, enclosing: selector })
 		}
 	}
 	return entries

@@ -315,6 +315,7 @@ export function readTokenScales(): readonly TokenScaleReading[] {
  * color mode selects that row. The `--bs-dark-text-emphasis` and `--bs-highlight-color`
  * variables take the light row and are outside this helper's contract, as is a dark-mode
  * `#dee2e6` reading from the `.dropdown-menu-dark .dropdown-item` rule.
+ * The helper maps record rows, not breakpoint-band states, at a 16 px root.
  * @example
  * ```ts
  * mapReading(document.body, 'padding-top', '16px', []) // '16px'
@@ -2039,47 +2040,15 @@ export async function readEngineOutput(context: ComponentSpecimen): Promise<read
 export async function readPartitionRules(
 	sheets: readonly CSSStyleSheet[],
 ): Promise<ReadonlyMap<CSSStyleSheet, readonly PartitionRule[]>> {
-	const sources = sheets.map((sheet) => {
-		const pending: PartitionEntry[] = Array.from(sheet.cssRules, (rule) => ({
-			rule,
-			selector: '',
-			context: '',
-			layer: undefined,
-		})).reverse()
-		const entries: PartitionEntry[] = []
-		while (pending.length > 0) {
-			const entry = requireValue(pending.pop())
-			const { rule } = entry
-			const selector = rule instanceof CSSStyleRule ? rule.selectorText : entry.selector
-			entries.push({ ...entry, selector })
-			if (!(rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule)) continue
-			const layer =
-				rule instanceof CSSLayerBlockRule
-					? entry.layer === undefined
-						? rule.name
-						: `${entry.layer}.${rule.name}`
-					: entry.layer
-			const context =
-				rule instanceof CSSMediaRule ||
-				rule instanceof CSSSupportsRule ||
-				rule instanceof CSSContainerRule
-					? [
-							entry.context,
-							`${rule instanceof CSSMediaRule ? '@media' : rule instanceof CSSSupportsRule ? '@supports' : '@container'} ${rule.conditionText}`,
-						]
-							.filter(Boolean)
-							.join(' and ')
-					: entry.context
-			for (const child of Array.from(rule.cssRules).reverse())
-				pending.push({ rule: child, selector, context, layer })
-		}
-		return { sheet, entries }
-	})
+	const sources = sheets.map((sheet) => ({ sheet, entries: scanSheetRules(sheet) }))
 	const selectors = [
 		...new Set(
 			sources.flatMap(({ entries }) =>
 				entries.flatMap(({ rule, selector }) =>
-					rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations ? [selector] : [],
+					(rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations) &&
+					selector !== undefined
+						? [selector]
+						: [],
 				),
 			),
 		),
@@ -2106,7 +2075,8 @@ export async function readPartitionRules(
 		sources.map(({ sheet, entries }) => [
 			sheet,
 			entries.flatMap(({ rule, selector, context, layer }, order) =>
-				rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations
+				(rule instanceof CSSStyleRule || rule instanceof CSSNestedDeclarations) &&
+				selector !== undefined
 					? [
 							{
 								rule,
