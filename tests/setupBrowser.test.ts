@@ -816,7 +816,7 @@ describe('component statechart setup', () => {
 	it('waits for a component animation beyond the default condition budget', async () => {
 		try {
 			const root = render('<div>Settling component</div>')
-			// 1,100 ms exceeds the library's 1,000 ms default and fits the 1,600 ms measured budget.
+			// 1,100 ms exceeds the library's 1,000 ms default and fits the 5,000 ms budget.
 			const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
 			try {
 				await waitForCondition(
@@ -836,7 +836,7 @@ describe('component statechart setup', () => {
 	it('waits for a component animation beyond the default animation budget', async () => {
 		try {
 			const root = render('<div>Settling component</div>')
-			// 1,100 ms exceeds the library's 1,000 ms default and fits the 1,600 ms measured budget.
+			// 1,100 ms exceeds the library's 1,000 ms default and fits the 5,000 ms budget.
 			const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
 			try {
 				await waitForAnimations(root, COMPONENT_WAIT)
@@ -1674,6 +1674,9 @@ describe('specimen readings', () => {
 					await parkShowcasePointer()
 				}
 			},
+			// Rule R7: slowest 10,979.7 ms (390 px, light; task75-u9b-setup-1) times 1.1637, rounded up
+			// to a second, plus the 5,000 ms ceiling is 18,000 ms; the 15,000 ms Vitest browser default fails that.
+			18_000,
 		)
 	})
 })
@@ -3582,6 +3585,8 @@ describe('statechart tables', () => {
 		}
 	}, 30_000)
 
+	// Rule R7: slowest 50,586.4 ms (task75-u9b-setup-1) times 1.1637, rounded up to a second, plus
+	// the 5,000 ms ceiling is 64,000 ms; the 60,000 ms bound fails that.
 	it('drives every face and color-mode row through the header buttons', async () => {
 		try {
 			await executeScenarios(FACE_SCENARIOS, buildShowcase)
@@ -3617,7 +3622,7 @@ describe('statechart tables', () => {
 		} finally {
 			await parkShowcasePointer()
 		}
-	}, 60_000)
+	}, 64_000)
 
 	it('names the row whose assertion reads a state the button did not reach', async () => {
 		try {

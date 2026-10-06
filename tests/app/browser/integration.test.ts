@@ -408,10 +408,14 @@ describe('showcase journeys', () => {
 			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 4 : 5)}{/Shift}`)
 			expect(readFocus()).toBe('Skip to content')
 			await pressKeys('{Enter}')
-			await waitForCondition('focus lands on the main region', () => {
-				const focused = document.activeElement
-				return focused !== null && readRole(focused) === 'main'
-			})
+			await waitForCondition(
+				'focus lands on the main region',
+				() => {
+					const focused = document.activeElement
+					return focused !== null && readRole(focused) === 'main'
+				},
+				COMPONENT_WAIT,
+			)
 			JOURNAL.record('press', 'Enter on Skip to content', 'main')
 			proven.add('Journey')
 		} finally {
@@ -627,12 +631,14 @@ describe('showcase journeys', () => {
 					await waitForCondition(
 						'the dismissible alert leaves the Alerts section',
 						() => !readPerception('Alerts').includes('Unsaved changes.'),
+						COMPONENT_WAIT,
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
 					await clickAccessibleWithin('Live examples', 'button', 'Dismiss notice')
 					await waitForCondition(
 						'the live notice leaves',
 						() => !readPerception('Live examples').includes('This is an example notice.'),
+						COMPONENT_WAIT,
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
 
@@ -665,6 +671,7 @@ describe('showcase journeys', () => {
 					await waitForCondition(
 						'the archive dialog opens',
 						() => countDialogs('Archive the harbor project?') === 1,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					expect(readPerception('Archive the harbor project?')).toContain(
@@ -675,24 +682,28 @@ describe('showcase journeys', () => {
 					await waitForCondition(
 						'Escape closes the archive dialog',
 						() => countDialogs('Archive the harbor project?') === 0,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					// Focus returns at the close completion, after the backdrop fade, as in Bootstrap.
 					await waitForCondition(
 						'closing the archive dialog restores focus to its opener',
 						() => readFocus() === 'Open the archive dialog',
+						COMPONENT_WAIT,
 					)
 					expect(readFocus()).toBe('Open the archive dialog')
 					await clickAccessible('button', 'Open the archive dialog')
 					await waitForCondition(
 						'the archive dialog opens again',
 						() => countDialogs('Archive the harbor project?') === 1,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					await clickAccessible('button', 'Close')
 					await waitForCondition(
 						'the close button closes the archive dialog',
 						() => countDialogs('Archive the harbor project?') === 0,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 
@@ -714,12 +725,16 @@ describe('showcase journeys', () => {
 					expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
 
 					await clickAccessible('button', 'Show the upload toast')
-					await waitForCondition('the upload toast finishes showing', () => {
-						const toast = page
-							.getByRole('status', { name: 'Uploads', exact: true, includeHidden: true })
-							.element()
-						return toast.classList.contains('show') && !toast.classList.contains('showing')
-					})
+					await waitForCondition(
+						'the upload toast finishes showing',
+						() => {
+							const toast = page
+								.getByRole('status', { name: 'Uploads', exact: true, includeHidden: true })
+								.element()
+							return toast.classList.contains('show') && !toast.classList.contains('showing')
+						},
+						COMPONENT_WAIT,
+					)
 					await waitForPaint()
 					await waitForText(
 						'the upload toast shows',
@@ -732,6 +747,7 @@ describe('showcase journeys', () => {
 						() =>
 							readRefusal('button', 'Close the upload toast') ===
 							'Interactive target "Close the upload toast" is not visible and focus-reachable',
+						COMPONENT_WAIT,
 					)
 
 					await hoverAccessible('button', 'Hint above')
@@ -752,24 +768,31 @@ describe('showcase journeys', () => {
 					await waitForState('button', 'Delivery status', 'described', { absent: true })
 
 					await clickAccessible('button', 'Open the end panel')
-					await waitForCondition('the end panel opens', () => countDialogs('Order summary') === 1)
+					await waitForCondition(
+						'the end panel opens',
+						() => countDialogs('Order summary') === 1,
+						COMPONENT_WAIT,
+					)
 					await waitForPaint()
 					await pressKeys('{Escape}')
 					await waitForCondition(
 						'Escape closes the end panel',
 						() => countDialogs('Order summary') === 0,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					await clickAccessible('button', 'Open the end panel')
 					await waitForCondition(
 						'the end panel opens again',
 						() => countDialogs('Order summary') === 1,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					await clickAccessible('button', 'Close')
 					await waitForCondition(
 						'the close button closes the end panel',
 						() => countDialogs('Order summary') === 0,
+						COMPONENT_WAIT,
 					)
 					await waitForPaint()
 					expect(collectOverlays()).toEqual([])
@@ -872,6 +895,7 @@ describe('showcase refusals', () => {
 							await waitForCondition(
 								'the refusal fixture closes before replacement',
 								() => !isRendered(requireValue(document.getElementById(specimen.target))),
+								COMPONENT_WAIT,
 							)
 						}
 					}
@@ -1724,6 +1748,8 @@ describe('showcase matrix', () => {
 				await page.viewport(OWN.width, OWN.height)
 			}
 		},
+		// Rule R7: slowest 101,851.9 ms (1280 px, task75-u9-journey-accept) times 1.1637, rounded
+		// up to a second, plus 1,600 is 120,600 ms, below this bound.
 		300_000,
 	)
 	// Each half reads the light theme at its own width; JOURNEY_PLACEMENTS names its host project.
@@ -2090,6 +2116,8 @@ describe('showcase statecharts', () => {
 				await parkShowcasePointer()
 			}
 		},
+		// Rule R7: slowest 37,215.6 ms (face, task75-u9-journey-accept) times 1.1637, rounded up
+		// to a second, plus 1,600 is 45,600 ms, below this bound.
 		120_000,
 	)
 
@@ -2168,6 +2196,8 @@ describe('showcase statecharts', () => {
 				await parkShowcasePointer()
 			}
 		},
+		// Rule R7: 230,000 ms at 88 scenarios; slowest 73,352.0 ms (scrollspy-390 motion=true,
+		// task75-u9-journey-final) times 1.1637, rounded up, plus 1,600 is 87,600 ms, below the bound.
 		10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
 	)
 })

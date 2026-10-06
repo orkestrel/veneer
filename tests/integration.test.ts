@@ -675,24 +675,30 @@ describe('compiled Tailwind compatibility recipe', () => {
 			}
 		})
 	})
-	it('reads equal witness longhands in both raw composition orders and rejects a planted difference', () => {
-		const names = comparisonRecord.shared
-		const forward = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.unexcluded])
-		const reverse = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded, built])
-		expect(forward.length).toBeGreaterThan(0)
-		expect(reverse).toEqual(forward)
-		const planted = readClassLonghands(
-			['mt-3'],
-			[640],
-			[recipeRecord.unexcluded, built, '.mt-3 { opacity: .5 }'],
-		)
-		const original = forward.filter(({ name, width }) => name === 'mt-3' && width === 640)
-		expect(original).toHaveLength(1)
-		expect(planted[0]?.values.get('opacity')).toBe('0.5')
-		expect(original[0]?.values.get('opacity')).toBe('1')
-		expect(() => expect(planted).toEqual(original)).toThrow('to deeply equal')
-		console.info('Composition order control: expected opacity 1, received 0.5')
-	})
+	it(
+		'reads equal witness longhands in both raw composition orders and rejects a planted difference',
+		() => {
+			const names = comparisonRecord.shared
+			const forward = readClassLonghands(names, RELATION_WIDTHS, [built, recipeRecord.unexcluded])
+			const reverse = readClassLonghands(names, RELATION_WIDTHS, [recipeRecord.unexcluded, built])
+			expect(forward.length).toBeGreaterThan(0)
+			expect(reverse).toEqual(forward)
+			const planted = readClassLonghands(
+				['mt-3'],
+				[640],
+				[recipeRecord.unexcluded, built, '.mt-3 { opacity: .5 }'],
+			)
+			const original = forward.filter(({ name, width }) => name === 'mt-3' && width === 640)
+			expect(original).toHaveLength(1)
+			expect(planted[0]?.values.get('opacity')).toBe('0.5')
+			expect(original[0]?.values.get('opacity')).toBe('1')
+			expect(() => expect(planted).toEqual(original)).toThrow('to deeply equal')
+			console.info('Composition order control: expected opacity 1, received 0.5')
+		},
+		// Rule R7: slowest 6,833.6 ms (task75-u9-integration-2) times 1.1637, rounded up to a second,
+		// is 8,000 ms with no inner ceiling; the 15,000 ms Vitest default passes and stays explicit.
+		15_000,
+	)
 	it('keeps hidden elements hidden and records the display utility departure', () => {
 		const readings = [built, built + '\n' + recipeRecord.unexcluded, recipeRecord.recipe].map(
 			(css) => {

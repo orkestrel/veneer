@@ -3196,13 +3196,13 @@ export interface ComponentTable {
 }
 
 /** Budgets component statechart conditions under concurrent journey load. */
-// Rule R3 over task75-u7-probe-1, -2, task75-u7b-header-1, and -2: the slowest
-// settle is the showcase scroll settle, 888.3 ms (scrollspy-390, motion true,
-// task75-u7-probe-2). The shared margin is the largest own ratio over per-run
-// slowest readings of at least the engine's shortest transition (150 ms):
-// 1.6915 (the close button closes the end panel, 354.2 ms over 209.4 ms), above
-// the 1.1637 band. ceil(888.3 * 1.6915 / 100) * 100 = 1,600.
-export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 1_600 })
+// Rule R3 reads 1,600 ms over task75-u7-probe-1, -2, task75-u7b-header-1, and
+// -2: the slowest settle is the showcase scroll settle, 888.3 ms (scrollspy-390,
+// motion true, task75-u7-probe-2), times the 1.6915 shared margin. The budget
+// keeps 5,000 ms, 5.6 times that settle, under the adequacy ruling: a measured
+// figure raises a bound and never lowers one that passes, because the suites
+// also run on hosts this session cannot measure.
+export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
 
 /** Names the shipped disabled routes, their sections, targets, and optional opener. */
 export const DISABLED_SPECIMENS = Object.freeze([
