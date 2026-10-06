@@ -5633,37 +5633,85 @@ export function readScrollspySelection(context: ComponentSpecimen): string {
 	return links[0] === undefined ? 'none' : readName(links[0])
 }
 
-async function waitForComponentScroll(context: ComponentSpecimen): Promise<void> {
-	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	let previous = -1
-	let settled = 0
-	await waitForCondition(
-		'the scroll container settles',
-		() => {
-			settled = previous === region.scrollTop ? settled + 1 : 0
-			previous = region.scrollTop
-			return settled >= 8
-		},
-		COMPONENT_WAIT,
+/**
+ * Presses a scroll key and waits for its scroll completion and the engine's intersection delivery.
+ * @param region - The scroller that must contain focus when it can move in the key's direction.
+ * @param key - The keyboard input to send.
+ * @param navigation - The accessible name of the navigation whose first link names a spied section.
+ * @returns A promise that resolves after an intersection notification following the input.
+ * @throws Thrown when a movable region lacks focus or a completion exceeds the component budget.
+ */
+export async function pressScrollKey(
+	region: HTMLElement,
+	key: string,
+	navigation: string,
+): Promise<void> {
+	const down = key === '{ArrowDown}' || key === '{End}' || key === '{PageDown}'
+	const up = key === '{ArrowUp}' || key === '{Home}' || key === '{PageUp}'
+	if (down || up) {
+		const movable = up
+			? region.scrollTop > 0
+			: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
+		if (movable) {
+			if (!region.contains(document.activeElement))
+				throw new Error(
+					`Scroll key ${key} has focus outside its region: ${document.activeElement?.outerHTML ?? 'none'}`,
+				)
+			await Promise.all([
+				waitForEvent<readonly [Event]>(
+					(listener) => {
+						region.addEventListener('scrollend', listener)
+						return () => region.removeEventListener('scrollend', listener)
+					},
+					'the scroll container emits scrollend',
+					COMPONENT_WAIT,
+				),
+				pressKeys(key),
+			])
+		} else {
+			await pressKeys(key)
+			await settleShowcaseScroll()
+		}
+	} else await pressKeys(key)
+	const link = requireValue(
+		page.getByRole('navigation', { name: navigation, exact: true }).getByRole('link').elements()[0],
 	)
-	await waitForFrame()
+	const section = requireValue(
+		document.getElementById(requireValue(link.getAttribute('href')).slice(1)),
+	)
+	const recorder = createRecorder<readonly [readonly IntersectionObserverEntry[]]>()
+	const observer = new IntersectionObserver(recorder.handler, { root: region })
+	try {
+		observer.observe(section)
+		await waitForCondition(
+			'the scroll container delivers intersections',
+			() => recorder.count > 0,
+			COMPONENT_WAIT,
+		)
+	} finally {
+		observer.disconnect()
+	}
 }
 
 async function scrollComponentTo(
 	context: ComponentSpecimen,
 	destination: string,
-	key: string,
+	key: '{ArrowUp}' | '{ArrowDown}',
 ): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
-	for (
-		let attempt = 0;
-		attempt < 100 && readScrollspySelection(context) !== destination;
-		attempt++
-	) {
+	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
+	while (readScrollspySelection(context) !== destination) {
+		const movable =
+			key === '{ArrowUp}'
+				? region.scrollTop > 0
+				: Math.ceil(region.scrollTop + region.clientHeight) < region.scrollHeight
+		if (!movable)
+			throw new Error(
+				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
+			)
 		const before = region.scrollTop
-		await pressKeys(key)
-		await waitForComponentScroll(context)
-		if (region.scrollTop === before && readScrollspySelection(context) !== destination)
+		await pressScrollKey(region, key, requireValue(context.navigation))
+		if (region.scrollTop === before)
 			throw new Error(
 				`Scrolling ${key} cannot reach ${destination}: active=${readScrollspySelection(context)}, top=${region.scrollTop}, height=${region.clientHeight}, extent=${region.scrollHeight}`,
 			)
@@ -5696,18 +5744,20 @@ async function revealScrollspy(context: ComponentSpecimen): Promise<void> {
 		await clickAccessibleWithin('Contents', 'link', 'Live components')
 		await traverseAccessibleWithin('Live components', 'region', context.region)
 		await settleShowcaseScroll()
-		await waitForComponentScroll(context)
 	}
 }
 
 async function arrangeScrollspySelection(context: ComponentSpecimen, state: string): Promise<void> {
 	await revealScrollspy(context)
+	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
 	// Active-link identity alone does not capture the observer's direction and intersection history.
 	// Restore the same boundary and approach for every row, including an already selected section.
-	await pressKeys(
+	await pressScrollKey(
+		region,
 		state === 'Motion' || (innerWidth === 1280 && state === 'Disclosure') ? '{End}' : '{Home}',
+		requireValue(context.navigation),
 	)
-	await waitForComponentScroll(context)
 	// A boundary Home/End can scroll the outer page while focus stays in the inner scroller.
 	// Restore its visible keyboard route before the next input.
 	await revealScrollspy(context)
@@ -5722,6 +5772,7 @@ async function arrangeScrollspySelection(context: ComponentSpecimen, state: stri
 
 async function actOnScrollspyControl(context: ComponentSpecimen, event: string): Promise<void> {
 	const region = page.getByRole('region', { name: context.region, exact: true }).element()
+	if (!(region instanceof HTMLElement)) throw new Error('Scrollspy region is not an HTML element')
 	const recorder = createRecorder<readonly [Event]>()
 	const before = readScrollspySelection(context)
 	const top = region.scrollTop
@@ -5734,8 +5785,7 @@ async function actOnScrollspyControl(context: ComponentSpecimen, event: string):
 				requireValue(destination),
 				door === 'down' ? '{ArrowDown}' : '{ArrowUp}',
 			)
-		else await pressKeys(event)
-		await waitForComponentScroll(context)
+		else await pressScrollKey(region, event, requireValue(context.navigation))
 		await waitForCondition(
 			'scrollspy completes the input',
 			() =>
