@@ -1223,6 +1223,22 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		narrow: { bootstrap: 'center', unexcluded: 'center', tailwindcss: 'center' },
 		minimum: { bootstrap: 576, unexcluded: 576, tailwindcss: 640 },
 	}),
+	Object.freeze({
+		specimen: 'Container widths',
+		subject: '.container-sm',
+		property: 'max-width',
+		values: Object.freeze({ bootstrap: '1140px', unexcluded: '1140px', tailwindcss: '1280px' }),
+		narrow: Object.freeze({ bootstrap: 'none', unexcluded: 'none', tailwindcss: 'none' }),
+		minimum: Object.freeze({ bootstrap: 576, unexcluded: 576, tailwindcss: 640 }),
+	}),
+	Object.freeze({
+		specimen: 'Breakpoint scroll wrappers',
+		subject: '.table-responsive-sm',
+		property: 'overflow-x',
+		values: Object.freeze({ bootstrap: 'visible', unexcluded: 'visible', tailwindcss: 'visible' }),
+		narrow: Object.freeze({ bootstrap: 'auto', unexcluded: 'auto', tailwindcss: 'auto' }),
+		minimum: Object.freeze({ bootstrap: 576, unexcluded: 576, tailwindcss: 640 }),
+	}),
 ])
 
 /**
