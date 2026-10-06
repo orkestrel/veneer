@@ -1567,7 +1567,7 @@ return Bootstrap's literal and the sheet keeps SHA-256
 see the [conformance proofs](../tests/conformance.test.ts). The Prohibitions section of the
 `.claude/rules/styles.md` rule in `@orkestrel/scaffold` admits a derived build's substitution of the
 framework's token literals under a switch the guide records. That clause landed on the scaffold `main`
-branch at commit `4e94add7` on 2026-10-05; the 0.0.92 release and every earlier one lack it. This section records the `$palette` and `$scale` switches beside the other
+branch at commit `4e94add7` on 2026-10-05; scaffold 0.0.93 (2026-10-06) is the first release that carries it. This section records the `$palette` and `$scale` switches beside the other
 five.
 
 The following table lists each palette role group and each scale row of the

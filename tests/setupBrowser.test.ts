@@ -466,7 +466,6 @@ describe('component statechart setup', () => {
 			const before = region.scrollTop
 			expect(Math.ceil(before + region.clientHeight)).toBeLessThan(region.scrollHeight)
 			expect(document.activeElement).toBe(region)
-			const started = performance.now()
 			const [events] = await Promise.all([
 				waitForEvent<readonly [Event]>(
 					(listener) => {
@@ -478,18 +477,6 @@ describe('component statechart setup', () => {
 				),
 				pressKeys('{ArrowDown}'),
 			])
-			console.info(
-				'Scrollend keyboard case',
-				JSON.stringify({
-					motion,
-					browser: navigator.userAgent,
-					milliseconds: performance.now() - started,
-					before,
-					after: region.scrollTop,
-					event: events[0].type,
-					target: events[0].target === region,
-				}),
-			)
 			expect(events[0].target).toBe(region)
 			expect(region.scrollTop).toBeGreaterThan(before)
 		} finally {
@@ -629,17 +616,6 @@ describe('component statechart setup', () => {
 			} finally {
 				records.push(...observer.takeRecords())
 				observer.disconnect()
-				console.info(
-					'Modal bounce mutations',
-					JSON.stringify({
-						event: row.transition.event,
-						count: records.length,
-						records: records.map((record) => ({
-							attribute: record.attributeName,
-							before: record.oldValue,
-						})),
-					}),
-				)
 			}
 			const changes = records.filter((record) => record.attributeName === 'class')
 			const states = changes.map((record) => record.oldValue?.split(/\s+/u) ?? [])
@@ -1674,9 +1650,9 @@ describe('specimen readings', () => {
 					await parkShowcasePointer()
 				}
 			},
-			// Rule R7: slowest 10,979.7 ms (390 px, light; task75-u9b-setup-1) times 1.1637, rounded up
-			// to a second, plus the 5,000 ms ceiling is 18,000 ms; the 15,000 ms Vitest browser default fails that.
-			18_000,
+			// Rule R7: slowest 11,639.3 ms (390 px, dark; task75-u8-setup-1) times 1.1637, rounded up
+			// to a second, plus the 5,000 ms ceiling is 19,000 ms; the 15,000 ms Vitest browser default fails that.
+			19_000,
 		)
 	})
 })
@@ -3585,8 +3561,8 @@ describe('statechart tables', () => {
 		}
 	}, 30_000)
 
-	// Rule R7: slowest 50,586.4 ms (task75-u9b-setup-1) times 1.1637, rounded up to a second, plus
-	// the 5,000 ms ceiling is 64,000 ms; the 60,000 ms bound fails that.
+	// Rule R7: slowest 54,890.5 ms (task75-u9c-setup-1) times 1.1637, rounded up to a second, plus
+	// the 5,000 ms ceiling is 69,000 ms; the 60,000 ms bound fails that.
 	it('drives every face and color-mode row through the header buttons', async () => {
 		try {
 			await executeScenarios(FACE_SCENARIOS, buildShowcase)
@@ -3622,7 +3598,7 @@ describe('statechart tables', () => {
 		} finally {
 			await parkShowcasePointer()
 		}
-	}, 64_000)
+	}, 69_000)
 
 	it('names the row whose assertion reads a state the button did not reach', async () => {
 		try {

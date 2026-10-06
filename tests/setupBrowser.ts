@@ -3199,9 +3199,9 @@ export interface ComponentTable {
 // Rule R3 reads 1,600 ms over task75-u7-probe-1, -2, task75-u7b-header-1, and
 // -2: the slowest settle is the showcase scroll settle, 888.3 ms (scrollspy-390,
 // motion true, task75-u7-probe-2), times the 1.6915 shared margin. The budget
-// keeps 5,000 ms, 5.6 times that settle, under the adequacy ruling: a measured
-// figure raises a bound and never lowers one that passes, because the suites
-// also run on hosts this session cannot measure.
+// keeps 5,000 ms, 5.6 times that settle: a measured figure raises a bound and
+// never lowers one that passes, because the suites also run on hosts no reading
+// covers.
 export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
 
 /** Names the shipped disabled routes, their sections, targets, and optional opener. */

@@ -608,7 +608,7 @@ describe('Showcase', () => {
 						expect(readings[0]).toMatchObject({ position: 'sticky', top: '0px', zIndex: '3' })
 						const baseline = requireValue(surfaces[0])
 						const scales = readTokenScales()
-						// flip-header-2 § The neutrality ruling excludes only these invisible classes.
+						// Excludes only the classes that change no visible longhand of the header.
 						const exclusions = [
 							'tab-size',
 							'border-style-zero',

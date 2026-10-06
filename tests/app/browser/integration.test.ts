@@ -878,7 +878,6 @@ describe('showcase refusals', () => {
 						}
 						const before = readDisabledSpecimen(specimen)
 						// Bootstrap removes these tabs from both pointer hit testing and keyboard order.
-						// The default action route is the explicit claim-11 ruling in this unit's brief.
 						await observeShowcaseStability(
 							[trigger, requireValue(document.getElementById(specimen.target))],
 							trigger.getAttribute('data-bs-dismiss') ??
@@ -1749,7 +1748,7 @@ describe('showcase matrix', () => {
 			}
 		},
 		// Rule R7: slowest 101,851.9 ms (1280 px, task75-u9-journey-accept) times 1.1637, rounded
-		// up to a second, plus 1,600 is 120,600 ms, below this bound.
+		// up to a second, plus 5,000 is 124,000 ms, below this bound.
 		300_000,
 	)
 	// Each half reads the light theme at its own width; JOURNEY_PLACEMENTS names its host project.
@@ -2117,7 +2116,7 @@ describe('showcase statecharts', () => {
 			}
 		},
 		// Rule R7: slowest 37,215.6 ms (face, task75-u9-journey-accept) times 1.1637, rounded up
-		// to a second, plus 1,600 is 45,600 ms, below this bound.
+		// to a second, plus 5,000 is 49,000 ms, below this bound.
 		120_000,
 	)
 
@@ -2197,7 +2196,7 @@ describe('showcase statecharts', () => {
 			}
 		},
 		// Rule R7: 230,000 ms at 88 scenarios; slowest 73,352.0 ms (scrollspy-390 motion=true,
-		// task75-u9-journey-final) times 1.1637, rounded up, plus 1,600 is 87,600 ms, below the bound.
+		// task75-u9-journey-final) times 1.1637, rounded up, plus 5,000 is 91,000 ms, below the bound.
 		10_000 + Math.max(...COMPONENT_TABLES.map(({ scenarios }) => scenarios.length)) * 2500,
 	)
 })
