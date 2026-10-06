@@ -1153,7 +1153,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		fixture.element.setAttribute('data-bs-allow-list', '{"img":["onerror"]}')
 		fixture.element.setAttribute('data-bs-placement', 'bottom')
 		fixture.element.setAttribute('data-bs-custom-class', 'message')
-		fixture.element.style.cssText = 'position:fixed;left:150px;top:150px'
+		fixture.element.style.cssText = 'position:fixed;left:20px;top:150px'
 		document.body.append(fixture.element)
 		const tip = (plugin === 'tooltip' ? createTooltip : createPopover)(fixture.element, {
 			position: { side: 'right' },

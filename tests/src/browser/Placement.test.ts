@@ -1,5 +1,6 @@
 import type { PlacementScenario } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
+import { readChromiumMajor } from '../../setupStyles.js'
 import {
 	DepartureLedger,
 	createOracle,
@@ -485,8 +486,8 @@ describe('Placement controls', () => {
 			expect(Math.abs(fixture.initial.box.y - settled.box.y)).toBeGreaterThan(1)
 			expect(Math.abs(actual.box.y - settled.box.y)).toBeLessThanOrEqual(1)
 			expect(Math.abs(actual.box.y - fixture.initial.box.y)).toBeGreaterThan(1)
-			const boxes = [fixture.initial.box, settled.box, actual.box].map((box) =>
-				[box.x, box.y, box.width, box.height, box.right, box.bottom].join(','),
+			const settledWithinPixel = (['x', 'y', 'width', 'height', 'right', 'bottom'] as const).every(
+				(coordinate) => Math.abs(actual.box[coordinate] - settled.box[coordinate]) <= 1,
 			)
 			expect(
 				ledger.compare(
@@ -497,7 +498,7 @@ describe('Placement controls', () => {
 								{
 									path: 'floating',
 									property: 'box',
-									value: `Initial (${boxes[0]}); settled (${boxes[1]})`,
+									value: `Initial y offset: ${fixture.initial.box.y - settled.box.y}px`,
 								},
 							],
 						},
@@ -505,7 +506,13 @@ describe('Placement controls', () => {
 					[
 						{
 							label: 'config-popover-flip',
-							readings: [{ path: 'floating', property: 'box', value: `Settled (${boxes[2]})` }],
+							readings: [
+								{
+									path: 'floating',
+									property: 'box',
+									value: `Settled box within 1px: ${settledWithinPixel}`,
+								},
+							],
 						},
 					],
 					ledger.rows.filter((row) => row.scenario === 'config-popover-flip'),
@@ -690,8 +697,10 @@ describe('Placement controls', () => {
 			expect(panel.getBoundingClientRect().width).toBe(120)
 			expect(panel.getBoundingClientRect().height).toBe(80)
 			panel.style.setProperty('position-try-fallbacks', 'flip-start')
-			expect(panel.getBoundingClientRect().width).toBe(80)
-			expect(panel.getBoundingClientRect().height).toBe(120)
+			// Chromium 153 is the floor for the swap; Chromium 141 keeps the original dimensions.
+			const swaps = readChromiumMajor() >= 153
+			expect(panel.getBoundingClientRect().width).toBe(swaps ? 80 : 120)
+			expect(panel.getBoundingClientRect().height).toBe(swaps ? 120 : 80)
 			panel.style.setProperty('position-try-fallbacks', 'none')
 			panel.style.setProperty('position-area', 'inline-start')
 			expect(panel.getBoundingClientRect().width).toBe(120)

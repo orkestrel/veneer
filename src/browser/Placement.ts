@@ -273,8 +273,9 @@ export class Placement implements PlacementInterface {
 			isBrowserElement(parent) && parent.offsetHeight && bounds
 				? bounds.height / parent.offsetHeight
 				: 1
-		element.style.translate = `${Math.round((target.x - box.x) * ratio) / ratio / (horizontal || 1)}px ${Math.round((target.y - box.y) * ratio) / ratio / (vertical || 1)}px`
-		this.#arrow(resolved)
+		// Popper rounds the target and arrow independently, preserving their unrounded geometry.
+		element.style.translate = `${(Math.round(target.x * ratio) / ratio - box.x) / (horizontal || 1)}px ${(Math.round(target.y * ratio) / ratio - box.y) / (vertical || 1)}px`
+		this.#arrow(resolved, target)
 	}
 
 	#margin(placement: FloatingPlacement): void {
@@ -492,11 +493,10 @@ export class Placement implements PlacementInterface {
 		}
 	}
 
-	#arrow(placement: FloatingPlacement): void {
+	#arrow(placement: FloatingPlacement, box: DOMRect): void {
 		const arrow = this.#options.arrow
 		if (!arrow || !this.#settings.arrow) return
 		const element = this.#options.element
-		const box = element.getBoundingClientRect()
 		const reference = this.#options.reference.getBoundingClientRect()
 		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
 		const coordinate = computeArrow(
