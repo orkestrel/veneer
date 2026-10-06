@@ -2544,6 +2544,14 @@ describe('statechart tables', () => {
 				else tip.setAttribute('style', saved)
 			}
 			expect(await readEngineOutput(context)).toEqual(before)
+			try {
+				tip.style.translate = '7px 7px'
+				expect(await readEngineOutput(context)).toEqual(before)
+			} finally {
+				if (saved === null) tip.removeAttribute('style')
+				else tip.setAttribute('style', saved)
+			}
+			expect(await readEngineOutput(context)).toEqual(before)
 			tip.classList.remove('show')
 			try {
 				expect(await readEngineOutput(context)).not.toEqual(before)

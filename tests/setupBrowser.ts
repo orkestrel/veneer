@@ -2067,8 +2067,10 @@ export async function readOpenShowcase(
  * Reads the engine's authored output for an open component and its inserted tip.
  * @param context - The component reached through its controls.
  * @returns Class tokens, inline styles, and Popper attributes in document order, followed by the body's style.
- * @remarks Generated placement names and tip identifiers are normalized. Computed styles and
- * geometry belong to the partition, so this reading contains only attributes the engine writes.
+ * @remarks Generated placement names and tip identifiers are normalized, and the `translate`
+ * declaration reads `snapped`: its value is the device-pixel snap of the panel's sub-pixel box,
+ * which each face's line heights move. Computed styles and geometry belong to the partition, so
+ * this reading contains only the decisions the engine writes.
  * @throws Thrown when the component region or its inserted description is absent.
  * @example
  * ```ts
@@ -2095,7 +2097,8 @@ export async function readEngineOutput(context: ComponentSpecimen): Promise<read
 							element
 								.getAttribute(attribute)
 								?.replace(/--vn-placement-\d+/gu, '--vn-placement-normalized')
-								.replace(/(?:tooltip|popover)\d+/gu, 'inserted-tip') ?? null,
+								.replace(/(?:tooltip|popover)\d+/gu, 'inserted-tip')
+								.replace(/\btranslate: [^;]*/gu, 'translate: snapped') ?? null,
 					),
 				]),
 			)
