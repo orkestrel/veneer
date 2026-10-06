@@ -17,6 +17,7 @@ import {
 	waitForFrame,
 	resolveAccessible,
 	pressKeys,
+	releasePointer,
 } from '@orkestrel/test/browser'
 import {
 	Registry,
@@ -48,6 +49,7 @@ import {
 	parkShowcasePointer,
 	readShowcaseChrome,
 	TAILWIND_READINGS,
+	readOutlineColors,
 	readTailwind,
 	resolveExpectation,
 } from '../../setupBrowser.js'
@@ -435,7 +437,7 @@ describe('Showcase', () => {
 							button.classList.contains('active'),
 							button.classList.contains('text-body-emphasis'),
 						]),
-					).toStrictEqual(buttons.map((button) => [button === to, button !== to]))
+					).toStrictEqual(buttons.map((button) => [button === to, false]))
 					expect(readPerception('Showcase state')).toBe(`${to.textContent}, light color mode`)
 				}
 			}
@@ -540,6 +542,24 @@ describe('Showcase', () => {
 						['Dark', String(theme === 'Dark')],
 					])
 					expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+					const control = requireValue(
+						document.querySelector<HTMLButtonElement>('header button[aria-pressed="false"]'),
+					)
+					const colors = await readOutlineColors(control)
+					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
+					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
+					expect(readPerception('Showcase state')).toBe(
+						`${face}, ${theme.toLowerCase()} color mode`,
+					)
+					console.info(
+						'Header interaction contrast',
+						JSON.stringify({ theme, face, contrast: colors.contrast }),
+					)
+					for (const button of document.querySelectorAll('header .btn')) {
+						expect(button.classList.contains('btn-outline-dark')).toBe(theme === 'Light')
+						expect(button.classList.contains('btn-outline-light')).toBe(theme === 'Dark')
+						expect(button.classList.contains('text-body-emphasis')).toBe(false)
+					}
 					const summary = requireValue(
 						document.querySelector('summary[aria-controls="contents-panel"]'),
 					)
@@ -566,21 +586,90 @@ describe('Showcase', () => {
 					console.info('Showcase contrast', JSON.stringify({ theme, face, subjects }))
 					expect(subjects).toHaveLength(4)
 					expect(subjects.filter(({ ratio }) => ratio < 4.5)).toEqual([])
-					const control = buildContrast(4.5)
-					mount(control.root)
+					const contrast = buildContrast(4.5)
+					mount(contrast.root)
 					try {
-						expect(readContrast(control.refused)).toBeLessThan(4.5)
-						expect(readContrast(control.accepted)).toBeGreaterThanOrEqual(4.5)
+						expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+						expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
 					} finally {
-						control.root.remove()
+						contrast.root.remove()
 					}
 				}
 			}
 		} finally {
 			await parkShowcasePointer()
+			await releasePointer()
 			showcase.destroy()
 		}
 	})
+
+	// The cited 414px probe took 254.9s for 64 outlines; this reduced population still exceeds 15s.
+	it("switches every outline button's text to its filled color on hover, press, and active under every face", async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(414, 896)
+			showcase.start()
+			for (const face of FACES) {
+				await applyFace(face.value)
+				const specimens = [
+					...document.querySelectorAll<HTMLElement>('main .btn[class*="btn-outline-"]'),
+				].filter(
+					(button) =>
+						!button.matches(':disabled, .disabled, [aria-disabled="true"]') &&
+						!button.previousElementSibling?.matches('.btn-check'),
+				)
+				expect(specimens).toContain(document.querySelector('#engine-states .btn.active'))
+				const choices = [
+					...document.querySelectorAll<HTMLElement>(
+						'header [aria-label="Stylesheets"] button[aria-pressed="false"]',
+					),
+				]
+				expect(choices).toHaveLength(2)
+				for (const button of [...specimens, ...choices]) {
+					const colors = await readOutlineColors(button)
+					expect(colors.hover, `${face.value}: ${readName(button)} hover`).not.toBe(colors.rest)
+					expect(colors.press, `${face.value}: ${readName(button)} press`).not.toBe(colors.rest)
+					expect(colors.active, `${face.value}: ${readName(button)} active`).not.toBe(colors.rest)
+					expect([colors.hover, colors.press, colors.active]).toEqual([
+						colors.solid,
+						colors.solid,
+						colors.solid,
+					])
+				}
+				expect(readPerception('Showcase state')).toBe(`${face.label}, light color mode`)
+				console.info(
+					'Outline states',
+					JSON.stringify({
+						face: face.value,
+						width: innerWidth,
+						specimens: specimens.length,
+						choices: choices.length,
+					}),
+				)
+				const planted = requireValue(
+					document.querySelector<HTMLElement>('#engine-states .btn-outline-secondary'),
+				)
+				planted.classList.add('text-body-emphasis')
+				try {
+					const colors = await readOutlineColors(planted)
+					expect([colors.hover, colors.press, colors.active]).toEqual([
+						colors.rest,
+						colors.rest,
+						colors.rest,
+					])
+					expect(colors.hover).not.toBe(colors.solid)
+				} finally {
+					planted.classList.remove('text-body-emphasis')
+				}
+			}
+		} finally {
+			await parkShowcasePointer()
+			await releasePointer()
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	}, 180_000)
 
 	it.each([
 		['absent', undefined],

@@ -22,6 +22,9 @@ import { recipe, unexcluded } from './recipe.json'
  * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
  * has no route that shows a toast. The dialog status sentence of the Live components section follows
  * the example dialog as it opens and closes.
+ * Every header control uses `btn btn-sm btn-outline-dark` in light mode and
+ * `btn btn-sm btn-outline-light` in dark mode, with `active` on selected choices and the open
+ * Contents disclosure. Bootstrap owns their rest, hover, and pressed colors.
  *
  * Below the `lg` breakpoint the Contents panel is a drawer, and the `open` attribute of the
  * header's `Contents` disclosure is its one state. The panel follows that attribute through
@@ -213,7 +216,6 @@ export class Showcase {
 		const open = disclosure.open
 		const summary = disclosure.querySelector('summary')
 		summary?.classList.toggle('active', open)
-		summary?.classList.toggle('text-body-emphasis', !open)
 		const classes = panel.classList
 		if (open) {
 			if (classes.contains(showing) || (classes.contains(show) && !classes.contains(hiding))) return
@@ -344,11 +346,14 @@ export class Showcase {
 				: 'bootstrap'
 		const mode =
 			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
+		for (const control of page.querySelectorAll('header .btn')) {
+			control.classList.toggle('btn-outline-dark', mode === 'light')
+			control.classList.toggle('btn-outline-light', mode === 'dark')
+		}
 		for (const choice of page.querySelectorAll('header button')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
 			const pressed = choice.value === selected || choice.value === mode
 			choice.classList.toggle('active', pressed)
-			choice.classList.toggle('text-body-emphasis', !pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = page.querySelector('header [role="status"]')

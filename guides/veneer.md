@@ -2153,6 +2153,11 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
+The header choices and Contents disclosure use `btn btn-sm btn-outline-dark` in light mode and
+`btn btn-sm btn-outline-light` in dark mode. A color-mode change swaps the variant on every
+control. Selected choices and the open disclosure carry `active`; Bootstrap supplies their text
+colors at rest, on hover, and while pressed, without a text-color utility.
+
 The header is a sticky toolbar: it keeps the brand line, the Stylesheets group, and the Color mode
 group at the top of the viewport while the page scrolls, so a face or color mode switch is one
 click away from any section. Under the `lg` breakpoint the header also holds the `Contents`

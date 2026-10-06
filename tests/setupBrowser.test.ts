@@ -37,6 +37,7 @@ import {
 	isModalSettled,
 	clickDialogBackdrop,
 	readShowcaseChrome,
+	readOutlineColors,
 	readOpenShowcase,
 	collectShowcaseControls,
 	collectShowcaseTabStops,
@@ -3418,6 +3419,36 @@ describe('statechart tables', () => {
 			}
 		} finally {
 			await parkShowcasePointer()
+		}
+	})
+	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
+		try {
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
+			const classes = button.className
+			const colors = await readOutlineColors(button)
+			expect([colors.hover, colors.press, colors.active]).toEqual([
+				colors.solid,
+				colors.solid,
+				colors.solid,
+			])
+			expect(colors.rest).not.toBe(colors.solid)
+			expect(button.className).toBe(classes)
+			button.classList.add('text-body-emphasis')
+			try {
+				const refused = await readOutlineColors(button)
+				expect([refused.hover, refused.press, refused.active]).toEqual([
+					refused.rest,
+					refused.rest,
+					refused.rest,
+				])
+				expect(refused.hover).not.toBe(refused.solid)
+			} finally {
+				button.className = classes
+			}
+		} finally {
+			await parkShowcasePointer()
+			await releaseMedia()
 		}
 	})
 

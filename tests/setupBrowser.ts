@@ -45,6 +45,8 @@ import {
 	clickAccessible,
 	clickAccessibleWithin,
 	clickDisclosure,
+	driveHold,
+	releasePointer,
 	hoverAccessible,
 	createPointerEvent,
 	isReachable,
@@ -58,6 +60,7 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	readContrast,
 	readClasses,
 	render,
 	resolveRendered,
@@ -2001,7 +2004,6 @@ export async function readShowcaseChrome(
 		for (const element of choices) {
 			const selected = element instanceof HTMLButtonElement && element.value === face
 			element.classList.toggle('active', selected)
-			element.classList.toggle('text-body-emphasis', !selected)
 			element.setAttribute('aria-pressed', String(selected))
 		}
 		status.textContent = `${FACE_LABELS[face]}, ${readTheme()} color mode`
@@ -3321,6 +3323,75 @@ export async function parkShowcasePointer(): Promise<void> {
 	const session: unknown = cdp()
 	if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
 	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
+
+/** Reads an outline button's foreground at rest, hover, pointer press, and with the active class.
+ * @param button - A rendered, enabled outline button in the mounted showcase.
+ * @returns The state colors and the solid counterpart's rest foreground.
+ * @remarks Temporarily removes an existing active class and restores it after the reading.
+ * @throws Thrown when the button has no outline variant or an interaction cannot reach it.
+ */
+export async function readOutlineColors(button: HTMLElement): Promise<{
+	readonly rest: string
+	readonly hover: string
+	readonly press: string
+	readonly active: string
+	readonly solid: string
+	readonly contrast: { readonly hover: number; readonly press: number }
+}> {
+	const variant = requireValue(
+		[...button.classList].find((name) => name.startsWith('btn-outline-')),
+	)
+	const selected = button.classList.contains('active')
+	const counterpart = document.createElement('button')
+	counterpart.className = `btn ${variant.replace('btn-outline-', 'btn-')}`
+	button.after(counterpart)
+	const solid = readStyle(counterpart, 'color')
+	counterpart.remove()
+	try {
+		button.classList.remove('active')
+		await parkShowcasePointer()
+		button.scrollIntoView({ behavior: 'instant', block: 'center' })
+		await waitForAnimations(button, COMPONENT_WAIT)
+		const rest = readStyle(button, 'color')
+		await userEvent.hover(button)
+		await waitForAnimations(button, COMPONENT_WAIT)
+		if (!button.matches(':hover')) throw new Error('The outline hover missed its button')
+		const hover = readStyle(button, 'color')
+		const hovered = readContrast(button)
+		await driveHold(() => button, readName(button))
+		await waitForAnimations(button, COMPONENT_WAIT)
+		if (!button.matches(':active')) throw new Error('The outline press missed its button')
+		const press = readStyle(button, 'color')
+		const pressed = readContrast(button)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
+		// Release outside the page so the color probe does not activate a header choice or opener.
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			x: -1,
+			y: -1,
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		await parkShowcasePointer()
+		await releasePointer()
+		button.classList.add('active')
+		await waitForAnimations(button, COMPONENT_WAIT)
+		return {
+			rest,
+			hover,
+			press,
+			active: readStyle(button, 'color'),
+			solid,
+			contrast: { hover: hovered, press: pressed },
+		}
+	} finally {
+		await parkShowcasePointer()
+		await releasePointer()
+		button.classList.toggle('active', selected)
+	}
 }
 
 /** Reads engine tip panels outside the bound state, excluding nested static specimens.

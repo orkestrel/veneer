@@ -762,30 +762,33 @@ describe('createContents', () => {
 })
 
 describe('createChoices', () => {
-	it('presses only the selected choice and names the group', () => {
-		const host = mount(createChoices(document, 'Color mode', THEMES, 'dark'))
-		try {
-			expect(readRole(host)).toBe('group')
-			expect(readName(host)).toBe('Color mode')
-			const buttons = [...host.querySelectorAll('button')]
-			expect(
-				buttons.map((button) => [button.textContent, button.value, button.type]),
-			).toStrictEqual([
-				['Light', 'light', 'button'],
-				['Dark', 'dark', 'button'],
-			])
-			expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual([
-				'false',
-				'true',
-			])
-			expect(buttons.map((button) => button.className)).toStrictEqual([
-				'btn btn-outline-secondary text-body-emphasis',
-				'btn btn-outline-secondary active',
-			])
-		} finally {
-			host.remove()
-		}
-	})
+	it.each(['light', 'dark'] as const)(
+		'presses only the selected choice and names the group in %s mode',
+		(theme) => {
+			const host = mount(createChoices(document, 'Color mode', THEMES, 'dark', theme))
+			try {
+				expect(readRole(host)).toBe('group')
+				expect(readName(host)).toBe('Color mode')
+				const buttons = [...host.querySelectorAll('button')]
+				expect(
+					buttons.map((button) => [button.textContent, button.value, button.type]),
+				).toStrictEqual([
+					['Light', 'light', 'button'],
+					['Dark', 'dark', 'button'],
+				])
+				expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual([
+					'false',
+					'true',
+				])
+				expect(buttons.map((button) => button.className)).toStrictEqual([
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'} active`,
+				])
+			} finally {
+				host.remove()
+			}
+		},
+	)
 })
 
 describe('createShell', () => {
@@ -801,6 +804,13 @@ describe('createShell', () => {
 		try {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([face, theme])
+			const controls = [...page.querySelectorAll('header .btn')]
+			expect(controls).toHaveLength(6)
+			for (const control of controls) {
+				expect(control.className).toBe(
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
+				)
+			}
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
 			expect(status.textContent).toBe(describeState(face, theme))
@@ -861,7 +871,7 @@ describe('createShell', () => {
 			expect(readRole(summary)).toBe('button')
 			expect(readName(summary)).toBe('Contents')
 			expect(summary.getAttribute('aria-controls')).toBe('contents-panel')
-			expect(summary.className).toBe('btn btn-sm btn-outline-secondary text-body-emphasis')
+			expect(summary.className).toBe('btn btn-sm btn-outline-dark')
 			expect(readStates(summary)).toContain('collapsed')
 			const disclosure = requireValue(header.querySelector('details'))
 			expect(summary.parentElement).toBe(disclosure)

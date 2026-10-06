@@ -696,10 +696,11 @@ export function createContents(
  * @param label - The group's accessible name.
  * @param choices - The choices in button order.
  * @param selected - The value whose button is pressed.
+ * @param theme - The color mode that selects the outline variant. Default: `light`.
  * @returns A `div.btn-group.btn-group-sm` with `role="group"`. Each button is a
- * `button.btn.btn-outline-secondary` whose `value` is its choice; the selected one carries
- * `aria-pressed="true"` and `active`, and every other one `aria-pressed="false"` and `text-body-emphasis`,
- * which holds its label at 4.5:1 against the header in both color modes.
+ * `button.btn.btn-sm` with `btn-outline-dark` in light mode and `btn-outline-light` in dark mode.
+ * Its `value` is its choice; the selected one carries `aria-pressed="true"` and `active`,
+ * and every other one carries `aria-pressed="false"`. Bootstrap owns each state's foreground.
  *
  * @example
  * ```ts
@@ -711,6 +712,7 @@ export function createChoices<TValue extends string>(
 	label: string,
 	choices: ReadonlyArray<Choice<TValue>>,
 	selected: TValue,
+	theme: Theme = 'light',
 ): HTMLElement {
 	const group = buildElement(document, 'div', 'btn-group btn-group-sm')
 	group.setAttribute('role', 'group')
@@ -719,9 +721,7 @@ export function createChoices<TValue extends string>(
 		const button = buildElement(
 			document,
 			'button',
-			choice.value === selected
-				? 'btn btn-outline-secondary active'
-				: 'btn btn-outline-secondary text-body-emphasis',
+			`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${choice.value === selected ? ' active' : ''}`,
 			choice.label,
 		)
 		button.type = 'button'
@@ -792,7 +792,7 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	const summary = buildElement(
 		document,
 		'summary',
-		'btn btn-sm btn-outline-secondary text-body-emphasis',
+		`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
 		'Contents',
 	)
 	summary.setAttribute('aria-controls', 'contents-panel')
@@ -801,8 +801,8 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(
-		createChoices(document, 'Stylesheets', FACES, face),
-		createChoices(document, 'Color mode', THEMES, theme),
+		createChoices(document, 'Stylesheets', FACES, face, theme),
+		createChoices(document, 'Color mode', THEMES, theme, theme),
 		disclosure,
 		status,
 	)
