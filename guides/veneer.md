@@ -2191,8 +2191,10 @@ attributes every header departure of the `tailwindcss` face to a palette row, a 
 geometry change on an element whose `font-family` departs by a scale row, and reads no other
 departure under any face in either color mode, after the exclusions it declares: the `tab-size`
 longhand, the style and color of a zero-width border, the replaced-class longhands of a `d-flex`
-column and a `flex-fill` figure, and the font longhands Tailwind's preflight sets on the root and
-the body. A planted `px-3` class on the header bar is its control. The case reads every header
+column and a `flex-fill` figure, the font longhands Tailwind's preflight sets on the root and
+the body, and the `margin-left` and `margin-inline-start` longhands of an element that declares
+`ms-auto`, which take the row's free space. A planted `px-3` class on the header bar is its control,
+and the disclosure read without its `ms-auto` declaration is the control of the last exclusion. The case reads every header
 element and the pseudo-elements the `collectPseudos` function collects for it: a generated
 `::before` or `::after`, a shown `::placeholder`, the `::file-selector-button` of a file input, the
 `::backdrop` of a modal or open popover element, the `::marker` of a list item, and
