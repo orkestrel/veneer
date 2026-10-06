@@ -2015,9 +2015,17 @@ describe('showcase statecharts', () => {
 	)(
 		'drives the $family header table through the header buttons',
 		async (table) => {
+			const started = performance.now()
+			const timings: Array<{ readonly name: string; readonly started: number }> = []
 			try {
 				await buildJourney(OWN, false)
-				const harness = createHarness({ ...table, build: () => buildJourney(OWN, false) })
+				const harness = createHarness({
+					...table,
+					build: (scenario) => {
+						timings.push({ name: scenario.transition.name, started: performance.now() })
+						return buildJourney(OWN, false)
+					},
+				})
 				try {
 					expect(harness.total).toBe(table.scenarios.length)
 					expect(harness.root.getAttribute(STATECHART_ATTRIBUTES.total)).toBe(
@@ -2063,6 +2071,19 @@ describe('showcase statecharts', () => {
 				)
 				proven.add('Statechart')
 			} finally {
+				const ended = performance.now()
+				console.info(
+					'Statechart duration',
+					JSON.stringify({
+						variant: VARIANT,
+						family: table.family,
+						seconds: (ended - started) / 1000,
+						rows: timings.map((row, index) => ({
+							name: row.name,
+							milliseconds: (timings[index + 1]?.started ?? ended) - row.started,
+						})),
+					}),
+				)
 				await parkShowcasePointer()
 			}
 		},
@@ -2076,13 +2097,17 @@ describe('showcase statecharts', () => {
 	)(
 		'drives the $family table through its controls with motion=$motion',
 		async (table) => {
+			const started = performance.now()
+			const timings: Array<{ readonly name: string; readonly started: number }> = []
 			try {
 				await buildJourney(OWN, table.motion)
 				const scenarios = guardShowcaseScenarios(table)
 				const harness = createHarness({
 					scenarios,
-					build: (scenario) =>
-						buildComponent(requireValue(scenarios.find((row) => row === scenario)), OWN),
+					build: (scenario) => {
+						timings.push({ name: scenario.transition.name, started: performance.now() })
+						return buildComponent(requireValue(scenarios.find((row) => row === scenario)), OWN)
+					},
 					state: table.state,
 				})
 				try {
@@ -2123,6 +2148,20 @@ describe('showcase statecharts', () => {
 					harness.destroy()
 				}
 			} finally {
+				const ended = performance.now()
+				console.info(
+					'Statechart duration',
+					JSON.stringify({
+						variant: VARIANT,
+						family: table.family,
+						motion: table.motion,
+						seconds: (ended - started) / 1000,
+						rows: timings.map((row, index) => ({
+							name: row.name,
+							milliseconds: (timings[index + 1]?.started ?? ended) - row.started,
+						})),
+					}),
+				)
 				await parkShowcasePointer()
 			}
 		},

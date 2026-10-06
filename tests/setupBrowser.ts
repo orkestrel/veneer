@@ -3633,9 +3633,19 @@ export async function executeShowcaseHarness(
 	harness: HarnessInterface,
 ): Promise<readonly string[]> {
 	const announcements: string[] = []
+	const logged = new Set<string>()
 	const observer = new MutationObserver((records) => {
 		for (const record of records)
 			for (const node of record.addedNodes) announcements.push(node.textContent ?? '')
+		for (const row of harness.failures) {
+			if (logged.has(row)) continue
+			const cause = requireValue(
+				announcements.find((sentence) => sentence.startsWith(`${row}:`)),
+				`No recorded error for ${row}`,
+			)
+			console.error('Statechart row failed', JSON.stringify({ row, cause }))
+			logged.add(row)
+		}
 	})
 	observer.observe(page.elementLocator(harness.root).getByRole('status').element(), {
 		childList: true,
