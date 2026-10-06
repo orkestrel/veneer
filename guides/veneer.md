@@ -2878,8 +2878,8 @@ the states and the case that places each:
 | State                                 | Element captured                                                      | Placed by |
 | ------------------------------------- | --------------------------------------------------------------------- | --------- |
 | `arrival`                             | The page banner                                                       | J1        |
-| `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
 | `contents-drawer`                     | The open Contents panel: the drawer under `lg`, the sidebar from `lg` | J1        |
+| `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
 | Each section id, such as `containers` | The section region                                                    | J3        |
 | `group-rhythm`                        | The Helpers group block, which holds more than one section            | J3        |
 | `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the `tailwindcss` face  | J4        |

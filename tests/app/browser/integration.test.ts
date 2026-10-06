@@ -161,8 +161,8 @@ const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
-	'contents-index',
 	'contents-drawer',
+	'contents-index',
 	...SECTIONS.map(({ id }) => id),
 	'group-rhythm',
 	'tailwindcss-face',
@@ -335,11 +335,6 @@ describe('showcase journeys', () => {
 				await openContents()
 				JOURNAL.record('open', 'Contents', 'expanded')
 			}
-			placed.add('contents-drawer')
-			await PORTFOLIO.place(
-				'contents-drawer',
-				requireValue(document.getElementById('contents-panel')),
-			)
 			// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
 			const panel = requireValue(document.getElementById('contents-panel'))
 			expect(isRendered(panel)).toBe(true)
@@ -390,6 +385,11 @@ describe('showcase journeys', () => {
 			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
 			placed.add('arrival')
 			await PORTFOLIO.place('arrival', page.getByRole('banner').element())
+			placed.add('contents-drawer')
+			await PORTFOLIO.place(
+				'contents-drawer',
+				requireValue(document.getElementById('contents-panel')),
+			)
 			const index = [
 				...page
 					.getByRole('region', { name: 'Contents', exact: true })
