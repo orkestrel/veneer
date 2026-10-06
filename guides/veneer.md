@@ -2093,8 +2093,11 @@ open, the engine's placement writes inline styles on the reference, the panel, a
 `proves the anchor-placement and inline-arrow style departures in both implementations` cases read;
 see the [placement proofs](../tests/src/browser/Placement.test.ts). The Contents index reaches
 every section through a native hash link, as the `J3 browses every section through the contents`
-case pins. The showcase writes three runtime styles from the header's measured height, which the
-later Header subsection states.
+case pins. Under the `lg` breakpoint the index folds into a drawer that the header's `Contents`
+disclosure opens, and from `lg` it is the sticky sidebar, as the
+`folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure`
+case pins; the later Contents subsection states the drawer. The showcase writes three runtime styles
+from the header's measured height, which the later Header subsection states.
 
 The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
 Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Tailwind. The
@@ -2149,11 +2152,19 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 The header is a sticky toolbar: it keeps the brand line, the Stylesheets group, and the Color mode
 group at the top of the viewport while the page scrolls, so a face or color mode switch is one
-click away from any section. The brand line reads `Veneer` beside `Bootstrap 5.3.8`, and the
+click away from any section. Under the `lg` breakpoint the header also holds the `Contents`
+disclosure, a text control with no icon that the later Contents subsection states; from `lg` the
+disclosure does not render. The brand line reads `Veneer` beside `Bootstrap 5.3.8`, and the
 `Showcase state` sentence, `Tailwind + layer, dark color mode` for example, is visually hidden and
-announced as a live region. At 390 px the brand line, the Stylesheets group, and the Color mode
-group stack in three rows, 116 px tall together; from 768 px one 48 px row holds the brand left and
-the groups right. The chrome reading of 2026-10-04 in Chromium 141 measured those heights at
+announced as a live region. The `Bootstrap 5.3.8` span renders under 768 px and from 992 px and
+yields its place between them: at 768 × 1024 the header with the disclosure on its row read 87 px
+under the `bootstrap` and `unexcluded` faces while the span rendered, and 48 px under every face
+after the span gained `d-md-none d-lg-inline`, in run `redesign-u2-probe-4` of 2026-10-06 in
+Chromium 141.0.7390.37. At 390 px the brand line, the Stylesheets group, and the Color mode group
+stack in three rows, 116 px tall together, with the disclosure at the end of the third row; from
+768 px one 48 px row holds the brand left and the groups right, with the disclosure at the row's
+end under `lg`. The same run read the header with the disclosure at 116 px at 390 × 844. The chrome
+reading of 2026-10-04 in Chromium 141 measured those heights at
 390 × 844, 768 × 1024, and 1280 × 800, and the
 `J1 arrives on the showcase and reads its header, state, and contents` case reads the header at or
 under 30 % of the viewport height at 390 px, with each of the five buttons one line box tall. The
@@ -2164,8 +2175,8 @@ each button one line box tall, and from 768 px both groups on one row to the rig
 line. Its `Header height` log read 116, 48, and 48 px at those widths on every face in the token
 round's run of 2026-10-05 in Chromium 141.0.7390.37. The showcase reserves the toolbar's space from its measured height after every reflow: it writes the
 root's `scroll-padding-top` as the height plus 8 px, so a contents link lands its heading under the
-toolbar, writes the sticky contents' `top` and `max-height`, and restores the root's inline style
-on `destroy`. The
+toolbar, writes the contents panel's `top` and `max-height`, which place the drawer under the header
+under `lg` and bound the sidebar from `lg`, and restores the root's inline style on `destroy`. The
 `lands first and deep contents headings below the sticky header after a viewport resize` case reads
 the first and the deepest contents heading landing 8 px under the header, within 1 px; see the
 [showcase proofs](../tests/app/browser/Showcase.test.ts).
@@ -2194,6 +2205,56 @@ pseudo-element and no state other than the pressed and unpressed buttons it driv
 header button and the four contrast subjects the later Journey families subsection names at 4.5:1 or
 more under each face in both color modes; see the
 [showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+### Contents
+
+The Contents region `section#contents` holds one panel, `div#contents-panel`, with the classes
+`offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3`, and the
+panel wraps one navigation with one link per section. Under the `lg` breakpoint Bootstrap's
+`offcanvas-lg` rules make the panel a fixed drawer, hidden and translated off the start edge; from
+`lg` the panel is the sticky sidebar. The header's disclosure is a `details` element holding one
+`summary` that reads `Contents`: the summary has the role `button`, reads `collapsed` or
+`expanded`, and names the panel in its `aria-controls` attribute. The `open` attribute of the
+`details` element is the drawer's one state. The
+`builds the skip link, banner, controls, contents region, and main landmark` case pins the region,
+the panel's id and classes, the one navigation, and the disclosure; see the
+[factory proofs](../tests/app/browser/factories.test.ts).
+
+The `Showcase` entity opens and folds the panel with Bootstrap's `showing`, `show`, and `hiding`
+classes on the panel's `transform` transition, with no engine: opening adds `showing` and swaps it
+for `show` when the transition ends, and folding adds `hiding` and removes `show` and `hiding` when
+it ends. A step that starts no `transform` transition, under reduced motion or from `lg`, completes
+in the same task. The drawer folds on a link pick in the panel, which leaves the link's hash
+navigation to run; on Escape, which returns focus to the summary; on focus moving to an element
+outside the panel and the disclosure; on a click outside both; and when the viewport reaches `lg`.
+Opening leaves focus on the summary, and the panel follows the header in document order, so the
+next Tab reaches the first link, `Containers`. After a link pick, the next Tab lands on the first
+focusable control inside the picked section.
+
+The drawer declares no `role="dialog"` and no `aria-modal`, adds no backdrop, traps no focus, and
+locks no scrolling, so the
+`J8 drives the engine through the component sections and opens nothing on arrival` case reads no
+dialog and no window-wide backdrop on arrival. The engine never binds the panel, because the panel
+carries no `offcanvas` class and no `data-bs-*` attribute. The page carries no control that returns
+to the Contents index, because the index is one step away from any section: the header's
+disclosure under `lg`, and the sticky sidebar from `lg`.
+
+Every section except its group's last carries `pb-4 border-bottom` and ends on a rule, and every
+group heading adds `border-primary` to its `border-bottom`, so a chapter rule takes the primary
+color and a section rule the default border color.
+
+The
+`folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure`
+case drives the disclosure and each fold route at 390 × 844 under the `bootstrap` face, reads every
+Contents link reachable while the drawer is open, and reads the panel sticky with no transition
+class after a resize to 1280 × 800; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+At 390 px the `J1 arrives on the showcase and reads its header, state, and contents` case opens the
+folded index before it reads it, the
+`J2 reaches the skip link, the five header buttons, the contents, and a specimen field by keyboard`
+case opens and folds it by keyboard, and the `J3 browses every section through the contents` case
+opens it before each section's link and reads it folded after each pick; see the
+[browser journeys](../tests/app/browser/integration.test.ts). The later Journey families subsection
+states the J1 and J2 steps.
 
 ### Faces
 
@@ -2373,6 +2434,16 @@ at both widths, and restored `w-50` and `h-50` panels are its control; see the
 percentage names from the Bootstrap sheet and the Tailwind compile, requires them to equal the list
 in this subsection, and refuses them in every other section; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
+
+A specimen card body whose descendants resolve a `z-index` of 3 or more at rest carries `z-0`, so
+the card body forms a stacking context under the `z-3` header and the Contents drawer, and the
+frozen tooltips and popovers paint under both. A card body holding a live dropdown, modal,
+offcanvas, or toast container, or any descendant whose computed `position` is `fixed`, carries no
+`z-0`, because a stacking context would cap the fixed element. The
+`keeps every specimen layer under the sticky header at narrow and wide viewports` case hit-tests
+every painted layer of 3 or more under the header at 390 and 1280 px under the three faces, reads
+the shown upload toast uncovered, and reads the frozen tooltip taking the hit when its card body
+loses `z-0`; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Class coverage
 
@@ -2607,11 +2678,15 @@ The `J1 arrives on the showcase and reads its header, state, and contents` case 
 `Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence
 `Bootstrap, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
 It also reads the pressed state of the Stylesheets and Color mode buttons and exactly one rendered
-navigation in the Contents region, and at 390 px it reads the three Stylesheets buttons on one row
-inside the viewport, the header at or under 30 % of the viewport height, and each of the five header
-buttons one line box tall. The J2 case tabs from the Skip to content link through the Bootstrap,
-Tailwind, no layer, Tailwind + layer, Light, and Dark buttons to the Containers
-contents link, and moves focus to the main region by `{Enter}` on the skip link. The
+navigation in the Contents region; at 390 px it opens the folded `Contents` disclosure before it
+reads the Contents region, and in every variant it places the `contents-drawer` state on the
+Contents panel. At 390 px it also reads the three Stylesheets buttons on one row inside the
+viewport, the header at or under 30 % of the viewport height, and each of the five header buttons
+one line box tall. The J2 case tabs from the Skip to content link through the Bootstrap, Tailwind,
+no layer, Tailwind + layer, Light, and Dark buttons to the Containers contents link; at 390 px the
+path passes the `Contents` disclosure between Dark and Containers, `{Enter}` opens the drawer
+before the next Tab, and after the walk `{Escape}` folds the drawer and returns focus to the
+disclosure. The J2 case also moves focus to the main region by `{Enter}` on the skip link. The
 `J6 speaks no engine vocabulary under each face` case reads the page text under each face and
 refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and the Faces,
 Interaction, and Engine states subsections cover the other journeys and both refusal cases.
@@ -2621,7 +2696,7 @@ Besides the face readings that the Faces and Census limit subsections state, the
 case, the matrix case, reads the viewport equal to the variant's size, and under the Bootstrap face
 the `--bs-body-bg` token and the body background equal to `#fff` under `light` and `#212529` under
 `dark`, never the other mode's value. It also proves the page's lack of `style` attributes at rest,
-which the Showcase introduction states, admitting only the sticky contents' `top` and `max-height` that the Header subsection
+which the Showcase introduction states, admitting only the contents panel's `top` and `max-height` that the Header subsection
 states, and reads no `style` element in the body, with a planted inline attribute and planted
 `style` elements as the control. Under the `tailwindcss` face it reads a contrast ratio of at least
 4.5 for the page heading, the Containers lead, the Container widths caption title, and the
@@ -2798,13 +2873,14 @@ and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`
 the state name. Without that setting, the journeys write no PNG capture. The following table lists
 the states and the case that places each:
 
-| State                                 | Element captured                                                     | Placed by |
-| ------------------------------------- | -------------------------------------------------------------------- | --------- |
-| `arrival`                             | The page banner                                                      | J1        |
-| `contents-index`                      | The rendered navigation of the Contents region                       | J1        |
-| Each section id, such as `containers` | The section region                                                   | J3        |
-| `group-rhythm`                        | The Helpers group block, which holds more than one section           | J3        |
-| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the `tailwindcss` face | J4        |
+| State                                 | Element captured                                                      | Placed by |
+| ------------------------------------- | --------------------------------------------------------------------- | --------- |
+| `arrival`                             | The page banner                                                       | J1        |
+| `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
+| `contents-drawer`                     | The open Contents panel: the drawer under `lg`, the sidebar from `lg` | J1        |
+| Each section id, such as `containers` | The section region                                                    | J3        |
+| `group-rhythm`                        | The Helpers group block, which holds more than one section            | J3        |
+| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the `tailwindcss` face  | J4        |
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the
