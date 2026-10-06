@@ -3259,6 +3259,19 @@ export async function parkShowcasePointer(): Promise<void> {
 	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
+/** Reads engine tip panels outside the bound state, excluding nested static specimens.
+ * @param panel - The panel owned by the bound state, if present.
+ * @returns Direct body children carrying a tip base class other than the owned panel.
+ */
+export function readStrayTipPanels(panel: Element | undefined): readonly Element[] {
+	return [...document.body.children].filter(
+		(element) =>
+			element !== panel &&
+			(element.classList.contains(CLASS_NAMES.bootstrap.components.tooltip.base) ||
+				element.classList.contains(CLASS_NAMES.bootstrap.components.popover.base)),
+	)
+}
+
 /** Collects rendered controls across the showcase's mixed native and ARIA roles.
  * @returns The mounted controls, including withheld controls and roving siblings.
  */

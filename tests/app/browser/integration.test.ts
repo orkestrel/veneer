@@ -81,6 +81,7 @@ import {
 	PROGRESS_FILL_SELECTOR,
 	SPECIMEN_SELECTOR,
 	COMPONENT_TABLES,
+	COMPONENT_WAIT,
 	collectShowcaseControls,
 	collectShowcaseTabStops,
 	walkShowcaseFocus,
@@ -90,6 +91,7 @@ import {
 	collectMissingShowcaseClasses,
 	collectShowcaseScrollers,
 	parkShowcasePointer,
+	readStrayTipPanels,
 	DISABLED_SPECIMENS,
 	readDisabledSpecimen,
 	observeShowcaseStability,
@@ -1309,6 +1311,21 @@ describe('showcase matrix', () => {
 						const headers =
 							state === 'popover' ? requireValue(panel).querySelectorAll('h3.popover-header') : []
 						expect(headers).toHaveLength(state === 'popover' ? 1 : 0)
+						await parkShowcasePointer()
+						try {
+							await waitForCondition(
+								'no engine tip panel outside the bound state remains',
+								() => readStrayTipPanels(panel).length === 0,
+								COMPONENT_WAIT,
+							)
+						} catch (cause) {
+							throw new Error(
+								`Engine tip panels outside the bound state remain: ${readStrayTipPanels(panel)
+									.map((stray) => `id=${stray.id} class=${stray.classList.value}`)
+									.join('; ')}`,
+								{ cause },
+							)
+						}
 						const lifted = new CSSStyleSheet()
 						lifted.replaceSync(liftedBootstrap)
 						const populationSheet = new CSSStyleSheet()

@@ -1,6 +1,7 @@
 import type { PartitionMemo, PartitionOptions, TailwindReading } from './setupBrowser.js'
 import preflight from '../node_modules/tailwindcss/preflight.css?raw'
 import { FACES, THEMES } from '@app/browser'
+import { CLASS_NAMES } from '@src/core'
 import {
 	COLLAPSE_EVENTS,
 	Registry,
@@ -24,6 +25,7 @@ import {
 	countCDPListeners,
 	BROWSER_PROOFS,
 	parkShowcasePointer,
+	readStrayTipPanels,
 	collectMissingShowcaseClasses,
 	collectShowcaseReferences,
 	collectShowcaseScrollers,
@@ -82,6 +84,28 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 
 describe('consumer plugin recorder', () => {
+	it.each([
+		CLASS_NAMES.bootstrap.components.tooltip.base,
+		CLASS_NAMES.bootstrap.components.popover.base,
+	])('reads stray %s panels without the owned panel or nested specimens', (base) => {
+		const stray = document.createElement('div')
+		const owned = document.createElement('div')
+		const main = document.createElement('main')
+		const specimen = document.createElement('div')
+		for (const element of [stray, owned, specimen]) element.classList.add(base)
+		main.append(specimen)
+		document.body.append(stray, owned, main)
+		try {
+			expect(readStrayTipPanels(owned)).toEqual([stray])
+			expect(readStrayTipPanels(undefined)).toEqual([stray, owned])
+			stray.remove()
+			expect(readStrayTipPanels(owned)).toEqual([])
+		} finally {
+			stray.remove()
+			owned.remove()
+			main.remove()
+		}
+	})
 	it('includes the composition proof in the authored browser proof population', () => {
 		expect(BROWSER_PROOFS['./src/browser/integration.test.ts']).toContain(
 			"describe('browser composition'",
