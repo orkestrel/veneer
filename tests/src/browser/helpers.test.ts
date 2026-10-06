@@ -647,6 +647,17 @@ describe('placement helpers', () => {
 })
 
 describe('Bootstrap input projection', () => {
+	it('refuses collapse intrinsic markup while accepting its typed leaf', () => {
+		const panel = build('div', { attributes: { 'data-bs-intrinsic': 'true' } })
+		try {
+			const input = parseInput(panel)
+			expect(input.intrinsic).toBe(true)
+			expect(resolveCollapseOptions(input)).not.toHaveProperty('intrinsic')
+			expect(resolveCollapseOptions(input, { intrinsic: true })).toHaveProperty('intrinsic', true)
+		} finally {
+			panel.remove()
+		}
+	})
 	it('matches the Bootstrap modal merge over identical markup', async () => {
 		const fixture = buildModal()
 		fixture.element.dataset.bsConfig = '{"backdrop":"static","keyboard":false}'

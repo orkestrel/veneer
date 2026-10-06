@@ -5,6 +5,7 @@ import {
 	Registry,
 	createCollapse,
 	createVeneer,
+	COLLAPSE_EVENTS,
 } from '@src/browser'
 import { render } from '@orkestrel/test/browser'
 import {
@@ -24,10 +25,289 @@ import {
 	runSteps,
 } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
+import { cdp } from 'vitest/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it('records the intrinsic expansion and refuses calls during its transition', async () => {
+		const fixture = buildCollapse()
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		requireValue(host.firstElementChild).setAttribute('style', 'height:120px;width:240px')
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedPanel = requireValue(expectedRoot.querySelector<HTMLElement>('#panel'))
+		const collapse = createCollapse(host, { toggle: false, intrinsic: true })
+		const bootstrap = oracle.construct(expectedPanel, 'Collapse', { toggle: false })
+		const transcripts = []
+		try {
+			for (const panel of [expectedPanel, host]) {
+				const opened = waitForEvent<[Event]>(
+					(listener) => {
+						panel.addEventListener(COLLAPSE_EVENTS.open, listener)
+						return () => panel.removeEventListener(COLLAPSE_EVENTS.open, listener)
+					},
+					'intrinsic panel shown',
+					{ budget: 5000 },
+				)
+				const transcript = await recordTranscript(
+					panel === host ? fixture.element : expectedRoot,
+					(checkpoint) => {
+						if (panel === host) collapse.show()
+						else bootstrap.call('show')
+						expect(collapse.phase).toBe(panel === host ? 'showing' : 'hidden')
+						checkpoint('collapse-intrinsic', [
+							{ path: 'panel', property: 'writes[n].height.after', value: panel.style.height },
+							...(panel.style.getPropertyValue('interpolate-size')
+								? [
+										{
+											path: 'panel',
+											property: 'interpolate-size',
+											value: panel.style.getPropertyValue('interpolate-size'),
+										},
+									]
+								: []),
+						])
+						if (panel === host) {
+							collapse.show()
+							collapse.hide()
+						} else {
+							bootstrap.call('show')
+							bootstrap.call('hide')
+						}
+						checkpoint('refused')
+					},
+				)
+				const start = requireValue(transcript[0])
+				expect(
+					start.readings.some(
+						(reading) =>
+							reading.property.endsWith('.style.after') &&
+							reading.value?.includes('["height","0px",""'),
+					),
+				).toBe(true)
+				expect(
+					start.readings.some(
+						(reading) =>
+							reading.property.endsWith('.style.after') &&
+							reading.value?.includes(
+								panel === host ? '["height","auto",""' : '["height","120px",""',
+							),
+					),
+				).toBe(true)
+				expect(panel.getAnimations().length).toBeGreaterThan(0)
+				expect(
+					requireValue(transcript[1]).readings.filter((reading) =>
+						/^(writes|events)\[/u.test(reading.property),
+					),
+				).toEqual([])
+				transcripts.push([
+					{
+						label: start.label,
+						readings: start.readings.filter((reading) => reading.path === 'panel'),
+					},
+				])
+				await opened
+				await new Promise(requestAnimationFrame)
+				expect(panel.style.height).toBe('')
+				expect(panel.style.getPropertyValue('interpolate-size')).toBe('')
+				expect(Math.abs(panel.getBoundingClientRect().height - 120)).toBeLessThan(
+					1 / devicePixelRatio,
+				)
+			}
+			const rows = ledger.rows.filter((row) => row.scenario === 'collapse-intrinsic')
+			expect(rows).toHaveLength(2)
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
+			).toEqual({ differences: [], unused: [] })
+			for (const row of rows)
+				expect(
+					ledger.compare(
+						requireValue(transcripts[0]),
+						requireValue(transcripts[1]),
+						rows.filter((candidate) => candidate !== row),
+					).differences.length,
+				).toBeGreaterThan(0)
+		} finally {
+			collapse.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each([false, true])(
+		'restores the intrinsic transition hold on destroy with prior inline value %s',
+		async (prior) => {
+			const fixture = buildCollapse()
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+			if (prior) host.style.setProperty('interpolate-size', 'numeric-only', 'important')
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const expected = requireValue(oracle.root.querySelector<HTMLElement>('#panel'))
+			const collapse = createCollapse(host, { toggle: false, intrinsic: true })
+			const opened = createRecorder<readonly [Event]>()
+			host.addEventListener(COLLAPSE_EVENTS.open, opened.handler)
+			try {
+				oracle.construct(expected, 'Collapse', { toggle: false }).call('show')
+				collapse.show()
+				expect(host.style.getPropertyValue('interpolate-size')).toBe('allow-keywords')
+				collapse.destroy()
+				expect(host.style.height).toBe('')
+				expect(host.style.getPropertyValue('interpolate-size')).toBe(
+					expected.style.getPropertyValue('interpolate-size'),
+				)
+				expect(host.style.getPropertyPriority('interpolate-size')).toBe(prior ? 'important' : '')
+				await waitForCondition(
+					'oracle expansion completes after engine destruction',
+					() => expected.classList.contains('show'),
+					{ budget: 5000 },
+				)
+				expect(opened.count).toBe(0)
+				expect(host.className).toBe('collapse')
+				expect(host.style.getPropertyValue('interpolate-size')).toBe(prior ? 'numeric-only' : '')
+			} finally {
+				collapse.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it.each([false, true])(
+		'lands an intrinsic padded and bordered panel with reduced motion %s',
+		async (reduced) => {
+			const fixture = buildCollapse()
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+			host.style.cssText = 'padding:8px;border:2px solid'
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const expected = requireValue(oracle.root.querySelector<HTMLElement>('#panel'))
+			const collapse = createCollapse(host, { toggle: false, intrinsic: true })
+			try {
+				await cdp().send('Emulation.setEmulatedMedia', {
+					features: [
+						{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' },
+					],
+				})
+				oracle.construct(expected, 'Collapse', { toggle: false }).call('show')
+				collapse.show()
+				expect(host.style.height).toBe('auto')
+				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(reduced)
+				expect(host.getAnimations().length > 0).toBe(!reduced)
+				await waitForCondition(
+					'padded panels shown',
+					() => collapse.phase === 'shown' && expected.classList.contains('show'),
+					{ budget: 5000 },
+				)
+				await new Promise(requestAnimationFrame)
+				expect(host.style.height).toBe('')
+				expect(host.style.getPropertyValue('interpolate-size')).toBe('')
+				expect(Math.abs(host.getBoundingClientRect().height - 68)).toBeLessThan(
+					1 / devicePixelRatio,
+				)
+				expect(
+					Math.abs(host.getBoundingClientRect().height - expected.getBoundingClientRect().height),
+				).toBeLessThan(1 / devicePixelRatio)
+				collapse.hide()
+				oracle.call(expected, 'hide')
+				expect(collapse.phase).toBe('hiding')
+				expect(host.style.height).toBe(expected.style.height)
+				expect(host.style.getPropertyValue('interpolate-size')).toBe('')
+				await waitForCondition(
+					'padded panels hidden',
+					() => collapse.phase === 'hidden' && !expected.classList.contains('collapsing'),
+					{ budget: 5000 },
+				)
+			} finally {
+				await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+				collapse.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it('propagates intrinsic to an accordion sibling it creates', async () => {
+		const fixture = buildAccordion()
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const first = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
+		const second = requireValue(fixture.element.querySelector<HTMLElement>('#second'))
+		const expectedFirst = requireValue(oracle.root.querySelector<HTMLElement>('#first'))
+		const expectedSecond = requireValue(oracle.root.querySelector<HTMLElement>('#second'))
+		const collapse = createCollapse(second, { toggle: false, intrinsic: true })
+		const registry = new Registry(document)
+		try {
+			collapse.show()
+			oracle.construct(expectedSecond, 'Collapse', { toggle: false }).call('show')
+			const sibling = requireValue(registry.component(createCollapsePlugin(), first))
+			await waitForCondition(
+				'accordion siblings settle',
+				() =>
+					sibling.phase === 'hidden' &&
+					collapse.phase === 'shown' &&
+					expectedSecond.classList.contains('show') &&
+					!expectedFirst.classList.contains('collapsing'),
+				{ budget: 5000 },
+			)
+			sibling.show()
+			oracle.call(expectedFirst, 'show')
+			expect(first.style.height).toBe('auto')
+			expect(first.style.getPropertyValue('interpolate-size')).toBe('allow-keywords')
+			expect(expectedFirst.style.height).toBe('72px')
+			await waitForCondition(
+				'inherited intrinsic sibling shown',
+				() => sibling.phase === 'shown' && expectedFirst.classList.contains('show'),
+				{ budget: 5000 },
+			)
+			await new Promise(requestAnimationFrame)
+			expect(first.style.height).toBe('')
+			expect(first.style.getPropertyValue('interpolate-size')).toBe('')
+			expect(
+				Math.abs(
+					first.getBoundingClientRect().height - expectedFirst.getBoundingClientRect().height,
+				),
+			).toBeLessThan(1 / devicePixelRatio)
+		} finally {
+			registry.component(createCollapsePlugin(), first)?.destroy()
+			collapse.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each([false, true])(
+		'keeps measured expansion without intrinsic on a vertical panel or with intrinsic horizontally %s',
+		async (horizontal) => {
+			const fixture = buildCollapse(horizontal)
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+			document.body.append(fixture.element)
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expectedPanel = requireValue(expectedRoot.querySelector<HTMLElement>('#panel'))
+			const collapse = createCollapse(host, { toggle: false, intrinsic: horizontal })
+			const bootstrap = oracle.construct(expectedPanel, 'Collapse', { toggle: false })
+			try {
+				const expected = await recordTranscript(expectedRoot, (checkpoint) => {
+					bootstrap.call('show')
+					checkpoint('measured')
+				})
+				const actual = await recordTranscript(fixture.element, (checkpoint) => {
+					collapse.show()
+					checkpoint('measured')
+				})
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(host.style[horizontal ? 'width' : 'height']).toBe(horizontal ? '240px' : '48px')
+				expect(JSON.stringify(actual)).not.toContain('interpolate-size')
+				await waitForCondition(
+					'measured controls shown',
+					() => collapse.phase === 'shown' && expectedPanel.classList.contains('show'),
+					{ budget: 5000 },
+				)
+			} finally {
+				collapse.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
 	it('serves a disabled collapse toggle as Bootstrap does', async () => {
 		const fixture = buildCollapse()
 		const trigger = requireValue(fixture.element.querySelector<HTMLElement>('a'))
@@ -304,7 +584,10 @@ describe('Collapse oracle', () => {
 				await waitForDelay(400)
 				checkpoint('collapse-destroyed')
 			})
-			const rows = ledger.rows.filter((row) => row.scenario.startsWith('collapse'))
+			const rows = ledger.rows.filter(
+				(row) =>
+					row.scenario.startsWith('collapse') && !row.scenario.startsWith('collapse-intrinsic'),
+			)
 			expect(rows).toHaveLength(14)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
@@ -609,6 +892,89 @@ describe('Collapse oracle', () => {
 		}
 	})
 })
+
+it('follows growing content with intrinsic while measured paths keep their endpoint', async () => {
+	const readings = []
+	for (const growth of [true, false]) {
+		for (const backend of ['on', 'off', 'bootstrap']) {
+			const fixture = buildCollapse()
+			const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+			host.style.transition = 'height 1s linear'
+			requireValue(host.firstElementChild).setAttribute('style', 'height:120px;width:240px')
+			const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const panel =
+				backend === 'bootstrap'
+					? requireValue(oracle.root.querySelector<HTMLElement>('#panel'))
+					: host
+			const collapse = createCollapse(host, { toggle: false, intrinsic: backend === 'on' })
+			try {
+				const opened = waitForEvent<[Event]>(
+					(listener) => {
+						panel.addEventListener(COLLAPSE_EVENTS.open, listener)
+						return () => panel.removeEventListener(COLLAPSE_EVENTS.open, listener)
+					},
+					'collapse completion',
+					{ budget: 5000 },
+				)
+				const running = waitForEvent<[Event]>(
+					(listener) => {
+						panel.addEventListener('transitionrun', listener)
+						return () => panel.removeEventListener('transitionrun', listener)
+					},
+					'collapse transition',
+					{ budget: 5000 },
+				)
+				if (backend === 'bootstrap')
+					oracle.construct(panel, 'Collapse', { toggle: false }).call('show')
+				else collapse.show()
+				await running
+				if (growth)
+					panel.insertAdjacentHTML(
+						'beforeend',
+						'<div style="height:120px;width:240px">Growth</div>',
+					)
+				await waitForDelay(800)
+				const late = panel.getBoundingClientRect().height
+				await opened
+				await new Promise(requestAnimationFrame)
+				expect(panel.style.height).toBe('')
+				expect(panel.style.getPropertyValue('interpolate-size')).toBe('')
+				const completed = panel.getBoundingClientRect().height
+				expect(Math.abs(completed - (growth ? 240 : 120))).toBeLessThan(1 / devicePixelRatio)
+				const reading = {
+					version: navigator.userAgent,
+					growth,
+					backend,
+					late,
+					completed,
+					dpr: devicePixelRatio,
+				}
+				readings.push(reading)
+			} finally {
+				collapse.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		}
+	}
+	const on = requireValue(readings.find((reading) => reading.growth && reading.backend === 'on'))
+	const off = requireValue(readings.find((reading) => reading.growth && reading.backend === 'off'))
+	const bootstrap = requireValue(
+		readings.find((reading) => reading.growth && reading.backend === 'bootstrap'),
+	)
+	const controls = readings.filter((reading) => !reading.growth)
+	expect(off.late).toBeLessThanOrEqual(120)
+	expect(bootstrap.late).toBeLessThanOrEqual(120)
+	expect(on.late).toBeLessThan(240)
+	expect({
+		growth: on.late > off.late && on.late > bootstrap.late && on.late > 120,
+		control:
+			Math.max(...controls.map((reading) => reading.completed)) -
+				Math.min(...controls.map((reading) => reading.completed)) <
+			1 / devicePixelRatio,
+	}).toEqual({ growth: true, control: true })
+}, 20000)
 
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'Collapse')
 it('consumes every selected departure', () => {

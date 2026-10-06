@@ -7,6 +7,7 @@ import {
 	createButtonPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createCollapsePlugin,
 } from '@src/browser'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -14,6 +15,39 @@ import { requireValue } from '@orkestrel/test'
 import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
+	it('copies the collapse intrinsic leaf at factory creation and leaves the bare factory measured', () => {
+		const options = { intrinsic: true }
+		const intrinsic = createCollapsePlugin(options)
+		options.intrinsic = false
+		const registry = new Registry(document)
+		for (const plugin of [
+			intrinsic,
+			createCollapsePlugin(),
+			createCollapsePlugin({ intrinsic: false }),
+		]) {
+			const root = render(
+				'<div class="collapse" data-bs-intrinsic="true"><div style="height:120px">Content</div></div><div class="collapse"><div style="height:120px">Content</div></div>',
+			)
+			document.body.append(root)
+			try {
+				for (const host of root.querySelectorAll<HTMLElement>('.collapse')) {
+					const component = plugin.create(host, registry)
+					try {
+						expect(component.phase).toBe('hidden')
+						component.show()
+						expect(host.style.height).toBe(plugin === intrinsic ? 'auto' : '120px')
+						expect(host.style.getPropertyValue('interpolate-size')).toBe(
+							plugin === intrinsic ? 'allow-keywords' : '',
+						)
+					} finally {
+						component.destroy()
+					}
+				}
+			} finally {
+				root.remove()
+			}
+		}
+	})
 	it('declares tip boot only with an explicit true option', () => {
 		for (const factory of [createTooltipPlugin, createPopoverPlugin]) {
 			expect(factory().boot).toBeUndefined()

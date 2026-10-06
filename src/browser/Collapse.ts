@@ -27,6 +27,7 @@ export class Collapse implements CollapseInterface {
 	#controller = new AbortController()
 	#unbind: () => void
 	#hold = new Hold()
+	#transition = new Hold()
 
 	/** Initializes trigger attributes and optionally toggles the panel.
 	 * @param element - Panel driven by this lifetime.
@@ -111,7 +112,10 @@ export class Collapse implements CollapseInterface {
 				const existing = this.#context.component(element)
 				return existing !== undefined
 					? existing
-					: new Collapse(element, this.#context, { toggle: false })
+					: new Collapse(element, this.#context, {
+							toggle: false,
+							intrinsic: this.#options.intrinsic ?? false,
+						})
 			})
 		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
 			return
@@ -119,12 +123,21 @@ export class Collapse implements CollapseInterface {
 		for (const sibling of siblings) sibling.hide()
 		if (this.destroyed) return
 		const dimension = this.#dimension()
+		const intrinsic = dimension === 'height' && this.#options.intrinsic
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.components.collapse.base)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.collapsing)
+		if (intrinsic) {
+			this.#transition.styles.acquire(this.#element, 'interpolate-size')
+			this.#element.style.setProperty('interpolate-size', 'allow-keywords')
+		}
 		this.#element.style[dimension] = '0px'
 		this.#writeTriggers(this.#triggers, true)
-		this.#element.style[dimension] =
-			`${dimension === 'width' ? this.#element.scrollWidth : this.#element.scrollHeight}px`
+		if (intrinsic) {
+			reflow(this.#element)
+			this.#element.style[dimension] = 'auto'
+		} else
+			this.#element.style[dimension] =
+				`${dimension === 'width' ? this.#element.scrollWidth : this.#element.scrollHeight}px`
 		void this.#completeShow(dimension)
 	}
 
@@ -165,6 +178,7 @@ export class Collapse implements CollapseInterface {
 		if (this.destroyed) return
 		this.#controller.abort()
 		this.#unbind()
+		this.#transition.release()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -203,6 +217,7 @@ export class Collapse implements CollapseInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		this.#element.style[dimension] = ''
+		this.#transition.release()
 		emitEvent(this.#element, COLLAPSE_EVENTS.open)
 	}
 	async #completeHide(): Promise<void> {
