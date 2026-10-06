@@ -13,7 +13,7 @@ import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, waitForFrame } from '@orkestrel/test/browser'
 import { page } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { Placement, PLACEMENT_PROPERTIES } from '@src/browser'
+import { Placement, PLACEMENT_PROPERTIES, createDropdown } from '@src/browser'
 import guide from '../../../guides/veneer.md?raw'
 import sheet from 'bootstrap/dist/css/bootstrap.css?raw'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -958,6 +958,56 @@ describe('Placement controls', () => {
 				ledger.rows.filter((row) => row.scenario === 'popper-visibility-attributes'),
 			),
 		).toEqual({ differences: [], unused: [] })
+	})
+
+	it('measures the fixed dropdown menu escaping a plain scroller clip that clips the Bootstrap menu, with both clipped under a transformed ancestor', async () => {
+		for (const transformed of [false, true]) {
+			const markup = `<div id="clip-scroller" style="position:absolute;left:80px;top:180px;width:240px;height:70px;${transformed ? 'overflow:hidden;transform:translateZ(0)' : 'overflow:auto'}"><div class="dropdown"><button data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button class="dropdown-item">Item</button></div></div><div style="height:400px"></div></div>`
+			const native = await createOracle({ plugin: 'Dropdown', markup })
+			const oracle = await createOracle({ plugin: 'Dropdown', markup })
+			const dropdown = createDropdown(
+				requireValue(native.root.querySelector<HTMLElement>('[data-bs-toggle]')),
+			)
+			try {
+				dropdown.show()
+				oracle.call(requireValue(oracle.root.querySelector('[data-bs-toggle]')), 'show')
+				for (const realm of [native, oracle])
+					requireValue(realm.document.getElementById('clip-scroller')).scrollTop = 80
+				await waitForFrame()
+				await waitForFrame()
+				const readings = [native, oracle].map((realm) => {
+					const scroller = requireValue(realm.document.getElementById('clip-scroller'))
+					const menu = requireValue(realm.root.querySelector<HTMLElement>('.dropdown-menu'))
+					const clip = scroller.getBoundingClientRect()
+					const box = menu.getBoundingClientRect()
+					const x = box.x + box.width / 2
+					const y = box.y + box.height / 2
+					const hit = realm.document.elementFromPoint(x, y)
+					return {
+						scroll: scroller.scrollTop,
+						show: menu.classList.contains('show'),
+						center: x >= clip.left && x <= clip.right && y >= clip.top && y <= clip.bottom,
+						hit:
+							hit && menu.contains(hit) && hit.closest('.dropdown-item')
+								? 'dropdown-item'
+								: hit?.localName,
+					}
+				})
+				expect(readings).toEqual([
+					{
+						scroll: 80,
+						show: true,
+						center: false,
+						hit: transformed ? 'html' : 'dropdown-item',
+					},
+					{ scroll: 80, show: true, center: false, hit: 'html' },
+				])
+			} finally {
+				dropdown.destroy()
+				native.destroy()
+				oracle.destroy()
+			}
+		}
 	})
 })
 
