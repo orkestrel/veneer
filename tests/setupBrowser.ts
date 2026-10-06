@@ -1591,7 +1591,7 @@ export function parseTheme(name: string): Theme | undefined {
  */
 export async function waitForPaint(): Promise<void> {
 	await waitForFrame()
-	await waitForAnimations(document.body)
+	await waitForAnimations(document.body, COMPONENT_WAIT)
 }
 
 /**
@@ -1946,7 +1946,7 @@ export async function readShowcaseChrome(
 			element.setAttribute('aria-pressed', String(selected))
 		}
 		status.textContent = `${FACE_LABELS[face]}, ${readTheme()} color mode`
-		await waitForAnimations(page.getByRole('banner').element())
+		await waitForAnimations(page.getByRole('banner').element(), COMPONENT_WAIT)
 		await waitForPaint()
 		return readSurface(
 			header
@@ -1968,7 +1968,7 @@ export async function readShowcaseChrome(
 		status.textContent = text
 		if (hidden === null) tailwind.removeAttribute('hidden')
 		else tailwind.setAttribute('hidden', hidden)
-		await waitForAnimations(page.getByRole('banner').element())
+		await waitForAnimations(page.getByRole('banner').element(), COMPONENT_WAIT)
 	}
 }
 
@@ -3196,8 +3196,13 @@ export interface ComponentTable {
 }
 
 /** Budgets component statechart conditions under concurrent journey load. */
-// The slowest settle measured 774.5 ms of the 1,000 ms default in a passing four-project run.
-export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
+// Rule R3 over task75-u7-probe-1, -2, task75-u7b-header-1, and -2: the slowest
+// settle is the showcase scroll settle, 888.3 ms (scrollspy-390, motion true,
+// task75-u7-probe-2). The shared margin is the largest own ratio over per-run
+// slowest readings of at least the engine's shortest transition (150 ms):
+// 1.6915 (the close button closes the end panel, 354.2 ms over 209.4 ms), above
+// the 1.1637 band. ceil(888.3 * 1.6915 / 100) * 100 = 1,600.
+export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 1_600 })
 
 /** Names the shipped disabled routes, their sections, targets, and optional opener. */
 export const DISABLED_SPECIMENS = Object.freeze([
@@ -3432,7 +3437,7 @@ export async function settleShowcaseScroll(): Promise<void> {
 			previous = current
 			return stable >= 4
 		},
-		{ budget: 5_000 },
+		COMPONENT_WAIT,
 	)
 }
 
@@ -3925,7 +3930,7 @@ async function assertDisclosureVisibility(
 	const panel = requireValue(
 		document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
 	)
-	await waitForAnimations(panel)
+	await waitForAnimations(panel, COMPONENT_WAIT)
 	await waitForCondition(
 		`${context.control} panel paints ${state}`,
 		() => isRendered(panel) === (state === 'shown'),
@@ -4078,7 +4083,7 @@ async function assertAccordionSelection(context: ComponentSpecimen, state: strin
 		const panel = requireValue(
 			document.getElementById(requireValue(trigger.getAttribute('aria-controls'))),
 		)
-		await waitForAnimations(panel)
+		await waitForAnimations(panel, COMPONENT_WAIT)
 		await waitForCondition(
 			`${control} panel visibility`,
 			() => isRendered(panel) === (control === state),
@@ -4183,7 +4188,7 @@ async function assertTabSelection(context: ComponentSpecimen, state: string): Pr
 				readStates(tab).includes(`selected=${name === state}`),
 			COMPONENT_WAIT,
 		)
-		await waitForAnimations(panel)
+		await waitForAnimations(panel, COMPONENT_WAIT)
 	}
 	const sentence = requireValue(context.content?.[state])
 	if (!readPerception(state).includes(sentence))
@@ -4465,7 +4470,7 @@ async function assertTipVisibility(context: ComponentSpecimen, state: string): P
 	const tip = requireValue(
 		document.getElementById(requireValue(trigger.getAttribute('aria-describedby'))),
 	)
-	await waitForAnimations(tip)
+	await waitForAnimations(tip, COMPONENT_WAIT)
 	await waitForCondition(
 		`${context.control} paints its description`,
 		() =>
@@ -4677,7 +4682,7 @@ export function readToastVisibility(
 
 async function assertToastVisibility(context: ComponentSpecimen, state: string): Promise<void> {
 	const host = requireValue(requireValue(context.buttons?.get(context.control)).closest('.toast'))
-	await waitForAnimations(host)
+	await waitForAnimations(host, COMPONENT_WAIT)
 	await waitForCondition(
 		`${context.control} toast is ${state}`,
 		() => readToastVisibility(context) === state && !host.classList.contains('showing'),
@@ -4725,7 +4730,7 @@ async function actOnToastControl(context: ComponentSpecimen, event: string): Pro
 		if (keys === 'click') await clickAccessibleWithin(context.region, 'button', control)
 		else await pressKeys(requireValue(keys))
 		const expected = door === 'escape' ? [] : door === 'show' ? names.slice(0, 2) : names.slice(2)
-		await waitForAnimations(host)
+		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForFrame()
 		await waitForCondition(
 			`${control} completes its toast events`,
@@ -4853,7 +4858,7 @@ async function assertCarouselSelection(context: ComponentSpecimen, state: string
 	)
 	const slides = readCarouselItems(context)
 	for (const [index, slide] of slides.entries()) {
-		await waitForAnimations(slide)
+		await waitForAnimations(slide, COMPONENT_WAIT)
 		if (isRendered(slide) !== (String(index) === state))
 			throw new Error(`${context.control} paints the wrong slide population`)
 	}
@@ -4882,7 +4887,7 @@ async function arrangeCarouselSelection(context: ComponentSpecimen, state: strin
 	// The focusing click starts a slide too; each click settles before the selection is read again.
 	if (!host.contains(document.activeElement)) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
-		await waitForAnimations(host)
+		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForCondition(
 			'carousel focusing slide settles',
 			() => slides.filter(isRendered).length === 1,
@@ -4892,7 +4897,7 @@ async function arrangeCarouselSelection(context: ComponentSpecimen, state: strin
 	}
 	for (let step = 0; readCarouselSelection(context) !== state && step < slides.length; step++) {
 		await clickAccessibleWithin(context.region, 'button', context.control)
-		await waitForAnimations(host)
+		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForCondition(
 			'carousel arrangement slide settles',
 			() => slides.filter(isRendered).length === 1,
@@ -4950,7 +4955,7 @@ async function actOnCarouselControl(context: ComponentSpecimen, event: string): 
 				await pressKeys(requireValue(keys))
 			}
 		}
-		await waitForAnimations(host)
+		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForFrame()
 		const expected =
 			event === '{Escape}' || context.indicators?.indexOf(event) === Number(before) ? [] : names
@@ -5132,7 +5137,7 @@ async function assertOverlayVisibility(context: ComponentSpecimen, state: string
 			(component === undefined || component.phase === state),
 		COMPONENT_WAIT,
 	)
-	await waitForAnimations(host)
+	await waitForAnimations(host, COMPONENT_WAIT)
 	await waitForCondition(
 		`${context.control} backdrop settles`,
 		() => collectOverlays().length === (state === 'shown' ? 1 : 0),
@@ -5248,7 +5253,7 @@ async function actOnOverlayControl(context: ComponentSpecimen, event: string): P
 		)
 		if (refused)
 			await waitForCondition('the modal bounce settles', () => isModalSettled(host), COMPONENT_WAIT)
-		await waitForAnimations(host)
+		await waitForAnimations(host, COMPONENT_WAIT)
 		await waitForFrame()
 		if (recorder.calls.map(([recorded]) => recorded.type).join(',') !== expected.join(','))
 			throw new Error(`${context.control} emitted unexpected overlay events`)
@@ -5421,7 +5426,10 @@ export async function openComponentDialog(context: ComponentSpecimen): Promise<v
 		() => countDialogs(dialog) === 1,
 		COMPONENT_WAIT,
 	)
-	await waitForAnimations(page.getByRole('dialog', { name: dialog, exact: true }).element())
+	await waitForAnimations(
+		page.getByRole('dialog', { name: dialog, exact: true }).element(),
+		COMPONENT_WAIT,
+	)
 }
 
 /** Lists the nested menu's wiring, button item, singleton arrow boundaries, and Escape refusal. */

@@ -836,7 +836,10 @@ describe('showcase refusals', () => {
 						startJourneyVeneer()
 						if ('opener' in specimen) {
 							await clickAccessible('button', specimen.opener)
-							await waitForAnimations(requireValue(document.getElementById(specimen.target)))
+							await waitForAnimations(
+								requireValue(document.getElementById(specimen.target)),
+								COMPONENT_WAIT,
+							)
 						} else await clickAccessible('button', THEME_LABELS[THEME])
 						const trigger = requireValue(document.getElementById(specimen.id))
 						const roving = trigger.matches('[role="tab"]')
@@ -1000,7 +1003,7 @@ describe('showcase matrix', () => {
 							)
 						assert.isAbove(panels.length, 0)
 						for (const panel of panels) {
-							await waitForAnimations(panel)
+							await waitForAnimations(panel, COMPONENT_WAIT)
 							assert.equal(
 								readStyle(panel, 'visibility'),
 								face === 'unexcluded' ? 'collapse' : 'visible',

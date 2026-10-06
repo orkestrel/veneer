@@ -74,6 +74,7 @@ import {
 	clickAccessible,
 	clickAccessibleWithin,
 	hoverAccessible,
+	waitForAnimations,
 	waitForFrame,
 	isOutsideViewport,
 	createHarness,
@@ -815,6 +816,7 @@ describe('component statechart setup', () => {
 	it('waits for a component animation beyond the default condition budget', async () => {
 		try {
 			const root = render('<div>Settling component</div>')
+			// 1,100 ms exceeds the library's 1,000 ms default and fits the 1,600 ms measured budget.
 			const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
 			try {
 				await waitForCondition(
@@ -822,6 +824,22 @@ describe('component statechart setup', () => {
 					() => animation.playState === 'finished',
 					COMPONENT_WAIT,
 				)
+				expect(animation.playState).toBe('finished')
+			} finally {
+				animation.cancel()
+				root.remove()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+	it('waits for a component animation beyond the default animation budget', async () => {
+		try {
+			const root = render('<div>Settling component</div>')
+			// 1,100 ms exceeds the library's 1,000 ms default and fits the 1,600 ms measured budget.
+			const animation = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1_100 })
+			try {
+				await waitForAnimations(root, COMPONENT_WAIT)
 				expect(animation.playState).toBe('finished')
 			} finally {
 				animation.cancel()

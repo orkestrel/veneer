@@ -24,6 +24,7 @@ import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE, FACES } from '../../../app/browser/constants.js'
 import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import {
+	COMPONENT_WAIT,
 	collectContrastSubjects,
 	applyFace,
 	applyTheme,
@@ -413,10 +414,13 @@ describe('Showcase', () => {
 				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
 					await clickAccessible('button', face)
 					await parkShowcasePointer()
-					await waitForCondition('the header buttons finish their color transitions', () =>
-						Array.from(document.querySelectorAll('header button')).every(
-							(button) => button.getAnimations().length === 0,
-						),
+					await waitForCondition(
+						'the header buttons finish their color transitions',
+						() =>
+							Array.from(document.querySelectorAll('header button')).every(
+								(button) => button.getAnimations().length === 0,
+							),
+						COMPONENT_WAIT,
 					)
 					const readings = Array.from(document.querySelectorAll('header button'), (button) => ({
 						name: button.textContent,
@@ -709,6 +713,7 @@ describe('Showcase', () => {
 					() =>
 						Number.parseFloat(document.documentElement.style.scrollPaddingTop) ===
 						header.getBoundingClientRect().height + 8,
+					COMPONENT_WAIT,
 				)
 				for (const face of ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']) {
 					await clickAccessible('button', face)
@@ -721,6 +726,7 @@ describe('Showcase', () => {
 								Math.abs(
 									heading.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 8,
 								) < 1,
+							COMPONENT_WAIT,
 						)
 						expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 							header.getBoundingClientRect().bottom,
@@ -753,6 +759,7 @@ describe('Showcase', () => {
 				await waitForCondition(
 					'the removed offset exposes the covered heading',
 					() => Math.abs(heading.getBoundingClientRect().top) < 1,
+					COMPONENT_WAIT,
 				)
 				expect(heading.getBoundingClientRect().top).toBeLessThan(
 					header.getBoundingClientRect().bottom,
@@ -851,11 +858,13 @@ describe('Showcase', () => {
 			await waitForCondition(
 				'the status reports the open dialog',
 				() => status.textContent === DIALOG_STATUS.open,
+				COMPONENT_WAIT,
 			)
 			modal.hide()
 			await waitForCondition(
 				'the status reports the closed dialog',
 				() => status.textContent === DIALOG_STATUS.close,
+				COMPONENT_WAIT,
 			)
 
 			const trigger = requireValue(document.getElementById('show-notification'))
