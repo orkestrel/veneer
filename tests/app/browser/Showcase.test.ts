@@ -601,7 +601,7 @@ describe('Showcase', () => {
 			await releasePointer()
 			showcase.destroy()
 		}
-	})
+	}, 60_000)
 
 	// The cited 414px probe took 254.9s for 64 outlines; this reduced population still exceeds 15s.
 	it("switches every outline button's text to its filled color on hover, press, and active under every face", async () => {
