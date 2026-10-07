@@ -252,6 +252,7 @@ describe('section census', () => {
 			"Bootstrap card on Tailwind's reset",
 			'Bare heading beside a heading class',
 			'Bare image and list',
+			'Bare inline code and small text',
 			'Hidden attribute with a display utility',
 			'Icon in a Bootstrap button',
 			'Image in a Bootstrap figure',

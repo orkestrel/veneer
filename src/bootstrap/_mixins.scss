@@ -10,6 +10,7 @@ $withhold: () !default;
 $reset: false !default;
 $curated: () !default;
 $restored: () !default;
+$reverted: () !default;
 $supplied: () !default;
 $scoped: () !default;
 $palette: () !default;
@@ -133,6 +134,7 @@ $-tag: null;
 			}
 		}
 	}
+	@include revert;
 	@if list.length($supplied) > 0 {
 		@layer bootstrap {
 			@each $name, $properties in $supplied {
@@ -141,6 +143,20 @@ $-tag: null;
 						@each $property, $value in $properties {
 							#{$property}: $value;
 						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@mixin revert {
+	@if $reset and list.length($reverted) > 0 {
+		@layer base {
+			@each $selector, $properties in $reverted {
+				#{$selector} {
+					@each $property in $properties {
+						#{$property}: revert-layer;
 					}
 				}
 			}

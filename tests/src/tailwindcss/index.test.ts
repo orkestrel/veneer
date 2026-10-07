@@ -14,6 +14,7 @@ import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
+import { readStyle } from '@orkestrel/test/browser'
 import {
 	collectLeaves,
 	collectSelectorClasses,
@@ -48,6 +49,90 @@ import {
 } from '../../setupStyles.js'
 
 describe('tailwindcss entry', () => {
+	it('restores lone-class link helpers under the recipe compile', () => {
+		const frame = createPreflightFrame(recipeRecord.recipe)
+		try {
+			frame.document.body.innerHTML =
+				'<a class="link-offset-2" href="#archive">Archive offset</a><a class="link-opacity-10" href="#archive">Archive opacity</a><a class="link-underline-danger" href="#archive">Archive danger</a>'
+			const offset = readLonghands(requireValue(frame.document.querySelector('.link-offset-2')))
+			expect(offset.get('text-decoration-line')).toBe('underline')
+			expect(
+				readStyle(
+					requireValue(frame.document.querySelector('.link-offset-2')),
+					'text-underline-offset',
+				),
+			).toBe('4px')
+			expect(
+				readLonghands(requireValue(frame.document.querySelector('.link-opacity-10'))).get('color'),
+			).toBe('rgba(21, 93, 252, 0.1)')
+			expect(
+				readLonghands(requireValue(frame.document.querySelector('.link-underline-danger'))).get(
+					'text-decoration-color',
+				),
+			).toBe('rgb(231, 0, 11)')
+		} finally {
+			frame.release()
+		}
+	})
+	it('restores attribute-sized boxes for all object-fit names and leaves a bare image on preflight', async () => {
+		const names = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
+			['contain', 'cover', 'fill', 'none', 'scale'].map((fit) => ({
+				name: `object-fit-${infix}${fit}`,
+				fit: fit === 'scale' ? 'scale-down' : fit,
+			})),
+		)
+		expect(names).toHaveLength(30)
+		const frame = createPreflightFrame(recipeRecord.recipe)
+		const host = requireValue(frame.document.defaultView?.frameElement)
+		if (!(host instanceof HTMLIFrameElement)) throw new Error('Missing specimen frame')
+		host.style.width = '1600px'
+		try {
+			for (const { name, fit } of [...names, { name: '', fit: 'fill' }]) {
+				const element = frame.document.createElement('img')
+				element.src =
+					"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80'%3E%3Crect width='160' height='80' fill='blue'/%3E%3C/svg%3E"
+				element.width = 64
+				element.height = 64
+				element.className = name
+				frame.document.body.append(element)
+				await element.decode()
+				const box = element.getBoundingClientRect()
+				const values = readLonghands(element)
+				expect([box.width, box.height]).toEqual([64, name ? 64 : 32])
+				expect(values.get('object-fit')).toBe(fit)
+				expect(values.get('display')).toBe(name ? 'inline' : 'block')
+				expect(values.get('max-width')).toBe(name ? 'none' : '100%')
+			}
+		} finally {
+			frame.release()
+		}
+	})
+	it('places the object-fit restoration in base with exactly its names and longhands', () => {
+		const css = new CSSStyleSheet()
+		css.replaceSync(sheet)
+		const names = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
+			['contain', 'cover', 'fill', 'none', 'scale'].map((fit) => `.object-fit-${infix}${fit}`),
+		)
+		const selector = `:is(img, video):is(${names.join(', ')})`
+		const rows = readPlacement(css).filter((entry) => entry.layer === 'base')
+		expect(rows).toEqual(
+			['display', 'max-width', 'height'].map((property) => ({
+				selector,
+				property,
+				layer: 'base',
+				layered: true,
+				important: false,
+			})),
+		)
+		expect(readSequences(css).normal.filter((entry) => entry.selector === selector)).toEqual(
+			['display', 'max-width', 'height'].map((property) => ({
+				selector,
+				context: '',
+				property,
+				value: 'revert-layer',
+			})),
+		)
+	})
 	it('derives supplied longhands from every shared utility and rejects missing, extra, and newly dropped declarations', () => {
 		const utilityNames = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
@@ -415,7 +500,7 @@ describe('tailwindcss entry', () => {
 		expect(control.map((row) => row.values.get('display'))).toEqual(['block', 'none'])
 	})
 	it('ships its declared order with reset and bootstrap ownership and unlayered importance', () => {
-		const owned = ['reset', 'bootstrap']
+		const owned = ['reset', 'base', 'bootstrap']
 		for (const text of [
 			sheet,
 			sheet + '\n@layer base { .planted { color: red } }',
@@ -431,7 +516,9 @@ describe('tailwindcss entry', () => {
 					placement.every((entry) =>
 						entry.important
 							? !entry.layered
-							: entry.layer !== undefined && owned.includes(entry.layer),
+							: entry.layer !== undefined &&
+								owned.includes(entry.layer) &&
+								(entry.layer !== 'base' || entry.selector.startsWith(':is(img, video):is(')),
 					),
 				).toBe(text === sheet)
 				expect(
@@ -642,6 +729,31 @@ describe('tailwindcss entry', () => {
 								important: false,
 							})
 						}
+					}
+					const revertedSelector =
+						':is(img, video):is(' +
+						['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-']
+							.flatMap((infix) =>
+								['contain', 'cover', 'fill', 'none', 'scale'].map((fit) =>
+									` .object-fit-${infix}${fit}`.trim(),
+								),
+							)
+							.join(', ') +
+						')'
+					for (const property of ['display', 'max-width', 'height']) {
+						expected.push({
+							selector: revertedSelector,
+							context: '',
+							property,
+							value: 'revert-layer',
+						})
+						locations.push({
+							selector: revertedSelector,
+							property,
+							layer: 'base',
+							layered: true,
+							important: false,
+						})
 					}
 					for (const [name, properties, value] of [
 						[

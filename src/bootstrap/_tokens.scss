@@ -4,6 +4,7 @@ $withhold: () !default;
 $reset: false !default;
 $curated: () !default;
 $restored: () !default;
+$reverted: () !default;
 $supplied: () !default;
 $scoped: () !default;
 $palette: () !default;
@@ -14,6 +15,7 @@ $scale: () !default;
 	$reset: $reset,
 	$curated: $curated,
 	$restored: $restored,
+	$reverted: $reverted,
 	$supplied: $supplied,
 	$scoped: $scoped,
 	$palette: $palette,

@@ -1260,7 +1260,7 @@ describe('Tailwind compatibility recipe', () => {
 			.sort()
 		console.info(JSON.stringify(admitted))
 		expect(admitted).toEqual([
-			'src/tailwindcss/_tokens.scss:440 -> ../bootstrap/tokens',
+			'src/tailwindcss/_tokens.scss:485 -> ../bootstrap/tokens',
 			'src/tailwindcss/index.scss:2 -> ../bootstrap/reset',
 			'src/tailwindcss/index.scss:3 -> ../bootstrap/elements',
 			'src/tailwindcss/index.scss:4 -> ../bootstrap/components',
@@ -2041,7 +2041,7 @@ describe('Tailwind compatibility recipe', () => {
 		const names = [...curation.matchAll(/'([^']+)'/gu)].map((match) => match[1])
 		const reboot = rows.filter((row) => row.form === 'reboot').map((row) => row.selector)
 		expect(reboot).toEqual(names)
-		expect(names).toHaveLength(38)
+		expect(names).toHaveLength(75)
 		expect([...names, 'planted']).not.toEqual(reboot)
 		expect(reboot.slice(1)).not.toEqual(names)
 		expect([...reboot, 'planted']).not.toEqual(names)
@@ -2058,6 +2058,26 @@ describe('Tailwind compatibility recipe', () => {
 			.map(({ selector, longhands }) => ({ selector, longhands }))
 		expect(restores).toEqual(restored)
 		expect(restored).toHaveLength(11)
+		const reverted = requireValue(/\$reverted:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
+		const namesInBase = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
+			['contain', 'cover', 'fill', 'none', 'scale'].map((fit) => `.object-fit-${infix}${fit}`),
+		)
+		expect(
+			[...reverted.matchAll(/'([^']+)':\s*\(\s*([a-z,\s-]+)\)/gu)].map((match) => ({
+				selector: match[1],
+				longhands: requireValue(match[2])
+					.split(',')
+					.map((value) => value.trim())
+					.filter(Boolean),
+			})),
+		).toEqual([
+			{
+				selector: `:is(img, video):is(${namesInBase.join(', ')})`,
+				longhands: ['display', 'max-width', 'height'],
+			},
+		])
+		expect(guide).toContain('`$reverted` map')
+		expect(guide).toContain('`revert` mixin')
 		expect(restored.slice(1)).not.toEqual(restores)
 		expect(restores.slice(1)).not.toEqual(restored)
 		expect([...restores, { selector: 'div:where(.planted)', longhands: ['display'] }]).not.toEqual(
@@ -2072,7 +2092,7 @@ describe('Tailwind compatibility recipe', () => {
 		const documented = rows.filter((row) => row.form === 'scoped').map((row) => row.selector)
 		expect(selectors).toEqual(documented)
 		expect(selectors).toHaveLength(7)
-		expect(rows).toHaveLength(56)
+		expect(rows).toHaveLength(93)
 		expect(selectors.slice(1)).not.toEqual(documented)
 		expect([...selectors, ':where(.table) caption']).not.toEqual(documented)
 		expect(documented.slice(1)).not.toEqual(selectors)
@@ -2148,7 +2168,7 @@ describe('Tailwind compatibility recipe', () => {
 		expect([...counts]).toEqual([
 			['empty reset', 1],
 			['empty bootstrap', 215],
-			['@layer bootstrap {', 47],
+			['@layer bootstrap {', 46],
 			[':where(.table) th {', 1],
 			['.dropstart .dropdown-toggle::after {', 1],
 			['@media (min-width: 40rem) {', 175],
@@ -2184,7 +2204,7 @@ describe('Tailwind compatibility recipe', () => {
 				return roundTrip(css.slice(start, end))
 			})
 			const actual = requireValue(outputs[0])
-			expect(collectStatements(actual)).toHaveLength(8582)
+			expect(collectStatements(actual)).toHaveLength(8588)
 			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
 			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
 				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),
@@ -2382,7 +2402,16 @@ describe('Tailwind compatibility recipe', () => {
 		const firstBase = reversed.indexOf('@layer base {')
 		const reversedTuned = reversed.indexOf(LAYER_STATEMENT, 2)
 		expect(reversedTuned).toBeLessThan(firstBase)
-		expect(reversed.slice(firstBase + 1, firstBase + 1 + preflight.length)).toEqual(preflight)
+		const restoration = statements.indexOf('@layer base {', base + 1)
+		expect(restoration).toBeGreaterThan(tuned)
+		expect(reversed.slice(firstBase, firstBase + 5)).toEqual(
+			statements.slice(restoration, restoration + 5),
+		)
+		const reversedPreflight = reversed.indexOf('@layer base {', firstBase + 1)
+		expect(reversedPreflight).toBeGreaterThan(firstBase)
+		expect(reversed.slice(reversedPreflight + 1, reversedPreflight + 1 + preflight.length)).toEqual(
+			preflight,
+		)
 		expect(reversed[reversedTuned + 1]).toBe('@layer bootstrap {')
 	})
 	it('pins the recipe record to live compiles, candidate membership, and the built-sheet digest', async () => {

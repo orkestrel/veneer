@@ -90,9 +90,11 @@
 					>Bare heading beside a heading class</span
 				><code class="text-body-secondary">h5 p.h5</code
 				><span class="d-block text-body-secondary mt-1"
-					>Bootstrap only and without the layer: both read 20 px. With the layer: the bare
-					<code>h5</code> element reads preflight's 16 px, and the <code>h5</code> class keeps
-					Bootstrap's 20 px.</span
+					>Bootstrap only and without the layer: both read 20 px at weight 500, with an 8 px bottom
+					margin and 24 px line height. With the layer: the bare <code>h5</code> element reads
+					preflight's 16 px at weight 400 with no bottom margin and a 19.2 px line height, and the
+					<code>h5</code> class keeps Bootstrap's 20 px at weight 500, 8 px bottom margin, and 24 px
+					line height.</span
 				>
 			</figcaption>
 		</figure>
@@ -121,9 +123,30 @@
 				<span id="tailwindcss-bare-title" class="d-block fw-semibold">Bare image and list</span>
 				<code class="text-body-secondary">img ul</code>
 				<span class="d-block text-body-secondary mt-1"
-					>Bootstrap only: the image sits inline and the list shows bullets. Both Tailwind faces:
-					preflight makes the image a block and removes the bullets, because the reboot declares
-					neither property.</span
+					>Bootstrap only: the image sits inline and the list shows bullets, a 32 px indent, and a
+					16 px bottom margin. Without the layer: preflight makes the image a block and removes the
+					bullets; the indent and bottom margin stay. With the layer: preflight also removes the
+					bare list's indent and bottom margin. The reboot declares neither the image display nor
+					the list style.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tailwindcss-inline-title">
+			<div class="card-body">
+				<p>Track <code>harbor-route</code> <small>on weekdays</small>.</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tailwindcss-inline-title" class="d-block fw-semibold"
+					>Bare inline code and small text</span
+				>
+				<span>Track <code>harbor-route</code> <small>on weekdays</small>.</span>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: a bare <code>code</code> element reads the reboot's
+					0.875em, 14 px in 16 px text, and a bare <code>small</code> element reads 0.875em. With
+					the layer: preflight sets <code>code</code> to 1em, 16 px, and <code>small</code> to 80%,
+					because the reboot's rules sit in the reset layer under preflight.</span
 				>
 			</figcaption>
 		</figure>
@@ -538,7 +561,10 @@
 				<code class="text-body-secondary">divide-y space-y-2</code>
 				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: no lines between the invoices and no space between the steps. Both
-					Tailwind faces: dividing lines between the invoices and space between the steps.</span
+					Tailwind faces: dividing lines between the invoices and space between the steps. The lines
+					take the text color, #030712 in light mode and #e5e7eb in dark mode with the layer,
+					because the <code>divide-y</code> class sets a width and no color, and preflight's default
+					border color is the text color.</span
 				>
 			</figcaption>
 		</figure>
@@ -562,9 +588,12 @@
 				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only and without the layer: the <code>mt-3</code> class reads 16 px, the
 					<code>gap-4</code> class 24 px, the <code>rounded</code> class 6 px, and the
-					<code>border</code> class draws in Bootstrap's border color. With the layer: 12 px, 16 px,
-					and 4 px, and the border takes the text color, because Tailwind owns every utility name
-					both systems declare.</span
+					<code>border</code> class draws in Bootstrap's border color, #dee2e6 in light mode and
+					#495057 in dark mode. With the layer: 12 px, 16 px, and 4 px, because Tailwind owns every
+					utility name both systems declare. With the layer, the <code>border</code> class keeps
+					Bootstrap's border color in the mapped theme, #d1d5dc in light mode and #4a5565 in dark
+					mode, because the layer supplies the color that Tailwind's rule for the class leaves
+					unset.</span
 				>
 			</figcaption>
 		</figure>
@@ -582,8 +611,9 @@
 				><code class="text-body-secondary">border-1</code
 				><span class="d-block text-body-secondary mt-1"
 					>Bootstrap only: no line, because the <code>border-1</code> class sets a width and no
-					style. Both Tailwind faces: a 1 px line, because preflight gives every element a solid
-					border style.</span
+					style. Both Tailwind faces: a 1 px line in the text color, because preflight gives every
+					element a solid border style in the text color, and Bootstrap's <code>border-1</code> rule
+					sets no color for the layer to supply.</span
 				>
 			</figcaption>
 		</figure>

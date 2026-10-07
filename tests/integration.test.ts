@@ -1101,10 +1101,22 @@ describe('computed Tailwind class relationships', () => {
 		expected.replaceSync(tuned)
 		const recipe = new CSSStyleSheet()
 		recipe.replaceSync(recipeRecord.recipe)
-		for (const layer of ['properties', 'theme', 'base', 'components', 'utilities'])
+		for (const layer of ['properties', 'theme', 'components', 'utilities'])
 			removeLayerBlocks(recipe, layer)
 		for (let index = recipe.cssRules.length - 1; index >= 0; index -= 1)
 			if (recipe.cssRules[index] instanceof CSSPropertyRule) recipe.deleteRule(index)
+		// Match Tailwind's own blocks so Veneer's base restoration stays in sequence.
+		const unexcluded = new CSSStyleSheet()
+		unexcluded.replaceSync(recipeRecord.unexcluded)
+		const preflightBlocks = Array.from(unexcluded.cssRules).filter(
+			(rule) => rule instanceof CSSLayerBlockRule && rule.name === 'base',
+		)
+		expect(preflightBlocks.length).toBeGreaterThan(0)
+		for (const block of preflightBlocks) {
+			const index = Array.from(recipe.cssRules).findIndex((rule) => rule.cssText === block.cssText)
+			expect(index).toBeGreaterThanOrEqual(0)
+			recipe.deleteRule(index)
+		}
 		const rewrites = [
 			{
 				context: '',
