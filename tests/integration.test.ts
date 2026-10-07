@@ -1096,7 +1096,7 @@ describe('computed Tailwind class relationships', () => {
 		)
 		expect(margins).toEqual(['16px', '12px', '16px'])
 	})
-	it('pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge', () => {
+	it('pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge', async () => {
 		const expected = new CSSStyleSheet()
 		expected.replaceSync(tuned)
 		const recipe = new CSSStyleSheet()
@@ -1122,6 +1122,37 @@ describe('computed Tailwind class relationships', () => {
 		expect(omitted).toEqual(rewrites)
 		const remainder = rows.filter((row) => !omitted.includes(row))
 		expect(flattenDeclarations(recipe)).toEqual(remainder)
+		for (const form of ['theme', 'prefix']) {
+			const compiler = await compile(
+				`${LAYER_STATEMENT}\n@import 'tailwindcss'${form === 'prefix' ? ' prefix(tw)' : ''};\n${tuned}${form === 'theme' ? '\n@theme { --spacing: 0.5rem; }' : ''}`,
+				{
+					async loadStylesheet(id) {
+						const sources: Readonly<Record<string, string>> = {
+							tailwindcss: tailwindEntry,
+							'./theme.css': tailwindTheme,
+							'./preflight.css': preflight,
+							'./utilities.css': tailwindUtilities,
+						}
+						return { path: id, base: '', content: requireValue(sources[id]) }
+					},
+				},
+			)
+			const compiled = new CSSStyleSheet()
+			compiled.replaceSync(
+				compiler.build(
+					recipeRecord.candidates.map((name) => (form === 'prefix' ? 'tw:' + name : name)),
+				),
+			)
+			for (const layer of ['properties', 'theme', 'base', 'components', 'utilities'])
+				removeLayerBlocks(compiled, layer)
+			for (let index = compiled.cssRules.length - 1; index >= 0; index -= 1)
+				if (compiled.cssRules[index] instanceof CSSPropertyRule) compiled.deleteRule(index)
+			expect(flattenDeclarations(compiled)).toEqual(remainder)
+			console.info(
+				'M2 recipe sequence',
+				JSON.stringify({ form, declarations: remainder.length, equal: true }),
+			)
+		}
 		expected.insertRule(
 			'@layer bootstrap { .sequence-control { opacity: .5 } }',
 			expected.cssRules.length,

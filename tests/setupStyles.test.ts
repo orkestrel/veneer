@@ -1242,6 +1242,72 @@ import { readTokenRecord } from './setup.js'
 import { mapTokenSheet, substituteTokens, readTokenContrasts } from './setupStyles.js'
 
 describe('token instruments', () => {
+	it('maps spacer utilities by step and property while preserving gutters and component padding', () => {
+		const record = readTokenRecord(tokenRecord)
+		for (const [step, literal] of [
+			[3, '1rem'],
+			[4, '1.5rem'],
+			[5, '3rem'],
+		] as const) {
+			const value = `calc(var(--spacing, 0.25rem) * ${step})`
+			for (const [name, property] of [
+				['m', 'margin'],
+				['m', 'margin-top'],
+				['m', 'margin-right'],
+				['m', 'margin-bottom'],
+				['m', 'margin-left'],
+				['mx', 'margin-left'],
+				['my', 'margin-bottom'],
+				['mt', 'margin-top'],
+				['mb', 'margin-bottom'],
+				['ms', 'margin-left'],
+				['me', 'margin-right'],
+				['p', 'padding'],
+				['p', 'padding-top'],
+				['p', 'padding-right'],
+				['p', 'padding-bottom'],
+				['p', 'padding-left'],
+				['px', 'padding-right'],
+				['py', 'padding-top'],
+				['pt', 'padding-top'],
+				['pb', 'padding-bottom'],
+				['ps', 'padding-left'],
+				['pe', 'padding-right'],
+				['gap', 'gap'],
+				['gap', 'row-gap'],
+				['gap', 'column-gap'],
+				['row-gap', 'row-gap'],
+				['column-gap', 'column-gap'],
+			] as const) {
+				for (const band of ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-']) {
+					const row = { selector: `.${name}-${band}${step}`, property, value: literal, context: '' }
+					const actual = substituteTokens([row], record)[0]
+					const style = document.createElement('span').style
+					style.setProperty(property, value)
+					expect(actual?.value).toBe(style.getPropertyValue(property))
+				}
+			}
+			for (const [selector, property] of [
+				[`.g-${step}`, '--bs-gutter-x'],
+				[`.gx-lg-${step}`, '--bs-gutter-x'],
+				[`.gy-md-${step}`, '--bs-gutter-y'],
+				['.row', '--bs-gutter-x'],
+				['.card-body', 'padding'],
+				['.btn', 'padding'],
+				[`.p-${step} .child`, 'padding'],
+				[`.p-${step}:hover`, 'padding'],
+				[`.p-${step}, .card-body`, 'padding'],
+				[`.m-${step}`, 'padding'],
+				[`.p-${step}`, 'margin'],
+				[`.p-2`, 'padding'],
+			] as const) {
+				const row = { selector, property, value: literal, context: '' }
+				expect(substituteTokens([row], record)).toEqual([row])
+			}
+			const row = { selector: `.p-md-${step}`, property: 'padding', value: '7rem', context: '' }
+			expect(substituteTokens([row], record)).toEqual([row])
+		}
+	})
 	it('substitutes each spelling once and preserves shorthand variables in the independent sheet', () => {
 		const record = readTokenRecord(tokenRecord)
 		const css =

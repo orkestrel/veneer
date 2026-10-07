@@ -115,6 +115,23 @@ export function substituteTokens(
 		value += declaration.slice(position, -1)
 		const scale = record.scale.find(
 			(entry) =>
+				(entry.role.startsWith('spacer-') &&
+					row.value === entry.literal &&
+					row.selector.split(',').every((selector) => {
+						const match =
+							/^\.(m[xytsbe]?|p[xytsbe]?|gap|row-gap|column-gap)(?:-(?:sm|md|lg|xl|xxl))?-([345])$/u.exec(
+								selector.trim(),
+							)
+						if (!match || entry.role !== 'spacer-' + match[2]) return false
+						const family = requireValue(match[1])
+						return family.startsWith('m')
+							? /^margin(?:-(?:top|right|bottom|left))?$/u.test(row.property)
+							: family.startsWith('p')
+								? /^padding(?:-(?:top|right|bottom|left))?$/u.test(row.property)
+								: family === 'gap'
+									? ['gap', 'row-gap', 'column-gap'].includes(row.property)
+									: family === row.property
+					})) ||
 				row.property ===
 					'--bs-' +
 						entry.role.replace(/^shadow/u, 'box-shadow').replace(/^radius/u, 'border-radius') ||

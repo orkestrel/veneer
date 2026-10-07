@@ -212,7 +212,7 @@ await new GuideCommand({
 					),
 			)
 			expect(live).toEqual(expected)
-			expect(live).toHaveLength(67)
+			expect(live).toHaveLength(70)
 			expect(planted).not.toEqual(expected)
 			expect(removed).not.toEqual(expected)
 		})

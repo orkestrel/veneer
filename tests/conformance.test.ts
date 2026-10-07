@@ -7,6 +7,8 @@ import { isRecord, isString } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compile, compileString } from 'sass'
+import { chromium } from 'playwright'
+import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { parse } from 'postcss'
 import {
 	readTokenRecord,
@@ -1175,6 +1177,77 @@ import {
 } from './setupServer.js'
 
 describe('Tailwind compatibility recipe', () => {
+	it('maps spacer steps consistently across base, responsive, and axis names in the recipe', async () => {
+		const names = ['p-5', 'p-md-5', 'gap-5', 'column-gap-5', 'px-5', 'px-lg-4', 'p-4', 'p-md-3']
+		const forms = [
+			{ face: 'bootstrap', css: readFileSync(BOOTSTRAP_SHEET_PATH, 'utf8'), factor: 1 },
+			{ face: 'recipe', css: await compileRecipe(RECIPE_INPUT, names), factor: 1 },
+			{
+				face: 'theme',
+				css: await compileRecipe(RECIPE_INPUT + '\n@theme { --spacing: 0.5rem; }', names),
+				factor: 2,
+			},
+			{
+				face: 'prefix',
+				css: await compileRecipe(
+					RECIPE_INPUT.replace("@import 'tailwindcss';", "@import 'tailwindcss' prefix(tw);"),
+					names.map((name) => 'tw:' + name),
+				),
+				factor: 1,
+			},
+		]
+		const options = resolveBrowser(resolvePinnedBrowser(), process.platform, process.env)
+		const browser = options.connectOptions
+			? await chromium.connect(options.connectOptions.wsEndpoint)
+			: await chromium.launch(options.launchOptions)
+		try {
+			const page = await browser.newPage()
+			for (const { face, css, factor } of forms) {
+				const base = face === 'prefix' ? 'tw:' : ''
+				const classes = [
+					base + 'p-5',
+					'p-md-5',
+					base + 'gap-5',
+					'column-gap-5',
+					base + 'px-5',
+					base + 'px-5 px-lg-4',
+					base + 'p-4',
+					base + 'p-4 p-md-3',
+				]
+				await page.setContent(
+					`<style>${css}</style>${classes.map((name) => `<div data-spacing class="${name}"></div>`).join('')}`,
+				)
+				for (const width of [390, 1280]) {
+					await page.setViewportSize({ width, height: 800 })
+					const values = await page.locator('[data-spacing]').evaluateAll((elements) =>
+						elements.map((element, index) => {
+							const style = getComputedStyle(element)
+							return index === 2 || index === 3 ? style.columnGap : style.paddingLeft
+						}),
+					)
+					console.info('Spacer conformance', JSON.stringify({ face, width, values }))
+					const bootstrap = face === 'bootstrap'
+					const step5 = bootstrap ? '48px' : `${20 * factor}px`
+					const step4 = bootstrap ? '24px' : `${16 * factor}px`
+					const step3 = bootstrap ? '16px' : `${12 * factor}px`
+					expect
+						.soft(values)
+						.toEqual([
+							step5,
+							width === 1280 ? step5 : '0px',
+							step5,
+							step5,
+							step5,
+							width === 1280 ? step4 : step5,
+							step4,
+							width === 1280 ? step3 : step4,
+						])
+				}
+			}
+		} finally {
+			await browser.close()
+		}
+	}, 60000)
 	it('admits only Tailwind Sass uses of Bootstrap across styles faces', () => {
 		const result = scanStyleLoads(readStyleSources())
 		expect(
@@ -1187,7 +1260,7 @@ describe('Tailwind compatibility recipe', () => {
 			.sort()
 		console.info(JSON.stringify(admitted))
 		expect(admitted).toEqual([
-			'src/tailwindcss/_tokens.scss:437 -> ../bootstrap/tokens',
+			'src/tailwindcss/_tokens.scss:440 -> ../bootstrap/tokens',
 			'src/tailwindcss/index.scss:2 -> ../bootstrap/reset',
 			'src/tailwindcss/index.scss:3 -> ../bootstrap/elements',
 			'src/tailwindcss/index.scss:4 -> ../bootstrap/components',
@@ -1208,7 +1281,7 @@ describe('Tailwind compatibility recipe', () => {
 			...record.scale.map((row) => ({ selector: `[data-scale=${row.role}]`, value: row.value })),
 		]
 		expect(record.palette).toHaveLength(126)
-		expect(record.scale).toHaveLength(26)
+		expect(record.scale).toHaveLength(29)
 		const variants = [
 			source,
 			source + '\n$palette: map.set($palette, "#0d6efe", "#155dfc");',
@@ -1826,6 +1899,7 @@ describe('Tailwind compatibility recipe', () => {
 		)
 		const fallback = tuned.replace('position: -webkit-sticky;', '')
 		const rotation = tuned.replace('rotate(360deg)', 'rotate(180deg)')
+		let spacerPrefixes = 0
 		const readings = [lifted, tuned, fallback, rotation].map((text, index) => {
 			const root = parse(text)
 			root.walkDecls((declaration) => {
@@ -1849,6 +1923,25 @@ describe('Tailwind compatibility recipe', () => {
 						value.slice(0, occurrence.offset) +
 						replacement +
 						value.slice(occurrence.offset + occurrence.literal.length)
+				}
+				if (
+					index === 0 &&
+					declaration.prop === '-moz-column-gap' &&
+					declaration.parent?.type === 'rule'
+				) {
+					const match = /^\.column-gap(?:-(?:sm|md|lg|xl|xxl))?-([345])$/u.exec(
+						declaration.parent.selector,
+					)
+					if (match) {
+						const spacer = requireValue(
+							record.scale.find(
+								(row) => row.role === 'spacer-' + match[1] && row.literal === value,
+							),
+							'Unrecorded spacer prefix: ' + declaration.parent.selector + ': ' + value,
+						)
+						value = spacer.value
+						spacerPrefixes += 1
+					}
 				}
 				declaration.value = value
 			})
@@ -1914,6 +2007,7 @@ describe('Tailwind compatibility recipe', () => {
 		})
 		const original = requireValue(readings[0])
 		const adopted = requireValue(readings[1])
+		expect(spacerPrefixes).toBe(18)
 		// Withheld, copied, and restored selectors have no counterpart; layers can move.
 		const shared = [...original.rules.keys()].filter((key) => adopted.rules.has(key))
 		expect(shared.length).toBeGreaterThan(0)
@@ -1926,6 +2020,7 @@ describe('Tailwind compatibility recipe', () => {
 				shared: shared.length,
 				prefixed: shared.filter((key) => requireValue(original.rules.get(key)).length > 0).length,
 				keyframes: original.animations.length,
+				spacerPrefixes,
 			}),
 		)
 		const expected = shared.map((key) => [key, original.rules.get(key)])

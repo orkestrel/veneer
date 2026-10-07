@@ -127,6 +127,9 @@ $palette: (
 	'#ffffff': '#ffffff',
 );
 $scale: (
+	'spacer-3': 'calc(var(--spacing, 0.25rem) * 3)',
+	'spacer-4': 'calc(var(--spacing, 0.25rem) * 4)',
+	'spacer-5': 'calc(var(--spacing, 0.25rem) * 5)',
 	'breakpoint-sm': '40rem',
 	'breakpoint-sm-down': '39.99875rem',
 	'container-sm': '40rem',

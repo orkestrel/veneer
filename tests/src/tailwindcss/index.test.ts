@@ -497,6 +497,42 @@ describe('tailwindcss entry', () => {
 		}
 	})
 	it('derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else', () => {
+		const readSpacingSequences = (inputSheet: CSSStyleSheet) => {
+			const pending = new Map<string, string>()
+			for (const { rule, context } of scanSheetRules(inputSheet)) {
+				if (!(rule instanceof CSSStyleRule)) continue
+				const match = /^\.(m|p|gap)(?:-(?:sm|md|lg|xl|xxl))?-[345]$/u.exec(rule.selectorText)
+				if (!match) continue
+				const property = match[1] === 'm' ? 'margin' : match[1] === 'p' ? 'padding' : 'gap'
+				const value = rule.style.getPropertyValue(property)
+				if (!value.includes('var(')) continue
+				// Chromium retains the variable shorthand but serializes its longhands as empty.
+				for (const name of rule.style) {
+					if (rule.style.getPropertyValue(name) !== '') continue
+					pending.set(
+						JSON.stringify([
+							context,
+							rule.selectorText,
+							name,
+							rule.style.getPropertyPriority(name),
+						]),
+						value,
+					)
+				}
+			}
+			const sequences = readSequences(inputSheet)
+			const normalize = (rows: readonly SheetOccurrence[], priority: string) =>
+				rows.map((row) => ({
+					...row,
+					value:
+						pending.get(JSON.stringify([row.context, row.selector, row.property, priority])) ??
+						row.value,
+				}))
+			return {
+				normal: normalize(sequences.normal, ''),
+				important: normalize(sequences.important, 'important'),
+			}
+		}
 		const rows = readCuration(guide)
 		const curated = rows.filter((row) => row.form === 'reboot').map((row) => row.selector)
 		const utilityNames = new Set(
@@ -662,7 +698,7 @@ describe('tailwindcss entry', () => {
 				(entry) =>
 					entry.selector !== '[hidden]' && !shared.some((name) => entry.selector === `.${name}`),
 			)
-			expect(readSequences(adopted.sheet)).toEqual({ normal: expected, important })
+			expect(readSpacingSequences(adopted.sheet)).toEqual({ normal: expected, important })
 			expect(readPlacement(adopted.sheet).filter((entry) => !entry.important)).toEqual(locations)
 			expect(readPlacement(adopted.sheet).filter((entry) => entry.important)).toEqual(
 				placement.filter(
@@ -684,11 +720,18 @@ describe('tailwindcss entry', () => {
 					'xl container breakpoint',
 					sheet.replace('@media (min-width: 80rem)', '@media (min-width: 1200px)'),
 				],
+				[
+					'spacer shorthand reference',
+					sheet.replace(
+						'.m-sm-3 {\n    margin: calc(var(--spacing, 0.25rem) * 3)',
+						'.m-sm-3 {\n    margin: calc(var(--spacing, 0.25rem) * 4)',
+					),
+				],
 			] as const) {
 				expect({ [label]: changed }).not.toEqual({ [label]: sheet })
 				const control = adoptSheet(changed)
 				try {
-					expect({ [label]: readSequences(control.sheet) }).not.toEqual({
+					expect({ [label]: readSpacingSequences(control.sheet) }).not.toEqual({
 						[label]: { normal: expected, important },
 					})
 				} finally {
