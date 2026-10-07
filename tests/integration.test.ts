@@ -449,7 +449,17 @@ describe('preflight reset drift', () => {
 			const stripped = requireValue(readings[3]?.[index])
 			const classes = { inherit: 0, currentcolor: 0, absolute: 0 }
 			expect(row.preflight.size).toBeGreaterThan(0)
-			for (const [longhand, declared] of row.preflight) {
+			const linkLonghands = new Set(
+				[...row.preflight.keys()].filter(
+					(longhand) =>
+						row.name === 'a' && (longhand === 'color' || longhand.includes('text-decoration')),
+				),
+			)
+			for (const longhand of linkLonghands)
+				expect(row.values.get(longhand)).toBe(lifted.values.get(longhand))
+			for (const [longhand, declared] of [...row.preflight].filter(
+				([candidateLonghand]) => !linkLonghands.has(candidateLonghand),
+			)) {
 				const category =
 					declared === 'inherit'
 						? 'inherit'
@@ -964,10 +974,10 @@ describe('computed Tailwind class relationships', () => {
 			['recipe', restored],
 		] as const) {
 			for (const [name, property, bootstrapValue, recipeValue] of [
-				['w-25', 'width', '160px', '100px'],
-				['w-100', 'width', '640px', '400px'],
-				['top-50', 'top', '50%', '200px'],
-				['start-100', 'inset-inline-start', '100%', '400px'],
+				['w-25', 'width', '160px', '160px'],
+				['w-100', 'width', '640px', '640px'],
+				['top-50', 'top', '50%', '50%'],
+				['start-100', 'inset-inline-start', '100%', '100%'],
 			] as const) {
 				const value = requireValue(
 					readings.find((row) => row.name === name && row.width === 640),
@@ -982,7 +992,12 @@ describe('computed Tailwind class relationships', () => {
 			return flattenDeclarations(sheet)
 		})
 		for (const [index, row] of restored.entries()) {
-			const reference = requireValue((utilities.has(row.name) ? tailwind : tunedAlone)[index])
+			const reference = requireValue(
+				(utilities.has(row.name) &&
+				!/^(?:[wh]-(?:25|50|75|100)|(?:top|bottom|start|end)-(?:50|100))$/u.test(row.name)
+					? tailwind
+					: tunedAlone)[index],
+			)
 			const supplied = requireValue(declared[1]).filter(
 				(entry) => utilities.has(row.name) && entry.selector === `.${row.name}`,
 			)

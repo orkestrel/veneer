@@ -1260,7 +1260,7 @@ describe('Tailwind compatibility recipe', () => {
 			.sort()
 		console.info(JSON.stringify(admitted))
 		expect(admitted).toEqual([
-			'src/tailwindcss/_tokens.scss:485 -> ../bootstrap/tokens',
+			'src/tailwindcss/_tokens.scss:473 -> ../bootstrap/tokens',
 			'src/tailwindcss/index.scss:2 -> ../bootstrap/reset',
 			'src/tailwindcss/index.scss:3 -> ../bootstrap/elements',
 			'src/tailwindcss/index.scss:4 -> ../bootstrap/components',
@@ -2045,6 +2045,12 @@ describe('Tailwind compatibility recipe', () => {
 		expect([...names, 'planted']).not.toEqual(reboot)
 		expect(reboot.slice(1)).not.toEqual(names)
 		expect([...reboot, 'planted']).not.toEqual(names)
+
+		const unscoped = requireValue(/\$unscoped:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
+		const tags = [...unscoped.matchAll(/'([^']+)':\s*true/gu)].map((match) => match[1])
+		expect(tags).toEqual(['a'])
+		expect(guide).toContain('| unscoped | `a` |')
+		expect(guide).toContain('`$unscoped`')
 		const defaults = requireValue(/\$restored:\s*\(([\s\S]*?)\n\);/u.exec(configuration)?.[1])
 		const restored = [...defaults.matchAll(/'([^']+)':\s*\(\s*([a-z,\s-]+)\)/gu)].map((match) => ({
 			selector: match[1],
@@ -2117,7 +2123,15 @@ describe('Tailwind compatibility recipe', () => {
 		const utilities = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
 		)
-		expect(shared).toEqual(record.shared.filter((name) => utilities.has(name)).sort())
+		expect(shared).toEqual(
+			record.shared
+				.filter(
+					(name) =>
+						utilities.has(name) &&
+						!/^(?:[wh]-(?:25|50|75|100)|(?:top|bottom|start|end)-(?:50|100))$/u.test(name),
+				)
+				.sort(),
+		)
 	})
 
 	it('recreates the tuned built sheet from its Sass barrel after one round trip', () => {
@@ -2167,8 +2181,8 @@ describe('Tailwind compatibility recipe', () => {
 		expect(stack).toEqual([])
 		expect([...counts]).toEqual([
 			['empty reset', 1],
-			['empty bootstrap', 215],
-			['@layer bootstrap {', 46],
+			['empty bootstrap', 231],
+			['@layer bootstrap {', 48],
 			[':where(.table) th {', 1],
 			['.dropstart .dropdown-toggle::after {', 1],
 			['@media (min-width: 40rem) {', 175],
@@ -2204,7 +2218,7 @@ describe('Tailwind compatibility recipe', () => {
 				return roundTrip(css.slice(start, end))
 			})
 			const actual = requireValue(outputs[0])
-			expect(collectStatements(actual)).toHaveLength(8588)
+			expect(collectStatements(actual)).toHaveLength(8646)
 			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
 			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
 				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),

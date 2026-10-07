@@ -13,8 +13,9 @@ import recipeRecord from '../../fixtures/tailwindcss/recipe.json'
 import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { render, readStyle } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '../../../src/core/constants.js'
-import { readStyle } from '@orkestrel/test/browser'
 import {
 	collectLeaves,
 	collectSelectorClasses,
@@ -133,12 +134,133 @@ describe('tailwindcss entry', () => {
 			})),
 		)
 	})
+	it('keeps the whole link block and Bootstrap percentages under the recipe', async () => {
+		const compiler = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${sheet}`, {
+			async loadStylesheet(id) {
+				const sources: Readonly<Record<string, string>> = {
+					tailwindcss: tailwind,
+					'./theme.css': theme,
+					'./preflight.css': preflight,
+					'./utilities.css': utilities,
+				}
+				return { path: id, base: '', content: requireValue(sources[id]) }
+			},
+		})
+		const recipe = compiler.build(['no-underline', 'w-full', 'w-100', 'top-50', 'start-100'])
+		for (const [mode, color, hover] of [
+			['light', 'rgb(21, 93, 252)', 'rgb(17, 74, 202)'],
+			['dark', 'rgb(142, 197, 255)', 'rgb(165, 209, 255)'],
+		]) {
+			const adopted = adoptSheet(recipe)
+			const fixture = render(
+				`<div data-bs-theme="${mode}"><a href="#bare">Bare AS5 link</a><a class="pe-auto">Classed anchor</a><a data-placeholder>Placeholder anchor</a><a class="no-underline" href="#utility">Utility link</a><nav class="nav"><a class="nav-link" href="#nav">Navigation link</a></nav><a class="btn btn-primary" href="#button">Button link</a></div>`,
+			)
+			try {
+				await page.getByRole('link', { name: 'Button link', exact: true }).hover()
+				const bare = requireValue(fixture.querySelector('a[href="#bare"]'))
+				const placeholder = requireValue(fixture.querySelector('a[data-placeholder]'))
+				expect(readStyle(bare, 'text-decoration-line')).toBe('underline')
+				expect(readStyle(bare, 'color')).toBe(color)
+				expect(readStyle(requireValue(fixture.querySelector('.pe-auto')), 'color')).toBe(color)
+				expect(
+					readStyle(requireValue(fixture.querySelector('.pe-auto')), 'text-decoration-line'),
+				).toBe('underline')
+				expect(readStyle(requireValue(fixture.querySelector('.nav-link')), 'color')).toBe(color)
+				expect(readStyle(placeholder, 'color')).toBe(
+					readStyle(requireValue(placeholder.parentElement), 'color'),
+				)
+				expect(readStyle(placeholder, 'text-decoration-line')).toBe('none')
+				for (const selector of ['.no-underline', '.nav-link', '.btn'])
+					expect(
+						readStyle(requireValue(fixture.querySelector(selector)), 'text-decoration-line'),
+					).toBe('none')
+				expect(readStyle(requireValue(fixture.querySelector('.btn')), 'color')).toBe(
+					'rgb(255, 255, 255)',
+				)
+				await page.getByRole('link', { name: 'Bare AS5 link', exact: true }).hover()
+				expect(readStyle(bare, 'color')).toBe(hover)
+				console.info(
+					'Link form',
+					JSON.stringify({
+						mode,
+						color,
+						hover,
+						placeholder: readStyle(placeholder, 'color'),
+						decoration: 'underline',
+						utility: 'none',
+						nav: 'none',
+						button: 'none',
+					}),
+				)
+				const rules = scanSheetRules(adopted.sheet).filter(
+					({ rule }) => rule instanceof CSSStyleRule,
+				)
+				const links = rules.filter(
+					({ rule, layer }) =>
+						layer === 'bootstrap' &&
+						rule instanceof CSSStyleRule &&
+						!rule.selectorText.includes(':where(') &&
+						/^a(?:$|:)/u.test(rule.selectorText),
+				)
+				expect(links).toHaveLength(3)
+				const component = rules.findIndex(
+					({ rule }) => rule instanceof CSSStyleRule && rule.selectorText === '.lead',
+				)
+				for (const link of links) expect(rules.indexOf(link)).toBeLessThan(component)
+				const undo = links.find(
+					({ rule }) => rule instanceof CSSStyleRule && rule.selectorText.includes(':not([href])'),
+				)
+				if (!(undo?.rule instanceof CSSStyleRule)) throw new Error('Missing placeholder undo rule')
+				expect(undo.rule.style.color).toBe('inherit')
+				expect(undo.rule.style.textDecoration).toBe('none')
+				for (const { rule } of links) {
+					if (rule instanceof CSSStyleRule) rule.selectorText = ':not(*)'
+				}
+				expect(readStyle(bare, 'text-decoration-line')).toBe('none')
+				expect(readStyle(bare, 'color')).not.toBe(hover)
+			} finally {
+				fixture.remove()
+				adopted.release()
+			}
+		}
+		const percentages = readClassLonghands(
+			['w-100', 'top-50', 'start-100', 'w-full'],
+			[640],
+			[recipe],
+		)
+		expect(
+			percentages.map((row, index) =>
+				row.values.get(['width', 'top', 'inset-inline-start', 'width'][index] ?? ''),
+			),
+		).toEqual(['640px', '50%', '100%', '640px'])
+		const foreign = readClassLonghands(
+			['w-100', 'top-50', 'start-100'],
+			[640],
+			[recipeRecord.unexcluded],
+		)
+		expect(
+			foreign.map((row, index) =>
+				row.values.get(['width', 'top', 'inset-inline-start'][index] ?? ''),
+			),
+		).toEqual(['400px', '200px', '400px'])
+		console.info(
+			'Percentage form',
+			JSON.stringify({
+				recipe: ['640px', '50%', '100%', '640px'],
+				tailwind: ['400px', '200px', '400px'],
+			}),
+		)
+	})
 	it('derives supplied longhands from every shared utility and rejects missing, extra, and newly dropped declarations', () => {
 		const utilityNames = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
 		)
 		const shared = comparison.shared.filter((name) => utilityNames.has(name))
+		const withheld = shared.filter(
+			(name) => !/^(?:[wh]-(?:25|50|75|100)|(?:top|bottom|start|end)-(?:50|100))$/u.test(name),
+		)
 		expect(shared).toHaveLength(192)
+		expect(withheld).toHaveLength(176)
 		const outcomes = [
 			{ bootstrap: lifted, supplied: sheet },
 			{ bootstrap: lifted, supplied: sheet.replace(/\.border \{[^}]+\}/u, '') },
@@ -155,9 +277,10 @@ describe('tailwindcss entry', () => {
 			foreignSheet.replaceSync(recipeRecord.unexcluded)
 			const tuned = new CSSStyleSheet()
 			tuned.replaceSync(supplied)
-			const declarations = [original, foreignSheet, tuned].map((css) =>
+			const declarations = [original, foreignSheet, tuned].map((css, position) =>
 				scanSheetRules(css).flatMap(({ rule, layer, context }) =>
-					rule instanceof CSSStyleRule && shared.some((name) => rule.selectorText === `.${name}`)
+					rule instanceof CSSStyleRule &&
+					(position < 2 ? shared : withheld).some((name) => rule.selectorText === `.${name}`)
 						? [{ rule, layer, context }]
 						: [],
 				),
@@ -213,7 +336,8 @@ describe('tailwindcss entry', () => {
 							value: values.get(property),
 							initial: defaults.get(property),
 						})
-						if (reason === 'supplied') expected.push(`${name} ${property}`)
+						if (reason === 'supplied' && withheld.includes(name))
+							expected.push(`${name} ${property}`)
 					}
 					element.remove()
 				}
@@ -225,13 +349,32 @@ describe('tailwindcss entry', () => {
 						return `${rule.selectorText.slice(1)} ${property}`
 					})
 				})
-				if (index === 0) console.info('Supplement derivation', JSON.stringify(drops))
-				return { expected: expected.sort(), actual: actual.sort(), drops }
+				const remaining = drops.filter(({ name }) => withheld.includes(name))
+				if (index === 0) {
+					console.info('Supplement derivation', JSON.stringify(remaining))
+					console.info(
+						'Supplement counts',
+						JSON.stringify(
+							[drops, remaining].map((population, populationIndex) => ({
+								withheld: populationIndex === 0 ? shared.length : withheld.length,
+								dropped: population.length,
+								names: new Set(population.map(({ name }) => name)).size,
+								equivalent: population.filter(({ reason }) => reason === 'logical equivalent')
+									.length,
+								initial: population.filter(({ reason }) => reason === 'non-inherited initial value')
+									.length,
+								supplied: population.filter(({ reason }) => reason === 'supplied').length,
+								exclusions: 1833,
+							})),
+						),
+					)
+				}
+				return { expected: expected.sort(), actual: actual.sort(), drops: remaining }
 			} finally {
 				frame.release()
 			}
 		})
-		expect(new Set(requireValue(outcomes[0]).drops.map(({ name }) => name)).size).toBe(62)
+		expect(new Set(requireValue(outcomes[0]).drops.map(({ name }) => name)).size).toBe(58)
 		for (const index of [0, 4]) expect(outcomes[index]?.actual).toEqual(outcomes[index]?.expected)
 		for (const index of [1, 2, 3])
 			expect(outcomes[index]?.actual).not.toEqual(outcomes[index]?.expected)
@@ -534,17 +677,20 @@ describe('tailwindcss entry', () => {
 		}
 		expect(/--bs-[\w-]+\s*:/u.test(sheet)).toBe(true)
 	})
-	it('declares every lifted class name except the 192 withheld names', () => {
+	it('declares every lifted class name except the 176 withheld names', () => {
 		const utilityNames = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
 		)
 		const shared = comparison.shared.filter((name) => utilityNames.has(name))
+		const withheld = shared.filter(
+			(name) => !/^(?:[wh]-(?:25|50|75|100)|(?:top|bottom|start|end)-(?:50|100))$/u.test(name),
+		)
 		expect(shared).toHaveLength(192)
 		const adopted = adoptSheet(sheet)
 		const original = adoptSheet(lifted)
 		try {
 			const expected = collectSheetClasses(original.sheet).filter(
-				(name) => !shared.includes(name) || ['border', 'text-nowrap', 'text-wrap'].includes(name),
+				(name) => !withheld.includes(name) || ['border', 'text-nowrap', 'text-wrap'].includes(name),
 			)
 			expect(collectSheetClasses(adopted.sheet)).toEqual(expected)
 			adopted.sheet.insertRule(
@@ -626,6 +772,9 @@ describe('tailwindcss entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
 		)
 		const shared = comparison.shared.filter((name) => utilityNames.has(name))
+		const withheld = shared.filter(
+			(name) => !/^(?:[wh]-(?:25|50|75|100)|(?:top|bottom|start|end)-(?:50|100))$/u.test(name),
+		)
 		const original = adoptSheet(lifted)
 		const adopted = adoptSheet(sheet)
 		try {
@@ -700,12 +849,16 @@ describe('tailwindcss entry', () => {
 				const boundary = next < 0 ? sequences.normal.length : next
 				const chunk = sequences.normal.slice(index, boundary)
 				const sites = normal.slice(index, boundary)
-				if (!shared.some((name) => first.selector === `.${name}`)) {
+				if (!withheld.some((name) => first.selector === `.${name}`)) {
 					expected.push(...chunk)
 					const reboot = index >= start && index < end
 					locations.push(...sites.map((entry) => (reboot ? { ...entry, layer: 'reset' } : entry)))
 					if (reboot) {
 						originals += 1
+						if (/^a(?:$|:)/u.test(first.selector)) {
+							expected.push(...chunk)
+							locations.push(...sites)
+						}
 						const copy = restrictSelector(first.selector, curated)
 						if (copy !== undefined) {
 							const normalized = new CSSStyleSheet()
@@ -808,7 +961,7 @@ describe('tailwindcss entry', () => {
 			expect(scoped).toBe(8)
 			const important = sequences.important.filter(
 				(entry) =>
-					entry.selector !== '[hidden]' && !shared.some((name) => entry.selector === `.${name}`),
+					entry.selector !== '[hidden]' && !withheld.some((name) => entry.selector === `.${name}`),
 			)
 			expect(readSpacingSequences(adopted.sheet)).toEqual({ normal: expected, important })
 			expect(readPlacement(adopted.sheet).filter((entry) => !entry.important)).toEqual(locations)
@@ -817,7 +970,7 @@ describe('tailwindcss entry', () => {
 					(entry) =>
 						entry.important &&
 						entry.selector !== '[hidden]' &&
-						!shared.some((name) => entry.selector === `.${name}`),
+						!withheld.some((name) => entry.selector === `.${name}`),
 				),
 			)
 			for (const [label, changed] of [
@@ -893,6 +1046,15 @@ describe('tailwindcss entry', () => {
 				return [{ original: rule.selectorText, compound: undefined, copy, context }]
 			})
 			expect(pairs).toHaveLength(72)
+			for (const { rule, context } of reboot) {
+				if (/^a(?:$|:)/u.test(rule.selectorText))
+					pairs.push({
+						original: rule.selectorText,
+						compound: undefined,
+						copy: rule.selectorText,
+						context,
+					})
+			}
 			for (const row of rows.filter((entry) => entry.form === 'scoped')) {
 				const match = requireValue(/^:where\(\.([\w-]+)\) ([a-z]+)$/u.exec(row.selector))
 				for (const { rule, context } of reboot) {
@@ -911,7 +1073,7 @@ describe('tailwindcss entry', () => {
 				}
 			}
 			console.info('Precedence count', pairs.length)
-			expect(pairs).toHaveLength(80)
+			expect(pairs).toHaveLength(83)
 			const readings = await readSpecificities(pairs.flatMap((pair) => [pair.original, pair.copy]))
 
 			const copy = requireValue(/:where\(\.table\) tr \{[^}]+\}/u.exec(sheet)?.[0])
@@ -933,6 +1095,7 @@ describe('tailwindcss entry', () => {
 						const position = entries.findIndex(
 							(entry, offset) =>
 								!consumed.has(offset) &&
+								entry.layer === 'bootstrap' &&
 								entry.rule.selectorText === pair.copy &&
 								entry.context === pair.context,
 						)
@@ -1020,6 +1183,14 @@ describe('tailwindcss entry', () => {
 							while (pending.length > 0) {
 								const rule = requireValue(pending.pop())
 								if (rule instanceof host.CSSStyleRule) {
+									if (
+										row.witness.includes('<a ') &&
+										/^a(?:$|:)/u.test(rule.selectorText) &&
+										!rule.selectorText.includes(':where(') &&
+										rule.parentRule instanceof host.CSSLayerBlockRule &&
+										rule.parentRule.name === 'bootstrap'
+									)
+										rule.selectorText = ':not(*)'
 									if (row.form === 'reboot' && rule.selectorText.includes(':where(')) {
 										rule.selectorText = rule.selectorText
 											.replaceAll(

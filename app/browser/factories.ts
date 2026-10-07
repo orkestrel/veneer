@@ -248,7 +248,11 @@ export function createShape(document: Document, template: Template, name: string
 			return specimen
 		}
 		case 'size': {
-			const frame = buildElement(document, 'div', 'ratio ratio-21x9 border rounded overflow-hidden')
+			const frame = buildElement(
+				document,
+				'div',
+				`ratio ratio-21x9 border rounded${/^(?:[wh]-|m[wh]-)/u.test(name) ? '' : ' overflow-hidden'}`,
+			)
 			const area = buildElement(document, 'div')
 			area.append(
 				buildElement(

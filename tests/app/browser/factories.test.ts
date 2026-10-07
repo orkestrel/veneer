@@ -1,5 +1,6 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
+import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import { requireValue } from '@orkestrel/test'
 import {
 	mount,
@@ -518,6 +519,42 @@ describe('createSection', () => {
 		}
 	})
 
+	it('keeps sizing percentage bars in unclipped ratio frames under every face', () => {
+		for (const css of [sheet, sheet + '\n' + unexcluded, recipe]) {
+			const adopted = adoptSheet(css)
+			const host = mount(document.createElement('div'))
+			host.style.width = '640px'
+			try {
+				for (const axis of ['w', 'h']) {
+					for (const percentage of [25, 50, 75, 100]) {
+						const name = `${axis}-${percentage}`
+						const frame = createShape(document, 'size', name)
+						host.append(frame)
+						const area = requireValue(frame.firstElementChild)
+						const bar = requireValue(area.firstElementChild)
+						const property = axis === 'w' ? 'width' : 'height'
+						expect(
+							Math.abs(
+								bar.getBoundingClientRect()[property] -
+									(area.getBoundingClientRect()[property] * percentage) / 100,
+							),
+						).toBeLessThan(1)
+						expect(getComputedStyle(frame).overflow).toBe('visible')
+						expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(
+							frame.getBoundingClientRect().right + 1,
+						)
+						expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+							frame.getBoundingClientRect().bottom + 1,
+						)
+						frame.remove()
+					}
+				}
+			} finally {
+				host.remove()
+				adopted.release()
+			}
+		}
+	})
 	it('orders shadows by size and leaves contextual colors and shadows on the page surface', () => {
 		const host = createShell(document, 'bootstrap', 'light')
 		expect(

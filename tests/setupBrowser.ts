@@ -1360,6 +1360,31 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 		narrow: Object.freeze({ bootstrap: 'auto', unexcluded: 'auto', tailwindcss: 'auto' }),
 		minimum: Object.freeze({ bootstrap: 576, unexcluded: 576, tailwindcss: 640 }),
 	}),
+	Object.freeze({
+		specimen: 'Hierarchy depth',
+		subject: 'a',
+		property: 'text-decoration-line',
+		values: Object.freeze({
+			bootstrap: 'underline',
+			unexcluded: 'underline',
+			tailwindcss: 'underline',
+		}),
+	}),
+	Object.freeze({
+		specimen: 'Hierarchy depth',
+		subject: 'a',
+		property: 'color',
+		values: Object.freeze({
+			bootstrap: 'rgb(13, 110, 253)',
+			unexcluded: 'rgb(13, 110, 253)',
+			tailwindcss: 'rgb(21, 93, 252)',
+		}),
+		dark: Object.freeze({
+			bootstrap: 'rgb(110, 168, 254)',
+			unexcluded: 'rgb(110, 168, 254)',
+			tailwindcss: 'rgb(142, 197, 255)',
+		}),
+	}),
 ])
 
 /**

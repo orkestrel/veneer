@@ -404,7 +404,7 @@ describe('showcase journeys', () => {
 					const classes = fill.className
 					try {
 						fill.classList.remove('col-3')
-						fill.classList.add('w-25')
+						fill.classList.add('w-50')
 						await waitForPaint()
 						const broken = readProgressLengths(document.body).filter(
 							(row) => Math.abs(row.actual - row.expected) > 1,

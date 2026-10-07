@@ -12,7 +12,7 @@ import {
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
-import { PERCENTAGE_NAMES, PERCENTAGE_SELECTOR } from '../../../setupBrowser.js'
+import { PERCENTAGE_NAMES } from '../../../setupBrowser.js'
 import { scanSheetRules } from '../../../setupStyles.js'
 import { shared } from '../../../fixtures/tailwindcss/comparison.json'
 import sheet from '../../../../dist/src/bootstrap/index.css?raw'
@@ -44,7 +44,7 @@ const ROUTES =
 	'[data-bs-toggle], [data-bs-dismiss], [data-bs-target], [data-bs-slide], [data-bs-slide-to]'
 
 describe('section census', () => {
-	it('spells the percentage names only in the sizing matrix and the position section', () => {
+	it('returns percentage names to Bootstrap markup beyond the sizing matrix', () => {
 		const stylesheet = new CSSStyleSheet()
 		stylesheet.replaceSync(sheet)
 		const rules = scanSheetRules(stylesheet)
@@ -80,29 +80,16 @@ describe('section census', () => {
 				)
 				.sort(),
 		)
-		const elements = SECTIONS.filter(
-			(section) => section.id !== 'sizing' && section.id !== 'position-utilities',
-		).map((section) => createSection(document, section, FAMILIES))
-		const escaped = elements.flatMap((element) =>
-			[...element.querySelectorAll(PERCENTAGE_SELECTOR)].map((subject) => ({
-				section: element.id,
-				names: [...subject.classList].filter((name) => PERCENTAGE_NAMES.includes(name)),
-			})),
+		const carousel = createSection(
+			document,
+			requireValue(SECTIONS.find((section) => section.id === 'carousel')),
+			FAMILIES,
 		)
-		console.info('Percentage inventory', JSON.stringify(escaped))
-		expect.soft(escaped).toStrictEqual([])
-		const alerts = requireValue(elements.find((element) => element.id === 'alerts'))
-		const alert = requireValue(alerts.querySelector('[role="alert"]'))
-		const classes = alert.className
-		try {
-			alert.classList.add('w-100')
-			expect([...alerts.querySelectorAll(PERCENTAGE_SELECTOR)]).toContain(alert)
-		} finally {
-			alert.className = classes
-		}
-		expect
-			.soft(elements.flatMap((element) => [...element.querySelectorAll(PERCENTAGE_SELECTOR)]))
-			.toStrictEqual([])
+		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(11)
+		expect(carousel.querySelector('.carousel-item img.col-12')).toBeNull()
+		const first = requireValue(carousel.querySelector('.carousel-item img.w-100'))
+		first.classList.remove('w-100')
+		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(10)
 	})
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',

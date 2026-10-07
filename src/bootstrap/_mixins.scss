@@ -13,6 +13,7 @@ $restored: () !default;
 $reverted: () !default;
 $supplied: () !default;
 $scoped: () !default;
+$unscoped: () !default;
 $palette: () !default;
 $scale: () !default;
 $-copying: false;
@@ -89,6 +90,25 @@ $-tag: null;
 	} @else {
 		@content;
 		@if $reset and $normal {
+			$whole: ();
+			@each $complex in & {
+				$tag: list.nth(selector.simple-selectors(list.nth($complex, -1)), 1);
+				@if map.get($unscoped, '#{$tag}') {
+					$whole: list.append($whole, $complex, comma);
+				}
+			}
+			@if list.length($whole) > 0 {
+				@at-root (without: layer rule) {
+					@layer bootstrap {
+						#{$whole} {
+							$previous: $-copying;
+							$-copying: true !global;
+							@content;
+							$-copying: $previous !global;
+						}
+					}
+				}
+			}
 			$copy: restrict(&, $curated);
 			@if $copy {
 				@at-root (without: layer rule) {

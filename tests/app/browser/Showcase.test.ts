@@ -86,7 +86,7 @@ describe('Showcase', () => {
 				try {
 					for (const panel of panels) {
 						panel.classList.remove('col-6')
-						panel.classList.add('w-50', 'h-50')
+						panel.classList.add('w-75', 'h-75')
 						if (panel.classList.contains('z-2')) {
 							panel.classList.remove('bottom-0', 'end-0')
 							panel.classList.add('top-50', 'start-50')
