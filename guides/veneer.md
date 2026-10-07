@@ -1394,7 +1394,7 @@ Your overrides over the sheet resolve as the following table states:
 | Override                                    | Result                                        | Proof                                                            |
 | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
 | An unlayered normal rule at any specificity | Wins over every rule the sheet writes         | `lets an unlayered rule beat both faces (consumer position: %s)` |
-| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 6 sheet permutations`         |
+| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 6 sheet permutations`          |
 
 ## Theme packs
 
