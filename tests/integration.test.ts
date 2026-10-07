@@ -1147,8 +1147,14 @@ describe('computed Tailwind class relationships', () => {
 			rewrites.some((rewrite) => JSON.stringify(rewrite) === JSON.stringify(row)),
 		)
 		expect(omitted).toEqual(rewrites)
-		const remainder = rows.filter((row) => !omitted.includes(row))
-		expect(flattenDeclarations(recipe)).toEqual(remainder)
+		// Tailwind merges adjacent layer blocks when it inlines the sheet, which moves Veneer's
+		// base-layer restoration against its neighbors; the Tailwind face proofs pin that block's
+		// own placement, so the sequence pin reads the base rows as a set and every other row in order.
+		const isBase = (row: { readonly layer: string | undefined }) => row.layer === 'base'
+		const remainder = rows.filter((row) => !omitted.includes(row) && !isBase(row))
+		const received = flattenDeclarations(recipe)
+		expect(received.filter(isBase)).toEqual(rows.filter(isBase))
+		expect(received.filter((row) => !isBase(row))).toEqual(remainder)
 		for (const form of ['theme', 'prefix']) {
 			const compiler = await compile(
 				`${LAYER_STATEMENT}\n@import 'tailwindcss'${form === 'prefix' ? ' prefix(tw)' : ''};\n${tuned}${form === 'theme' ? '\n@theme { --spacing: 0.5rem; }' : ''}`,
