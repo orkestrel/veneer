@@ -111,7 +111,16 @@ describe('section census', () => {
 				.filter(([owner]) => owner.section === section.id)
 				.flatMap(([, names]) => names)
 			const required = section.id === TAILWIND_SECTION ? [...owned, ...TAILWIND_CLASSES] : owned
-			expect(required.length > 0).toBe(section.group !== LIVE_GROUP)
+			expect(required.length > 0).toBe(
+				section.group !== LIVE_GROUP &&
+					section.group !==
+						Object.values(
+							import.meta.glob<string>('../../../../app/browser/constants.ts', {
+								eager: true,
+								import: 'NATIVE_GROUP',
+							}),
+						)[0],
+			)
 			const matrix = OWNERSHIP.some(
 				(owner) => owner.section === section.id && owner.template !== undefined,
 			)

@@ -10,6 +10,11 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'DRAG_DEFAULTS',
+				'DRAG_EVENTS',
+				'Drag',
+				'createDrag',
+				'createDragPlugin',
 				'COPIER_DEFAULTS',
 				'COPIER_EVENTS',
 				'Copier',

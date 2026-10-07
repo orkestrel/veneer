@@ -14,6 +14,7 @@ describe('app browser entry', () => {
 			'GROUPS',
 			'ICONS',
 			'NAMED_TEMPLATES',
+			'NATIVE_GROUP',
 			'OWNERSHIP',
 			'SECTIONS',
 			'SPECIMEN_IMAGE',

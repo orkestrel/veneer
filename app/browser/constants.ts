@@ -64,9 +64,12 @@ export const BREAKPOINTS: readonly Breakpoint[] = Object.freeze([
 	'print',
 ])
 
+/** Names the group whose surfaces have no Bootstrap registry ownership. */
+export const NATIVE_GROUP = 'native'
+
 /**
  * Lists the page groups in Bootstrap's documentation order, then the engine-state, interaction, and
- * Tailwind groups.
+ * native and Tailwind groups.
  *
  * @example
  * ```ts
@@ -82,6 +85,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({ id: 'utilities', title: 'Utilities' }),
 	Object.freeze({ id: 'engine', title: 'Engine states' }),
 	Object.freeze({ id: 'interactions', title: 'Interactions' }),
+	Object.freeze({ id: NATIVE_GROUP, title: 'Native' }),
 	Object.freeze({ id: 'tailwindcss', title: 'Tailwind' }),
 ])
 
@@ -526,6 +530,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Live components',
 		group: 'interactions',
 		lead: 'Feedback, disclosure, overlays, and motion on Bootstrap markup, driven by the Veneer engine.',
+	}),
+	Object.freeze({
+		id: 'sortable-list',
+		title: 'Sortable list',
+		group: NATIVE_GROUP,
+		lead: 'Reorder dispatch priorities with a grip, or focus a grip and press Alt + Arrow Up or Down.',
 	}),
 	Object.freeze({
 		id: 'tailwindcss',

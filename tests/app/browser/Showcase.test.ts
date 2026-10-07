@@ -955,7 +955,7 @@ describe('Showcase', () => {
 			const navigations = [...panel.querySelectorAll('nav')].filter(isRendered)
 			expect(navigations).toHaveLength(1)
 			const links = [...requireValue(navigations[0]).querySelectorAll('a')]
-			expect(links).toHaveLength(72)
+			expect(links).toHaveLength(73)
 			expect(links.every((link) => isRendered(link) && isReachable(link))).toBe(true)
 			expect(countDialogs()).toBe(0)
 			expect(collectOverlays()).toEqual([])

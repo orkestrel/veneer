@@ -51,6 +51,7 @@ export class Showcase {
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
 	#observer: ResizeObserver | undefined
+	readonly #dragObservers = new Set<MutationObserver>()
 	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
@@ -86,6 +87,8 @@ export class Showcase {
 	 * the mount. Observes the header's height to reserve its space for anchor scrolling and to place
 	 * the contents panel under it. The title and the root element's `data-bs-theme` and inline
 	 * style in place before the first start are what `destroy` restores.
+	 * Observes each native sortable host's state attributes and renders them with admitted
+	 * Bootstrap border and opacity utilities, without adding a sheet or inline style.
 	 *
 	 * @example
 	 * ```ts
@@ -149,6 +152,25 @@ export class Showcase {
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
+		for (const host of page.querySelectorAll('[data-vn-drag]')) {
+			const observer = new MutationObserver((records) => {
+				for (const item of new Set(records.map((record) => record.target))) {
+					if (!(item instanceof Element) || item.parentElement !== host) continue
+					const side = item.getAttribute('data-vn-insert')
+					item.classList.toggle('opacity-50', item.hasAttribute('data-vn-dragging'))
+					item.classList.toggle('border-top', side === 'before')
+					item.classList.toggle('border-bottom', side === 'after')
+					item.classList.toggle('border-primary', side === 'before' || side === 'after')
+					item.classList.toggle('border-2', side === 'before' || side === 'after')
+				}
+			})
+			observer.observe(host, {
+				attributes: true,
+				subtree: true,
+				attributeFilter: ['data-vn-dragging', 'data-vn-insert'],
+			})
+			this.#dragObservers.add(observer)
+		}
 		const header = page.querySelector('header')
 		if (header !== null) {
 			this.#observer = new ResizeObserver(() => this.#offset())
@@ -161,7 +183,7 @@ export class Showcase {
 	 * Removes the page and every face's sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Disconnects the header observer. Does nothing when the showcase is not mounted.
+	 * Disconnects the header and sortable-state observers. Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
 	 * @example
@@ -179,6 +201,8 @@ export class Showcase {
 		this.#controller = undefined
 		this.#observer?.disconnect()
 		this.#observer = undefined
+		for (const observer of this.#dragObservers) observer.disconnect()
+		this.#dragObservers.clear()
 		// A factory-created component belongs to its creator, so the showcase releases the toast it made.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()

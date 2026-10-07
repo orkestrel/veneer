@@ -205,6 +205,7 @@ describe('SECTIONS', () => {
 			'Utilities',
 			'Engine states',
 			'Interactions',
+			'Native',
 			'Tailwind',
 		])
 		const titles = new Set(SECTIONS.map((section) => section.title))

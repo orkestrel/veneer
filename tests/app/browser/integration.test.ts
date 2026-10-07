@@ -58,10 +58,11 @@ import {
 	UNDECLARED_CLASS_NAMES,
 	createBootstrapPlugins,
 	createCopierPlugin,
+	createDragPlugin,
 	createVeneer,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { commands, page } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import {
 	FACES,
@@ -234,6 +235,92 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('reorders the native sortable list by pointer and keyboard under every face', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const scope = createVeneer(document, {
+			plugins: [...createBootstrapPlugins(), createDragPlugin()],
+		})
+		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
+		const painted: string[] = []
+		const observer = new MutationObserver((records) => {
+			for (const record of records) painted.push(record.oldValue ?? '')
+		})
+		observer.observe(list, {
+			attributes: true,
+			subtree: true,
+			attributeFilter: ['class'],
+			attributeOldValue: true,
+		})
+		try {
+			for (const { value: face } of FACES) {
+				await applyFace(face)
+				painted.length = 0
+				await userEvent.dragAndDrop(
+					resolveRendered('button', 'Move Review orders'),
+					resolveRendered('button', 'Move Prepare labels'),
+					{
+						targetPosition: {
+							x: 10,
+							y:
+								resolveRendered('button', 'Move Prepare labels').getBoundingClientRect().height *
+								0.75,
+						},
+					},
+				)
+				expect(painted.some((classes) => classes.split(' ').includes('opacity-50'))).toBe(true)
+				expect(
+					painted.some((classes) =>
+						['border-bottom', 'border-primary', 'border-2'].every((name) =>
+							classes.split(' ').includes(name),
+						),
+					),
+				).toBe(true)
+				const liveClasses = painted.flatMap((classes) => classes.split(' ')).filter(Boolean)
+				expect(liveClasses.filter((name) => !REGISTRY.includes(name))).toEqual([])
+				expect(
+					Array.from(list.children).filter((item) =>
+						item.matches('.opacity-50, .border-top, .border-bottom, .border-primary, .border-2'),
+					),
+				).toEqual([])
+				expect(
+					Array.from(
+						page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,
+					)
+						.filter((child) => readRole(child) === 'listitem')
+						.map((child) => readName(child)),
+				).toEqual([
+					'Prepare labels',
+					'Review orders',
+					'Pack parcels',
+					'Book collection',
+					'Confirm dispatch',
+				])
+				expect(readPerception('Sort status')).toBe('Moved to position 2 of 5')
+				await clickAccessible('button', 'Move Review orders')
+				await pressKeys('{Alt>}{ArrowDown}{/Alt}')
+				expect(
+					Array.from(
+						page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,
+					)
+						.filter((child) => readRole(child) === 'listitem')
+						.map((child) => readName(child)),
+				).toEqual([
+					'Prepare labels',
+					'Pack parcels',
+					'Review orders',
+					'Book collection',
+					'Confirm dispatch',
+				])
+				expect(document.activeElement).toBe(resolveAccessible('button', 'Move Review orders'))
+				expect(readPerception('Sort status')).toBe('Moved to position 3 of 5')
+				await pressKeys('{Alt>}{ArrowUp}{ArrowUp}{/Alt}')
+			}
+		} finally {
+			observer.disconnect()
+			scope.destroy()
+		}
+	}, 60_000)
+
 	it('copies the Tailwind recipe through the copy button under every face', async () => {
 		await buildJourney(OWN, CAPTURE)
 		const scope = createVeneer(document, {
