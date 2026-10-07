@@ -1,6 +1,14 @@
-import type { ToastInterface } from '@src/browser'
+import type { ScrollspyInterface, ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
+import {
+	COPIER_EVENTS,
+	MODAL_EVENTS,
+	Registry,
+	createScrollspy,
+	createScrollspyPlugin,
+	createToast,
+	createToastPlugin,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
@@ -15,6 +23,7 @@ import { recipe, unexcluded } from './recipe.json'
  * `unexcluded` face holds `style#veneer-unexcluded`, the compile without the Veneer import, directly
  * before that sheet. The `tailwindcss` face holds `style#veneer-tailwindcss`, the whole recipe
  * compile alone. Each face occupies the Bootstrap sheet's original position in the head.
+ * A face change re-creates the live example's Scrollspy so its observation starts from that face's geometry.
  * The Stylesheets and Color mode buttons
  * select the face and the `data-bs-theme` value of the root element. Inside the main region, a
  * click on a link whose `href` is exactly `#` and the submission of a form do not navigate, as on
@@ -53,6 +62,7 @@ export class Showcase {
 	#observer: ResizeObserver | undefined
 	readonly #dragObservers = new Set<MutationObserver>()
 	readonly #toasts = new Set<ToastInterface>()
+	#scrollspy: ScrollspyInterface | undefined
 	#title = ''
 	#attribute: string | undefined
 	#style: string | undefined
@@ -183,7 +193,8 @@ export class Showcase {
 	 * Removes the page and every face's sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Disconnects the header and sortable-state observers. Does nothing when the showcase is not mounted.
+	 * Disconnects the header and sortable-state observers and destroys its factory-created toasts and Scrollspy.
+	 * Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
 	 * @example
@@ -203,9 +214,11 @@ export class Showcase {
 		this.#observer = undefined
 		for (const observer of this.#dragObservers) observer.disconnect()
 		this.#dragObservers.clear()
-		// A factory-created component belongs to its creator, so the showcase releases the toast it made.
+		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
+		this.#scrollspy?.destroy()
+		this.#scrollspy = undefined
 		page.remove()
 		this.#page = undefined
 		this.#tailwindcss.remove()
@@ -370,6 +383,13 @@ export class Showcase {
 			if (this.#tailwindcss.isConnected) this.#tailwindcss.replaceWith(this.#bootstrap)
 			if (face === 'unexcluded') this.#bootstrap.before(this.#unexcluded)
 			else this.#unexcluded.remove()
+		}
+		if (face !== undefined) {
+			const demo = page.querySelector<HTMLElement>('#engine-demo')
+			if (demo !== null) {
+				new Registry(this.#document).component(createScrollspyPlugin(), demo)?.destroy()
+				this.#scrollspy = createScrollspy(demo)
+			}
 		}
 		if (theme !== undefined) this.#document.documentElement.setAttribute('data-bs-theme', theme)
 		const selected = this.#tailwindcss.isConnected

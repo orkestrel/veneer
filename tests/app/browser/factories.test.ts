@@ -567,75 +567,104 @@ describe('createSection', () => {
 		expect(createSpecimen(document, 'raise', 'shadow').hasAttribute('data-bs-theme')).toBe(false)
 	})
 
-	it('gives wrapping flex specimens separate lines and free cross-axis space', () => {
-		const adopted = adoptSheet(sheet)
-		const host = mount(document.createElement('div'))
-		host.className = 'w-25'
-		host.append(
-			createShape(document, 'wrap', 'flex-wrap'),
-			createShape(document, 'wrap', 'flex-nowrap'),
-			createShape(document, 'wrap', 'align-content-start'),
-			createShape(document, 'wrap', 'align-content-end'),
-		)
-		try {
-			const wrap = requireValue(host.querySelector('.flex-wrap'))
-			const lines = [...wrap.children].map((child) => child.getBoundingClientRect().top)
-			expect(new Set(lines).size).toBe(2)
-			expect(wrap.getBoundingClientRect().height).toBeGreaterThan(
-				[...wrap.children].reduce(
-					(height, child) => height + child.getBoundingClientRect().height,
-					0,
-				),
+	it.each([sheet, recipe])(
+		'gives wrapping flex specimens separate lines and free cross-axis space',
+		(stylesheet) => {
+			const adopted = adoptSheet(stylesheet)
+			const host = mount(document.createElement('div'))
+			host.className = 'w-25'
+			host.append(
+				createShape(document, 'wrap', 'flex-wrap'),
+				createShape(document, 'wrap', 'flex-nowrap'),
+				createShape(document, 'wrap', 'align-content-start'),
+				createShape(document, 'wrap', 'align-content-end'),
 			)
-			const start = requireValue(host.querySelector('[class$="align-content-start"]'))
-			const end = requireValue(host.querySelector('.align-content-end'))
-			const nowrap = requireValue(host.querySelector('.flex-nowrap'))
-			const bounds = nowrap.getBoundingClientRect()
-			expect(
-				[...nowrap.children].map((child) => {
-					const box = child.getBoundingClientRect()
-					return (
-						box.left >= bounds.left &&
-						box.right <= bounds.right &&
-						box.top >= bounds.top &&
-						box.bottom <= bounds.bottom
-					)
-				}),
-			).toStrictEqual([true, true, true, true])
-			expect(
-				requireValue(end.firstElementChild).getBoundingClientRect().top -
-					end.getBoundingClientRect().top,
-			).toBeGreaterThan(
-				requireValue(start.firstElementChild).getBoundingClientRect().top -
-					start.getBoundingClientRect().top,
-			)
-		} finally {
-			host.remove()
-			adopted.release()
-		}
-	})
-
-	it('keeps overflow visible outside its frame and hints before the specimen scrollers', () => {
-		const adopted = adoptSheet(sheet)
-		const host = mount(createShell(document, 'bootstrap', 'light'))
-		try {
-			const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
-			expect(getComputedStyle(visible).overflow).toBe('visible')
-			expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
-			expect(visible.scrollWidth).toBeGreaterThan(visible.clientWidth)
-			const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
-			expect(scrollers.length).toBeGreaterThan(0)
-			for (const scroller of scrollers) {
-				expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
-				expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
-				expect(scroller.previousElementSibling?.textContent).toBe(
-					'Scroll sideways where the content exceeds the frame.',
+			try {
+				const wrap = requireValue(host.querySelector('.flex-wrap'))
+				const lines = [...wrap.children].map((child) => child.getBoundingClientRect().top)
+				expect(new Set(lines).size).toBe(2)
+				expect(wrap.getBoundingClientRect().height).toBeGreaterThan(
+					[...wrap.children].reduce(
+						(height, child) => height + child.getBoundingClientRect().height,
+						0,
+					),
 				)
-				expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe('48px')
+				const start = requireValue(host.querySelector('[class$="align-content-start"]'))
+				const end = requireValue(host.querySelector('.align-content-end'))
+				const nowrap = requireValue(host.querySelector('.flex-nowrap'))
+				expect(
+					new Set([...nowrap.children].map((child) => child.getBoundingClientRect().top)).size,
+				).toBe(1)
+				const bounds = nowrap.getBoundingClientRect()
+				expect(
+					[...nowrap.children].map((child) => {
+						const box = child.getBoundingClientRect()
+						return (
+							box.left >= bounds.left &&
+							box.right <= bounds.right &&
+							box.top >= bounds.top &&
+							box.bottom <= bounds.bottom
+						)
+					}),
+				).toStrictEqual([true, true, true, true])
+				expect(
+					requireValue(end.firstElementChild).getBoundingClientRect().top -
+						end.getBoundingClientRect().top,
+				).toBeGreaterThan(
+					requireValue(start.firstElementChild).getBoundingClientRect().top -
+						start.getBoundingClientRect().top,
+				)
+			} finally {
+				host.remove()
+				adopted.release()
+			}
+		},
+	)
+
+	it('keeps overflow visible outside its frame and hints before the specimen scrollers', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			for (const stylesheet of [sheet, recipe]) {
+				const adopted = adoptSheet(stylesheet)
+				const host = mount(createShell(document, 'bootstrap', 'light'))
+				try {
+					for (const width of [390, 1280]) {
+						await browserPage.viewport(width, 844)
+						const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
+						expect(getComputedStyle(visible).overflow).toBe('visible')
+						expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
+						const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
+						expect(scrollers.length).toBeGreaterThan(0)
+						for (const scroller of scrollers) {
+							expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+							expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+							const reservation = requireValue(scroller.closest('.ratio.ratio-1x1'))
+							expect(reservation.previousElementSibling?.textContent).toBe(
+								'Scroll sideways where the content exceeds the frame.',
+							)
+							expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe(
+								stylesheet === sheet ? '48px' : '20px',
+							)
+						}
+						const clearances = scrollers
+							.filter((frame) => [...frame.classList].some((name) => name.endsWith('-visible')))
+							.map(
+								(frame) =>
+									requireValue(frame.closest('td')).getBoundingClientRect().bottom -
+									requireValue(frame.querySelector('p:last-child')).getBoundingClientRect().bottom,
+							)
+						expect(clearances).toHaveLength(3)
+						for (const clearance of clearances) expect(clearance).toBeGreaterThan(0)
+						for (const table of host.querySelectorAll('#overflow .table-responsive'))
+							expect(table.scrollHeight).toBe(table.clientHeight)
+					}
+				} finally {
+					host.remove()
+					adopted.release()
+				}
 			}
 		} finally {
-			host.remove()
-			adopted.release()
+			await browserPage.viewport(original.width, original.height)
 		}
 	})
 

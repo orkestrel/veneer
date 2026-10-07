@@ -9,6 +9,8 @@ import type {
 	Template,
 	Theme,
 } from './types.js'
+import gutters from './sections/gutters.html?raw'
+import shadows from './sections/shadows.html?raw'
 
 /**
  * Holds the document title the showcase sets.
@@ -128,6 +130,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Gutters',
 		group: 'layout',
 		lead: 'Horizontal and vertical gutters between the columns of a row.',
+		caption: gutters,
 	}),
 	Object.freeze({
 		id: 'typography',
@@ -482,6 +485,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Shadows',
 		group: 'utilities',
 		lead: 'Box shadows from none to large.',
+		caption: shadows,
 	}),
 	Object.freeze({
 		id: 'sizing',
@@ -1355,11 +1359,14 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries(
-			import.meta.glob<string>('./sections/*.html', {
-				eager: true,
-				query: '?raw',
-				import: 'default',
-			}),
+			import.meta.glob<string>(
+				['./sections/*.html', '!./sections/gutters.html', '!./sections/shadows.html'],
+				{
+					eager: true,
+					query: '?raw',
+					import: 'default',
+				},
+			),
 		).map(([path, markup]): readonly [string, string] => [
 			path.slice('./sections/'.length, -'.html'.length),
 			markup,

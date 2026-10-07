@@ -1385,6 +1385,92 @@ export const TAILWIND_READINGS: readonly TailwindReading[] = Object.freeze([
 			tailwindcss: 'rgb(142, 197, 255)',
 		}),
 	}),
+	Object.freeze({
+		specimen: 'Media row with a stretched link',
+		subject: 'img.flex-shrink-0',
+		property: 'height',
+		values: Object.freeze({ bootstrap: '64px', unexcluded: '64px', tailwindcss: '64px' }),
+	}),
+	Object.freeze({
+		specimen: 'Shadow sizes',
+		subject: '.shadow',
+		property: 'box-shadow',
+		values: {
+			bootstrap: 'rgba(0, 0, 0, 0.15) 0px 8px 16px 0px',
+			unexcluded: 'rgba(0, 0, 0, 0.15) 0px 8px 16px 0px',
+			tailwindcss:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Shadow sizes',
+		subject: '.shadow-sm',
+		property: 'box-shadow',
+		values: {
+			bootstrap: 'rgba(0, 0, 0, 0.075) 0px 2px 4px 0px',
+			unexcluded: 'rgba(0, 0, 0, 0.075) 0px 2px 4px 0px',
+			tailwindcss:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Shadow sizes',
+		subject: '.shadow-lg',
+		property: 'box-shadow',
+		values: {
+			bootstrap: 'rgba(0, 0, 0, 0.176) 0px 16px 48px 0px',
+			unexcluded: 'rgba(0, 0, 0, 0.176) 0px 16px 48px 0px',
+			tailwindcss:
+				'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Shadow sizes',
+		subject: '.shadow',
+		property: '--bs-box-shadow',
+		values: {
+			bootstrap: '0 0.5rem 1rem rgba(0, 0, 0, 0.15)',
+			unexcluded: '0 0.5rem 1rem rgba(0, 0, 0, 0.15)',
+			tailwindcss: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'On a card and a badge',
+		subject: '.card.text-bg-dark',
+		property: 'background-color',
+		values: {
+			bootstrap: 'rgb(33, 37, 41)',
+			unexcluded: 'rgb(33, 37, 41)',
+			tailwindcss: 'rgb(3, 7, 18)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'On a card and a badge',
+		subject: '.card-header',
+		property: 'border-bottom-color',
+		values: {
+			bootstrap: 'rgba(0, 0, 0, 0.176)',
+			unexcluded: 'rgba(0, 0, 0, 0.176)',
+			tailwindcss: 'rgba(0, 0, 0, 0.176)',
+		},
+		dark: {
+			bootstrap: 'rgba(255, 255, 255, 0.15)',
+			unexcluded: 'rgba(255, 255, 255, 0.15)',
+			tailwindcss: 'rgba(255, 255, 255, 0.15)',
+		},
+	}),
+	Object.freeze({
+		specimen: 'Gutters on both axes',
+		subject: '.g-5',
+		property: '--bs-gutter-x',
+		values: { bootstrap: '3rem', unexcluded: '3rem', tailwindcss: '3rem' },
+	}),
+	Object.freeze({
+		specimen: 'Gap',
+		subject: '.gap-5',
+		property: 'gap',
+		values: { bootstrap: '48px', unexcluded: '48px', tailwindcss: '20px' },
+	}),
 ])
 
 /**

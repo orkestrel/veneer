@@ -39,7 +39,7 @@
 			<div class="card-body vstack row-gap-3">
 				<div class="d-flex position-relative gap-3">
 					<img
-						class="flex-shrink-0 rounded"
+						class="flex-shrink-0 rounded align-self-start"
 						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23d1e7dd'/%3E%3Cpath d='M12 40 L52 40 L46 50 L18 50Z' fill='%23198754'/%3E%3Crect x='26' y='28' width='14' height='12' fill='%23146c43'/%3E%3C/svg%3E"
 						width="64"
 						height="64"
@@ -56,7 +56,14 @@
 				<span id="stretched-link-media-title" class="d-block fw-semibold"
 					>Media row with a stretched link</span
 				>
-				<code class="text-body-secondary">position-relative stretched-link</code>
+				<code class="text-body-secondary">position-relative stretched-link align-self-start</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: the <code>align-self-start</code> class changes nothing. Without the
+					layer and with it: preflight's <code>height:</code> <code>auto</code> rule overrides the
+					image's <code>height</code> attribute, so the flex row stretches the image to the height
+					of the text and the corners of the <code>rounded</code> class fall outside the visible
+					tile; the <code>align-self-start</code> class keeps the image a 64 px square.</span
+				>
 			</figcaption>
 		</figure>
 	</div>

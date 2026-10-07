@@ -115,6 +115,9 @@ export interface Group {
 /**
  * Describes one page section: its anchor, its unique title, its group, and its one-sentence lead.
  *
+ * @remarks
+ * `caption`, when present, holds the HTML caption for a section of generated matrix specimens.
+ *
  * @example
  * ```ts
  * const section: Section = {
@@ -130,6 +133,7 @@ export interface Section {
 	readonly title: string
 	readonly group: string
 	readonly lead: string
+	readonly caption?: string
 }
 
 /**

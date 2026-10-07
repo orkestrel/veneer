@@ -102,6 +102,7 @@ import {
 	readDisabledSpecimen,
 	observeShowcaseStability,
 	settleShowcaseScroll,
+	settleScrollspy,
 	collectFrozenShowcase,
 	readFrozenShowcase,
 	FACE_SCENARIOS,
@@ -320,6 +321,144 @@ describe('showcase journeys', () => {
 			scope.destroy()
 		}
 	}, 60_000)
+
+	// Source-order conflicts are independent of theme and viewport, so one variant owns the census.
+	it.each(VARIANT === 'light-1280' ? [VARIANT] : [])(
+		'refuses opposite-order shared utility pairs in every showcase specimen',
+		async () => {
+			const pairs = [
+				'invisible visible',
+				'order-0 order-first',
+				'order-1 order-first',
+				'order-2 order-first',
+				'order-3 order-first',
+				'order-4 order-first',
+				'order-5 order-first',
+				'float-end float-start',
+				'float-none float-start',
+				'flex-nowrap flex-wrap',
+				'overflow-scroll overflow-visible',
+				'overflow-x-scroll overflow-x-visible',
+				'overflow-y-scroll overflow-y-visible',
+				'bg-transparent bg-white',
+				'text-center text-end',
+				'text-center text-start',
+				'text-end text-start',
+				'align-bottom align-middle',
+				'align-bottom align-top',
+				'align-middle align-top',
+				'align-text-bottom align-top',
+				'align-text-top align-top',
+				'text-nowrap text-wrap',
+				'shadow-lg shadow-sm',
+				'shadow-none shadow-sm',
+			]
+			const bootstrap = new CSSStyleSheet()
+			bootstrap.replaceSync(liftedBootstrap)
+			const tailwind = new CSSStyleSheet()
+			tailwind.replaceSync(recipe)
+			const original = scanSheetRules(bootstrap).flatMap(({ rule }) =>
+				rule instanceof CSSStyleRule &&
+				/^\.[\w-]+$/u.test(rule.selectorText) &&
+				rule.cssText.includes('!important')
+					? [rule]
+					: [],
+			)
+			const utilities = scanSheetRules(tailwind).flatMap(({ rule, layer }) =>
+				layer === 'utilities' &&
+				rule instanceof CSSStyleRule &&
+				/^\.[\w-]+$/u.test(rule.selectorText)
+					? [rule.selectorText.slice(1)]
+					: [],
+			)
+			const derived = new Set<string>()
+			for (const [index, left] of original.entries()) {
+				const first = left.selectorText.slice(1)
+				if (!SHARED_UTILITIES.includes(first)) continue
+				for (const right of original.slice(index + 1)) {
+					const second = right.selectorText.slice(1)
+					if (
+						!SHARED_UTILITIES.includes(second) ||
+						utilities.indexOf(first) <= utilities.indexOf(second)
+					)
+						continue
+					if (
+						Array.from(left.style).some(
+							(property) =>
+								!property.startsWith('--') &&
+								right.style.getPropertyValue(property) !== '' &&
+								left.style.getPropertyValue(property) !== right.style.getPropertyValue(property),
+						)
+					)
+						derived.add([first, second].sort().join(' '))
+				}
+			}
+			expect([...derived].sort()).toEqual([...pairs].sort())
+			await buildJourney(OWN, CAPTURE)
+			const selector = pairs
+				.map((pair) =>
+					pair
+						.split(' ')
+						.map((name) => `.${name}`)
+						.join(''),
+				)
+				.join(',')
+			const main = page.getByRole('main').element()
+			expect([...main.querySelectorAll(selector)].map((element) => element.className)).toEqual([])
+			const control = requireValue(main.querySelector('.flex-nowrap'))
+			control.classList.add('flex-wrap')
+			try {
+				expect([...main.querySelectorAll(selector)]).toEqual([control])
+			} finally {
+				control.classList.remove('flex-wrap')
+			}
+			console.info(
+				'Opposite-order census',
+				JSON.stringify({
+					pairs: pairs.length,
+					population: main.querySelectorAll('[class]').length,
+					conflicts: 0,
+					control: 1,
+				}),
+			)
+		},
+	)
+
+	it.each(OWN.width === 1280 ? ['layer', 'return'] : ['capture'])(
+		're-seats the live Scrollspy after the %s face transition',
+		async (transition) => {
+			await buildJourney(OWN, CAPTURE)
+			startJourneyVeneer()
+			const demo = requireValue(document.querySelector<HTMLElement>('#engine-demo'))
+			const sections = ['feedback', 'disclosure', 'overlays', 'motion']
+			await settleScrollspy(demo, sections)
+			for (const face of ['bootstrap', 'tailwindcss'] as const) {
+				await applyFace(face)
+				await settleScrollspy(demo, sections)
+				if (transition === 'capture') {
+					const section = page.getByRole('region', { name: 'Position utilities', exact: true })
+					assert.isAbove(section.element().getBoundingClientRect().height, OWN.height)
+					await section.screenshot({ save: false })
+					await page
+						.getByRole('region', { name: 'Live components', exact: true })
+						.screenshot({ save: false })
+					await settleScrollspy(demo, sections)
+				}
+			}
+			if (transition === 'return') {
+				await applyFace('bootstrap')
+				await settleScrollspy(demo, sections)
+			}
+			const active = [...document.querySelectorAll('#example-navigation .nav-link.active')].map(
+				(link) => link.textContent,
+			)
+			console.info(
+				'Scrollspy face transition',
+				JSON.stringify({ variant: VARIANT, transition, active, scrollTop: demo.scrollTop }),
+			)
+			expect(active).toEqual(['Feedback'])
+		},
+	)
 
 	it('copies the Tailwind recipe through the copy button under every face', async () => {
 		await buildJourney(OWN, CAPTURE)
@@ -670,7 +809,9 @@ describe('showcase journeys', () => {
 					)
 				const unhinted = scrollers
 					.filter((scroller) => {
-						const hint = scroller.previousElementSibling
+						const hint =
+							scroller.closest('#overflow td .ratio.ratio-1x1')?.previousElementSibling ??
+							scroller.previousElementSibling
 						return hint === null || hint.localName !== 'p' || !isRendered(hint)
 					})
 					.map((scroller) => scroller.getAttribute('aria-labelledby'))

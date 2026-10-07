@@ -107,6 +107,8 @@ export function createSpecimen(document: Document, template: Template, name: str
  * places it on the returned element. The `edge` shape draws a side class such as `border-top` on
  * its own, and every other border class beside `border`, which supplies the style a width, color,
  * or removal class needs.
+ * The `scroll` shape reserves a square around its wide frame so visible vertical overflow clears
+ * the next matrix row.
  *
  * @example
  * ```ts
@@ -163,7 +165,9 @@ export function createShape(document: Document, template: Template, name: string
 			const container = buildElement(
 				document,
 				'div',
-				`d-flex flex-wrap border rounded ${name.startsWith('flex-') ? 'align-content-start' : ''} ${name}`,
+				/^flex-(?:nowrap|wrap|wrap-reverse)$/u.test(name)
+					? `d-flex border rounded align-content-start ${name}`
+					: `d-flex flex-wrap border rounded ${name.startsWith('flex-') ? 'align-content-start' : ''} ${name}`,
 			)
 			for (const label of ['1', '2', '3', '4'])
 				container.append(
@@ -202,7 +206,14 @@ export function createShape(document: Document, template: Template, name: string
 			return frame
 		}
 		case 'link': {
-			const link = buildElement(document, 'a', `link-underline ${name}`, name)
+			const link = buildElement(
+				document,
+				'a',
+				/^link-underline-(?:primary|secondary|success|danger|warning|info|light|dark)$/u.test(name)
+					? name
+					: `link-underline ${name}`,
+				name,
+			)
 			link.href = '#'
 			return link
 		}
@@ -216,6 +227,8 @@ export function createShape(document: Document, template: Template, name: string
 		}
 		case 'scroll': {
 			const specimen = buildElement(document, 'div', 'col-12 col-sm-6 text-wrap')
+			const reservation = buildElement(document, 'div', 'ratio ratio-1x1')
+			const area = buildElement(document, 'div')
 			specimen.append(
 				buildElement(
 					document,
@@ -224,7 +237,7 @@ export function createShape(document: Document, template: Template, name: string
 					'Scroll sideways where the content exceeds the frame.',
 				),
 			)
-			const scroller = buildElement(document, 'div', `ratio ratio-21x9 border rounded mb-5 ${name}`)
+			const scroller = buildElement(document, 'div', `ratio ratio-21x9 border rounded ${name}`)
 			const content = buildElement(document, 'div', 'p-2 small text-nowrap')
 			scroller.tabIndex = 0
 			scroller.setAttribute('role', 'region')
@@ -244,7 +257,9 @@ export function createShape(document: Document, template: Template, name: string
 				buildElement(document, 'p', 'mb-0', 'The last line sits below the bottom edge.'),
 			)
 			scroller.append(content)
-			specimen.append(scroller)
+			area.append(scroller)
+			reservation.append(area)
+			specimen.append(reservation)
 			return specimen
 		}
 		case 'size': {
@@ -548,7 +563,8 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * Background and overflow matrices also span the grid to keep swatches and labels clear.
  * The section's fragment markup from `FRAGMENTS` follows when it exists, each class list a figure
  * caption holds rendered through `createClassList`; a fragment section whose file is absent renders
- * its heading and lead alone.
+ * its heading and lead alone. A generated section's `caption` follows its matrices; the Shadows
+ * section appends it to the Shadow sizes figure's caption.
  *
  * @example
  * ```ts
@@ -624,16 +640,19 @@ export function createSection(
 		grid.append(cell)
 	}
 	if (grid.childElementCount > 0) element.append(grid)
-	const markup = FRAGMENTS[section.id]
+	const markup = FRAGMENTS[section.id] ?? section.caption
 	if (markup !== undefined) {
 		const template = document.createElement('template')
 		template.innerHTML = markup
 		for (const code of template.content.querySelectorAll('figcaption.card-footer > code')) {
 			code.replaceWith(createClassList(document, code.textContent))
 		}
-		for (const code of template.content.querySelectorAll('figcaption code'))
+		for (const code of template.content.querySelectorAll(
+			section.caption === undefined ? 'figcaption code' : 'code',
+		))
 			code.classList.add('text-body-secondary', 'text-nowrap')
-		element.append(template.content)
+		const destination = section.id === 'shadows' ? element.querySelector('figcaption') : element
+		destination?.append(template.content)
 	}
 	return element
 }
