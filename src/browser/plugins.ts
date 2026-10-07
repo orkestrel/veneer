@@ -1,4 +1,4 @@
-import type { CollapsePluginOptions, PluginInterface, TipPluginOptions } from './types.js'
+import type { PluginInterface, TipPluginOptions } from './types.js'
 import { isInstance } from '@orkestrel/contract'
 import { CLASS_NAMES } from '../core/constants.js'
 import { DROPDOWN_TOGGLE, MODAL_EVENTS, OFFCANVAS_EVENTS } from './constants.js'
@@ -103,17 +103,15 @@ export function createCarouselPlugin(): PluginInterface<Carousel> {
 
 /**
  * Creates the collapse plugin without registering components or listeners.
- * @param options - Native surfaces copied when the factory runs.
  * @returns The frozen collapse plugin.
  * @example
  * createCollapsePlugin()
  */
-export function createCollapsePlugin(options?: CollapsePluginOptions): PluginInterface<Collapse> {
-	const intrinsic = options?.intrinsic ?? false
+export function createCollapsePlugin(): PluginInterface<Collapse> {
 	return buildPlugin<Collapse>({
 		name: 'collapse',
 		is: (value): value is Collapse => isInstance(value, Collapse),
-		create: (element, context) => new Collapse(element, context, { toggle: false, intrinsic }),
+		create: (element, context) => new Collapse(element, context, { toggle: false }),
 		routes: [
 			{
 				event: 'click',

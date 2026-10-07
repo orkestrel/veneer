@@ -1291,12 +1291,6 @@ export interface CarouselOptions {
  */
 export interface CollapseOptions {
 	/**
-	 * If `true`, a vertical panel expands to its intrinsic height under an engine-held `interpolate-size: allow-keywords`, so its height follows content that changes during the transition; if `false`, it expands to its measured `scrollHeight`. A horizontal panel always uses measured pixels. Markup never sets this leaf.
-	 *
-	 * Default: `false`.
-	 */
-	readonly intrinsic?: boolean
-	/**
 	 * Names the accordion container; showing the panel hides its open first-level siblings there. Projects Bootstrap's `parent` key.
 	 *
 	 * Default: absent.
@@ -1310,19 +1304,6 @@ export interface CollapseOptions {
 	readonly toggle?: boolean
 	/** Lists the hooks the factory binds to the panel's wire events. */
 	readonly on?: ComponentHooks<CollapseEventMap>
-}
-
-/**
- * Configures the native surfaces of every collapse a collapse plugin creates.
- *
- * @example
- * ```ts
- * const options: CollapsePluginOptions = { intrinsic: true }
- * ```
- */
-export interface CollapsePluginOptions {
-	/** If `true`, every collapse the plugin creates takes `CollapseOptions.intrinsic`; if `false`, none does. Default: `false`. */
-	readonly intrinsic?: boolean
 }
 
 /**
