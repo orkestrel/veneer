@@ -1744,9 +1744,9 @@ describe('specimen readings', () => {
 					await parkShowcasePointer()
 				}
 			},
-			// Rule R7: slowest 11,639.3 ms (390 px, dark; task75-u8-setup-1) times 1.1637, rounded up
-			// to a second, plus the 5,000 ms ceiling is 19,000 ms; the 15,000 ms Vitest browser default fails that.
-			19_000,
+			// Rule R7: slowest 20,836 ms (390 px, dark; as4-patch-measure-1) times 1.1637, rounded up
+			// to a second, plus the 5,000 ms ceiling is 30,000 ms; the 15,000 ms Vitest browser default fails that.
+			30_000,
 		)
 	})
 })

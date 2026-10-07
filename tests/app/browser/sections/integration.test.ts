@@ -85,11 +85,11 @@ describe('section census', () => {
 			requireValue(SECTIONS.find((section) => section.id === 'carousel')),
 			FAMILIES,
 		)
-		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(11)
+		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(12)
 		expect(carousel.querySelector('.carousel-item img.col-12')).toBeNull()
 		const first = requireValue(carousel.querySelector('.carousel-item img.w-100'))
 		first.classList.remove('w-100')
-		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(10)
+		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(11)
 	})
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',

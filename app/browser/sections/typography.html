@@ -41,6 +41,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="typography-inline-title" class="d-block fw-semibold">Lead and inline text</span>
 				<code class="text-body-secondary">lead mark initialism small</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: each paragraph keeps the reboot's 16 px bottom
+					margin. With the layer: the lead keeps it through a curated copy, preflight removes it
+					from a bare paragraph, and the consumer adds a margin utility such as
+					<code>mb-4</code>.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -151,6 +157,12 @@
 					>Unstyled and inline lists</span
 				>
 				<code class="text-body-secondary">list-unstyled list-inline list-inline-item</code>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only: the nested list shows circle bullets and a 32 px indent. Without the
+					layer: the indent stays and preflight removes the bullets. With the layer: preflight also
+					removes the indent from the bare nested list, as from every bare list, and the consumer
+					adds Tailwind utilities such as <code>list-[circle]</code> and <code>ps-8</code>.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -219,8 +231,9 @@
 				>
 				<span class="d-block text-body-secondary mt-1"
 					>Bootstrap only and without the layer: the list and each description keep the reboot's
-					bottom margin. With the layer: preflight removes both margins, and the consumer adds a
-					margin utility such as <code>mb-2</code>.</span
+					bottom margin, and each paragraph inside a description keeps its 16 px bottom margin. With
+					the layer: preflight removes all three margins, so the two Manifest paragraphs read as one
+					block, and the consumer adds a margin utility such as <code>mb-2</code>.</span
 				>
 			</figcaption>
 		</figure>

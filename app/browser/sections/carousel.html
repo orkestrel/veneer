@@ -92,6 +92,12 @@
 					>Captions appear from the md breakpoint. The controls and the indicators move between the
 					slides.</span
 				>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: the bare paragraph in each caption keeps the
+					reboot's 16 px bottom margin. With the layer: it reads preflight's 0 px bottom margin, so
+					the caption sits 16 px nearer the indicators, which it still clears; add a margin utility
+					to the paragraph to restore the space.</span
+				>
 			</figcaption>
 		</figure>
 	</div>
@@ -269,6 +275,46 @@
 				<code class="text-body-secondary">carousel-item-prev carousel-item-end</code>
 				<span class="d-block text-body-secondary mt-1"
 					>Frozen transition preview. Use the live carousel controls in this section.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="carousel-documented-title">
+			<div class="card-body vstack row-gap-3">
+				<div id="carousel-documented" data-bs-theme="light" class="carousel slide">
+					<div class="carousel-inner rounded">
+						<div class="carousel-item active">
+							<img
+								src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23495057'/%3E%3Cpath d='M0 300 200 180 360 280 520 150 800 320V400H0Z' fill='%23343a40'/%3E%3Ccircle cx='640' cy='110' r='44' fill='%23ced4da'/%3E%3C/svg%3E"
+								class="d-block w-100"
+								alt="Grey hills under a pale sun"
+							/>
+							<div class="carousel-caption d-none d-md-block">
+								<h5>Upland route</h5>
+								<p>Three days across the high moor, with huts at each stage.</p>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="carousel-documented-title" class="d-block fw-semibold"
+					>Carousel caption in Bootstrap's markup</span
+				>
+				<code class="text-body-secondary"
+					>carousel slide carousel-inner carousel-item active carousel-caption</code
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap's example markup, without a companion class or substitute tag that hides a
+					departure. Captions appear from the md breakpoint.</span
+				>
+				<span class="d-block text-body-secondary mt-1"
+					>Bootstrap only and without the layer: the bare <code>h5</code> element reads the reboot's
+					20 px at weight 500, and the bare paragraph keeps its 16 px bottom margin. With the layer:
+					the heading reads preflight's 16 px at weight 400 and the paragraph loses its margin; the
+					Slides with indicators, controls, and captions specimen writes the <code>h5</code> class
+					on an <code>h4</code> element, which keeps Bootstrap's 20 px at weight 500.</span
 				>
 			</figcaption>
 		</figure>

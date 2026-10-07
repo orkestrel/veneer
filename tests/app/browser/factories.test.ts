@@ -439,6 +439,42 @@ describe('createFigure', () => {
 			host.remove()
 		}
 	})
+
+	it('states a note after the class list with each backticked span as a class token', () => {
+		const figure = createFigure(document, {
+			id: 'veneer-noted',
+			title: 'text-*',
+			code: 'text-{value}',
+			body: document.createElement('div'),
+			note: 'With the layer: the `text-bg-light` frame reads gray-50 beside `bg-white`.',
+		})
+		const caption = requireValue(figure.querySelector('figcaption'))
+		const note = requireValue(caption.lastElementChild)
+		expect(note.className).toBe('d-block text-body-secondary mt-1')
+		expect(note.textContent).toBe(
+			'With the layer: the text-bg-light frame reads gray-50 beside bg-white.',
+		)
+		expect(
+			[...note.querySelectorAll('code')].map((code) => [code.className, code.textContent]),
+		).toStrictEqual([
+			['text-body-secondary text-nowrap', 'text-bg-light'],
+			['text-body-secondary text-nowrap', 'bg-white'],
+		])
+		const plain = createFigure(document, {
+			id: 'veneer-plain',
+			title: 'text-*',
+			code: 'text-{value}',
+			body: document.createElement('div'),
+		})
+		expect(plain.querySelectorAll('figcaption > span')).toHaveLength(1)
+		const text = requireValue(SECTIONS.find((section) => section.id === 'text'))
+		const fixed = requireValue(
+			createSection(document, text, FAMILIES).querySelector('#text-fixed-text-colors figcaption'),
+		)
+		expect(fixed.lastElementChild?.textContent).toContain(
+			'the important text-bg-light rule outranks Tailwind',
+		)
+	})
 })
 
 describe('createEngineTable', () => {

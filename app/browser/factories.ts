@@ -464,13 +464,15 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  * Creates one specimen figure in the showcase's card convention.
  *
  * @param document - The document that owns the figure.
- * @param input - The figure's id, title, class list, and body.
+ * @param input - The figure's id, title, class list, body, and optional note.
  * @returns A `figure.card.flex-fill` labelled by its caption title, holding the body in a card body and
- * the title and the `createClassList` list of `input.code` in a footer caption.
+ * the title, the `createClassList` list of `input.code`, and any note in a footer caption.
  *
  * @remarks
  * `input.id` is the figure id, and the caption's title span takes the id `ID-title`. The figure
- * fills its grid column, so two figures in one grid row share one height.
+ * fills its grid column, so two figures in one grid row share one height. A note renders as a
+ * `span.d-block.text-body-secondary.mt-1` element after the class list, each backticked span of
+ * `input.note` as a `code` element in the class list's tone.
  *
  * @example
  * ```ts
@@ -489,6 +491,19 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
 	const title = buildElement(document, 'span', 'd-block fw-semibold', input.title)
 	title.id = `${input.id}-title`
 	caption.append(title, createClassList(document, input.code))
+	if (input.note !== undefined) {
+		const note = buildElement(document, 'span', 'd-block text-body-secondary mt-1')
+		note.append(
+			...input.note
+				.split('`')
+				.map((part, index) =>
+					index % 2 === 1
+						? buildElement(document, 'code', 'text-body-secondary text-nowrap', part)
+						: part,
+				),
+		)
+		caption.append(note)
+	}
 	figure.append(body, caption)
 	return figure
 }
@@ -635,7 +650,13 @@ export function createSection(
 				: 'col d-flex',
 		)
 		cell.append(
-			createFigure(document, { id, title, code: renderPattern(owner.prefix, matrix), body }),
+			createFigure(document, {
+				id,
+				title,
+				code: renderPattern(owner.prefix, matrix),
+				body,
+				...(owner.note === undefined ? {} : { note: owner.note }),
+			}),
 		)
 		grid.append(cell)
 	}

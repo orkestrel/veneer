@@ -145,6 +145,8 @@ export interface Section {
  * stands for the prefix alone. `section` names the owning section's id. `template` and `title` are
  * present together when the section generates the family as a matrix, `title` naming the one
  * concept that matrix shows, and both are absent when a hand-written fragment shows the family.
+ * `note`, when present, is the sentence the matrix figure's caption states after its class list,
+ * each backticked span a class or element name.
  *
  * @example
  * ```ts
@@ -163,6 +165,7 @@ export interface Owner {
 	readonly section: string
 	readonly template?: Template
 	readonly title?: string
+	readonly note?: string
 }
 
 /**
@@ -244,7 +247,9 @@ export interface MatrixRow {
  *
  * @remarks
  * `id` names the figure, and its title span takes `ID-title`. `title` is the visible caption title,
- * `code` lists the classes shown, and `body` is the node the card body holds.
+ * `code` lists the classes shown, and `body` is the node the card body holds. `note`, when
+ * present, is the sentence the caption states after the class list, each backticked span a class or
+ * element name.
  *
  * @example
  * ```ts
@@ -261,4 +266,5 @@ export interface FigureInput {
 	readonly title: string
 	readonly code: string
 	readonly body: Node
+	readonly note?: string
 }

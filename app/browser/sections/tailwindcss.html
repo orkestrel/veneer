@@ -17,14 +17,21 @@
 	<p class="mb-2">
 		<strong>Tailwind + layer</strong> holds the compile of the whole recipe alone, whose
 		<code>@orkestrel/veneer/tailwindcss</code> import is the layer, Bootstrap for Tailwind: Tailwind
-		wins at every conflict, and Bootstrap's components use Tailwind's mapped colors and scales.
+		wins every utility conflict except by importance, and Bootstrap's components use Tailwind's
+		mapped colors and scales. A Bootstrap helper or utility that carries
+		<code>!important</code> outranks a Tailwind-owned name on the same property, whatever the class
+		order, so the 16 percentage names, the <code>w-*</code> and <code>h-*</code> sizes and the
+		<code>top</code>, <code>bottom</code>, <code>start</code>, and <code>end</code> offsets at 50
+		and 100, keep Bootstrap's percentages.
 	</p>
 	<p class="mb-0">
 		Switch faces and compare: an element that carries a utility name both systems declare, such as
 		the <code>mt-3</code> class, reads Bootstrap's value without the layer and Tailwind's with it; a
 		component name both declare, such as the <code>collapse</code> class, keeps Bootstrap's rule
 		alone with the layer; a heading, paragraph, or link that carries a component class keeps
-		Bootstrap's reboot through a curated copy; and a bare element reads Tailwind's preflight.
+		Bootstrap's reboot through a curated copy; and a bare element reads Tailwind's preflight, except
+		a bare <code>a</code> element, which keeps Bootstrap's link color and underline through the
+		layer's unscoped link copy.
 	</p>
 </div>
 <button

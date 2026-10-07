@@ -9,6 +9,7 @@ import type {
 	Template,
 	Theme,
 } from './types.js'
+import borders from './sections/borders.html?raw'
 import gutters from './sections/gutters.html?raw'
 import shadows from './sections/shadows.html?raw'
 
@@ -425,6 +426,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Borders',
 		group: 'utilities',
 		lead: 'Border opacity, widths, sides, and colors, then corner sizes on every corner and on each side.',
+		caption: borders,
 	}),
 	Object.freeze({
 		id: 'display',
@@ -1127,6 +1129,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'text',
 		template: 'text',
 		title: 'Fixed text colors',
+		note: "Bootstrap only and without the layer: the light frame reads white from the `bg-white` class. With the layer: it reads the mapped light color, gray-50, because the important `text-bg-light` rule outranks Tailwind's `bg-white` class.",
 	}),
 	Object.freeze({
 		prefix: 'text',
@@ -1360,7 +1363,12 @@ export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries(
 			import.meta.glob<string>(
-				['./sections/*.html', '!./sections/gutters.html', '!./sections/shadows.html'],
+				[
+					'./sections/*.html',
+					'!./sections/borders.html',
+					'!./sections/gutters.html',
+					'!./sections/shadows.html',
+				],
 				{
 					eager: true,
 					query: '?raw',
