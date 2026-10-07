@@ -611,7 +611,6 @@ export default defineConfig({
 		projects: [
 			'./configs/src/vite.styles.config.ts',
 			'./configs/src/vite.bootstrap.config.ts',
-			'./configs/src/vite.tailwindcss.config.ts',
 			srcCore,
 			srcBrowser,
 			srcVue,

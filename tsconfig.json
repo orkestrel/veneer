@@ -26,7 +26,6 @@
 			"@orkestrel/veneer/vue": ["./src/vue/index.ts"],
 			"@src/styles": ["./src/styles/index.ts"],
 			"@src/bootstrap": ["./src/bootstrap/index.ts"],
-			"@src/tailwindcss": ["./src/tailwindcss/index.ts"],
 			"@src/core": ["./src/core/index.ts"],
 			"@src/browser": ["./src/browser/index.ts"],
 			"@app/core": ["./app/core/index.ts"],

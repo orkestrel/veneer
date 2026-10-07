@@ -178,7 +178,6 @@ describe('bootstrap entry', () => {
 			adopted.release()
 		}
 		expect(/veneer/iu.test(sheet)).toBe(false)
-		expect(/tailwind/iu.test(sheet)).toBe(false)
 	})
 
 	it('enforces placement on the built sheet and real mixins and refuses layered importance', () => {

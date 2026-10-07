@@ -4,33 +4,15 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
-import { compileString } from 'sass'
 import { bench, describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
 	INVENTORY_SAMPLE,
-	LAYER_STATEMENT,
 	collectInventoryImportant,
 	scanBootstrapSources,
 } from './setup.js'
 import {
-	BOOTSTRAP_CONTRAST,
-	readContrastDefaults,
-	BOOTSTRAP_LUMINANCE,
-	divideContrast,
-	luminance,
-	contrastRatio,
-	contrastColor,
-	TAILWIND_ROOT,
 	readCaseTitles,
-	TAILWIND_INPUT,
-	digestPackage,
-	readTailwindStylesheet,
-	loadTailwindSystem,
-	compileTailwind,
-	renderTailwindNodes,
-	collectTailwindInventory,
-	readTailwindInventory,
 	WORKSPACE_ROOT,
 	compileSass,
 	loadSheet,
@@ -51,98 +33,6 @@ import {
 	diffStatements,
 	readStyleSources,
 } from './setupServer.js'
-
-describe('Bootstrap contrast arithmetic', () => {
-	it('matches Sass printed ratios and text choices and refuses malformed hex', () => {
-		for (const [background, foreground] of [
-			['#0d6efd', '#fff'],
-			['#ffc107', '#000'],
-		] as const) {
-			const css = compileString(
-				`@import 'bootstrap/scss/functions'; @import 'bootstrap/scss/variables'; a { ratio: contrast-ratio(${background}, ${foreground}); luminance: luminance(${background}); color: color-contrast(${background}); light: $color-contrast-light; dark: $color-contrast-dark; minimum: $min-contrast-ratio; }`,
-				{
-					loadPaths: ['node_modules'],
-					silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function'],
-				},
-			).css
-			const ratio = requireValue(/ratio: ([\d.]+);/u.exec(css)?.[1])
-			const light = requireValue(/luminance: ([\d.]+);/u.exec(css)?.[1])
-			const defaults = {
-				light: requireValue(/light: ([^;]+);/u.exec(css)?.[1]),
-				dark: requireValue(/dark: ([^;]+);/u.exec(css)?.[1]),
-				minimum: Number(requireValue(/minimum: ([\d.]+);/u.exec(css)?.[1])),
-			}
-			expect(BOOTSTRAP_CONTRAST).toEqual(defaults)
-			console.info('Bootstrap contrast reference', {
-				defaults,
-				background,
-				foreground,
-				ratio,
-				luminance: light,
-			})
-			expect(contrastRatio(background, foreground).toFixed(ratio.split('.')[1]?.length ?? 0)).toBe(
-				ratio,
-			)
-			expect(luminance(background).toFixed(light.split('.')[1]?.length ?? 0)).toBe(light)
-			expect(contrastColor(background)).toBe(foreground)
-			expect(css).toContain('color: ' + foreground)
-		}
-		expect(BOOTSTRAP_LUMINANCE).toHaveLength(256)
-		expect(divideContrast(0, 255)).toBe(0)
-		expect(divideContrast(1, 2)).toBeCloseTo(0.5, 10)
-		for (const [dividend, divisor] of [
-			[-1, 1],
-			[1, 0],
-			[1, -1],
-			[NaN, 1],
-			[1, Infinity],
-		] as const)
-			expect(() => divideContrast(dividend, divisor)).toThrow('Invalid contrast division:')
-		expect(luminance('#000')).toBe(0)
-		expect(luminance('#fff')).toBe(1)
-		expect(contrastColor('#fff', { light: '#123', dark: '#456' })).toBe('#123')
-		expect(contrastColor('#000', { light: '#123', dark: '#456', minimum: 22 })).toBe('#fff')
-		expect(contrastColor('#000', { light: '#ffffff', minimum: 22 })).toBe('#ffffff')
-		expect(contrastColor('#fff', { light: '#eee', dark: '#ddd', minimum: 22 })).toBe('#000')
-		for (const color of ['#12', '#ggg', 'rgb(0, 0, 0)', '#12345678']) {
-			expect(() => luminance(color)).toThrow('Invalid contrast hex: ' + color)
-			expect(() => contrastRatio('#fff', color)).toThrow('Invalid contrast hex: ' + color)
-			expect(() => contrastColor(color)).toThrow('Invalid contrast hex: ' + color)
-		}
-	})
-	it('uses the installed minimum for a background between four and four and a half', () => {
-		const background = requireValue(
-			Array.from(
-				{ length: 256 },
-				(_value, channel) => '#' + channel.toString(16).padStart(2, '0').repeat(3),
-			).find((color) => contrastRatio(color, '#fff') > 4 && contrastRatio(color, '#fff') < 4.5),
-		)
-		console.info('Bootstrap minimum control', {
-			background,
-			ratio: contrastRatio(background, '#fff'),
-		})
-		expect(contrastColor(background, { minimum: 4 })).toBe('#fff')
-		expect(contrastColor(background)).toBe('#000')
-	})
-	it('reads installed defaults and refuses missing or cyclic variable references', () => {
-		const source = readFileSync(
-			resolve(WORKSPACE_ROOT, 'node_modules/bootstrap/scss/_variables.scss'),
-			'utf8',
-		)
-		expect(readContrastDefaults(source)).toEqual(BOOTSTRAP_CONTRAST)
-		expect(() => readContrastDefaults('')).toThrow(
-			'Missing contrast variable: $color-contrast-light',
-		)
-		expect(() =>
-			readContrastDefaults(
-				source.replace(
-					'$color-contrast-light:     $white',
-					'$color-contrast-light:     $color-contrast-light',
-				),
-			),
-		).toThrow('Cyclic contrast variable: $color-contrast-light')
-	})
-})
 
 describe('test title inventory', () => {
 	it('reads nested TypeScript registrations and excludes placeholder-only titles', () => {
@@ -241,13 +131,13 @@ describe('test title inventory', () => {
 describe('styles face disk inventory', () => {
 	it('reads every Sass and TypeScript file in the styles faces and nothing else', () => {
 		const files = readStyleSources()
-		const expected = globSync('src/{bootstrap,tailwindcss,styles}/**/*.{scss,ts}', {
+		const expected = globSync('src/{bootstrap,styles}/**/*.{scss,ts}', {
 			cwd: WORKSPACE_ROOT,
 		})
 			.map((file) => file.replaceAll('\\', '/'))
 			.sort()
 		expect([...files.keys()].sort()).toEqual(expected)
-		for (const face of ['bootstrap', 'tailwindcss', 'styles']) {
+		for (const face of ['bootstrap', 'styles']) {
 			expect(files.has(`src/${face}/index.scss`)).toBe(true)
 			expect(files.has(`src/${face}/index.ts`)).toBe(true)
 		}
@@ -262,185 +152,16 @@ describe('styles face disk inventory', () => {
 		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
 		try {
 			scratch.write('src/bootstrap/index.scss', "@use 'tokens';\n")
-			scratch.write('src/tailwindcss/sheet.ts', "import './index.scss'\n")
+			scratch.write('src/bootstrap/sheet.ts', "import './index.scss'\n")
 			scratch.write('src/styles/themes/_tokens.scss', '$accent: blue;\n')
 			scratch.write('src/styles/index.css', '.surface { color: blue; }\n')
 			scratch.write('src/styles/README.md', '# Styles\n')
 			scratch.write('src/browser/index.ts', 'export {}\n')
 			expect([...readStyleSources(scratch.path)].sort()).toEqual([
 				['src/bootstrap/index.scss', "@use 'tokens';\n"],
+				['src/bootstrap/sheet.ts', "import './index.scss'\n"],
 				['src/styles/themes/_tokens.scss', '$accent: blue;\n'],
-				['src/tailwindcss/sheet.ts', "import './index.scss'\n"],
 			])
-		} finally {
-			scratch.destroy()
-		}
-	})
-})
-
-describe('Tailwind disk inventory', () => {
-	it('hashes sorted package paths and changes when one byte changes', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const path = scratch.write('package/nested/style.css', 'a')
-			scratch.write('package/index.css', 'b')
-			const root = resolve(path, '..', '..')
-			const before = digestPackage(root)
-			expect(before.files).toEqual(['index.css', 'nested/style.css'])
-			expect(before.digest).toMatch(/^[a-f0-9]{64}$/u)
-			scratch.write('package/nested/style.css', 'c')
-			expect(digestPackage(root).digest).not.toBe(before.digest)
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('loads package and relative imports and generates real utilities', async () => {
-		const index = readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss', TAILWIND_ROOT)
-		expect(index.content).toBe(readFileSync(resolve(TAILWIND_ROOT, 'index.css'), 'utf8'))
-		expect(readTailwindStylesheet(TAILWIND_ROOT, './theme.css', index.base)).toEqual(
-			readTailwindStylesheet(TAILWIND_ROOT, 'tailwindcss/theme.css', TAILWIND_ROOT),
-		)
-		const system = await loadTailwindSystem()
-		expect(system.candidatesToCss(['flex', 'not-a-tailwind-class'])).toEqual([
-			'.flex {\n  display: flex;\n}\n',
-			null,
-		])
-		expect(await compileTailwind(TAILWIND_INPUT, ['flex'])).toContain('display: flex;')
-		expect(await compileTailwind(TAILWIND_INPUT, [])).not.toContain('display: flex;')
-		expect(() => readTailwindStylesheet(TAILWIND_ROOT, './missing.css', TAILWIND_ROOT)).toThrow(
-			'ENOENT',
-		)
-	})
-	it('resolves recursive imports relative to each real stylesheet', async () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			scratch.write('index.css', '@import "./nested/theme.css";\n@tailwind utilities;')
-			scratch.write('nested/theme.css', '@import "./tokens.css";')
-			scratch.write('nested/tokens.css', '@theme { --color-evidence: red; }')
-			expect((await loadTailwindSystem(scratch.path)).candidatesToCss(['bg-evidence'])).toEqual([
-				'.bg-evidence {\n  background-color: var(--color-evidence);\n}\n',
-			])
-			scratch.write('nested/tokens.css', '@theme { --color-other: red; }')
-			expect((await loadTailwindSystem(scratch.path)).candidatesToCss(['bg-evidence'])).toEqual([
-				null,
-			])
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('resolves exported extensionless stylesheet subpaths and permits relative imports outside the root', () => {
-		for (const name of ['index', 'theme', 'preflight', 'utilities']) {
-			const actual = readTailwindStylesheet(TAILWIND_ROOT, `tailwindcss/${name}`, TAILWIND_ROOT)
-			expect(actual).toEqual(
-				readTailwindStylesheet(TAILWIND_ROOT, `tailwindcss/${name}.css`, TAILWIND_ROOT),
-			)
-			expect(actual.path).toBe(resolve(TAILWIND_ROOT, `${name}.css`))
-		}
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const path = scratch.write('outside.css', 'img { display: block }')
-			expect(
-				readTailwindStylesheet(
-					resolve(scratch.path, 'nested'),
-					'../outside.css',
-					resolve(scratch.path, 'nested'),
-				).path,
-			).toBe(path)
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('serializes keyframe AST declarations independently of compiler rendering', () => {
-		expect(
-			renderTailwindNodes([
-				{
-					kind: 'at-rule',
-					name: '@keyframes',
-					params: 'sample',
-					nodes: [
-						{
-							kind: 'rule',
-							selector: 'to',
-							nodes: [{ kind: 'declaration', property: 'opacity', value: '1', important: true }],
-						},
-					],
-				},
-			]),
-		).toBe('@keyframes sample {\n  to {\n    opacity: 1 !important;\n  }\n}\n')
-		expect(
-			renderTailwindNodes([
-				{
-					kind: 'context',
-					context: {},
-					nodes: [
-						{
-							kind: 'at-root',
-							nodes: [
-								{ kind: 'comment', value: 'kept' },
-								{ kind: 'at-rule', name: '@layer', params: 'empty', nodes: [] },
-								{ kind: 'declaration', property: '--absent', value: undefined, important: false },
-							],
-						},
-					],
-				},
-			]),
-		).toBe('/*kept*/\n@layer empty;\n')
-		expect(renderTailwindNodes([])).toBe('')
-	})
-	it('projects the complete compact record from the installed package', async () => {
-		expect(await collectTailwindInventory()).toEqual(readTailwindInventory())
-	}, 20000)
-	it('refuses a changed digest', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			expect(() =>
-				readTailwindInventory(
-					scratch.write(
-						'digest.json',
-						JSON.stringify({ ...readTailwindInventory(), digest: '0'.repeat(64) }),
-					),
-				),
-			).toThrow('digest')
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('refuses a changed version', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			expect(() =>
-				readTailwindInventory(
-					scratch.write(
-						'version.json',
-						JSON.stringify({ ...readTailwindInventory(), version: '0.0.0' }),
-					),
-				),
-			).toThrow('version')
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('refuses a changed integrity', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			expect(() =>
-				readTailwindInventory(
-					scratch.write(
-						'integrity.json',
-						JSON.stringify({ ...readTailwindInventory(), integrity: 'changed' }),
-					),
-				),
-			).toThrow('integrity')
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('refuses a malformed record', () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			expect(() => readTailwindInventory(scratch.write('malformed.json', '{}'))).toThrow(
-				'malformed',
-			)
 		} finally {
 			scratch.destroy()
 		}
@@ -1047,231 +768,3 @@ if (import.meta.env.MODE === 'benchmark') {
 		loadSheet(fullSheet, 'npm ci')
 	})
 }
-
-import { TAILWIND_SAMPLE, COMPARISON_BINDINGS } from './setup.js'
-import {
-	collectSharedNames,
-	collectCorrespondences,
-	readComparison,
-	readSimilar,
-} from './setupServer.js'
-
-describe('Tailwind comparison loaders', () => {
-	it('requires census membership and selector identity for shared names', () => {
-		expect(collectSharedNames(TAILWIND_SAMPLE, ['collapse', 'flex', 'missing'])).toEqual([
-			'collapse',
-			'flex',
-		])
-		expect(collectSharedNames(TAILWIND_SAMPLE, [])).toEqual([])
-		const altered = {
-			...TAILWIND_SAMPLE,
-			bootstrap: [{ name: 'flex', css: '.different {\n display: flex;\n}\n' }],
-		}
-		expect(collectSharedNames(altered, ['flex'])).toEqual([])
-	})
-	it('canonicalizes eligible declarations and rejects unsupported rule contexts', async () => {
-		const system = await loadTailwindSystem()
-		const rule = {
-			kind: 'rule',
-			line: 1,
-			selector: '.d-flex',
-			declarations: [{ property: 'display', value: 'flex', important: true }],
-		} as const
-		expect(collectCorrespondences({ ...INVENTORY_SAMPLE, nodes: [rule] }, system)).toEqual([
-			{ bootstrap: 'd-flex', candidates: ['flex'] },
-		])
-		expect(collectCorrespondences({ ...INVENTORY_SAMPLE, nodes: [] }, system)).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						{ ...rule, declarations: [{ property: '--control', value: 'flex', important: false }] },
-					],
-				},
-				system,
-			),
-		).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						{
-							...rule,
-							declarations: [{ property: 'display', value: 'var(--display)', important: false }],
-						},
-					],
-				},
-				system,
-			),
-		).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						{
-							...rule,
-							declarations: [
-								{ property: 'display', value: 'comparison-unknown', important: false },
-							],
-						},
-					],
-				},
-				system,
-			),
-		).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						{ kind: 'group', line: 1, name: 'media', params: '(min-width: 768px)', nodes: [rule] },
-					],
-				},
-				system,
-			),
-		).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						{ kind: 'group', line: 1, name: 'supports', params: '(display: grid)', nodes: [rule] },
-					],
-				},
-				system,
-			),
-		).toEqual([])
-		expect(
-			collectCorrespondences(
-				{
-					...INVENTORY_SAMPLE,
-					nodes: [
-						rule,
-						rule,
-						{ ...rule, declarations: [{ property: 'display', value: 'block', important: false }] },
-					],
-				},
-				system,
-			),
-		).toEqual([{ bootstrap: 'd-flex', candidates: ['block', 'flex'] }])
-	})
-	it('reads both committed tables and refuses malformed scratch tables', async () => {
-		expect(readComparison().shared).toContain('collapse')
-		expect((await readSimilar()).rows.length).toBeGreaterThan(0)
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const path = scratch.write('malformed.json', '{}')
-			expect(() => readComparison(path)).toThrow('The comparison is malformed')
-			await expect(readSimilar(path)).rejects.toThrow('The similar table is malformed')
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it.each(COMPARISON_BINDINGS)('refuses changed $package $field independently', (binding) => {
-		const record = readComparison()
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const source = binding.package === 'bootstrap' ? record.bootstrap : record.tailwindcss
-			const path = scratch.write(
-				'binding.json',
-				JSON.stringify({
-					...record,
-					[binding.package]: {
-						...source,
-						[binding.field]: binding.field === 'digest' ? '0'.repeat(64) : 'changed',
-					},
-				}),
-			)
-			expect(() => readComparison(path)).toThrow(binding.error)
-		} finally {
-			scratch.destroy()
-		}
-	})
-})
-import {
-	collectUtilityClasses,
-	compileUnexcluded,
-	collectRecipeClasses,
-	compileRecipe,
-	readRecipe,
-	RECIPE_INPUT,
-} from './setupServer.js'
-
-describe('compatibility recipe infrastructure', () => {
-	it('reads only utilities selectors through nested conditions and removes the whole census with the layer', () => {
-		const utilities =
-			'@layer utilities { .flex { content: ".absent"; } @media (width > 1px) { .escaped\\:name {} } }'
-		const outside = '@layer bootstrap { .planted {} } .outside {}'
-		expect(collectUtilityClasses(outside + utilities + outside)).toEqual(['escaped:name', 'flex'])
-		expect(
-			collectUtilityClasses(
-				'@layer utilities{.flex{}}@layer bootstrap{.planted{}}@layer utilities{.grid{}}',
-			),
-		).toEqual(['flex', 'grid'])
-		expect(collectUtilityClasses(outside)).toEqual([])
-		expect(collectUtilityClasses('')).toEqual([])
-	})
-	it('compiles the unexcluded face without the tuned sheet and retains collapse', async () => {
-		const css = await compileUnexcluded(['collapse'])
-		expect(css).toBe(
-			await compileTailwind(`${LAYER_STATEMENT}\n@import 'tailwindcss';`, ['collapse']),
-		)
-		expect(collectUtilityClasses(css)).toEqual(['collapse'])
-		expect(collectUtilityClasses(await compileRecipe(RECIPE_INPUT, ['collapse']))).toEqual([])
-	})
-	it('reads recipe selectors without counting declarations or directive strings', () => {
-		expect(
-			collectRecipeClasses(
-				'@source not inline("btn"); @layer utilities { .flex, .escaped\\:name { content: ".absent"; width: 1.5px; } }',
-			),
-		).toEqual(['escaped:name', 'flex'])
-		expect(collectRecipeClasses('.planted { color: red; }')).not.toEqual([])
-	})
-	it('loads a scratch compatibility sheet through the recipe import', async () => {
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			const sheet = scratch.write('sheet.css', '@source not inline("flex");')
-			const css = await compileRecipe(RECIPE_INPUT, ['flex', 'px-8'], sheet)
-			expect(collectRecipeClasses(css)).toEqual(['px-8'])
-			scratch.write('sheet.css', '')
-			expect(
-				collectRecipeClasses(await compileRecipe(RECIPE_INPUT, ['flex', 'px-8'], sheet)),
-			).toEqual(['flex', 'px-8'])
-			await expect(
-				compileRecipe(RECIPE_INPUT, [], resolve(scratch.path, 'missing.css')),
-			).rejects.toThrow('ENOENT')
-		} finally {
-			scratch.destroy()
-		}
-	})
-	it('refuses malformed recipes and each changed package or sheet identity', () => {
-		const record = readRecipe()
-		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
-		try {
-			expect(readRecipe(scratch.write('valid.json', JSON.stringify(record)))).toEqual(record)
-			expect(() => readRecipe(scratch.write('malformed.json', '{}'))).toThrow(
-				'The Tailwind recipe is malformed',
-			)
-			for (const field of ['version', 'integrity', 'digest'] as const) {
-				const path = scratch.write(
-					`${field}.json`,
-					JSON.stringify({
-						...record,
-						tailwindcss: { ...record.tailwindcss, [field]: '0'.repeat(64) },
-					}),
-				)
-				expect(() => readRecipe(path)).toThrow(`Recipe Tailwind ${field} does not match`)
-			}
-			expect(() =>
-				readRecipe(
-					scratch.write('sheet.json', JSON.stringify({ ...record, sheet: '0'.repeat(64) })),
-				),
-			).toThrow('Recipe sheet digest does not match')
-		} finally {
-			scratch.destroy()
-		}
-	})
-})

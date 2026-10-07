@@ -2,8 +2,8 @@
 // is packed and installed into a throwaway consumer, and every following claim is read
 // off that installed tree: the exports map it publishes, the declarations it ships,
 // and the module objects a real runtime hands a consumer. Export cases derive their
-// names from the installed manifest, except the Bootstrap and Tailwind Sass Vite
-// cases that prove the guide fences for /bootstrap/scss and /tailwindcss/scss.
+// names from the installed manifest, except the Bootstrap Sass Vite cases that prove
+// the guide fence for /bootstrap/scss.
 import type { PlaywrightProviderOptions } from '@vitest/browser-playwright'
 import type { Browser } from 'playwright'
 import type { SpawnSyncReturns } from 'node:child_process'
@@ -23,10 +23,10 @@ import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { compileString, NodePackageImporter } from 'sass'
-import { readRecipe, RECIPE_INPUT, roundTrip } from './setupServer.js'
+import { roundTrip } from './setupServer.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -880,107 +880,6 @@ describe('packed Bootstrap Sass', () => {
 				loadPaths: [join(stage.consumer, 'node_modules')],
 			}),
 		).toThrow("Can't find stylesheet")
-	})
-})
-
-describe('packed Tailwind recipe', () => {
-	it('builds the bare Tailwind Sass export through Vite from a packed consumer [requires the registry]', async (context) => {
-		const stage = requireStage(context)
-		const entry = join(stage.consumer, 'tailwind.scss')
-		const fence = "@use '@orkestrel/veneer/tailwindcss/scss';"
-		const sheets: string[] = []
-		for (const source of [fence, `${fence}\n.planted-vite { opacity: .5 }`]) {
-			writeFileSync(entry, source)
-			const result = await build({
-				configFile: false,
-				root: stage.consumer,
-				logLevel: 'silent',
-				build: { write: false, minify: false, cssMinify: false, rollupOptions: { input: entry } },
-			})
-			if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one Vite build')
-			const asset = result.output.find(
-				(output) => output.type === 'asset' && output.fileName.endsWith('.css'),
-			)
-			if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string')
-				throw new Error('Expected CSS output')
-			sheets.push(roundTrip(asset.source.replace('/*$vite$:1*/', '')))
-		}
-		const bundled = readFileSync(join(stage.installed, 'dist/src/tailwindcss/index.css'), 'utf8')
-		const expected = roundTrip(bundled.replace('/*$vite$:1*/', ''))
-		const [compiled, planted] = sheets
-		expect(
-			compiled,
-			'the bare Tailwind Sass Vite build equals the packed dist/src/tailwindcss/index.css',
-		).toBe(expected)
-		expect(planted).toContain('.planted-vite')
-		expect(planted, '.planted-vite changes the packed Tailwind sheet').not.toBe(expected)
-	})
-	it('compiles the Tailwind Sass export through a package importer [requires the registry]', (context) => {
-		const stage = requireStage(context)
-		const specifier = `${readManifestName(join(stage.installed, 'package.json'))}/tailwindcss/scss`
-		const fence = `@use 'pkg:${specifier}';`
-		const result = compileString(fence, {
-			importers: [new NodePackageImporter(stage.consumer)],
-		})
-		expect(result.loadedUrls.map(String)).toContain(
-			pathToFileURL(join(stage.installed, 'src/tailwindcss/index.scss')).href,
-		)
-		const bundled = readFileSync(join(stage.installed, 'dist/src/tailwindcss/index.css'), 'utf8')
-		const expected = roundTrip(bundled.replace('/*$vite$:1*/', ''))
-		expect(
-			roundTrip(result.css.replace('/*$vite$:1*/', '')),
-			'the pkg: Tailwind Sass compile equals the packed dist/src/tailwindcss/index.css',
-		).toBe(expected)
-		const planted = compileString(`${fence}\n.planted-importer { opacity: .5 }`, {
-			importers: [new NodePackageImporter(stage.consumer)],
-		}).css
-		expect(planted).toContain('.planted-importer')
-		expect(
-			roundTrip(planted.replace('/*$vite$:1*/', '')),
-			'.planted-importer changes the packed Tailwind sheet',
-		).not.toBe(expected)
-	})
-	it('compiles the recipe from the packed install and refuses a mutated sheet [requires the registry]', (context) => {
-		const stage = requireStage(context)
-		const record = readRecipe()
-		const installed = runNpm(
-			[
-				'install',
-				'--ignore-scripts',
-				'--no-audit',
-				'--no-fund',
-				`tailwindcss@${record.tailwindcss.version}`,
-			],
-			stage.consumer,
-		)
-		if (installed.status !== 0) throw new Error(readOutput(installed))
-		const driver = join(stage.consumer, 'tailwind-recipe.ts')
-		writeFileSync(driver, readFileSync(join(ROOT, 'tests/fixtures/integration/tailwind-recipe.ts')))
-		writeFileSync(
-			join(stage.consumer, 'recipe-request.json'),
-			JSON.stringify({ input: RECIPE_INPUT, sheet: record.sheet, candidates: record.candidates }),
-		)
-		const compiled = spawnSync(process.execPath, [driver], {
-			cwd: stage.consumer,
-			encoding: 'utf8',
-			windowsHide: true,
-		})
-		if (compiled.status !== 0) throw new Error(compiled.stderr)
-		expect(compiled.stdout).toBe(record.recipe)
-		const sheet = join(stage.installed, 'dist/src/tailwindcss/index.css')
-		const original = readFileSync(sheet)
-		try {
-			writeFileSync(sheet, Buffer.concat([original, Buffer.from('\n.control { display: block }')]))
-			const changed = spawnSync(process.execPath, [driver], {
-				cwd: stage.consumer,
-				encoding: 'utf8',
-				windowsHide: true,
-			})
-			expect(changed.status).toBe(1)
-			expect(changed.stderr).toContain('Packed recipe sheet digest does not match')
-		} finally {
-			writeFileSync(sheet, original)
-		}
 	})
 })
 

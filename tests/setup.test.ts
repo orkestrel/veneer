@@ -2,9 +2,6 @@ import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import guide from '../guides/veneer.md?raw'
 import {
-	TOKEN_EXEMPTIONS,
-	TOKEN_PAIRINGS,
-	computePairingFloor,
 	buildCaseMatcher,
 	describeUnresolvedCases,
 	filterUnresolvedCases,
@@ -15,91 +12,10 @@ import {
 	readCaseRegistrations,
 } from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { readCuration } from './setup.js'
-import tokenFixture from './fixtures/tailwindcss/tokens.json'
-import paletteFixture from './fixtures/tailwindcss/palette.json'
-import {
-	isTokenRecord,
-	isPaletteRecord,
-	readTokenRecord,
-	readPaletteRecord,
-	readTokenChannels,
-	encodeTokenHex,
-	collectTokenColors,
-	convertTokenColor,
-	measureTokenGamut,
-	readTokenLinear,
-	compareTokenColors,
-	resolveTokenPalette,
-	evaluateTokenOrigin,
-	readTokenBases,
-	readTokenCoverage,
-	readTokenFunctions,
-	scanStyleLoads,
-	inferStyleFace,
-	STYLE_LOAD_SAMPLE,
-	STYLE_LOAD_CONTROLS,
-	STYLE_LOAD_EDGES,
-} from './setup.js'
+import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
 import { readStyleSources } from './setupServer.js'
 
-describe('token pairing policy', () => {
-	it('shares the inherited exemptions and the text and separation floors', () => {
-		expect(TOKEN_EXEMPTIONS).toEqual([
-			'focus-ring-dark@blue',
-			'btn-outline-light@gray',
-			'light-bg-subtle-page-light',
-		])
-		expect(TOKEN_EXEMPTIONS.every((id) => TOKEN_PAIRINGS.some((row) => row.id === id))).toBe(true)
-		expect(TOKEN_PAIRINGS.filter((row) => row.group !== 'separation')).toHaveLength(159)
-		expect(TOKEN_PAIRINGS.filter((row) => row.group === 'separation')).toHaveLength(64)
-		for (const group of new Set(TOKEN_PAIRINGS.map((row) => row.group))) {
-			expect(computePairingFloor(group, 3)).toBe(group === 'separation' ? 1.05 : 3)
-			expect(computePairingFloor(group, 4.5)).toBe(group === 'separation' ? 1.05 : 4.5)
-			expect(computePairingFloor(group, 7)).toBe(group === 'separation' ? 1.05 : 4.5)
-		}
-	})
-})
-
 describe('styles face load reader', () => {
-	it('admits the shipped Sass reuse and preserves its locations', () => {
-		const result = scanStyleLoads(STYLE_LOAD_SAMPLE)
-		expect(result.violations).toEqual([])
-		expect(result.admitted).toEqual([
-			{
-				file: 'src/tailwindcss/index.scss',
-				line: 2,
-				statement: '@use',
-				target: '../bootstrap/reset',
-			},
-			{
-				file: 'src/tailwindcss/index.scss',
-				line: 3,
-				statement: '@use',
-				target: '../bootstrap/elements',
-			},
-			{
-				file: 'src/tailwindcss/index.scss',
-				line: 4,
-				statement: '@use',
-				target: '../bootstrap/components',
-			},
-			{
-				file: 'src/tailwindcss/index.scss',
-				line: 5,
-				statement: '@use',
-				target: '../bootstrap/utilities',
-			},
-			{
-				file: 'src/tailwindcss/_tokens.scss',
-				line: 422,
-				statement: '@use',
-				target: '../bootstrap/tokens',
-			},
-		])
-		expect(scanStyleLoads(new Map())).toEqual({ admitted: [], violations: [] })
-	})
-
 	it('refuses each planted cross-face control without changing the source map', () => {
 		const files = readStyleSources()
 		const before = [...files]
@@ -108,10 +24,10 @@ describe('styles face load reader', () => {
 			const changed = new Map(files)
 			changed.set(control.file, `${text}\n${control.statement} '${control.target}';\n`)
 			const snapshot = [...changed]
-			const result = scanStyleLoads(changed)
+			const violations = scanStyleLoads(changed)
 			expect([...changed]).toEqual(snapshot)
-			expect(result.violations).toEqual([{ ...control, line: text.split(/\r\n|\n/u).length + 1 }])
-			const messages = result.violations.map(
+			expect(violations).toEqual([{ ...control, line: text.split(/\r\n|\n/u).length + 1 }])
+			const messages = violations.map(
 				(load) => `${load.file}:${load.line} ${load.statement} -> ${load.target}`,
 			)
 			expect(messages).toEqual([
@@ -122,36 +38,37 @@ describe('styles face load reader', () => {
 		expect([...files]).toEqual(before)
 	})
 
-	it('refuses every edge that omits a Sass admission conjunct', () => {
+	it('refuses every Sass load statement form in both crossing directions', () => {
 		for (const { file, text, statement, target } of STYLE_LOAD_EDGES) {
-			const result = scanStyleLoads(new Map([[file, text]]))
-			expect(result.admitted).toEqual([])
-			expect(result.violations).toEqual([{ file, line: 1, statement, target }])
+			expect(scanStyleLoads(new Map([[file, text]]))).toEqual([
+				{ file, line: 1, statement, target },
+			])
 			console.info(JSON.stringify({ violations: [`${file}:1 ${statement} -> ${target}`] }))
 		}
+		expect(scanStyleLoads(new Map())).toEqual([])
 	})
 
 	it('reads Sass import lists and load-css calls while ignoring comments and quoted prose', () => {
-		const result = scanStyleLoads(
-			new Map([
-				[
-					'src/styles/index.scss',
+		expect(
+			scanStyleLoads(
+				new Map([
 					[
-						"// @use '../tailwindcss/tokens';",
-						"/* @forward '../bootstrap/mixins'; */",
-						`$example: "@use '../bootstrap/tokens';";`,
-						"@use 'sass:meta'; @use './tokens'; @use 'bootstrap';",
-						"@import './tokens', '../bootstrap/reset', '../tailwindcss/mixins';",
-						"@include meta.load-css(\n '../bootstrap/components');",
-						"@import url('../bootstrap/index.css');",
-						"@import './tokens' screen, url(../bootstrap/reset.css), '../tailwindcss/index' print;",
-						"@import url(//cdn.example/reset.css), '../bootstrap/reset';",
-					].join('\r\n'),
-				],
-			]),
-		)
-		expect(result.admitted).toEqual([])
-		expect(result.violations).toEqual([
+						'src/styles/index.scss',
+						[
+							"// @use '../bootstrap/tokens';",
+							"/* @forward '../bootstrap/mixins'; */",
+							`$example: "@use '../bootstrap/tokens';";`,
+							"@use 'sass:meta'; @use './tokens'; @use 'bootstrap';",
+							"@import './tokens', '../bootstrap/reset', '../bootstrap/mixins';",
+							"@include meta.load-css(\n '../bootstrap/components');",
+							"@import url('../bootstrap/index.css');",
+							"@import './tokens' screen, url(../bootstrap/reset.css), '../bootstrap/index' print;",
+							"@import url(//cdn.example/reset.css), '../bootstrap/reset';",
+						].join('\r\n'),
+					],
+				]),
+			),
+		).toEqual([
 			{
 				file: 'src/styles/index.scss',
 				line: 5,
@@ -162,7 +79,7 @@ describe('styles face load reader', () => {
 				file: 'src/styles/index.scss',
 				line: 5,
 				statement: '@import',
-				target: '../tailwindcss/mixins',
+				target: '../bootstrap/mixins',
 			},
 			{
 				file: 'src/styles/index.scss',
@@ -186,7 +103,7 @@ describe('styles face load reader', () => {
 				file: 'src/styles/index.scss',
 				line: 9,
 				statement: '@import',
-				target: '../tailwindcss/index',
+				target: '../bootstrap/index',
 			},
 			{
 				file: 'src/styles/index.scss',
@@ -198,21 +115,21 @@ describe('styles face load reader', () => {
 	})
 
 	it('infers normalized relative targets and excludes other faces and file extensions', () => {
-		expect(inferStyleFace('src/tailwindcss/../bootstrap/tokens')).toBe('bootstrap')
+		expect(inferStyleFace('src/styles/../bootstrap/tokens')).toBe('bootstrap')
 		expect(inferStyleFace('src/styles/./themes/index.scss')).toBe('styles')
 		expect(inferStyleFace('src/browser/index.ts')).toBeUndefined()
 		expect(inferStyleFace('src/bootstrap-other/index.ts')).toBeUndefined()
 		expect(inferStyleFace('app/styles/index.ts')).toBeUndefined()
-		const result = scanStyleLoads(
-			new Map([
-				['src/styles/themes/index.scss', "@use '../../styles/tokens'; @use '../../core/tokens';"],
-				['src/browser/index.ts', "import '../bootstrap/sheet.js';"],
-				['src/tailwindcss/index.ts', "import '../bootstrap/sheet.js';"],
-				['src/styles/index.css', "@import '../bootstrap/index.css';"],
-			]),
-		)
-		expect(result.admitted).toEqual([])
-		expect(result.violations).toEqual([])
+		expect(
+			scanStyleLoads(
+				new Map([
+					['src/styles/themes/index.scss', "@use '../../styles/tokens'; @use '../../core/tokens';"],
+					['src/browser/index.ts', "import '../bootstrap/sheet.js';"],
+					['src/bootstrap/index.ts', "import '../styles/sheet.js';"],
+					['src/styles/index.css', "@import '../bootstrap/index.css';"],
+				]),
+			),
+		).toEqual([])
 	})
 })
 
@@ -470,217 +387,6 @@ describe('guide case readers', () => {
 	})
 })
 
-describe('token record readers', () => {
-	it('accepts the written records and refuses malformed fields and rows', () => {
-		const tokens = readTokenRecord(tokenFixture)
-		const palette = readPaletteRecord(paletteFixture)
-		expect(isTokenRecord(tokens)).toBe(true)
-		expect(isPaletteRecord(palette)).toBe(true)
-		for (const field of ['palette', 'scale', 'kept', 'amounts', 'unjoined'])
-			expect(isTokenRecord({ ...tokens, [field]: null })).toBe(false)
-		for (const field of ['lifted', 'spellings', 'token', 'light', 'dark', 'origin'])
-			expect(isTokenRecord({ ...tokens, palette: [{ ...tokens.palette[0], [field]: 123 }] })).toBe(
-				false,
-			)
-		expect(
-			isTokenRecord({ ...tokens, palette: [{ ...tokens.palette[0], context: 'light' }] }),
-		).toBe(false)
-		expect(
-			isTokenRecord({ ...tokens, scale: [{ role: 'radius', literal: 5, value: '1rem' }] }),
-		).toBe(false)
-		expect(isTokenRecord({ ...tokens, amounts: [{ ...tokens.amounts[0], tuned: 'red' }] })).toBe(
-			false,
-		)
-		for (const chromium of [0, -1, 1.5, NaN, Infinity, '141'])
-			expect(isPaletteRecord({ ...palette, chromium })).toBe(false)
-		for (const field of ['name', 'raw', 'hex', 'rounding'])
-			expect(isPaletteRecord({ ...palette, rows: [{ ...palette.rows[0], [field]: 12 }] })).toBe(
-				false,
-			)
-		expect(isPaletteRecord({ ...palette, rows: [palette.rows[0], palette.rows[0]] })).toBe(false)
-		for (const invalid of [
-			null,
-			{},
-			[],
-			{
-				get rows() {
-					throw new Error('hostile')
-				},
-			},
-		]) {
-			expect(isTokenRecord(invalid)).toBe(false)
-			expect(isPaletteRecord(invalid)).toBe(false)
-			expect(() => readTokenRecord(invalid)).toThrow('The token record is malformed')
-			expect(() => readPaletteRecord(invalid)).toThrow('The palette record is malformed')
-		}
-	})
-	it('reads all color spellings and ignores comments and unrelated triplets', () => {
-		const text =
-			"a { color: #123; --color: #112233; --color-rgb: 17, 34, 51; c: rgb(17, 34, 51); a: rgba(17, 34, 51, .5); b: RGBA(17, 34, 51, var(--alpha, 1)); image: url(\"data:<svg fill='%23123' stroke='rgba%2817, 34, 51, 0.5%29'/>\"); clip: rect(0, 0, 0, 0); } /* #bad */"
-		const rows = collectTokenColors(text)
-		expect(rows).toHaveLength(8)
-		expect(new Set(rows.map((row) => row.lifted))).toEqual(new Set(['#112233']))
-		expect(rows.map((row) => text.slice(row.offset, row.offset + row.literal.length))).toEqual(
-			rows.map((row) => row.literal),
-		)
-		expect(collectTokenColors(text + ' .planted { color: #123456 }').at(-1)?.lifted).toBe('#123456')
-		expect(readTokenChannels('RGBA(18, 52, 86, var(--alpha, 1))')).toEqual([18, 52, 86])
-		expect(readTokenChannels('rgb(100%, 0%, 50%)')).toEqual([
-			254.99999999999997, 0, 127.49999999999999,
-		])
-		expect(encodeTokenHex([-3, 127.5, 300])).toBe('#0080ff')
-		expect(compareTokenColors('#123456', '#143656')).toBe(2)
-		expect(() => readTokenChannels('transparent')).toThrow('Invalid token color')
-	})
-	it('reads linear channels and measures gamut membership and the clip distance of an OKLCH value', () => {
-		const inside = measureTokenGamut('oklch(54.6% 0.245 262.881)')
-		const outside = measureTokenGamut('oklch(79.5% 0.184 86.047)')
-		expect(inside.outside).toBe(false)
-		expect(inside.distance).toBeLessThan(0.001)
-		expect(outside.outside).toBe(true)
-		expect(outside.distance.toFixed(4)).toBe('0.0225')
-		expect(readTokenLinear('oklch(79.5% 0.184 86.047)').some((channel) => channel < 0)).toBe(true)
-		expect(measureTokenGamut('oklch(75% 0.183 55.934)').outside).toBe(true)
-		expect(readTokenLinear('oklch(75% 0.183 55.934)').some((channel) => channel > 1)).toBe(true)
-		expect(readTokenLinear('oklch(0% 0 none)').map(Math.abs)).toEqual([0, 0, 0])
-		expect(measureTokenGamut('oklch(0% 0 none)')).toEqual({ outside: false, distance: 0 })
-		expect(() => measureTokenGamut('#fff')).toThrow('Unsupported palette value')
-		expect(() => readTokenLinear('hsl(0 0% 0%)')).toThrow('Unsupported palette value')
-	})
-	it('reads recorded Chromium hexes and refuses changed raw values and conversion defects', () => {
-		const record = readPaletteRecord(paletteFixture)
-		const theme = new Map(record.rows.map((row) => [row.name, row.raw]))
-		expect(resolveTokenPalette(record, theme).get('--color-blue-950')).toBe('#162556')
-		expect(convertTokenColor('oklch(28.2% 0.091 267.935)')).toBe('#162456')
-		expect(convertTokenColor('#fff')).toBe('#ffffff')
-		expect(convertTokenColor('oklch(0% 0 none)')).toBe('#000000')
-		expect(() => convertTokenColor('hsl(0 0% 0%)')).toThrow('Unsupported palette value')
-		const changed = new Map(theme)
-		changed.set('--color-blue-950', 'oklch(0% 0 none)')
-		expect(() => resolveTokenPalette(record, changed)).toThrow(
-			'Palette raw differs: --color-blue-950',
-		)
-		expect(() =>
-			resolveTokenPalette(
-				{
-					...record,
-					rows: record.rows.map((row) =>
-						row.name === '--color-blue-950' ? { ...row, hex: '#162558' } : row,
-					),
-				},
-				theme,
-			),
-		).toThrow('Palette conversion differs: --color-blue-950')
-		expect(() =>
-			resolveTokenPalette(
-				{ ...record, rows: record.rows.map(({ name, raw, hex }) => ({ name, raw, hex })) },
-				theme,
-			),
-		).toThrow('Palette rounding differs')
-	})
-	it('evaluates integer amounts over independent bases and rejects reversed weights and invalid origins', () => {
-		const bases = new Map([
-			['black', '#000000'],
-			['primary', '#155dfc'],
-		])
-		expect(evaluateTokenOrigin('base(primary)', bases)).toBe('#155dfc')
-		expect(evaluateTokenOrigin('step(primary)', bases)).toBe('#155dfc')
-		expect(evaluateTokenOrigin('mix(black, primary, 15)', bases)).toBe('#124fd6')
-		expect(evaluateTokenOrigin('mix(primary, black, 15)', bases)).not.toBe('#124fd6')
-		expect(() => evaluateTokenOrigin('shade-color(primary, 16%)', bases)).toThrow(
-			'Invalid token origin',
-		)
-		expect(() => evaluateTokenOrigin('mix(black, primary, 101)', bases)).toThrow(
-			'Invalid token origin',
-		)
-		expect(() => evaluateTokenOrigin('base(missing)', bases)).toThrow('Missing token origin')
-	})
-	it('reads the declared bases and identifies orphan, conflicting, and changed kept rows', () => {
-		const record = readTokenRecord(tokenFixture)
-		const palette = readPaletteRecord(paletteFixture)
-		const declarations = [
-			{ selector: ':root, [data-bs-theme=light]', property: '--bs-blue', value: '#0d6efd' },
-			{ selector: '.btn-primary', property: '--bs-btn-color', value: '#fff' },
-			{ selector: '.table-primary', property: '--bs-table-bg', value: '#cfe2ff' },
-			{ selector: '.table-primary', property: '--bs-table-color', value: '#000' },
-		]
-		expect(readTokenBases(declarations, record, palette, false).get('blue')).toBe('#0d6efd')
-		expect(readTokenBases(declarations, record, palette, true).get('blue')).toBe('#155dfc')
-		expect(readTokenBases(declarations, record, palette, true).get('table-primary')).toBe('#dbeafe')
-		expect(readTokenCoverage(record, [], [])).toContain('Orphan palette row: #0d6efd')
-		expect(readTokenFunctions(record)).toEqual([])
-		expect(
-			readTokenFunctions({ ...record, palette: record.palette.filter((row) => !row.context) }),
-		).toContain('Missing context: #dee2e6@dark')
-		expect(
-			readTokenFunctions({ ...record, palette: [...record.palette, ...record.palette] }).length,
-		).toBeGreaterThan(0)
-		expect(
-			readTokenCoverage(
-				{ ...record, kept: [{ role: 'color', literal: '#fff', value: '#fafafa' }] },
-				declarations,
-				declarations,
-			),
-		).toContain('Changed kept value: #fff')
-	})
-})
-
-it('reads only the unique curation table and rejects planted, removed, and malformed rows', () => {
-	const header =
-		'| Form | Class or selector | Longhands | Witness | Reading |\n| --- | --- | --- | --- | --- |\n'
-	const prefix = '## Tailwind compatibility sheet\n' + header
-	const row =
-		'| reboot | `card-text` | `margin-bottom` | `<p class="card-text">Archive note</p>` | Keeps paragraph margin |\n'
-	const expected = [
-		{
-			form: 'reboot',
-			selector: 'card-text',
-			longhands: ['margin-bottom'],
-			witness: '<p class="card-text">Archive note</p>',
-			reading: 'Keeps paragraph margin',
-		},
-	]
-	const text = prefix + row
-	expect(readCuration(text)).toEqual(expected)
-	expect(
-		readCuration(
-			prefix +
-				'| scoped | `:where(.table) td` | `border-top-color` | `<table class="table"><tbody><tr><td>Archive row</td></tr></tbody></table>` | Keeps cell border color |\n',
-		),
-	).toEqual([
-		{
-			form: 'scoped',
-			selector: ':where(.table) td',
-			longhands: ['border-top-color'],
-			witness: '<table class="table"><tbody><tr><td>Archive row</td></tr></tbody></table>',
-			reading: 'Keeps cell border color',
-		},
-	])
-	expect(readCuration(text.replaceAll('\n', '\r\n'))).toEqual(expected)
-	expect(readCuration(prefix)).toEqual([])
-	expect(readCuration(prefix)).not.toEqual(expected)
-	expect(
-		readCuration(
-			text +
-				'| restore | `svg:where(.bi)` | `display` | `<svg class="bi"></svg>` | Keeps inline display |\n',
-		),
-	).not.toEqual(expected)
-	expect(readCuration(text + '\n## Other\n' + header)).toEqual(expected)
-	expect(() => readCuration('')).toThrow('Missing Tailwind compatibility sheet heading')
-	expect(() => readCuration(text + '\n' + header)).toThrow('Expected one curation table')
-	expect(() => readCuration(text + row)).toThrow('Duplicate curation row')
-	expect(() => readCuration(prefix + row.replace('reboot', 'unknown'))).toThrow(
-		'Malformed curation row',
-	)
-	expect(() => readCuration(prefix + row.replace('margin-bottom', ''))).toThrow(
-		'Malformed curation row',
-	)
-	expect(() => readCuration(prefix + row.replace('|\n', '\n'))).toThrow('Malformed curation row')
-	expect(() => readCuration(text.replace('| --- |', '| invalid |'))).toThrow(
-		'Malformed curation separator',
-	)
-})
-
 it('matches departure proof titles to consumers and rejects missing or unrelated titles', () => {
 	const row = {
 		scenario: 'proof',
@@ -721,11 +427,8 @@ it('assigns every Engine departure to exactly one proof family', () => {
 	}
 	expect(Object.values(families).filter((select) => select(planted))).toHaveLength(0)
 })
+
 import {
-	TAILWIND_SAMPLE,
-	isTailwindRecord,
-	collectTailwindNames,
-	collectTailwindProperties,
 	CLASS_SAMPLE,
 	CLASS_EXPECTATIONS,
 	ENGINE_SAMPLE,
@@ -754,71 +457,6 @@ import {
 	isSassPassRecord,
 } from './setup.js'
 import { readBootstrapEngine, readBootstrapInventory } from './setupServer.js'
-
-describe('Tailwind record guards', () => {
-	it('reads custom-property declarations without counting references', () => {
-		expect(
-			collectTailwindProperties(
-				':root {\n --spacing: var(--absent);\n --tone: red;\n --spacing: 2px;\n}\n@property --registered {\n syntax: "<number>";\n}',
-			),
-		).toEqual(['--registered', '--spacing', '--tone'])
-		expect(collectTailwindProperties('color: var(--reference);')).toEqual([])
-	})
-	it('accepts the handwritten record and refuses missing fields, wrong types, and functions', () => {
-		expect(isTailwindRecord(TAILWIND_SAMPLE)).toBe(true)
-		for (const key of Object.keys(TAILWIND_SAMPLE)) {
-			const missing = Object.fromEntries(
-				Object.entries(TAILWIND_SAMPLE).filter(([name]) => name !== key),
-			)
-			expect(isTailwindRecord(missing)).toBe(false)
-			expect(isTailwindRecord({ ...TAILWIND_SAMPLE, [key]: 123 })).toBe(false)
-			expect(isTailwindRecord({ ...TAILWIND_SAMPLE, [key]: () => [] })).toBe(false)
-		}
-		expect(
-			isTailwindRecord({
-				...TAILWIND_SAMPLE,
-				variants: [{ ...TAILWIND_SAMPLE.variants[0], selectors: () => [] }],
-			}),
-		).toBe(false)
-		expect(
-			isTailwindRecord({
-				...TAILWIND_SAMPLE,
-				classes: [{ name: 'flex', order: '0', css: '', suffixes: 2 }],
-			}),
-		).toBe(false)
-		expect(
-			isTailwindRecord({ ...TAILWIND_SAMPLE, classes: [{ name: 'flex', order: 0, css: '' }] }),
-		).toBe(false)
-		expect(
-			isTailwindRecord({
-				...TAILWIND_SAMPLE,
-				theme: {
-					entries: [{ name: '--spacing', value: '1px', options: ['UNKNOWN'] }],
-					keyframes: '',
-				},
-			}),
-		).toBe(false)
-		expect(isTailwindRecord(null)).toBe(false)
-	})
-	it('selects exact selector identities and accepted Bootstrap names without duplicates', () => {
-		expect(collectTailwindNames(TAILWIND_SAMPLE)).toEqual(['collapse', 'flex'])
-		expect(collectTailwindNames({ ...TAILWIND_SAMPLE, classes: [], bootstrap: [] })).toEqual([])
-		expect(
-			collectTailwindNames({
-				...TAILWIND_SAMPLE,
-				classes: [{ name: 'w-1/2', order: '0', css: '.w-1\\/2 {\n width: 50%;\n}\n' }],
-				bootstrap: [],
-			}),
-		).toEqual(['w-1/2'])
-		expect(
-			collectTailwindNames({
-				...TAILWIND_SAMPLE,
-				classes: [{ name: 'flex', order: '0', css: '.flex.other {\n display: flex;\n}\n' }],
-				bootstrap: [],
-			}),
-		).toEqual([])
-	})
-})
 
 describe('class projections', () => {
 	it('excludes event and selector className literals that do not reach a class write', () => {
@@ -1516,296 +1154,5 @@ describe('pure CSS text helpers', () => {
 		expect(collectLeaves('--bs-primary')).toEqual([[[], '--bs-primary']])
 		expect(() => collectLeaves({ primary: 1 })).toThrow('not a token or group')
 		expect(() => collectLeaves(['--bs-primary'])).toThrow('not a token or group')
-	})
-})
-
-import preflightRecord from './fixtures/tailwindcss/preflight.json'
-import { PREFLIGHT_SAMPLE, isPreflightRecord, readPreflight } from './setup.js'
-import { readTailwindInventory } from './setupServer.js'
-
-describe('preflight record binding', () => {
-	it('accepts a handwritten record and refuses malformed populations and rows', () => {
-		expect(isPreflightRecord(PREFLIGHT_SAMPLE)).toBe(true)
-		for (const key of Object.keys(PREFLIGHT_SAMPLE)) {
-			expect(
-				isPreflightRecord(
-					Object.fromEntries(Object.entries(PREFLIGHT_SAMPLE).filter(([name]) => name !== key)),
-				),
-			).toBe(false)
-			expect(
-				isPreflightRecord({ ...PREFLIGHT_SAMPLE, [key]: key === 'chromium' ? '141' : 1 }),
-			).toBe(false)
-		}
-		for (const chromium of [undefined, '141', 0, -1, 1.5, NaN, Infinity])
-			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, chromium })).toBe(false)
-		expect(isPreflightRecord(null)).toBe(false)
-		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['div', 'div'] })).toBe(false)
-		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['span', 'div'] })).toBe(false)
-		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, elements: ['.div'] })).toBe(false)
-		expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, pseudos: [':hover'] })).toBe(false)
-		expect(
-			isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [...PREFLIGHT_SAMPLE.rows].reverse() }),
-		).toBe(false)
-		for (const row of PREFLIGHT_SAMPLE.rows) {
-			expect(
-				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, preflight: row.alone }] }),
-			).toBe(false)
-			expect(isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, element: 'span' }] })).toBe(
-				false,
-			)
-			expect(
-				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, pseudo: '::after' }] }),
-			).toBe(false)
-			expect(
-				isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, longhand: '--custom' }] }),
-			).toBe(false)
-			for (const key of ['element', 'longhand', 'alone', 'preflight'])
-				expect(
-					isPreflightRecord({ ...PREFLIGHT_SAMPLE, rows: [{ ...row, [key]: undefined }] }),
-				).toBe(false)
-		}
-		expect(
-			isPreflightRecord({
-				...PREFLIGHT_SAMPLE,
-				tailwindcss: { ...PREFLIGHT_SAMPLE.tailwindcss, integrity: 'invalid' },
-			}),
-		).toBe(false)
-		expect(
-			isPreflightRecord({ ...PREFLIGHT_SAMPLE, bootstrap: { version: 'invalid', digest: 'bad' } }),
-		).toBe(false)
-		expect(
-			isPreflightRecord({
-				get tailwindcss() {
-					throw new Error('getter control')
-				},
-			}),
-		).toBe(false)
-	})
-	it('binds every package field and rejects each changed field independently', () => {
-		expect(readPreflight(PREFLIGHT_SAMPLE, PREFLIGHT_SAMPLE)).toBe(PREFLIGHT_SAMPLE)
-		expect(() => readPreflight({}, PREFLIGHT_SAMPLE)).toThrow('malformed')
-		for (const field of ['version', 'integrity', 'digest'])
-			expect(() =>
-				readPreflight(PREFLIGHT_SAMPLE, {
-					...PREFLIGHT_SAMPLE,
-					tailwindcss: { ...PREFLIGHT_SAMPLE.tailwindcss, [field]: 'changed' },
-				}),
-			).toThrow('binding')
-		for (const field of ['version', 'digest'])
-			expect(() =>
-				readPreflight(PREFLIGHT_SAMPLE, {
-					...PREFLIGHT_SAMPLE,
-					bootstrap: { ...PREFLIGHT_SAMPLE.bootstrap, [field]: 'changed' },
-				}),
-			).toThrow('binding')
-	})
-	it('binds the committed record to both independently validated installed inventories', () => {
-		const record = readPreflight(preflightRecord, {
-			tailwindcss: readTailwindInventory(),
-			bootstrap: readBootstrapInventory(),
-		})
-		expect(record.tailwindcss.version).toBe('4.3.3')
-		expect(record.bootstrap.version).toBe('5.3.8')
-		expect(record.rows.length).toBeGreaterThan(0)
-	})
-})
-
-import { createHash } from 'node:crypto'
-import { createHostileValues } from '@orkestrel/test'
-import {
-	COMPARISON_SAMPLE,
-	collectSimilarSites,
-	digestSimilar,
-	isComparisonRecord,
-	isSimilarRecord,
-} from './setup.js'
-
-describe('Tailwind comparison shapes', () => {
-	it('accepts the handwritten comparison and refuses malformed bindings and rows', () => {
-		expect(isComparisonRecord(COMPARISON_SAMPLE)).toBe(true)
-		expect(
-			isComparisonRecord({ ...COMPARISON_SAMPLE, bootstrap: { version: 'sample', digest: 'bad' } }),
-		).toBe(false)
-		expect(isComparisonRecord({ ...COMPARISON_SAMPLE, shared: ['mt-3', 'collapse'] })).toBe(false)
-		expect(isComparisonRecord({ ...COMPARISON_SAMPLE, shared: ['collapse', 'collapse'] })).toBe(
-			false,
-		)
-		expect(
-			isComparisonRecord({
-				...COMPARISON_SAMPLE,
-				correspondences: [{ bootstrap: 'd-flex', candidates: [] }],
-			}),
-		).toBe(false)
-		expect(
-			isComparisonRecord({
-				...COMPARISON_SAMPLE,
-				correspondences: [{ bootstrap: 'd-flex', candidates: ['[display:flex]'] }],
-			}),
-		).toBe(false)
-		for (const value of createHostileValues()) expect(isComparisonRecord(value)).toBe(false)
-	})
-	it('accepts similar shapes and refuses missing reasons and invalid digests', () => {
-		const row = {
-			bootstrap: 'd-flex',
-			tailwindcss: 'block',
-			reason: 'Control pair',
-			digest: '0'.repeat(64),
-		}
-		expect(isSimilarRecord({ rows: [] })).toBe(true)
-		expect(isSimilarRecord({ rows: [row] })).toBe(true)
-		expect(isSimilarRecord({ rows: [{ ...row, reason: ' ' }] })).toBe(false)
-		expect(isSimilarRecord({ rows: [{ ...row, digest: 'stale' }] })).toBe(false)
-		expect(isSimilarRecord({ rows: [{ ...row, tailwindcss: 3 }] })).toBe(false)
-		for (const value of createHostileValues()) expect(isSimilarRecord(value)).toBe(false)
-	})
-	it('hashes both site projections against the independent Node digest', async () => {
-		const sites = ['.d-flex { display: flex !important; }', '.d-grid { display: grid; }']
-		const text = '.block {\n  display: block;\n}\n'
-		const expected = createHash('sha256')
-			.update(
-				'.d-flex { display: flex !important; }\n.d-grid { display: grid; }\n.block {\n  display: block;\n}\n',
-			)
-			.digest('hex')
-		expect(await digestSimilar(sites, text)).toBe(expected)
-		expect(await digestSimilar([...sites].reverse(), text)).not.toBe(expected)
-		expect(await digestSimilar(sites, `${text} `)).not.toBe(expected)
-		expect(await digestSimilar([], '')).toBe(createHash('sha256').update('\n').digest('hex'))
-	})
-	it('projects token declarations separately and binds one level of referenced values', async () => {
-		const inventory = {
-			...INVENTORY_SAMPLE,
-			nodes: [
-				{
-					kind: 'rule',
-					line: 1,
-					selector: ':root, [data-bs-theme=light]',
-					declarations: [
-						{ property: '--bs-radius', value: 'var(--bs-other)', important: false },
-						{ property: '--bs-other', value: '2rem', important: false },
-					],
-				},
-				{
-					kind: 'rule',
-					line: 2,
-					selector: '.rounded',
-					declarations: [{ property: 'border-radius', value: 'var(--bs-radius)', important: true }],
-				},
-			],
-		} as const
-		expect(collectSimilarSites(inventory, '--bs-radius')).toEqual(['--bs-radius: var(--bs-other)'])
-		expect(collectSimilarSites(inventory, 'missing')).toEqual([])
-		const sites = collectSimilarSites(inventory, 'rounded')
-		expect(sites).toEqual(['.rounded { border-radius: var(--bs-radius) !important; }'])
-		const record = {
-			...TAILWIND_SAMPLE,
-			theme: {
-				...TAILWIND_SAMPLE.theme,
-				entries: [
-					{ name: '--radius', value: 'var(--other)', options: [] },
-					{ name: '--other', value: '3rem', options: [] },
-				],
-			},
-		}
-		const text = '.round { border-radius: var(--radius); }'
-		const expected = createHash('sha256')
-			.update(
-				'.rounded { border-radius: var(--bs-radius) !important; }\n.round { border-radius: var(--radius); }\n--bs-radius: var(--bs-other)\n--radius: var(--other)',
-			)
-			.digest('hex')
-		expect(await digestSimilar(sites, text, inventory, record)).toBe(expected)
-		expect(
-			await digestSimilar(sites, text, inventory, {
-				...record,
-				theme: {
-					...record.theme,
-					entries: record.theme.entries.map((entry) =>
-						entry.name === '--other' ? { ...entry, value: '99rem' } : entry,
-					),
-				},
-			}),
-		).toBe(expected)
-	})
-})
-import { isRecipeRecord } from './setup.js'
-
-describe('compatibility recipe guards and exclusions', () => {
-	it('guards every recipe field and nested package identity', () => {
-		const record = {
-			tailwindcss: { version: '4.3.3', integrity: 'sha512-example', digest: 'a'.repeat(64) },
-			sheet: 'b'.repeat(64),
-			candidates: ['flex'],
-			recipe: '.flex { display: flex }',
-			unexcluded: '',
-		}
-		expect(isRecipeRecord(record)).toBe(true)
-		for (const key of Object.keys(record)) {
-			expect(
-				isRecipeRecord(Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))),
-			).toBe(false)
-			expect(isRecipeRecord({ ...record, [key]: 123 })).toBe(false)
-		}
-		for (const key of Object.keys(record.tailwindcss))
-			expect(
-				isRecipeRecord({ ...record, tailwindcss: { ...record.tailwindcss, [key]: 123 } }),
-			).toBe(false)
-		expect(isRecipeRecord({ ...record, candidates: [123] })).toBe(false)
-		expect(isRecipeRecord({ ...record, sheet: 'bad' })).toBe(false)
-		expect(
-			isRecipeRecord({ ...record, tailwindcss: { ...record.tailwindcss, digest: 'bad' } }),
-		).toBe(false)
-	})
-})
-import { isIncompatibleRecord, RELATION_WIDTHS } from './setup.js'
-import comparisonBinding from './fixtures/tailwindcss/comparison.json'
-import incompatibleRecord from './fixtures/tailwindcss/incompatible.json'
-
-describe('incompatible record guard', () => {
-	it('accepts ordered bound rows and rejects malformed, duplicated, and out-of-population addresses', () => {
-		const row = { name: 'sample', longhand: 'opacity', width: 0, alone: '1', unexcluded: '0.5' }
-		const record = {
-			bootstrap: comparisonBinding.bootstrap,
-			tailwindcss: comparisonBinding.tailwindcss,
-			widths: RELATION_WIDTHS,
-			rows: [row],
-		}
-		expect(isIncompatibleRecord(record)).toBe(true)
-		expect(isIncompatibleRecord(incompatibleRecord)).toBe(true)
-		expect(isIncompatibleRecord({ ...record, rows: [] })).toBe(true)
-		expect(
-			isIncompatibleRecord({
-				...record,
-				rows: [row, { ...row, width: 575 }, { ...row, name: 'zebra' }],
-			}),
-		).toBe(true)
-		for (const value of [
-			null,
-			{},
-			{ ...record, bootstrap: { ...record.bootstrap, digest: 'changed' } },
-			{ ...record, tailwindcss: { ...record.tailwindcss, integrity: 'changed' } },
-			{ ...record, widths: [640, 0] },
-			{ ...record, widths: [0, 0] },
-			{ ...record, widths: [NaN] },
-			{ ...record, widths: [-1] },
-			{ ...record, rows: [row, row] },
-			{ ...record, rows: [{ ...row, width: 1 }] },
-			{ ...record, rows: [{ ...row, alone: 1 }] },
-			{ ...record, rows: [{ ...row, longhand: '--custom' }] },
-			{ ...record, widths: [Infinity] },
-			{ ...record, widths: [0.5] },
-			{ ...record, rows: [{ ...row, name: '' }] },
-			{ ...record, rows: [{ ...row, width: 575 }, row] },
-			{ ...record, rows: [{ ...row, name: 'zebra' }, row] },
-			{ ...record, rows: [{ ...row, longhand: 'width' }, row] },
-			{
-				...record,
-				get rows() {
-					throw new Error('hostile getter')
-				},
-			},
-		])
-			expect(isIncompatibleRecord(value)).toBe(false)
-		expect(() =>
-			expect(isIncompatibleRecord({ ...record, rows: [{ ...row, width: 1 }] })).toBe(true),
-		).toThrow('to be')
 	})
 })

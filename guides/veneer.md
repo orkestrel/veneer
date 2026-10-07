@@ -11,7 +11,7 @@ npm install @orkestrel/veneer
 ```
 
 The package publishes the token and class name registries, the stylesheet cascade contract, the
-Bootstrap sheet, Bootstrap for Tailwind, and the browser engine. The Veneer styles and Vue
+Bootstrap sheet, and the browser engine. The Veneer styles and Vue
 composables follow the sequence the roadmap sets; see the [Roadmap](../ROADMAP.md). Each published surface has its own
 section in this guide, and the Composition section states how the sheets combine.
 
@@ -1350,662 +1350,12 @@ The Bootstrap sheet records no addition, because it holds no declaration that `b
 after one Sass pass lacks, and additions belong to the styles face that the Styles sheet section
 describes. The
 `recreates Bootstrap 5.3.8 as whole-sheet priority sequences after one Sass pass on the bundled side (link 3)`
-case reads no such declaration. This section covers the `./bootstrap` sheet. The `./tailwindcss`
-sheet's curated, restored, scoped, and unscoped copies are no additions either: each repeats a reboot
-declaration or reverts a preflight one, and the curation table in the following Tailwind
-compatibility sheet section records them.
-
-## Tailwind compatibility sheet
-
-The `./tailwindcss` sheet is Bootstrap for Tailwind: the Bootstrap recreation built for a page that
-loads real Tailwind. On a class name both systems declare, Tailwind's rule applies except for the
-16 retained Bootstrap percentage utilities. On a bare element both resets style, preflight's
-declaration applies except for the element-wide link form;
-Bootstrap's components keep their look through the curation this section records, and take
-Tailwind's colors and scales through the token map the later Token map subsection records. Veneer
-ships no Tailwind: you supply Tailwind, and the sheet recreates no Tailwind rule. The sheet compiles
-the same `src/bootstrap` partials as the `./bootstrap` sheet, configured through the `$withhold`,
-`$reset`, `$curated`, `$restored`, `$reverted`, `$supplied`, `$scoped`, `$unscoped`, `$palette`, and `$scale` switches of their
-`_tokens.scss` partial, which the `src/tailwindcss/_tokens.scss` partial sets. It carries the order
-statement, one exclusion statement, Bootstrap's normal declarations in the `reset` and `bootstrap`
-layers, a targeted restoration in the `base` layer, and Bootstrap's important declarations outside every layer. The
-`ships its declared order with reset and bootstrap ownership and unlayered importance` case pins the
-order statement as the first rule, the `reset`, `base`, and `bootstrap` layers as the only layer blocks and
-the home of every normal declaration, and every important declaration outside every layer; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
-`recreates the tuned built sheet from its Sass barrel after one round trip` case reads the built
-sheet equal to the Sass compile of the `src/tailwindcss/index.scss` barrel and refuses the `$reset`
-switch without layered output; see the [conformance proofs](../tests/conformance.test.ts).
-
-The sheet takes Tailwind's values for Bootstrap's design tokens: the theme colors, the grays, their
-derived tints and shades, the body and border colors, the focus ring, the radii, the font stacks,
-the shadows, the breakpoints, and the container widths, as the later Token map subsection states.
-Heading sizes remain literal declarations with Bootstrap's values. The
-`derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else`
-case reads every normal declaration of the sheet equal to the lifted sheet's with each token record
-row substituted, apart from the entries the following paragraphs name; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
-
-Import the built sheet from CSS:
-
-```css
-@import '@orkestrel/veneer/tailwindcss';
-```
-
-The exclusion takes effect only when Tailwind compiles the Veneer sheet inside your Tailwind
-entry. A built sheet you link beside a separately compiled Tailwind sheet, or compile through
-Sass, carries an `@source` statement the browser drops, so Tailwind's `collapse` rule hides
-`.collapse.show` there.
-The `reads no shared utility rule and no source rule under the built sheet linked alone` and
-`hides collapse show under the built sheet linked beside an unexcluded Tailwind compile` cases read both compositions.
-
-Compile it from Sass:
-
-```scss
-@use '@orkestrel/veneer/tailwindcss/scss';
-```
-
-The `builds the bare Tailwind Sass export through Vite from a packed consumer [requires the registry]` and
-`compiles the Tailwind Sass export through a package importer [requires the registry]` cases build that fence from a
-packed consumer and read the same sheet as the packed `dist/src/tailwindcss/index.css` file.
-
-The sheet opens with the shared order statement:
-
-```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
-```
-
-Load the sheet through the recipe, three lines in your Tailwind entry that the later Load real
-Tailwind section explains line by line:
-
-```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
-@import 'tailwindcss';
-@import '@orkestrel/veneer/tailwindcss';
-```
-
-The `places properties before the literal order and Tailwind order and preflight before the tuned sheet`
-case pins the compile's statement order, and the
-`pins the recipe record to live compiles, candidate membership, and the built-sheet digest` case
-pins the `tests/fixtures/tailwindcss/recipe.json` record of the recipe compile and the compile
-without the Veneer import; see the [conformance proofs](../tests/conformance.test.ts).
-
-Never link the `./bootstrap` sheet beside the recipe. The recipe compile embeds Bootstrap for
-Tailwind, and a separate `./bootstrap` sheet brings back the unlayered important rule of every
-shared utility name, which outranks Tailwind's layered rule: at 640 px the `mt-3` class reads
-`16px` with both sheets, `12px` under the recipe compile alone, and `16px` under the `./bootstrap`
-sheet alone, as the
-`reads the Bootstrap important utility winning beside the recipe` case
-reads; see the [composition proofs](../tests/integration.test.ts).
-
-Each composition resolves a reading as the following table states. The `bootstrap` column is the
-`./bootstrap` sheet alone, the `unexcluded` column is the recipe compiled without the
-`@orkestrel/veneer/tailwindcss` import and loaded beside the `./bootstrap` sheet, and the
-`tailwindcss` column is the recipe compile alone:
-
-| Reading                                                                                          | `bootstrap`            | `unexcluded`           | `tailwindcss`          | Case                                                                                                                         |
-| ------------------------------------------------------------------------------------------------ | ---------------------- | ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `margin-top` of `mt-3` at 640 px                                                                 | `16px`                 | `16px`                 | `12px`                 | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
-| `visibility` of `collapse` and `show`                                                            | `visible`              | `collapse`             | `visible`              | `keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`                           |
-| `font-size` of a bare `h1`, `margin-bottom` of a bare `p`                                        | `40px`, `16px`         | `40px`, `16px`         | `16px`, `0px`          | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
-| `display` of a bare `img`, `list-style-type` of a bare `ul`                                      | `inline`, `disc`       | `block`, `none`        | `block`, `none`        | `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`                                 |
-| `display` of `<div hidden class="d-flex">`                                                       | `flex`                 | `none`                 | `none`                 | `keeps hidden elements hidden and records the display utility departure`                                                     |
-| `height` of an `img` with `width="48" height="24"` under a `96px` width rule                     | `24px`                 | `48px`                 | `48px`                 | `lets preflight auto height override a sized image attribute under both Tailwind faces`                                      |
-| `font-size` of a bare `h5` and of `p.h5`                                                         | `20px`, `20px`         | `20px`, `20px`         | `16px`, `20px`         | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `font-weight` of `h5.card-title`, `margin-bottom` of `p.card-text` and of a bare `p` in the card | `500`, `16px`, `16px`  | `500`, `16px`, `16px`  | `500`, `16px`, `0px`   | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `display` of `svg.bi` inside a `.btn`                                                            | `inline`               | `block`                | `inline`               | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `max-width` of `container` in a 1280 px viewport                                                 | `1140px`               | `1280px`               | `1280px`               | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `font-size` and `font-weight` of `h1.modal-title.fs-5`                                           | `20px`, `500`          | `20px`, `500`          | `20px`, `500`          | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `width` of `w-100`, `top` of `top-50`, and `inset-inline-start` of `start-100` at 640 px         | `640px`, `50%`, `100%` | `640px`, `50%`, `100%` | `640px`, `50%`, `100%` | `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` |
-| `font-size` of bare `code` and `small` in 16 px body text                                        | `14px`, `14px`         | `14px`, `14px`         | `16px`, `12.8px`       | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `font-size` of bare `code` and `small` in a `small` caption                                      | `12.25px`, `12.25px`   | `12.25px`, `12.25px`   | `14px`, `11.2px`       | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `font-weight`, `margin-bottom`, and `line-height` of bare `h5`                                   | `500`, `8px`, `24px`   | `500`, `8px`, `24px`   | `400`, `0px`, `19.2px` | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-| `padding-left` and `margin-bottom` of bare `ul`                                                  | `32px`, `16px`         | `32px`, `16px`         | `0px`, `0px`           | `reads every Tailwind reading the caption claims under the three faces in %s color mode`                                     |
-
-The recipe also preserves lone-class link helpers: `link-offset-2` reads an underline at `0.25em`
-(`4px` in 16 px text), `link-opacity-10` reads `rgba(21, 93, 252, 0.1)`, and
-`link-underline-danger` reads `rgb(231, 0, 11)` for its decoration color in light mode.
-The `restores lone-class link helpers under the recipe compile` case pins those readings; see the
-[Tailwind face proofs](../tests/src/tailwindcss/index.test.ts).
-
-The two compositions that skip the recipe compile read as follows; the `./tailwindcss` sheet linked alone is unsupported, and the sheet linked beside a separately compiled Tailwind sheet hides a `.collapse.show` element:
-
-| Composition                                                        | Reading                                        | Value      | Case                                                                                     |
-| ------------------------------------------------------------------ | ---------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| `./tailwindcss` linked alone, Tailwind absent (unsupported)        | a `.mt-3` rule; an `@source` rule in the CSSOM | none; none | `reads no shared utility rule and no source rule under the built sheet linked alone`     |
-| `./tailwindcss` linked beside a separately compiled Tailwind sheet | `visibility` of `collapse` and `show`          | `collapse` | `hides collapse show under the built sheet linked beside an unexcluded Tailwind compile` |
-
-Under the `unexcluded` composition, a shared component name reads Tailwind's value, because
-Tailwind's `utilities` layer beats Bootstrap's `bootstrap` layer: `.collapse` reads `visibility: collapse` and
-`.container` Tailwind's widths, as the
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-and
-`compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
-cases read, while under the recipe the exclusion statement keeps the 17 shared component names
-out of Tailwind's compile and Bootstrap's rules stand with the mapped tokens. Both Tailwind
-compositions read `1280px` for the `container` class in a 1280 px viewport, for two causes:
-Tailwind's container utility under the `unexcluded` composition, and Bootstrap's container rule at
-the mapped `80rem` width under the recipe.
-
-Of the 192 shared utility names, 176 keep Tailwind's scale and declared values under the
-recipe. The 16 percentage names keep Bootstrap's unlayered important declarations, which beat
-Tailwind's normal declarations by importance. The important-placement proof stays unchanged. The layer supplies Bootstrap's mapped values for the longhands Tailwind's rule leaves
-unset: the `border` class takes its border colors from `var(--bs-border-color)`, and the
-`text-nowrap` and `text-wrap` classes take `white-space-collapse: collapse`. These declarations
-have normal priority in the `bootstrap` layer, so Tailwind utilities still override them. The
-`w-100` class reads Bootstrap's `100%`; Tailwind's `w-full` is its full-width equivalent. The
-`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
-case reads Tailwind's declared values and Bootstrap's supplied values at every measured width;
-see the [composition proofs](../tests/integration.test.ts). The
-`derives supplied longhands from every shared utility and rejects missing, extra, and newly dropped declarations`
-case derives the supplement from all 192 shared names in the compiled sheets. Before the percentage ruling it read 192 withheld names, 104 dropped longhands across 62 names, 84 logical equivalents, 14 non-inherited initial values, 6 supplied longhands, and 1833 exclusions. After the ruling it reads 176 withheld names, 100 dropped longhands across 58 names, 80 logical equivalents, 14 non-inherited initial values, 6 supplied longhands, and the same 1833 exclusions; see the
-[Tailwind face proofs](../tests/src/tailwindcss/index.test.ts).
-
-Under the recipe, two shared utility names that set one property on one element resolve by Tailwind's emission order, so write one value per property.
-
-Under the recipe, `w-25`, `w-100`, `top-50`, and `start-100` read Bootstrap's percentages: `160px`, `640px`, `50%`, and `100%` at 640 px. Tailwind alone reads `100px`, `400px`, `200px`, and `400px`, respectively. The `keeps the whole link block and Bootstrap percentages under the recipe` case also plants Tailwind's `w-full`, which reads `640px`; see the [Tailwind face proofs](../tests/src/tailwindcss/index.test.ts).
-
-Preflight wins on a bare element except an `a` element. The unscoped link form keeps the
-reboot's link color, underline, hover swap, and placeholder undo rule in the `bootstrap` layer. The sheet moves the reboot's element rules to the `reset` layer,
-which precedes the `base` layer, so preflight wins their shared declarations outside the link form, and the
-reboot still supplies what preflight never declares. Under the recipe, the body reads the mapped
-`rgb(3, 7, 18)` text color, Tailwind's `gray-950` step, on a `rgb(255, 255, 255)` background, every
-heading reads that text color, an `hr` element reads opacity `0.25`, and a `dt` element reads weight
-`700`. Every longhand the reboot declares and preflight does not reads what the `./tailwindcss`
-sheet alone reads, a heading's line height as its declared ratio. A longhand that preflight declares
-as `inherit` or `currentColor`, except the link form, reads the parent's or the element's own value, and every other
-longhand preflight declares outside the link form reads what the compile without the Veneer import reads alone. The
-`keeps preflight declarations by value class and reboot declarations that preflight never writes`
-case reads those values on the bare witnesses, and with the `reset` layer deleted the body reads
-`rgb(0,0,0)`; see the [composition proofs](../tests/integration.test.ts). The
-`keeps preflight and thumbnail max-width and lets an unlayered consumer win` case reads preflight's
-`max-width: 100%` on a bare image and on an `.img-thumbnail` image under the recipe.
-
-Preflight's important `[hidden]` rule decides the `hidden` attribute, because the sheet withholds
-Bootstrap's `[hidden]` rule. A hidden element reads `display: none` under every composition, and a
-hidden `.d-flex` element reads `none` under both compositions with Tailwind and `flex` under the
-`./bootstrap` sheet alone. An element with `hidden="until-found"` reads `none` under the
-`./bootstrap` sheet alone and, under the recipe, another display with the user agent's
-`content-visibility: hidden`. The
-`keeps hidden elements hidden and records the display utility departure` case reads each one; see
-the [composition proofs](../tests/integration.test.ts).
-
-The sheet derives from the lifted sheet by these steps and nothing else: it substitutes each value
-the token record maps, in one pass per occurrence; it withholds every rule whose selector is exactly
-`.NAME` for a withheld shared utility name, and the `[hidden]` rule; it moves the reboot's rules to the
-`reset` layer; it copies into the `bootstrap` layer each reboot rule whose selector it can restrict
-to the curated classes; it copies the unscoped link block without changing its selectors; it appends the restore rows, the base-layer reversions, and the supplied longhands; and it adds the scoped copies. The
-`derives the tuned sequences by substituting tokens, withholding, moving, copying, restoring, and nothing else`
-case reads the sheet's normal and important sequences equal to the lifted sheet's transformed by
-those steps, with 73 reboot rules moved, 72 curated copies, 3 unscoped link copies, 11 restore rules, one base-layer reversion with 3 declarations, and 8 scoped copies. It refuses an
-unrecorded `#0d6efe` literal, a record without the `#0d6efd` row, a recorded white read as
-`#fffffe`, a planted rule, an unwithheld `.mt-3` rule, and a copy missing the `modal-title` class,
-and it substitutes `#f8f9fa` and `#f9fafb` in one declaration exactly once each. The
-`declares every lifted class name except the 176 withheld names` case reads the sheet's class census
-equal to the lifted sheet's without the 176 withheld shared utility names, with a planted `.mt-3` rule as the
-control; see the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
-
-After the Bootstrap token blocks, one `@source not inline(...)` statement names every Bootstrap
-class name except the 192 shared utility names: 1833 members of the `CLASS_NAMES.bootstrap` group,
-sorted by code unit. Real Tailwind reads the statement and generates none of those names, so a
-shared component name such as `collapse` keeps Bootstrap's rule, and Tailwind generates the shared
-utility names as it does without Veneer. The
-`excludes every Bootstrap name except the shared utilities and exposes no source rule in CSSOM`
-case reads the statement's 1833 names equal to the registry without the shared utility names, with
-a dropped and an appended name as controls, and finds no `@source` rule in the adopted sheet; see
-the [Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
-`pins the exclusion to the registry minus shared utilities after the Bootstrap tokens` case pins
-the same 23585-byte statement at the end of the `src/tailwindcss/_tokens.scss` partial and in the
-built sheet, directly before the `reset` layer block; see the
-[conformance proofs](../tests/conformance.test.ts).
-
-The statement names every Bootstrap class name outside the 192, not only the names Tailwind
-generates by default, because your `@theme` block or `@utility` rule can make Tailwind generate
-another Bootstrap name. With a `--color-primary` token in an `@theme` block and an `@utility btn`
-rule, the recipe emits neither the `bg-primary` class nor the `btn` class and keeps the `px-8`
-class, and the same input without the Veneer import emits all three, as the
-`excludes theme-generated and user-defined Bootstrap names` case pins; see the
-[conformance proofs](../tests/conformance.test.ts).
-
-Two cases pin the recipe compile to the sheet, and a third pins the compile without the Veneer
-import. The
-`pins the tuned-sheet statement sequence to the measured syntactic rewrites` case reads the
-recipe's 8646 statements equal to the built sheet's after the rewrites Tailwind makes when it
-inlines the sheet: the empty `reset` block and 231 empty `bootstrap` blocks written as statements,
-the exclusion directive consumed, 48 adjacent `bootstrap` blocks joined, the adjacent
-`:where(.table) th` and `.dropstart .dropdown-toggle::after` rules joined, and adjacent media
-blocks joined; see the [conformance proofs](../tests/conformance.test.ts). Before R1 and R3 these
-counts were 8582 statements, 215 empty `bootstrap` blocks, and 47 adjacent-block joins. The
-16 emitted important utilities leave empty layer shells through the unchanged emitter. In Chromium, the
-`pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge` case reads
-the recipe's declarations, with Tailwind's preflight blocks, other owned layers, and `@property` rules removed and Veneer's `base` restoration retained, equal to the
-sheet's except the one `display: inline-block` declaration of the joined
-`.dropstart .dropdown-toggle::after` rule; see the
-[composition proofs](../tests/integration.test.ts). The
-`pins the unexcluded Bootstrap census to accepted selector identities in the inventory` case reads
-the Bootstrap names that the compile without the Veneer import declares equal to the names the
-Tailwind inventory accepts with a matching selector; see the
-[conformance proofs](../tests/conformance.test.ts). The `preflight.json` record names the Chromium
-version that wrote it, and the later Compare Bootstrap and Tailwind section states the version gate
-its case applies.
-
-Curation keeps a Bootstrap component's look and the link helpers' reboot-dependent foreground and underline where preflight would move them. A component element
-carries a `CLASS_NAMES.bootstrap.components` name, or a lifted-sheet rule matches it through a
-selector whose earlier compound names a component class, such as a bare `td` under `.table`; every
-other bare element except `a` is Tailwind's, inside a component too, except the description-list margins and
-the `.card > hr` residual, which stay yours. The curation table records each repair
-in the following class forms:
-
-- A `reboot` row names a component class or a Bootstrap helper whose rule acts through a reboot declaration. The sheet copies each reboot rule into the `bootstrap`
-  layer with every element compound restricted to `TAG:where(.CLASS)`, so an element carrying the
-  class keeps the reboot's declarations.
-- A `restore` row names a `TAG:where(.CLASS)` selector and the longhands that read `revert` in the
-  `bootstrap` layer, for a preflight declaration the reboot never makes.
-- A `scoped` row names a `:where(.ROOT) TAG` selector, a copy of each reboot rule for that tag
-  inside the root component, for a component element that carries no class.
-
-### Base-layer restoration
-
-The `$reverted` map names selectors and longhands to roll back inside preflight's own `base` layer.
-It applies to an attribute-sized replaced element whose box a `base`-layer preflight rule changes.
-The `revert` mixin, called by the `restore` mixin, emits one rule per entry after preflight under the recipe.
-Both Bootstrap partials default the map to empty; only the Tailwind token partial configures it.
-The object-fit entry selects `:is(img, video):is(.NAME, ...)` across
-`object-fit-{,sm-,md-,lg-,xl-,xxl-}{contain,cover,fill,none,scale}` and writes
-`display: revert-layer; max-width: revert-layer; height: revert-layer`.
-The selector wins over preflight by specificity and rolls those properties back to the preceding layers and the element's attributes.
-A reversion from the `bootstrap` layer cannot remove declarations in `base`.
-
-The `restores attribute-sized boxes for all object-fit names and leaves a bare image on preflight`
-case reads a 64×64 border box for every one of the 30 names on a 160×80 SVG with
-`width="64" height="64"`, with computed fits `contain`, `cover`, `fill`, `none`, and `scale-down`.
-Its bare control reads 64×32, `display: block`, and `max-width: 100%`.
-The `places the object-fit restoration in base with exactly its names and longhands` case pins the rule's selector, layer, and declarations;
-see the [Tailwind face proofs](../tests/src/tailwindcss/index.test.ts).
-The ordinary `$restored` map retains its 11 `revert` rules; `$reverted` adds one rule with 3 declarations.
-
-### Curation witnesses
-
-The element-wide form uses the `$unscoped` tag map, empty by default in Bootstrap's tokens
-and mixins and configured as `('a': true)` by the Tailwind tokens. For an enabled tag, each
-reboot selector whose final compound begins with that tag is copied whole at its original
-specificity before component rules. Class curation and scoped copies remain independent.
-
-| Form     | Tag | Selectors                                                           | Witness                                                                          | Reading                                                                       |
-| -------- | --- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| unscoped | `a` | `a`, `a:hover`, `a:not([href]):not([class])` and its hover selector | `<a href="#">Archive</a><a class="pe-auto">Classed anchor</a><a>Placeholder</a>` | Mapped link color and underline; placeholder inherits color with no underline |
-
-The `keeps the whole link block and Bootstrap percentages under the recipe` case reads the
-link at light `rgb(21, 93, 252)` and dark `rgb(142, 197, 255)`, and hover at
-`rgb(17, 74, 202)` and `rgb(165, 209, 255)`. The placeholder undo rule declares
-`inherit` and `none`; a classed anchor without `href` keeps the link look. The `no-underline`
-utility wins by layer, and `nav-link` and `btn` keep their component decoration by
-specificity. The case pins all three full selectors before the first component rule; see the
-[Tailwind face proofs](../tests/src/tailwindcss/index.test.ts). Breadcrumb and Pointer events
-anchors consequently keep their link cue without a scoped breadcrumb row or a departure caption. The `Hierarchy depth` rows in `TAILWIND_READINGS` read underline under all three faces and the mapped link color under the layer; Bootstrap and the unexcluded face retain Bootstrap's link color.
-
-The description-list margins and the `.card > hr` residual stay yours. The documented `dl.row`
-element and its `dd` elements read bottom margins of 16 px and 8 px under the `bootstrap` face,
-and 0 px under the `tailwindcss` face, as the
-`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads;
-you can set the `mb-2` class on each `dd` element and the `mb-4` class on the `dl.row` element,
-or your own rule. A direct-child `hr` element of a `.card` element keeps Bootstrap's vertical
-margins under the `bootstrap` face and reads preflight's `0px` margins under the `tailwindcss`
-face; no documented markup carries it and no case reads it. The
-`attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px`
-cases admit those description-list margin rows through the preservation reader; see the
-[browser setup](../tests/setupBrowser.ts) and the [journey proofs](../tests/app/browser/integration.test.ts).
-
-The `pins every curation witness against the mapped copy-free frame for scoped rows and rejects each removed repair`
-case mounts each row's witness under the recipe compile and reads every listed longhand equal to
-the row's baseline: the mapped band frame, `mapTokenSheet(lifted, record, 'band')`, which carries
-no copy, for a scoped row, and the `./tailwindcss` sheet alone for a curated or reboot row. For an anchor witness, the removed-repair control also disables the unscoped link copies, so a redundant link route cannot mask the removal. It reads
-a difference with the row's class removed from every copy or its rule disabled, and the unmapped
-lifted sheet as the baseline fails on the `navbar-text` link color, which the map moves. The
-`catches a planted copy outranking table-primary against the mapped band baseline` case plants a
-`:where(.table) tr.table-primary` border color in the `bootstrap` layer and reads the row's border
-color move against the mapped band baseline and against the sheet. The
-`keeps every curated and scoped copy at its original's specificity before the component rules` case
-reads the 72 curated copies, 3 unscoped link copies, and the scoped copies in the `bootstrap` layer at their original's
-specificity, before the first component rule, with a planted `.table tr` rule at a higher
-specificity and a copy placed after the component rules as controls; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts). The
-`restricts reboot compounds without raising specificity or copying impossible selectors` and
-`scopes only exact final tag compounds from reboot rules` cases prove the selector instruments; see
-the [browser setup proofs](../tests/setupStyles.test.ts). The table records the curation for
-Tailwind 4.3.3, with 93 rows: 75 reboot rows (38 existing rows and 37 added link-helper rows), 11 restore rows, and 7 scoped rows:
-
-| Form    | Class or selector                  | Longhands                                                                                        | Witness                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Reading                                       |
-| ------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| reboot  | `modal-title`                      | `font-size, font-weight`                                                                         | `<h5 class="modal-title">Archive details</h5>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps heading size and weight                 |
-| reboot  | `offcanvas-title`                  | `font-size, font-weight`                                                                         | `<h5 class="offcanvas-title">Archive filters</h5>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps heading size and weight                 |
-| reboot  | `popover-header`                   | `font-weight`                                                                                    | `<h3 class="popover-header">Archive note</h3>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps heading weight                          |
-| reboot  | `card-title`                       | `font-size, font-weight`                                                                         | `<h5 class="card-title">Coastal archive</h5>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Keeps heading size and weight                 |
-| reboot  | `card-text`                        | `margin-block-end, margin-bottom`                                                                | `<p class="card-text">Archive description</p><span>Archive status</span>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Keeps paragraph bottom margin                 |
-| reboot  | `accordion-header`                 | `font-size, font-weight`                                                                         | `<h4 class="accordion-header">Archive access</h4>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps heading size and weight                 |
-| reboot  | `pagination`                       | `margin-block-end, margin-bottom`                                                                | `<ul class="pagination"><li>Archive page</li></ul>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Keeps list bottom margin                      |
-| reboot  | `placeholder-glow`                 | `margin-block-end, margin-bottom`                                                                | `<p class="placeholder-glow">Archive loading</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Keeps paragraph bottom margin                 |
-| reboot  | `stretched-link`                   | `color, text-decoration-color, text-decoration-line`                                             | `<a class="stretched-link" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps link foreground and decoration          |
-| reboot  | `visually-hidden-focusable`        | `color, text-decoration-color, text-decoration-line`                                             | `<a class="visually-hidden-focusable" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and decoration          |
-| reboot  | `alert-link`                       | `text-decoration-line`                                                                           | `<a class="alert-link" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Keeps link underline                          |
-| reboot  | `card-link`                        | `color, text-decoration-color, text-decoration-line`                                             | `<a class="card-link" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and decoration          |
-| reboot  | `icon-link`                        | `color, text-decoration-line`                                                                    | `<a class="icon-link" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and decoration          |
-| reboot  | `link-primary`                     | `text-decoration-line`                                                                           | `<a class="link-primary" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Keeps link underline                          |
-| reboot  | `link-secondary`                   | `text-decoration-line`                                                                           | `<a class="link-secondary" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps link underline                          |
-| reboot  | `link-success`                     | `text-decoration-line`                                                                           | `<a class="link-success" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Keeps link underline                          |
-| reboot  | `link-danger`                      | `text-decoration-line`                                                                           | `<a class="link-danger" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Keeps link underline                          |
-| reboot  | `link-warning`                     | `text-decoration-line`                                                                           | `<a class="link-warning" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Keeps link underline                          |
-| reboot  | `link-info`                        | `text-decoration-line`                                                                           | `<a class="link-info" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link underline                          |
-| reboot  | `link-light`                       | `text-decoration-line`                                                                           | `<a class="link-light" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Keeps link underline                          |
-| reboot  | `link-dark`                        | `text-decoration-line`                                                                           | `<a class="link-dark" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link underline                          |
-| reboot  | `link-body-emphasis`               | `text-decoration-line`                                                                           | `<a class="link-body-emphasis" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Keeps link underline                          |
-| reboot  | `link-underline`                   | `color, text-decoration-line`                                                                    | `<a class="link-underline" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps link foreground and underline           |
-| reboot  | `link-underline-primary`           | `color, text-decoration-line`                                                                    | `<a class="link-underline-primary" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps link foreground and underline           |
-| reboot  | `link-underline-secondary`         | `color, text-decoration-line`                                                                    | `<a class="link-underline-secondary" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Keeps link foreground and underline           |
-| reboot  | `link-underline-success`           | `color, text-decoration-line`                                                                    | `<a class="link-underline-success" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps link foreground and underline           |
-| reboot  | `link-underline-danger`            | `color, text-decoration-line`                                                                    | `<a class="link-underline-danger" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link foreground and underline           |
-| reboot  | `link-underline-warning`           | `color, text-decoration-line`                                                                    | `<a class="link-underline-warning" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps link foreground and underline           |
-| reboot  | `link-underline-info`              | `color, text-decoration-line`                                                                    | `<a class="link-underline-info" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps link foreground and underline           |
-| reboot  | `link-underline-light`             | `color, text-decoration-line`                                                                    | `<a class="link-underline-light" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Keeps link foreground and underline           |
-| reboot  | `link-underline-dark`              | `color, text-decoration-line`                                                                    | `<a class="link-underline-dark" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-0`         | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-0" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-0-hover`   | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-0-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-10`        | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-10" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-10-hover`  | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-10-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-25`        | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-25" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-25-hover`  | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-25-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-50`        | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-50" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-50-hover`  | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-50-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-75`        | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-75" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-75-hover`  | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-75-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-100`       | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-100" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Keeps link foreground and underline           |
-| reboot  | `link-underline-opacity-100-hover` | `color, text-decoration-line`                                                                    | `<a class="link-underline-opacity-100-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Keeps link foreground and underline           |
-| reboot  | `link-opacity-10`                  | `color, text-decoration-line`                                                                    | `<a class="link-opacity-10" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-opacity-10-hover`            | `color, text-decoration-line`                                                                    | `<a class="link-opacity-10-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link foreground and underline           |
-| reboot  | `link-opacity-25`                  | `color, text-decoration-line`                                                                    | `<a class="link-opacity-25" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-opacity-25-hover`            | `color, text-decoration-line`                                                                    | `<a class="link-opacity-25-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link foreground and underline           |
-| reboot  | `link-opacity-50`                  | `color, text-decoration-line`                                                                    | `<a class="link-opacity-50" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-opacity-50-hover`            | `color, text-decoration-line`                                                                    | `<a class="link-opacity-50-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link foreground and underline           |
-| reboot  | `link-opacity-75`                  | `color, text-decoration-line`                                                                    | `<a class="link-opacity-75" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps link foreground and underline           |
-| reboot  | `link-opacity-75-hover`            | `color, text-decoration-line`                                                                    | `<a class="link-opacity-75-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link foreground and underline           |
-| reboot  | `link-opacity-100`                 | `color, text-decoration-line`                                                                    | `<a class="link-opacity-100" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Keeps link foreground and underline           |
-| reboot  | `link-opacity-100-hover`           | `color, text-decoration-line`                                                                    | `<a class="link-opacity-100-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps link foreground and underline           |
-| reboot  | `link-offset-1`                    | `color, text-decoration-line`                                                                    | `<a class="link-offset-1" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps link foreground and underline           |
-| reboot  | `link-offset-1-hover`              | `color, text-decoration-line`                                                                    | `<a class="link-offset-1-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps link foreground and underline           |
-| reboot  | `link-offset-2`                    | `color, text-decoration-line`                                                                    | `<a class="link-offset-2" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps link foreground and underline           |
-| reboot  | `link-offset-2-hover`              | `color, text-decoration-line`                                                                    | `<a class="link-offset-2-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps link foreground and underline           |
-| reboot  | `link-offset-3`                    | `color, text-decoration-line`                                                                    | `<a class="link-offset-3" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps link foreground and underline           |
-| reboot  | `link-offset-3-hover`              | `color, text-decoration-line`                                                                    | `<a class="link-offset-3-hover" href="#archive">Archive details</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps link foreground and underline           |
-| reboot  | `lead`                             | `margin-block-end, margin-bottom`                                                                | `<p class="lead">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Keeps bottom margin                           |
-| reboot  | `display-1`                        | `margin-block-end, margin-bottom`                                                                | `<p class="display-1">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps bottom margin                           |
-| reboot  | `display-2`                        | `margin-block-end, margin-bottom`                                                                | `<p class="display-2">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps bottom margin                           |
-| reboot  | `display-3`                        | `margin-block-end, margin-bottom`                                                                | `<p class="display-3">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps bottom margin                           |
-| reboot  | `display-4`                        | `margin-block-end, margin-bottom`                                                                | `<p class="display-4">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps bottom margin                           |
-| reboot  | `display-5`                        | `margin-block-end, margin-bottom`                                                                | `<p class="display-5">Archive entry</p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps bottom margin                           |
-| reboot  | `list-unstyled`                    | `margin-block-end, margin-bottom`                                                                | `<ul class="list-unstyled"><li>Archive entry</li></ul>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps bottom margin                           |
-| reboot  | `focus-ring`                       | `color`                                                                                          | `<a class="focus-ring" href="#archive">Archive entry</a>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Keeps link foreground                         |
-| reboot  | `alert-heading`                    | `font-size, font-weight, margin-bottom, margin-block-end`                                        | `<div class="alert alert-success" role="alert"> <h4 class="alert-heading">Harbor survey filed</h4> <p> The dive team logged 38 corroded pilings along the east quay and sent the report to the port engineer for review. </p> <hr /> <p class="mb-0">Repairs on the east quay start after the spring tides.</p> </div>`                                                                                                                                                                                                                                                                                                        | Keeps heading size, weight, and bottom margin |
-| reboot  | `card-subtitle`                    | `font-weight`                                                                                    | `<div class="card"> <div class="card-body"> <h5 class="card-title">Lighthouse keeper's log</h5> <h6 class="card-subtitle mb-2 text-body-secondary">North point station</h6> <p class="card-text"> The lamp ran for 11 hours on the night of the storm and burned 4 liters of oil. </p> <a href="#" class="card-link">Open the log</a> <a href="#" class="card-link">Print the log</a> </div> </div>`                                                                                                                                                                                                                           | Keeps heading weight                          |
-| reboot  | `card-header`                      | `font-size, font-weight`                                                                         | `<div class="card"> <h5 class="card-header">Featured route</h5> <div class="card-body"> <h5 class="card-title">Coastal ferry, Lisbon to Porto</h5> <p class="card-text">The morning crossing takes 5 hours and calls at 2 ports.</p> <a href="#" class="btn btn-primary">See the timetable</a> </div> </div>`                                                                                                                                                                                                                                                                                                                  | Keeps heading size and weight                 |
-| reboot  | `dropdown-header`                  | `font-weight`                                                                                    | `<ul class="dropdown-menu show position-static"> <li><h6 class="dropdown-header">Shipping options</h6></li> <li><a class="dropdown-item" href="#">Standard freight</a></li> <li><a class="dropdown-item" href="#">Express freight</a></li> </ul>`                                                                                                                                                                                                                                                                                                                                                                              | Keeps heading weight                          |
-| reboot  | `display-6`                        | `margin-bottom, margin-block-end`                                                                | `<h1 class="display-6">Display 6</h1>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keeps heading bottom margin                   |
-| reboot  | `list-inline`                      | `margin-bottom, margin-block-end`                                                                | `<ul class="list-inline"> <li class="list-inline-item">Customs cleared.</li> <li class="list-inline-item">Pallets weighed.</li> <li class="list-inline-item">Crane booked for berth 3.</li> </ul>`                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps list bottom margin                      |
-| reboot  | `figure`                           | `margin-bottom, margin-block-end`                                                                | `<figure class="figure"> <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='280' viewBox='0 0 480 280'%3E%3Crect width='480' height='280' fill='%23e2e3e5'/%3E%3Crect y='200' width='480' height='80' fill='%230aa2c0'/%3E%3Crect x='60' y='160' width='110' height='40' fill='%23dc3545'/%3E%3Crect x='220' y='110' width='200' height='90' fill='%23495057'/%3E%3C/svg%3E" class="figure-img img-fluid rounded" alt="Illustration of a red tugboat beside a gray container ship" /> <figcaption class="figure-caption">Tug assist at berth 2, morning shift.</figcaption> </figure>` | Keeps figure bottom margin                    |
-| reboot  | `placeholder-wave`                 | `margin-bottom, margin-block-end`                                                                | `<p class="placeholder-glow"> <span class="placeholder col-12"></span> </p> <p class="placeholder-wave"> <span class="placeholder col-12"></span> </p>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps paragraph bottom margin                 |
-| restore | `svg:where(.bi)`                   | `display`                                                                                        | `<button class="btn"><svg class="bi" aria-label="Archive icon"></svg></button>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps inline display                          |
-| restore | `img:where(.figure-img)`           | `display`                                                                                        | `<img class="figure-img" alt="Coastal archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Keeps inline display                          |
-| restore | `img:where(.img-fluid)`            | `display`                                                                                        | `<img class="img-fluid" alt="Coastal archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Keeps inline display                          |
-| restore | `img:where(.card-img)`             | `max-width`                                                                                      | `<img class="card-img" alt="Coastal archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Keeps unrestricted maximum width              |
-| restore | `img:where(.card-img-top)`         | `max-width`                                                                                      | `<img class="card-img-top" alt="Coastal archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps unrestricted maximum width              |
-| restore | `img:where(.card-img-bottom)`      | `max-width`                                                                                      | `<img class="card-img-bottom" alt="Coastal archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Keeps unrestricted maximum width              |
-| restore | `input:where(.form-check-input)`   | `color`                                                                                          | `<input class="form-check-input" type="checkbox" aria-label="Include archived records">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Keeps user-agent foreground                   |
-| restore | `input:where(.btn-check)`          | `color`                                                                                          | `<input class="btn-check" type="checkbox" aria-label="Select archive">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps user-agent foreground                   |
-| restore | `input:where(.form-range)`         | `color`                                                                                          | `<input class="form-range" type="range" aria-label="Archive range">`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps user-agent foreground                   |
-| restore | `button:where(.accordion-button)`  | `font-weight`                                                                                    | `<h4 class="accordion-header"><button class="accordion-button" type="button">Archive access</button></h4>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keeps button weight within the heading        |
-| restore | `img:where(.img-thumbnail)`        | `display`                                                                                        | `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23e9ecef'/%3E%3Ccircle cx='100' cy='82' r='38' fill='%236c757d'/%3E%3Cpath d='M32 200 C32 150 64 130 100 130 C136 130 168 150 168 200Z' fill='%236c757d'/%3E%3C/svg%3E" class="img-thumbnail" alt="Gray silhouette of a harbor pilot" />`                                                                                                                                                                                                                     | Keeps inline display                          |
-| scoped  | `:where(.table) thead`             | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><thead><tr><th>Archive row</th></tr></thead></table><table class="table"><thead class="table-light"><tr><th>Archive variant</th></tr></thead></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Keeps table border color                      |
-| scoped  | `:where(.table) tbody`             | `border-top-color, border-right-color, border-bottom-color, border-left-color, border-top-width` | `<table class="table"><tbody><tr><td>Archive row</td></tr></tbody><tbody class="table-group-divider"><tr><td>Archive divider</td></tr></tbody></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Keeps divider border width and color          |
-| scoped  | `:where(.table) tfoot`             | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tfoot><tr><td>Archive row</td></tr></tfoot></table><table class="table"><tfoot class="table-group-divider"><tr><td>Archive divider</td></tr></tfoot></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                           | Keeps table border color                      |
-| scoped  | `:where(.table) tr`                | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tbody><tr><td>Archive row</td></tr><tr class="table-primary"><td>Archive variant</td></tr></tbody></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps plain and variant border colors         |
-| scoped  | `:where(.table) th`                | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tbody><tr><th>Archive row</th></tr><tr class="table-primary"><th>Archive variant</th></tr></tbody></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps plain and variant border colors         |
-| scoped  | `:where(.table) td`                | `border-top-color, border-right-color, border-bottom-color, border-left-color`                   | `<table class="table"><tbody><tr><td>Archive row</td></tr><tr class="table-primary"><td>Archive variant</td></tr></tbody></table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Keeps plain and variant border colors         |
-| scoped  | `:where(.navbar-text) a`           | `text-decoration-line`                                                                           | `<span class="navbar-text">Signed in as <a href="#">Ines Duarte</a></span><nav class="navbar bg-body-tertiary"> <div class="container-fluid"> <span class="navbar-text">Signed in as <a href="#">Ines Duarte</a></span> </div> </nav>`                                                                                                                                                                                                                                                                                                                                                                                         | Keeps link underline                          |
-
-The `pins the curation table and shared literals to their sources with planted and removed controls`
-case reads the table's `reboot` rows equal to the `$curated` list, its `restore` rows equal to the
-`$restored` map, and its `scoped` rows equal to the `$scoped` map of the
-`src/tailwindcss/_tokens.scss` partial, and that partial's `$withhold` list equal to the shared
-utility names of the comparison record minus the 16 percentage names, with planted and removed entries as controls; see the
-[conformance proofs](../tests/conformance.test.ts). The
-`reads only the unique curation table and rejects planted, removed, and malformed rows` case reads
-the cells as the Departures table reads them and refuses a second table in this section; see the
-[setup proofs](../tests/setup.test.ts).
-
-A bare element reads preflight, inside a component too, except `a`, whose whole reboot link
-block is copied into `bootstrap` by the unscoped form. Under the recipe a bare `img` element
-computes preflight's `display: block` and a bare `ul` element preflight's `list-style-type: none`,
-as the `reads preflight on bare headings, paragraphs, images, and lists and rejects a deleted base`
-case reads, with the recipe's `base` layer deleted as the control; see the
-[composition proofs](../tests/integration.test.ts). To keep a Bootstrap value on a bare element,
-give it the Bootstrap class that carries the value, such as the `h5` class, which keeps Bootstrap's
-20 px heading size on a `p` element under the recipe, as the
-`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads.
-Bare paragraphs, dividers, nested lists, legends, captions, and headings inside Bootstrap's own
-component markup keep preflight under the layer, and each showcase specimen that presents that
-markup states the departure in its caption with a reading that the same case checks, as the
-later Faces subsection lists.
-An image sized by its `height` attribute takes preflight's `height: auto`, so a stretching flex row stretches it; give the image the `align-self-start` class.
-
-Your overrides over the sheet resolve as the following table states:
-
-| Override                                                       | Result                                                                                                | Proof                                                                                                                                             |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An unlayered normal rule at any specificity                    | Wins over every normal declaration the sheet and Tailwind write                                       | `lets an unlayered rule beat both faces (consumer position: %s)` and `keeps preflight and thumbnail max-width and lets an unlayered consumer win` |
-| A rule in a layer later in the order                           | Wins over an earlier layer at any specificity                                                         | `resolves the same cascade in all 24 sheet permutations`                                                                                          |
-| A later unlayered `.mt-3 { margin-top: 2rem !important }` rule | Reads `32px` under the recipe; removing it reads `12px`                                               | `reads a later unlayered important margin override over the recipe`                                                                               |
-| Tailwind's `mt-3!` class                                       | Reads `12px` under both Tailwind faces                                                                | `reads mt-3! at 12px under both Tailwind faces and rejects its removed rule`                                                                      |
-| Tailwind's `dark:bg-black` class                               | Reads black under a dark color scheme; `data-bs-theme="dark"` alone leaves its background transparent | `reads dark:bg-black from the color scheme and leaves the Bootstrap theme attribute independent`                                                  |
-
-### Token map
-
-A Bootstrap token that names a role takes the Tailwind step its `step(MODE:ROLE)` record row names in
-each color mode, and a hue's base takes the nearest step of the same Tailwind family by OKLab
-distance that keeps every text pairing Bootstrap ships at or over the lesser of Bootstrap's own
-contrast ratio and 4.5:1, apart from the three inherited pairings a later paragraph lists. A value Bootstrap derives by an amount,
-such as a button's hover and active states, a table state, a link hover, or the focus border, is
-Bootstrap's own integer mix at Bootstrap's amount over the mapped inputs, and each `-rgb` triplet,
-`rgba()` form, and `%23` escape takes the channels of its resolved hex. Colors are the sRGB hex
-Chromium serializes from the installed Tailwind theme, the font stacks, radii, and shadows are
-`var(--TOKEN, LITERAL)` references, where `TOKEN` is the Tailwind token and `LITERAL` its Tailwind
-4.3.3 default, the breakpoints take Tailwind's `40rem` to `96rem`, and each container width equals
-its breakpoint. Margin, padding, gap, row-gap, and column-gap steps 3, 4, and 5 take
-`calc(var(--spacing, 0.25rem) * N)`, reading 12, 16, and 20 px at the default theme.
-Base and responsive names use the same step; a consumer `--spacing` changes both.
-The `g-*`, `gx-*`, and `gy-*` gutters keep Bootstrap's values. Steps 0 to 2 stay literal.
-Under `prefix(tw)`, the layer's unprefixed reference uses its 0.25rem fallback.
-Type sizes, component paddings, transitions, z-indices, the `50rem` pill
-radius, the `1200px` fluid type cap, and the modal widths keep Bootstrap's values.
-
-The `src/tailwindcss/_tokens.scss` partial sets the `$palette` and `$scale` switches from the
-record, and the `src/bootstrap` partials read both through the `swatch` and `measure` functions of
-their `_mixins.scss` partial. The `./bootstrap` sheet leaves both switches empty, so both functions
-return Bootstrap's literal and the sheet keeps SHA-256
-`7932f7a573bbacf39037481c0e0bbc94a0de59c029b4d494fd1956f301c6d49f`, as the
-`keeps the Bootstrap digest under empty switches and changes it under a palette that changes one row` case pins;
-see the [conformance proofs](../tests/conformance.test.ts). The Prohibitions section of the
-`.claude/rules/styles.md` rule in `@orkestrel/scaffold` admits a derived build's substitution of the
-framework's token literals under a switch the guide records. That clause landed on the scaffold `main`
-branch at commit `4e94add7` on 2026-10-05; scaffold 0.0.93 (2026-10-06) is the first release that carries it. This section records the `$palette` and `$scale` switches beside the other
-five.
-
-The following table lists each palette role group and each scale row of the
-`tests/fixtures/tailwindcss/tokens.json` record. A palette row names the Bootstrap token, the
-Tailwind token of each color mode, the resolved hex in each mode, and the record's origin
-expression: `base(NAME)` for a hue or a gray, and `step(MODE:ROLE)` for a role in one color mode. A
-dash marks the color mode in which the role's Bootstrap literal is a base color, which that base's
-own row maps. A scale row names the record's role, the Tailwind token, the emitted value, and the
-Bootstrap literal it replaces:
-
-| Bootstrap                      | Tailwind token                             | Light                                                                                                                                                                                                     | Dark                                                                                                                                                                                                      | Origin                                                                                                                                                                                            |
-| ------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--bs-black`                   | `--color-black`                            | `#000000`                                                                                                                                                                                                 | `#000000`                                                                                                                                                                                                 | `base(black)`                                                                                                                                                                                     |
-| `--bs-blue`                    | `--color-blue-600`                         | `#155dfc`                                                                                                                                                                                                 | `#155dfc`                                                                                                                                                                                                 | `base(blue)`                                                                                                                                                                                      |
-| `--bs-body-color`              | `--color-gray-200`                         | —                                                                                                                                                                                                         | `#e5e7eb`                                                                                                                                                                                                 | `step(dark:body-color)`                                                                                                                                                                           |
-| `--bs-code-color`              | `--color-pink-300`                         | —                                                                                                                                                                                                         | `#fda5d5`                                                                                                                                                                                                 | `step(dark:code-color)`                                                                                                                                                                           |
-| `--bs-cyan`                    | `--color-cyan-500`                         | `#00b8db`                                                                                                                                                                                                 | `#00b8db`                                                                                                                                                                                                 | `base(cyan)`                                                                                                                                                                                      |
-| `--bs-danger-bg-subtle`        | `--color-red-100`, `--color-red-950`       | `#ffe2e2`                                                                                                                                                                                                 | `#460809`                                                                                                                                                                                                 | `step(light:danger-bg-subtle)`, `step(dark:danger-bg-subtle)`                                                                                                                                     |
-| `--bs-danger-border-subtle`    | `--color-red-200`, `--color-red-800`       | `#ffc9c9`                                                                                                                                                                                                 | `#9f0712`                                                                                                                                                                                                 | `step(light:danger-border-subtle)`, `step(dark:danger-border-subtle)`                                                                                                                             |
-| `--bs-danger-text-emphasis`    | `--color-red-800`, `--color-red-300`       | `#9f0712`                                                                                                                                                                                                 | `#ffa2a2`                                                                                                                                                                                                 | `step(light:danger-text-emphasis)`, `step(dark:danger-text-emphasis)`                                                                                                                             |
-| `--bs-gray-100`                | `--color-gray-50`                          | `#f9fafb`                                                                                                                                                                                                 | `#f9fafb`                                                                                                                                                                                                 | `base(gray-100)`                                                                                                                                                                                  |
-| `--bs-gray-200`                | `--color-gray-200`                         | `#e5e7eb`                                                                                                                                                                                                 | `#e5e7eb`                                                                                                                                                                                                 | `base(gray-200)`                                                                                                                                                                                  |
-| `--bs-gray-300`                | `--color-gray-300`                         | `#d1d5dc`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `base(gray-300)`                                                                                                                                                                                  |
-| `--bs-gray-400`                | `--color-gray-300`                         | `#d1d5dc`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `base(gray-400)`                                                                                                                                                                                  |
-| `--bs-gray-500`                | `--color-gray-400`                         | `#99a1af`                                                                                                                                                                                                 | `#99a1af`                                                                                                                                                                                                 | `base(gray-500)`                                                                                                                                                                                  |
-| `--bs-gray-600`                | `--color-gray-500`                         | `#6a7282`                                                                                                                                                                                                 | `#6a7282`                                                                                                                                                                                                 | `base(gray-600)`                                                                                                                                                                                  |
-| `--bs-gray-700`                | `--color-gray-600`                         | `#4a5565`                                                                                                                                                                                                 | `#4a5565`                                                                                                                                                                                                 | `base(gray-700)`                                                                                                                                                                                  |
-| `--bs-gray-800`                | `--color-gray-800`                         | `#1e2939`                                                                                                                                                                                                 | `#1e2939`                                                                                                                                                                                                 | `base(gray-800)`                                                                                                                                                                                  |
-| `--bs-gray-900`                | `--color-gray-950`                         | `#030712`                                                                                                                                                                                                 | `#030712`                                                                                                                                                                                                 | `base(gray-900)`                                                                                                                                                                                  |
-| `--bs-green`                   | `--color-green-700`                        | `#008236`                                                                                                                                                                                                 | `#008236`                                                                                                                                                                                                 | `base(green)`                                                                                                                                                                                     |
-| `--bs-indigo`                  | `--color-indigo-600`                       | `#4f39f6`                                                                                                                                                                                                 | `#4f39f6`                                                                                                                                                                                                 | `base(indigo)`                                                                                                                                                                                    |
-| `--bs-info-bg-subtle`          | `--color-cyan-100`, `--color-cyan-950`     | `#cefafe`                                                                                                                                                                                                 | `#053345`                                                                                                                                                                                                 | `step(light:info-bg-subtle)`, `step(dark:info-bg-subtle)`                                                                                                                                         |
-| `--bs-info-border-subtle`      | `--color-cyan-200`, `--color-cyan-800`     | `#a2f4fd`                                                                                                                                                                                                 | `#005f78`                                                                                                                                                                                                 | `step(light:info-border-subtle)`, `step(dark:info-border-subtle)`                                                                                                                                 |
-| `--bs-info-text-emphasis`      | `--color-cyan-800`, `--color-cyan-300`     | `#005f78`                                                                                                                                                                                                 | `#53eafd`                                                                                                                                                                                                 | `step(light:info-text-emphasis)`, `step(dark:info-text-emphasis)`                                                                                                                                 |
-| `--bs-orange`                  | `--color-orange-400`                       | `#ff8904`                                                                                                                                                                                                 | `#ff8904`                                                                                                                                                                                                 | `base(orange)`                                                                                                                                                                                    |
-| `--bs-pink`                    | `--color-pink-600`                         | `#e60076`                                                                                                                                                                                                 | `#e60076`                                                                                                                                                                                                 | `base(pink)`                                                                                                                                                                                      |
-| `--bs-primary-bg-subtle`       | `--color-blue-100`, `--color-blue-950`     | `#dbeafe`                                                                                                                                                                                                 | `#162556`                                                                                                                                                                                                 | `step(light:primary-bg-subtle)`, `step(dark:primary-bg-subtle)`                                                                                                                                   |
-| `--bs-primary-border-subtle`   | `--color-blue-200`, `--color-blue-800`     | `#bedbff`                                                                                                                                                                                                 | `#193cb8`                                                                                                                                                                                                 | `step(light:primary-border-subtle)`, `step(dark:primary-border-subtle)`                                                                                                                           |
-| `--bs-primary-text-emphasis`   | `--color-blue-800`, `--color-blue-300`     | `#193cb8`                                                                                                                                                                                                 | `#8ec5ff`                                                                                                                                                                                                 | `step(light:primary-text-emphasis)`, `step(dark:primary-text-emphasis)`                                                                                                                           |
-| `--bs-purple`                  | `--color-purple-800`                       | `#6e11b0`                                                                                                                                                                                                 | `#6e11b0`                                                                                                                                                                                                 | `base(purple)`                                                                                                                                                                                    |
-| `--bs-red`                     | `--color-red-600`                          | `#e7000b`                                                                                                                                                                                                 | `#e7000b`                                                                                                                                                                                                 | `base(red)`                                                                                                                                                                                       |
-| `--bs-secondary-bg-subtle`     | `--color-gray-100`, `--color-gray-900`     | `#f3f4f6`                                                                                                                                                                                                 | `#101828`                                                                                                                                                                                                 | `step(light:secondary-bg-subtle)`, `step(dark:secondary-bg-subtle)`                                                                                                                               |
-| `--bs-secondary-border-subtle` | `--color-gray-200`, `--color-gray-800`     | `#e5e7eb`                                                                                                                                                                                                 | `#1e2939`                                                                                                                                                                                                 | `step(light:secondary-border-subtle)`, `step(dark:secondary-border-subtle)`                                                                                                                       |
-| `--bs-secondary-text-emphasis` | `--color-gray-800`, `--color-gray-300`     | `#1e2939`                                                                                                                                                                                                 | `#d1d5dc`                                                                                                                                                                                                 | `step(light:secondary-text-emphasis)`, `step(dark:secondary-text-emphasis)`                                                                                                                       |
-| `--bs-success-bg-subtle`       | `--color-green-100`, `--color-green-950`   | `#dbfce7`                                                                                                                                                                                                 | `#032e15`                                                                                                                                                                                                 | `step(light:success-bg-subtle)`, `step(dark:success-bg-subtle)`                                                                                                                                   |
-| `--bs-success-border-subtle`   | `--color-green-200`, `--color-green-800`   | `#b9f8cf`                                                                                                                                                                                                 | `#016630`                                                                                                                                                                                                 | `step(light:success-border-subtle)`, `step(dark:success-border-subtle)`                                                                                                                           |
-| `--bs-success-text-emphasis`   | `--color-green-800`, `--color-green-300`   | `#016630`                                                                                                                                                                                                 | `#7bf1a8`                                                                                                                                                                                                 | `step(light:success-text-emphasis)`, `step(dark:success-text-emphasis)`                                                                                                                           |
-| `--bs-teal`                    | `--color-teal-400`                         | `#00d5be`                                                                                                                                                                                                 | `#00d5be`                                                                                                                                                                                                 | `base(teal)`                                                                                                                                                                                      |
-| `--bs-warning-bg-subtle`       | `--color-yellow-100`, `--color-yellow-950` | `#fef9c2`                                                                                                                                                                                                 | `#432004`                                                                                                                                                                                                 | `step(light:warning-bg-subtle)`, `step(dark:warning-bg-subtle)`                                                                                                                                   |
-| `--bs-warning-border-subtle`   | `--color-yellow-200`, `--color-yellow-800` | `#fff085`                                                                                                                                                                                                 | `#894b00`                                                                                                                                                                                                 | `step(light:warning-border-subtle)`, `step(dark:warning-border-subtle)`                                                                                                                           |
-| `--bs-warning-text-emphasis`   | `--color-yellow-800`, `--color-yellow-300` | `#894b00`                                                                                                                                                                                                 | `#ffdf20`                                                                                                                                                                                                 | `step(light:warning-text-emphasis)`, `step(dark:warning-text-emphasis)`                                                                                                                           |
-| `--bs-white`                   | `--color-white`                            | `#ffffff`                                                                                                                                                                                                 | `#ffffff`                                                                                                                                                                                                 | `base(white)`                                                                                                                                                                                     |
-| `--bs-yellow`                  | `--color-yellow-500`                       | `#f0b100`                                                                                                                                                                                                 | `#f0b100`                                                                                                                                                                                                 | `base(yellow)`                                                                                                                                                                                    |
-| `spacer-3`                     | `--spacing`                                | `calc(var(--spacing, 0.25rem) * 3)`                                                                                                                                                                       | `calc(var(--spacing, 0.25rem) * 3)`                                                                                                                                                                       | `1rem`                                                                                                                                                                                            |
-| `spacer-4`                     | `--spacing`                                | `calc(var(--spacing, 0.25rem) * 4)`                                                                                                                                                                       | `calc(var(--spacing, 0.25rem) * 4)`                                                                                                                                                                       | `1.5rem`                                                                                                                                                                                          |
-| `spacer-5`                     | `--spacing`                                | `calc(var(--spacing, 0.25rem) * 5)`                                                                                                                                                                       | `calc(var(--spacing, 0.25rem) * 5)`                                                                                                                                                                       | `3rem`                                                                                                                                                                                            |
-| `breakpoint-sm`                | `--breakpoint-sm`                          | `40rem`                                                                                                                                                                                                   | `40rem`                                                                                                                                                                                                   | `576px`                                                                                                                                                                                           |
-| `breakpoint-sm-down`           | `--breakpoint-sm`                          | `39.99875rem`                                                                                                                                                                                             | `39.99875rem`                                                                                                                                                                                             | `575.98px`                                                                                                                                                                                        |
-| `container-sm`                 | `--breakpoint-sm`                          | `40rem`                                                                                                                                                                                                   | `40rem`                                                                                                                                                                                                   | `540px`                                                                                                                                                                                           |
-| `breakpoint-md`                | `--breakpoint-md`                          | `48rem`                                                                                                                                                                                                   | `48rem`                                                                                                                                                                                                   | `768px`                                                                                                                                                                                           |
-| `breakpoint-md-down`           | `--breakpoint-md`                          | `47.99875rem`                                                                                                                                                                                             | `47.99875rem`                                                                                                                                                                                             | `767.98px`                                                                                                                                                                                        |
-| `container-md`                 | `--breakpoint-md`                          | `48rem`                                                                                                                                                                                                   | `48rem`                                                                                                                                                                                                   | `720px`                                                                                                                                                                                           |
-| `breakpoint-lg`                | `--breakpoint-lg`                          | `64rem`                                                                                                                                                                                                   | `64rem`                                                                                                                                                                                                   | `992px`                                                                                                                                                                                           |
-| `breakpoint-lg-down`           | `--breakpoint-lg`                          | `63.99875rem`                                                                                                                                                                                             | `63.99875rem`                                                                                                                                                                                             | `991.98px`                                                                                                                                                                                        |
-| `container-lg`                 | `--breakpoint-lg`                          | `64rem`                                                                                                                                                                                                   | `64rem`                                                                                                                                                                                                   | `960px`                                                                                                                                                                                           |
-| `breakpoint-xl`                | `--breakpoint-xl`                          | `80rem`                                                                                                                                                                                                   | `80rem`                                                                                                                                                                                                   | `1200px`                                                                                                                                                                                          |
-| `breakpoint-xl-down`           | `--breakpoint-xl`                          | `79.99875rem`                                                                                                                                                                                             | `79.99875rem`                                                                                                                                                                                             | `1199.98px`                                                                                                                                                                                       |
-| `container-xl`                 | `--breakpoint-xl`                          | `80rem`                                                                                                                                                                                                   | `80rem`                                                                                                                                                                                                   | `1140px`                                                                                                                                                                                          |
-| `breakpoint-xxl`               | `--breakpoint-2xl`                         | `96rem`                                                                                                                                                                                                   | `96rem`                                                                                                                                                                                                   | `1400px`                                                                                                                                                                                          |
-| `breakpoint-xxl-down`          | `--breakpoint-2xl`                         | `95.99875rem`                                                                                                                                                                                             | `95.99875rem`                                                                                                                                                                                             | `1399.98px`                                                                                                                                                                                       |
-| `container-xxl`                | `--breakpoint-2xl`                         | `96rem`                                                                                                                                                                                                   | `96rem`                                                                                                                                                                                                   | `1320px`                                                                                                                                                                                          |
-| `font-sans-serif`              | `--font-sans`                              | `var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji')` | `var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji')` | `system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"` |
-| `font-monospace`               | `--font-mono`                              | `var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace)`                                                                                    | `var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace)`                                                                                    | `SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`                                                                                                            |
-| `radius`                       | `--radius-md`                              | `var(--radius-md, 0.375rem)`                                                                                                                                                                              | `var(--radius-md, 0.375rem)`                                                                                                                                                                              | `0.375rem`                                                                                                                                                                                        |
-| `radius-sm`                    | `--radius-sm`                              | `var(--radius-sm, 0.25rem)`                                                                                                                                                                               | `var(--radius-sm, 0.25rem)`                                                                                                                                                                               | `0.25rem`                                                                                                                                                                                         |
-| `radius-lg`                    | `--radius-lg`                              | `var(--radius-lg, 0.5rem)`                                                                                                                                                                                | `var(--radius-lg, 0.5rem)`                                                                                                                                                                                | `0.5rem`                                                                                                                                                                                          |
-| `radius-xl`                    | `--radius-2xl`                             | `var(--radius-2xl, 1rem)`                                                                                                                                                                                 | `var(--radius-2xl, 1rem)`                                                                                                                                                                                 | `1rem`                                                                                                                                                                                            |
-| `radius-xxl`                   | `--radius-4xl`                             | `var(--radius-4xl, 2rem)`                                                                                                                                                                                 | `var(--radius-4xl, 2rem)`                                                                                                                                                                                 | `2rem`                                                                                                                                                                                            |
-| `shadow`                       | `--shadow-md`                              | `var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1))`                                                                                                                      | `var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1))`                                                                                                                      | `0 0.5rem 1rem rgba(0, 0, 0, 0.15)`                                                                                                                                                               |
-| `shadow-sm`                    | `--shadow-sm`                              | `var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1))`                                                                                                                         | `var(--shadow-sm, 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1))`                                                                                                                         | `0 0.125rem 0.25rem rgba(0, 0, 0, 0.075)`                                                                                                                                                         |
-| `shadow-lg`                    | `--shadow-lg`                              | `var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1))`                                                                                                                    | `var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1))`                                                                                                                    | `0 1rem 3rem rgba(0, 0, 0, 0.175)`                                                                                                                                                                |
-| `shadow-inset`                 | `--inset-shadow-xs`                        | `var(--inset-shadow-xs, inset 0 1px 1px rgb(0 0 0 / 0.05))`                                                                                                                                               | `var(--inset-shadow-xs, inset 0 1px 1px rgb(0 0 0 / 0.05))`                                                                                                                                               | `inset 0 1px 2px rgba(0, 0, 0, 0.075)`                                                                                                                                                            |
-
-The `pins the guide token table to the token record` case derives the table from the record and
-reads it equal, with a planted row and a removed row as controls; see the
-[guide proofs](../tests/guides.test.ts). The record's other palette rows carry no Tailwind token:
-each is a value Bootstrap derives by an amount, and the record's `amounts` list places it at its
-selector and property.
-
-The record maps each lifted value to one tuned value, as the
-`reads the token record as a function of the lifted value` case pins. Its one exception is
-`#dee2e6`, Bootstrap's light border color and dark body color, which takes the `gray-300` step as
-the border color and the `gray-200` step as the dark body color. The
-`maps every lifted color literal through the token record or keeps it, in both directions` case
-reads every color literal of the lifted sheet as a record row or a kept literal. The
-`evaluates every token record row's origin over Bootstrap's bases and over the map's bases` and
-`agrees every tuned amount row with Bootstrap's own Sass compiled from the map's bases within one channel unit`
-cases recompute each derived value, and the `pins the palette and scale maps to the token record`
-case reads both switches equal to the record; see the
-[conformance proofs](../tests/conformance.test.ts). In Chromium, the
-`differs from Bootstrap alone by the token table and nothing else` case reads every computed
-departure of the 17 shared component names from the `./bootstrap` sheet alone, at the 19 widths
-the Compare Bootstrap and Tailwind section names, as a record row or a breakpoint band; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
-
-The `tests/fixtures/tailwindcss/palette.json` record holds each Tailwind 4.3.3 color as Chromium 141
-serializes its `oklch()` value to sRGB hex. The
-`resolves every palette row from the installed Tailwind theme as Chromium serializes it` case reads
-each recorded raw value equal to the installed theme and Node's own conversion within one channel
-unit of the recorded hex; see the [conformance proofs](../tests/conformance.test.ts).
-
-Your Tailwind theme reaches Bootstrap's font stacks, radii, and shadows, and none of its colors.
-Under an `@theme` block that sets the `--font-sans`, `--radius-md`, `--shadow-md`, and
-`--color-blue-600` tokens, the recipe compile emits your font, radius, and shadow values, which the
-sheet reads through its `--bs-font-sans-serif`, `--bs-border-radius`, and `--bs-box-shadow`
-references, and the `.btn-primary` rule keeps the `--bs-btn-bg: #155dfc` declaration with no reference to
-the `--color-blue-600` token. Under the `@import 'tailwindcss' prefix(tw)` form the theme declares no
-unprefixed `--font-sans`, `--radius-md`, or `--shadow-md` variable, so the references read their
-fallbacks, Tailwind 4.3.3's defaults. The
-`reaches the sheet from a consumer theme through font, radius, and shadow references and never through a color`
-case compiles both forms over the sheet compiled from the `src/tailwindcss/index.scss` barrel; see
-the [guide proofs](../tests/guides.test.ts).
-
-Bootstrap's documented layouts move in four bands. From 576 to 639 px, 992 to 1023 px, 1200 to
-1279 px, and 1400 to 1535 px, a layout that switches at Bootstrap's `sm`, `lg`, `xl`, or `xxl`
-infix reads its narrower form under the recipe, because those infixes switch at 640, 1024, 1280,
-and 1536 px; the `md` infix keeps 768 px, and the `xxl` infix joins Tailwind's `2xl` variant. The
-`differs from Bootstrap alone by the token table and nothing else` case reads the band departures
-at 576, 639, 992, 1023, 1200, 1279, 1400, and 1535 px. The
-`agrees every Bootstrap infix with its Tailwind variant at each aligned breakpoint` case reads each
-infix switching with its Tailwind variant at the pixel before, at, and after 640, 768, 1024, 1280,
-and 1536 px, with Bootstrap beside the compile without the Veneer import disagreeing at 600 px as
-the control. The fluid type cap stays at `1200px`: the
-`keeps the RFS cap at 1200px and aligns every grid condition to Tailwind's breakpoints` case reads
-the `.h1` heading at 40 px at 1279 px, and a cap moved to `1280px` reads 41.2 px; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
-
-Two Bootstrap grays share one value: the `--bs-gray-400` token joins the `--bs-gray-300` token at
-Tailwind's `gray-300` step, `#d1d5dc`, so the `.alert-dark` fill, Bootstrap's `--bs-gray-400` in
-light mode, reads its text at a contrast ratio of 5.13 against Bootstrap's 5.47, as the contrast
-case of the following paragraph reads.
-
-Every text pairing reads at or over the lesser of Bootstrap's own contrast ratio and 4.5:1, and each
-adjacent surface, a subtle fill or border against its page, a button state against its base, or a
-table state against its table, separates at a ratio of 1.05 or more, apart from three inherited
-pairings that Bootstrap ships under 1.5:1 and the case lists and exempts: the light
-`--bs-light-bg-subtle` fill on the light page reads 1.019 against Bootstrap's 1.025, the focus halo
-on the dark page 1.23 against 1.29, and the `.btn-outline-light` label on the light page 1.045
-against 1.054. The `keeps every union text pairing at its floor and every adjacent surface distinct`
-case reads all 223 pairings in Chromium, under the `./tailwindcss` sheet alone and the `./bootstrap`
-sheet alone, with a `blue-500` primary button at 3.76 and a dark secondary fill on the `gray-950`
-step at 1.00 as the controls; see the
-[Tailwind compatibility proofs](../tests/src/tailwindcss/index.test.ts).
-
-Seven hue bases lie outside sRGB as Tailwind's `oklch()` values: the `pink-600`, `red-600`,
-`orange-400`, `yellow-500`, `green-700`, `teal-400`, and `cyan-500` steps. The per-channel clip to
-sRGB hex moves the `yellow-500` step the farthest, by an OKLab distance of 0.0225. The
-`reads seven hue bases outside sRGB and the farthest clip on yellow-500` case reads both from the
-`palette.json` record; see the [guide proofs](../tests/guides.test.ts). On an sRGB display the clip
-changes no pixel: the token probe of 2026-10-04 in Chromium 141.0.7390.37 read a per-channel
-difference of 0 between six Tailwind utilities and the Bootstrap elements that carry the same mapped
-step, five components and a `--bs-teal` swatch, the `bg-blue-600` utility beside the `.btn-primary`
-button among them. A wide-gamut display might paint a Tailwind utility of an out-of-gamut step and
-its mapped component differently, because Tailwind emits the `oklch()` value and the sheet emits the
-clipped hex.
+case reads no such declaration.
 
 ## Styles sheet
 
 The `./styles` sheet is Veneer's own layer: it records additions against the Bootstrap pin and
-copies neither the Bootstrap cascade nor the Tailwind map. It can declare a Bootstrap class name to
+does not copy the Bootstrap cascade. It can declare a Bootstrap class name to
 record an addition, and that rule wins over Bootstrap's rule by layer order. The built sheet
 carries no theme pack; import the `./styles/themes` sheet for packs. The sheet carries the order
 statement, as the `ships its declared order and writes no foreign layer or Bootstrap declarations`
@@ -2117,17 +1467,16 @@ the consumer case pins against the `bootstrap` layer; see the
 Every Veneer sheet opens with the same order statement. The first statement a page reads fixes the
 order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first
 fixes the order and the others add nothing. The
-`resolves the same cascade in all 24 sheet permutations` case loads the Bootstrap, Tailwind
-compatibility, styles, and theme pack fixtures in every order and reads one layer order and one
-resolved style; see the [composition proofs](../tests/integration.test.ts).
+`resolves the same cascade in all 24 sheet permutations` case loads the fixture of every published
+sheet in every order and reads one layer order and one resolved style; see the
+[composition proofs](../tests/integration.test.ts).
 
 The order places each layer for a reason, as the following list states:
 
-- The `reset` layer precedes the `base` layer, so under the recipe Tailwind's preflight in `base`
-  beats the reboot's element rules, which the `./tailwindcss` sheet places in `reset`. Under the
-  `./bootstrap` sheet alone the reboot sits in the `bootstrap` layer.
-- The `bootstrap` layer follows the `base` layer, so a Bootstrap component rule and a curated copy
-  of the reboot beat preflight.
+- The `reset` and `base` layers precede the `bootstrap` layer, so a `bootstrap` rule beats a
+  `reset` rule by layer alone, as the `loses to Bootstrap when the pack uses reset (pack first: %s)`
+  case reads; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts). No Veneer
+  sheet writes the `base` layer.
 - The `theme` layer follows the `bootstrap` layer, so a theme pack retunes a `--bs-*` token on the
   element where Bootstrap declares it by layer alone.
 - The `surfaces`, `composables`, and `modifiers` layers precede the `utilities` layer, so a
@@ -2137,225 +1486,11 @@ A `@layer` statement can precede `@import` rules, so your entry sheet can open w
 statement before it imports anything; see
 [CSS Cascading and Inheritance Level 5](https://www.w3.org/TR/css-cascade-5/#at-import).
 
-### Load real Tailwind
-
-When you load real Tailwind, write these three lines in your Tailwind entry, in this order:
-
-```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
-@import 'tailwindcss';
-@import '@orkestrel/veneer/tailwindcss';
-```
-
-Each line keeps its place for the following reasons:
-
-1. The literal order statement comes first, so Veneer's order fixes every layer before Tailwind's
-   own `@layer theme, base, components, utilities;` statement, which then names existing layers
-   and adds nothing.
-2. The Tailwind import comes second, so preflight lands in the `base` layer and Tailwind's
-   utilities in the `utilities` layer.
-3. The Veneer import comes last. Tailwind inlines it after preflight, applies its exclusion
-   statement, and keeps Bootstrap for Tailwind in the `reset` and `bootstrap` layers and its
-   important declarations outside every layer.
-
-The compiled recipe places your order statement after Tailwind's `@layer properties;` prelude and
-before Tailwind's statement, and its preflight precedes the inlined sheet, whose first block is the
-`bootstrap` layer's token block, as the
-`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
-case pins; see the [conformance proofs](../tests/conformance.test.ts). The
-`compiles the recipe from the packed install and refuses a mutated sheet [requires the registry]`
-case compiles the same three lines against a packed install; see the
-[distribution proofs](../tests/distribution.test.ts). The recipe is proved through Tailwind's `compile` API; the bundler path is unproven.
-
-Under the recipe Tailwind generates no excluded name as an exact candidate: a variant form such as
-`md:collapse` and an arbitrary form such as `mt-[1rem]` are other names and compile, and a selector
-you author inside an `@utility` rule is kept as you wrote it, as the
-`excludes exact candidates while preserving authored selectors and variant and arbitrary names`
-case pins; see the [conformance proofs](../tests/conformance.test.ts). Tailwind generates the 192
-shared utility names and its other utilities: of the registry it emits exactly the shared utility
-names, the `mt-3` and `px-8` classes among its output, and none of the 17 shared component names,
-and stripping the exclusion statement brings the `collapse` class back, as the
-`excludes Bootstrap candidates while retaining px-8 and rejects a stripped exclusion` case pins;
-see the [conformance proofs](../tests/conformance.test.ts). In Chromium, the `mt-3` class then reads
-Tailwind's 12 px top margin, not Bootstrap's 16 px, as the
-`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
-case reads; see the [composition proofs](../tests/integration.test.ts).
-
-An `@apply` rule of an excluded name, such as `@apply collapse`, fails the compile with Tailwind's
-error that the utility class has been explicitly disabled, and an `@apply mt-3` rule compiles,
-because Tailwind owns the shared utility name, as the
-`refuses apply of an excluded component utility and permits a shared utility` case pins; see the
-[conformance proofs](../tests/conformance.test.ts). A variant form of an excluded name, such as
-`@apply md:collapse`, compiles, as the
-`excludes exact candidates while preserving authored selectors and variant and arbitrary names`
-case reads.
-
-Tailwind prepends its `@layer properties;` prelude when a generated utility registers a custom
-property: the recipe's compile opens with the prelude, and the same compile without the `ring` and
-`translate-x-1` candidates opens without it, as the
-`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
-case pins. The `properties` layer, which carries the `@property` fallback for engines without
-`@property` support, must stay first. Your literal statement follows the prelude, so the
-`properties` layer stays first: in Chromium a `reset` rule's `2px` text indent beats a `properties`
-rule's `1px` under the compiled recipe. Never link a separate Veneer sheet ahead of the compiled
-Tailwind sheet: its order statement then precedes the prelude, the `properties` layer lands last,
-and the same page reads `1px`, as the
-`places properties below reset and rejects a separate Veneer sheet loaded first` case pins; see the
-[composition proofs](../tests/integration.test.ts). Link the `./styles` and `./styles/themes`
-sheets after the compiled Tailwind sheet; their order statements then name existing layers and add
-nothing, as the `resolves the same cascade in all 24 sheet permutations` case pins. Never link the
-`./bootstrap` sheet beside the recipe, as the
-`reads the Bootstrap important utility winning beside the recipe` case
-reads and the Tailwind compatibility sheet section states.
-
-When you omit the literal order statement, Tailwind's statement follows the prelude instead, and
-every Veneer layer Tailwind does not name, the `reset` and `bootstrap` layers among them, lands
-after the `utilities` layer. The omitted-line control of the
-`places properties before the literal order and Tailwind order and preflight before the tuned sheet`
-case reads Tailwind's statement in that position, and the following Tailwind-first limit section
-states the cascade that results.
-
-### Tailwind-first limit
-
-When Tailwind's own order statement loads before any Veneer statement, Tailwind's `theme`, `base`,
-`components`, and `utilities` layers come first. The layers Tailwind does not name, `reset`,
-`bootstrap`, `elements`, `surfaces`, `composables`, and `modifiers`, then land after the
-`utilities` layer, so a Bootstrap or Veneer normal declaration beats a Tailwind utility, and the
-reboot's element rules in the `reset` layer beat preflight: Tailwind no longer wins at a conflict.
-The `reads 3px when a Tailwind order statement precedes every Veneer sheet` case pins the limit: a
-`surfaces` rule's `3px` margin beats the `4px` margin of the `utilities` rule that the full order
-resolves; see the [composition proofs](../tests/integration.test.ts).
-
-## Compare Bootstrap and Tailwind
-
-Veneer maps Tailwind 4.3.3 beside Bootstrap 5.3.8 so the two maps compare deterministically, and
-nothing of the map or the comparison is exported. Both live in the `tests/fixtures/tailwindcss/`
-folder, internal to the Tailwind surface and outside every package export, and the `src/core`
-folder holds no Tailwind group: the `.` entry exports the Bootstrap registries and the coded error contract, as the
-`exports the registries and coded error contract` case pins; see the
-[core proofs](../tests/src/core/index.test.ts). Read the comparison in this section and in those
-fixtures.
-
-The map is the committed `oracle.min.json` record of what the installed `tailwindcss` package
-generates: every listed class name with its generated CSS, the theme, the variants, Tailwind's
-compiled preflight, and the compile result of every Bootstrap class name. Every read recomputes a
-digest over the installed package tree and refuses a changed digest, version, or lockfile
-integrity, as the `refuses a changed digest`, `refuses a changed version`, and
-`refuses a changed integrity` cases pin; see the [server setup proofs](../tests/setupServer.test.ts).
-The record equals a live projection of the installed package, and a fresh whole build matches its
-stored digest, as the
-`pins the complete record and rejects renamed, appended, and changed-css classes` and
-`pins a fresh whole build and rejects a dropped name` cases pin. It lists 23286 class names, 88
-variants, and 419 theme entries, measured 2026-10-01, as the
-`includes the listed population and beyond-list Bootstrap acceptances and rejects dropped collapse`
-case pins; see the [conformance proofs](../tests/conformance.test.ts).
-
-A shared name is a class name both maps declare: Bootstrap declares it, and Tailwind generates CSS
-for it whose selector declares that name. The `comparison.json` fixture stores the shared set, 209
-names measured 2026-10-01, among them the `mt-3`, `border`, `collapse`, and `text-center` classes.
-The
-`agrees on the shared set through record acceptance, projection intersection, and fresh build selectors`
-case derives the set three ways and finds them equal, and the
-`detects a planted record acceptance` case is its control; see the
-[conformance proofs](../tests/conformance.test.ts). Filed by their `CLASS_NAMES.bootstrap`
-category, the shared names are 192 shared utility names and 17 shared component names, the
-`caption-top`, `col-1` to `col-12`, `col-auto`, `collapse`, `container`, and `table` classes, as
-the
-`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
-case pins; see the [composition proofs](../tests/integration.test.ts). A Bootstrap name outside the
-shared set can still be generated through your `@theme` block or `@utility` rule, which is why the
-`./tailwindcss` sheet excludes every Bootstrap class name except the 192 shared utility names.
-
-A correspondence is a Tailwind name that Tailwind's own canonicalizer produces from a Bootstrap
-rule whose selector is exactly `.NAME`: one class, no pseudo-class, combinator, or selector list.
-Each such Bootstrap rule outside any context, or inside one `min-width` media query, becomes
-arbitrary-property candidates with importance dropped; a rule that declares a custom property
-yields none, and a value that reads one is dropped. A canonical result without brackets is a
-correspondence: the `d-flex` class corresponds to `flex`, and the `mt-3` class, a `1rem` top
-margin, corresponds to `mt-4`. The `comparison.json` fixture stores correspondences for 295
-Bootstrap names, measured 2026-10-01. The `pins the correspondence rows to the live canonicalizer`
-case derives them from the installed package, and the
-`joins ten correspondence witnesses by their independently declared longhand names` case checks ten
-of them by their declared properties; see the [conformance proofs](../tests/conformance.test.ts).
-
-A similar pair is a Bootstrap name and a Tailwind name alike in purpose that the canonicalizer does
-not produce, distilled by reading both sides, such as the `visually-hidden` and `sr-only` classes,
-the `rounded-pill` and `rounded-full` classes, and the `--bs-blue` and `--color-blue-500` tokens.
-The `similar.json` fixture stores 139 pairs, 84 class pairs and 55 token pairs, measured 2026-10-01,
-each with its reason and a digest over the ordered declaring rules for classes or the token's own
-declaration. A token's Tailwind side is the theme entry. The digest appends each side's directly
-referenced custom property values from Bootstrap's root declarations and Tailwind's theme entries,
-one level deep. The
-`pins the committed similar table and accepts a current nonmechanical class pair` case pins those
-counts and checks every digest, and the `refuses $label in isolation` case refuses a
-stale digest, a mechanical pair, a shared name paired with itself, an unknown name, and an unsorted
-or duplicate row; see the [conformance proofs](../tests/conformance.test.ts).
-
-Repeated, drift, and overlap are derived in Chromium from computed longhands and never stored. The
-delta of a class is the set of computed longhands, with their values, where a bare element carrying
-the class differs from one without it, read at 19 widths: 0 and each breakpoint of both packages
-with the pixel before it. A shared name is repeated when its delta under lifted Bootstrap alone
-equals its delta under Tailwind alone, compiled without the Veneer import, at every width, and it
-drifts otherwise; its overlap is the longhands both deltas touch. Measured 2026-10-01, 113 shared
-names are repeated, 96 drift, and 145 have a nonempty overlap. The `text-center` class is repeated
-with the `text-align` longhand in its overlap; the `mt-3` class drifts with the `margin-top`
-longhand in its overlap, 16 px under Bootstrap and 12 px under Tailwind at 640 px; and the
-`collapse` class drifts with an empty overlap. The
-`partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
-case derives the partition and pins these readings. Under the recipe compile alone, the same case
-reads the 176 withheld shared utility names with the delta Tailwind alone gives them, the
-16 retained percentage names with Bootstrap's percentages, and each of the 17 shared
-component names with the delta lifted Bootstrap alone gives it, at every width, so the
-`mt-3` class reads 12 px there; see the [composition proofs](../tests/integration.test.ts). The
-`isolates class deltas from sheet-wide changes and neighboring floats` and
-`reads adopted sheets at exact widths and derives repeated, drift, and overlap` cases prove the
-instruments; see the [browser setup proofs](../tests/setupStyles.test.ts).
-
-An incompatible row names a shared name, a longhand, and a width where Tailwind's compile without
-the Veneer import, loaded beside lifted Bootstrap, moves the computed value away from what lifted
-Bootstrap alone computes. Rows are read on a bare `div` and include derived longhands; a composed
-use can differ (`border border-2` reads `solid` on both sides). The `incompatible.json` fixture
-stores 1870 rows over 22 names, measured 2026-10-04 in Chromium 141: the `border` class, the
-`border-0` to `border-5` classes, the `col-1` to `col-12` classes, and the `collapse`,
-`container`, and `table` classes. Tailwind's `collapse` rule sets `visibility: collapse`, and
-preflight's universal `border: 0 solid` declaration moves the border classes. Every incompatible
-name drifts except the `border-0` class, whose isolated deltas agree and whose composed reading
-takes preflight's border style. The partition case that the preceding paragraph names pins the
-stored rows to the live reading in both directions, with a planted row, a removed row, and an extra
-rule as controls. The
-`keeps collapse show visible under the recipe and reads collapse visibility with the rule exposed`
-case reads a `.collapse.show` element visible under the recipe and `visibility: collapse` with
-Tailwind's rule exposed; see the [composition proofs](../tests/integration.test.ts).
-
-The reset drift is every computed longhand that Tailwind's preflight, placed in the `base` layer,
-moves away from what the `./tailwindcss` sheet alone computes on a bare element. The readings cover
-each element a preflight or reboot selector names, the `div` and `span` elements for the universal
-selector, and the `::before`, `::after`, and `::backdrop` pseudo-elements, which Chromium exposes
-independently. The `preflight.json` fixture stores 2793 rows, 792 on bare elements and 2001 on those
-pseudo-elements, measured in Chromium 141 on 2026-10-04; a bare `button` element, for example, loses
-its `2px` bottom border width to preflight's `0px`. The record's `chromium` field names the major
-version that wrote it, `141`. The
-`pins the live moved rows in both directions with planted and removed controls` case reads the live
-rows equal to the record in both directions when the host's Chromium major equals that field. On
-another major it reads the record's portable rows instead: every skipped row sits on a
-pseudo-element, names a longhand the host does not enumerate, or sits on a `button`, `input`,
-`select`, or `textarea` element. The same case reads every row's preflight value under the recipe
-compile and under the `./tailwindcss` sheet beside the compile without the Veneer import, and the recorded value under the `./tailwindcss`
-sheet alone, so preflight wins every recorded row under the recipe; the recipe with its `base` layer
-deleted is the control; see the [composition proofs](../tests/integration.test.ts). The
-`confines portable preflight differences and rejects planted and removed rows` case proves the
-portable reading; see the [browser setup proofs](../tests/setupStyles.test.ts). The other
-pseudo-elements that preflight names, such as `::placeholder` and `::file-selector-button`, have no
-independent reading in Chromium, so their drift is not measured. The attribute-only `[hidden]` rule,
-the Firefox-only pseudo-classes, `::marker`, `li`, and `dialog` are outside these measured rows; the
-`requires an independent pseudo reading and restores the probe state` case refuses the
-`::placeholder` pseudo-element on a bare element; see the
-[browser setup proofs](../tests/setupStyles.test.ts).
-
 ## Showcase
 
 The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
-three faces. The `app/browser` application builds it, and the
+one sheet, the built `./bootstrap` sheet, in the light and dark color modes. The `app/browser`
+application builds it, and the
 [browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
 classes alone: its markup carries no stylesheet of its own and no `style` attribute at rest, as the
 `%s shows every class it owns and only admitted classes` case pins for each section; see the
@@ -2372,27 +1507,15 @@ case pins; the later Contents subsection states the drawer. The showcase writes 
 from the header's measured height, which the later Header subsection states.
 
 The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
-Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, Native, and Tailwind. The
-`SECTIONS` constant lists every section of those groups in page order, and the
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-case reads the rendered groups that precede the Tailwind group, and their sections, in that order.
+Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native. The
+`SECTIONS` constant lists every section of those groups in page order, and the matrix case that
+the later Journey families subsection names reads the rendered groups and their sections in that
+order.
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
-class and each figure the `flex-fill` class. The page chrome replaces five names Tailwind also
-declares with Bootstrap-only names, which the compile in the later Tailwind record subsection
-leaves undeclared: the `d-flex` column
-and the `flex-fill` figure replace `h-100`, a `vstack` card body replaces the card-body `w-100`, a
-card body spaces its specimens with `row-gap-3 column-gap-3` in place of `gap-3`, reading
-16 px under Bootstrap and 12 px under the layer, and the Tailwind
-recipe block carries `rounded-2` and the four side classes `border-top`, `border-end`,
-`border-bottom`, and `border-start` in place of `rounded` and `border`. Outside the header, the page
-chrome keeps the spacing names it shares with Tailwind, such as `p-3` and `mb-4`, and reads
-Tailwind's scale under the `tailwindcss` face, as the Shared spacing, border, and radius reading
-shows for `mt-3`. The `%s shows every class it owns and only admitted classes` case reads every
-specimen figure's `card flex-fill mb-0` classes inside a `col d-flex` column, and the
-`keeps chrome classes off every replaced name` case refuses all five replaced names: `h-100`,
-`rounded`, and `border` on a figure, its column, or its card body, and `gap-3` and every percentage
-name, `w-100` among them, on a card body, with a planted name as the control for each; see the
+class and each figure the `flex-fill` class. The
+`%s shows every class it owns and only admitted classes` case reads every specimen figure's
+`card flex-fill mb-0` classes inside a `col d-flex` column; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
 Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
 two classes and never inside one, as the
@@ -2405,11 +1528,8 @@ J3 case requires each table that scrolls sideways inside a specimen to show a vi
 above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
 
 A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
-and those specimens carry no width class, because a `vstack` child takes the full width under every
-face; a card body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes. The
-`keeps chrome classes off every replaced name` case refuses each percentage name the later Specimen
-geometry subsection lists on a card body; see the
-[section proofs](../tests/app/browser/sections/integration.test.ts).
+and those specimens carry no width class, because a `vstack` child takes the full width; a card
+body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes.
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -2428,30 +1548,15 @@ The header choices and Contents disclosure use `btn btn-sm btn-outline-dark` in 
 control. Selected choices and the open disclosure carry `active`; Bootstrap supplies their text
 colors at rest, on hover, and while pressed, without a text-color utility.
 
-The header is a sticky toolbar: it keeps the brand line, the Stylesheets group, and the Color mode
-group at the top of the viewport while the page scrolls, so a face or color mode switch is one
-click away from any section. Under the `lg` breakpoint the header also holds the `Contents`
-disclosure, a text control with no icon that the later Contents subsection states; from `lg` the
-disclosure does not render. The brand line reads `Veneer` beside `Bootstrap 5.3.8`, and the
-`Showcase state` sentence, `Tailwind + layer, dark color mode` for example, is visually hidden and
-announced as a live region. The `Bootstrap 5.3.8` span renders under 768 px and from 992 px and
-yields its place between them: at 768 × 1024 the header with the disclosure on its row read 87 px
-under the `bootstrap` and `unexcluded` faces while the span rendered, and 48 px under every face
-after the span gained `d-md-none d-lg-inline`, in run `redesign-u2-probe-4` of 2026-10-06 in
-Chromium 141.0.7390.37. At 390 px the brand line, the Stylesheets group, and the Color mode group
-stack in three rows, 116 px tall together, with the disclosure at the end of the third row; from
-768 px one 48 px row holds the brand left and the groups right, with the disclosure at the row's
-end under `lg`. The same run read the header with the disclosure at 116 px at 390 × 844. The chrome
-reading of 2026-10-04 in Chromium 141 measured those heights at
-390 × 844, 768 × 1024, and 1280 × 800, and the
+The header is a sticky toolbar: it keeps the brand line and the Color mode group at the top of the
+viewport while the page scrolls, so a color mode switch is one click away from any section. Under
+the `lg` breakpoint the header also holds the `Contents` disclosure, a text control with no icon
+that the later Contents subsection states; from `lg` the disclosure does not render. The brand line
+reads `Veneer` beside `Bootstrap 5.3.8`, and the `Showcase state` sentence, which names the color
+mode, is visually hidden and announced as a live region. The `Bootstrap 5.3.8` span renders under
+768 px and from 992 px and yields its place between them. The
 `J1 arrives on the showcase and reads its header, state, and contents` case reads the header at or
-under 30 % of the viewport height at 390 px, with each of the five buttons one line box tall. The
-`keeps the compact sticky header neutral under every face at narrow and wide viewports` case
-asserts those invariants under every face in both color modes at 390, 768, and 1280 px: the header
-at or under 30 % of the viewport height, the buttons of each group on one row inside the viewport,
-each button one line box tall, and from 768 px both groups on one row to the right of the brand
-line. Its `Header height` log read 116, 48, and 48 px at those widths on every face in the token
-round's run of 2026-10-05 in Chromium 141.0.7390.37. The showcase reserves the toolbar's space from its measured height after every reflow: it writes the
+under 30 % of the viewport height at 390 px, with each header button one line box tall. The showcase reserves the toolbar's space from its measured height after every reflow: it writes the
 root's `scroll-padding-top` as the height plus 8 px, so a contents link lands its heading under the
 toolbar, writes the contents panel's `top` and `max-height`, which place the drawer under the header
 under `lg` and bound the sidebar from `lg`, and restores the root's inline style on `destroy`. The
@@ -2459,31 +1564,9 @@ under `lg` and bound the sidebar from `lg`, and restores the root's inline style
 the first and the deepest contents heading landing 8 px under the header, within 1 px; see the
 [showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-The chrome departs between faces only by the token rows: in the light-mode header, the `tailwindcss`
-face has 134 palette and 16 font departures at 390, 768, and 1280 px, plus 50 font-related geometry
-departures at 390 px and 60 at 768 and 1280 px; the `unexcluded` face has no remaining departure
-after the exclusions the neutrality case declares. A header probe read those counts in two
-byte-identical runs on 2026-10-04 in Chromium 141.0.7390.37. The
-`keeps the compact sticky header neutral under every face at narrow and wide viewports` case
-attributes every header departure of the `tailwindcss` face to a palette row, a scale row, or a
-geometry change on an element whose `font-family` departs by a scale row, and reads no other
-departure under any face in either color mode, after the exclusions it declares: the `tab-size`
-longhand, the style and color of a zero-width border, the replaced-class longhands of a `d-flex`
-column and a `flex-fill` figure, the font longhands Tailwind's preflight sets on the root and
-the body, and the `margin-left` and `margin-inline-start` longhands of an element that declares
-`ms-auto`, which take the row's free space. A planted `px-3` class on the header bar is its control,
-and the disclosure read without its `ms-auto` declaration is the control of the last exclusion. The case reads every header
-element and the pseudo-elements the `collectPseudos` function collects for it: a generated
-`::before` or `::after`, a shown `::placeholder`, the `::file-selector-button` of a file input, the
-`::backdrop` of a modal or open popover element, the `::marker` of a list item, and
-`::first-letter` and `::first-line` on a rendered block with direct text, as the
-`collects only the pseudo-elements that generate a box` and
-`excludes detached and hidden boxes and reads a backdrop only in the top layer` cases pin; see the
-[browser setup proofs](../tests/setupBrowser.test.ts). It certifies no other browser-owned
-pseudo-element and no state other than the pressed and unpressed buttons it drives. The
-`reads every header button at 4.5:1 or more, pressed or not, in both color modes` case reads each
-header button and the four contrast subjects the later Journey families subsection names at 4.5:1 or
-more under each face in both color modes; see the
+The `reads every header button at 4.5:1 or more, pressed or not, in both color modes` case reads
+each header button and the four contrast subjects the later Journey families subsection names at
+4.5:1 or more in both color modes; see the
 [showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Contents
@@ -2525,7 +1608,7 @@ color and a section rule the default border color.
 
 The
 `folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure`
-case drives the disclosure and each fold route at 390 × 844 under the `bootstrap` face, reads every
+case drives the disclosure and each fold route at 390 × 844, reads every
 Contents link reachable while the drawer is open, and reads the panel sticky with no transition
 class after a resize to 1280 × 800; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 At 390 px the `J1 arrives on the showcase and reads its header, state, and contents` case opens the
@@ -2536,199 +1619,22 @@ opens it before each section's link and reads it folded after each pick; see the
 [browser journeys](../tests/app/browser/integration.test.ts). The later Journey families subsection
 states the J1 and J2 steps.
 
-### Faces
+### Color mode
 
-The Stylesheets buttons in the page header select the face, in the order Bootstrap, Tailwind, no
-layer, and Tailwind + layer. The three faces render the same markup and differ only in the `style`
-elements the document holds, as the following table states:
-
-| Face               | Sheets in the document                                                                                          | What the face proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bootstrap          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Tailwind, no layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins the withheld utility conflicts, Bootstrap's important percentages and unscoped link form remain, and the layer supplies the longhands Tailwind's rule leaves unset, and Bootstrap's components use Tailwind's mapped theme, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px` cases read at 1280 and 390 px in both color modes: every main-region component signature with nothing open, and the engine-bound panel, trigger, and modal and offcanvas backdrops with a tooltip, popover, dropdown, modal, offcanvas, or toast open. Each reads host elements without pseudo-elements against the lifted Bootstrap sheet mapped through the token record without curated copies, names `curated` a departure that a curated copy in the recipe declares and `placement` a longhand that the engine's placement declares inline on a placed panel or its arrow, and refuses every `preflight` and `unattributed` departure and every lost box |
-
-The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
-face on load. The
-`inserts the unexcluded compile directly before the Bootstrap sheet under the unexcluded face` case
-pins the two `style` elements of the `unexcluded` face in that order, and the
-`holds the recipe compile alone under the tailwindcss face` case pins the recipe compile as the one
-`style` element of the `tailwindcss` face, so the page never links the `./bootstrap` sheet beside
-the recipe, as the Tailwind compatibility sheet section requires. The
-`moves between every pair of faces through the Stylesheets buttons` case drives every switch; see
-the [Showcase proofs](../tests/app/browser/Showcase.test.ts). Under the `unexcluded` face the
-compiled Tailwind sheet loads first, as the Load real Tailwind section requires, so its
-`properties` layer stays first and the Bootstrap sheet's order statement adds nothing. The Color
-mode buttons set the `data-bs-theme` attribute of the root element to `light` or `dark`, as the
-`writes the selected color mode to data-bs-theme on the root element` case pins. The later
-Statecharts subsection covers the header tables that drive both switches; see the
-[browser journeys](../tests/app/browser/integration.test.ts).
-
-A face change re-creates the Live components section's Scrollspy, because a Scrollspy's latches
-hold the geometry of the face it started under. When a Stylesheets button selects another face, the
-`Showcase` entity's `#select` handler destroys the Scrollspy registered on `#engine-demo`, which it
-reaches through a `Registry` lookup with the `createScrollspyPlugin` plugin, and creates a fresh one
-with the `createScrollspy` factory. The entity keeps that Scrollspy in its own field and destroys it
-in its `destroy` method, so the selected face's geometry seeds fresh latches. The
-`re-seats the live Scrollspy after the %s face transition` case reads the Feedback link active
-after the layer transition and after the return to Bootstrap at 1280 px, and after a section
-capture under each face at 390 px; see the [browser journeys](../tests/app/browser/integration.test.ts).
-
-Under the `unexcluded` face a shared component name reads Tailwind's value, because Tailwind's
-`utilities` layer beats Bootstrap's `bootstrap` layer: the `collapse` and `show` specimen reads
-`visibility: collapse` and the `container` specimen Tailwind's `1280px` maximum width in a 1280 px
-viewport, as the
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant` case
-reads, and every shown collapse panel of the engine reads `visibility: collapse`, as the
-`compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover`
-case reads, while under the `tailwindcss` face the exclusion statement keeps the 17 shared component
-names out of Tailwind's compile and Bootstrap's rules stand: the `container` specimen reads
-Bootstrap's container rule at the mapped `1280px` width. The paired engine states case opens one row
-of each component table its variant places, under each face, centers the row's trigger in the
-viewport before the act, because anchor positioning picks a fallback from the trigger's position and
-the faces' specimen heights differ by fractions of a pixel, and reads the engine's output equal over
-the three faces; under the `unexcluded` face it deletes Tailwind's `.collapse` rule as the control
-and reads each shown panel `visible`.
-
-The `partitions the shared names under the three faces at $width px` cases prove what each face
-computes on the page's shared names. Each builds its page from the `light-1280` variant at its named
-width, 1280 px or 390 px, and § Variant placement names the project that runs it. Each reads every longhand under each face on one element per signature, the element's tag,
-sorted classes, nearest `data-bs-theme` value, and open state, among the elements that carry a
-shared name, and partitions each longhand by the system that wins it:
-
-- Under the `tailwindcss` face, a shared utility name reads Tailwind's value on every longhand
-  Tailwind's rule declares, and a shared component name reads Bootstrap's value on every longhand
-  Bootstrap's rule declares.
-- Under the `unexcluded` face, a shared utility name reads Bootstrap's value wherever Bootstrap's
-  rule declares the longhand, because its unlayered important declaration wins, and a shared
-  component name reads Tailwind's value on every longhand Tailwind's rule declares.
-
-A Bootstrap winner compares against the same element under the `bootstrap` face, its reading mapped
-through the token record by the element's selector role and longhand, and a Tailwind winner against
-Tailwind's declared value resolved in a scratch frame. The map keys a width by role: the `container`
-class maps to `1280px` at 1280 px, and the `.modal-xl` dialog keeps `1140px` under the `bootstrap`
-and `tailwindcss` faces. A competing class that outranks the shared name on the longhand, a resolved
-declared value such as `auto` or a percentage, a border width under a `none` style, and a
-layout-resolved longhand are skipped and counted. The case requires no violation, and each control
-fails: a planted `mt-3` rule in the `utilities` layer, the withheld `mt-3` important rule restored,
-the `unexcluded` readings in place of the `tailwindcss` readings, the recipe with every curated copy
-stripped, which moves the weight of the card title, and the partition without the map, which reads
-the `max-width` of the `container` signatures at 1280 px as `1140px` expected against `1280px` read.
-The `partitions a shared utility and detects a planted mismatch until its name is removed` and
-`compares only longhands declared by the winning system under each face` cases prove the partition
-instrument; see the [browser setup proofs](../tests/setupBrowser.test.ts).
-
-The Tailwind group's Tailwind on Bootstrap markup section places Bootstrap markup and Tailwind
-utilities under the three faces. Each specimen caption states its readings, and the
-`J4 compares the three faces through the Stylesheets buttons` case reads them through the buttons in
-every variant, as the following table states. The
-`reads every Tailwind reading the caption claims under the three faces in %s color mode` case reads
-the same values at 1280 px and 390 px, and the alignment at 768 px; see the
-[browser setup proofs](../tests/setupBrowser.test.ts). The
-`changes alignment at each mapped sm boundary under every face` case reads the Mapped sm breakpoint
-specimen at 575, 576, 639, and 640 px, and the
-`paints and clears the mapped focus halo through Tab under every face and theme` case reads the
-link's 4 px focus halo in its face's color after Tab and `none` after the next Tab; see the
-[showcase proofs](../tests/app/browser/Showcase.test.ts).
-
-| Specimen                                       | Reading                                                                                                                                   | Bootstrap                                                                                                                 | Tailwind, no layer                                                                                                        | Tailwind + layer                                                                                                                                                                                                     |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap card on Tailwind's reset             | `font-weight` of `card-title`, `margin-bottom` of `card-text` and of a bare `p`                                                           | `500`, `16px`, `16px`                                                                                                     | `500`, `16px`, `16px`                                                                                                     | `500`, `16px`, `0px`                                                                                                                                                                                                 |
-| Bare heading beside a heading class            | `font-size`, `font-weight`, `margin-bottom`, and `line-height` of a bare `h5`, then `p.h5`                                                | `20px, 500, 8px, 24px` for both                                                                                           | `20px, 500, 8px, 24px` for both                                                                                           | `16px, 400, 0px, 19.2px`; `20px, 500, 8px, 24px`                                                                                                                                                                     |
-| Bare inline code and small text                | `font-size` of bare `code` and `small` in body text, then a `small` caption                                                               | `14px, 14px`; `12.25px, 12.25px`                                                                                          | `14px, 14px`; `12.25px, 12.25px`                                                                                          | `16px, 12.8px`; `14px, 11.2px`                                                                                                                                                                                       |
-| Bare image and list                            | `display` of `img`; `list-style-type`, `padding-left`, and `margin-bottom` of `ul`                                                        | `inline`; `disc, 32px, 16px`                                                                                              | `block`; `none, 32px, 16px`                                                                                               | `block`; `none, 0px, 0px`                                                                                                                                                                                            |
-| Hidden attribute with a display utility        | `display` of `<div hidden class="d-flex">`                                                                                                | `flex`                                                                                                                    | `none`                                                                                                                    | `none`                                                                                                                                                                                                               |
-| Icon in a Bootstrap button                     | `display` of `svg.bi`                                                                                                                     | `inline`                                                                                                                  | `block`                                                                                                                   | `inline`                                                                                                                                                                                                             |
-| Image in a Bootstrap figure                    | `display` of `img.figure-img`                                                                                                             | `inline`                                                                                                                  | `block`                                                                                                                   | `inline`                                                                                                                                                                                                             |
-| Bootstrap modal and offcanvas titles           | `font-size` and `font-weight` of `modal-title`, then of `offcanvas-title`                                                                 | `20px`, `500`, `20px`, `500`                                                                                              | `20px`, `500`, `20px`, `500`                                                                                              | `20px`, `500`, `20px`, `500`                                                                                                                                                                                         |
-| Bootstrap pagination list                      | `margin-bottom` of `pagination`                                                                                                           | `16px`                                                                                                                    | `16px`                                                                                                                    | `16px`                                                                                                                                                                                                               |
-| Bootstrap checkbox                             | `color` of `form-check-input` in light mode, then in dark mode                                                                            | `rgb(0, 0, 0)`, `rgb(255, 255, 255)`                                                                                      | `rgb(33, 37, 41)`, `rgb(222, 226, 230)`                                                                                   | `rgb(0, 0, 0)`, `rgb(255, 255, 255)`                                                                                                                                                                                 |
-| Collapse, a name both systems declare          | `display` and `visibility` of `collapse` and `show`                                                                                       | `block`, `visible`                                                                                                        | `block`, `collapse`                                                                                                       | `block`, `visible`                                                                                                                                                                                                   |
-| Container, a name both systems declare         | `padding-left` of `container`, and its `max-width` at 1280 px and 390 px                                                                  | `12px`, `1140px`, `none`                                                                                                  | `12px`, `1280px`, `none`                                                                                                  | `12px`, `1280px`, `none`                                                                                                                                                                                             |
-| Tailwind padding on a Bootstrap button         | `padding-left` of `btn btn-primary px-8`                                                                                                  | `12px`                                                                                                                    | `32px`                                                                                                                    | `32px`                                                                                                                                                                                                               |
-| Tailwind grid in a card body                   | `display` of `card-body grid grid-cols-3`                                                                                                 | `block`                                                                                                                   | `grid`                                                                                                                    | `grid`                                                                                                                                                                                                               |
-| Tailwind variant at the md breakpoint          | `display` of `md:flex` at 1280 px and 390 px                                                                                              | `block`, `block`                                                                                                          | `flex`, `block`                                                                                                           | `flex`, `block`                                                                                                                                                                                                      |
-| Arbitrary margin value                         | `margin-top` of `mt-[1rem]`                                                                                                               | `0px`                                                                                                                     | `16px`                                                                                                                    | `16px`                                                                                                                                                                                                               |
-| Tailwind color, ring, shadow, and size         | `width`, `height`, and `border-top-left-radius` of `size-12`, `background-color` of `bg-sky-500`, and `letter-spacing` of `tracking-wide` | `0px`, `0px`, `0px`, `rgba(0, 0, 0, 0)`, `normal`                                                                         | `48px`, `48px`, `3.35544e+07px`, `oklch(0.685 0.169 237.323)`, `0.4px`                                                    | `48px`, `48px`, `3.35544e+07px`, `oklch(0.685 0.169 237.323)`, `0.4px`                                                                                                                                               |
-| Tailwind dividers and vertical spacing         | Invoice divider width and color in light / dark mode; step spacing                                                                        | No divider; `#212529 / #dee2e6`; no space                                                                                 | `1px`, text color `#212529 / #dee2e6`; `8px`                                                                              | `1px`, text color `#030712 / #e5e7eb`; `8px`                                                                                                                                                                         |
-| Shared spacing, border, and radius             | `margin-top` of `mt-3`, `column-gap` of `gap-4`, radius of `rounded`, and `border-top-color` of `border` in light / dark mode             | `16px, 24px, 6px`; `#dee2e6 / #495057`                                                                                    | `16px, 24px, 6px`; `#dee2e6 / #495057`                                                                                    | `12px, 16px, 4px`; `#d1d5dc / #4a5565`                                                                                                                                                                               |
-| Border width without a border style            | `border-top-width` and `border-top-color` of `border-1` in light / dark mode                                                              | `0px`, `#212529 / #dee2e6`                                                                                                | `1px`, text color `#212529 / #dee2e6`                                                                                     | `1px`, text color `#030712 / #e5e7eb`                                                                                                                                                                                |
-| Pill radius beside rounded-full                | `border-top-left-radius` of `rounded-pill rounded-full`                                                                                   | `800px`                                                                                                                   | `800px`                                                                                                                   | `800px`                                                                                                                                                                                                              |
-| Responsive alignment at the md breakpoint      | `text-align` of `text-center text-md-start` at 1280 px and 390 px                                                                         | `left`, `center`                                                                                                          | `left`, `center`                                                                                                          | `left`, `center`                                                                                                                                                                                                     |
-| Link in a Bootstrap alert                      | `color` and `background-color` of `alert` in light mode, then in dark mode                                                                | `rgb(5, 81, 96)`, `rgb(207, 244, 252)`, `rgb(110, 223, 246)`, `rgb(3, 40, 48)`                                            | `rgb(5, 81, 96)`, `rgb(207, 244, 252)`, `rgb(110, 223, 246)`, `rgb(3, 40, 48)`                                            | `rgb(0, 95, 120)`, `rgb(206, 250, 254)`, `rgb(83, 234, 253)`, `rgb(5, 51, 69)`                                                                                                                                       |
-| Bootstrap table with bare cells                | `border-bottom-color` of a bare `th` and `td` in light mode, then in dark mode                                                            | `rgb(222, 226, 230)`, `rgb(73, 80, 87)`                                                                                   | `rgb(222, 226, 230)`, `rgb(73, 80, 87)`                                                                                   | `rgb(209, 213, 220)`, `rgb(74, 85, 101)`                                                                                                                                                                             |
-| Primary button, page link, and focus ring      | `background-color` of `btn-primary`, `color` of the link in light and dark mode, and its `--bs-focus-ring-color`                          | `rgb(13, 110, 253)`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`, `rgba(13, 110, 253, 0.25)`                                | `rgb(13, 110, 253)`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`, `rgba(13, 110, 253, 0.25)`                                | `rgb(21, 93, 252)`, `rgb(21, 93, 252)`, `rgb(142, 197, 255)`, `rgba(21, 93, 252, 0.25)`                                                                                                                              |
-| Primary table colors                           | `background-color` and `color` of a cell in a `table table-primary` table                                                                 | `rgb(207, 226, 255)`, `rgb(0, 0, 0)`                                                                                      | `rgb(207, 226, 255)`, `rgb(0, 0, 0)`                                                                                      | `rgb(219, 234, 254)`, `rgb(0, 0, 0)`                                                                                                                                                                                 |
-| Radius and shadow scales                       | `border-top-left-radius` and `box-shadow` of `toast`, and the first family of its `font-family`                                           | `16px`, `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`, `system-ui`                                                               | `16px`, `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`, `system-ui`                                                               | `16px`, `rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px`, `-apple-system`                                                                                                                  |
-| Mapped sm breakpoint                           | `text-align` of a `text-center text-sm-start` paragraph below and from the face's `sm` width                                              | `center` below 576 px, `left` from 576 px                                                                                 | `center` below 576 px, `left` from 576 px                                                                                 | `center` below 640 px, `left` from 640 px                                                                                                                                                                            |
-| Description list in Bootstrap's markup         | `margin-bottom` of `dl.row`, `dd.col-sm-9`, and `dd.col-sm-8`, then of the first `p` in `dd.col-sm-9`                                     | `16px`, `8px`, `8px`, `16px`                                                                                              | `16px`, `8px`, `8px`, `16px`                                                                                              | `0px`, `0px`, `0px`, `0px`                                                                                                                                                                                           |
-| Container widths                               | `max-width` of `container-sm` at 1280 px and 390 px                                                                                       | `1140px`, `none`                                                                                                          | `1140px`, `none`                                                                                                          | `1280px`, `none`                                                                                                                                                                                                     |
-| Breakpoint scroll wrappers                     | `overflow-x` of `table-responsive-sm` at 1280 px and 390 px                                                                               | `visible`, `auto`                                                                                                         | `visible`, `auto`                                                                                                         | `visible`, `auto`                                                                                                                                                                                                    |
-| Media row with a stretched link                | `height` of `img.flex-shrink-0.align-self-start`                                                                                          | `64px`                                                                                                                    | `64px`                                                                                                                    | `64px`                                                                                                                                                                                                               |
-| Shadow sizes                                   | `box-shadow` of `shadow`                                                                                                                  | `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`                                                                                    | `rgba(0, 0, 0, 0.15) 0px 8px 16px 0px`                                                                                    | `rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px`    |
-| Shadow sizes                                   | `box-shadow` of `shadow-sm`                                                                                                               | `rgba(0, 0, 0, 0.075) 0px 2px 4px 0px`                                                                                    | `rgba(0, 0, 0, 0.075) 0px 2px 4px 0px`                                                                                    | `rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px`    |
-| Shadow sizes                                   | `box-shadow` of `shadow-lg`                                                                                                               | `rgba(0, 0, 0, 0.176) 0px 16px 48px 0px`                                                                                  | `rgba(0, 0, 0, 0.176) 0px 16px 48px 0px`                                                                                  | `rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px` |
-| Shadow sizes                                   | `--bs-box-shadow` component token                                                                                                         | `0 0.5rem 1rem rgba(0, 0, 0, 0.15)`                                                                                       | `0 0.5rem 1rem rgba(0, 0, 0, 0.15)`                                                                                       | `0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)`                                                                                                                                                   |
-| On a card and a badge                          | `background-color` of `text-bg-dark`                                                                                                      | `rgb(33, 37, 41)`                                                                                                         | `rgb(33, 37, 41)`                                                                                                         | `rgb(3, 7, 18)`                                                                                                                                                                                                      |
-| On a card and a badge                          | `border-bottom-color` of the header in light mode, then dark mode                                                                         | `rgba(0, 0, 0, 0.176)`, `rgba(255, 255, 255, 0.15)`                                                                       | `rgba(0, 0, 0, 0.176)`, `rgba(255, 255, 255, 0.15)`                                                                       | `rgba(0, 0, 0, 0.176)`, `rgba(255, 255, 255, 0.15)`                                                                                                                                                                  |
-| Gutters on both axes                           | `--bs-gutter-x` of `g-5` (48 px at the 16 px root)                                                                                        | `3rem`                                                                                                                    | `3rem`                                                                                                                    | `3rem`                                                                                                                                                                                                               |
-| Gap                                            | `gap` of `gap-5`                                                                                                                          | `48px`                                                                                                                    | `48px`                                                                                                                    | `20px`                                                                                                                                                                                                               |
-| Lead and inline text                           | `margin-bottom` of `p.lead`, then of the first bare `p`                                                                                   | `16px`, `16px`                                                                                                            | `16px`, `16px`                                                                                                            | `16px`, `0px`                                                                                                                                                                                                        |
-| Unstyled and inline lists                      | `list-style-type` and `padding-left` of the `ul` nested in `list-unstyled`                                                                | `circle`, `32px`                                                                                                          | `none`, `32px`                                                                                                            | `none`, `0px`                                                                                                                                                                                                        |
-| Heading and additional content                 | `margin-bottom` of the first bare `p`, then `margin-top` and `margin-bottom` of `hr`                                                      | `16px`, `16px`, `16px`                                                                                                    | `16px`, `16px`, `16px`                                                                                                    | `0px`, `0px`, `0px`                                                                                                                                                                                                  |
-| Alert heading in Bootstrap's markup            | `margin-bottom` of the first bare `p`, then `margin-top` and `margin-bottom` of `hr`                                                      | `16px`, `16px`, `16px`                                                                                                    | `16px`, `16px`, `16px`                                                                                                    | `0px`, `0px`, `0px`                                                                                                                                                                                                  |
-| Slides with indicators, controls, and captions | `margin-bottom` of the bare `p` in the first `carousel-caption`                                                                           | `16px`                                                                                                                    | `16px`                                                                                                                    | `0px`                                                                                                                                                                                                                |
-| Radios                                         | `margin-bottom` of `legend`                                                                                                               | `8px`                                                                                                                     | `8px`                                                                                                                     | `0px`                                                                                                                                                                                                                |
-| Inline checks                                  | `margin-bottom` of `legend`                                                                                                               | `8px`                                                                                                                     | `8px`                                                                                                                     | `0px`                                                                                                                                                                                                                |
-| Toggle buttons                                 | `margin-bottom` of the first `legend`                                                                                                     | `8px`                                                                                                                     | `8px`                                                                                                                     | `0px`                                                                                                                                                                                                                |
-| Disabled fieldset                              | `margin-bottom` of `legend`                                                                                                               | `8px`                                                                                                                     | `8px`                                                                                                                     | `0px`                                                                                                                                                                                                                |
-| Multiple selection                             | `padding-left` and `padding-bottom` of the first `option`                                                                                 | `2px`, `1px`                                                                                                              | `0px`, `0px`                                                                                                              | `0px`, `0px`                                                                                                                                                                                                         |
-| Top caption and group divider                  | `padding-top` and `padding-bottom` of the bare `caption`                                                                                  | `8px`, `8px`                                                                                                              | `8px`, `8px`                                                                                                              | `0px`, `0px`                                                                                                                                                                                                         |
-| Scrollable body                                | `margin-bottom` of the first bare `p` in `modal-body`                                                                                     | `16px`                                                                                                                    | `16px`                                                                                                                    | `0px`                                                                                                                                                                                                                |
-| Carousel caption in Bootstrap's markup         | `font-size` and `font-weight` of the bare `h5` in `carousel-caption`, then `margin-bottom` of the bare `p`                                | `20px`, `500`, `16px`                                                                                                     | `20px`, `500`, `16px`                                                                                                     | `16px`, `400`, `0px`                                                                                                                                                                                                 |
-| Fixed text colors                              | `background-color` of the first `text-bg-light bg-white` frame in either color mode                                                       | `rgb(255, 255, 255)`                                                                                                      | `rgb(255, 255, 255)`                                                                                                      | `rgb(249, 250, 251)`                                                                                                                                                                                                 |
-| Subtle border colors                           | `border-top-color` of `border-secondary-subtle`, `border-light-subtle`, and `border-dark-subtle` in light mode, then in dark mode         | `rgb(196, 200, 203)`, `rgb(233, 236, 239)`, `rgb(173, 181, 189)`; `rgb(65, 70, 75)`, `rgb(73, 80, 87)`, `rgb(52, 58, 64)` | `rgb(196, 200, 203)`, `rgb(233, 236, 239)`, `rgb(173, 181, 189)`; `rgb(65, 70, 75)`, `rgb(73, 80, 87)`, `rgb(52, 58, 64)` | `rgb(229, 231, 235)`, `rgb(229, 231, 235)`, `rgb(153, 161, 175)`; `rgb(30, 41, 57)`, `rgb(74, 85, 101)`, `rgb(30, 41, 57)`                                                                                           |
-| Hierarchy depth                                | `text-decoration-line` of `a`, then its `color` in light mode and in dark mode                                                            | `underline`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`                                                                    | `underline`, `rgb(13, 110, 253)`, `rgb(110, 168, 254)`                                                                    | `underline`, `rgb(21, 93, 252)`, `rgb(142, 197, 255)`                                                                                                                                                                |
-
-The hidden-attribute row is a preflight departure that the Tailwind compatibility sheet section
-states, and its specimen sets the `hidden` attribute. The Link in a Bootstrap alert, Bootstrap
-table with bare cells, Primary button, page link, and focus ring, Primary table colors, Radius and
-shadow scales, and Mapped sm breakpoint rows read the token map: the `unexcluded` face keeps
-Bootstrap's values there, because it loads the `./bootstrap` sheet, and the `tailwindcss` face
-reads the mapped values the Token map subsection lists.
-
-The 112 readings cover 28 named specimen cards in the Tailwind section and 24 specimens elsewhere. The section has 29 figure elements because one specimen contains a nested figure. They include the bare inline font sizes, heading weight, margin and line height, list indent and margin, invoice divider color, width-only border color, and the shared border's mapped color in both modes.
-
-The Tailwind color, ring, shadow, and size specimen also reads the `box-shadow` of `shadow-xl` as
-`none` under the `bootstrap` face and as
-`rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px`
-under both Tailwind faces, and the `box-shadow` of `ring-2` as `none` under the `bootstrap` face
-and as
-`rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklch(0.685 0.169 237.323) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px`
-under both Tailwind faces. The specimens outside the Tailwind on Bootstrap markup section are
-Container widths in Containers; Gutters on both axes in Gutters; Lead and inline text, Unstyled
-and inline lists, and Description list in Bootstrap's markup in Typography; Breakpoint scroll
-wrappers and Top caption and group divider in Tables; Multiple selection in Select; Radios, Inline
-checks, and Toggle buttons in Checks and radios; Disabled fieldset in Form layout; Heading and
-additional content and Alert heading in Bootstrap's markup in Alerts; Hierarchy depth in
-Breadcrumb; Slides with indicators, controls, and captions and Carousel caption in Bootstrap's
-markup in Carousel; Scrollable body in Modal;
-On a card and a badge in Color and background; Media row with a stretched link in Stretched link;
-Subtle border colors in Borders; Shadow sizes in Shadows; Gap in Spacing; and Fixed text colors in
-Text. The same cases read them,
-and the Container widths and Breakpoint scroll wrappers readings are equal in both color modes.
+The page loads the built `./bootstrap` sheet alone and mounts in the light color mode. The Color
+mode buttons in the page header set the `data-bs-theme` attribute of the root element to `light` or
+`dark`, as the `writes the selected color mode to data-bs-theme on the root element` case pins; see
+the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The later Statecharts subsection
+covers the header table that drives the switch.
 
 ### Specimen geometry
 
-Every specimen stays inside its figure under all three faces. Bootstrap's percentage names
-`w-25`, `w-50`, `w-75`, `w-100`, `h-25`, `h-50`, `h-75`, `h-100`,
-`top-50`, `top-100`, `bottom-50`, `bottom-100`, `start-50`, `start-100`,
-`end-50`, and `end-100` retain their percentages under the layer. The unlayered important
-rules beat Tailwind's normal spacing multiples by importance. The `keeps sizing percentage bars in unclipped ratio frames under every face` case reads each bar as its parent percentage under all three faces; see the [factory proofs](../tests/app/browser/factories.test.ts). Sizing percentage bars use an unclipped
-`ratio-21x9` frame, whose definite width and height bound their percentages. Specimens sized to the viewport retain clipping to fit inside the figure. Carousel images
-write `d-block w-100`. Percentage offsets retain Bootstrap's anchor and transform geometry;
-padding gives markers at an outside edge room inside their figure. The chrome's `flex-fill`
-and `vstack` substitutions from 2026-10-05 stay, as the chrome proof requires.
+Every specimen stays inside its figure. Sizing percentage bars use an unclipped `ratio-21x9` frame,
+whose definite width and height bound their percentages, so each bar reads its parent percentage;
+see the [factory proofs](../tests/app/browser/factories.test.ts). Specimens sized to the viewport
+retain clipping to fit inside the figure. Carousel images write `d-block w-100`. Percentage offsets
+retain Bootstrap's anchor and transform geometry; padding gives markers at an outside edge room
+inside their figure. The following table names the spelling each layout intent uses:
 
 | Intent                                              | Spelling                                                                               | Specimen                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------- |
@@ -2743,26 +1649,16 @@ and `vstack` substitutions from 2026-10-05 stay, as the chrome proof requires.
 | Reserve room for visible overflow                   | an outer `ratio ratio-1x1` box with a plain child holding the `ratio-21x9` frame       | Overflow                         |
 | Keep an image at its intrinsic height in a flex row | `align-self-start` on the image                                                        | Media row with a stretched link  |
 
-Bootstrap documents the grid column classes as widths outside a row for placeholders, and the
-exclusion keeps them Bootstrap's under the recipe, so a page of your own can write `col-12` where
-Bootstrap markup must read the same width with and without Tailwind. The
-`keeps every specimen inside its figure under every face at both widths` case reads, in the dark
-color mode at 1280 px and 390 px, every painted descendant of a specimen figure that is neither
-fixed nor inside a clipping ancestor, and refuses one whose box leaves its figure by more than 1 px
-under any face; see the [browser journeys](../tests/app/browser/integration.test.ts). The
-`paints progress bars at their announced fraction under every face` case reads each progress fill at
-its announced fraction of its track, and each stacked segment at that fraction of its stack, within
-1 px at both widths, and a planted wrong percentage fill under the `tailwindcss` face is its control; see the
-[browser journeys](../tests/app/browser/integration.test.ts). The
-`holds each z-index panel at half its stage under every face` case reads each Index over source
-order panel at half its stage's width and height, anchored at its corner or its center, within 1 px
-at both widths, and planted `w-75` and `h-75` panels are its control; see the
-[Showcase proofs](../tests/app/browser/Showcase.test.ts). The
-`returns percentage names to Bootstrap markup beyond the sizing matrix` case derives the
-percentage names from the Bootstrap sheet and the Tailwind compile and pins carousel images
-using `w-100`, with a removed class as its control. It inverts the former containment case,
-because these names retain percentages and need no section restriction; see the
-[section proofs](../tests/app/browser/sections/integration.test.ts).
+The containment case, which the later Variant placement subsection places, reads, in the dark color
+mode at 1280 px and 390 px, every painted descendant of a specimen figure that is neither fixed nor
+inside a clipping ancestor, and refuses one whose box leaves its figure by more than 1 px; see the
+[browser journeys](../tests/app/browser/integration.test.ts). The progress case reads each progress
+fill at its announced fraction of its track, and each stacked segment at that fraction of its stack,
+within 1 px at both widths, and a planted wrong percentage fill is its control; see the
+[browser journeys](../tests/app/browser/integration.test.ts). The z-index case reads each Index
+over source order panel at half its stage's width and height, anchored at its corner or its center,
+within 1 px at both widths, and planted `w-75` and `h-75` panels are its control; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 A specimen card body whose descendants resolve a `z-index` of 3 or more at rest carries `z-0`, so
 the card body forms a stacking context under the `z-3` header and the Contents drawer, and the
@@ -2770,7 +1666,7 @@ frozen tooltips and popovers paint under both. A card body holding a live dropdo
 offcanvas, or toast container, or any descendant whose computed `position` is `fixed`, carries no
 `z-0`, because a stacking context would cap the fixed element. The
 `keeps every specimen layer under the sticky header at narrow and wide viewports` case hit-tests
-every painted layer of 3 or more under the header at 390 and 1280 px under the three faces, reads
+every painted layer of 3 or more under the header at 390 and 1280 px, reads
 the shown upload toast uncovered, and reads the frozen tooltip taking the hit when its card body
 loses `z-0`; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
@@ -2810,108 +1706,36 @@ The following cases pin the coverage at three levels:
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
 - The `%s shows every class it owns and only admitted classes` case renders each section and finds
   every name it owns, no class outside the registry, the `UNDECLARED_CLASS_NAMES.slide` marker,
-  the icon tokens, and the Tailwind group's classes, no `style` attribute, and a `hidden`
-  attribute only inside the Tailwind on Bootstrap markup section. The
+  and the icon tokens, no `style` attribute, and no `hidden` attribute. The
   `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
   its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
-- The
-  `reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-  case reads the class tokens of the whole rendered page equal to the registry, the
-  `TAILWIND_CLASSES` constant, and the icon tokens, with a planted census fixture as the control;
+- The matrix case reads the class tokens of the whole rendered page equal to the registry, the
+  `UNDECLARED_CLASS_NAMES.slide` marker, and the icon tokens, with a planted census fixture as the
+  control;
   see the [browser journeys](../tests/app/browser/integration.test.ts).
 
 The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
 links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
 The `bootstrap-icons` package is pinned at exactly `1.13.1` as a development dependency, like
-`bootstrap` and `tailwindcss`. The `ICONS` constant in `app/browser/templates.ts` inlines each
+`bootstrap`. The `ICONS` constant in `app/browser/templates.ts` inlines each
 `icons/NAME.svg` file the page uses as an `svg.bi` element sized `1em` and hidden from the
 accessibility tree, so Bootstrap's `.bi` selectors, such as `.icon-link > .bi`, match without the
 icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page census lists every
-`bi-NAME` token as undeclared under each face.
-
-### Tailwind record
-
-The `unexcluded` and `tailwindcss` faces load committed compiles, never the `tailwindcss` package:
-app code imports neither `tailwindcss` nor `bootstrap`. The `app/browser/recipe.json` record holds
-the following fields:
-
-- `tailwindcss`: the installed package's version, lockfile integrity, and tree digest.
-- `sheet`: the SHA-256 of the built `./tailwindcss` sheet.
-- `candidates`: the sorted union of the `CLASS_NAMES.bootstrap` names and the `TAILWIND_CLASSES`
-  constant.
-- `recipe`: the three-line recipe compiled over those candidates, which the `tailwindcss` face
-  loads.
-- `unexcluded`: the same compile without the Veneer import, which the `unexcluded` face loads.
-
-The page imports the `recipe` and `unexcluded` fields. The
-`pins the showcase recipe record to live compiles over the registry and the Tailwind specimens`
-case reads the record equal to the installed package, the built sheet, the computed candidates,
-and two live compiles. It reads the Tailwind utilities of the `recipe` field equal to the
-`TAILWIND_CLASSES` constant and the shared utility names among the candidates, and the
-`unexcluded` field's classes including `collapse`, `container`, and `mt-3`; a planted rule
-appended to either compile is its control; see the
-[conformance proofs](../tests/conformance.test.ts). When the `TAILWIND_CLASSES` constant, the
-`tailwindcss` version, or the built `./tailwindcss` sheet changes, that case fails; regenerate
-the record from the same two compiles and rebuild the page.
-
-### Census limit
-
-Under both Tailwind faces, the page census reads the `md:flex` and `mt-[1rem]` classes as
-undeclared, although the compile declares both and the face readings show both rules applying. The
-`readCascade` function of `@orkestrel/test` 0.0.24 collects a class from a selector with the
-pattern `\.([a-zA-Z][\w-]*)`, which stops at an escaped character, so the `.md\:flex` selector
-yields `md` and the `.mt-\[1rem\]` selector yields `mt-`. The
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-case asserts that exact list: under the `bootstrap` face, the undeclared tokens are the
-`TAILWIND_CLASSES` constant, the `UNDECLARED_CLASS_NAMES.slide` marker, and the icon tokens; under
-the `unexcluded` and `tailwindcss` faces, they are `md:flex`, `mt-[1rem]`, the marker, and the icon
-tokens. A `readCascade` function that parses escaped selectors fails that case, and the expected
-list then drops both names.
-
-### Color mode limit
-
-Under the exact three-line recipe, Tailwind 4.3.3 compiles a `dark:` utility inside
-`@media (prefers-color-scheme: dark)`, so the utility follows the operating system's color scheme,
-not the `data-bs-theme` attribute that the Color mode buttons set. The recipe stays exact, so the
-page uses no `dark:` utility: the `TAILWIND_CLASSES` constant holds none, and the page census pins
-the page's class tokens to that constant. The Color mode buttons switch Bootstrap's color modes
-alone. See [dark mode](https://tailwindcss.com/docs/dark-mode) in Tailwind's documentation for the
-variant.
-
-To make the `dark:` variant follow the `data-bs-theme` attribute on a page of your own, add the
-following line to your Tailwind entry after the recipe:
-
-```css
-@custom-variant dark (&:where([data-bs-theme=dark], [data-bs-theme=dark] *));
-```
-
-With that line, Tailwind 4.3.3 compiles the `dark:bg-black` class under the
-`:where([data-bs-theme=dark], [data-bs-theme=dark] *)` selector and outside every
-`prefers-color-scheme` query, as the
-`compiles the dark variant fence onto the Bootstrap color mode attribute` case reads, with the
-compile without the line as the control; see the [guide proofs](../tests/guides.test.ts). The
-showcase keeps the exact recipe and adds no such line.
-
-### Page weight
-
-The two Tailwind faces add page weight. The committed `showcase/browser.html` file holds 1,377,560
-bytes at `638435a`, read on 2026-10-06 with `git cat-file -s HEAD:showcase/browser.html`; the page
-last changed at `96065a7` on 2026-10-05. Before the Tailwind flip, at `d0603b4`, it held 951,698
-bytes by the same reading on the same date. The page embeds
-the `recipe` and `unexcluded` fields of the Tailwind record, which hold 383,412 and 20,662 bytes in
-`app/browser/recipe.json` at `638435a`. The `files` field of `package.json` leaves the `showcase/`
-directory out, so the published package carries none of that weight.
+`bi-NAME` token as undeclared.
 
 ### Interaction
 
-| Specimen             | Control                                                                                        | Result                                                                                                                                                                                                  | Case                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Tailwind recipe      | `Copy recipe`, composed through `createCopierPlugin()` in `app/browser/main.ts`                | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           | `copies the Tailwind recipe through the copy button under every face`        |
-| Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. | `reorders the native sortable list by pointer and keyboard under every face` |
+Two specimens exercise the native modules, as the following table states:
 
-The [browser journey](../tests/app/browser/integration.test.ts) clicks the recipe's copy button
-under each face, reads the live status, and pastes into a temporary textarea with Control+V to
-compare the clipboard with the recipe text. `Showcase` removes its result listener on teardown.
+| Specimen             | Control                                                                                        | Result                                                                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button          | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`              | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
+| Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
+
+The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
+live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
+copied text; it also reorders the sortable list by pointer and keyboard. `Showcase` removes its
+result listener on teardown.
 
 Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
 floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges
@@ -2947,9 +1771,7 @@ and list group tabs switch, and the toast buttons show their toasts. The
 `J8 drives the engine through the component sections and opens nothing on arrival` case drives each
 family through the interface and reads that no window-wide backdrop and no dialog exists on
 arrival. Every id on the page is unique, and every `aria-controls`, `data-bs-target`, and
-`data-bs-parent` reference resolves, as the
-`carries only registry, engine marker, icon, and Tailwind class tokens, no style attribute, and unique ids` case
-pins; see the [factory proofs](../tests/app/browser/factories.test.ts).
+`data-bs-parent` reference resolves; see the [factory proofs](../tests/app/browser/factories.test.ts).
 
 A specimen that shows a frozen engine state stays static: a dialog drawn open in flow, a panel drawn
 open in its frame, the `showing`, `hiding`, and `collapsing` transition states, the slide
@@ -3013,13 +1835,13 @@ a proven set. The `places every registered state and writes the variant artifact
 portfolio case, requires that set to equal the declared families, as the following table states;
 see the [browser journeys](../tests/app/browser/integration.test.ts):
 
-| Family     | Cases                                                                                                                                                                                                                                                        | What the family proves                                                                                                                      | Declared when                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Journey    | The J1, J2, J3, J4, J6, J7, and J8 cases                                                                                                                                                                                                                     | A person reaches, reads, and operates the page by role, name, and key                                                                       | Always                                         |
-| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs`                                                                                                | Disabled controls and frozen specimens                                                                                                      | Always                                         |
-| Matrix     | `reads resolved values, Tailwind readings, the census, and contrast under its declared variant` and `compares paired open engine states under bootstrap, unexcluded, and tailwindcss, reads the documented collapse departure, and switches a shown popover` | The variant resolves its color mode, face readings, class census, and contrast, and the engine writes the same output under the three faces | The journey config declares 2 or more variants |
-| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                                                                                                                         | Every row of a transition table passes through the interface                                                                                | Always                                         |
-| Capture    | `places every registered state and writes the variant artifact`                                                                                                                                                                                              | Every capture state writes its file                                                                                                         | The `CAPTURE` environment variable is `1`      |
+| Family     | Cases                                                                                                                                                         | What the family proves                                                | Declared when                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| Journey    | The J1, J2, J3, J6, J7, and J8 cases                                                                                                                          | A person reaches, reads, and operates the page by role, name, and key | Always                                         |
+| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                | Always                                         |
+| Matrix     | The matrix case                                                                                                                                               | The variant resolves its color mode, values, census, and contrast     | The journey config declares 2 or more variants |
+| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                          | Every row of a transition table passes through the interface          | Always                                         |
+| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                   | The `CAPTURE` environment variable is `1`      |
 
 In a statechart case title, Vitest replaces the `$family` placeholder with each table's family name, so the
 `modal` table's case is `drives the modal table through its controls with motion=false`. Because each project reads
@@ -3027,31 +1849,25 @@ every declared variant, a `--project` run of one variant still declares the Matr
 later Capture portfolio subsection states what the `CAPTURE` environment variable writes.
 
 The `J1 arrives on the showcase and reads its header, state, and contents` case reads the level-1
-`Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence
-`Bootstrap, THEME color mode`, where `THEME` is the variant's color mode, `light` or `dark`.
-It also reads the pressed state of the Stylesheets and Color mode buttons and exactly one rendered
-navigation in the Contents region; at 390 px it opens the folded `Contents` disclosure before it
-reads the Contents region, and in every variant it places the `contents-drawer` state on the
-Contents panel. At 390 px it also reads the three Stylesheets buttons on one row inside the
-viewport, the header at or under 30 % of the viewport height, and each of the five header buttons
-one line box tall. The J2 case tabs from the Skip to content link through the Bootstrap, Tailwind,
-no layer, Tailwind + layer, Light, and Dark buttons to the Containers contents link; at 390 px the
+`Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence, which
+names the variant's color mode, `light` or `dark`. It also reads the pressed state of the Color mode
+buttons and exactly one rendered navigation in the Contents region; at 390 px it opens the folded
+`Contents` disclosure before it reads the Contents region, and in every variant it places the
+`contents-drawer` state on the Contents panel. At 390 px it also reads the header at or under 30 %
+of the viewport height and each header button one line box tall. The J2 case tabs from the Skip to
+content link through the Light and Dark buttons to the Containers contents link; at 390 px the
 path passes the `Contents` disclosure between Dark and Containers, `{Enter}` opens the drawer
 before the next Tab, and after the walk `{Escape}` folds the drawer and returns focus to the
-disclosure. The J2 case also moves focus to the main region by `{Enter}` on the skip link. The
-`J6 speaks no engine vocabulary under each face` case reads the page text under each face and
-refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The section lead and the Faces,
-Interaction, and Engine states subsections cover the other journeys and both refusal cases.
+disclosure. The J2 case also moves focus to the main region by `{Enter}` on the skip link. The J6
+case reads the page text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
+The section lead and the Color mode, Interaction, and Engine states subsections cover the other
+journeys and both refusal cases.
 
-Besides the face readings that the Faces and Census limit subsections state, the
-`reads resolved values, Tailwind readings, the census, and contrast under its declared variant`
-case, the matrix case, reads the viewport equal to the variant's size, and under the Bootstrap face
-the `--bs-body-bg` token and the body background equal to `#fff` under `light` and `#212529` under
+The matrix case reads the viewport equal to the variant's size, and the `--bs-body-bg` token and the body background equal to `#fff` under `light` and `#212529` under
 `dark`, never the other mode's value. It also proves the page's lack of `style` attributes at rest,
 which the Showcase introduction states, admitting only the contents panel's `top` and `max-height` that the Header subsection
 states, and reads no `style` element in the body, with a planted inline attribute and planted
-`style` elements as the control. Under the `tailwindcss` face it reads a contrast ratio of at least
-4.5 for the page heading, the Containers lead, the Container widths caption title, and the
+`style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the Containers lead, the Container widths caption title, and the
 Containers contents link, with one fixture under 4.5 and one at or over it as the control.
 
 When the portfolio case runs and its placement checks pass, it writes the
@@ -3070,20 +1886,9 @@ failed row after it.
 When a row fails, the case reports the sentence the harness announces for it, which starts with
 the row's name.
 
-Each `drives the $family header table through the header buttons` case drives one of the `face`,
-`theme`, and `pair` tables:
-
-- The `face` table holds one row per starting face per Stylesheets button. It reads the pressed
-  state of the three buttons, the `Showcase state` sentence, the `padding-left` reading of the
-  Tailwind padding specimen, the `margin-top` reading of the `mt-3` class in the Shared spacing,
-  border, and radius specimen, and the `style` elements the face serves.
-- The `theme` table presses the Color mode buttons and reads the pressed pair, the sentence, and
-  the body background.
-- The `pair` table holds one row per face and color mode, arranged from the next face in button
-  order and the other color mode, and reads both axes.
-
-In the `face` and `theme` tables, the rows that press the button already selected leave the state
-unchanged.
+The `drives the $family header table through the header buttons` case drives the `theme` table,
+which presses the Color mode buttons and reads the pressed pair, the `Showcase state` sentence, and
+the body background. The rows that press the button already selected leave the state unchanged.
 
 Each `drives the $family table through its controls with motion=$motion` case drives one table that the
 `COMPONENT_TABLES` constant lists, as the following table states:
@@ -3146,25 +1951,19 @@ each table.
 ### Variant placement
 
 A case runs in every variant unless the `JOURNEY_PLACEMENTS` or `COMPONENT_TABLES` constant places
-it, as the following table states; see the [journey setup](../tests/setupBrowser.ts). The preservation
-and partition cases each register their 1280 px and 390 px halves in the `dark-390` project. Each
-partition half builds its page from the `light-1280` variant object at its named width, each
-preservation half builds it from the `light-1280` and then the `dark-1280` variant object at its
-named width, and each half restores the host viewport afterwards. The `theme` header table runs in `light-390`.
-Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
+it, as the following table states; see the [journey setup](../tests/setupBrowser.ts). The `theme`
+header table runs in `light-390`. Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
 
-| Variant      | Header tables               | Component tables                                                                         | Shared cases                      |
-| ------------ | --------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
-| `light-1280` | None                        | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                              |
-| `dark-1280`  | `face`                      | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, and the frozen-state case |
-| `light-390`  | `face`, `theme`, and `pair` | `accordion` and `scrollspy-390`                                                          | J7, J8, and the frozen-state case |
-| `dark-390`   | None                        | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                              |
+| Variant      | Header tables | Component tables                                                                         | Shared cases                      |
+| ------------ | ------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| `light-1280` | None          | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                              |
+| `dark-1280`  | None          | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, and the frozen-state case |
+| `light-390`  | `theme`       | `accordion` and `scrollspy-390`                                                          | J7, J8, and the frozen-state case |
+| `dark-390`   | None          | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                              |
 
-The `face` rows run in one light and one dark variant, because the status sentence names the
-variant's color mode; no face reading takes the width. The `theme` and `pair` rows read neither the
-width nor the variant's color mode, so one variant runs each. The shared cases read nothing that a
-color mode changes, so each width runs them once, in opposite color modes. The component tables
-read no color mode and run on the Bootstrap face, spread over the variants to balance run
+The `theme` rows read neither the width nor the variant's color mode, so one variant runs them.
+The shared cases read nothing that a color mode changes, so each width runs them once, in opposite
+color modes. The component tables read no color mode and spread over the variants to balance run
 time. The `offcanvas` table runs at 1280 px because its 400 px start panel covers a 390 px viewport
 and leaves no backdrop point; the `modal` table runs at 1280 px to balance run time. The `navbar`
 and `responsive-offcanvas` tables keep only the rows whose specimen renders at their width, because
@@ -3186,8 +1985,7 @@ When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and ev
 variant and no case refuses it.
 
 The `containment` and `progress` entries of `JOURNEY_PLACEMENTS` select `dark-1280`. Each of their
-cases reads 1280 px and 390 px under every face in the dark color mode used by the containment
-captures, then restores the host viewport.
+cases reads 1280 px and 390 px in the dark color mode, then restores the host viewport.
 The containment case requires every rendered, unclipped, non-fixed descendant's border box to stay within 1 px of its figure's.
 The progress case compares each fill or stacked segment with its announced fraction.
 
@@ -3204,17 +2002,16 @@ hours collapse panel runs no CSS transition, and under default motion it runs on
 [setup proofs](../tests/setupBrowser.test.ts). After each case, the journeys release a staged
 preference. The following table states each case's motion:
 
-| Motion      | Cases                                                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Reduced     | J2, J6, J7, both refusal cases, every header table, and the portfolio case; J1, J3, and J4 without the `CAPTURE=1` setting |
-| Default     | The matrix, containment, and progress cases, every component table, and J1, J3, and J4 under the `CAPTURE=1` setting       |
-| Per variant | J8: default in the `light-390` variant and reduced in the `dark-1280` variant, as the case reads                           |
+| Motion      | Cases                                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| Reduced     | J2, J6, J7, both refusal cases, every header table, and the portfolio case; J1 and J3 without the `CAPTURE=1` setting |
+| Default     | The matrix, containment, and progress cases, every component table, and J1 and J3 under the `CAPTURE=1` setting       |
+| Per variant | J8: default in the `light-390` variant and reduced in the `dark-1280` variant, as the case reads                      |
 
 In every run, the J3 case requires each clicked section's heading to land in the upper quarter of
 the viewport within 5000 ms. Without the `CAPTURE=1` setting, the J3 case also reads each heading
 after the first at or below the upper quarter before its click and records the minimum margin. It
-then releases the staged preference before the last section, Tailwind on Bootstrap markup, and
-reads the `scroll-behavior: smooth` declaration on the root element, which Bootstrap's sheet sets only under the
+then releases the staged preference before the last section and reads the `scroll-behavior: smooth` declaration on the root element, which Bootstrap's sheet sets only under the
 `prefers-reduced-motion: no-preference` media feature. A component table that remounts the page
 keeps the preference in force.
 
@@ -3232,7 +2029,6 @@ the states and the case that places each:
 | `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
 | Each section id, such as `containers` | The section region                                                    | J3        |
 | `group-rhythm`                        | The Helpers group block, which holds more than one section            | J3        |
-| `tailwindcss-face`                    | The Tailwind on Bootstrap markup region under the `tailwindcss` face  | J4        |
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the
@@ -3283,7 +2079,7 @@ the journeys accept the page, and the repository commits no browse recording.
 
 See the [core proofs](../tests/src/core), [browser proofs](../tests/src/browser),
 [Vue proofs](../tests/src/vue), [Bootstrap proofs](../tests/src/bootstrap),
-[Tailwind proofs](../tests/src/tailwindcss), [styles proofs](../tests/src/styles),
+[styles proofs](../tests/src/styles),
 [composition proofs](../tests/integration.test.ts),
 [conformance proofs](../tests/conformance.test.ts),
 [browser journeys](../tests/app/browser/integration.test.ts),

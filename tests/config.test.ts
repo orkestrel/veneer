@@ -2664,7 +2664,7 @@ createSomething({
 					if (message.includes('another styles face')) {
 						const face =
 							typeof pattern.regex === 'string'
-								? /@src\/(bootstrap|tailwindcss|styles)\(/u.exec(pattern.regex)?.[1]
+								? /@src\/(bootstrap|styles)\(/u.exec(pattern.regex)?.[1]
 								: undefined
 						if (face === undefined) throw new Error('Missing styles face in restriction pattern')
 						sources = [
@@ -2749,7 +2749,6 @@ createSomething({
 				'app/vue',
 				'src/browser',
 				'src/bootstrap',
-				'src/tailwindcss',
 				'src/styles',
 				'app/browser',
 				'src/core',
@@ -2795,9 +2794,9 @@ createSomething({
 						]
 					: ['@src/core']
 				if (owner === 'src/core') refused.push('@src/browser', './index.css')
-				if (['src/bootstrap', 'src/tailwindcss', 'src/styles'].includes(owner)) {
+				if (['src/bootstrap', 'src/styles'].includes(owner)) {
 					refused.push('node:fs', '@src/server', '../server/index.js', '@app/core')
-					for (const face of ['bootstrap', 'tailwindcss', 'styles']) {
+					for (const face of ['bootstrap', 'styles']) {
 						if (owner === `src/${face}`) continue
 						refused.push(
 							`@src/${face}`,
