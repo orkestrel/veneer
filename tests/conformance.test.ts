@@ -1187,7 +1187,7 @@ describe('Tailwind compatibility recipe', () => {
 			.sort()
 		console.info(JSON.stringify(admitted))
 		expect(admitted).toEqual([
-			'src/tailwindcss/_tokens.scss:422 -> ../bootstrap/tokens',
+			'src/tailwindcss/_tokens.scss:437 -> ../bootstrap/tokens',
 			'src/tailwindcss/index.scss:2 -> ../bootstrap/reset',
 			'src/tailwindcss/index.scss:3 -> ../bootstrap/elements',
 			'src/tailwindcss/index.scss:4 -> ../bootstrap/components',
@@ -2053,7 +2053,7 @@ describe('Tailwind compatibility recipe', () => {
 		expect([...counts]).toEqual([
 			['empty reset', 1],
 			['empty bootstrap', 215],
-			['@layer bootstrap {', 46],
+			['@layer bootstrap {', 47],
 			[':where(.table) th {', 1],
 			['.dropstart .dropdown-toggle::after {', 1],
 			['@media (min-width: 40rem) {', 175],
@@ -2089,7 +2089,7 @@ describe('Tailwind compatibility recipe', () => {
 				return roundTrip(css.slice(start, end))
 			})
 			const actual = requireValue(outputs[0])
-			expect(collectStatements(actual)).toHaveLength(8573)
+			expect(collectStatements(actual)).toHaveLength(8582)
 			expect(collectStatements(actual)).toEqual(collectStatements(normalized))
 			expect(actual.replace(/\/\*[\s\S]*?\*\//gu, '')).toBe(
 				normalized.replace(/\/\*[\s\S]*?\*\//gu, ''),

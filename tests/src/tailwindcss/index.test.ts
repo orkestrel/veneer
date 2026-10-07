@@ -9,6 +9,7 @@ import preflight from 'tailwindcss/preflight.css?raw'
 import utilities from 'tailwindcss/utilities.css?raw'
 import comparison from '../../fixtures/tailwindcss/comparison.json'
 import tokenRecord from '../../fixtures/tailwindcss/tokens.json'
+import recipeRecord from '../../fixtures/tailwindcss/recipe.json'
 import { requireValue } from '@orkestrel/test'
 import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
@@ -42,9 +43,197 @@ import {
 	substituteTokens,
 	mapTokenSheet,
 	readClassLonghands,
+	INHERITED_LONGHANDS,
+	PHYSICAL_LONGHANDS,
 } from '../../setupStyles.js'
 
 describe('tailwindcss entry', () => {
+	it('derives supplied longhands from every shared utility and rejects missing, extra, and newly dropped declarations', () => {
+		const utilityNames = new Set(
+			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
+		)
+		const shared = comparison.shared.filter((name) => utilityNames.has(name))
+		expect(shared).toHaveLength(192)
+		const outcomes = [
+			{ bootstrap: lifted, supplied: sheet },
+			{ bootstrap: lifted, supplied: sheet.replace(/\.border \{[^}]+\}/u, '') },
+			{ bootstrap: lifted, supplied: sheet + '\n@layer bootstrap { .mt-3 { color: red } }' },
+			{ bootstrap: lifted + '\n.text-center { color: rgb(1, 2, 3) }', supplied: sheet },
+			{
+				bootstrap: lifted + '\n.text-center { color: rgb(1, 2, 3) }',
+				supplied: sheet + '\n@layer bootstrap { .text-center { color: rgb(1, 2, 3) } }',
+			},
+		].map(({ bootstrap, supplied }, index) => {
+			const original = new CSSStyleSheet()
+			original.replaceSync(bootstrap)
+			const foreignSheet = new CSSStyleSheet()
+			foreignSheet.replaceSync(recipeRecord.unexcluded)
+			const tuned = new CSSStyleSheet()
+			tuned.replaceSync(supplied)
+			const declarations = [original, foreignSheet, tuned].map((css) =>
+				scanSheetRules(css).flatMap(({ rule, layer, context }) =>
+					rule instanceof CSSStyleRule && shared.some((name) => rule.selectorText === `.${name}`)
+						? [{ rule, layer, context }]
+						: [],
+				),
+			)
+			const frame = createPreflightFrame(
+				mapTokenSheet(lifted, readTokenRecord(tokenRecord), 'band'),
+			)
+			try {
+				const initial = frame.document.createElement('div')
+				initial.style.cssText =
+					'all: initial !important; direction: ltr; writing-mode: horizontal-tb'
+				frame.document.body.append(initial)
+				const defaults = readLonghands(initial)
+				const expected: string[] = []
+				const drops: Array<{
+					readonly name: string
+					readonly property: string
+					readonly reason: string
+					readonly value: string | undefined
+					readonly initial: string | undefined
+				}> = []
+				for (const name of shared) {
+					const rules = requireValue(declarations[0]).filter(
+						({ rule }) => rule.selectorText === `.${name}`,
+					)
+					const foreign = new Set(
+						requireValue(declarations[1])
+							.filter(({ rule }) => rule.selectorText === `.${name}`)
+							.flatMap(({ rule }) => Array.from(rule.style)),
+					)
+					const element = frame.document.createElement('div')
+					element.style.cssText =
+						'all: initial; direction: ltr; writing-mode: horizontal-tb;' +
+						rules.map(({ rule }) => rule.style.cssText).join(';')
+					frame.document.body.append(element)
+					const values = readLonghands(element)
+					for (const property of new Set(rules.flatMap(({ rule }) => Array.from(rule.style)))) {
+						if (foreign.has(property) || property.startsWith('--')) continue
+						const logical = [...foreign].some(
+							(declared) => PHYSICAL_LONGHANDS[declared] === property,
+						)
+						const reason = logical
+							? 'logical equivalent'
+							: !INHERITED_LONGHANDS.has(property) &&
+								  defaults.has(property) &&
+								  values.get(property) === defaults.get(property)
+								? 'non-inherited initial value'
+								: 'supplied'
+						drops.push({
+							name,
+							property,
+							reason,
+							value: values.get(property),
+							initial: defaults.get(property),
+						})
+						if (reason === 'supplied') expected.push(`${name} ${property}`)
+					}
+					element.remove()
+				}
+				const actual = requireValue(declarations[2]).flatMap(({ rule, layer, context }) => {
+					expect(layer).toBe('bootstrap')
+					expect(context).toBe('')
+					return Array.from(rule.style, (property) => {
+						expect(rule.style.getPropertyPriority(property)).toBe('')
+						return `${rule.selectorText.slice(1)} ${property}`
+					})
+				})
+				if (index === 0) console.info('Supplement derivation', JSON.stringify(drops))
+				return { expected: expected.sort(), actual: actual.sort(), drops }
+			} finally {
+				frame.release()
+			}
+		})
+		expect(new Set(requireValue(outcomes[0]).drops.map(({ name }) => name)).size).toBe(62)
+		for (const index of [0, 4]) expect(outcomes[index]?.actual).toEqual(outcomes[index]?.expected)
+		for (const index of [1, 2, 3])
+			expect(outcomes[index]?.actual).not.toEqual(outcomes[index]?.expected)
+	})
+	it('supplies mapped border colors and inherited whitespace while Tailwind utilities keep priority', async () => {
+		const compiled = await compile(`${LAYER_STATEMENT}\n@import 'tailwindcss';\n${sheet}`, {
+			async loadStylesheet(id) {
+				const sources: Readonly<Record<string, string>> = {
+					tailwindcss: tailwind,
+					'./theme.css': theme,
+					'./preflight.css': preflight,
+					'./utilities.css': utilities,
+				}
+				return { path: id, base: '', content: requireValue(sources[id]) }
+			},
+		})
+		const recipe = compiled.build([
+			'border',
+			'border-0',
+			'border-red-500',
+			'text-nowrap',
+			'text-wrap',
+			'whitespace-pre',
+		])
+		const mapped = mapTokenSheet(lifted, readTokenRecord(tokenRecord), 'band')
+		for (const mode of ['light', 'dark']) {
+			const readings = [
+				recipe,
+				mapped,
+				lifted,
+				recipe + '\n@layer utilities { .border { border-color: rgb(1, 2, 3) } }',
+			].map((css) => {
+				const frame = createPreflightFrame(css)
+				try {
+					frame.document.documentElement.setAttribute('data-bs-theme', mode)
+					frame.document.body.style.setProperty('white-space-collapse', 'preserve')
+					return [
+						'border',
+						'border border-red-500',
+						'border border-primary',
+						'border-0',
+						'text-nowrap',
+						'text-wrap',
+						'text-wrap whitespace-pre',
+					].map((name) => {
+						const element = frame.document.createElement('div')
+						element.className = name
+						frame.document.body.append(element)
+						const values = readLonghands(element)
+						const sides = ['top', 'right', 'bottom', 'left'].map((side) => ({
+							width: values.get(`border-${side}-width`),
+							style: values.get(`border-${side}-style`),
+							color: values.get(`border-${side}-color`),
+						}))
+						const collapse = values.get('white-space-collapse')
+						return { name, sides, collapse }
+					})
+				} finally {
+					frame.release()
+				}
+			})
+			const actual = requireValue(readings[0])
+			const baseline = requireValue(readings[1])
+			const bootstrap = requireValue(readings[2])
+			const override = requireValue(readings[3])
+			console.info('Supplement behavior', JSON.stringify({ mode, readings }))
+			for (const side of requireValue(actual[0]).sides) {
+				expect(side.width).toBe('1px')
+				expect(side.style).toBe('solid')
+				expect(side.color).toBe(baseline[0]?.sides[0]?.color)
+			}
+			for (const side of requireValue(actual[1]).sides)
+				expect(side.color).toBe('oklch(0.637 0.237 25.331)')
+			for (const side of requireValue(actual[2]).sides)
+				expect(side.color).toBe(baseline[2]?.sides[0]?.color)
+			for (const side of requireValue(actual[3]).sides) expect(side.width).toBe('0px')
+			for (const side of requireValue(override[0]).sides) expect(side.color).toBe('rgb(1, 2, 3)')
+			for (const index of [4, 5]) expect(actual[index]?.collapse).toBe('collapse')
+			expect(actual[6]?.collapse).toBe('preserve')
+			for (const side of requireValue(bootstrap[0]).sides)
+				expect(side).toEqual({
+					width: '1px',
+					style: 'solid',
+					color: mode === 'light' ? 'rgb(222, 226, 230)' : 'rgb(73, 80, 87)',
+				})
+		}
+	})
 	it('differs from Bootstrap alone by the token table and nothing else', () => {
 		const utilityNames = new Set(
 			collectLeaves(CLASS_NAMES.bootstrap.utilities).map(([, name]) => name),
@@ -267,7 +456,9 @@ describe('tailwindcss entry', () => {
 		const adopted = adoptSheet(sheet)
 		const original = adoptSheet(lifted)
 		try {
-			const expected = collectSheetClasses(original.sheet).filter((name) => !shared.includes(name))
+			const expected = collectSheetClasses(original.sheet).filter(
+				(name) => !shared.includes(name) || ['border', 'text-nowrap', 'text-wrap'].includes(name),
+			)
 			expect(collectSheetClasses(adopted.sheet)).toEqual(expected)
 			adopted.sheet.insertRule(
 				'.mt-3 { margin-top: 1rem !important }',
@@ -409,6 +600,31 @@ describe('tailwindcss entry', () => {
 							expected.push({ selector: row.selector, context: '', property, value: 'revert' })
 							locations.push({
 								selector: row.selector,
+								property,
+								layer: 'bootstrap',
+								layered: true,
+								important: false,
+							})
+						}
+					}
+					for (const [name, properties, value] of [
+						[
+							'border',
+							[
+								'border-top-color',
+								'border-right-color',
+								'border-bottom-color',
+								'border-left-color',
+							],
+							'var(--bs-border-color)',
+						],
+						['text-nowrap', ['white-space-collapse'], 'collapse'],
+						['text-wrap', ['white-space-collapse'], 'collapse'],
+					] as const) {
+						for (const property of properties) {
+							expected.push({ selector: `.${name}`, context: '', property, value })
+							locations.push({
+								selector: `.${name}`,
 								property,
 								layer: 'bootstrap',
 								layered: true,

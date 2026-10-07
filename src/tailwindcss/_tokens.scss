@@ -407,6 +407,21 @@ $restored: (
 	'img:where(.img-thumbnail)': (display,),
 );
 
+$supplied: (
+	'border': (
+		border-top-color: var(--bs-border-color),
+		border-right-color: var(--bs-border-color),
+		border-bottom-color: var(--bs-border-color),
+		border-left-color: var(--bs-border-color),
+	),
+	'text-nowrap': (
+		white-space-collapse: collapse,
+	),
+	'text-wrap': (
+		white-space-collapse: collapse,
+	),
+);
+
 $scoped: (
 	'table': (
 		'thead',
@@ -424,6 +439,7 @@ $scoped: (
 	$reset: true,
 	$curated: $curated,
 	$restored: $restored,
+	$supplied: $supplied,
 	$scoped: $scoped,
 	$palette: $palette,
 	$scale: $scale

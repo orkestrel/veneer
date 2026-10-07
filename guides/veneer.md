@@ -1321,13 +1321,20 @@ compositions read `1280px` for the `container` class in a 1280 px viewport, for 
 Tailwind's container utility under the `unexcluded` composition, and Bootstrap's container rule at
 the mapped `80rem` width under the recipe.
 
-Every one of the 192 shared utility names reads Tailwind's value under the recipe, so Bootstrap's
-documented markup that carries one reads Tailwind's meaning. The `w-100` class sets Tailwind's
-`calc(var(--spacing) * 100)` width, as the recipe record holds, not Bootstrap's `100%`; write
+Every one of the 192 shared utility names keeps Tailwind's scale and declared values under the
+recipe. The layer supplies Bootstrap's mapped values for the longhands Tailwind's rule leaves
+unset: the `border` class takes its border colors from `var(--bs-border-color)`, and the
+`text-nowrap` and `text-wrap` classes take `white-space-collapse: collapse`. These declarations
+have normal priority in the `bootstrap` layer, so Tailwind utilities still override them. The
+`w-100` class sets Tailwind's `calc(var(--spacing) * 100)` width, as the recipe record holds,
+not Bootstrap's `100%`; write
 Tailwind's `w-full` class for a full width. The
 `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap`
-case reads each shared utility name with the delta Tailwind alone gives it at every measured width;
-see the [composition proofs](../tests/integration.test.ts).
+case reads Tailwind's declared values and Bootstrap's supplied values at every measured width;
+see the [composition proofs](../tests/integration.test.ts). The
+`derives supplied longhands from every shared utility and rejects missing, extra, and newly dropped declarations`
+case derives the supplement from the compiled sheets; see the
+[Tailwind face proofs](../tests/src/tailwindcss/index.test.ts).
 
 Under the recipe, the `w-25` class reads a `100px` width (`6.25rem` conversion), the `top-50` class a `200px` top offset (`12.5rem` conversion), and the `start-100` class a `400px` inline-start offset (`25rem` conversion) at 640 px, Tailwind's spacing multiples, where Bootstrap reads a `25%` width, a `50%` top offset, and a `100%` inline-start offset, as the `partitions shared names, pins raw-composition incompatibility, and gives utilities to Tailwind and components to Bootstrap` case reads.
 
@@ -1395,9 +1402,9 @@ class, and the same input without the Veneer import emits all three, as the
 Two cases pin the recipe compile to the sheet, and a third pins the compile without the Veneer
 import. The
 `pins the tuned-sheet statement sequence to the measured syntactic rewrites` case reads the
-recipe's 8573 statements equal to the built sheet's after the rewrites Tailwind makes when it
+recipe's 8582 statements equal to the built sheet's after the rewrites Tailwind makes when it
 inlines the sheet: the empty `reset` block and 215 empty `bootstrap` blocks written as statements,
-the exclusion directive consumed, 46 adjacent `bootstrap` blocks joined, the adjacent
+the exclusion directive consumed, 47 adjacent `bootstrap` blocks joined, the adjacent
 `:where(.table) th` and `.dropstart .dropdown-toggle::after` rules joined, and adjacent media
 blocks joined; see the [conformance proofs](../tests/conformance.test.ts). In Chromium, the
 `pins the recipe CSSOM declaration sequence to the tuned sheet with the measured merge` case reads
@@ -2276,7 +2283,7 @@ elements the document holds, as the following table states:
 | ------------------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bootstrap          | `style#veneer-bootstrap`, the built `./bootstrap` sheet                                                         | The baseline every departure is read against                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Tailwind, no layer | the recipe compile without the `@orkestrel/veneer/tailwindcss` import, directly before `style#veneer-bootstrap` | Tailwind's `collapse` and `container` utilities reach Bootstrap's components, and Bootstrap's important utilities outrank Tailwind's on every shared utility name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, and Bootstrap's components keep Bootstrap's look with Tailwind's mapped colors and scales, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px` cases read at 1280 and 390 px in both color modes: every main-region component signature with nothing open, and the engine-bound panel, its trigger, and the modal and offcanvas backdrops with a tooltip, popover, dropdown, modal, offcanvas, or toast open. Each reads host elements without their pseudo-elements against the lifted Bootstrap sheet mapped through the token record, which carries no curated copy, names `curated` a departure that a curated copy in the recipe declares and `placement` a longhand that the engine's placement declares inline on an open placed panel or its arrow, and refuses every `preflight` and `unattributed` departure and every lost box |
+| Tailwind + layer   | the recipe compile alone, which embeds Bootstrap for Tailwind                                                   | Tailwind wins at every conflict, the layer supplies the longhands Tailwind's rule leaves unset, and Bootstrap's components use Tailwind's mapped theme, as the `attributes every component departure of the tailwindcss face to a declared cause other than preflight at $width px` cases read at 1280 and 390 px in both color modes: every main-region component signature with nothing open, and the engine-bound panel, trigger, and modal and offcanvas backdrops with a tooltip, popover, dropdown, modal, offcanvas, or toast open. Each reads host elements without pseudo-elements against the lifted Bootstrap sheet mapped through the token record without curated copies, names `curated` a departure that a curated copy in the recipe declares and `placement` a longhand that the engine's placement declares inline on a placed panel or its arrow, and refuses every `preflight` and `unattributed` departure and every lost box |
 
 The `mounts the page under the Bootstrap face and the light color mode` case pins the `bootstrap`
 face on load. The

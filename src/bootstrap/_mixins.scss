@@ -10,6 +10,7 @@ $withhold: () !default;
 $reset: false !default;
 $curated: () !default;
 $restored: () !default;
+$supplied: () !default;
 $scoped: () !default;
 $palette: () !default;
 $scale: () !default;
@@ -127,6 +128,19 @@ $-tag: null;
 				#{$selector} {
 					@each $property in $properties {
 						#{$property}: revert;
+					}
+				}
+			}
+		}
+	}
+	@if list.length($supplied) > 0 {
+		@layer bootstrap {
+			@each $name, $properties in $supplied {
+				@if list.index($withhold, $name) {
+					.#{$name} {
+						@each $property, $value in $properties {
+							#{$property}: $value;
+						}
 					}
 				}
 			}

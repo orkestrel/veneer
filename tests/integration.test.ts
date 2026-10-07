@@ -326,6 +326,7 @@ import {
 	flattenDeclarations,
 	mountPreflightElement,
 	partitionPreflightRows,
+	PHYSICAL_LONGHANDS,
 	PREFLIGHT_WITNESSES,
 	readChromiumMajor,
 	readLonghands,
@@ -975,12 +976,29 @@ describe('computed Tailwind class relationships', () => {
 				expect(value).toBe(composition === 'recipe' ? recipeValue : bootstrapValue)
 			}
 		}
+		const declared = [recipeRecord.unexcluded, tuned].map((css) => {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(css)
+			return flattenDeclarations(sheet)
+		})
 		for (const [index, row] of restored.entries()) {
 			const reference = requireValue((utilities.has(row.name) ? tailwind : tunedAlone)[index])
+			const supplied = requireValue(declared[1]).filter(
+				(entry) => utilities.has(row.name) && entry.selector === `.${row.name}`,
+			)
 			// A utility can be inert only on its reference baseline, such as border-black on black.
 			const delta = new Set([
 				...deriveClassDelta(row).keys(),
 				...deriveClassDelta(reference).keys(),
+				...requireValue(declared[0])
+					.filter(
+						(entry) =>
+							utilities.has(row.name) &&
+							entry.selector === `.${row.name}` &&
+							!entry.property.startsWith('--'),
+					)
+					.map((entry) => entry.property),
+				...supplied.map((entry) => entry.property),
 			])
 			for (const longhand of delta)
 				expect({
@@ -992,7 +1010,12 @@ describe('computed Tailwind class relationships', () => {
 					name: row.name,
 					width: row.width,
 					longhand,
-					value: reference.values.get(longhand),
+					value: (supplied.some(
+						(entry) => entry.property === (PHYSICAL_LONGHANDS[longhand] ?? longhand),
+					)
+						? requireValue(tunedAlone[index])
+						: reference
+					).values.get(longhand),
 				})
 		}
 		expect(
