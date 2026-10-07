@@ -3,11 +3,11 @@
 @include layer {
 	:root {
 		--bs-breakpoint-xs: #{'0'};
-		--bs-breakpoint-sm: #{measure('breakpoint-sm', '576px')};
-		--bs-breakpoint-md: #{measure('breakpoint-md', '768px')};
-		--bs-breakpoint-lg: #{measure('breakpoint-lg', '992px')};
-		--bs-breakpoint-xl: #{measure('breakpoint-xl', '1200px')};
-		--bs-breakpoint-xxl: #{measure('breakpoint-xxl', '1400px')};
+		--bs-breakpoint-sm: #{'576px'};
+		--bs-breakpoint-md: #{'768px'};
+		--bs-breakpoint-lg: #{'992px'};
+		--bs-breakpoint-xl: #{'1200px'};
+		--bs-breakpoint-xxl: #{'1400px'};
 	}
 	.row {
 		--bs-gutter-x: #{'1.5rem'};
@@ -190,7 +190,7 @@
 	.gy-5 {
 		--bs-gutter-y: #{'3rem'};
 	}
-	@media (min-width: #{measure('breakpoint-sm', 576px)}) {
+	@media (min-width: #{576px}) {
 		.col-sm {
 			flex: 1 0 0;
 		}
@@ -359,7 +359,7 @@
 			--bs-gutter-y: #{'3rem'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-md', 768px)}) {
+	@media (min-width: #{768px}) {
 		.col-md {
 			flex: 1 0 0;
 		}
@@ -528,7 +528,7 @@
 			--bs-gutter-y: #{'3rem'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-lg', 992px)}) {
+	@media (min-width: #{992px}) {
 		.col-lg {
 			flex: 1 0 0;
 		}
@@ -697,7 +697,7 @@
 			--bs-gutter-y: #{'3rem'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xl', 1200px)}) {
+	@media (min-width: #{1200px}) {
 		.col-xl {
 			flex: 1 0 0;
 		}
@@ -866,7 +866,7 @@
 			--bs-gutter-y: #{'3rem'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xxl', 1400px)}) {
+	@media (min-width: #{1400px}) {
 		.col-xxl {
 			flex: 1 0 0;
 		}

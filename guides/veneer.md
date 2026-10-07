@@ -1225,11 +1225,11 @@ The lifted form opens with the following order statement, as the
 `opens with the shared order and confines layer blocks to Bootstrap` case pins:
 
 ```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
 In Chromium, that statement is the built sheet's first rule and its only layer statement, and no
-layer block sits outside `bootstrap`, including no `base` block. The
+layer block sits outside `bootstrap`. The
 `opens with the shared order and confines layer blocks to Bootstrap` case reads these facts.
 
 Every `@keyframes` rule sits inside the `bootstrap` layer, and every `!important` declaration sits
@@ -1376,11 +1376,11 @@ Compile it from Sass:
 The sheet opens with the shared order statement:
 
 ```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
 The sheet writes the `theme`, `reset`, `elements`, `components`, `surfaces`, `composables`,
-`modifiers`, and `utilities` layers, and it never writes the `base` or `bootstrap` layer. The
+`modifiers`, and `utilities` layers, and it never writes the `bootstrap` layer. The
 `ships its declared order and writes no foreign layer or Bootstrap declarations` case pins the order
 and the owned layers; see the [styles proofs](../tests/src/styles/index.test.ts). The
 `ships the shared order with only theme blocks and no fabricated defaults` case pins that the built
@@ -1420,7 +1420,7 @@ Compile it from Sass:
 The sheet opens with the shared order statement:
 
 ```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
 The sheet writes the `theme` layer alone. The `theme` layer follows the `bootstrap` layer, so a
@@ -1473,10 +1473,9 @@ sheet in every order and reads one layer order and one resolved style; see the
 
 The order places each layer for a reason, as the following list states:
 
-- The `reset` and `base` layers precede the `bootstrap` layer, so a `bootstrap` rule beats a
+- The `reset` layer precedes the `bootstrap` layer, so a `bootstrap` rule beats a
   `reset` rule by layer alone, as the `loses to Bootstrap when the pack uses reset (pack first: %s)`
-  case reads; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts). No Veneer
-  sheet writes the `base` layer.
+  case reads; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts).
 - The `theme` layer follows the `bootstrap` layer, so a theme pack retunes a `--bs-*` token on the
   element where Bootstrap declares it by layer alone.
 - The `surfaces`, `composables`, and `modifiers` layers precede the `utilities` layer, so a

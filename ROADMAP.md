@@ -22,10 +22,10 @@ Sequenced plan of record for `@orkestrel/veneer`. Each chunk reaches green befor
 Every published sheet opens with one cascade-layer order statement:
 
 ```css
-@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
+@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 ```
 
-The first statement a page reads fixes the order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first wins and the others add nothing. `theme` follows `bootstrap` so a theme pack retunes `--bs-*` on the element Bootstrap declares them by layer alone. `reset` and `base` precede `bootstrap` so a `bootstrap` rule beats a `reset` rule by layer alone. `surfaces`, `composables`, and `modifiers` precede `utilities` so a single-property class still wins over state chrome.
+The first statement a page reads fixes the order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first wins and the others add nothing. `theme` follows `bootstrap` so a theme pack retunes `--bs-*` on the element Bootstrap declares them by layer alone. `reset` precedes `bootstrap` so a `bootstrap` rule beats a `reset` rule by layer alone. `surfaces`, `composables`, and `modifiers` precede `utilities` so a single-property class still wins over state chrome.
 
 The layers each face writes are fixed:
 
@@ -35,7 +35,7 @@ The layers each face writes are fixed:
 | `./styles`        | `theme`, `reset`, `elements`, `components`, `surfaces`, `composables`, `modifiers`, `utilities` |
 | `./styles/themes` | `theme`                                                                                         |
 
-No face writes `base`. Faces that share a layer write disjoint class names; the `keeps every pair of built sheets disjoint in each shared layer` case in `tests/integration.test.ts` reads every pair of built sheets that share a layer.
+Faces that share a layer write disjoint class names; the `keeps every pair of built sheets disjoint in each shared layer` case in `tests/integration.test.ts` reads every pair of built sheets that share a layer.
 
 The consumer's override paths over the lifted Bootstrap sheet are these. An unlayered `!important` that loads later at equal or higher specificity wins, as in Bootstrap. A layered `!important` wins at any specificity. A `--bs-*` token set unlayered or in `theme` wins over Bootstrap's declaration of it. Source order decides inside `bootstrap` as it does in Bootstrap. Any unlayered normal rule wins over a Bootstrap normal declaration at any specificity; that is the one departure from a drop-in, and `tests/integration.test.ts` pins it.
 

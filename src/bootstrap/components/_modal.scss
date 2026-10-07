@@ -85,7 +85,7 @@
 	}
 	.modal-backdrop {
 		--bs-backdrop-zindex: #{'1050'};
-		--bs-backdrop-bg: #{'#{swatch("#000")}'};
+		--bs-backdrop-bg: #{'#000'};
 		--bs-backdrop-opacity: #{'0.5'};
 		position: fixed;
 		top: 0;
@@ -142,7 +142,7 @@
 	.modal-footer > * {
 		margin: calc(var(--bs-modal-footer-gap) * 0.5);
 	}
-	@media (min-width: #{measure('breakpoint-sm', 576px)}) {
+	@media (min-width: #{576px}) {
 		.modal {
 			--bs-modal-margin: #{'1.75rem'};
 			--bs-modal-box-shadow: #{'var(--bs-box-shadow)'};
@@ -156,13 +156,13 @@
 			--bs-modal-width: #{'300px'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-lg', 992px)}) {
+	@media (min-width: #{992px}) {
 		.modal-lg,
 		.modal-xl {
 			--bs-modal-width: #{'800px'};
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xl', 1200px)}) {
+	@media (min-width: #{1200px}) {
 		.modal-xl {
 			--bs-modal-width: #{'1140px'};
 		}
@@ -185,7 +185,7 @@
 	.modal-fullscreen .modal-body {
 		overflow-y: auto;
 	}
-	@media (max-width: #{measure('breakpoint-sm-down', 575.98px)}) {
+	@media (max-width: #{575.98px}) {
 		.modal-fullscreen-sm-down {
 			width: 100vw;
 			max-width: none;
@@ -205,7 +205,7 @@
 			overflow-y: auto;
 		}
 	}
-	@media (max-width: #{measure('breakpoint-md-down', 767.98px)}) {
+	@media (max-width: #{767.98px}) {
 		.modal-fullscreen-md-down {
 			width: 100vw;
 			max-width: none;
@@ -225,7 +225,7 @@
 			overflow-y: auto;
 		}
 	}
-	@media (max-width: #{measure('breakpoint-lg-down', 991.98px)}) {
+	@media (max-width: #{991.98px}) {
 		.modal-fullscreen-lg-down {
 			width: 100vw;
 			max-width: none;
@@ -245,7 +245,7 @@
 			overflow-y: auto;
 		}
 	}
-	@media (max-width: #{measure('breakpoint-xl-down', 1199.98px)}) {
+	@media (max-width: #{1199.98px}) {
 		.modal-fullscreen-xl-down {
 			width: 100vw;
 			max-width: none;
@@ -265,7 +265,7 @@
 			overflow-y: auto;
 		}
 	}
-	@media (max-width: #{measure('breakpoint-xxl-down', 1399.98px)}) {
+	@media (max-width: #{1399.98px}) {
 		.modal-fullscreen-xxl-down {
 			width: 100vw;
 			max-width: none;

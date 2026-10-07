@@ -16,44 +16,44 @@
 		margin-right: auto;
 		margin-left: auto;
 	}
-	@media (min-width: #{measure('breakpoint-sm', 576px)}) {
+	@media (min-width: #{576px}) {
 		.container-sm,
 		.container {
-			max-width: measure('container-sm', 540px);
+			max-width: 540px;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-md', 768px)}) {
+	@media (min-width: #{768px}) {
 		.container-md,
 		.container-sm,
 		.container {
-			max-width: measure('container-md', 720px);
+			max-width: 720px;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-lg', 992px)}) {
+	@media (min-width: #{992px}) {
 		.container-lg,
 		.container-md,
 		.container-sm,
 		.container {
-			max-width: measure('container-lg', 960px);
+			max-width: 960px;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xl', 1200px)}) {
+	@media (min-width: #{1200px}) {
 		.container-xl,
 		.container-lg,
 		.container-md,
 		.container-sm,
 		.container {
-			max-width: measure('container-xl', 1140px);
+			max-width: 1140px;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xxl', 1400px)}) {
+	@media (min-width: #{1400px}) {
 		.container-xxl,
 		.container-xl,
 		.container-lg,
 		.container-md,
 		.container-sm,
 		.container {
-			max-width: measure('container-xxl', 1320px);
+			max-width: 1320px;
 		}
 	}
 }

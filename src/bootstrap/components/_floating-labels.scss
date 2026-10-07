@@ -88,6 +88,6 @@
 	}
 	.form-floating > :disabled ~ label,
 	.form-floating > .form-control:disabled ~ label {
-		color: #{swatch('#6c757d')};
+		color: #{'#6c757d'};
 	}
 }

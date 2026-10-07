@@ -437,18 +437,18 @@ describe('layer class instruments', () => {
 	it('collects classes within qualified layers through nested selectors and conditions', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(
-			'.bare { opacity: .5 } @layer base { .sample { &.nested { opacity: .5 } } @media (min-width: 1px) { .sample { opacity: .5 } } @layer inner { .child { opacity: .5 } } } @layer utilities { .sample { opacity: .5 } } @keyframes sample { to { opacity: .5 } }',
+			'.bare { opacity: .5 } @layer example { .sample { &.nested { opacity: .5 } } @media (min-width: 1px) { .sample { opacity: .5 } } @layer inner { .child { opacity: .5 } } } @layer utilities { .sample { opacity: .5 } } @keyframes sample { to { opacity: .5 } }',
 		)
 		expect(collectLayerClasses(sheet)).toEqual(
 			new Map([
 				[undefined, ['bare']],
-				['base', ['nested', 'sample']],
-				['base.inner', ['child']],
+				['example', ['nested', 'sample']],
+				['example.inner', ['child']],
 				['utilities', ['sample']],
 			]),
 		)
-		sheet.insertRule('@layer base { .planted { opacity: .5 } }')
-		expect(collectLayerClasses(sheet).get('base')).toEqual(['nested', 'planted', 'sample'])
+		sheet.insertRule('@layer example { .planted { opacity: .5 } }')
+		expect(collectLayerClasses(sheet).get('example')).toEqual(['nested', 'planted', 'sample'])
 		expect(collectLayerClasses(new CSSStyleSheet())).toEqual(new Map())
 	})
 })

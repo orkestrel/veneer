@@ -1155,7 +1155,6 @@ export function collectInventoryRootNames(record: InventoryRecord): readonly str
 /** Names the cascade layers in their shared order. */
 export const LAYER_ORDER = Object.freeze([
 	'reset',
-	'base',
 	'bootstrap',
 	'theme',
 	'elements',

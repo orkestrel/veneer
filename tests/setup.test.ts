@@ -1066,7 +1066,6 @@ describe('pure CSS text helpers', () => {
 		expect(Object.isFrozen(LAYER_ORDER)).toBe(true)
 		expect(LAYER_ORDER).toEqual([
 			'reset',
-			'base',
 			'bootstrap',
 			'theme',
 			'elements',
@@ -1077,7 +1076,7 @@ describe('pure CSS text helpers', () => {
 			'utilities',
 		])
 		expect(LAYER_STATEMENT).toBe(
-			'@layer reset, base, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;',
+			'@layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;',
 		)
 	})
 

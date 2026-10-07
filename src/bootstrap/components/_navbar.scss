@@ -17,7 +17,7 @@
 		--bs-navbar-toggler-padding-y: #{'0.25rem'};
 		--bs-navbar-toggler-padding-x: #{'0.75rem'};
 		--bs-navbar-toggler-font-size: #{'1.25rem'};
-		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{swatch('33, 37, 41')}, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
+		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{'33, 37, 41'}, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
 		--bs-navbar-toggler-border-color: #{'rgba(var(--bs-emphasis-color-rgb), 0.15)'};
 		--bs-navbar-toggler-border-radius: #{'var(--bs-border-radius)'};
 		--bs-navbar-toggler-focus-width: #{'0.25rem'};
@@ -126,7 +126,7 @@
 		max-height: var(--bs-scroll-height, 75vh);
 		overflow-y: auto;
 	}
-	@media (min-width: #{measure('breakpoint-sm', 576px)}) {
+	@media (min-width: #{576px}) {
 		.navbar-expand-sm {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
@@ -177,7 +177,7 @@
 			overflow-y: visible;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-md', 768px)}) {
+	@media (min-width: #{768px}) {
 		.navbar-expand-md {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
@@ -228,7 +228,7 @@
 			overflow-y: visible;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-lg', 992px)}) {
+	@media (min-width: #{992px}) {
 		.navbar-expand-lg {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
@@ -279,7 +279,7 @@
 			overflow-y: visible;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xl', 1200px)}) {
+	@media (min-width: #{1200px}) {
 		.navbar-expand-xl {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
@@ -330,7 +330,7 @@
 			overflow-y: visible;
 		}
 	}
-	@media (min-width: #{measure('breakpoint-xxl', 1400px)}) {
+	@media (min-width: #{1400px}) {
 		.navbar-expand-xxl {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
@@ -432,16 +432,16 @@
 	}
 	.navbar-dark,
 	.navbar[data-bs-theme='dark'] {
-		--bs-navbar-color: #{'#{swatch("rgba(255, 255, 255, 0.55)")}'};
-		--bs-navbar-hover-color: #{'#{swatch("rgba(255, 255, 255, 0.75)")}'};
-		--bs-navbar-disabled-color: #{'#{swatch("rgba(255, 255, 255, 0.25)")}'};
-		--bs-navbar-active-color: #{'#{swatch("#fff")}'};
-		--bs-navbar-brand-color: #{'#{swatch("#fff")}'};
-		--bs-navbar-brand-hover-color: #{'#{swatch("#fff")}'};
-		--bs-navbar-toggler-border-color: #{'#{swatch("rgba(255, 255, 255, 0.1)")}'};
-		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{swatch('255, 255, 255')}, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
+		--bs-navbar-color: #{'rgba(255, 255, 255, 0.55)'};
+		--bs-navbar-hover-color: #{'rgba(255, 255, 255, 0.75)'};
+		--bs-navbar-disabled-color: #{'rgba(255, 255, 255, 0.25)'};
+		--bs-navbar-active-color: #{'#fff'};
+		--bs-navbar-brand-color: #{'#fff'};
+		--bs-navbar-brand-hover-color: #{'#fff'};
+		--bs-navbar-toggler-border-color: #{'rgba(255, 255, 255, 0.1)'};
+		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{'255, 255, 255'}, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
 	}
 	[data-bs-theme='dark'] .navbar-toggler-icon {
-		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{swatch('255, 255, 255')}, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
+		--bs-navbar-toggler-icon-bg: #{"url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28#{'255, 255, 255'}, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e\")"};
 	}
 }

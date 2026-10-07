@@ -135,7 +135,7 @@
 	.card-group > .card {
 		margin-bottom: var(--bs-card-group-margin);
 	}
-	@media (min-width: #{measure('breakpoint-sm', 576px)}) {
+	@media (min-width: #{576px}) {
 		.card-group {
 			display: flex;
 			flex-flow: row wrap;
