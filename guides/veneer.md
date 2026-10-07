@@ -293,7 +293,29 @@ Import the engine's contract and the names it writes that no sheet rule declares
 
 The browser surface publishes the engine's typed contracts, the plugin families, and their shared mechanics.
 
+### Native
+
+Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
+
+| Name                 | Kind      | Summary                                                              |
+| -------------------- | --------- | -------------------------------------------------------------------- |
+| `Copier`             | class     | Owns a host's cancelable clipboard writes and result notifications.  |
+| `CopierInterface`    | interface | Describes a host whose text can be copied to the clipboard.          |
+| `CopierOptions`      | interface | Configures the initial copy and result hooks.                        |
+| `CopierEventMap`     | interface | Maps copy notifications to their payloads.                           |
+| `COPIER_EVENTS`      | const     | Maps copy hooks to their wire events.                                |
+| `COPIER_DEFAULTS`    | const     | Supplies copy options with no initial hooks.                         |
+| `createCopier`       | function  | Creates or returns the registered copy controller for a text host.   |
+| `createCopierPlugin` | function  | Creates the copy plugin without registering components or listeners. |
+
 ## Methods
+
+#### `CopierInterface`
+
+| Method    | Returns         | Summary                                                                                     |
+| --------- | --------------- | ------------------------------------------------------------------------------------------- |
+| `copy`    | `Promise<void>` | Copies the current host text after a cancelable notification and reports the settled write. |
+| `destroy` | `void`          | Tears the component down and releases every resource it owns.                               |
 
 The core entry exposes the token and class registries without public methods, as the
 `exports the registries and coded error contract` case pins; see the
@@ -952,6 +974,49 @@ The following table records every deliberate difference between Bootstrap's Java
 Each family proof selects its rows by scenario prefix and reads the table in both directions: a difference that no row declares fails the comparison, and a row that no difference uses fails it as unused. The family proofs add controls that delete a row, alter its value, or plant an extra write or row, and each control fails the comparison. The destruction rows compare immediate disposal, and separate unit cases prove that no completion event fires late.
 
 The entry ships stage A of the engine: every plugin on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Stage B, the native surfaces, is designed next inside this chunk.
+
+## Native surfaces
+
+Native surfaces serve concepts Bootstrap does not implement. Each lives in its own module and
+opts in through composition or its factory. Nothing in the Bootstrap engine changes:
+`createBootstrapPlugins()` keeps its plugins and their order, and markup alone enables no native
+behavior on a page that composes only those plugins.
+
+### Copy button
+
+Compose `createCopierPlugin()` after the page's Bootstrap plugins. Use
+`<button type="button" commandfor="HOST_ID" command="--copy">Copy</button>`, where `HOST_ID` is
+the text host's `id`. The plugin routes the button's click to the element its `commandfor`
+attribute names, through the platform's `commandForElement`, and a host that receives any other
+command gains no copier; the browser also dispatches its native `command` event on the host for
+the page's own listeners. An `input` or `textarea` supplies its current
+`value` unchanged. Every other host supplies `textContent` with leading and trailing whitespace
+trimmed. `createCopier(host).copy()` provides the same operation for a page's own control.
+
+| Event              | Detail                                 | Behavior                                                                                                                                                |
+| ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy.vn.copier`   | `text`                                 | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                   |
+| `result.vn.copier` | `text`, with `error` only on rejection | Fires on the host after the write settles. A failure carries the platform's `DOMException`; the copy promise resolves without throwing into the router. |
+
+The write needs user activation or the `clipboard-write` permission in a secure context. The page
+owns read-back and its separate permission requirements. The plugin calls only `writeText`.
+Destroying a controller releases its registry entry and hooks and suppresses pending result
+notifications; a write already handed to the platform cannot be recalled.
+
+The [module proofs](../tests/src/browser/copiers/Copier.test.ts) read copied text by a real paste,
+cover value whitespace, trimmed text, empty text, prevention, teardown, and a real permission
+rejection. The [routing proofs](../tests/src/browser/copiers/plugins.test.ts) drive a native click,
+check its command and source, and prove the composition boundary and nested scope.
+The [purity proof](../tests/src/browser/copiers/index.test.ts) reads the root source and pins the
+Bootstrap plugin order. The [factory proof](../tests/src/browser/copiers/factories.test.ts) checks
+configured identity and replacement after destruction.
+
+### Native departures
+
+The copy button has no Bootstrap counterpart and no departure from a Bootstrap contract.
+
+| Scenario | Path | Bootstrap | Engine | Reason | Proof |
+| -------- | ---- | --------- | ------ | ------ | ----- |
 
 ## Vue entry
 
@@ -2574,6 +2639,14 @@ the `recipe` and `unexcluded` fields of the Tailwind record, which hold 383,412 
 directory out, so the published package carries none of that weight.
 
 ### Interaction
+
+| Specimen        | Control                                                                         | Result                                                                                        | Case                                                                  |
+| --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Tailwind recipe | `Copy recipe`, composed through `createCopierPlugin()` in `app/browser/main.ts` | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection. | `copies the Tailwind recipe through the copy button under every face` |
+
+The [browser journey](../tests/app/browser/integration.test.ts) clicks the recipe's copy button
+under each face, reads the live status, and pastes into a temporary textarea with Control+V to
+compare the clipboard with the recipe text. `Showcase` removes its result listener on teardown.
 
 Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
 floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges

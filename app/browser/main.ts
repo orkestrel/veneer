@@ -3,6 +3,7 @@ import {
 	createBootstrapPlugins,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createCopierPlugin,
 } from '@src/browser'
 import { Showcase } from './Showcase.js'
 
@@ -12,6 +13,7 @@ createVeneer(document, {
 		...createBootstrapPlugins(),
 		createTooltipPlugin({ boot: true }),
 		createPopoverPlugin({ boot: true }),
+		createCopierPlugin(),
 	],
 })
 window.addEventListener('pagehide', () => createVeneer(document).destroy(), { once: true })

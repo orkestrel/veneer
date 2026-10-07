@@ -27,8 +27,18 @@
 		Bootstrap's reboot through a curated copy; and a bare element reads Tailwind's preflight.
 	</p>
 </div>
+<button
+	type="button"
+	class="btn btn-secondary mb-2"
+	commandfor="tailwindcss-recipe"
+	command="--copy"
+>
+	Copy recipe
+</button>
+<output class="ms-2" aria-live="polite" aria-label="Copy status"></output>
 <p class="small text-body-secondary mb-2">Scroll sideways to read the complete recipe.</p>
 <pre
+	id="tailwindcss-recipe"
 	class="bg-body-tertiary border-top border-end border-bottom border-start rounded-2 p-3 mb-4"
 	tabindex="0"
 	role="region"

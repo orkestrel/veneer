@@ -25,3 +25,4 @@ export * from './Registry.js'
 
 export * from './plugins.js'
 export * from './Hold.js'
+export * from './copiers/index.js'

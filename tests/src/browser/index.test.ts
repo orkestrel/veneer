@@ -10,6 +10,11 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'COPIER_DEFAULTS',
+				'COPIER_EVENTS',
+				'Copier',
+				'createCopier',
+				'createCopierPlugin',
 				'ALERT_EVENTS',
 				'Alert',
 				'BUTTON_EVENTS',

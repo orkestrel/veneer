@@ -1,6 +1,6 @@
 import type { ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import { MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
+import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
@@ -112,6 +112,15 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
+		page.querySelector('#tailwindcss-recipe')?.addEventListener(
+			COPIER_EVENTS.result,
+			(event) => {
+				const output = page.querySelector('output[aria-label="Copy status"]')
+				if (output && event instanceof CustomEvent)
+					output.textContent = Object.hasOwn(event.detail, 'error') ? 'Copy failed' : 'Copied'
+			},
+			{ signal },
+		)
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const disclosure = page.querySelector('header details')

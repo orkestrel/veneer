@@ -54,7 +54,12 @@ import {
 	waitForAnimations,
 	waitForState,
 } from '@orkestrel/test/browser'
-import { UNDECLARED_CLASS_NAMES } from '@src/browser'
+import {
+	UNDECLARED_CLASS_NAMES,
+	createBootstrapPlugins,
+	createCopierPlugin,
+	createVeneer,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { commands, page } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
@@ -229,6 +234,41 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('copies the Tailwind recipe through the copy button under every face', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const scope = createVeneer(document, {
+			plugins: [...createBootstrapPlugins(), createCopierPlugin()],
+		})
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste recipe')
+		document.body.append(paste)
+		try {
+			for (const { value: face } of FACES) {
+				await applyFace(face)
+				await typeAccessible('Paste recipe', `Uncopied ${face}`)
+				await pressKeys('{Control>}a{/Control}')
+				await pressKeys('{Control>}c{/Control}')
+				await clickAccessible('button', 'Copy recipe')
+				await waitForText(
+					'copy succeeds',
+					() => readPerception('Tailwind on Bootstrap markup'),
+					'Copied',
+					{ absent: 'Copy failed' },
+				)
+				expect(readPerception('Copy status')).toBe('Copied')
+				await clickAccessible('textbox', 'Paste recipe')
+				await pressKeys('{Control>}a{/Control}')
+				await pressKeys('{Control>}v{/Control}')
+				expect(readValue('textbox', 'Paste recipe')).toBe(
+					resolveAccessible('region', 'Tailwind recipe').textContent.trim(),
+				)
+			}
+		} finally {
+			paste.remove()
+			scope.destroy()
+		}
+	}, 60_000)
+
 	it.each(JOURNEY_PLACEMENTS.containment.filter((variant) => variant === VARIANT))(
 		'keeps every specimen inside its figure under every face at both widths',
 		async () => {
