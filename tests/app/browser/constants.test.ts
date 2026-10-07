@@ -5,12 +5,11 @@ import {
 	DIALOG_STATUS,
 	ENGINE_ROWS,
 	ENGINE_SECTION,
-	FACES,
 	FRAGMENTS,
 	GROUPS,
+	NATIVE_GROUP,
 	OWNERSHIP,
 	SECTIONS,
-	TAILWIND_CLASSES,
 	THEMES,
 	TITLE,
 } from '../../../app/browser/constants.js'
@@ -169,12 +168,15 @@ describe('OWNERSHIP', () => {
 })
 
 describe('SECTIONS', () => {
-	it('leads the Tailwind section with the three faces', () => {
-		const section = SECTIONS.find((entry) => entry.id === 'tailwindcss')
-		expect(section?.title).toBe('Tailwind on Bootstrap markup')
-		expect(section?.lead).toBe(
-			'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components and the utility names both systems declare to the tokens the layer maps.',
-		)
+	it('closes the page with the native module sections, each read from its fragment', () => {
+		const native = SECTIONS.filter((section) => section.group === NATIVE_GROUP)
+		expect(native.map((section) => [section.id, section.title])).toStrictEqual([
+			['sortable-list', 'Sortable list'],
+			['clipboard-copy', 'Clipboard copy'],
+		])
+		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)
+		expect(native.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toStrictEqual([])
+		expect(OWNERSHIP.filter((owner) => owner.section === 'clipboard-copy')).toStrictEqual([])
 	})
 
 	it('carries unique ids and unique titles', () => {
@@ -206,7 +208,6 @@ describe('SECTIONS', () => {
 			'Engine states',
 			'Interactions',
 			'Native',
-			'Tailwind',
 		])
 		const titles = new Set(SECTIONS.map((section) => section.title))
 		expect(GROUPS.filter((group) => titles.has(group.title))).toStrictEqual([])
@@ -238,17 +239,6 @@ describe('SECTIONS', () => {
 				),
 			),
 		).toStrictEqual([[], ['display', 'veneer-stray']])
-	})
-})
-
-describe('TAILWIND_CLASSES', () => {
-	it('is sorted, unique, and disjoint from the registry', () => {
-		expect(TAILWIND_CLASSES).toStrictEqual([...new Set(TAILWIND_CLASSES)].sort())
-		expect(TAILWIND_CLASSES.filter((name) => REGISTERED.has(name))).toStrictEqual([])
-		expect([...TAILWIND_CLASSES, 'btn'].filter((name) => REGISTERED.has(name))).toStrictEqual([
-			'btn',
-		])
-		expect(TAILWIND_CLASSES).toEqual(expect.arrayContaining(['px-8', 'md:flex', 'mt-[1rem]']))
 	})
 })
 
@@ -304,12 +294,7 @@ describe('ENGINE_ROWS', () => {
 })
 
 describe('choices', () => {
-	it('labels the stylesheet and color-mode buttons and titles the page', () => {
-		expect(FACES).toStrictEqual([
-			{ value: 'bootstrap', label: 'Bootstrap' },
-			{ value: 'unexcluded', label: 'Tailwind, no layer' },
-			{ value: 'tailwindcss', label: 'Tailwind + layer' },
-		])
+	it('labels the color-mode buttons and titles the page', () => {
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },
 			{ value: 'dark', label: 'Dark' },

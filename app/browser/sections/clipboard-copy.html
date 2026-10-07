@@ -1,0 +1,88 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-text-title">
+			<div class="card-body">
+				<pre
+					id="clipboard-copy-reference"
+					class="bg-body-tertiary border rounded-2 p-3 mb-3"
+					role="region"
+					aria-label="Dispatch reference"
+				><code>DSP-2048
+Northwind Freight
+Collect 2026-10-08 09:30</code></pre>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					commandfor="clipboard-copy-reference"
+					command="--copy"
+				>
+					Copy reference
+				</button>
+				<output class="ms-2" aria-live="polite" aria-label="Reference copy status"></output>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clipboard-copy-text-title" class="d-block fw-semibold">Copy a text block</span>
+				<span class="d-block text-body-secondary"
+					>The copier copies the block's text with its outer whitespace trimmed.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-field-title">
+			<div class="card-body">
+				<label for="clipboard-copy-consignment" class="form-label">Consignment number</label>
+				<input
+					id="clipboard-copy-consignment"
+					class="form-control mb-3"
+					type="text"
+					value="NWF-55120-RT"
+				/>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					commandfor="clipboard-copy-consignment"
+					command="--copy"
+				>
+					Copy consignment number
+				</button>
+				<output
+					class="ms-2"
+					aria-live="polite"
+					aria-label="Consignment number copy status"
+				></output>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clipboard-copy-field-title" class="d-block fw-semibold">Copy a field value</span>
+				<span class="d-block text-body-secondary"
+					>The copier copies the field's current value, edits included.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="clipboard-copy-note-title">
+			<div class="card-body">
+				<label for="clipboard-copy-note" class="form-label">Collection note</label>
+				<textarea id="clipboard-copy-note" class="form-control mb-3" rows="3">
+Leave parcels at the gatehouse after 18:00.
+Ring the bell twice.</textarea>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					commandfor="clipboard-copy-note"
+					command="--copy"
+				>
+					Copy note
+				</button>
+				<output class="ms-2" aria-live="polite" aria-label="Note copy status"></output>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clipboard-copy-note-title" class="d-block fw-semibold">Copy a note</span>
+				<span class="d-block text-body-secondary"
+					>The copier copies the text area's current value, line breaks included.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

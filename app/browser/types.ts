@@ -1,19 +1,4 @@
 /**
- * Names the face the showcase document holds.
- *
- * @remarks
- * `bootstrap` holds the built Bootstrap sheet alone. `unexcluded` holds the recipe compile without
- * the Veneer import directly before that sheet. `tailwindcss` holds the whole recipe compile alone,
- * which embeds Bootstrap for Tailwind.
- *
- * @example
- * ```ts
- * const face: Face = 'tailwindcss'
- * ```
- */
-export type Face = 'bootstrap' | 'unexcluded' | 'tailwindcss'
-
-/**
  * Names the Bootstrap color mode the document root carries in `data-bs-theme`.
  *
  * @example
@@ -115,9 +100,6 @@ export interface Group {
 /**
  * Describes one page section: its anchor, its unique title, its group, and its one-sentence lead.
  *
- * @remarks
- * `caption`, when present, holds the HTML caption for a section of generated matrix specimens.
- *
  * @example
  * ```ts
  * const section: Section = {
@@ -133,7 +115,6 @@ export interface Section {
 	readonly title: string
 	readonly group: string
 	readonly lead: string
-	readonly caption?: string
 }
 
 /**
@@ -145,8 +126,6 @@ export interface Section {
  * stands for the prefix alone. `section` names the owning section's id. `template` and `title` are
  * present together when the section generates the family as a matrix, `title` naming the one
  * concept that matrix shows, and both are absent when a hand-written fragment shows the family.
- * `note`, when present, is the sentence the matrix figure's caption states after its class list,
- * each backticked span a class or element name.
  *
  * @example
  * ```ts
@@ -165,7 +144,6 @@ export interface Owner {
 	readonly section: string
 	readonly template?: Template
 	readonly title?: string
-	readonly note?: string
 }
 
 /**
@@ -247,9 +225,7 @@ export interface MatrixRow {
  *
  * @remarks
  * `id` names the figure, and its title span takes `ID-title`. `title` is the visible caption title,
- * `code` lists the classes shown, and `body` is the node the card body holds. `note`, when
- * present, is the sentence the caption states after the class list, each backticked span a class or
- * element name.
+ * `code` lists the classes shown, and `body` is the node the card body holds.
  *
  * @example
  * ```ts
@@ -266,5 +242,4 @@ export interface FigureInput {
 	readonly title: string
 	readonly code: string
 	readonly body: Node
-	readonly note?: string
 }

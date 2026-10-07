@@ -3,6 +3,8 @@ import { readStyle, readToken, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import built from '../dist/src/bootstrap/index.css?raw'
+import builtStyles from '../dist/src/styles/index.css?raw'
+import builtThemes from '../dist/src/styles/themes/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
 import keyframes from './fixtures/integration/consumer-keyframes.css?raw'
@@ -19,7 +21,7 @@ import lower from './fixtures/integration/consumer-lower.scss?inline'
 import higher from './fixtures/integration/consumer-higher.scss?inline'
 import same from './fixtures/integration/consumer-bootstrap.scss?inline'
 import { BOOTSTRAP_WITNESSES, LAYER_ORDER, SHEET_LAYERS } from './setup.js'
-import { adoptSheet, readLayerNames } from './setupStyles.js'
+import { adoptSheet, collectLayerClasses, readLayerNames } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
@@ -286,10 +288,6 @@ describe('cross-face composition', () => {
 		},
 	)
 })
-
-import builtStyles from '../dist/src/styles/index.css?raw'
-import builtThemes from '../dist/src/styles/themes/index.css?raw'
-import { collectLayerClasses } from './setupStyles.js'
 
 describe('built sheet layers', () => {
 	it('keeps every pair of built sheets disjoint in each shared layer', () => {

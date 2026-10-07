@@ -1,6 +1,5 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
-import { recipe, unexcluded } from '../../../app/browser/recipe.json'
 import { requireValue } from '@orkestrel/test'
 import {
 	mount,
@@ -23,7 +22,6 @@ import {
 	OWNERSHIP,
 	SECTIONS,
 	SPECIMEN_IMAGE,
-	TAILWIND_CLASSES,
 	THEMES,
 } from '../../../app/browser/constants.js'
 import {
@@ -177,7 +175,7 @@ describe('createSpecimen', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet)
 		await browserPage.viewport(390, 844)
-		const host = mount(createShell(document, 'bootstrap', 'light'))
+		const host = mount(createShell(document, 'light'))
 		try {
 			const chips = [...host.querySelectorAll(`#${section} td .row > div > div`)]
 			expect(chips.length).toBeGreaterThan(100)
@@ -439,42 +437,6 @@ describe('createFigure', () => {
 			host.remove()
 		}
 	})
-
-	it('states a note after the class list with each backticked span as a class token', () => {
-		const figure = createFigure(document, {
-			id: 'veneer-noted',
-			title: 'text-*',
-			code: 'text-{value}',
-			body: document.createElement('div'),
-			note: 'With the layer: the `text-bg-light` frame reads gray-50 beside `bg-white`.',
-		})
-		const caption = requireValue(figure.querySelector('figcaption'))
-		const note = requireValue(caption.lastElementChild)
-		expect(note.className).toBe('d-block text-body-secondary mt-1')
-		expect(note.textContent).toBe(
-			'With the layer: the text-bg-light frame reads gray-50 beside bg-white.',
-		)
-		expect(
-			[...note.querySelectorAll('code')].map((code) => [code.className, code.textContent]),
-		).toStrictEqual([
-			['text-body-secondary text-nowrap', 'text-bg-light'],
-			['text-body-secondary text-nowrap', 'bg-white'],
-		])
-		const plain = createFigure(document, {
-			id: 'veneer-plain',
-			title: 'text-*',
-			code: 'text-{value}',
-			body: document.createElement('div'),
-		})
-		expect(plain.querySelectorAll('figcaption > span')).toHaveLength(1)
-		const text = requireValue(SECTIONS.find((section) => section.id === 'text'))
-		const fixed = requireValue(
-			createSection(document, text, FAMILIES).querySelector('#text-fixed-text-colors figcaption'),
-		)
-		expect(fixed.lastElementChild?.textContent).toContain(
-			'the important text-bg-light rule outranks Tailwind',
-		)
-	})
 })
 
 describe('createEngineTable', () => {
@@ -516,7 +478,7 @@ describe('createEngineTable', () => {
 describe('createSection', () => {
 	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
 	it('keeps disabled engine triggers in their Bootstrap focus order after boot and the frozen alert off the dismiss route', () => {
-		const host = mount(createShell(document, 'bootstrap', 'light'))
+		const host = mount(createShell(document, 'light'))
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		try {
 			const ids = [
@@ -555,44 +517,42 @@ describe('createSection', () => {
 		}
 	})
 
-	it('keeps sizing percentage bars in unclipped ratio frames under every face', () => {
-		for (const css of [sheet, sheet + '\n' + unexcluded, recipe]) {
-			const adopted = adoptSheet(css)
-			const host = mount(document.createElement('div'))
-			host.style.width = '640px'
-			try {
-				for (const axis of ['w', 'h']) {
-					for (const percentage of [25, 50, 75, 100]) {
-						const name = `${axis}-${percentage}`
-						const frame = createShape(document, 'size', name)
-						host.append(frame)
-						const area = requireValue(frame.firstElementChild)
-						const bar = requireValue(area.firstElementChild)
-						const property = axis === 'w' ? 'width' : 'height'
-						expect(
-							Math.abs(
-								bar.getBoundingClientRect()[property] -
-									(area.getBoundingClientRect()[property] * percentage) / 100,
-							),
-						).toBeLessThan(1)
-						expect(getComputedStyle(frame).overflow).toBe('visible')
-						expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(
-							frame.getBoundingClientRect().right + 1,
-						)
-						expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-							frame.getBoundingClientRect().bottom + 1,
-						)
-						frame.remove()
-					}
+	it('keeps sizing percentage bars in unclipped ratio frames', () => {
+		const adopted = adoptSheet(sheet)
+		const host = mount(document.createElement('div'))
+		host.style.width = '640px'
+		try {
+			for (const axis of ['w', 'h']) {
+				for (const percentage of [25, 50, 75, 100]) {
+					const name = `${axis}-${percentage}`
+					const frame = createShape(document, 'size', name)
+					host.append(frame)
+					const area = requireValue(frame.firstElementChild)
+					const bar = requireValue(area.firstElementChild)
+					const property = axis === 'w' ? 'width' : 'height'
+					expect(
+						Math.abs(
+							bar.getBoundingClientRect()[property] -
+								(area.getBoundingClientRect()[property] * percentage) / 100,
+						),
+					).toBeLessThan(1)
+					expect(getComputedStyle(frame).overflow).toBe('visible')
+					expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(
+						frame.getBoundingClientRect().right + 1,
+					)
+					expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+						frame.getBoundingClientRect().bottom + 1,
+					)
+					frame.remove()
 				}
-			} finally {
-				host.remove()
-				adopted.release()
 			}
+		} finally {
+			host.remove()
+			adopted.release()
 		}
 	})
 	it('orders shadows by size and leaves contextual colors and shadows on the page surface', () => {
-		const host = createShell(document, 'bootstrap', 'light')
+		const host = createShell(document, 'light')
 		expect(
 			[...host.querySelectorAll('#shadows tbody th')].map((row) => row.textContent),
 		).toStrictEqual(['none', 'sm', 'default', 'lg'])
@@ -603,101 +563,94 @@ describe('createSection', () => {
 		expect(createSpecimen(document, 'raise', 'shadow').hasAttribute('data-bs-theme')).toBe(false)
 	})
 
-	it.each([sheet, recipe])(
-		'gives wrapping flex specimens separate lines and free cross-axis space',
-		(stylesheet) => {
-			const adopted = adoptSheet(stylesheet)
-			const host = mount(document.createElement('div'))
-			host.className = 'w-25'
-			host.append(
-				createShape(document, 'wrap', 'flex-wrap'),
-				createShape(document, 'wrap', 'flex-nowrap'),
-				createShape(document, 'wrap', 'align-content-start'),
-				createShape(document, 'wrap', 'align-content-end'),
+	it('gives wrapping flex specimens separate lines and free cross-axis space', () => {
+		const adopted = adoptSheet(sheet)
+		const host = mount(document.createElement('div'))
+		host.className = 'w-25'
+		host.append(
+			createShape(document, 'wrap', 'flex-wrap'),
+			createShape(document, 'wrap', 'flex-nowrap'),
+			createShape(document, 'wrap', 'align-content-start'),
+			createShape(document, 'wrap', 'align-content-end'),
+		)
+		try {
+			const wrap = requireValue(host.querySelector('.flex-wrap'))
+			const lines = [...wrap.children].map((child) => child.getBoundingClientRect().top)
+			expect(new Set(lines).size).toBe(2)
+			expect(wrap.getBoundingClientRect().height).toBeGreaterThan(
+				[...wrap.children].reduce(
+					(height, child) => height + child.getBoundingClientRect().height,
+					0,
+				),
 			)
-			try {
-				const wrap = requireValue(host.querySelector('.flex-wrap'))
-				const lines = [...wrap.children].map((child) => child.getBoundingClientRect().top)
-				expect(new Set(lines).size).toBe(2)
-				expect(wrap.getBoundingClientRect().height).toBeGreaterThan(
-					[...wrap.children].reduce(
-						(height, child) => height + child.getBoundingClientRect().height,
-						0,
-					),
-				)
-				const start = requireValue(host.querySelector('[class$="align-content-start"]'))
-				const end = requireValue(host.querySelector('.align-content-end'))
-				const nowrap = requireValue(host.querySelector('.flex-nowrap'))
-				expect(
-					new Set([...nowrap.children].map((child) => child.getBoundingClientRect().top)).size,
-				).toBe(1)
-				const bounds = nowrap.getBoundingClientRect()
-				expect(
-					[...nowrap.children].map((child) => {
-						const box = child.getBoundingClientRect()
-						return (
-							box.left >= bounds.left &&
-							box.right <= bounds.right &&
-							box.top >= bounds.top &&
-							box.bottom <= bounds.bottom
-						)
-					}),
-				).toStrictEqual([true, true, true, true])
-				expect(
-					requireValue(end.firstElementChild).getBoundingClientRect().top -
-						end.getBoundingClientRect().top,
-				).toBeGreaterThan(
-					requireValue(start.firstElementChild).getBoundingClientRect().top -
-						start.getBoundingClientRect().top,
-				)
-			} finally {
-				host.remove()
-				adopted.release()
-			}
-		},
-	)
+			const start = requireValue(host.querySelector('[class$="align-content-start"]'))
+			const end = requireValue(host.querySelector('.align-content-end'))
+			const nowrap = requireValue(host.querySelector('.flex-nowrap'))
+			expect(
+				new Set([...nowrap.children].map((child) => child.getBoundingClientRect().top)).size,
+			).toBe(1)
+			const bounds = nowrap.getBoundingClientRect()
+			expect(
+				[...nowrap.children].map((child) => {
+					const box = child.getBoundingClientRect()
+					return (
+						box.left >= bounds.left &&
+						box.right <= bounds.right &&
+						box.top >= bounds.top &&
+						box.bottom <= bounds.bottom
+					)
+				}),
+			).toStrictEqual([true, true, true, true])
+			expect(
+				requireValue(end.firstElementChild).getBoundingClientRect().top -
+					end.getBoundingClientRect().top,
+			).toBeGreaterThan(
+				requireValue(start.firstElementChild).getBoundingClientRect().top -
+					start.getBoundingClientRect().top,
+			)
+		} finally {
+			host.remove()
+			adopted.release()
+		}
+	})
 
 	it('keeps overflow visible outside its frame and hints before the specimen scrollers', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			for (const stylesheet of [sheet, recipe]) {
-				const adopted = adoptSheet(stylesheet)
-				const host = mount(createShell(document, 'bootstrap', 'light'))
-				try {
-					for (const width of [390, 1280]) {
-						await browserPage.viewport(width, 844)
-						const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
-						expect(getComputedStyle(visible).overflow).toBe('visible')
-						expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
-						const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
-						expect(scrollers.length).toBeGreaterThan(0)
-						for (const scroller of scrollers) {
-							expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
-							expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
-							const reservation = requireValue(scroller.closest('.ratio.ratio-1x1'))
-							expect(reservation.previousElementSibling?.textContent).toBe(
-								'Scroll sideways where the content exceeds the frame.',
-							)
-							expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe(
-								stylesheet === sheet ? '48px' : '20px',
-							)
-						}
-						const clearances = scrollers
-							.filter((frame) => [...frame.classList].some((name) => name.endsWith('-visible')))
-							.map(
-								(frame) =>
-									requireValue(frame.closest('td')).getBoundingClientRect().bottom -
-									requireValue(frame.querySelector('p:last-child')).getBoundingClientRect().bottom,
-							)
-						expect(clearances).toHaveLength(3)
-						for (const clearance of clearances) expect(clearance).toBeGreaterThan(0)
-						for (const table of host.querySelectorAll('#overflow .table-responsive'))
-							expect(table.scrollHeight).toBe(table.clientHeight)
+			const adopted = adoptSheet(sheet)
+			const host = mount(createShell(document, 'light'))
+			try {
+				for (const width of [390, 1280]) {
+					await browserPage.viewport(width, 844)
+					const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
+					expect(getComputedStyle(visible).overflow).toBe('visible')
+					expect(getComputedStyle(requireValue(visible.parentElement)).overflow).toBe('visible')
+					const scrollers = [...host.querySelectorAll('#overflow td [role="region"]')]
+					expect(scrollers.length).toBeGreaterThan(0)
+					for (const scroller of scrollers) {
+						expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+						expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+						const reservation = requireValue(scroller.closest('.ratio.ratio-1x1'))
+						expect(reservation.previousElementSibling?.textContent).toBe(
+							'Scroll sideways where the content exceeds the frame.',
+						)
+						expect(getComputedStyle(requireValue(scroller.closest('td'))).paddingTop).toBe('48px')
 					}
-				} finally {
-					host.remove()
-					adopted.release()
+					const clearances = scrollers
+						.filter((frame) => [...frame.classList].some((name) => name.endsWith('-visible')))
+						.map(
+							(frame) =>
+								requireValue(frame.closest('td')).getBoundingClientRect().bottom -
+								requireValue(frame.querySelector('p:last-child')).getBoundingClientRect().bottom,
+						)
+					expect(clearances).toHaveLength(3)
+					for (const clearance of clearances) expect(clearance).toBeGreaterThan(0)
+					for (const table of host.querySelectorAll('#overflow .table-responsive'))
+						expect(table.scrollHeight).toBe(table.clientHeight)
 				}
+			} finally {
+				host.remove()
+				adopted.release()
 			}
 		} finally {
 			await browserPage.viewport(original.width, original.height)
@@ -894,20 +847,13 @@ describe('createChoices', () => {
 })
 
 describe('createShell', () => {
-	it.each([
-		['bootstrap', 'light'],
-		['bootstrap', 'dark'],
-		['unexcluded', 'light'],
-		['unexcluded', 'dark'],
-		['tailwindcss', 'light'],
-		['tailwindcss', 'dark'],
-	] as const)('presses %s and %s and reads them in the status line', (face, theme) => {
-		const page = mount(createShell(document, face, theme))
+	it.each(['light', 'dark'] as const)('presses %s and reads it in the status line', (theme) => {
+		const page = mount(createShell(document, theme))
 		try {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
-			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([face, theme])
+			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
-			expect(controls).toHaveLength(6)
+			expect(controls).toHaveLength(3)
 			for (const control of controls) {
 				expect(control.className).toBe(
 					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
@@ -915,14 +861,14 @@ describe('createShell', () => {
 			}
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
-			expect(status.textContent).toBe(describeState(face, theme))
+			expect(status.textContent).toBe(describeState(theme))
 		} finally {
 			page.remove()
 		}
 	})
 
 	it('builds the skip link, banner, controls, contents region, and main landmark', () => {
-		const page = mount(createShell(document, 'bootstrap', 'light'))
+		const page = mount(createShell(document, 'light'))
 		try {
 			const skip = requireValue(page.firstElementChild)
 			expect(readRole(skip)).toBe('link')
@@ -935,7 +881,7 @@ describe('createShell', () => {
 			expect(header.firstElementChild?.className).toBe(
 				'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
 			)
-			expect(header.querySelector('[aria-label="Stylesheets"]')?.parentElement?.className).toBe(
+			expect(header.querySelector('[aria-label="Color mode"]')?.parentElement?.className).toBe(
 				'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 			)
 			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([])
@@ -958,17 +904,14 @@ describe('createShell', () => {
 			const status = requireValue(header.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
 			expect(status.className).toBe('visually-hidden')
-			expect(status.textContent).toBe('Bootstrap, light color mode')
+			expect(status.textContent).toBe('Light color mode')
 			expect(
 				[...header.querySelectorAll('[role="group"]')].map((group) => [
 					readName(group),
 					[...group.querySelectorAll('button')].map((button) => readName(button)),
 				]),
-			).toStrictEqual([
-				['Stylesheets', ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']],
-				['Color mode', ['Light', 'Dark']],
-			])
-			expect(header.querySelectorAll('button')).toHaveLength(5)
+			).toStrictEqual([['Color mode', ['Light', 'Dark']]])
+			expect(header.querySelectorAll('button')).toHaveLength(2)
 			const summary = requireValue(header.querySelector('summary'))
 			expect(readRole(summary)).toBe('button')
 			expect(readName(summary)).toBe('Contents')
@@ -1009,7 +952,7 @@ describe('createShell', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet)
 		await browserPage.viewport(1280, 800)
-		const host = mount(createShell(document, 'bootstrap', 'light'))
+		const host = mount(createShell(document, 'light'))
 		try {
 			const sticky = requireValue(
 				host.querySelector('section[aria-label="Contents"] > .sticky-lg-top'),
@@ -1024,7 +967,7 @@ describe('createShell', () => {
 	})
 
 	it('heads every group and renders every section in page order', () => {
-		const page = createShell(document, 'bootstrap', 'light')
+		const page = createShell(document, 'light')
 		const main = requireValue(page.querySelector('main'))
 		expect(main.querySelectorAll(':scope > div')).toHaveLength(GROUPS.length)
 		expect(
@@ -1069,18 +1012,11 @@ describe('createShell', () => {
 		).toStrictEqual([planted])
 	})
 
-	it('carries only registry, engine marker, icon, and Tailwind class tokens, no style attribute, and unique ids', () => {
-		const page = createShell(document, 'tailwindcss', 'dark')
-		const admitted = new Set([
-			...REGISTRY,
-			UNDECLARED_CLASS_NAMES.slide,
-			...ICON_TOKENS,
-			...TAILWIND_CLASSES,
-		])
+	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
+		const page = createShell(document, 'dark')
+		const admitted = new Set([...REGISTRY, UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS])
 		expect(
-			[...readClasses(createShell(document, 'unexcluded', 'light'))].filter(
-				(token) => !admitted.has(token),
-			),
+			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])

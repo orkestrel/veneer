@@ -2,16 +2,12 @@ import type {
 	Breakpoint,
 	Choice,
 	EngineRow,
-	Face,
 	Group,
 	Owner,
 	Section,
 	Template,
 	Theme,
 } from './types.js'
-import borders from './sections/borders.html?raw'
-import gutters from './sections/gutters.html?raw'
-import shadows from './sections/shadows.html?raw'
 
 /**
  * Holds the document title the showcase sets.
@@ -22,20 +18,6 @@ import shadows from './sections/shadows.html?raw'
  * ```
  */
 export const TITLE = 'Veneer showcase'
-
-/**
- * Lists the faces in button order, each with the label of the button that selects it.
- *
- * @example
- * ```ts
- * FACES.map((face) => face.label) // ['Bootstrap', 'Tailwind, no layer', 'Tailwind + layer']
- * ```
- */
-export const FACES: ReadonlyArray<Choice<Face>> = Object.freeze([
-	Object.freeze({ value: 'bootstrap', label: 'Bootstrap' }),
-	Object.freeze({ value: 'unexcluded', label: 'Tailwind, no layer' }),
-	Object.freeze({ value: 'tailwindcss', label: 'Tailwind + layer' }),
-])
 
 /**
  * Lists the color modes in button order, each with the label of the button that selects it.
@@ -72,7 +54,7 @@ export const NATIVE_GROUP = 'native'
 
 /**
  * Lists the page groups in Bootstrap's documentation order, then the engine-state, interaction, and
- * native and Tailwind groups.
+ * native groups.
  *
  * @example
  * ```ts
@@ -89,7 +71,6 @@ export const GROUPS: readonly Group[] = Object.freeze([
 	Object.freeze({ id: 'engine', title: 'Engine states' }),
 	Object.freeze({ id: 'interactions', title: 'Interactions' }),
 	Object.freeze({ id: NATIVE_GROUP, title: 'Native' }),
-	Object.freeze({ id: 'tailwindcss', title: 'Tailwind' }),
 ])
 
 /**
@@ -131,7 +112,6 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Gutters',
 		group: 'layout',
 		lead: 'Horizontal and vertical gutters between the columns of a row.',
-		caption: gutters,
 	}),
 	Object.freeze({
 		id: 'typography',
@@ -426,7 +406,6 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Borders',
 		group: 'utilities',
 		lead: 'Border opacity, widths, sides, and colors, then corner sizes on every corner and on each side.',
-		caption: borders,
 	}),
 	Object.freeze({
 		id: 'display',
@@ -487,7 +466,6 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Shadows',
 		group: 'utilities',
 		lead: 'Box shadows from none to large.',
-		caption: shadows,
 	}),
 	Object.freeze({
 		id: 'sizing',
@@ -544,10 +522,10 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Reorder dispatch priorities with a grip, or focus a grip and press Alt + Arrow Up or Down.',
 	}),
 	Object.freeze({
-		id: 'tailwindcss',
-		title: 'Tailwind on Bootstrap markup',
-		group: 'tailwindcss',
-		lead: 'Bootstrap markup and Tailwind utilities under the three faces, from bare elements through curated components and the utility names both systems declare to the tokens the layer maps.',
+		id: 'clipboard-copy',
+		title: 'Clipboard copy',
+		group: NATIVE_GROUP,
+		lead: 'Copy a text block, a field value, or a note with a command button; the status beside each button reports the result.',
 	}),
 ])
 
@@ -1129,7 +1107,6 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		section: 'text',
 		template: 'text',
 		title: 'Fixed text colors',
-		note: "Bootstrap only and without the layer: the light frame reads white from the `bg-white` class. With the layer: it reads the mapped light color, gray-50, because the important `text-bg-light` rule outranks Tailwind's `bg-white` class.",
 	}),
 	Object.freeze({
 		prefix: 'text',
@@ -1211,34 +1188,6 @@ export const FLUID_TEMPLATES: ReadonlySet<Template> = new Set<Template>(['row', 
  * ```
  */
 export const ENGINE_SECTION = 'engine-states'
-
-/**
- * Lists, sorted and unique, the Tailwind classes the showcase places beside Bootstrap's.
- *
- * @remarks
- * No member is a Bootstrap registry class, so each one reads only under both Tailwind faces.
- *
- * @example
- * ```ts
- * TAILWIND_CLASSES.includes('px-8') // true
- * ```
- */
-export const TAILWIND_CLASSES: readonly string[] = Object.freeze([
-	'bg-sky-500',
-	'divide-y',
-	'grid',
-	'grid-cols-3',
-	'md:flex',
-	'mt-[1rem]',
-	'px-8',
-	'ring-2',
-	'ring-sky-500',
-	'rounded-full',
-	'shadow-xl',
-	'size-12',
-	'space-y-2',
-	'tracking-wide',
-])
 
 /**
  * Lists each Bootstrap JavaScript module with the registry classes it writes, the sections that
@@ -1362,19 +1311,11 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries(
-			import.meta.glob<string>(
-				[
-					'./sections/*.html',
-					'!./sections/borders.html',
-					'!./sections/gutters.html',
-					'!./sections/shadows.html',
-				],
-				{
-					eager: true,
-					query: '?raw',
-					import: 'default',
-				},
-			),
+			import.meta.glob<string>('./sections/*.html', {
+				eager: true,
+				query: '?raw',
+				import: 'default',
+			}),
 		).map(([path, markup]): readonly [string, string] => [
 			path.slice('./sections/'.length, -'.html'.length),
 			markup,

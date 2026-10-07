@@ -1,5 +1,5 @@
-import type { Breakpoint, Face, Matrix, MatrixRow, Owner, Theme, Variant } from './types.js'
-import { BREAKPOINTS, FACES } from './constants.js'
+import type { Breakpoint, Matrix, MatrixRow, Owner, Theme, Variant } from './types.js'
+import { BREAKPOINTS, THEMES } from './constants.js'
 
 /**
  * Collects every class name at the leaves of a registry tree, in key order.
@@ -112,20 +112,19 @@ export function parseUtility(
 }
 
 /**
- * Describes the selected face and color mode as the status line reads them.
+ * Describes the selected color mode as the status line reads it.
  *
- * @param face - The selected face.
  * @param theme - The selected color mode.
- * @returns The face's button label, then the color mode.
+ * @returns The color mode's button label, then `color mode`.
  *
  * @example
  * ```ts
- * describeState('tailwindcss', 'dark') // 'Tailwind + layer, dark color mode'
+ * describeState('dark') // 'Dark color mode'
  * ```
  */
-export function describeState(face: Face, theme: Theme): string {
-	const label = FACES.find((choice) => choice.value === face)?.label ?? face
-	return `${label}, ${theme} color mode`
+export function describeState(theme: Theme): string {
+	const label = THEMES.find((choice) => choice.value === theme)?.label ?? theme
+	return `${label} color mode`
 }
 
 /**

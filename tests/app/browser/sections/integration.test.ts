@@ -3,24 +3,13 @@ import { readClasses } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import {
-	FRAGMENTS,
-	OWNERSHIP,
-	SECTIONS,
-	TAILWIND_CLASSES,
-} from '../../../../app/browser/constants.js'
+import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
-import { PERCENTAGE_NAMES } from '../../../setupBrowser.js'
-import { scanSheetRules } from '../../../setupStyles.js'
-import { shared } from '../../../fixtures/tailwindcss/comparison.json'
-import sheet from '../../../../dist/src/bootstrap/index.css?raw'
-import { unexcluded } from '../../../../app/browser/recipe.json'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
-const TAILWIND_SECTION = 'tailwindcss'
 // A live section shows registry classes its static specimens own, so it owns no row itself.
 const LIVE_GROUP = 'interactions'
 const ICON_TOKENS: ReadonlySet<string> = new Set(
@@ -44,61 +33,13 @@ const ROUTES =
 	'[data-bs-toggle], [data-bs-dismiss], [data-bs-target], [data-bs-slide], [data-bs-slide-to]'
 
 describe('section census', () => {
-	it('returns percentage names to Bootstrap markup beyond the sizing matrix', () => {
-		const stylesheet = new CSSStyleSheet()
-		stylesheet.replaceSync(sheet)
-		const rules = scanSheetRules(stylesheet)
-		const tailwind = new CSSStyleSheet()
-		tailwind.replaceSync(unexcluded)
-		// Grid and component widths also declare percentages; the disputed names map to spacing.
-		const spacing = new Set(
-			scanSheetRules(tailwind).flatMap(({ rule }) =>
-				rule instanceof CSSStyleRule &&
-				Array.from(rule.style).some((property) =>
-					rule.style.getPropertyValue(property).includes('var(--spacing)'),
-				)
-					? rule.selectorText.split(',').map((selector) => selector.trim())
-					: [],
-			),
-		)
-		expect([...PERCENTAGE_NAMES].sort()).toStrictEqual(
-			shared
-				.filter(
-					(name) =>
-						spacing.has(`.${CSS.escape(name)}`) &&
-						rules.some(
-							({ rule }) =>
-								rule instanceof CSSStyleRule &&
-								rule.selectorText
-									.split(',')
-									.map((selector) => selector.trim())
-									.includes(`.${CSS.escape(name)}`) &&
-								Array.from(rule.style).some((property) =>
-									rule.style.getPropertyValue(property).includes('%'),
-								),
-						),
-				)
-				.sort(),
-		)
-		const carousel = createSection(
-			document,
-			requireValue(SECTIONS.find((section) => section.id === 'carousel')),
-			FAMILIES,
-		)
-		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(12)
-		expect(carousel.querySelector('.carousel-item img.col-12')).toBeNull()
-		const first = requireValue(carousel.querySelector('.carousel-item img.w-100'))
-		first.classList.remove('w-100')
-		expect(carousel.querySelectorAll('.carousel-item img.w-100')).toHaveLength(11)
-	})
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
 		'%s shows every class it owns and only admitted classes',
 		(_title, section) => {
 			const owned = [...FAMILIES]
 				.filter(([owner]) => owner.section === section.id)
 				.flatMap(([, names]) => names)
-			const required = section.id === TAILWIND_SECTION ? [...owned, ...TAILWIND_CLASSES] : owned
-			expect(required.length > 0).toBe(
+			expect(owned.length > 0).toBe(
 				section.group !== LIVE_GROUP &&
 					section.group !==
 						Object.values(
@@ -117,12 +58,8 @@ describe('section census', () => {
 			).toBe(true)
 			const element = createSection(document, section, FAMILIES)
 			const tokens = readClasses(element)
-			expect(required.filter((name) => !tokens.has(name))).toStrictEqual([])
-			const admitted = new Set([
-				...ADMITTED,
-				...(section.id === TAILWIND_SECTION ? TAILWIND_CLASSES : []),
-			])
-			expect([...tokens].filter((token) => !admitted.has(token))).toStrictEqual([])
+			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
+			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
 			expect(
 				[...element.querySelectorAll('figure.card')].filter(
@@ -133,9 +70,7 @@ describe('section census', () => {
 							: 'card mb-0'),
 				),
 			).toStrictEqual([])
-			expect(
-				section.id === TAILWIND_SECTION ? 0 : element.querySelectorAll('[hidden]').length,
-			).toBe(0)
+			expect(element.querySelectorAll('[hidden]')).toHaveLength(0)
 		},
 	)
 
@@ -238,85 +173,6 @@ describe('section census', () => {
 			} finally {
 				previous.after(column)
 			}
-		}
-	})
-
-	it('places each Tailwind specimen in the copy order with its caption title', () => {
-		const section = requireValue(SECTIONS.find((entry) => entry.id === TAILWIND_SECTION))
-		const element = createSection(document, section, FAMILIES)
-		const expected = [
-			"Bootstrap card on Tailwind's reset",
-			'Bare heading beside a heading class',
-			'Bare image and list',
-			'Bare inline code and small text',
-			'Hidden attribute with a display utility',
-			'Icon in a Bootstrap button',
-			'Image in a Bootstrap figure',
-			'Bootstrap modal and offcanvas titles',
-			'Link in a Bootstrap alert',
-			'Bootstrap pagination list',
-			'Bootstrap table with bare cells',
-			'Bootstrap checkbox',
-			'Collapse, a name both systems declare',
-			'Container, a name both systems declare',
-			'Tailwind padding on a Bootstrap button',
-			'Tailwind grid in a card body',
-			'Tailwind variant at the md breakpoint',
-			'Arbitrary margin value',
-			'Tailwind color, ring, shadow, and size',
-			'Tailwind dividers and vertical spacing',
-			'Shared spacing, border, and radius',
-			'Border width without a border style',
-			'Pill radius beside rounded-full',
-			'Responsive alignment at the md breakpoint',
-			'Primary button, page link, and focus ring',
-			'Primary table colors',
-			'Radius and shadow scales',
-			'Mapped sm breakpoint',
-		]
-		expect(
-			Array.from(element.querySelectorAll('figure.card > figcaption > span:first-child'), (title) =>
-				title.textContent.trim(),
-			),
-		).toStrictEqual(expected)
-		const columns = Array.from(element.querySelectorAll(':scope > .row > div'))
-		requireValue(columns[0]).before(requireValue(columns[1]))
-		expect(
-			Array.from(element.querySelectorAll('figure.card > figcaption > span:first-child'), (title) =>
-				title.textContent.trim(),
-			),
-		).not.toStrictEqual(expected)
-	})
-
-	it('keeps chrome classes off every replaced name', () => {
-		const elements = SECTIONS.map((section) => createSection(document, section, FAMILIES))
-		const figures = elements.flatMap((element) =>
-			Array.from(element.querySelectorAll('figure.card[aria-labelledby]')),
-		)
-		expect(figures.length).toBeGreaterThan(0)
-		const chrome = figures.flatMap((figure) => [
-			figure,
-			requireValue(figure.parentElement),
-			...figure.querySelectorAll(':scope > .card-body'),
-		])
-		for (const name of new Set(['h-100', 'rounded', 'border', 'gap-3', ...PERCENTAGE_NAMES])) {
-			const population =
-				name === 'gap-3' || (name !== 'h-100' && PERCENTAGE_NAMES.includes(name))
-					? figures.flatMap((figure) => Array.from(figure.querySelectorAll(':scope > .card-body')))
-					: chrome
-			expect(population.filter((element) => element.classList.contains(name))).toStrictEqual([])
-			const planted = requireValue(population[0])
-			planted.classList.add(name)
-			try {
-				expect(() =>
-					expect(population.filter((element) => element.classList.contains(name))).toStrictEqual(
-						[],
-					),
-				).toThrow('to strictly equal')
-			} finally {
-				planted.classList.remove(name)
-			}
-			expect(population.filter((element) => element.classList.contains(name))).toStrictEqual([])
 		}
 	})
 

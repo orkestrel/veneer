@@ -1,7 +1,6 @@
 import type {
 	Choice,
 	EngineRow,
-	Face,
 	FigureInput,
 	Group,
 	Matrix,
@@ -14,7 +13,6 @@ import { CLASS_NAMES } from '@src/core'
 import {
 	ENGINE_ROWS,
 	ENGINE_SECTION,
-	FACES,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
 	GROUPS,
@@ -464,15 +462,13 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  * Creates one specimen figure in the showcase's card convention.
  *
  * @param document - The document that owns the figure.
- * @param input - The figure's id, title, class list, body, and optional note.
+ * @param input - The figure's id, title, class list, and body.
  * @returns A `figure.card.flex-fill` labelled by its caption title, holding the body in a card body and
- * the title, the `createClassList` list of `input.code`, and any note in a footer caption.
+ * the title and the `createClassList` list of `input.code` in a footer caption.
  *
  * @remarks
  * `input.id` is the figure id, and the caption's title span takes the id `ID-title`. The figure
- * fills its grid column, so two figures in one grid row share one height. A note renders as a
- * `span.d-block.text-body-secondary.mt-1` element after the class list, each backticked span of
- * `input.note` as a `code` element in the class list's tone.
+ * fills its grid column, so two figures in one grid row share one height.
  *
  * @example
  * ```ts
@@ -491,19 +487,6 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
 	const title = buildElement(document, 'span', 'd-block fw-semibold', input.title)
 	title.id = `${input.id}-title`
 	caption.append(title, createClassList(document, input.code))
-	if (input.note !== undefined) {
-		const note = buildElement(document, 'span', 'd-block text-body-secondary mt-1')
-		note.append(
-			...input.note
-				.split('`')
-				.map((part, index) =>
-					index % 2 === 1
-						? buildElement(document, 'code', 'text-body-secondary text-nowrap', part)
-						: part,
-				),
-		)
-		caption.append(note)
-	}
 	figure.append(body, caption)
 	return figure
 }
@@ -578,8 +561,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * Background and overflow matrices also span the grid to keep swatches and labels clear.
  * The section's fragment markup from `FRAGMENTS` follows when it exists, each class list a figure
  * caption holds rendered through `createClassList`; a fragment section whose file is absent renders
- * its heading and lead alone. A generated section's `caption` follows its matrices; the Shadows
- * section appends it to the Shadow sizes figure's caption.
+ * its heading and lead alone.
  *
  * @example
  * ```ts
@@ -655,25 +637,21 @@ export function createSection(
 				title,
 				code: renderPattern(owner.prefix, matrix),
 				body,
-				...(owner.note === undefined ? {} : { note: owner.note }),
 			}),
 		)
 		grid.append(cell)
 	}
 	if (grid.childElementCount > 0) element.append(grid)
-	const markup = FRAGMENTS[section.id] ?? section.caption
+	const markup = FRAGMENTS[section.id]
 	if (markup !== undefined) {
 		const template = document.createElement('template')
 		template.innerHTML = markup
 		for (const code of template.content.querySelectorAll('figcaption.card-footer > code')) {
 			code.replaceWith(createClassList(document, code.textContent))
 		}
-		for (const code of template.content.querySelectorAll(
-			section.caption === undefined ? 'figcaption code' : 'code',
-		))
+		for (const code of template.content.querySelectorAll('figcaption code'))
 			code.classList.add('text-body-secondary', 'text-nowrap')
-		const destination = section.id === 'shadows' ? element.querySelector('figcaption') : element
-		destination?.append(template.content)
+		element.append(template.content)
 	}
 	return element
 }
@@ -781,13 +759,12 @@ export function createChoices<TValue extends string>(
  * group of sections, each group a `div` holding its `h2` heading and its sections.
  *
  * @param document - The document that owns the page.
- * @param face - The selected face, pressed in the Stylesheets group.
  * @param theme - The selected color mode, pressed in the Color mode group.
  * @returns A detached `div` holding the page.
  *
  * @remarks
- * The Stylesheets and Color mode groups come from `createChoices`, and the status line reads
- * `describeState(face, theme)`. The contents region `section#contents` renders one navigation inside
+ * The Color mode group comes from `createChoices`, and the status line reads
+ * `describeState(theme)`. The contents region `section#contents` renders one navigation inside
  * `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below the `lg` breakpoint it is a
  * hidden fixed drawer that the header's `Contents` disclosure controls, and from `lg` it is a sticky
  * sidebar that scrolls within the viewport height, where the disclosure does not render. Every
@@ -795,11 +772,11 @@ export function createChoices<TValue extends string>(
  *
  * @example
  * ```ts
- * const page = createShell(document, 'bootstrap', 'light')
- * page.querySelector('[role="status"]')?.textContent // 'Bootstrap, light color mode'
+ * const page = createShell(document, 'light')
+ * page.querySelector('[role="status"]')?.textContent // 'Light color mode'
  * ```
  */
-export function createShell(document: Document, face: Face, theme: Theme): HTMLElement {
+export function createShell(document: Document, theme: Theme): HTMLElement {
 	const page = buildElement(document, 'div')
 	const skip = buildElement(
 		document,
@@ -841,15 +818,10 @@ export function createShell(document: Document, face: Face, theme: Theme): HTMLE
 	)
 	summary.setAttribute('aria-controls', 'contents-panel')
 	disclosure.append(summary)
-	const status = buildElement(document, 'p', 'visually-hidden', describeState(face, theme))
+	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
-	controls.append(
-		createChoices(document, 'Stylesheets', FACES, face, theme),
-		createChoices(document, 'Color mode', THEMES, theme, theme),
-		disclosure,
-		status,
-	)
+	controls.append(createChoices(document, 'Color mode', THEMES, theme, theme), disclosure, status)
 	bar.append(brand, controls)
 	header.append(bar)
 

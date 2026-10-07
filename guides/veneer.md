@@ -1386,7 +1386,7 @@ and the owned layers; see the [styles proofs](../tests/src/styles/index.test.ts)
 `ships the shared order with only theme blocks and no fabricated defaults` case pins that the built
 `./styles` sheet carries no `data-vn-theme` selector; see the
 [theme pack proofs](../tests/src/styles/themes/index.test.ts). The
-`resolves the same cascade in all 24 sheet permutations` case pins that a `surfaces` rule wins over
+`resolves the same cascade in all 6 sheet permutations` case pins that a `surfaces` rule wins over
 a `bootstrap` rule on the same class in every load order.
 
 Your overrides over the sheet resolve as the following table states:
@@ -1394,7 +1394,7 @@ Your overrides over the sheet resolve as the following table states:
 | Override                                    | Result                                        | Proof                                                            |
 | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
 | An unlayered normal rule at any specificity | Wins over every rule the sheet writes         | `lets an unlayered rule beat both faces (consumer position: %s)` |
-| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 24 sheet permutations`         |
+| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 6 sheet permutations`         |
 
 ## Theme packs
 
@@ -1467,7 +1467,7 @@ the consumer case pins against the `bootstrap` layer; see the
 Every Veneer sheet opens with the same order statement. The first statement a page reads fixes the
 order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first
 fixes the order and the others add nothing. The
-`resolves the same cascade in all 24 sheet permutations` case loads the fixture of every published
+`resolves the same cascade in all 6 sheet permutations` case loads the fixture of every published
 sheet in every order and reads one layer order and one resolved style; see the
 [composition proofs](../tests/integration.test.ts).
 
@@ -1613,7 +1613,7 @@ Contents link reachable while the drawer is open, and reads the panel sticky wit
 class after a resize to 1280 × 800; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 At 390 px the `J1 arrives on the showcase and reads its header, state, and contents` case opens the
 folded index before it reads it, the
-`J2 reaches the skip link, the five header buttons, the contents, and a specimen field by keyboard`
+`J2 reaches the skip link, the color mode buttons, the contents, and a specimen field by keyboard`
 case opens and folds it by keyboard, and the `J3 browses every section through the contents` case
 opens it before each section's link and reads it folded after each pick; see the
 [browser journeys](../tests/app/browser/integration.test.ts). The later Journey families subsection
@@ -1743,7 +1743,7 @@ change, links and buttons show their hover, active, and focus states, scrolling 
 text selects, with no script involved. The
 `J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine` case drives
 those controls through the interface, and the
-`J2 reaches the skip link, the five header buttons, the contents, and a specimen field by keyboard`
+`J2 reaches the skip link, the color mode buttons, the contents, and a specimen field by keyboard`
 case reaches a specimen field by Tab; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 

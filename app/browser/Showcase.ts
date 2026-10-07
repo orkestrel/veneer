@@ -1,36 +1,23 @@
-import type { ScrollspyInterface, ToastInterface } from '@src/browser'
+import type { ToastInterface } from '@src/browser'
 import sheet from '../../dist/src/bootstrap/index.css?raw'
-import {
-	COPIER_EVENTS,
-	MODAL_EVENTS,
-	Registry,
-	createScrollspy,
-	createScrollspyPlugin,
-	createToast,
-	createToastPlugin,
-} from '@src/browser'
+import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { DIALOG_STATUS, FACES, THEMES, TITLE } from './constants.js'
+import { DIALOG_STATUS, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
 import { describeState } from './helpers.js'
-import { recipe, unexcluded } from './recipe.json'
 
 /**
- * Mounts the showcase page into a document and switches its face and color mode.
+ * Mounts the showcase page into a document and switches its color mode.
  *
  * @remarks
- * The `bootstrap` face holds the built Bootstrap sheet alone, as `style#veneer-bootstrap`. The
- * `unexcluded` face holds `style#veneer-unexcluded`, the compile without the Veneer import, directly
- * before that sheet. The `tailwindcss` face holds `style#veneer-tailwindcss`, the whole recipe
- * compile alone. Each face occupies the Bootstrap sheet's original position in the head.
- * A face change re-creates the live example's Scrollspy so its observation starts from that face's geometry.
- * The Stylesheets and Color mode buttons
- * select the face and the `data-bs-theme` value of the root element. Inside the main region, a
+ * The page holds the built Bootstrap sheet as `style#veneer-bootstrap`, appended to the head. The
+ * Color mode buttons select the `data-bs-theme` value of the root element. Inside the main region, a
  * click on a link whose `href` is exactly `#` and the submission of a form do not navigate, as on
  * Bootstrap's documentation pages; every other link keeps its default. A button whose
  * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
  * has no route that shows a toast. The dialog status sentence of the Live components section follows
- * the example dialog as it opens and closes.
+ * the example dialog as it opens and closes, and the status in each Clipboard copy specimen reports
+ * that specimen's copy result.
  * Every header control uses `btn btn-sm btn-outline-dark` in light mode and
  * `btn btn-sm btn-outline-light` in dark mode, with `active` on selected choices and the open
  * Contents disclosure. Bootstrap owns their rest, hover, and pressed colors.
@@ -55,14 +42,11 @@ import { recipe, unexcluded } from './recipe.json'
 export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
-	readonly #unexcluded: HTMLStyleElement
-	readonly #tailwindcss: HTMLStyleElement
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
 	#observer: ResizeObserver | undefined
 	readonly #dragObservers = new Set<MutationObserver>()
 	readonly #toasts = new Set<ToastInterface>()
-	#scrollspy: ScrollspyInterface | undefined
 	#title = ''
 	#attribute: string | undefined
 	#style: string | undefined
@@ -77,25 +61,19 @@ export class Showcase {
 		this.#bootstrap = document.createElement('style')
 		this.#bootstrap.id = 'veneer-bootstrap'
 		this.#bootstrap.textContent = sheet
-		this.#unexcluded = document.createElement('style')
-		this.#unexcluded.id = 'veneer-unexcluded'
-		this.#unexcluded.textContent = unexcluded
-		this.#tailwindcss = document.createElement('style')
-		this.#tailwindcss.id = 'veneer-tailwindcss'
-		this.#tailwindcss.textContent = recipe
 	}
 
 	/**
-	 * Mounts the page under the Bootstrap face and the light color mode, restarting a mounted page.
+	 * Mounts the page under the light color mode, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends only the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
+	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
 	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
-	 * the main region, and to the example dialog's open and close events. Drives the contents
-	 * drawer from the disclosure's `toggle` event, the panel's transitions, link clicks, and focus,
-	 * and the document's clicks and Escape key. A `pagehide` event on the document's window destroys
-	 * the mount. Observes the header's height to reserve its space for anchor scrolling and to place
-	 * the contents panel under it. The title and the root element's `data-bs-theme` and inline
+	 * the main region, to the copier's results, and to the example dialog's open and close events.
+	 * Drives the contents drawer from the disclosure's `toggle` event, the panel's transitions, link
+	 * clicks, and focus, and the document's clicks and Escape key. A `pagehide` event on the
+	 * document's window destroys the mount. Observes the header's height to reserve its space for
+	 * anchor scrolling and to place the contents panel under it. The title and the root element's `data-bs-theme` and inline
 	 * style in place before the first start are what `destroy` restores.
 	 * Observes each native sortable host's state attributes and renders them with admitted
 	 * Bootstrap border and opacity utilities, without adding a sheet or inline style.
@@ -115,7 +93,7 @@ export class Showcase {
 		document.head.append(this.#bootstrap)
 		document.title = TITLE
 		document.documentElement.setAttribute('data-bs-theme', 'light')
-		const page = createShell(document, 'bootstrap', 'light')
+		const page = createShell(document, 'light')
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
@@ -125,15 +103,7 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		page.querySelector('#tailwindcss-recipe')?.addEventListener(
-			COPIER_EVENTS.result,
-			(event) => {
-				const output = page.querySelector('output[aria-label="Copy status"]')
-				if (output && event instanceof CustomEvent)
-					output.textContent = Object.hasOwn(event.detail, 'error') ? 'Copy failed' : 'Copied'
-			},
-			{ signal },
-		)
+		main?.addEventListener(COPIER_EVENTS.result, (event) => this.#announce(event), { signal })
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const disclosure = page.querySelector('header details')
@@ -190,10 +160,10 @@ export class Showcase {
 	}
 
 	/**
-	 * Removes the page and every face's sheets, and restores the title, root theme, and inline style.
+	 * Removes the page and its sheet, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Disconnects the header and sortable-state observers and destroys its factory-created toasts and Scrollspy.
+	 * Disconnects the header and sortable-state observers and destroys its factory-created toasts.
 	 * Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
@@ -217,12 +187,8 @@ export class Showcase {
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
-		this.#scrollspy?.destroy()
-		this.#scrollspy = undefined
 		page.remove()
 		this.#page = undefined
-		this.#tailwindcss.remove()
-		this.#unexcluded.remove()
 		this.#bootstrap.remove()
 		const document = this.#document
 		document.title = this.#title
@@ -353,6 +319,13 @@ export class Showcase {
 		component.show()
 	}
 
+	// A copier specimen's figure holds the one status that reports that copier's result.
+	#announce(event: Event): void {
+		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
+		const output = event.target.closest('figure')?.querySelector('output')
+		if (output) output.textContent = Object.hasOwn(event.detail, 'error') ? 'Copy failed' : 'Copied'
+	}
+
 	// Writes the dialog status sentence after the example dialog opens or closes.
 	#report(event: Event): void {
 		if (!(event.target instanceof Element) || event.target.id !== 'example-modal') return
@@ -362,41 +335,14 @@ export class Showcase {
 				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// A face replaces the sheet in place so host sheets retain their position across every transition.
+	// The root data-bs-theme value is the one color-mode state; the buttons and the status follow it.
 	#select(target: EventTarget | null): void {
 		const page = this.#page
 		if (page === undefined || !(target instanceof Element)) return
 		const button = target.closest('button')
 		if (button === null) return
-		const face = FACES.find((choice) => choice.value === button.value)?.value
 		const theme = THEMES.find((choice) => choice.value === button.value)?.value
-		const current = this.#tailwindcss.isConnected
-			? 'tailwindcss'
-			: this.#unexcluded.isConnected
-				? 'unexcluded'
-				: 'bootstrap'
-		if (face === current) return
-		if (face === 'tailwindcss') {
-			this.#unexcluded.remove()
-			this.#bootstrap.replaceWith(this.#tailwindcss)
-		} else if (face !== undefined) {
-			if (this.#tailwindcss.isConnected) this.#tailwindcss.replaceWith(this.#bootstrap)
-			if (face === 'unexcluded') this.#bootstrap.before(this.#unexcluded)
-			else this.#unexcluded.remove()
-		}
-		if (face !== undefined) {
-			const demo = page.querySelector<HTMLElement>('#engine-demo')
-			if (demo !== null) {
-				new Registry(this.#document).component(createScrollspyPlugin(), demo)?.destroy()
-				this.#scrollspy = createScrollspy(demo)
-			}
-		}
 		if (theme !== undefined) this.#document.documentElement.setAttribute('data-bs-theme', theme)
-		const selected = this.#tailwindcss.isConnected
-			? 'tailwindcss'
-			: this.#unexcluded.isConnected
-				? 'unexcluded'
-				: 'bootstrap'
 		const mode =
 			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
 		for (const control of page.querySelectorAll('header .btn')) {
@@ -405,11 +351,11 @@ export class Showcase {
 		}
 		for (const choice of page.querySelectorAll('header button')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
-			const pressed = choice.value === selected || choice.value === mode
+			const pressed = choice.value === mode
 			choice.classList.toggle('active', pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = page.querySelector('header [role="status"]')
-		if (status !== null) status.textContent = describeState(selected, mode)
+		if (status !== null) status.textContent = describeState(mode)
 	}
 }

@@ -147,13 +147,9 @@ describe('parseUtility', () => {
 })
 
 describe('describeState', () => {
-	it('names the face by its button label and the color mode by its value', () => {
-		expect(describeState('bootstrap', 'light')).toBe('Bootstrap, light color mode')
-		expect(describeState('bootstrap', 'dark')).toBe('Bootstrap, dark color mode')
-		expect(describeState('unexcluded', 'light')).toBe('Tailwind, no layer, light color mode')
-		expect(describeState('unexcluded', 'dark')).toBe('Tailwind, no layer, dark color mode')
-		expect(describeState('tailwindcss', 'light')).toBe('Tailwind + layer, light color mode')
-		expect(describeState('tailwindcss', 'dark')).toBe('Tailwind + layer, dark color mode')
+	it('names the color mode by its button label', () => {
+		expect(describeState('light')).toBe('Light color mode')
+		expect(describeState('dark')).toBe('Dark color mode')
 	})
 })
 
