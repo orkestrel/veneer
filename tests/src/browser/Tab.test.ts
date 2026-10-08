@@ -223,7 +223,9 @@ describe('Tab oracle', () => {
 			}
 			const expected = requireValue(readings[0])
 			const actual = requireValue(readings[1])
-			const rows = ledger.rows.filter((row) => row.scenario === `tab:${scenario}`)
+			const rows = ledger.rows.filter(
+				(row) => row.scenario.startsWith('tab:') && row.scenario === `tab:${scenario}`,
+			)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			expect(expectedErrors.count).toBe(1)
 			expect(actualErrors.count).toBe(0)

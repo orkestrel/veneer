@@ -83,14 +83,14 @@ export async function compareAlert(
 /** Compares alert transcripts and rejects absent, unused, and incorrect error departures.
  * @param expected - Bootstrap's observed transcript.
  * @param actual - The engine's observed transcript.
- * @param scenario - The guide row's checkpoint label.
+ * @param label - The guide row's checkpoint label.
  */
 export function compareAlertErrors(
 	expected: readonly TranscriptCheckpoint[],
 	actual: readonly TranscriptCheckpoint[],
-	scenario: string,
+	label: string,
 ) {
-	const rows = ledger.rows.filter((row) => row.scenario === scenario)
+	const rows = ledger.rows.filter((row) => row.scenario === label)
 	expect(rows).toHaveLength(1)
 	expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 	expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
