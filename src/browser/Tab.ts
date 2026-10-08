@@ -1,4 +1,5 @@
 import type { ComponentContext, TabInterface, TabOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { CLASS_NAMES } from '../core/constants.js'
 import { TAB_EVENTS } from './constants.js'
 import {
@@ -6,6 +7,7 @@ import {
 	bindEventMap,
 	emitEvent,
 	findNext,
+	resolveSelector,
 	resolveTargets,
 	isDisabled,
 } from './helpers.js'
@@ -17,6 +19,7 @@ export class Tab implements TabInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Tab>
 	#parent: Element | null
+	#failed = false
 	#controller = new AbortController()
 	#unbind: () => void
 	#hold = new Hold()
@@ -60,7 +63,12 @@ export class Tab implements TabInterface {
 				this.#attribute(outer, 'role', 'presentation', true)
 			if (!active) this.#attribute(child, 'tabindex', '-1')
 			this.#attribute(child, 'role', 'tab', true)
-			const panel = resolveTargets(child)[0]
+			const target = attempt(() => this.#target(child))
+			if (!target.success) {
+				this.#failed = true
+				return
+			}
+			const panel = target.value
 			if (panel) {
 				this.#attribute(panel, 'role', 'tabpanel', true)
 				if (child.id) this.#attribute(panel, 'aria-labelledby', child.id, true)
@@ -85,12 +93,12 @@ export class Tab implements TabInterface {
 	}
 	/** Resolves the toggle's pane from its target attributes. */
 	get panel(): HTMLElement | undefined {
-		return resolveTargets(this.#element)[0]
+		return this.#target(this.#element)
 	}
 
 	/** Activates the toggle and its pane after the outgoing and incoming veto events. */
 	show(): void {
-		if (this.destroyed || this.active) return
+		if (this.destroyed || this.active || !this.#parent || this.#failed) return
 		const active = this.#children().find((child) =>
 			child.classList.contains(CLASS_NAMES.bootstrap.composables.active),
 		)
@@ -112,6 +120,11 @@ export class Tab implements TabInterface {
 		this.#context.release(this)
 	}
 
+	#target(element: HTMLElement): HTMLElement | undefined {
+		const selector = resolveSelector(element)
+		const target = selector ? this.#element.ownerDocument.querySelector(selector) : undefined
+		return isBrowserElement(target) ? target : undefined
+	}
 	#children(): readonly HTMLElement[] {
 		const classes = CLASS_NAMES.bootstrap.components
 		const selector = `.${classes.nav.link}:not(.${classes.dropdown.toggle.base}), .${classes.list.group.item.base}:not(.${classes.dropdown.toggle.base}), [role="tab"]:not(.${classes.dropdown.toggle.base}), [data-bs-toggle="tab"], [data-bs-toggle="pill"], [data-bs-toggle="list"]`
@@ -132,7 +145,7 @@ export class Tab implements TabInterface {
 		if (!element || this.destroyed) return
 		this.#acquire(element)
 		element.classList.add(CLASS_NAMES.bootstrap.composables.active)
-		this.#activate(resolveTargets(element)[0])
+		this.#activate(this.#target(element))
 		if (element.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
 			void this.#finishActivation(element, related)
 		else this.#activated(element, related)
@@ -142,7 +155,7 @@ export class Tab implements TabInterface {
 		this.#acquire(element)
 		element.classList.remove(CLASS_NAMES.bootstrap.composables.active)
 		element.blur()
-		this.#deactivate(resolveTargets(element)[0])
+		this.#deactivate(this.#target(element))
 		if (element.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
 			void this.#finishDeactivation(element, related)
 		else this.#deactivated(element, related)

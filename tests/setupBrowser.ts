@@ -4980,6 +4980,52 @@ export function buildTabs(active = false, fade = false, dropdown = false) {
 	return { element, markup: element.outerHTML }
 }
 
+/** Builds tab fixtures for list boundaries, nested lists, and refused activation.
+ * @param scenario - The tab behavior to exercise.
+ * @returns The detached fixture and its identical oracle markup.
+ */
+export function buildTabAudit(scenario: string) {
+	const fixture = buildTabs(scenario === 'blur')
+	const root = fixture.element
+	switch (scenario) {
+		case 'Home':
+		case 'End':
+			root.innerHTML = `<div class="nav"><button id="first" class="nav-link${scenario === 'End' ? ' active' : ' disabled'}" data-bs-toggle="tab"${scenario === 'Home' ? ' disabled' : ''}>First</button><button id="middle" class="nav-link" data-bs-toggle="tab">Middle</button><button id="last" class="nav-link${scenario === 'Home' ? ' active' : ''}" data-bs-toggle="tab"${scenario === 'End' ? ' disabled' : ''}>Last</button></div>`
+			break
+		case 'two navs':
+			root.innerHTML = ['nav1', 'nav2']
+				.map(
+					(id) =>
+						`<ul class="nav nav-tabs" id="${id}"><li class="nav-item active"><a class="nav-link" href="#home" data-bs-toggle="tab">Home</a></li><li class="nav-item dropdown"><a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">Dropdown</a><div class="dropdown-menu"><a class="dropdown-item" href="#dropdown1" id="dropdown1-tab" data-bs-toggle="tab">Item</a></div></li></ul>`,
+				)
+				.join('')
+			break
+		case 'nested':
+			root.innerHTML = `<nav class="nav nav-tabs" role="tablist"><button type="button" id="tab1" data-bs-target="#x-tab1" class="nav-link" data-bs-toggle="tab" role="tab" aria-controls="x-tab1">Tab 1</button><button type="button" data-bs-target="#x-tab2" class="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="x-tab2" aria-selected="true">Tab 2</button><button type="button" data-bs-target="#x-tab3" class="nav-link" data-bs-toggle="tab" role="tab" aria-controls="x-tab3">Tab 3</button></nav><div class="tab-content"><div class="tab-pane" id="x-tab1" role="tabpanel"><nav class="nav nav-tabs" role="tablist"><button type="button" data-bs-target="#nested-tab1" class="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="x-tab1" aria-selected="true">Nested Tab 1</button><button type="button" id="tabNested2" data-bs-target="#nested-tab2" class="nav-link" data-bs-toggle="tab" role="tab" aria-controls="x-profile">Nested Tab 2</button></nav><div class="tab-content"><div class="tab-pane active" id="nested-tab1" role="tabpanel">Nested 1</div><div class="tab-pane" id="nested-tab2" role="tabpanel">Nested 2</div></div></div><div class="tab-pane active" id="x-tab2" role="tabpanel">Tab 2</div><div class="tab-pane" id="x-tab3" role="tabpanel">Tab 3</div></div>`
+			break
+		case 'idless':
+			root.innerHTML =
+				'<nav class="nav"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#panel">Tab</button></nav><div id="panel" class="tab-pane active">Pane</div>'
+			break
+		case 'orphan':
+			root.innerHTML =
+				'<a class="nav-link" href="#panel" data-bs-toggle="tab">Tab</a><div id="panel" class="tab-pane">Pane</div>'
+			break
+		case 'selector':
+			root.innerHTML =
+				'<nav class="nav"><a class="nav-link" href="./x" data-bs-toggle="tab">Tab</a></nav>'
+			break
+		case 'removed':
+			root.innerHTML = `<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link nav-tab" href="#profile" role="tab" data-bs-toggle="tab"><button class="btn-close" aria-label="Close"></button></a></li><li class="nav-item" role="presentation"><a id="secondNav" class="nav-link nav-tab" href="#buzz" role="tab" data-bs-toggle="tab"><button class="btn-close" aria-label="Close"></button></a></li><li class="nav-item" role="presentation"><a class="nav-link nav-tab" href="#references" role="tab" data-bs-toggle="tab"><button id="btnClose" class="btn-close" aria-label="Close"></button></a></li></ul><div class="tab-content"><div role="tabpanel" class="tab-pane fade show active" id="profile">First</div><div role="tabpanel" class="tab-pane fade" id="buzz">Second</div><div role="tabpanel" class="tab-pane fade" id="references">Last</div></div>`
+			break
+		case 'blur':
+			break
+		default:
+			throw new Error(`Unknown tab audit scenario ${scenario}`)
+	}
+	return { element: root, markup: root.outerHTML }
+}
+
 /** Builds fixed section geometry and navigation for real observer proofs.
  * @param viewport - If true, scrolls the document; if false, scrolls the section container.
  * @param area - If true, uses an image-map link for the second section; if false, uses an anchor.

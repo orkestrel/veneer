@@ -14,6 +14,7 @@ import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
 	buildTabs,
+	buildTabAudit,
 	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
@@ -24,6 +25,240 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Tab oracle', () => {
+	it.each(['Home', 'End'])('skips the disabled boundary toggle for %s', async (key) => {
+		const fixture = buildTabAudit(key)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const steps: readonly OracleStep[] = [
+				{
+					action: 'key',
+					selector: key === 'Home' ? '#last' : '#first',
+					key,
+					until: 'shown.bs.tab',
+				},
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const root of [expectedRoot, fixture.element]) {
+				expect(root.querySelector('.active')?.id).toBe('middle')
+			}
+			expect(document.activeElement?.id).toBe('middle')
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each(['two navs', 'nested'])('keeps unrelated tab selection in %s', async (scenario) => {
+		const fixture = buildTabAudit(scenario)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const steps: readonly OracleStep[] =
+				scenario === 'nested'
+					? [
+							{ action: 'click', selector: '#tab1', until: 'shown.bs.tab' },
+							{ action: 'click', selector: '#tabNested2', until: 'shown.bs.tab' },
+						]
+					: [{ action: 'click', selector: '#nav1 .dropdown-item', until: 'shown.bs.tab' }]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const root of [expectedRoot, fixture.element]) {
+				const selectors =
+					scenario === 'nested'
+						? ['#x-tab1', '#nested-tab2']
+						: ['#nav1 .dropdown-toggle', '#nav2 .dropdown-toggle', '#nav2 .dropdown-item']
+				expect(
+					selectors.map((selector) =>
+						requireValue(root.querySelector(selector)).classList.contains('active'),
+					),
+				).toEqual(scenario === 'nested' ? [true, true] : [true, false, false])
+			}
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('leaves the pane unlabelled when the booted toggle has no ID', async () => {
+		const fixture = buildTabAudit('idless')
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expected = await recordTranscript(expectedRoot, (checkpoint) => checkpoint('boot'))
+			const actual = await recordTranscript(fixture.element, (checkpoint) => checkpoint('boot'))
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const root of [expectedRoot, fixture.element]) {
+				const pane = requireValue(root.querySelector('#panel'))
+				expect(pane.getAttribute('role')).toBe('tabpanel')
+				expect(pane.hasAttribute('aria-labelledby')).toBe(false)
+			}
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('blurs the outgoing toggle without focusing its replacement', async () => {
+		const fixture = buildTabAudit('blur')
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const steps: readonly OracleStep[] = [
+				{ action: 'focus', selector: '#first' },
+				{ action: 'call', selector: '#last', method: 'show', until: 'shown.bs.tab' },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root: fixture.element,
+					call(element) {
+						if (!(element instanceof HTMLElement)) throw new Error('Missing tab')
+						createTab(element).show()
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const root of [expectedRoot, fixture.element])
+				expect(root.ownerDocument.activeElement).toBe(root.ownerDocument.body)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('shows a surviving tab after a close button removes its item and pane', async () => {
+		const fixture = buildTabAudit('removed')
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const tab = createTab(requireValue(fixture.element.querySelector<HTMLElement>('#secondNav')))
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const instance = oracle.construct(
+				requireValue(expectedRoot.querySelector('#secondNav')),
+				'Tab',
+			)
+			for (const root of [expectedRoot, fixture.element]) {
+				requireValue(root.querySelector('#btnClose')).addEventListener('click', (event) => {
+					event.stopPropagation()
+					requireValue(root.querySelector('#btnClose')?.closest('li')).remove()
+					requireValue(root.querySelector('#references')).remove()
+					if (root === expectedRoot) instance.call('show')
+					else tab.show()
+				})
+			}
+			const steps: readonly OracleStep[] = [
+				{ action: 'click', selector: '#btnClose', until: 'shown.bs.tab', host: '#secondNav' },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps({ ...oracle, root: fixture.element }, steps)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const root of [expectedRoot, fixture.element]) {
+				expect(root.querySelectorAll('.nav-tab')).toHaveLength(2)
+				expect(root.querySelector('#secondNav')?.classList.contains('active')).toBe(true)
+				expect(root.querySelector('#references')).toBeNull()
+			}
+		} finally {
+			tab.destroy()
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each(['orphan', 'selector'])('refuses activation for the %s toggle', async (scenario) => {
+		const fixture = buildTabAudit(scenario)
+		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const controller = new AbortController()
+		const expectedErrors = createRecorder<readonly [string]>()
+		const actualErrors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				expectedErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				actualErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const readings = []
+			for (const root of [expectedRoot, fixture.element]) {
+				readings.push(
+					await recordTranscript(root, (checkpoint) => {
+						const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+						requireValue(root.querySelector('a')).dispatchEvent(event)
+						checkpoint(`tab:${scenario}`, [
+							{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+							{
+								path: '$',
+								property: 'errors',
+								value: String(root === expectedRoot ? expectedErrors.count : actualErrors.count),
+							},
+						])
+					}),
+				)
+			}
+			const expected = requireValue(readings[0])
+			const actual = requireValue(readings[1])
+			const rows = ledger.rows.filter((row) => row.scenario === `tab:${scenario}`)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(expectedErrors.count).toBe(1)
+			expect(actualErrors.count).toBe(0)
+			expect(actual[0]?.readings.filter((reading) => reading.property.endsWith('.name'))).toEqual(
+				[],
+			)
+			for (const root of [expectedRoot, fixture.element]) {
+				const toggle = requireValue(root.querySelector('a'))
+				expect(toggle.className).toBe('nav-link')
+				expect(toggle.getAttribute('aria-selected')).toBe(scenario === 'selector' ? 'false' : null)
+				expect(toggle.getAttribute('tabindex')).toBe(scenario === 'selector' ? '-1' : null)
+			}
+			for (const row of rows) {
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences,
+				).not.toEqual([])
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.map((candidate) => (candidate === row ? { ...row, engine: 'wrong' } : candidate)),
+					).differences,
+				).not.toEqual([])
+			}
+		} finally {
+			controller.abort()
+			engine.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 	it.each([false, true])(
 		'keeps counted sibling roles and selection until the last destroy, reverse %s',
 		(reverse) => {
@@ -163,7 +398,7 @@ describe('Tab oracle', () => {
 				await waitForDelay(200)
 				checkpoint('tab-destroyed')
 			})
-			const rows = ledger.rows.filter((row) => row.scenario.startsWith('tab'))
+			const rows = ledger.rows.filter((row) => row.scenario.startsWith('tab-'))
 			expect(rows).toHaveLength(26)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
