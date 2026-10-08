@@ -60,13 +60,14 @@ export class Lock implements LockInterface {
 		const targets: LockTarget[] = []
 		const body = this.#document.body
 		this.#write(body, 'overflow', 'hidden', targets)
+		const scrollbar = this.width
 		for (const element of [
 			body,
 			...this.#document.querySelectorAll<HTMLElement>(LOCK_SELECTORS.fixed),
 		]) {
 			if (
 				element !== body &&
-				(this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + width
+				(this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + scrollbar
 			)
 				continue
 			this.#write(
@@ -77,7 +78,7 @@ export class Lock implements LockInterface {
 			)
 		}
 		for (const element of this.#document.querySelectorAll<HTMLElement>(LOCK_SELECTORS.sticky)) {
-			if ((this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + width) continue
+			if ((this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + scrollbar) continue
 			this.#write(
 				element,
 				'margin-right',

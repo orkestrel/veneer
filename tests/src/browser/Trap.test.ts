@@ -5,12 +5,58 @@ import {
 	buildModal,
 	createKeyboardEvent,
 	createOracle,
+	createHelperOracle,
 	compareTranscripts,
 	runSteps,
 } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 
 describe('focus trap', () => {
+	it('matches Bootstrap preserved focus when autofocus is false', async () => {
+		const markup =
+			'<button id="outside">Outside</button><div id="trap" tabindex="-1"><button id="inside">Inside</button></div>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const expected = oracle.utility('FocusTrap', {
+			trapElement: requireValue(oracle.document.getElementById('trap')),
+			autofocus: false,
+		})
+		const trap = new Trap(requireValue(engine.document.getElementById('trap')), {
+			autofocus: false,
+		})
+		try {
+			requireValue(oracle.document.getElementById('outside')).focus()
+			expected.call('activate')
+			const expectedFocus = oracle.document.activeElement?.id
+			requireValue(engine.document.getElementById('outside')).focus()
+			trap.activate()
+			const actualFocus = engine.document.activeElement?.id
+			expect(
+				compareTranscripts(
+					[
+						{
+							label: 'activated',
+							readings: [{ path: '$', property: 'focus', value: expectedFocus }],
+						},
+					],
+					[
+						{
+							label: 'activated',
+							readings: [{ path: '$', property: 'focus', value: actualFocus }],
+						},
+					],
+					[],
+				),
+			).toEqual({ differences: [], unused: [] })
+			expect(actualFocus).toBe('outside')
+			expect(trap.active).toBe(true)
+		} finally {
+			trap.destroy()
+			expected.call('deactivate')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
 	it.each([false, true])('keeps autofocus destruction inactive: %s', (destroyed) => {
 		const root = render('<div tabindex="-1"><button>Inside</button></div><button>Outside</button>')
 		const host = requireValue(root.querySelector<HTMLElement>('div'))

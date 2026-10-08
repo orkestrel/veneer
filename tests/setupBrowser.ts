@@ -4105,7 +4105,13 @@ import attributes from ${JSON.stringify(new URL(manipulatorURL, location.href).h
 import { sanitizeHtml, DefaultAllowlist } from ${JSON.stringify(new URL('sanitizer.js', new URL(templateURL, location.href)).href)}
 import TemplateFactory from ${JSON.stringify(new URL(templateURL, location.href).href)}
 import { executeAfterTransition } from ${JSON.stringify(new URL('index.js', new URL(templateURL, location.href)).href)}
+import ScrollBarHelper from ${JSON.stringify(new URL('scrollbar.js', new URL(templateURL, location.href)).href)}
+import Backdrop from ${JSON.stringify(new URL('backdrop.js', new URL(templateURL, location.href)).href)}
+import FocusTrap from ${JSON.stringify(new URL('focustrap.js', new URL(templateURL, location.href)).href)}
 window.helperOracle = {
+	ScrollBarHelper,
+	Backdrop,
+	FocusTrap,
 	focusable: selectors.focusableChildren.bind(selectors),
 	targets: selectors.getMultipleElementsFromSelector.bind(selectors),
 	target: selectors.getElementFromSelector.bind(selectors),
@@ -4119,6 +4125,22 @@ window.helperOracle = {
 		await waitForCondition('Bootstrap helper modules', () => 'helperOracle' in oracle.window)
 		return {
 			...oracle,
+			utility(name: string, options: Readonly<Record<string, unknown>> = {}) {
+				const helpers: unknown = Reflect.get(oracle.window, 'helperOracle')
+				if (!isObject(helpers)) throw new Error('Missing Bootstrap helper modules')
+				const constructor: unknown = Reflect.get(helpers, name)
+				if (typeof constructor !== 'function') throw new Error(`Unknown Bootstrap utility ${name}`)
+				const instance: unknown = Reflect.construct(constructor, [options])
+				if (!isObject(instance)) throw new Error('Missing Bootstrap utility instance')
+				return {
+					call(method: string, args: readonly unknown[] = []): unknown {
+						const operation: unknown = Reflect.get(instance, method)
+						if (typeof operation !== 'function')
+							throw new Error(`Unknown Bootstrap utility method ${method}`)
+						return Reflect.apply(operation, instance, args)
+					},
+				}
+			},
 			helper(name: string, args: readonly unknown[]): unknown {
 				const helpers: unknown = Reflect.get(oracle.window, 'helperOracle')
 				if (!isObject(helpers)) throw new Error('Missing Bootstrap helper modules')
@@ -4131,6 +4153,35 @@ window.helperOracle = {
 		oracle.destroy()
 		throw error
 	}
+}
+
+/** Reads compensation styles and saved attributes for a body and its fixed content.
+ * @param root - Document whose lock state is observed.
+ * @returns Inline, computed, and saved values at each compensation target.
+ */
+export function readLockStyles(root: Document): readonly TranscriptReading[] {
+	return [root.body, ...root.querySelectorAll<HTMLElement>('.fixed-top, .sticky-top')].flatMap(
+		(element) =>
+			['overflow', 'padding-right', 'margin-right'].flatMap((property) => [
+				{
+					path: element.id || 'body',
+					property: `${property}.inline`,
+					value: element.style.getPropertyValue(property),
+				},
+				{
+					path: element.id || 'body',
+					property: `${property}.computed`,
+					value: requireValue(root.defaultView)
+						.getComputedStyle(element)
+						.getPropertyValue(property),
+				},
+				{
+					path: element.id || 'body',
+					property: `data-bs-${property}`,
+					value: element.getAttribute(`data-bs-${property}`) ?? undefined,
+				},
+			]),
+	)
 }
 
 /** Describes a driver shared by Bootstrap and a family implementation. */

@@ -1,12 +1,127 @@
 import { Hold, Lock } from '@src/browser'
 import { build } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { DepartureLedger, buildModal, createOracle } from '../../setupBrowser.js'
+import {
+	DepartureLedger,
+	buildModal,
+	createOracle,
+	createHelperOracle,
+	compareTranscripts,
+	readLockStyles,
+} from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
 
 describe('body scrollbar lock', () => {
+	it('matches Bootstrap full-width checks after hiding overflow', async () => {
+		const markup = `<style>
+body { min-height: 2600px; padding-right: 3px }
+.fixed-top, .sticky-top { padding-right: 7px; margin-right: 9px }
+</style>
+<div id="fixed" class="fixed-top" style="width:calc(100vw - 5px)">Fixed</div>
+<div id="sticky" class="sticky-top" style="width:calc(100vw - 5px)">Sticky</div>
+<div id="full-fixed" class="fixed-top" style="width:100vw">Full fixed</div>
+<div id="full-sticky" class="sticky-top" style="width:100vw">Full sticky</div>`
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const lock = new Lock(engine.document)
+		const scrollbar = oracle.utility('ScrollBarHelper')
+		try {
+			const width = lock.width
+			expect(width).toBe(scrollbar.call('getWidth'))
+			expect(width).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 5 : -1)
+			scrollbar.call('hide')
+			lock.acquire()
+			expect(scrollbar.call('getWidth')).toBe(0)
+			expect(
+				compareTranscripts(
+					[{ label: 'locked', readings: readLockStyles(oracle.document) }],
+					[{ label: 'locked', readings: readLockStyles(engine.document) }],
+					[],
+				),
+			).toEqual({ differences: [], unused: [] })
+			for (const id of ['fixed', 'sticky']) {
+				const element = requireValue(engine.document.getElementById(id))
+				expect(element.style.paddingRight).toBe('')
+				expect(element.style.marginRight).toBe('')
+				expect(element.hasAttribute('data-bs-padding-right')).toBe(false)
+				expect(element.hasAttribute('data-bs-margin-right')).toBe(false)
+			}
+			expect(engine.root.style.paddingRight).toBe(`${3 + width}px`)
+			expect(requireValue(engine.document.getElementById('full-fixed')).style.paddingRight).toBe(
+				`${7 + width}px`,
+			)
+			expect(requireValue(engine.document.getElementById('full-sticky')).style.marginRight).toBe(
+				`${9 - width}px`,
+			)
+		} finally {
+			lock.destroy()
+			scrollbar.call('reset')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
+	it('matches Bootstrap stylesheet body padding and clears inline compensation on release', async () => {
+		const markup = '<style>body { padding-right: 7px; overflow: scroll }</style>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const lock = new Lock(engine.document)
+		const scrollbar = oracle.utility('ScrollBarHelper')
+		try {
+			const width = lock.width
+			expect(width).toBe(scrollbar.call('getWidth'))
+			scrollbar.call('hide')
+			lock.acquire()
+			const expected = [{ label: 'locked', readings: readLockStyles(oracle.document) }]
+			const actual = [{ label: 'locked', readings: readLockStyles(engine.document) }]
+			expect(engine.root.style.paddingRight).toBe(`${7 + width}px`)
+			expect(engine.root.hasAttribute('data-bs-padding-right')).toBe(false)
+			scrollbar.call('reset')
+			lock.release()
+			expected.push({ label: 'released', readings: readLockStyles(oracle.document) })
+			actual.push({ label: 'released', readings: readLockStyles(engine.document) })
+			expect(compareTranscripts(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(engine.root.style.paddingRight).toBe('')
+			expect(engine.window.getComputedStyle(engine.root).paddingRight).toBe('7px')
+			expect(engine.root.hasAttribute('data-bs-padding-right')).toBe(false)
+		} finally {
+			lock.destroy()
+			scrollbar.call('reset')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
+	it('matches Bootstrap unchanged body padding with fractional root padding', async () => {
+		const markup =
+			'<style>html { overflow-y: hidden; padding-right: .48px } body { margin: 0; padding-right: 7px }</style>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const lock = new Lock(engine.document)
+		const scrollbar = oracle.utility('ScrollBarHelper')
+		try {
+			expect(lock.width).toBe(0)
+			expect(scrollbar.call('getWidth')).toBe(0)
+			expect(engine.window.getComputedStyle(engine.document.documentElement).paddingRight).toBe(
+				'0.48px',
+			)
+			scrollbar.call('hide')
+			lock.acquire()
+			expect(
+				compareTranscripts(
+					[{ label: 'locked', readings: readLockStyles(oracle.document) }],
+					[{ label: 'locked', readings: readLockStyles(engine.document) }],
+					[],
+				),
+			).toEqual({ differences: [], unused: [] })
+			expect(engine.window.getComputedStyle(engine.root).paddingRight).toBe('7px')
+		} finally {
+			lock.destroy()
+			scrollbar.call('reset')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
 	it('shares restoration with a generic style hold', () => {
 		const root = document.implementation.createHTMLDocument()
 		root.body.style.overflow = 'auto'
