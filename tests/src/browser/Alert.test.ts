@@ -1,4 +1,4 @@
-import type { OracleStep } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createAlertPlugin,
@@ -7,12 +7,14 @@ import {
 	createVeneer,
 } from '@src/browser'
 import { readDepartures } from '../../setup.js'
+import { attempt } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, render } from '@orkestrel/test/browser'
+import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import {
 	DepartureLedger,
 	buildAlert,
+	buildAlertErrors,
 	createOracle,
 	recordTranscript,
 	runSteps,
@@ -78,7 +80,169 @@ export async function compareAlert(
 	}
 }
 
+/** Compares alert transcripts and rejects absent, unused, and incorrect error departures.
+ * @param expected - Bootstrap's observed transcript.
+ * @param actual - The engine's observed transcript.
+ * @param scenario - The guide row's checkpoint label.
+ */
+export function compareAlertErrors(
+	expected: readonly TranscriptCheckpoint[],
+	actual: readonly TranscriptCheckpoint[],
+	scenario: string,
+) {
+	const rows = ledger.rows.filter((row) => row.scenario === scenario)
+	expect(rows).toHaveLength(1)
+	expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+	expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+	expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
+	const wrong = ledger.compare(
+		expected,
+		actual,
+		rows.map((row) => ({ ...row, engine: '1' })),
+	)
+	expect(wrong.differences.length).toBeGreaterThan(0)
+	expect(wrong.unused).toHaveLength(1)
+}
+
 describe('Alert', () => {
+	it('records close after completion errors against Bootstrap', async () => {
+		const fixture = await buildAlertErrors()
+		try {
+			const expected = await recordTranscript(fixture.expectedRoot, (checkpoint) => {
+				fixture.instance.call('close')
+				expect(fixture.expectedHost.isConnected).toBe(false)
+				const result = attempt(() => fixture.instance.call('close'))
+				if (!result.success) fixture.errors.handler(String(result.error))
+				checkpoint('alert-closed', [
+					{ path: '$', property: 'errors', value: String(fixture.errors.count) },
+				])
+			})
+			const actual = await recordTranscript(fixture.root, (checkpoint) => {
+				fixture.alert.close()
+				expect(fixture.host.isConnected).toBe(false)
+				const result = attempt(() => fixture.alert.close())
+				if (!result.success) fixture.engineErrors.handler(String(result.error))
+				checkpoint('alert-closed', [
+					{ path: '$', property: 'errors', value: String(fixture.engineErrors.count) },
+				])
+			})
+			expect(fixture.errors.calls[0]?.[0]).toContain('defaultPrevented')
+			expect(
+				actual[0]?.readings
+					.filter((reading) => reading.property.endsWith('.name'))
+					.map((reading) => reading.value),
+			).toEqual(['close.bs.alert', 'closed.bs.alert'])
+			compareAlertErrors(expected, actual, 'alert-closed')
+		} finally {
+			fixture.destroy()
+		}
+	})
+	it('records repeated fade close errors against Bootstrap', async () => {
+		const fixture = await buildAlertErrors(true)
+		try {
+			const expected = await recordTranscript(fixture.expectedRoot, async (checkpoint) => {
+				const first = !fixture.expectedButton.dispatchEvent(createPointerEvent('click'))
+				const second = !fixture.expectedButton.dispatchEvent(createPointerEvent('click'))
+				expect(fixture.expectedHost.isConnected).toBe(true)
+				await waitForCondition('Bootstrap repeated close error', () => fixture.errors.count === 1)
+				checkpoint('alert-reclose', [
+					{ path: '$', property: 'errors', value: String(fixture.errors.count) },
+					{ path: '$', property: 'prevented', value: JSON.stringify([first, second]) },
+				])
+			})
+			const actual = await recordTranscript(fixture.root, async (checkpoint) => {
+				const first = !fixture.button.dispatchEvent(createPointerEvent('click'))
+				const second = !fixture.button.dispatchEvent(createPointerEvent('click'))
+				expect(fixture.host.isConnected).toBe(true)
+				await waitForDelay(220)
+				checkpoint('alert-reclose', [
+					{ path: '$', property: 'errors', value: String(fixture.engineErrors.count) },
+					{ path: '$', property: 'prevented', value: JSON.stringify([first, second]) },
+				])
+			})
+			expect(fixture.errors.calls[0]?.[0]).toContain('remove')
+			expect(fixture.expectedHost.isConnected).toBe(false)
+			expect(fixture.host.isConnected).toBe(false)
+			expect(
+				actual[0]?.readings
+					.filter((reading) => reading.property.endsWith('.name'))
+					.map((reading) => reading.value),
+			).toEqual(['close.bs.alert', 'close.bs.alert', 'closed.bs.alert'])
+			compareAlertErrors(expected, actual, 'alert-reclose')
+		} finally {
+			fixture.destroy()
+		}
+	})
+	it('records destruction inside the close listener errors against Bootstrap', async () => {
+		const fixture = await buildAlertErrors()
+		try {
+			fixture.expectedHost.addEventListener(
+				'close.bs.alert',
+				() => fixture.instance.call('dispose'),
+				{ once: true },
+			)
+			fixture.host.addEventListener('close.bs.alert', () => fixture.alert.destroy(), { once: true })
+			const expected = await recordTranscript(fixture.expectedRoot, (checkpoint) => {
+				const result = attempt(() => fixture.instance.call('close'))
+				if (!result.success) fixture.errors.handler(String(result.error))
+				checkpoint('alert-hook-destroy', [
+					{ path: '$', property: 'errors', value: String(fixture.errors.count) },
+				])
+			})
+			const actual = await recordTranscript(fixture.root, (checkpoint) => {
+				const result = attempt(() => fixture.alert.close())
+				if (!result.success) fixture.engineErrors.handler(String(result.error))
+				checkpoint('alert-hook-destroy', [
+					{ path: '$', property: 'errors', value: String(fixture.engineErrors.count) },
+				])
+			})
+			expect(fixture.errors.calls[0]?.[0]).toContain('classList')
+			expect(fixture.expectedHost.isConnected).toBe(true)
+			expect(fixture.host.isConnected).toBe(true)
+			expect(fixture.expectedHost.classList.contains('show')).toBe(true)
+			expect(fixture.host.classList.contains('show')).toBe(true)
+			expect(
+				actual[0]?.readings
+					.filter((reading) => reading.property.endsWith('.name'))
+					.map((reading) => reading.value),
+			).toEqual(['close.bs.alert'])
+			compareAlertErrors(expected, actual, 'alert-hook-destroy')
+		} finally {
+			fixture.destroy()
+		}
+	})
+	it('records orphan dismiss errors against Bootstrap', async () => {
+		const fixture = await buildAlertErrors(false, true)
+		try {
+			const expected = await recordTranscript(fixture.expectedRoot, (checkpoint) => {
+				const prevented = !fixture.expectedButton.dispatchEvent(createPointerEvent('click'))
+				checkpoint('alert-orphan', [
+					{ path: '$', property: 'errors', value: String(fixture.errors.count) },
+					{ path: '$', property: 'prevented', value: String(prevented) },
+				])
+			})
+			const actual = await recordTranscript(fixture.root, (checkpoint) => {
+				const prevented = !fixture.button.dispatchEvent(createPointerEvent('click'))
+				checkpoint('alert-orphan', [
+					{ path: '$', property: 'errors', value: String(fixture.engineErrors.count) },
+					{ path: '$', property: 'prevented', value: String(prevented) },
+				])
+			})
+			expect(fixture.errors.calls[0]?.[0]).toContain('defaultPrevented')
+			expect(fixture.host.classList.contains('show')).toBe(true)
+			expect(actual[0]?.readings.filter((reading) => reading.property.endsWith('.name'))).toEqual(
+				[],
+			)
+			expect(actual[0]?.readings).toContainEqual({
+				path: '$',
+				property: 'prevented',
+				value: 'false',
+			})
+			compareAlertErrors(expected, actual, 'alert-orphan')
+		} finally {
+			fixture.destroy()
+		}
+	})
 	it.each([false, true])(
 		'matches data API dismissal with fade=%s and records detached completion',
 		async (fade) => {

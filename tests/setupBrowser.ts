@@ -86,6 +86,7 @@ import {
 	Tip,
 	Registry,
 	createAlertPlugin,
+	createAlert,
 	createButtonPlugin,
 	createCarouselPlugin,
 	createCollapsePlugin,
@@ -4464,6 +4465,68 @@ export function buildAlert(options: BootstrapFixtureOptions = {}) {
 		}),
 	)
 	return { element, markup: element.outerHTML }
+}
+
+/** Builds paired alert lifetimes with native error recorders.
+ * @param fade - If true, slows the fade so repeated clicks precede completion; otherwise closes synchronously.
+ * @param orphan - If true, moves the dismiss button outside the alert; otherwise keeps it inside.
+ * @returns Both realms, retained instances, error records, and teardown.
+ */
+export async function buildAlertErrors(fade = false, orphan = false) {
+	const root = build('div')
+	const fixture = buildAlert({ fade })
+	if (fade) fixture.element.style.transition = 'opacity 0.1s linear'
+	root.append(fixture.element)
+	const button = requireValue(fixture.element.querySelector('button'))
+	if (orphan) root.append(button)
+	const oracle = await createOracle({ plugin: 'Alert', markup: root.outerHTML })
+	const expectedRoot = requireValue(oracle.root.querySelector('div'))
+	const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('.alert'))
+	const expectedButton = requireValue(expectedRoot.querySelector('button'))
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createAlertPlugin()] })
+	const alert = createAlert(fixture.element)
+	const instance = oracle.construct(expectedHost, 'Alert')
+	const errors = createRecorder<readonly [string]>()
+	const engineErrors = createRecorder<readonly [string]>()
+	const lifetime = new AbortController()
+	oracle.window.addEventListener(
+		'error',
+		(event) => {
+			errors.handler(event.message)
+			event.preventDefault()
+		},
+		{ signal: lifetime.signal },
+	)
+	window.addEventListener(
+		'error',
+		(event) => {
+			engineErrors.handler(event.message)
+			event.preventDefault()
+		},
+		{ signal: lifetime.signal },
+	)
+	expectedHost.getBoundingClientRect()
+	fixture.element.getBoundingClientRect()
+	return {
+		root,
+		host: fixture.element,
+		button,
+		expectedRoot,
+		expectedHost,
+		expectedButton,
+		instance,
+		alert,
+		errors,
+		engineErrors,
+		destroy() {
+			lifetime.abort()
+			alert.destroy()
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		},
+	}
 }
 
 /**
