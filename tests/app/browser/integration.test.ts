@@ -567,16 +567,12 @@ describe('showcase journeys', () => {
 		const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
 		expect(queue.getAttribute('data-vn-drag')).toBe(dock.getAttribute('data-vn-drag'))
 		try {
-			await userEvent.dragAndDrop(
-				resolveRendered('button', 'Move Desk lamp'),
-				resolveRendered('button', 'Move Garden hose'),
-				{
-					targetPosition: {
-						x: 10,
-						y: resolveRendered('button', 'Move Garden hose').getBoundingClientRect().height * 0.75,
-					},
-				},
-			)
+			// The board items wrap at 390 px, so a point in the grip's lower quarter sits above the
+			// item's midpoint; the item's own height places the drop past it at every journey width.
+			const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
+			await userEvent.dragAndDrop(resolveRendered('button', 'Move Desk lamp'), hose, {
+				targetPosition: { x: 10, y: hose.getBoundingClientRect().height * 0.75 },
+			})
 			expect(
 				[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
 			).toEqual([
