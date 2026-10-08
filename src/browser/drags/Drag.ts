@@ -86,7 +86,7 @@ export class Drag implements DragInterface {
 				this.#keyboard(event, item)
 			} else if (event instanceof realm.DragEvent) {
 				if (event.type === 'dragstart') this.#start(event, item)
-				else if (event.type === 'dragend') this.end()
+				else if (event.type === 'dragend') this.end(true)
 				else this.#target(event)
 			}
 		} finally {
@@ -94,8 +94,12 @@ export class Drag implements DragInterface {
 		}
 	}
 
-	/** Ends an outstanding drag without moving its item. */
-	end(): void {
+	/**
+	 * Ends an outstanding drag without moving its item.
+	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
+	 */
+	end(native = false): void {
+		if (native && this.#touch) return
 		this.#pressed = undefined
 		this.#finish(false)
 	}
@@ -481,9 +485,8 @@ export class Drag implements DragInterface {
 		const next = horizontal ? 'ArrowRight' : 'ArrowDown'
 		const backward = horizontal ? 'ArrowUp' : 'ArrowLeft'
 		const forward = horizontal ? 'ArrowDown' : 'ArrowRight'
-		if ((event.key === backward || event.key === forward) && this.#group().length) {
-			event.preventDefault()
-			this.#cross(item, event.key === forward, 'keyboard')
+		if (event.key === backward || event.key === forward) {
+			if (this.#cross(item, event.key === forward, 'keyboard')) event.preventDefault()
 			return
 		}
 		if (event.key !== previous && event.key !== next) return
@@ -493,17 +496,18 @@ export class Drag implements DragInterface {
 		this.#move(item, to, 'keyboard')
 	}
 
-	#cross(item: HTMLElement, forward: boolean, by: DragEventMap['move']['detail']['by']): void {
+	#cross(item: HTMLElement, forward: boolean, by: DragEventMap['move']['detail']['by']): boolean {
 		const group = this.#group().filter((controller) => !item.contains(controller.#element))
 		const index = group.indexOf(this)
 		const target = index === -1 ? undefined : group[index + (forward ? 1 : -1)]
-		if (target)
-			this.#move(
-				item,
-				Math.min(this.#children().indexOf(item), target.#children().length),
-				by,
-				target,
-			)
+		if (!target) return false
+		this.#move(
+			item,
+			Math.min(this.#children().indexOf(item), target.#children().length),
+			by,
+			target,
+		)
+		return true
 	}
 
 	#move(

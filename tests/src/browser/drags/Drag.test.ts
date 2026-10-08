@@ -128,11 +128,19 @@ it('refuses an external file drag over the host while a touch session holds an i
 				clientY: box.bottom - 4,
 			}),
 		)
-		expect(events.calls.map(([event]) => event.type)).toEqual([DRAG_EVENTS.end])
-		expect(events.calls[0]?.[0]).toMatchObject({ detail: { moved: false } })
+		expect.soft(events.count).toBe(0)
+		expect.soft(first.hasAttribute('data-vn-dragging')).toBe(true)
 		expect.soft(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
-		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
+		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
+		third.dispatchEvent(createDragEvent('dragend', { dataTransfer: transfer }))
+		expect.soft(events.count).toBe(0)
+		expect.soft(first.hasAttribute('data-vn-dragging')).toBe(true)
+		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
 		await sendTouch(session, 'touchEnd')
+		await waitForCondition('the finger release ends the session', () => events.count === 1)
+		expect(events.calls[0]?.[0]).toMatchObject({ type: DRAG_EVENTS.end, detail: { moved: false } })
+		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
+		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 	} finally {
 		await releaseTouch(session)
 		scope.destroy()

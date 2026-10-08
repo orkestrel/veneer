@@ -45,8 +45,11 @@ export interface DragScrollResult {
 export interface DragInterface extends ComponentInterface {
 	/** Routes native input for a direct child or drag target input for the host. */
 	receive(event: Event, item: HTMLElement): void
-	/** Ends an outstanding drag without moving its item. */
-	end(): void
+	/**
+	 * Ends an outstanding drag without moving its item.
+	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
+	 */
+	end(native?: boolean): void
 }
 
 /** Maps sortable-list notifications to their payloads. */

@@ -92,7 +92,7 @@ it.each(DRAG_GROUP_REFUSALS)(
 			expect(source.nextElementSibling?.textContent).toBe('')
 			expect(destination.nextElementSibling?.textContent).toBe('')
 			const crossing = requireValue(keys.calls.find(([event]) => event.key === 'ArrowRight'))[0]
-			expect(crossing.defaultPrevented).toBe(Boolean(values[0]))
+			expect(crossing.defaultPrevented).toBe(false)
 		} finally {
 			scope.destroy()
 			root.remove()

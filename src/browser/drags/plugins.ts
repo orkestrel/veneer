@@ -88,7 +88,7 @@ export function createDragPlugin(): PluginInterface<Drag> {
 						? (target.ownerDocument ?? (target instanceof Document ? target : undefined))
 						: undefined
 				for (const host of document?.querySelectorAll<HTMLElement>('[data-vn-drag]') ?? [])
-					context.component(host)?.end()
+					context.component(host)?.end(event.type !== 'keydown')
 			},
 		},
 	})
