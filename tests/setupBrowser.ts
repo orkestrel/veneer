@@ -4513,15 +4513,21 @@ export function buildTabs(active = false, fade = false, dropdown = false) {
 
 /** Builds fixed section geometry and navigation for real observer proofs.
  * @param viewport - If true, scrolls the document; if false, scrolls the section container.
+ * @param area - If true, uses an image-map link for the second section; if false, uses an anchor.
  * @returns Detached fixture, navigation, section container, and identical serialized markup.
  */
-export function buildScrollspy(viewport = false) {
+export function buildScrollspy(viewport = false, area = false) {
 	const element = build('div', { attributes: { id: 'fixture' } })
 	element.style.cssText = `position:${viewport ? 'absolute' : 'fixed'};top:0;left:0;width:600px`
 	const navigation = build('nav', { classes: 'nav flex-column', attributes: { id: 'chapters' } })
 	navigation.style.cssText = 'position:fixed;top:0;left:0;width:180px'
 	navigation.innerHTML =
 		'<a id="first-link" class="nav-link" href="#first">First</a><a id="second-link" class="nav-link" href="#second">Second</a><a id="last-link" class="nav-link" href="#caf%C3%A9">Last</a><a id="hashless" class="nav-link" href="">Hashless</a><a id="disabled" class="nav-link disabled" href="#unavailable">Disabled</a><a id="hidden-link" class="nav-link" href="#hidden">Hidden</a>'
+	if (area) {
+		const map = build('map', { attributes: { name: 'chapters-map' } })
+		map.innerHTML = '<area id="second-link" class="nav-link" href="#second" alt="Second">'
+		requireValue(navigation.querySelector('#second-link')).replaceWith(map)
+	}
 	const spy = build('div', { attributes: { id: 'spy', 'data-bs-target': '#chapters' } })
 	spy.style.cssText = `position:relative;left:200px;width:380px;${viewport ? 'overflow:visible' : 'height:200px;overflow:auto'}`
 	const height = viewport ? 1200 : 400

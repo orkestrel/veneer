@@ -22,10 +22,10 @@ export class Scrollspy implements ScrollspyInterface {
 	#unbind: () => void
 	#observer: IntersectionObserver
 	#clicks: AbortController | undefined
-	#links = new Map<string, HTMLAnchorElement>()
+	#links = new Map<string, HTMLAnchorElement | HTMLAreaElement>()
 	#sections = new Map<string, HTMLElement>()
 	// Bootstrap clears this latch on every non-intersecting entry, independently of active classes.
-	#processed: HTMLAnchorElement | undefined
+	#processed: HTMLAnchorElement | HTMLAreaElement | undefined
 	#previousTop = 0
 	#previousScroll = 0
 
@@ -68,7 +68,7 @@ export class Scrollspy implements ScrollspyInterface {
 		return this.#controller.signal.aborted
 	}
 	/** Returns the active section link, after any active ancestor links. */
-	get current(): HTMLAnchorElement | undefined {
+	get current(): HTMLAnchorElement | HTMLAreaElement | undefined {
 		return [...this.#links.values()].findLast((link) =>
 			link.classList.contains(CLASS_NAMES.bootstrap.composables.active),
 		)
@@ -81,7 +81,11 @@ export class Scrollspy implements ScrollspyInterface {
 		this.#sections.clear()
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		for (const anchor of this.#target.querySelectorAll('[href]')) {
-			if (!(anchor instanceof realm.HTMLAnchorElement) || !anchor.hash || isDisabled(anchor))
+			if (
+				!(anchor instanceof realm.HTMLAnchorElement || anchor instanceof realm.HTMLAreaElement) ||
+				!anchor.hash ||
+				isDisabled(anchor)
+			)
 				continue
 			const section = this.#element.querySelector(decodeURI(anchor.hash))
 			if (!isBrowserElement(section) || !isVisible(section)) continue
@@ -133,7 +137,7 @@ export class Scrollspy implements ScrollspyInterface {
 		}
 	}
 
-	#activate(link: HTMLAnchorElement): void {
+	#activate(link: HTMLAnchorElement | HTMLAreaElement): void {
 		if (this.#processed === link) return
 		this.#clear(this.#target)
 		this.#processed = link
@@ -175,7 +179,13 @@ export class Scrollspy implements ScrollspyInterface {
 
 	#scroll(event: MouseEvent): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (!(event.target instanceof realm.HTMLAnchorElement)) return
+		if (
+			!(
+				event.target instanceof realm.HTMLAnchorElement ||
+				event.target instanceof realm.HTMLAreaElement
+			)
+		)
+			return
 		const section = this.#sections.get(event.target.hash)
 		if (!section) return
 		event.preventDefault()

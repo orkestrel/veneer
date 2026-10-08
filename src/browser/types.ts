@@ -806,7 +806,7 @@ export interface PopoverInterface extends TipInterface<'popover'> {
  */
 export interface ScrollspyInterface extends ComponentInterface {
 	/** Names the link the spy marked active; `undefined` while none is active. */
-	readonly current: HTMLAnchorElement | undefined
+	readonly current: HTMLAnchorElement | HTMLAreaElement | undefined
 	/** Rereads the target's links and sections and observes them again. */
 	refresh(): void
 }
