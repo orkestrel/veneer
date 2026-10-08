@@ -1,10 +1,66 @@
-import { createRecorder } from '@orkestrel/test'
+import type { TranscriptCheckpoint } from '../../setupBrowser.js'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, createPointerEvent } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import { Swipe } from '@src/browser'
+import { compareTranscripts, createHelperOracle, recordTranscript } from '../../setupBrowser.js'
 
 describe('Swipe', () => {
+	it.each([false, true])(
+		'matches Bootstrap pointer support with ontouchstart alone: present=%s',
+		async (present) => {
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+			const host = build('div', { attributes: { id: 'swipe' } })
+			const oracle = await createHelperOracle(host.outerHTML)
+			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('#swipe'))
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			document.body.append(host)
+			try {
+				for (const element of [expectedHost, host]) {
+					const root = element.ownerDocument.documentElement
+					const realm = requireValue(element.ownerDocument.defaultView)
+					const calls = createRecorder<readonly []>()
+					let swipe: Swipe | undefined
+					expect(realm.navigator.maxTouchPoints).toBe(0)
+					expect(typeof realm.PointerEvent).toBe('function')
+					expect('ontouchstart' in root).toBe(false)
+					try {
+						if (present) root.ontouchstart = calls.handler
+						transcripts.push(
+							await recordTranscript(element, (checkpoint) => {
+								if (element === expectedHost)
+									oracle.helper('swipe', [element, { endCallback: calls.handler }])
+								else swipe = new Swipe(element, { end: calls.handler })
+								checkpoint('swipe-support')
+								element.dispatchEvent(
+									createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
+								)
+								const prevented = !element.dispatchEvent(
+									createPointerEvent('pointerup', { pointerType: 'touch', clientX: 100 }),
+								)
+								checkpoint('swipe-release', [
+									{ path: '$', property: 'calls', value: JSON.stringify(calls.calls) },
+									{ path: '$', property: 'prevented', value: String(prevented) },
+								])
+							}),
+						)
+						expect(element.classList.contains('pointer-event')).toBe(present)
+						expect(calls.calls).toEqual(present ? [[]] : [])
+					} finally {
+						swipe?.destroy()
+						if (present) Reflect.deleteProperty(root, 'ontouchstart')
+					}
+				}
+				expect(
+					compareTranscripts(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				oracle.destroy()
+				host.remove()
+			}
+		},
+	)
 	it.each([false, true])(
 		'retains a shared pointer class until the last owner: author=%s',
 		async (author) => {

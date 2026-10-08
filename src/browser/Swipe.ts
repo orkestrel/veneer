@@ -25,44 +25,25 @@ export class Swipe implements SwipeInterface {
 		)
 			return
 		const signal = this.#lifetime.signal
-		if (realm.PointerEvent) {
-			element.addEventListener(
-				'pointerdown',
-				(event) => {
-					if (event.pointerType === 'touch' || event.pointerType === 'pen')
-						this.#delta = event.clientX
-				},
-				{ signal },
-			)
-			element.addEventListener(
-				'pointerup',
-				(event) => {
-					if (event.pointerType === 'touch' || event.pointerType === 'pen')
-						this.#delta = event.clientX - this.#delta
-					this.#finish()
-				},
-				{ signal },
-			)
-			this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.pointer.event)
-			element.classList.add(CLASS_NAMES.bootstrap.composables.pointer.event)
-		} else {
-			element.addEventListener(
-				'touchstart',
-				(event) => {
-					this.#delta = event.touches[0]?.clientX ?? 0
-				},
-				{ signal },
-			)
-			element.addEventListener(
-				'touchmove',
-				(event) => {
-					this.#delta =
-						event.touches.length > 1 ? 0 : (event.touches[0]?.clientX ?? 0) - this.#delta
-				},
-				{ signal },
-			)
-			element.addEventListener('touchend', () => this.#finish(), { signal })
-		}
+		element.addEventListener(
+			'pointerdown',
+			(event) => {
+				if (event.pointerType === 'touch' || event.pointerType === 'pen')
+					this.#delta = event.clientX
+			},
+			{ signal },
+		)
+		element.addEventListener(
+			'pointerup',
+			(event) => {
+				if (event.pointerType === 'touch' || event.pointerType === 'pen')
+					this.#delta = event.clientX - this.#delta
+				this.#finish()
+			},
+			{ signal },
+		)
+		this.#hold.classes.acquire(element, CLASS_NAMES.bootstrap.composables.pointer.event)
+		element.classList.add(CLASS_NAMES.bootstrap.composables.pointer.event)
 	}
 
 	/** Returns the gesture host. */

@@ -2464,15 +2464,15 @@ export interface SwipeOptions {
 	readonly left?: () => void
 	/** Receives a swipe toward the physical right. Default: absent. */
 	readonly right?: () => void
-	/** Receives each pointer or touch release after direction recognition. Default: absent. */
+	/** Receives each pointer release after direction recognition. Default: absent. */
 	readonly end?: () => void
 }
 
 /**
  * Describes a touch-capable host's horizontal gesture lifetime.
  * @remarks
- * Construction binds pointer events when available and touch events otherwise, only when
- * the host document exposes touch support. Destruction removes owned listeners and the
+ * Construction binds pointer events only when the host document exposes touch support.
+ * Destruction removes owned listeners and the
  * pointer-event class when this lifetime added it.
  * @example
  * function releaseSwipe(swipe: SwipeInterface): void { swipe.destroy() }

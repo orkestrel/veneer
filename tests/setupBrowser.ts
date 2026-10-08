@@ -4149,10 +4149,12 @@ import { executeAfterTransition, isDisabled } from ${JSON.stringify(new URL('ind
 import ScrollBarHelper from ${JSON.stringify(new URL('scrollbar.js', new URL(templateURL, location.href)).href)}
 import Backdrop from ${JSON.stringify(new URL('backdrop.js', new URL(templateURL, location.href)).href)}
 import FocusTrap from ${JSON.stringify(new URL('focustrap.js', new URL(templateURL, location.href)).href)}
+import Swipe from ${JSON.stringify(new URL('swipe.js', new URL(templateURL, location.href)).href)}
 window.helperOracle = {
 	ScrollBarHelper,
 	Backdrop,
 	FocusTrap,
+	swipe: (element, options) => new Swipe(element, options),
 	focusable: selectors.focusableChildren.bind(selectors),
 	targets: selectors.getMultipleElementsFromSelector.bind(selectors),
 	target: selectors.getElementFromSelector.bind(selectors),
