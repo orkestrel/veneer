@@ -13,6 +13,35 @@ import { cdp, userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import { countCDPListeners, isCDPSender, readCDPField } from '../../../setupBrowser.js'
 
+it('writes active state only onto --fullscreen buttons', async () => {
+	const root = render(
+		'<section id="fullscreen-recipe"><button commandfor="fullscreen-recipe" command="--fullscreen">Fullscreen</button><button commandfor="fullscreen-recipe" command="--wake">Keep screen on</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(root.querySelector('button[command="--fullscreen"]'))
+	const wake = requireValue(root.querySelector('button[command="--wake"]'))
+	const changes = createRecorder<readonly [FullscreenEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+	const fullscreen = createFullscreen(host, { on: { change: changes.handler } })
+	try {
+		await userEvent.click(button)
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		expect(fullscreen.active).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		expect(wake.hasAttribute('aria-pressed')).toBe(false)
+		await userEvent.click(button)
+		await waitForCondition('fullscreen exit arrives', () => changes.count === 2)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+		expect(wake.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		fullscreen.destroy()
+		scope.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
 it('routes real clicks through commandForElement and updates every button at change time', async () => {
 	const root = render(
 		'<section id="fullscreen-host"><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Fullscreen</button></section><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Outside toggle</button>',

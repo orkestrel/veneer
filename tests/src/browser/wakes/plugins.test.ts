@@ -13,6 +13,46 @@ import { cdp, userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import { countCDPListeners, readCDPField, isCDPSender } from '../../../setupBrowser.js'
 
+it('writes pressed intent only onto --wake buttons on a host that other commands target', async () => {
+	const root = render(
+		'<dialog id="wake-recipe"><button commandfor="wake-recipe" command="close">Close</button></dialog><button commandfor="wake-recipe" command="show-modal">Show recipe</button><button commandfor="wake-recipe" command="--wake">Keep screen on</button>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('dialog'))
+	const button = requireValue(root.querySelector('button[command="--wake"]'))
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const wake = createWake(host, { on: { change: changes.handler } })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	try {
+		await session.send('Browser.grantPermissions', {
+			permissions: ['wakeLockScreen'],
+			origin: location.origin,
+			browserContextId,
+		})
+		await userEvent.click(button)
+		await waitForCondition('acquisition arrives', () => changes.count === 1)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		for (const other of root.querySelectorAll('button:not([command="--wake"])'))
+			expect(other.hasAttribute('aria-pressed')).toBe(false)
+		await userEvent.click(button)
+		await waitForCondition('release arrives', () => changes.count === 2)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+		for (const other of root.querySelectorAll('button:not([command="--wake"])'))
+			expect(other.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Browser.resetPermissions', { browserContextId })
+	}
+})
+
 it('routes real clicks through commandForElement and updates every bound button at change time', async () => {
 	const root = render(
 		'<section id="wake-host"><button type="button" commandfor="wake-host" command="--wake" aria-pressed="false">Wake</button></section><button type="button" commandfor="wake-host" command="--wake" aria-pressed="false">Outside toggle</button>',
@@ -99,6 +139,93 @@ it('routes real clicks through commandForElement and updates every bound button 
 				'browserContextId',
 			]),
 		})
+	}
+})
+
+it('projects retained intent onto a button inserted after acquisition when the platform releases the sentinel', async () => {
+	const root = render('<section><button command="--wake">Keep screen on</button></section>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	host.id = crypto.randomUUID()
+	const button = requireValue(host.querySelector('button'))
+	button.setAttribute('commandfor', host.id)
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const wake = createWake(host, { on: { change: changes.handler } })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	const objectGroup = crypto.randomUUID()
+	try {
+		await session.send('Browser.grantPermissions', {
+			permissions: ['wakeLockScreen'],
+			origin: location.origin,
+			browserContextId,
+		})
+		await userEvent.click(button)
+		await waitForCondition('acquisition arrives', () => changes.count === 1)
+		expect(wake.active).toBe(true)
+		const added = document.createElement('button')
+		added.setAttribute('command', '--wake')
+		added.setAttribute('commandfor', host.id)
+		added.setAttribute('aria-pressed', 'false')
+		added.textContent = 'Keep screen on outside'
+		root.append(added)
+		expect(added.getAttribute('aria-pressed')).toBe('false')
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', { query: `[id="${host.id}"]` })
+		const searchId = readCDPField(search, ['searchId'])
+		if (typeof searchId !== 'string') throw new Error('Missing search id')
+		try {
+			const nodes = await session.send('DOM.getSearchResults', {
+				searchId,
+				fromIndex: 0,
+				toIndex: 1,
+			})
+			const ids = readCDPField(nodes, ['nodeIds'])
+			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+			if (typeof nodeId !== 'number') throw new Error('Missing node id')
+			const resolved = await session.send('DOM.resolveNode', { nodeId, objectGroup })
+			const hostId = readCDPField(resolved, ['object', 'objectId'])
+			if (typeof hostId !== 'string') throw new Error('Missing host object')
+			const prototype = await session.send('Runtime.callFunctionOn', {
+				objectId: hostId,
+				objectGroup,
+				functionDeclaration:
+					'function () { return this.ownerDocument.defaultView.WakeLockSentinel.prototype }',
+			})
+			const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
+			if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
+			const sentinels = await session.send('Runtime.queryObjects', {
+				prototypeObjectId,
+				objectGroup,
+			})
+			const objectId = readCDPField(sentinels, ['objects', 'objectId'])
+			if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
+			const released = await session.send('Runtime.callFunctionOn', {
+				objectId,
+				functionDeclaration:
+					'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
+				awaitPromise: true,
+				returnByValue: true,
+			})
+			expect(readCDPField(released, ['result', 'value'])).toBe(1)
+		} finally {
+			await session.send('DOM.discardSearchResults', { searchId })
+		}
+		await waitForCondition('platform release arrives', () => changes.count === 2)
+		expect(wake.pressed).toBe(true)
+		expect(wake.active).toBe(false)
+		expect(added.getAttribute('aria-pressed')).toBe('true')
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Runtime.releaseObjectGroup', { objectGroup })
+		await session.send('Browser.resetPermissions', { browserContextId })
 	}
 })
 

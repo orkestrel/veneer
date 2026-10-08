@@ -38,7 +38,9 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 				if (!(host instanceof HTMLElement)) return
 				const component = context.component(host)
 				if (component === undefined) return
-				for (const button of host.ownerDocument.querySelectorAll('button[commandfor]')) {
+				for (const button of host.ownerDocument.querySelectorAll(
+					'button[command="--fullscreen"][commandfor]',
+				)) {
 					if (button instanceof HTMLButtonElement && button.commandForElement === host)
 						button.setAttribute('aria-pressed', String(component.active))
 				}

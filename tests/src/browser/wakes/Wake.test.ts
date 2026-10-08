@@ -1,5 +1,5 @@
 import type { WakeEventMap } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { render, waitForFrame } from '@orkestrel/test/browser'
 import { WAKE_EVENTS, createWake, createWakePlugin, Registry } from '@src/browser'
 import { cdp } from 'vitest/browser'
@@ -38,6 +38,43 @@ afterEach(async () => {
 			'browserContextId',
 		]),
 	})
+})
+
+it('reports a NotAllowedError DOMException and clears intent when the platform has no wake lock API', async () => {
+	const frame = document.createElement('iframe')
+	frame.srcdoc =
+		'<section id="wake-absent"></section><button commandfor="wake-absent" command="--wake">Keep screen on</button>'
+	const loaded = waitForEvent<readonly [Event]>((listener) => {
+		frame.addEventListener('load', listener)
+		return () => frame.removeEventListener('load', listener)
+	}, 'wake frame loads')
+	document.body.append(frame)
+	try {
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		Object.defineProperty(realm.navigator, 'wakeLock', { value: undefined, configurable: true })
+		const host = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [WakeEventMap['error']]>()
+		const wake = createWake(host, { on: { error: errors.handler } })
+		try {
+			await wake.acquire()
+			expect(errors.count).toBe(1)
+			const error = errors.calls[0]?.[0].detail.error
+			expect(error).toBeInstanceOf(realm.DOMException)
+			if (!(error instanceof realm.DOMException)) throw new Error('Missing wake DOMException')
+			expect(error.name).toBe('NotAllowedError')
+			expect(error.message).toBe('The screen wake lock needs a secure context')
+			expect(wake.pressed).toBe(false)
+			expect(wake.active).toBe(false)
+			expect(button.getAttribute('aria-pressed')).toBe('false')
+		} finally {
+			wake.destroy()
+		}
+	} finally {
+		frame.remove()
+	}
 })
 
 it('preserves acquisition and release vetoes and holds independent sentinels', async () => {
@@ -82,7 +119,85 @@ it('preserves acquisition and release vetoes and holds independent sentinels', a
 	}
 })
 
-it('reads a platform sentinel release and probes visibility recovery before toggling off retained intent', async () => {
+it('requests another lock on a visible visibilitychange only while intent is retained', async () => {
+	const host = document.createElement('section')
+	host.id = crypto.randomUUID()
+	document.body.append(host)
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const requests = createRecorder<readonly [Event]>()
+	const wake = createWake(host, { on: { acquire: requests.handler, change: changes.handler } })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const objectGroup = crypto.randomUUID()
+	try {
+		await wake.acquire()
+		expect(wake.active).toBe(true)
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', { query: `[id="${host.id}"]` })
+		const searchId = readCDPField(search, ['searchId'])
+		if (typeof searchId !== 'string') throw new Error('Missing search id')
+		try {
+			const nodes = await session.send('DOM.getSearchResults', {
+				searchId,
+				fromIndex: 0,
+				toIndex: 1,
+			})
+			const ids = readCDPField(nodes, ['nodeIds'])
+			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+			if (typeof nodeId !== 'number') throw new Error('Missing node id')
+			const resolved = await session.send('DOM.resolveNode', { nodeId, objectGroup })
+			const hostId = readCDPField(resolved, ['object', 'objectId'])
+			if (typeof hostId !== 'string') throw new Error('Missing host object')
+			const prototype = await session.send('Runtime.callFunctionOn', {
+				objectId: hostId,
+				objectGroup,
+				functionDeclaration:
+					'function () { return this.ownerDocument.defaultView.WakeLockSentinel.prototype }',
+			})
+			const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
+			if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
+			const sentinels = await session.send('Runtime.queryObjects', {
+				prototypeObjectId,
+				objectGroup,
+			})
+			const objectId = readCDPField(sentinels, ['objects', 'objectId'])
+			if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
+			const released = await session.send('Runtime.callFunctionOn', {
+				objectId,
+				functionDeclaration:
+					'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
+				awaitPromise: true,
+				returnByValue: true,
+			})
+			expect(readCDPField(released, ['result', 'value'])).toBe(1)
+		} finally {
+			await session.send('DOM.discardSearchResults', { searchId })
+		}
+		await waitForCondition('platform release arrives', () => changes.count === 2)
+		expect(wake.pressed).toBe(true)
+		expect(wake.active).toBe(false)
+		expect(requests.count).toBe(1)
+		expect(document.visibilityState).toBe('visible')
+		document.dispatchEvent(new Event('visibilitychange'))
+		await waitForCondition(
+			'visible document reacquires the lock',
+			() => requests.count === 2 && wake.active,
+		)
+		await wake.toggle()
+		expect(wake.pressed).toBe(false)
+		expect(wake.active).toBe(false)
+		document.dispatchEvent(new Event('visibilitychange'))
+		await waitForFrame()
+		expect(requests.count).toBe(2)
+		expect(wake.active).toBe(false)
+	} finally {
+		wake.destroy()
+		host.remove()
+		await session.send('Runtime.releaseObjectGroup', { objectGroup })
+	}
+})
+
+it('reads a platform sentinel release without visibility changes from focus and lifecycle probes', async () => {
 	const root = render(
 		'<section><button type="button" command="--wake" aria-pressed="false">Wake</button></section>',
 	)

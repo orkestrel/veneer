@@ -41,7 +41,9 @@ export function createWakePlugin(): PluginInterface<Wake> {
 				const component = context.component(host)
 				if (component === undefined) return
 				const realm = host.ownerDocument.defaultView ?? window
-				for (const button of host.ownerDocument.querySelectorAll('button[commandfor]')) {
+				for (const button of host.ownerDocument.querySelectorAll(
+					'button[command="--wake"][commandfor]',
+				)) {
 					if (button instanceof realm.HTMLButtonElement && button.commandForElement === host)
 						button.setAttribute('aria-pressed', String(component.pressed))
 				}

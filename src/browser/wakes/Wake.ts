@@ -62,7 +62,8 @@ export class Wake implements WakeInterface {
 	 * Requests a screen wake lock after a cancelable notification.
 	 * @remarks
 	 * Requires a secure context and screen-wake-lock permission. Reports the unchanged platform
-	 * rejection through the error event and clears intent. Teardown suppresses pending notifications.
+	 * rejection, or a `NotAllowedError` DOMException when the API is absent, through the error event
+	 * and clears intent. Teardown suppresses pending notifications.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async acquire(): Promise<void> {
@@ -79,9 +80,13 @@ export class Wake implements WakeInterface {
 		}
 		this.#press(true)
 		try {
-			const sentinel = await (
-				this.#element.ownerDocument.defaultView ?? window
-			).navigator.wakeLock.request('screen')
+			const realm = this.#element.ownerDocument.defaultView ?? window
+			if (realm.navigator.wakeLock === undefined)
+				throw new realm.DOMException(
+					'The screen wake lock needs a secure context',
+					'NotAllowedError',
+				)
+			const sentinel = await realm.navigator.wakeLock.request('screen')
 			if (this.destroyed || this.#request !== request) {
 				await sentinel.release()
 				return
@@ -152,7 +157,9 @@ export class Wake implements WakeInterface {
 	#press(pressed: boolean): void {
 		this.#pressed = pressed
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		for (const button of this.#element.ownerDocument.querySelectorAll('button[commandfor]')) {
+		for (const button of this.#element.ownerDocument.querySelectorAll(
+			'button[command="--wake"][commandfor]',
+		)) {
 			if (button instanceof realm.HTMLButtonElement && button.commandForElement === this.#element)
 				button.setAttribute('aria-pressed', String(pressed))
 		}
