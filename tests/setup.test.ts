@@ -19,6 +19,8 @@ describe('styles face load reader', () => {
 	it('refuses each planted cross-face control without changing the source map', () => {
 		const files = readStyleSources()
 		const before = [...files]
+		// The conformance gate owns the admitted crossings, so each control reads against the tree's own loads.
+		const baseline = scanStyleLoads(files)
 		for (const control of STYLE_LOAD_CONTROLS) {
 			const text = requireValue(files.get(control.file), 'Missing control source: ' + control.file)
 			const changed = new Map(files)
@@ -26,8 +28,12 @@ describe('styles face load reader', () => {
 			const snapshot = [...changed]
 			const violations = scanStyleLoads(changed)
 			expect([...changed]).toEqual(snapshot)
-			expect(violations).toEqual([{ ...control, line: text.split(/\r\n|\n/u).length + 1 }])
-			const messages = violations.map(
+			const added = violations.filter(
+				(load) => !baseline.some((known) => known.file === load.file && known.line === load.line),
+			)
+			expect(added).toEqual([{ ...control, line: text.split(/\r\n|\n/u).length + 1 }])
+			expect(violations).toHaveLength(baseline.length + 1)
+			const messages = added.map(
 				(load) => `${load.file}:${load.line} ${load.statement} -> ${load.target}`,
 			)
 			expect(messages).toEqual([
