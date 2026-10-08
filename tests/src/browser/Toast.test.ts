@@ -33,6 +33,12 @@ export async function driveToast(
 		await waitForDelay(60)
 		return
 	}
+	if (method === 'delay') {
+		const [duration] = args
+		if (typeof duration !== 'number') throw new Error('Missing toast delay')
+		await waitForDelay(duration)
+		return
+	}
 	if (method === 'mouseout') {
 		const [selector] = args
 		const related =
@@ -46,13 +52,17 @@ export async function driveToast(
 /** Drives one toast scenario against Bootstrap and the engine with identical markup and steps. */
 export async function compareToast(
 	steps: readonly OracleStep[],
-	fade = false,
+	fade: boolean | 'default' = false,
 	automatic = false,
 	veto = false,
 	planted = false,
+	vetoShow = false,
+	delay = 30,
 ) {
 	const root = build('div')
-	const fixture = buildToast({ fade }, automatic)
+	const fixture = buildToast({ fade: fade === true }, automatic)
+	if (fade === 'default') fixture.element.removeAttribute('data-bs-animation')
+	fixture.element.setAttribute('data-bs-delay', String(delay))
 	root.append(
 		fixture.element,
 		build('button', { attributes: { id: 'outside', type: 'button' }, text: 'Outside' }),
@@ -65,12 +75,16 @@ export async function compareToast(
 	const engine = createVeneer(root, { plugins: createBootstrapPlugins() })
 	const toast = createToast(fixture.element, {
 		on: {
+			show: (event) => {
+				if (vetoShow) event.preventDefault()
+			},
 			hide: (event) => {
 				if (veto) event.preventDefault()
 			},
 		},
 	})
 	if (veto) expectedHost.addEventListener('hide.bs.toast', (event) => event.preventDefault())
+	if (vetoShow) expectedHost.addEventListener('show.bs.toast', (event) => event.preventDefault())
 	if (planted)
 		fixture.element.addEventListener('show.bs.toast', () =>
 			fixture.element.classList.add('planted'),
@@ -110,11 +124,7 @@ export async function compareToast(
 		return {
 			expected,
 			actual,
-			comparison: ledger.compare(
-				expected,
-				actual,
-				ledger.rows.filter((row) => row.scenario.startsWith('toast')),
-			),
+			comparison: ledger.compare(expected, actual, []),
 		}
 	} finally {
 		toast.destroy()
@@ -126,6 +136,225 @@ export async function compareToast(
 }
 
 describe('Toast', () => {
+	it('matches a vetoed show without shown events or class writes', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show' },
+				{ action: 'call', method: 'absence' },
+			],
+			false,
+			true,
+			false,
+			false,
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(
+			result.actual
+				.flatMap((checkpoint) => checkpoint.readings)
+				.filter((reading) => reading.property.endsWith('.name')),
+		).toEqual([{ path: '$/div[1]', property: 'events[0].name', value: 'show.bs.toast' }])
+		expect(result.actual[0]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'events[0].defaultPrevented',
+			value: 'true',
+		})
+		expect(
+			result.actual
+				.flatMap((checkpoint) => checkpoint.readings)
+				.filter((reading) => reading.property.startsWith('writes')),
+		).toEqual([])
+	})
+	it('matches re-show cancellation of the pending automatic dismissal', async () => {
+		// Each 200 ms window stays below the 300 ms delay; together they cross the old deadline.
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', method: 'delay', arguments: [200] },
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'call', method: 'delay', arguments: [200] },
+				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
+			],
+			false,
+			true,
+			false,
+			false,
+			false,
+			300,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		for (const index of [1, 3]) {
+			expect(result.actual[index]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'class',
+				value: '["show","toast"]',
+			})
+			expect(
+				result.actual[index]?.readings.filter((reading) => reading.property.endsWith('.name')),
+			).toEqual([])
+		}
+		expect(result.actual[4]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'events[1].name',
+			value: 'hidden.bs.toast',
+		})
+	})
+	it('matches mouseover cancellation of the pending automatic dismissal', async () => {
+		const result = await compareToast(
+			[
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'hover', selector: '.toast' },
+				{ action: 'call', method: 'absence' },
+				{ action: 'call', selector: '.toast', method: 'mouseout', arguments: ['#outside'] },
+				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
+			],
+			false,
+			true,
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.actual[2]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'class',
+			value: '["show","toast"]',
+		})
+		expect(
+			result.actual[2]?.readings.filter((reading) => reading.property.endsWith('.name')),
+		).toEqual([])
+	})
+	it.each(['both leave', 'focus leaves', 'pointer leaves'])(
+		'matches combined interactions when %s',
+		async (scenario) => {
+			const steps: OracleStep[] = [
+				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
+				{ action: 'hover', selector: '.toast' },
+				{ action: 'focus', selector: '#first' },
+				scenario === 'focus leaves'
+					? { action: 'focus', selector: '#outside' }
+					: {
+							action: 'call',
+							selector: '.toast',
+							method: 'mouseout',
+							arguments: scenario === 'both leave' ? [] : ['#outside'],
+						},
+				{ action: 'call', method: 'absence' },
+				scenario === 'focus leaves'
+					? { action: 'call', selector: '.toast', method: 'mouseout', arguments: ['#outside'] }
+					: { action: 'focus', selector: '#outside' },
+				{ action: 'call', method: 'wait', until: 'hidden.bs.toast' },
+			]
+			const result = await compareToast(steps, false, true)
+			expect(result.comparison).toEqual({ differences: [], unused: [] })
+			expect(result.actual[4]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'class',
+				value: '["show","toast"]',
+			})
+			expect(
+				result.actual[4]?.readings.filter((reading) => reading.property.endsWith('.name')),
+			).toEqual([])
+			expect(result.actual[6]?.readings).toContainEqual({
+				path: '$/div[1]',
+				property: 'events[1].name',
+				value: 'hidden.bs.toast',
+			})
+		},
+	)
+	it('matches hide on a never-shown toast without events or writes', async () => {
+		const result = await compareToast([{ action: 'call', selector: '.toast', method: 'hide' }])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(
+			result.actual[0]?.readings.filter(
+				(reading) => reading.property.startsWith('events') || reading.property.startsWith('writes'),
+			),
+		).toEqual([])
+	})
+	it('matches default animation fade and showing writes', async () => {
+		const result = await compareToast(
+			[{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' }],
+			'default',
+		)
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.actual[0]?.readings).toContainEqual({
+			path: '$/div[1]',
+			property: 'class',
+			value: '["fade","show","toast"]',
+		})
+		expect(
+			result.actual[0]?.readings.some(
+				(reading) => reading.property.startsWith('writes') && reading.value?.includes('showing'),
+			),
+		).toBe(true)
+	})
+	it('records orphan dismiss errors against Bootstrap', async () => {
+		const root = render('<button type="button" data-bs-dismiss="toast">Dismiss</button>')
+		const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector('div'))
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: [createToastPlugin()] })
+		const lifetime = new AbortController()
+		const bootstrapErrors = createRecorder<readonly [string]>()
+		const engineErrors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				bootstrapErrors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		window.addEventListener(
+			'error',
+			(event) => {
+				engineErrors.handler(event.message)
+				event.preventDefault()
+			},
+			{ signal: lifetime.signal },
+		)
+		try {
+			const steps: readonly OracleStep[] = [
+				{ action: 'click', selector: '[data-bs-dismiss="toast"]' },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps({ root, call() {} }, steps)
+			const bootstrap = expected.map((checkpoint) => ({
+				label: 'toast:orphan-dismiss',
+				readings: [
+					...checkpoint.readings,
+					{ path: '$', property: 'errors', value: String(bootstrapErrors.count) },
+				],
+			}))
+			const engine = actual.map((checkpoint) => ({
+				label: 'toast:orphan-dismiss',
+				readings: [
+					...checkpoint.readings,
+					{ path: '$', property: 'errors', value: String(engineErrors.count) },
+				],
+			}))
+			const rows = ledger.rows.filter((row) => row.scenario === 'toast:orphan-dismiss')
+			expect(bootstrapErrors.count).toBe(1)
+			expect(engineErrors.count).toBe(0)
+			expect(actual[0]?.readings).toContainEqual({
+				path: '$',
+				property: 'prevented',
+				value: 'false',
+			})
+			expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
+			expect(ledger.compare(engine, engine, rows).unused).toHaveLength(1)
+			const wrong = ledger.compare(
+				bootstrap,
+				engine,
+				rows.map((row) => ({ ...row, engine: '1' })),
+			)
+			expect(wrong.differences.length).toBeGreaterThan(0)
+			expect(wrong.unused).toHaveLength(1)
+		} finally {
+			lifetime.abort()
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
 	it.each([false, true])('matches show and hide with animation=%s', async (fade) => {
 		const result = await compareToast(
 			[
@@ -189,7 +418,6 @@ describe('Toast', () => {
 			const steps: OracleStep[] = [
 				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
 				{ action: 'focus', selector: '#first' },
-				{ action: 'call', selector: '.toast', method: 'show', until: 'shown.bs.toast' },
 				{ action: 'call', method: 'absence' },
 			]
 			if (internal)
@@ -200,12 +428,12 @@ describe('Toast', () => {
 			)
 			const result = await compareToast(steps, false, true)
 			expect(result.comparison).toEqual({ differences: [], unused: [] })
-			expect(result.actual[3]?.readings).toContainEqual({
+			expect(result.actual[2]?.readings).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
 			})
-			expect(result.actual[internal ? 5 : 3]?.readings).toContainEqual({
+			expect(result.actual[internal ? 4 : 2]?.readings).toContainEqual({
 				path: '$/div[1]',
 				property: 'class',
 				value: '["show","toast"]',
