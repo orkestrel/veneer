@@ -98,11 +98,22 @@ export class Copier implements CopierInterface {
 		textarea.readOnly = true
 		textarea.tabIndex = -1
 		textarea.style.cssText = 'position:fixed;left:-10000px;top:0'
+		const listener = new realm.AbortController()
+		let canceled = false
 		try {
-			document.body.append(textarea)
+			this.#element.after(textarea)
 			textarea.select()
-			return document.execCommand('copy')
+			if (document.activeElement !== textarea) return false
+			realm.addEventListener(
+				'copy',
+				(event) => {
+					canceled = event.defaultPrevented
+				},
+				{ once: true, signal: listener.signal },
+			)
+			return document.execCommand('copy') && !canceled
 		} finally {
+			listener.abort()
 			textarea.remove()
 			if (active instanceof realm.HTMLElement) active.focus({ preventScroll: true })
 			selection?.removeAllRanges()
