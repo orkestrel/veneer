@@ -10,6 +10,11 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'WAKE_DEFAULTS',
+				'WAKE_EVENTS',
+				'Wake',
+				'createWake',
+				'createWakePlugin',
 				'SORTER_DEFAULTS',
 				'SORTER_EVENTS',
 				'SORTER_KEY',

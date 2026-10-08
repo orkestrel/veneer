@@ -546,6 +546,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Sort the dispatch table by a column, reverse its order, then restore the original order.',
 	}),
 	Object.freeze({
+		id: 'keep-screen-on',
+		title: 'Keep-screen-on toggle',
+		group: NATIVE_GROUP,
+		lead: 'Keep the dispatch checklist on screen while you prepare a delivery.',
+	}),
+	Object.freeze({
 		id: 'clipboard-copy',
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,

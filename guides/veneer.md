@@ -357,8 +357,28 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `readSorterColumns`      | function  | Reads positional column kinds from the first header row and first body.               |
 | `createSorter`           | function  | Creates or returns the registered column sorting controller for a table.              |
 | `createSorterPlugin`     | function  | Creates the column sorting plugin without registering components or listeners.        |
+| `Wake`                   | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.             |
+| `WakeInterface`          | interface | Describes a host's screen wake lock and retained intent.                              |
+| `WakeOptions`            | interface | Configures the initial screen wake lock hooks.                                        |
+| `WakeEventMap`           | interface | Maps screen wake lock notifications to their payloads.                                |
+| `WAKE_EVENTS`            | const     | Maps screen wake lock hooks to their wire events.                                     |
+| `WAKE_DEFAULTS`          | const     | Supplies screen wake lock options with no initial hooks.                              |
+| `createWake`             | function  | Creates or returns the registered screen wake lock controller for a host.             |
+| `createWakePlugin`       | function  | Creates the screen wake lock plugin without registering components or listeners.      |
 
 ## Methods
+
+#### `WakeInterface`
+
+The readonly `active` property reports whether a live sentinel is held. The readonly `pressed`
+property reports retained intent, including after a platform release. The controller exposes these methods.
+
+| Method    | Returns         | Summary                                                                         |
+| --------- | --------------- | ------------------------------------------------------------------------------- |
+| `acquire` | `Promise<void>` | Requests a screen wake lock after a cancelable notification.                    |
+| `release` | `Promise<void>` | Clears the intent and releases a held sentinel after a cancelable notification. |
+| `toggle`  | `Promise<void>` | Acquires or releases according to the retained intent.                          |
+| `destroy` | `void`          | Tears the component down and releases every resource it owns.                   |
 
 #### `SorterInterface`
 
@@ -1118,6 +1138,72 @@ The entry ships stage A of the engine: every plugin on Bootstrap's own markup, c
 
 ## Native surfaces
 
+### Keep-screen-on toggle
+
+Compose `createWakePlugin()` to route a button's `command="--wake"` click through its native
+`commandForElement` property. The browser still dispatches its native `command` event to the host.
+A different command creates no wake controller. The following button associates the lock with a
+checklist; `HOST_ID` names that checklist's element ID.
+
+```text
+<section id="HOST_ID">
+	<button type="button" commandfor="HOST_ID" command="--wake" aria-pressed="false">
+		Keep screen on
+	</button>
+</section>
+```
+
+A page can call `createWake(host)` for its own controls. The controller requests
+`navigator.wakeLock.request('screen')` and retains the returned `WakeLockSentinel` object.
+Its `active` property reads the held sentinel; its `pressed` property retains intent after a
+platform release. Every bound button reflects intent through `aria-pressed`. The plugin finds
+buttons in the host document after a change, including buttons inserted after acquisition.
+The controller also writes intent when a request starts, fails, is canceled while pending, or is destroyed.
+
+The controller publishes the following events.
+
+| Event             | Detail            | Behavior                                                                            |
+| ----------------- | ----------------- | ----------------------------------------------------------------------------------- |
+| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.            |
+| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.       |
+| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release. |
+| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged and clears intent.                         |
+
+Acquisition requires a secure context and the `screen-wake-lock` permissions-policy permission.
+The platform can release the lock when the document hides. When the document returns to visible
+with retained intent, the controller requests another lock and publishes the same events. A refused
+request clears intent and does not retry. The `toggle()` method selects by intent, so toggling after
+an external release clears intent without requesting another lock. See the
+[Screen Wake Lock specification](https://www.w3.org/TR/screen-wake-lock/).
+
+The granted proofs use `Browser.grantPermissions` with `permissions: ['wakeLockScreen']` for
+the harness origin. See the [CDP Browser domain](https://chromedevtools.github.io/devtools-protocol/tot/Browser/).
+Chromium 141 and 153 acquire under the harness default permission without a protocol grant.
+The permission query returns `granted`; this differs from the catalog's refusal prediction.
+The refusal proof explicitly denies the permission in the test browser context.
+The journey grants nothing and expects the pressed button with `Screen stays on` in the polite output.
+
+With the test context permission explicitly denied, the rejection is the realm's `DOMException`
+and the error event retains it unchanged. The following readings each emit an error without a change
+and leave the controller inactive and its button unpressed.
+
+| Build                  | Name              | Message                               |
+| ---------------------- | ----------------- | ------------------------------------- |
+| Chromium 141.0.7390.37 | `NotAllowedError` | `Wake Lock permission request denied` |
+| Chromium 153.0.8010.12 | `NotAllowedError` | `Wake Lock permission request denied` |
+
+Destroying a controller releases a held sentinel, removes its visibility and sentinel listeners,
+and releases its registry entry. A pending acquisition releases its returned sentinel after teardown
+and publishes no change or error notification. Destroying the controller clears its button intent.
+
+The [controller proofs](../tests/src/browser/wakes/Wake.test.ts) cover vetoes, independent hosts,
+external sentinel release, visibility probes, pending cancellation, and teardown. The
+[routing proofs](../tests/src/browser/wakes/plugins.test.ts) cover real clicks, native command
+delivery, bound buttons, refusal, other commands, nested scopes, and listener ownership. The
+[factory proof](../tests/src/browser/wakes/factories.test.ts) covers configured identity and
+replacement. The [purity proof](../tests/src/browser/wakes/index.test.ts) pins the Bootstrap plugin
+collection and excludes wake imports and tokens from the root engine files.
+
 ### Table column sort
 
 Compose `createSorterPlugin()` to bind `table.table[data-vn-sort]` hosts at boot and on a later
@@ -1665,11 +1751,13 @@ cleanup. Touch dragging on Android is not established by these desktop Chromium 
 The native modules have no Bootstrap counterparts. The following rows record platform-input
 and top-layer readings in the desktop proofs.
 
-| Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                | Proof                                                                                                                                                                                  |
-| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading. | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
-| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key does not exit fullscreen. Physical Escape is not established by this reading.                                                                                                                        | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
-| Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                  |
+| Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                                | Proof                                                                                                                                                                                  |
+| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished. | See the [controller proofs](../tests/src/browser/wakes/Wake.test.ts).                                                                                                                  |
+| Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                         | See the [routing proofs](../tests/src/browser/wakes/plugins.test.ts).                                                                                                                  |
+| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading.                 | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
+| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key does not exit fullscreen. Physical Escape is not established by this reading.                                                                                                                                        | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
+| Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                  |
 
 ## Vue entry
 
@@ -2330,6 +2418,7 @@ The following specimens exercise the native modules:
 | ------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                 |
 | Native sortable list     | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line. |
+| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`          | The polite Screen lock status output reads Screen stays on, Screen can sleep, or Screen lock refused.                                                                         |
 | Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                 |
 | Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                 |
 | Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                 |

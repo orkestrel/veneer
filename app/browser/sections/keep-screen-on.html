@@ -1,0 +1,32 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure
+			id="dispatch-checklist"
+			class="card flex-fill mb-0"
+			aria-labelledby="dispatch-checklist-title"
+		>
+			<div class="card-body">
+				<h4 id="dispatch-checklist-title" class="h6">Dispatch checklist</h4>
+				<ul class="mb-0">
+					<li>Check the delivery address.</li>
+					<li>Count the parcels.</li>
+					<li>Attach the shipping labels.</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent">
+				<button
+					type="button"
+					class="btn btn-secondary"
+					commandfor="dispatch-checklist"
+					command="--wake"
+					aria-pressed="false"
+				>
+					Keep screen on
+				</button>
+				<output class="ms-2" aria-live="polite" aria-label="Screen lock status"
+					>Screen can sleep</output
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

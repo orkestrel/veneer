@@ -159,6 +159,29 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('requests the screen wake lock through the toggle button', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?keep-screen-on' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await applyTheme(VARIANT)
+			await clickContents('Keep-screen-on toggle')
+			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
+			await clickAccessible('button', 'Keep screen on')
+			await waitForText(
+				'screen lock acquisition is announced',
+				() => readPerception('Screen lock status'),
+				'Screen stays on',
+				{ exact: true, absent: 'Screen can sleep' },
+			)
+			expect(readStates(resolveAccessible('button', 'Keep screen on'))).toContain('pressed=true')
+		} finally {
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
 	it('sorts the dispatch table by a column header and restores its order', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(
@@ -676,7 +699,7 @@ describe('showcase journeys', () => {
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain(
-				'NATIVE Sortable list Fullscreen toggle Relative time Unsaved-changes sentinel Table column sort Clipboard copy',
+				'NATIVE Sortable list Fullscreen toggle Relative time Unsaved-changes sentinel Table column sort Keep-screen-on toggle Clipboard copy',
 			)
 			if (OWN.width === 390) {
 				const header = page.getByRole('banner').element().getBoundingClientRect()
