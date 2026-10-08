@@ -1,5 +1,6 @@
 import type { ComponentContext } from '../types.js'
 import type { CopierInterface, CopierOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from '../helpers.js'
 import { COPIER_DEFAULTS, COPIER_EVENTS } from './constants.js'
 
@@ -40,7 +41,8 @@ export class Copier implements CopierInterface {
 	/**
 	 * Copies the current host text after a cancelable notification and reports the settled write.
 	 * @remarks
-	 * Requires user activation or clipboard-write permission. A rejected write reports a DOMException
+	 * Requires user activation or clipboard-write permission. An absent clipboard API or a rejected
+	 * write tries selection copying while activation remains. A failed attempt reports a DOMException
 	 * through the result event and does not reject this promise. Teardown suppresses pending results.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
@@ -54,8 +56,18 @@ export class Copier implements CopierInterface {
 				: element.textContent.trim()
 		if (emitEvent(element, COPIER_EVENTS.copy, { text }).defaultPrevented || this.destroyed) return
 		try {
+			if (realm.navigator.clipboard === undefined)
+				throw new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
 			await realm.navigator.clipboard.writeText(text)
 		} catch (error) {
+			if (this.destroyed) return
+			if (realm.navigator.userActivation.isActive) {
+				const copied = attempt(() => this.#copySelection(text))
+				if (copied.success && copied.value) {
+					if (!this.destroyed) emitEvent(element, COPIER_EVENTS.result, { text })
+					return
+				}
+			}
 			if (!this.destroyed)
 				emitEvent(element, COPIER_EVENTS.result, {
 					text,
@@ -67,6 +79,37 @@ export class Copier implements CopierInterface {
 			return
 		}
 		if (!this.destroyed) emitEvent(element, COPIER_EVENTS.result, { text })
+	}
+
+	#copySelection(text: string): boolean {
+		const document = this.#element.ownerDocument
+		const realm = document.defaultView ?? window
+		const active = document.activeElement
+		const selection = document.getSelection()
+		const ranges = Array.from({ length: selection?.rangeCount ?? 0 }, (_, index) =>
+			selection?.getRangeAt(index).cloneRange(),
+		)
+		const anchor = selection?.anchorNode
+		const anchorOffset = selection?.anchorOffset ?? 0
+		const focus = selection?.focusNode
+		const focusOffset = selection?.focusOffset ?? 0
+		const textarea = document.createElement('textarea')
+		textarea.value = text
+		textarea.readOnly = true
+		textarea.tabIndex = -1
+		textarea.style.cssText = 'position:fixed;left:-10000px;top:0'
+		try {
+			document.body.append(textarea)
+			textarea.select()
+			return document.execCommand('copy')
+		} finally {
+			textarea.remove()
+			if (active instanceof realm.HTMLElement) active.focus({ preventScroll: true })
+			selection?.removeAllRanges()
+			for (const range of ranges) if (range) selection?.addRange(range)
+			if (ranges.length === 1 && anchor && focus)
+				selection?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
+		}
 	}
 
 	/** Releases hooks and registry ownership and suppresses pending result notifications. */

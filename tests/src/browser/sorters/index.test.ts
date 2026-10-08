@@ -2,6 +2,16 @@ import { createBootstrapPlugins } from '@src/browser'
 import * as entry from '../../../../src/browser/sorters/index.js'
 import { expect, it } from 'vitest'
 
+it('mints sorter keys without a secure-context API', () => {
+	const sources = import.meta.glob<string>('../../../../src/browser/sorters/*.ts', {
+		query: '?raw',
+		import: 'default',
+		eager: true,
+	})
+	expect(sources).toHaveProperty('../../../../src/browser/sorters/Sorter.ts')
+	for (const source of Object.values(sources)) expect(source).not.toContain('randomUUID')
+})
+
 it('keeps sorting and the table dependency outside the Bootstrap root engine', () => {
 	const sources = import.meta.glob<string>('../../../../src/browser/*.ts', {
 		query: '?raw',

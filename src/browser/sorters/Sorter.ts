@@ -16,6 +16,9 @@ import { readSorterCell, readSorterColumns } from './helpers.js'
 
 /** Owns a table document and projects its column order onto direct body rows. */
 export class Sorter implements SorterInterface {
+	static #sequence = 0
+	#id = ++Sorter.#sequence
+	#count = 0
 	#element: HTMLTableElement
 	#context: ComponentContext<Sorter>
 	#options: SorterOptions
@@ -69,7 +72,7 @@ export class Sorter implements SorterInterface {
 				]),
 		)
 		for (const row of this.#body?.rows ?? []) {
-			const key = crypto.randomUUID()
+			const key = `${this.#id}:${++this.#count}`
 			this.#keys.set(row, key)
 			this.#rows.set(key, row)
 		}
@@ -210,7 +213,7 @@ export class Sorter implements SorterInterface {
 			this.#document.rows.update(updates)
 			const added = new Map<string, HTMLTableRowElement>()
 			for (const row of current) {
-				const key = this.#keys.get(row) ?? crypto.randomUUID()
+				const key = this.#keys.get(row) ?? `${this.#id}:${++this.#count}`
 				if (!this.#rows.has(key)) added.set(key, row)
 			}
 			const additions = Array.from(added, ([key, row]) => this.#readRow(key, row))

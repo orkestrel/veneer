@@ -6,6 +6,40 @@ import { createSorter, SORTER_EVENTS } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 
+it('retains an inserted row across redraws while another sorter stays independent', async () => {
+	const root = render(
+		'<table><thead><tr><th><button>Reference</button></th></tr></thead><tbody><tr><td>C</td></tr><tr><td>A</td></tr></tbody></table><table><thead><tr><th><button>Other reference</button></th></tr></thead><tbody><tr><td>Z</td></tr><tr><td>X</td></tr></tbody></table>',
+	)
+	document.body.append(root)
+	const hosts = root.querySelectorAll('table')
+	const first = requireValue(hosts[0])
+	const second = requireValue(hosts[1])
+	const body = requireValue(first.tBodies[0])
+	const other = requireValue(second.tBodies[0])
+	const original = Array.from(body.rows)
+	const untouched = Array.from(other.rows)
+	const sorter = createSorter(first)
+	const independent = createSorter(second)
+	try {
+		await userEvent.click(requireValue(first.querySelector('button')))
+		const added = body.insertRow()
+		added.insertCell().textContent = 'B'
+		await waitForCondition('the inserted row reaches the middle', () => body.rows[1] === added)
+		await userEvent.click(requireValue(first.querySelector('button')))
+		expect(Array.from(body.rows)).toEqual([original[0], added, original[1]])
+		expect(Array.from(other.rows)).toEqual(untouched)
+		await userEvent.click(requireValue(second.querySelector('button')))
+		expect(Array.from(other.rows)).toEqual([untouched[1], untouched[0]])
+		expect(Array.from(body.rows)).toEqual([original[0], added, original[1]])
+		await userEvent.click(requireValue(first.querySelector('button')))
+		expect(Array.from(body.rows)).toEqual([...original, added])
+	} finally {
+		sorter.destroy()
+		independent.destroy()
+		root.remove()
+	}
+})
+
 it('cycles ascending, descending, and store order through real header clicks', async () => {
 	const root = render(
 		'<table><thead><tr><th><button>Parcels</button></th><th><button>Service</button></th></tr></thead><tbody><tr><td>9</td><td>C</td></tr><tr><td>10</td><td>A</td></tr><tr><td> </td><td>B</td></tr></tbody><tfoot><tr><td>Footer</td></tr></tfoot></table>',

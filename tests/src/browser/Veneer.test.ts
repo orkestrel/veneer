@@ -82,13 +82,15 @@ describe('engine contexts and routing', () => {
 			host.remove()
 		}
 	})
-	it('reports failed boot teardown while rethrowing the boot error', () => {
-		const host = build('button', { attributes: { 'data-notice': '' } })
-		document.body.append(host)
-		const boot = new Error('Boot refused')
-		const teardown = new Error('Teardown refused')
+	it('contains a failed host boot and continues hosts, plugins, and later clicks', () => {
+		const root = render('<button data-notice>Failed</button><button data-notice>Later</button>')
+		document.body.append(root)
+		const hosts = root.querySelectorAll<HTMLElement>('button')
+		const failed = requireValue(hosts[0])
+		const later = requireValue(hosts[1])
+		const failure = new Error('Host boot refused')
+		const clicks = createRecorder<readonly []>()
 		const observed = createRecorder<readonly [unknown]>()
-		const destroyed = createRecorder<readonly []>()
 		const controller = new AbortController()
 		window.addEventListener(
 			'error',
@@ -99,35 +101,32 @@ describe('engine contexts and routing', () => {
 			},
 			{ capture: true, signal: controller.signal },
 		)
-		const plugin = buildEnginePlugin({
-			create: (element) =>
-				Object.freeze({
-					element,
-					destroyed: false,
-					destroy: () => {
-						destroyed.handler()
-						throw teardown
-					},
-				}),
+		const first = buildEnginePlugin({
 			boot: {
 				selector: '[data-notice]',
-				execute: () => {
-					throw boot
+				execute: (component) => {
+					if (component.element === failed) throw failure
 				},
 			},
+			routes: [{ event: 'click', selector: '[data-notice]', execute: () => clicks.handler() }],
 		})
+		const second = buildEnginePlugin({ name: 'second', boot: { selector: '[data-notice]' } })
 		try {
-			const result = attempt(() => createVeneer(host, { plugins: [plugin.plugin] }))
-			expect(result).toEqual({ success: false, error: boot })
-			expect(destroyed.count).toBe(1)
-			expect(observed.calls).toEqual([
-				[expect.objectContaining({ code: 'VENEER_DESTROY', context: { errors: [teardown] } })],
-			])
-			expect(new Registry(document).component(plugin.plugin, host)).toBeUndefined()
-			createVeneer(host, { plugins: [] }).destroy()
+			const scope = createVeneer(root, { plugins: [first.plugin, second.plugin] })
+			const registry = new Registry(document)
+			expect(scope.destroyed).toBe(false)
+			expect(registry.component(first.plugin, later)?.destroyed).toBe(false)
+			for (const host of hosts)
+				expect(registry.component(second.plugin, host)?.destroyed).toBe(false)
+			expect(observed.calls).toEqual([[failure]])
+			later.click()
+			expect(clicks.count).toBe(1)
+			expect(first.creations.count).toBe(2)
+			expect(registry.component(first.plugin, later)?.destroyed).toBe(false)
 		} finally {
+			createVeneer(root).destroy()
 			controller.abort()
-			host.remove()
+			root.remove()
 		}
 	})
 	it.each(['[', '.never-matches'])(
@@ -217,64 +216,69 @@ describe('engine contexts and routing', () => {
 			}
 		},
 	)
-	it.each([false, true])('releases settled components when boot fails: deferred=%s', (deferred) => {
-		const frame = build('iframe')
-		document.body.append(frame)
-		const root = requireValue(frame.contentDocument)
-		if (deferred) root.open()
-		if (!root.body) root.write('<html><body></body></html>')
-		root.body.innerHTML = '<button>Host</button>'
-		const host = requireValue(root.querySelector<HTMLElement>('button'))
-		const realm = requireValue(root.defaultView)
-		const plugin = createButtonPlugin()
-		const created = createRecorder<readonly [Button]>()
-		const observed = createRecorder<readonly [unknown]>()
-		const failure = new Error('Settled boot failed')
-		const controller = new AbortController()
-		window.addEventListener(
-			'error',
-			(event) => {
-				observed.handler(event.error)
-				event.preventDefault()
-				event.stopImmediatePropagation()
-			},
-			{ capture: true, signal: controller.signal },
-		)
-		try {
-			const result = attempt(
-				() =>
-					new Veneer(root, [
-						{
-							...plugin,
-							boot: {
-								selector: 'button',
-								execute: ({ registry }) => {
-									created.handler(
-										registry.settle(plugin, host, {}, (context) => new Button(host, context)),
-									)
-									throw failure
+	it.each([false, true])(
+		'retains settled components and routes when every boot fails: deferred=%s',
+		(deferred) => {
+			const frame = build('iframe')
+			document.body.append(frame)
+			const root = requireValue(frame.contentDocument)
+			if (deferred) root.open()
+			if (!root.body) root.write('<html><body></body></html>')
+			root.body.innerHTML = '<button>Host</button>'
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const realm = requireValue(root.defaultView)
+			const plugin = createButtonPlugin()
+			const created = createRecorder<readonly [Button]>()
+			const observed = createRecorder<readonly [unknown]>()
+			const failure = new Error('Settled boot failed')
+			const controller = new AbortController()
+			realm.addEventListener(
+				'error',
+				(event) => {
+					observed.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ capture: true, signal: controller.signal },
+			)
+			try {
+				const result = attempt(
+					() =>
+						new Veneer(root, [
+							{
+								...plugin,
+								boot: {
+									selector: 'button',
+									execute: ({ registry }) => {
+										created.handler(
+											registry.settle(plugin, host, {}, (context) => new Button(host, context)),
+										)
+										throw failure
+									},
 								},
 							},
-						},
-					]),
-			)
-			expect(result.success).toBe(deferred)
-			if (result.success) realm.dispatchEvent(new Event('load'))
-			else observed.handler(result.error)
-			expect(observed.calls).toEqual([[failure]])
-			expect(created.count).toBe(1)
-			expect(created.calls[0]?.[0].destroyed).toBe(true)
-			expect(new Registry(root).component(plugin, host)).toBeUndefined()
-			expect(result.success ? result.value.destroyed : undefined).toBe(deferred ? true : undefined)
-			new Veneer(root, []).destroy()
-		} finally {
-			for (const [component] of created.calls) component.destroy()
-			controller.abort()
-			frame.remove()
-		}
-	})
+						]),
+				)
+				expect(result.success).toBe(true)
+				if (deferred) realm.dispatchEvent(new Event('load'))
+				expect(observed.calls).toEqual([[failure]])
+				expect(created.count).toBe(1)
+				expect(created.calls[0]?.[0].destroyed).toBe(false)
+				expect(new Registry(root).component(plugin, host)).toBe(created.calls[0]?.[0])
+				expect(result.success ? result.value.destroyed : undefined).toBe(false)
+				host.setAttribute('data-bs-toggle', 'button')
+				host.click()
+				expect(host.getAttribute('aria-pressed')).toBe('true')
+				createVeneer(root).destroy()
+			} finally {
+				for (const [component] of created.calls) component.destroy()
+				controller.abort()
+				frame.remove()
+			}
+		},
+	)
 	it.each([false, true])(
-		'destroys a failed boot and preserves its conflict, deferred=%s',
+		'contains a failed boot and preserves its conflict, deferred=%s',
 		async (deferred) => {
 			const frame = build('iframe')
 			document.body.append(frame)
@@ -307,7 +311,7 @@ describe('engine contexts and routing', () => {
 				boot: { selector: '[data-notice]' },
 			})
 			const controller = new AbortController()
-			window.addEventListener(
+			realm.addEventListener(
 				'error',
 				(event) => {
 					observed.handler(event.error)
@@ -318,7 +322,7 @@ describe('engine contexts and routing', () => {
 			)
 			try {
 				const result = attempt(() => createVeneer(root, { plugins: [plugin] }))
-				expect(result.success).toBe(deferred)
+				expect(result.success).toBe(true)
 				if (deferred) {
 					realm.dispatchEvent(new Event('load'))
 				} else {
@@ -328,11 +332,11 @@ describe('engine contexts and routing', () => {
 				expect(observed.calls[0]?.[0]).toBe(failures.calls[0]?.[0])
 				expect(observed.calls[0]?.[0]).toHaveProperty('code', 'REGISTRY_CONFLICT')
 				const scope = requireValue(scopes.calls[0]?.[0])
-				expect(scope.destroyed).toBe(true)
-				expect(registry.component(plugin, first)).toBeUndefined()
+				expect(scope.destroyed).toBe(false)
+				expect(registry.component(plugin, first)?.destroyed).toBe(false)
 				expect(incumbent.destroyed).toBe(false)
 				const fresh = createVeneer(root, { plugins: [] })
-				expect(fresh).not.toBe(scope)
+				expect(fresh).toBe(scope)
 				fresh.destroy()
 			} finally {
 				for (const [scope] of scopes.calls) scope.destroy()

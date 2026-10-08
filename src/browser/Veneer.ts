@@ -216,13 +216,8 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#boot(): void {
-		try {
-			this.#initialize()
-		} catch (error) {
-			const result = attempt(() => this.destroy())
-			if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
-			throw error
-		}
+		const result = attempt(() => this.#initialize())
+		if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
 	}
 
 	#initialize(): void {
@@ -235,8 +230,16 @@ export class Veneer implements VeneerInterface {
 				hosts.unshift(this.#root)
 			for (const host of hosts) {
 				if (this.destroyed) return
-				if (isBrowserElement(host) && this.#nearest(host) === this)
-					boot.execute({ trigger: host, registry: this.#context, signal: this.#controller.signal })
+				if (isBrowserElement(host) && this.#nearest(host) === this) {
+					const result = attempt(() =>
+						boot.execute({
+							trigger: host,
+							registry: this.#context,
+							signal: this.#controller.signal,
+						}),
+					)
+					if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
+				}
 			}
 		}
 	}

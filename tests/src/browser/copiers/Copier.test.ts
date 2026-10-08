@@ -1,11 +1,207 @@
 import type { CopierEventMap } from '@src/browser'
-import { createRecorder, requireValue, waitForEvent } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
 import { COPIER_EVENTS, createCopier, createCopierPlugin, Registry } from '@src/browser'
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
+import { isCDPSender, readCDPPoint } from '../../../setupBrowser.js'
 
 describe('Copier', () => {
+	it('copies a rejected write on a real click and restores the frame selection', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<pre>Fallback α\nsecond line</pre><p>Keep this selection</p><button>Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'fallback frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const rejection = new realm.DOMException(
+			'Clipboard write denied by the platform',
+			'NotAllowedError',
+		)
+		const writes = createRecorder<readonly [string, boolean]>()
+		// Desktop grants activated writes; this frame supplies the platform's denied-write boundary.
+		Object.defineProperty(realm.navigator.clipboard, 'writeText', {
+			value: (text: string) => {
+				writes.handler(text, realm.navigator.userActivation.isActive)
+				return Promise.reject(rejection)
+			},
+			configurable: true,
+		})
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const selected = requireValue(root.querySelector('p')?.firstChild)
+		const selection = requireValue(root.getSelection())
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste fallback result')
+		document.body.append(paste)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			button.focus()
+			selection.setBaseAndExtent(selected, 14, selected, 5)
+			const before = selection.toString()
+			const markup = root.documentElement.outerHTML
+			const point = readCDPPoint(button, { x: 10, y: 10 })
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('fallback copy result', () => results.count === 1)
+			expect(writes.calls).toEqual([['Fallback α\nsecond line', true]])
+			console.info('Fallback rejection:', rejection.name, rejection.message)
+			expect(results.calls[0]?.[0].detail).toEqual({ text: 'Fallback α\nsecond line' })
+			expect(selection.toString()).toBe(before)
+			expect(selection.anchorNode).toBe(selected)
+			expect(selection.anchorOffset).toBe(14)
+			expect(selection.focusNode).toBe(selected)
+			expect(selection.focusOffset).toBe(5)
+			expect(root.activeElement).toBe(button)
+			expect(root.documentElement.outerHTML).toBe(markup)
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('Fallback α\nsecond line')
+		} finally {
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('reports the original write rejection after transient activation expires', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Denied after activation</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'expired activation frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		const rejection = new realm.DOMException(
+			'Clipboard write denied by the platform',
+			'NotAllowedError',
+		)
+		// The same platform boundary rejects after real transient activation expires.
+		Object.defineProperty(realm.navigator.clipboard, 'writeText', {
+			value: () => Promise.reject(rejection),
+			configurable: true,
+		})
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		try {
+			await userEvent.click(frame)
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			// Chromium's activation window lasts five seconds; the budget also permits scheduling delay.
+			await waitForCondition(
+				'transient activation expires',
+				() => !realm.navigator.userActivation.isActive,
+				{ budget: 10000 },
+			)
+			await copier.copy()
+			expect(results.count).toBe(1)
+			expect(results.calls[0]?.[0].detail.text).toBe('Denied after activation')
+			expect(results.calls[0]?.[0].detail.error).toBe(rejection)
+			expect(root.querySelector('textarea')).toBeNull()
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('copies without the clipboard API on a real click and reports refusal after activation expires', async () => {
+		const frame = document.createElement('iframe')
+		frame.style.border = '0'
+		frame.srcdoc =
+			'<pre id="copy-host">withheld text</pre><button commandfor="copy-host" command="--copy">Copy</button>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness has no insecure origin, so this frame alone lacks the platform clipboard.
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const markup = root.documentElement.outerHTML
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		button.addEventListener('click', () => void copier.copy())
+		const paste = document.createElement('textarea')
+		paste.setAttribute('aria-label', 'Paste without clipboard API')
+		document.body.append(paste)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			const point = readCDPPoint(button, { x: 10, y: 10 })
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button: 'left',
+				buttons: 1,
+				clickCount: 1,
+			})
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(results.count).toBe(1)
+			expect(realm.navigator.userActivation.isActive).toBe(true)
+			expect(results.calls[0]?.[0].detail).toEqual({ text: 'withheld text' })
+			expect(root.documentElement.outerHTML).toBe(markup)
+			await userEvent.click(paste)
+			await userEvent.keyboard('{Control>}v{/Control}')
+			expect(paste.value).toBe('withheld text')
+			// Chromium's activation window lasts five seconds; the budget also permits scheduling delay.
+			await waitForCondition(
+				'transient activation expires without the clipboard API',
+				() => !realm.navigator.userActivation.isActive,
+				{ budget: 10000 },
+			)
+			await copier.copy()
+			expect(results.count).toBe(2)
+			const detail = requireValue(results.calls[1]?.[0].detail)
+			expect(detail.text).toBe('withheld text')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotAllowedError')
+			expect(detail.error?.message).toBe('The clipboard needs a secure context')
+			expect(root.documentElement.outerHTML).toBe(markup)
+			expect(frame.contentDocument).toBe(root)
+		} finally {
+			copier.destroy()
+			paste.remove()
+			frame.remove()
+			await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
 	it.each([
 		['<pre>  Clipboard α\nsecond line  </pre>', 'Clipboard α\nsecond line'],
 		['<input value="  input value  ">', '  input value  '],
