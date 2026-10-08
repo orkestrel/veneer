@@ -25,6 +25,22 @@ export interface DragSlotResult {
 	readonly edge: 'top' | 'right' | 'bottom' | 'left'
 }
 
+/** Supplies a scroll container's visible rectangle and a pointer for auto-scroll. */
+export interface DragScrollInput {
+	/** Supplies the container's visible rectangle in viewport coordinates. */
+	readonly box: DragSlotInput['boxes'][number]
+	/** Supplies the pointer in the rectangle's coordinate space. */
+	readonly point: DragSlotInput['point']
+}
+
+/** Describes one auto-scroll step in CSS pixels along each physical axis. */
+export interface DragScrollResult {
+	/** Gives the horizontal step; a negative step scrolls toward the left edge. */
+	readonly x: number
+	/** Gives the vertical step; a negative step scrolls toward the top edge. */
+	readonly y: number
+}
+
 /** Describes a list controller that receives native pointer and keyboard input. */
 export interface DragInterface extends ComponentInterface {
 	/** Routes native input for a direct child or drag target input for the host. */

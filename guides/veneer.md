@@ -316,8 +316,13 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `DragSlotInput`          | interface | Supplies ordered item geometry and a pointer for slot resolution.                     |
 | `DragSlotResult`         | interface | Describes an insertion among the remaining items and its adjacent physical edge.      |
 | `findSlot`               | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM. |
+| `DragScrollInput`        | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.        |
+| `DragScrollResult`       | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                |
+| `computeScroll`          | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.   |
 | `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                        |
 | `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                                 |
+| `DRAG_SLOP`              | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts. |
+| `DRAG_SCROLL`            | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.     |
 | `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.                |
 | `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.         |
 | `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.              |
@@ -1646,6 +1651,42 @@ when its key event reaches the controller. During native dragging, injected Esca
 no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
 See the Escape row in Native departures.
 
+The mouse keeps native drag and drop. Touch and pen input take a pointer path instead, because
+HTML fires `pointercancel` at the source after `dragstart`, so one gesture can't run both. A
+`pointerdown` event whose `pointerType` value is `touch` or `pen` arms a session on a handle
+that a `dragstart` event would admit, with the same refusals, `aria-disabled` included. The
+session starts when the pointer travels more than the `DRAG_SLOP` constant, 15 CSS pixels, from
+the press. At start, the controller captures the pointer on the host, emits the cancelable `start`
+event, and writes `data-vn-dragging`. The slop equals the touch click boundary of Chromium 141 and
+153 at page zoom 1: an emulated touch tap that moves 15 device-independent pixels delivers a click,
+and a tap that moves 16 delivers none, so a tap within the slop stays a click. Page zoom and a scaled
+frame change how many device-independent pixels a CSS pixel spans, so they move the two boundaries
+apart. The capture waits for the slop because Chromium 153 delivers the click of a pen tap
+under capture to the capturing host. The capture sits on the host, not on the item, so a listener
+that re-renders the items leaves the session's input on the host.
+
+Each `pointermove` event over the host resolves the slot through the `findSlot` helper and writes
+`data-vn-insert` and `data-vn-over` as the native path does. A point outside the host clears
+both. The `pointerup` event moves the item with `by: 'pointer'`, and a release outside the host
+ends without a DOM move. A `pointercancel` event, a `lostpointercapture` event on the host
+before `pointerup`, Escape, and `end()` end the session with `moved: false` and release the
+capture. Teardown removes the session attributes and releases the capture without an `end` event,
+as it does for every session. A `dragstart` event that arrives while a touch or pen session is
+armed is prevented. The pointer path moves an item within its own host; a group transfer by touch
+uses the `--backward` and `--forward` command buttons. No floating preview follows the pointer:
+the source stays in place and carries `data-vn-dragging`, and the insertion line marks the slot.
+
+While the pointer sits in an edge zone of the host's nearest scrollable ancestor, or of the viewport
+when no ancestor scrolls, each `pointermove` event scrolls that container. The `computeScroll`
+helper grows the step with the depth into the zone, up to the step and within the zone depth that
+the `DRAG_SCROLL` constant sets. No timer or animation frame runs, so a finger held still at an
+edge scrolls no further; move it to keep scrolling.
+
+The pointer path needs `touch-action: none` on the handle, from the `./styles` sheet or from
+your own rule. Without it, the browser pans the page, fires `pointercancel`, and the session ends
+with `moved: false`. Real Android behavior is unestablished; see the Android row in Native
+departures.
+
 The host receives these events through the shared `emitEvent` dispatcher.
 
 | Event           | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -1659,8 +1700,11 @@ or throws a `DOMException`, the controller attempts `insertBefore` and restores 
 `preventScroll`. See the [DOM move contract](https://dom.spec.whatwg.org/#dom-parentnode-movebefore).
 Chromium 141 and 153 ship `moveBefore`, so the `insertBefore` fallback has no proof under this
 harness. The fixtures don't replace platform methods. The fallback cannot promise every state
-preserved by an atomic move. The controller holds no listeners itself: its plugin routes
+preserved by an atomic move. An idle controller holds no listeners: its plugin routes
 `pointerdown`, the native drag events, `keydown`, and clicks on command buttons through the scope.
+A touch or pen session listens on the document for `pointermove`, `pointerup`, `pointercancel`,
+and `lostpointercapture` events, because a pen has no implicit capture before the slop, and
+removes those listeners when the session ends.
 `receive(event, item)` is the same input boundary for an explicit `createDrag(host)` consumer that
 owns routing.
 Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
@@ -1744,7 +1788,33 @@ transfer commands, refusals between hosts outside one group, a real nested-child
 Escape during a native drag. The [purity proof](../tests/src/browser/drags/index.test.ts)
 reads every Bootstrap root source file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/drags/factories.test.ts) covers configured identity and owned-output
-cleanup. Touch dragging on Android is not established by these desktop Chromium proofs.
+cleanup.
+
+The touch and pen proofs in the module proofs drive emulated touch through the browser protocol's
+`Input.dispatchTouchEvent` command with `Emulation.setTouchEmulationEnabled`, and pen input
+through `Input.dispatchMouseEvent` with `pointerType: 'pen'`, under Chromium 141 and 153. The
+`reorders by touch with start, move, and end while the source keeps its place` case reads the
+event order, the slot state, and the capture. The
+`keeps a pen tap and a touch tap within the slop as clicks on the grip with no session` case reads
+the click target, and the
+`sets the slop at the touch click boundary of the browser in device-independent pixels` case reads
+the boundary in the top-level page, because the test runner scales the test frame. The `ends a touch session on touchCancel with moved false and releases the capture`,
+`ends a touch session on Escape and on a lost host capture with moved false`, and
+`releases the capture and removes the session attributes when destroyed during a touch drag`
+cases read the endings. The
+`refuses a touch grab on an aria-disabled item or outside a handle and leaves a prevented start uncaptured`
+case reads the refusals and a prevented start. The `reads the page scroll during a vertical touch drag from $name` cases
+read a still page under `touch-action: none` and a pan without it. The
+`scrolls a scrollable host on each touch move in its edge zone and holds still while the touch rests`
+case reads the auto-scroll. The
+`keeps host capture and withholds pointer events from other elements when a listener re-renders the items`
+case reads the host capture. The
+`prevents a native dragstart while a touch session is armed and then completes the touch move` and
+`reorders by pen and prevents every native dragstart the pen raises` cases read the one-engine
+rule; a pen drag raises one `dragstart` event under Chromium 141 and 153, and the controller
+prevents it. The
+`leaves the mouse on the native drag path without pointer capture` case reads the mouse path.
+These desktop proofs don't establish touch dragging on Android.
 
 ### Native departures
 
@@ -1756,6 +1826,7 @@ and top-layer readings in the desktop proofs.
 | Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished. | See the [controller proofs](../tests/src/browser/wakes/Wake.test.ts).                                                                                                                  |
 | Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                         | See the [routing proofs](../tests/src/browser/wakes/plugins.test.ts).                                                                                                                  |
 | Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading.                 | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
+| Touch dragging on Android                           | Real Android touch input              | No counterpart                                                    | Unestablished.                                                                                       | No device proof ran. Emulated touch through the browser protocol under desktop Chromium 141 and 153 is the proof that exists, and it can't show a device's gesture, scroll, or long-press handling.                                   | `reorders by touch with start, move, and end while the source keeps its place`; see the [module proofs](../tests/src/browser/drags/Drag.test.ts).                                      |
 | Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key does not exit fullscreen. Physical Escape is not established by this reading.                                                                                                                                        | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
 | Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                  |
 

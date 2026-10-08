@@ -30,7 +30,10 @@ it('keeps native sorting out of every Bootstrap root file and plugin list', () =
 	expect(Object.keys(entry).sort()).toEqual([
 		'DRAG_DEFAULTS',
 		'DRAG_EVENTS',
+		'DRAG_SCROLL',
+		'DRAG_SLOP',
 		'Drag',
+		'computeScroll',
 		'createDrag',
 		'createDragPlugin',
 		'findSlot',

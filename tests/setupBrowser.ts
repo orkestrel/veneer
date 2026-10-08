@@ -220,6 +220,57 @@ export function renderDragGroup(
 	)
 }
 
+/** Supplies the item names of the touch-sortable fixture in their initial order. */
+export const DRAG_TOUCH_ITEMS = Object.freeze([
+	'Review orders',
+	'Prepare labels',
+	'Pack boxes',
+	'Book courier',
+	'Print invoices',
+	'Notify buyers',
+])
+
+/** Supplies grip styles with the page scroll, the item order, and the ends that a vertical touch drag on the fourth grip produces. */
+export const DRAG_TOUCH_ACTIONS = Object.freeze([
+	{
+		name: 'a grip with touch-action none',
+		grip: 'touch-action:none',
+		scrolled: false,
+		names: [
+			'Review orders',
+			'Prepare labels',
+			'Book courier',
+			'Pack boxes',
+			'Print invoices',
+			'Notify buyers',
+		],
+		moved: [true],
+	},
+	{
+		name: 'a grip that leaves touch-action to the page',
+		grip: '',
+		scrolled: true,
+		names: DRAG_TOUCH_ITEMS,
+		moved: [false],
+	},
+])
+
+/**
+ * Renders a sortable list whose items each carry a grip button, followed by a spacer that lets the page scroll.
+ * @param grip - Inline style for every grip. Default: `touch-action:none`.
+ * @param style - Extra inline style for the host.
+ * @returns The detached fixture root.
+ */
+export function renderTouchList(grip = 'touch-action:none', style = ''): HTMLElement {
+	const items = DRAG_TOUCH_ITEMS.map(
+		(name) =>
+			`<li aria-label="${name}" style="height:48px;margin:0"><button type="button" draggable="true" aria-label="Move ${name}" style="width:64px;height:40px;${grip}">Grip</button></li>`,
+	)
+	return render(
+		`<ul data-vn-drag aria-label="Dispatch steps" style="position:absolute;top:120px;left:40px;width:260px;margin:0;padding:0;list-style:none;${style}">${items.join('')}</ul><p style="position:absolute;top:120px;left:320px;width:80px;height:200px;margin:0">Beside the list</p><div style="height:3000px"></div>`,
+	)
+}
+
 /** Supplies physical keyboard and pointer directions for sortable host layouts. */
 export const DRAG_AXIS_CASES = Object.freeze([
 	{ name: 'row-reverse', style: 'flex-direction:row-reverse', key: 'ArrowLeft', x: 0.25, y: 0.5 },
@@ -4300,6 +4351,48 @@ export async function releaseNativeDrag(session: CDPSender): Promise<void> {
 		clickCount: 1,
 	})
 	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+}
+
+/** Sends one emulated touch event through the browser protocol.
+ * @param session - Browser protocol sender.
+ * @param type - Protocol touch event type.
+ * @param element - Connected element that locates the touch point; omit it to end or cancel every touch point.
+ * @param point - Physical offsets from the element's top-left corner.
+ * @returns Completion after the browser accepts the event.
+ */
+export async function sendTouch(
+	session: CDPSender,
+	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+	element?: Element,
+	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+): Promise<void> {
+	await session.send('Input.dispatchTouchEvent', {
+		type,
+		touchPoints: element ? [readCDPPoint(element, point)] : [],
+	})
+}
+
+/** Sends one pen event through the browser protocol with the tip pressed for a press or a move.
+ * @param session - Browser protocol sender.
+ * @param type - Protocol mouse event type.
+ * @param element - Connected element that locates the pen.
+ * @param point - Physical offsets from the element's top-left corner.
+ * @returns Completion after the browser accepts the event.
+ */
+export async function sendPen(
+	session: CDPSender,
+	type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
+	element: Element,
+	point: { readonly x: number; readonly y: number } = { x: 20, y: 20 },
+): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', {
+		type,
+		...readCDPPoint(element, point),
+		button: 'left',
+		buttons: type === 'mouseReleased' ? 0 : 1,
+		clickCount: 1,
+		pointerType: 'pen',
+	})
 }
 
 /** Reports whether a value sends Chrome DevTools Protocol commands.

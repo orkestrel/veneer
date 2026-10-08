@@ -8,8 +8,8 @@ import type {
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from '../helpers.js'
-import { DRAG_DEFAULTS, DRAG_EVENTS } from './constants.js'
-import { findSlot } from './helpers.js'
+import { DRAG_DEFAULTS, DRAG_EVENTS, DRAG_SLOP } from './constants.js'
+import { computeScroll, findSlot } from './helpers.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class Drag implements DragInterface {
@@ -21,6 +21,7 @@ export class Drag implements DragInterface {
 	#item: HTMLElement | undefined
 	#indicator: Element | undefined
 	#pressed: Element | undefined
+	#touch: { readonly press: PointerEvent; readonly session: AbortController } | undefined
 	#receiving = false
 
 	/**
@@ -78,6 +79,7 @@ export class Drag implements DragInterface {
 				return
 			if (event instanceof realm.PointerEvent && event.type === 'pointerdown') {
 				this.#pressed = event.target instanceof realm.Element ? event.target : undefined
+				if (event.pointerType === 'touch' || event.pointerType === 'pen') this.#arm(event, item)
 			} else if (event instanceof realm.MouseEvent && event.type === 'click') {
 				this.#command(event, item)
 			} else if (event instanceof realm.KeyboardEvent) {
@@ -178,7 +180,155 @@ export class Drag implements DragInterface {
 			.trim()
 	}
 
+	// A handle admits a grab when it is the item's only handle or sits inside the item, and no other
+	// control between the press and the item claims the input.
+	#admits(target: Element | undefined, item: HTMLElement): boolean {
+		const handle = target?.closest('[draggable="true"]')
+		const control = target?.closest(
+			'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])',
+		)
+		return (
+			item.getAttribute('aria-disabled') !== 'true' &&
+			!!handle &&
+			(handle === item ? !item.querySelector('[draggable="true"]') : item.contains(handle)) &&
+			(!control || control === item || control === handle)
+		)
+	}
+
+	// The session listens on the document because pen input has no implicit capture before the slop,
+	// and its listeners exist only while it lasts.
+	#arm(event: PointerEvent, item: HTMLElement): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (
+			this.#touch ||
+			this.#item ||
+			!event.isPrimary ||
+			event.button !== 0 ||
+			!this.#admits(event.target instanceof realm.Element ? event.target : undefined, item)
+		)
+			return
+		const session = new AbortController()
+		this.#touch = { press: event, session }
+		for (const name of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
+			this.#element.ownerDocument.addEventListener(
+				name,
+				(input) => {
+					if (input instanceof realm.PointerEvent) this.#track(input)
+				},
+				{ capture: true, signal: session.signal },
+			)
+	}
+
+	#track(event: PointerEvent): void {
+		const touch = this.#touch
+		if (!touch || event.pointerId !== touch.press.pointerId) return
+		if (event.type === 'pointermove') this.#drag(event, touch.press)
+		else if (event.type === 'pointerup') this.#drop(event)
+		else if (
+			event.type === 'pointercancel' ||
+			(event.type === 'lostpointercapture' && event.target === this.#element)
+		)
+			this.end()
+	}
+
+	#drag(event: PointerEvent, press: PointerEvent): void {
+		const item = this.#item ?? this.#begin(event, press)
+		if (!item) return
+		this.#scroll(event)
+		if (this.#over(event)) {
+			if (!this.#element.hasAttribute('data-vn-over'))
+				this.#element.setAttribute('data-vn-over', '')
+			this.#indicate(event, item)
+		} else {
+			this.#clearIndicator()
+			this.#element.removeAttribute('data-vn-over')
+		}
+	}
+
+	// Capture waits for the slop so that a tap keeps its click target, and it sits on the host so that
+	// a move of the item keeps it.
+	#begin(event: PointerEvent, press: PointerEvent): HTMLElement | undefined {
+		if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <= DRAG_SLOP)
+			return undefined
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		let item = press.target instanceof realm.Element ? press.target : null
+		while (item && item.parentElement !== this.#element) item = item.parentElement
+		const capture = item
+			? attempt(() => this.#element.setPointerCapture(press.pointerId))
+			: undefined
+		if (capture && !capture.success && !(capture.error instanceof realm.DOMException))
+			throw capture.error
+		if (
+			!capture?.success ||
+			!(item instanceof realm.HTMLElement) ||
+			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
+			this.destroyed ||
+			item.parentElement !== this.#element ||
+			this.#touch?.press !== press
+		) {
+			if (this.#touch?.press === press) this.#finish(false)
+			return undefined
+		}
+		this.#item = item
+		item.setAttribute('data-vn-dragging', '')
+		return item
+	}
+
+	#drop(event: PointerEvent): void {
+		const item = this.#item
+		let moved = false
+		try {
+			const slot = item && this.#over(event) ? this.#slot(event, item) : undefined
+			if (item && slot) moved = this.#relocate(item, slot.index, 'pointer', this)
+		} finally {
+			this.#finish(moved)
+		}
+	}
+
+	// Hit testing ignores capture, so an element covering the host refuses the slot as it refuses a native drop.
+	#over(event: PointerEvent): boolean {
+		const hit = this.#element.ownerDocument.elementFromPoint(event.clientX, event.clientY)
+		return !!hit && this.#element.contains(hit)
+	}
+
+	// The nearest ancestor that scrolls its overflow takes the step, and the viewport takes it otherwise.
+	#scroll(event: PointerEvent): void {
+		const document = this.#element.ownerDocument
+		const realm = document.defaultView ?? window
+		const root = document.scrollingElement ?? document.documentElement
+		let container: Element | null = this.#element
+		while (container && container !== root && container !== document.body) {
+			const style = realm.getComputedStyle(container)
+			if (
+				(/^(?:auto|scroll|overlay)$/u.test(style.overflowY) &&
+					container.scrollHeight > container.clientHeight) ||
+				(/^(?:auto|scroll|overlay)$/u.test(style.overflowX) &&
+					container.scrollWidth > container.clientWidth)
+			)
+				break
+			container = container.parentElement
+		}
+		const target = container && container !== document.body ? container : root
+		const viewport = target === root
+		const { top, left } = viewport ? { top: 0, left: 0 } : target.getBoundingClientRect()
+		const { x, y } = computeScroll({
+			box: {
+				top: viewport ? top : top + target.clientTop,
+				left: viewport ? left : left + target.clientLeft,
+				width: target.clientWidth,
+				height: target.clientHeight,
+			},
+			point: { x: event.clientX, y: event.clientY },
+		})
+		if (x || y) target.scrollBy({ left: x, top: y, behavior: 'instant' })
+	}
+
 	#start(event: DragEvent, item: HTMLElement): void {
+		// One gesture never runs native dragging beside a touch or pen session.
+		if (this.#touch) {
+			event.preventDefault()
+			return
+		}
 		this.#finish(false)
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const target =
@@ -188,17 +338,7 @@ export class Drag implements DragInterface {
 					? event.target
 					: undefined
 		this.#pressed = undefined
-		const handle = target?.closest('[draggable="true"]')
-		const control = target?.closest(
-			'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])',
-		)
-		if (
-			item.getAttribute('aria-disabled') === 'true' ||
-			!handle ||
-			(handle !== item && !item.contains(handle)) ||
-			(handle === item && item.querySelector('[draggable="true"]')) ||
-			(control && control !== item && control !== handle)
-		) {
+		if (!this.#admits(target, item)) {
 			event.preventDefault()
 			return
 		}
@@ -252,7 +392,7 @@ export class Drag implements DragInterface {
 		}
 	}
 
-	#slot(event: DragEvent, item: HTMLElement): DragSlotResult | undefined {
+	#slot(event: MouseEvent, item: HTMLElement): DragSlotResult | undefined {
 		const children = this.#children()
 		const source = children.indexOf(item)
 		return findSlot({
@@ -263,7 +403,7 @@ export class Drag implements DragInterface {
 		})
 	}
 
-	#indicate(event: DragEvent, item: HTMLElement): void {
+	#indicate(event: MouseEvent, item: HTMLElement): void {
 		const slot = this.#slot(event, item)
 		const remaining = this.#children().filter((child) => child !== item)
 		const adjacent = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
@@ -279,7 +419,7 @@ export class Drag implements DragInterface {
 	}
 
 	#command(event: MouseEvent, item: HTMLElement): void {
-		if (item.getAttribute('aria-disabled') === 'true' || this.#item) return
+		if (item.getAttribute('aria-disabled') === 'true' || this.#item || this.#touch) return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const button =
 			event.target instanceof realm.Element
@@ -309,7 +449,8 @@ export class Drag implements DragInterface {
 			event.metaKey ||
 			event.shiftKey ||
 			event.isComposing ||
-			this.#item
+			this.#item ||
+			this.#touch
 		)
 			return
 		const target = event.target
@@ -439,7 +580,12 @@ export class Drag implements DragInterface {
 
 	#finish(moved: boolean): void {
 		const item = this.#item
+		const touch = this.#touch
 		this.#item = undefined
+		this.#touch = undefined
+		touch?.session.abort()
+		if (touch && this.#element.hasPointerCapture(touch.press.pointerId))
+			this.#element.releasePointerCapture(touch.press.pointerId)
 		this.#clearIndicator()
 		this.#element.removeAttribute('data-vn-over')
 		item?.removeAttribute('data-vn-dragging')
