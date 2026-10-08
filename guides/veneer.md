@@ -1262,6 +1262,41 @@ removed rows leave it, and inserted rows join its end. The controller writes `ar
 sortable headers, with `ascending` or `descending` on the active column and no attribute on its
 sortable siblings. It never writes `none`, `aria-rowindex`, or `aria-rowcount`.
 
+The `./styles` sheet marks the sorted header through the `src/styles/composables/_sort.scss`
+partial, which writes the `composables` layer and keys on the `aria-sort` value the controller
+writes. Under `[data-vn-sort] th[aria-sort='ascending'] > button` and
+`[data-vn-sort] th[aria-sort='descending'] > button`, the button's `::after` pseudo-element draws a
+chevron after the column name. The chevron is an empty inline box with its right and bottom borders
+in `currentColor`, rotated to point up for `ascending` and down for `descending`. Its stroke is
+twice `--bs-border-width` and its box seven times that width, so the mark follows the theme's
+border width and takes the button's text color in both color modes. The sorted button takes
+`white-space: nowrap`, so the mark stays on the line of the column name. `none`, `other`, and an
+absent attribute draw no mark. The partial writes no literal color, no `box-shadow`, and no custom
+property.
+
+The pseudo-element's `content` is empty, so the button's accessible name stays the column name and
+`aria-sort` alone carries the state; a glyph in `content` joins the name. The mark is drawn with
+borders because a border keeps its width under `forced-colors: active`, where a `box-shadow` is
+dropped. The following cases pin the partial; see the
+[sort mark proofs](../tests/src/styles/composables/sort.test.ts):
+
+- The `writes the sort composable partial in one composables block, beside a planted bootstrap control`
+  case pins the layer.
+- The `points the mark up for ascending and down for descending in the button text color, and draws none for any other state`
+  case pins each direction, the stroke, the color, and the absent mark in both color modes.
+- The `keeps the column name as the button accessible name in every sort state, beside a planted glyph control`
+  case pins the accessible name.
+- The `keeps the mark in the button text color under forced colors, where a box-shadow mark vanishes`
+  case pins the forced-colors stroke.
+- The `keeps a sorted name and its mark on one line in a column sized to its content, beside a planted wrapping control`
+  case pins the line.
+
+In the showcase, every sortable column of the Dispatch table holds its rows out of both sort orders,
+so the first tap on any sortable header moves a row. The
+`reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order`
+case drives each header through ascending, descending, and store order in every journey variant;
+see the [showcase journeys](../tests/app/browser/integration.test.ts).
+
 An author's `aria-sort="ascending"` or `aria-sort="descending"` seeds the initial term without a
 redraw. The first sortable header carrying either value supplies the seed. `none`, `other`, and
 an absent attribute supply no term. The initial header attributes are retained for teardown.
@@ -2133,11 +2168,15 @@ The sheet holds the following partials:
 | ------------------------ | ------------- | --------------------------------------------------------------------- |
 | `surfaces/_drag.scss`    | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
 | `composables/_drag.scss` | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
+| `composables/_sort.scss` | `composables` | The sorted table header's direction mark                              |
 
-§ Sortable list states the selectors, the `--vn-drag-*` properties, and the proofs. Each partial
-writes its folder's layer a single time, as the
-`writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case and
+§ Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs, and
+§ Table column sort states the sort mark and its proofs. Each partial writes its folder's layer a
+single time, as the
+`writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case,
 the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
+case, and the
+`writes the sort composable partial in one composables block, beside a planted bootstrap control`
 case pin. Each partial reaches Bootstrap through `var(--bs-*)` references alone, loads nothing from
 `src/bootstrap`, and calls none of its mixins, because those mixins write the `bootstrap` layer or
 `!important` declarations outside every layer. A partial generates a variant set with one `@each`

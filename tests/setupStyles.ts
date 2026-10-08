@@ -1,6 +1,6 @@
 import type { Departure } from './setup.js'
 import { requireValue } from '@orkestrel/test'
-import { readStyle, render } from '@orkestrel/test/browser'
+import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
@@ -660,4 +660,72 @@ export function readDragItem(item: Element): DragItemReading {
 			readStyle(item, `border-${corner}-radius`),
 		),
 	}
+}
+
+/** Names the `aria-sort` values a sortable header can carry. */
+export const SORT_VALUES = Object.freeze(['ascending', 'descending', 'none', 'other'] as const)
+
+/**
+ * Builds a sortable Dispatch table in one color mode.
+ * @param theme - The `data-bs-theme` value of the wrapper.
+ * @returns Markup for a `table.table[data-vn-sort]` whose Reference, Service, and Parcels headers each hold a `.btn.btn-link.p-0` button and whose Destination header holds text.
+ * @remarks Every body cell is shorter than its header, so a column sized to its content takes the header's width.
+ * @example
+ * ```ts
+ * render(buildSortTable('dark')).querySelectorAll('th > button').length // 3
+ * ```
+ */
+export function buildSortTable(theme: string): string {
+	const { btn, table } = CLASS_NAMES.bootstrap.components
+	const button = [btn.base, btn.link, CLASS_NAMES.bootstrap.utilities.p['0']].join(' ')
+	const headers = ['Reference', 'Service', 'Parcels']
+		.map((name) => `<th scope="col"><button type="button" class="${button}">${name}</button></th>`)
+		.join('')
+	return `<div data-bs-theme="${theme}"><table class="${table.base}" data-vn-sort><caption>Dispatch table</caption><thead><tr>${headers}<th scope="col">Destination</th></tr></thead><tbody><tr><td>Bay</td><td>Air</td><td>9</td><td>Oslo</td></tr><tr><td>Pier</td><td>Sea</td><td></td><td>Bergen</td></tr></tbody></table></div>`
+}
+
+/** Carries the sort mark a header button draws on its `::after` pseudo-element. */
+export interface SortMarkReading {
+	/** Carries the computed `content`, which reads `none` where no rule generates the box. */
+	readonly content: string
+	/** Carries the border widths clockwise from the top edge. */
+	readonly widths: readonly string[]
+	/** Reports whether at least one border is drawn and every drawn border takes the button's computed text color. */
+	readonly current: boolean
+	/** Carries the screen direction of the corner two adjacent drawn borders meet at, or `undefined` without one or when it points diagonally. */
+	readonly vertex: 'up' | 'right' | 'down' | 'left' | undefined
+}
+
+/**
+ * Reads the sort mark of a header button: its content, its borders, and where its drawn corner points.
+ * @param button - A rendered header button.
+ * @returns The reading, with the corner direction taken through the computed transform's linear part.
+ * @example
+ * ```ts
+ * readSortMark(button).vertex // 'up' on an ascending header
+ * ```
+ */
+export function readSortMark(button: Element): SortMarkReading {
+	const widths = DRAG_EDGES.map((edge) => readStyle(button, `border-${edge}-width`, '::after'))
+	const drawn = DRAG_EDGES.filter((_, index) => Number.parseFloat(requireValue(widths[index])) > 0)
+	const color = readStyle(button, 'color')
+	const reading = {
+		content: readStyle(button, 'content', '::after'),
+		widths,
+		current:
+			drawn.length > 0 &&
+			drawn.every((edge) =>
+				matchesColor(readStyle(button, `border-${edge}-color`, '::after'), color),
+			),
+	}
+	// The drawn corner as unit offsets from the box center, where screen y grows downward.
+	const x = drawn.includes('right') ? 1 : drawn.includes('left') ? -1 : 0
+	const y = drawn.includes('bottom') ? 1 : drawn.includes('top') ? -1 : 0
+	if (drawn.length !== 2 || x === 0 || y === 0) return { ...reading, vertex: undefined }
+	const { a, b, c, d } = new DOMMatrixReadOnly(readStyle(button, 'transform', '::after'))
+	const across = a * x + c * y
+	const down = b * x + d * y
+	if (Math.abs(down) === Math.abs(across)) return { ...reading, vertex: undefined }
+	if (Math.abs(down) > Math.abs(across)) return { ...reading, vertex: down < 0 ? 'up' : 'down' }
+	return { ...reading, vertex: across > 0 ? 'right' : 'left' }
 }

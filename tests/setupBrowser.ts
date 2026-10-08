@@ -638,6 +638,51 @@ export const REFUSED_CONTROLS: ReadonlyArray<readonly [string, string]> = Object
 	Object.freeze<readonly [string, string]>(['link', 'Manifest LF-0412']),
 ])
 
+/** Carries one sortable Dispatch table column and the body row orders its sort terms produce. */
+export interface DispatchOrder {
+	readonly name: string
+	/** Carries the authored body row indexes in ascending order. */
+	readonly ascending: readonly number[]
+	/** Carries the authored body row indexes in descending order. */
+	readonly descending: readonly number[]
+}
+
+/**
+ * Lists each sortable column of the showcase's Dispatch table with the row orders its terms produce.
+ *
+ * @remarks
+ * The indexes name the authored Harbour, Coastal, and Northbound rows. Every order differs from the
+ * authored order, so the first tap on any sortable header moves a row. Parcels holds one blank
+ * cell, which sorts first ascending and last descending.
+ *
+ * @example
+ * ```ts
+ * DISPATCH_ORDERS[0] // { name: 'Reference', ascending: [1, 0, 2], descending: [2, 0, 1] }
+ * ```
+ */
+export const DISPATCH_ORDERS: readonly DispatchOrder[] = Object.freeze([
+	Object.freeze({
+		name: 'Reference',
+		ascending: Object.freeze([1, 0, 2]),
+		descending: Object.freeze([2, 0, 1]),
+	}),
+	Object.freeze({
+		name: 'Service',
+		ascending: Object.freeze([0, 2, 1]),
+		descending: Object.freeze([1, 2, 0]),
+	}),
+	Object.freeze({
+		name: 'Parcels',
+		ascending: Object.freeze([1, 2, 0]),
+		descending: Object.freeze([0, 2, 1]),
+	}),
+	Object.freeze({
+		name: 'Updated',
+		ascending: Object.freeze([2, 0, 1]),
+		descending: Object.freeze([1, 0, 2]),
+	}),
+])
+
 /**
  * Lists the frozen-state specimen buttons, by section and accessible name, with the states each one
  * announces at rest.

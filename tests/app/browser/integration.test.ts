@@ -33,6 +33,7 @@ import {
 	readPage,
 	readPerception,
 	readRefusal,
+	readRows,
 	readRole,
 	readRootToken,
 	readToken,
@@ -76,6 +77,7 @@ import {
 	collectShowcaseScrollers,
 	parkShowcasePointer,
 	DISABLED_SPECIMENS,
+	DISPATCH_ORDERS,
 	readDisabledSpecimen,
 	observeShowcaseStability,
 	settleShowcaseScroll,
@@ -104,7 +106,7 @@ import {
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
-import { DRAG_EDGES } from '../../setupStyles.js'
+import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
 
 const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
@@ -182,7 +184,7 @@ describe('showcase journeys', () => {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
 	})
-	it('sorts the dispatch table by a column header and restores its order', async () => {
+	it('reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(
 			import.meta.glob('../../../app/browser/main.ts', { query: '?column-sort' })[
@@ -192,82 +194,73 @@ describe('showcase journeys', () => {
 		try {
 			await applyTheme(VARIANT)
 			await clickContents('Table column sort')
-			const table = page.getByRole('table', { name: 'Dispatch table', exact: true })
-			const original = table
-				.getByRole('row')
-				.elements()
-				.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined))
-			expect(original).toHaveLength(4)
-			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
-			await waitForText(
-				'ascending sort is announced',
-				() => readPerception('Dispatch sort status'),
-				'Sorted by Parcels, ascending',
-				{ exact: true, absent: 'Unsorted' },
-			)
-			await waitForCondition(
-				'ascending rows put blank before nine and ten',
-				() =>
-					table
-						.getByRole('row')
-						.elements()
-						.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined))
-						.join('|') === [original[0], original[3], original[1], original[2]].join('|'),
-			)
-			expect(
-				table
-					.getByRole('columnheader', { name: 'Parcels', exact: true })
+			const table = page.getByRole('table', { name: 'Dispatch table', exact: true }).element()
+			const original = readRows(table, 'tbody > tr')
+			expect(original).toHaveLength(3)
+			for (const { name, ascending, descending } of DISPATCH_ORDERS) {
+				await clickAccessibleWithin('Table column sort', 'button', name)
+				await waitForText(
+					`ascending sort by ${name} is announced`,
+					() => readPerception('Dispatch sort status'),
+					`Sorted by ${name}, ascending`,
+					{ exact: true, absent: 'Unsorted' },
+				)
+				await waitForCondition(
+					`the first tap on ${name} reorders the rows`,
+					() => readRows(table, 'tbody > tr').join('|') !== original.join('|'),
+				)
+				expect(readRows(table, 'tbody > tr')).toEqual(
+					ascending.map((index) => requireValue(original[index])),
+				)
+				// The Relative time section carries another Updated header, so the lookup stays in this table.
+				const sorted = page
+					.elementLocator(table)
+					.getByRole('columnheader', { name, exact: true })
 					.element()
-					.getAttribute('aria-sort'),
-			).toBe('ascending')
-			expect(
-				table
-					.getByRole('columnheader', { name: 'Service', exact: true })
-					.element()
-					.hasAttribute('aria-sort'),
-			).toBe(false)
-			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
-			await waitForText(
-				'descending sort is announced',
-				() => readPerception('Dispatch sort status'),
-				'Sorted by Parcels, descending',
-				{ exact: true, absent: 'ascending' },
-			)
-			expect(
-				table
-					.getByRole('row')
-					.elements()
-					.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined)),
-			).toEqual([original[0], original[2], original[1], original[3]])
-			expect(
-				table
-					.getByRole('columnheader', { name: 'Parcels', exact: true })
-					.element()
-					.getAttribute('aria-sort'),
-			).toBe('descending')
-			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
-			await waitForText(
-				'cleared sort is announced',
-				() => readPerception('Dispatch sort status'),
-				'Unsorted',
-				{ exact: true, absent: 'Sorted by' },
-			)
-			expect(
-				table
-					.getByRole('row')
-					.elements()
-					.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined)),
-			).toEqual(original)
-			expect(
-				table
-					.getByRole('columnheader', { name: 'Parcels', exact: true })
-					.element()
-					.hasAttribute('aria-sort'),
-			).toBe(false)
+				expect(
+					Array.from(table.querySelectorAll('th[aria-sort]'), (cell) => [
+						cell.textContent.trim(),
+						cell.getAttribute('aria-sort'),
+					]),
+				).toEqual([[name, 'ascending']])
+				const button = requireValue(sorted.querySelector('button'))
+				const mark = readSortMark(button)
+				expect(mark.vertex).toBe('up')
+				expect(mark.widths.filter((width) => width !== '0px')).toHaveLength(2)
+				await clickAccessibleWithin('Table column sort', 'button', name)
+				await waitForText(
+					`descending sort by ${name} is announced`,
+					() => readPerception('Dispatch sort status'),
+					`Sorted by ${name}, descending`,
+					{ exact: true, absent: 'ascending' },
+				)
+				await waitForCondition(
+					`the second tap on ${name} reverses the rows`,
+					() =>
+						readRows(table, 'tbody > tr').join('|') ===
+						descending.map((index) => requireValue(original[index])).join('|'),
+				)
+				expect(sorted.getAttribute('aria-sort')).toBe('descending')
+				expect(readSortMark(button).vertex).toBe('down')
+				await clickAccessibleWithin('Table column sort', 'button', name)
+				await waitForText(
+					`cleared sort by ${name} is announced`,
+					() => readPerception('Dispatch sort status'),
+					'Unsorted',
+					{ exact: true, absent: 'Sorted by' },
+				)
+				await waitForCondition(
+					`the third tap on ${name} restores the authored rows`,
+					() => readRows(table, 'tbody > tr').join('|') === original.join('|'),
+				)
+				expect(table.querySelectorAll('th[aria-sort]')).toHaveLength(0)
+				expect(readSortMark(button).content).toBe('none')
+			}
 		} finally {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
-	})
+		// Twelve taps outlast the browser default; dark-390 in M2-journey-sort ran out at the tenth.
+	}, 60_000)
 
 	it('writes relative time on every time host in the page language', async () => {
 		await page.viewport(OWN.width, OWN.height)

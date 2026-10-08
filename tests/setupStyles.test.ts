@@ -26,6 +26,8 @@ import {
 	buildDragCells,
 	visitDragCells,
 	readDragItem,
+	buildSortTable,
+	readSortMark,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -600,5 +602,80 @@ describe('sortable matrix instruments', () => {
 		})
 		item.classList.add('raised')
 		expect(readDragItem(item).box).toEqual([x, y, 10, 7])
+	})
+})
+
+describe('sort mark instruments', () => {
+	it('builds a sortable table with three header buttons and a text header in the requested mode', () => {
+		const template = document.createElement('template')
+		const placed = ['light', 'dark'].map((theme) => {
+			template.innerHTML = buildSortTable(theme)
+			const table = requireValue(template.content.querySelector('table[data-vn-sort]'))
+			return {
+				theme: template.content.firstElementChild?.getAttribute('data-bs-theme'),
+				table: [...table.classList],
+				buttons: Array.from(table.querySelectorAll('thead th > button'), (button) => [
+					button.textContent,
+					[...button.classList],
+				]),
+				headers: Array.from(table.querySelectorAll('thead th'), (header) => header.textContent),
+				cells: Array.from(table.querySelectorAll('tbody tr'), (row) => row.children.length),
+			}
+		})
+		const { btn, table } = CLASS_NAMES.bootstrap.components
+		const button = [btn.base, btn.link, CLASS_NAMES.bootstrap.utilities.p['0']]
+		expect(placed).toEqual(
+			['light', 'dark'].map((theme) => ({
+				theme,
+				table: [table.base],
+				buttons: ['Reference', 'Service', 'Parcels'].map((name) => [name, button]),
+				headers: ['Reference', 'Service', 'Parcels', 'Destination'],
+				cells: [4, 4],
+			})),
+		)
+	})
+
+	it('reads the content, the borders, the text color match, and where the drawn corner points, beside planted controls', () => {
+		const adopted = adoptSheet(
+			"button { color: rgb(10, 20, 30) } button::after { display: inline-block; width: 4px; height: 4px; content: ''; border: 0 solid; border-right-width: 2px; border-bottom-width: 2px } .up::after { transform: translateY(35%) rotate(-135deg) } .right::after { transform: rotate(-45deg) } .down::after { transform: rotate(45deg) } .left::after { transform: rotate(135deg) } .single::after { border-bottom-width: 0 } .opposite::after { border-width: 0 2px } .tinted::after { border-right-color: rgb(200, 0, 0) } .bare::after { content: none; border-width: 0 }",
+		)
+		teardown.add(() => adopted.release())
+		const fixture = render('<button type="button">Parcels</button>')
+		teardown.add(() => fixture.remove())
+		const button = requireValue(fixture.querySelector('button'))
+		const readings = [
+			'',
+			'up',
+			'right',
+			'down',
+			'left',
+			'single',
+			'opposite',
+			'tinted',
+			'bare',
+		].map((name) => {
+			button.className = name
+			return [name, readSortMark(button)]
+		})
+		const drawn = { content: '""', widths: ['0px', '2px', '2px', '0px'], current: true }
+		expect(readings).toEqual([
+			['', { ...drawn, vertex: undefined }],
+			['up', { ...drawn, vertex: 'up' }],
+			['right', { ...drawn, vertex: 'right' }],
+			['down', { ...drawn, vertex: 'down' }],
+			['left', { ...drawn, vertex: 'left' }],
+			['single', { ...drawn, widths: ['0px', '2px', '0px', '0px'], vertex: undefined }],
+			['opposite', { ...drawn, widths: ['0px', '2px', '0px', '2px'], vertex: undefined }],
+			['tinted', { ...drawn, current: false, vertex: undefined }],
+			[
+				'bare',
+				{
+					content: 'none',
+					widths: ['0px', '0px', '0px', '0px'],
+					current: false,
+					vertex: undefined,
+				},
+			],
+		])
 	})
 })

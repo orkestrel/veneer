@@ -1,0 +1,37 @@
+// Both lengths follow the theme's border width, and Bootstrap's border-box sizing puts the stroke
+// inside the extent.
+$stroke: calc(var(--bs-border-width) * 2);
+$extent: calc(var(--bs-border-width) * 7);
+
+@layer composables {
+	// A line can break before the mark's atomic inline box, so the sorted name keeps one line.
+	[data-vn-sort] th[aria-sort='ascending'] > button,
+	[data-vn-sort] th[aria-sort='descending'] > button {
+		white-space: nowrap;
+	}
+
+	// Empty content keeps the button's accessible name the column name, and a border survives forced
+	// colors where a box-shadow does not. The borders are physical because the rotation is physical.
+	[data-vn-sort] th[aria-sort='ascending'] > button::after,
+	[data-vn-sort] th[aria-sort='descending'] > button::after {
+		display: inline-block;
+		inline-size: $extent;
+		block-size: $extent;
+		margin-inline-start: 0.375em;
+		vertical-align: middle;
+		pointer-events: none;
+		content: '';
+		border-color: currentcolor;
+		border-style: solid;
+		border-width: 0 $stroke $stroke 0;
+	}
+
+	// The chevron's center sits a quarter diagonal from the box center, so each shift centers it.
+	[data-vn-sort] th[aria-sort='ascending'] > button::after {
+		transform: translateY(35%) rotate(-135deg);
+	}
+
+	[data-vn-sort] th[aria-sort='descending'] > button::after {
+		transform: translateY(-35%) rotate(45deg);
+	}
+}
