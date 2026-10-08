@@ -24,6 +24,7 @@ await new GuideCommand({
 	const { createGuide, findDrift } = await import('@orkestrel/guide')
 	const { requireValue } = await import('@orkestrel/test')
 	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
+	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 	const { describe, expect, it } = await import('vitest')
 	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
 		await import('./setup.js')
@@ -143,6 +144,62 @@ await new GuideCommand({
 			expect(CLASS_NAMES.bootstrap.modifiers.bg.opacity['50']).toBe('bg-opacity-50')
 			expect(CLASS_NAMES.bootstrap.composables.show).toBe('show')
 			expect(CLASS_NAMES.bootstrap.utilities.lh.base.base).toBe('lh-base')
+		})
+	})
+
+	describe('guide claims', () => {
+		it('veneer guide copier result row names every error the copier reports', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const source = requireValue(files['src/browser/copiers/Copier.ts'])
+			const row = requireValue(/^\| `result\.vn\.copier` .*$/mu.exec(guide)?.[0])
+			const names = [...source.matchAll(/'(\w+Error)'\)/gu)].map((match) => match[1])
+			expect(names).toEqual(['NotAllowedError', 'UnknownError'])
+			expect(row).toContain('`NotAllowedError`')
+			expect(row).toContain('`UnknownError`')
+			expect(row).not.toContain('only on rejection')
+		})
+
+		it('names each drag engine with one term in the sortable section', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const section = requireValue(/\n### Sortable list\r?\n([\s\S]*?)\r?\n### /u.exec(guide)?.[1])
+			const paragraphs = section
+				.split(/\r?\n\r?\n/u)
+				.map((paragraph) => paragraph.replace(/\s+/gu, ' ').trim())
+			const native = requireValue(
+				paragraphs.find(
+					(paragraph) =>
+						paragraph.includes('transfer effects') && paragraph.includes('native dragging'),
+				),
+			)
+			expect(native).toMatch(/^The native path /u)
+			expect(paragraphs.join(' ').replaceAll('single-pointer path', '')).not.toMatch(
+				/pointer path/iu,
+			)
+			expect(paragraphs.join(' ')).toMatch(/touch and pen path/iu)
+		})
+
+		it('lists every theme-color key as a sortable variant class in map order', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const expected = maps['theme-colors'].keys.map((key) => 'drag-' + key)
+			const planted = guide.replace(
+				/^(\| `drag-dark` .*\r?\n)/mu,
+				'$1| `drag-harbor` | `modifiers` | `var(--planted-harbor)` |\n',
+			)
+			expect(planted).not.toBe(guide)
+			const [listed, control] = [guide, planted].map((text) => {
+				const section = requireValue(/\n## Styles sheet\r?\n([\s\S]*?)\r?\n## /u.exec(text)?.[1])
+				const table = requireValue(
+					/^\| Class +\|[^\n]*\r?\n\|[\s:|-]+\|\r?\n((?:\|[^\n]*(?:\r?\n|$))+)/mu.exec(
+						section,
+					)?.[1],
+				)
+				return table
+					.trim()
+					.split(/\r?\n/u)
+					.map((row) => requireValue(/^\| `([^`]+)` /u.exec(row)?.[1]))
+			})
+			expect(listed).toEqual(expected)
+			expect(control).not.toEqual(expected)
 		})
 	})
 })

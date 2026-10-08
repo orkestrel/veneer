@@ -36,8 +36,10 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 
 Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
 5.3.8's bundled CSS declares the custom property, and a `TOKEN_NAMES.veneer` member states that the
-built `./styles` sheet declares it. A `CLASS_NAMES` member states that a style-rule selector in
-Bootstrap's bundled CSS reacts to the class name. The Vue entry point exports no symbol.
+built `./styles` sheet declares it. A `CLASS_NAMES.bootstrap` member states that a style-rule
+selector in Bootstrap's bundled CSS reacts to the class name, and a `CLASS_NAMES.veneer` member
+names a class the built `./styles` sheet reacts to, `.active` included. The Vue entry point
+exports no symbol.
 
 ### Browser
 
@@ -709,7 +711,7 @@ case pins; see the [setup proofs](../tests/setup.test.ts). A keyframe frame is n
 a name the engine reads or writes that no rule declares, such as the carousel's `slide`,
 `modal-open`, or the toast `hide`, is not a member; `UNDECLARED_CLASS_NAMES` names those. Keys run face, then category, then the hyphen segments of the name. A numeric or digit-led segment is a quoted key. A name that another name in its category subtree extends by a hyphen segment sits under a terminal `base` key, which adds nothing, so `components.btn.base` is `btn`; a name whose own last segment is `base` writes it twice, so `utilities.lh.base.base` is `lh-base`. The category law files a name by its specificity: a modifier specific to a component is a variant and stays with the component, while a general one does not, so `btn-primary` is a component beneath `btn` and `bg-primary`, general to any background, is a utility; an engine state specific to a component, especially in its name, stays with that component, so `bs-tooltip-auto` is a component beneath `bs.tooltip`, while a general engine-set name such as `show`, `active`, `fade`, or `collapsing` is a composable. The first matching rule decides the category. A root is a name declared outside the utilities API that another declared name extends by a hyphen segment, such as `btn` or `accordion`; a root is a component even when the engine writes it, as `collapse` is, and a name that a root prefixes, or that the engine writes and that carries a root as a hyphen segment, such as `btn-primary`, `modal-static`, or `bs-popover-auto`, is a component beneath it; a utility that carries a root's name in a later segment, such as `d-table`, stays a utility. A name whose every rule declares custom properties only, such as `bg-opacity-50`, is a modifier. A name the engine adds, removes, toggles, or assigns, such as `show` or `collapsing`, is a composable. A name whose every site is in the utilities API, such as `d-md-none`, is a utility. Every other name, such as `h1`, is a component. A name with sites inside and outside the utilities API is refused, and Bootstrap 5.3.8 has none. The
 `freezes every group and matches the declared inventory population` case pins every group of both
-registries frozen and each registry's leaf count to the inventory; see the
+registries frozen and the leaf count of each registry's `bootstrap` group to the inventory; see the
 [core proofs](../tests/src/core/index.test.ts). The
 `pins every Bootstrap class leaf to the inventory both ways` and
 `derives every Bootstrap class category and key path from the inventory` cases pin each leaf, its
@@ -722,6 +724,14 @@ the inventory to the selectors of both sheets; see the
 case pins every committed engine write to the line of Bootstrap's JavaScript source that writes the name, one cited write per name, and finds no written `CLASS_NAME_*` literal, `className` default, or `bs-NAME-auto` template name the record lacks; see the
 [conformance proofs](../tests/conformance.test.ts). A bundler that reads the ES entry drops the registry a consumer does not import, as the `drops the registry a packed consumer does not import` case pins; see the [distribution proofs](../tests/distribution.test.ts). A CommonJS consumer loads both registries.
 
+The `veneer` face of `CLASS_NAMES` names every class a style-rule selector of the built `./styles`
+sheet reacts to. `composables.active` is `active`, which the sortable's line rule reads on an
+`.active` item, and `modifiers.drag` holds one `drag-KEY` variant class for each key of Bootstrap's
+`$theme-colors` map, where `KEY` names that key, so `modifiers.drag.success` is `drag-success`.
+§ Styles sheet lists the classes. The `pins every Veneer class leaf to the built styles sheet both ways`
+case pins every `veneer` leaf to the classes the built `./styles` sheet selects, in both
+directions; see the [styles proofs](../tests/src/styles/index.test.ts).
+
 ## Browser entry
 
 The `./browser` entry, imported as `@orkestrel/veneer/browser`, runs Bootstrap 5.3.8's JavaScript contract on Veneer's own engine. A page keeps Bootstrap's markup, classes, and `data-bs-*` attributes, and the engine serves Bootstrap's data API, plugin methods, and `*.bs.*` events without Bootstrap's JavaScript or Popper. The entry's one runtime dependency is `@orkestrel/contract`, which the package uses throughout by the user's ruling of 2026-10-02: the `carries no Bootstrap, Popper, or Vue in the packed browser graph` case reads the module graph of a packed consumer and finds none of those three; see the [distribution proofs](../tests/distribution.test.ts).
@@ -730,7 +740,7 @@ The browser entry doesn’t provide Bootstrap’s class statics (`VERSION`, `NAM
 
 Boot a page with `createVeneer(root?,options?)`, passing a `Document` or an `HTMLElement`; the root defaults to `document`. The call returns the root's `VeneerInterface` scope. `options.plugins` defaults to none: a bare scope adds no listener, boots nothing, and reserves its root. Opt into the Bootstrap data API with `createVeneer(document, { plugins: createBootstrapPlugins() })`; the collection returns the plugins in Bootstrap bundle order. A repeated call ignores its options; destroy the scope to change its plugins. A repeated call over a live root returns the same scope, and a call after `destroy` boots a replacement. The scope listens for Bootstrap's delegated clicks and keys in the capture phase on the root's document, and nested roots route each interaction to the nearest live scope, so a click inside a subtree with its own scope is handled by that scope alone. Each scope whose list includes the dropdown plugin clears, in the bubble phase after capture routes, the open dropdowns for which it is the nearest live scope on a document click or key release, regardless of which creator owns their teardown. A page that uses factories alone has no document listeners; call `createVeneer` with the dropdown plugin on the document or a subtree for outside-click and key-release clearing. When the document has loaded, the scope runs its listed plugins' load-time initialization at boot; while the document is loading, a scope with a listed boot entry subscribes to the window's `load` event. With the Bootstrap collection, that initialization covers carousels with `data-bs-ride="carousel"`, elements with `data-bs-spy="scroll"`, `.offcanvas.show` panels, and active tab toggles. Tip hosts stay inert until a factory constructs them or their plugin opts into boot. `destroy` removes the scope's listeners and destroys only the components that scope created. See the [boot factory proofs](../tests/src/browser/factories.test.ts), the [boot and registry proofs](../tests/src/browser/Veneer.test.ts), and the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
-The `Veneer` class implements the scope. `Veneer.resolve(root, plugins)` returns a live scope or creates one, while a second constructor on a live root throws `VENEER_ROOT`. The `Registry` constructor with a document shares document storage without boot or listeners. The registry exposes `component`, `context`, and `settle`. Each component receives a `ComponentContext` for its own kind and registers through its readonly `own` function. Admission first applies the plugin guard and throws `REGISTRY_COMPONENT` for a rejected component. A plugin name is a document-wide family identity: a same-named replacement whose component meets a live incumbent on its host gets `REGISTRY_CONFLICT`. A retained scope context refuses ownership after destruction with `VENEER_DESTROYED`; a plain registry context remains usable by factories. Settlement through a scope registry uses that guarded context, refuses after scope destruction, and records constructed components for scope teardown, including failed boot. The component carries no plugin record. Plugin factories in `plugins.ts` construct values through `buildPlugin`, which binds construction, routes, boot, and clearing to typed contexts. The scope routes exactly its supplied list. A later same-named plugin replaces the earlier entry in its original position. Capture routes run in list order, followed by bubble-phase clearing in list order. Selector matching and trigger ownership checks run inside each route's failure boundary. Each route and clear failure is reported through the document realm's `reportError`, and the remaining handlers continue. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Each host boot failure is reported through the document realm's `reportError`, and initialization continues with the remaining hosts and plugins. The scope stays live and routes later interactions even when every host boot fails. Routes resolve hosts, apply their gate, evaluate click prevention, apply `restricted`, and construct or reach each host. An explicit prevention predicate replaces the anchor-or-area fallback; `restricted: true` skips disabled triggers after prevention. Scope cancellation stops the remaining work after consumer callbacks. See `refuses foreign components and null before reading them` in the [registry proofs](../tests/src/browser/Registry.test.ts); `contains a failed boot and preserves its conflict, deferred=%s`, `refuses a retained dead context before writes and leaves plain factories usable`, `pins the nested plugin list as the whole subtree data API`, `isolates selector failures from later routes: %s`, `owns settled components and refuses retained registries after destroy: %s`, and `retains settled components and routes when every boot fails: deferred=%s` in the [boot and registry proofs](../tests/src/browser/Veneer.test.ts); and `pins an explicit false predicate over the anchor fallback and invokes it only for clicks` and `pins unrestricted disabled triggers, restricted=%s` in the [plugin helper proofs](../tests/src/browser/helpers.test.ts).
+The `Veneer` class implements the scope. `Veneer.resolve(root, plugins)` returns a live scope or creates one, while a second constructor on a live root throws `VENEER_ROOT`. The `Registry` constructor with a document shares document storage without boot or listeners. The registry exposes `component`, `context`, and `settle`. Each component receives a `ComponentContext` for its own kind and registers through its readonly `own` function. Admission first applies the plugin guard and throws `REGISTRY_COMPONENT` for a rejected component. A plugin name is a document-wide family identity: a same-named replacement whose component meets a live incumbent on its host gets `REGISTRY_CONFLICT`. A retained scope context refuses ownership after destruction with `VENEER_DESTROYED`; a plain registry context remains usable by factories. Settlement through a scope registry uses that guarded context, refuses after scope destruction, and records constructed components for scope teardown, including failed boot. The component carries no plugin record. Plugin factories in `plugins.ts` construct values through `buildPlugin`, which binds construction, routes, boot, and clearing to typed contexts. The scope routes exactly its supplied list. A later same-named plugin replaces the earlier entry in its original position. Capture routes run in list order, followed by bubble-phase clearing in list order. Selector matching and trigger ownership checks run inside each route's failure boundary. Each route and clear failure is reported through the document realm's `reportError`, and the remaining handlers continue. A nested scope's list is its subtree's whole data API: an absent family is inert there, including dropdown clearing and modal toggles. Each host boot failure is reported through the document realm's `reportError`, and initialization continues with the remaining hosts and plugins. Boot selector matching runs inside each plugin's failure boundary: a selector failure is reported through the document realm's `reportError`, and initialization continues with the next plugin. The scope stays live and routes later interactions even when every host boot fails. Routes resolve hosts, apply their gate, evaluate click prevention, apply `restricted`, and construct or reach each host. An explicit prevention predicate replaces the anchor-or-area fallback; `restricted: true` skips disabled triggers after prevention. Scope cancellation stops the remaining work after consumer callbacks. See `refuses foreign components and null before reading them` in the [registry proofs](../tests/src/browser/Registry.test.ts); `contains a failed boot and preserves its conflict, deferred=%s`, `refuses a retained dead context before writes and leaves plain factories usable`, `pins the nested plugin list as the whole subtree data API`, `isolates selector failures from later routes: %s`, `isolates boot selector failures from later plugins: %s`, `owns settled components and refuses retained registries after destroy: %s`, and `retains settled components and routes when every boot fails: deferred=%s` in the [boot and registry proofs](../tests/src/browser/Veneer.test.ts); and `pins an explicit false predicate over the anchor fallback and invokes it only for clicks` and `pins unrestricted disabled triggers, restricted=%s` in the [plugin helper proofs](../tests/src/browser/helpers.test.ts).
 
 Create or reach a component with its plugin's factory: `createAlert`, `createButton`, `createCarousel`, `createCollapse`, `createDropdown`, `createModal`, `createOffcanvas`, `createPopover`, `createScrollspy`, `createTab`, `createToast`, or `createTooltip`. A factory takes Bootstrap's host element and typed options and returns the host's live component. The registry belongs to the document and is keyed by host element and plugin, so one element can host several plugins, and the data API and the factories share each entry: a factory called on a host that a click already initialized returns the component that click created. `RegistryInterface.settle` settles each factory call against that entry. Ownership follows the creator: a scope destroys the components its data API or boot created, while a factory-created component lives until its own `destroy` call. A subtree scope that opens a body-level modal owns that modal and destroys it with the subtree scope, even though the modal is outside its root. On a shared host, markup keys configure every family that reads them; typed options configure one family. A call whose options are omitted or empty returns the existing component. A call with options replaces a component the boot or the data API built from markup alone: it destroys that component and builds one from the options. A later call returns the configured component and ignores its options. Each family proof pins this rule in its `replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime` case, and the `settles retained, configured, replaced, and destroyed lifetimes` case pins settlement; see the [registry proofs](../tests/src/browser/Registry.test.ts).
 
@@ -1167,23 +1177,37 @@ checklist; `HOST_ID` names that checklist's element ID.
 A page can call `createWake(host)` for its own controls. The controller requests
 `navigator.wakeLock.request('screen')` and retains the returned `WakeLockSentinel` object.
 Its `active` property reads the held sentinel; its `pressed` property retains intent after a
-platform release. Every bound button reflects intent through `aria-pressed`. The plugin finds
-buttons in the host document after a change, including buttons inserted after acquisition.
-The controller also writes intent when a request starts, fails, is canceled while pending, or is destroyed.
+platform release. Every bound button with `command="--wake"` reflects intent through
+`aria-pressed`, and a button bound to the same host by another command keeps its own
+`aria-pressed` value, as the
+`writes pressed intent only onto --wake buttons on a host that other commands target` case pins.
+The plugin finds buttons in the host document after a change, including buttons inserted after
+acquisition, as the
+`projects retained intent onto a button inserted after acquisition when the platform releases the sentinel`
+case pins. The controller also writes intent when a request starts, fails, is canceled while
+pending, or is destroyed.
 
 The controller publishes the following events.
 
-| Event             | Detail            | Behavior                                                                            |
-| ----------------- | ----------------- | ----------------------------------------------------------------------------------- |
-| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.            |
-| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.       |
-| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release. |
-| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged and clears intent.                         |
+| Event             | Detail            | Behavior                                                                                                                             |
+| ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.                                                             |
+| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.                                                        |
+| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release.                                                  |
+| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged, or the controller's `NotAllowedError` when the wake lock API is absent, and clears intent. |
 
 Acquisition requires a secure context and the `screen-wake-lock` permissions-policy permission.
-The platform can release the lock when the document hides. When the document returns to visible
-with retained intent, the controller requests another lock and publishes the same events. A refused
-request clears intent and does not retry. The `toggle()` method selects by intent, so toggling after
+When `navigator.wakeLock` is absent, as in an insecure context, the controller reports a
+`NotAllowedError` `DOMException` with the message `The screen wake lock needs a secure context`
+and clears intent, as the
+`reports a NotAllowedError DOMException and clears intent when the platform has no wake lock API`
+case pins. The platform can release the lock when the document hides. When the document returns
+to visible with retained intent, the controller requests another lock and publishes the same
+events. The `requests another lock on a visible visibilitychange only while intent is retained`
+case drives that handler through a synthetic `visibilitychange` event, and after `toggle()`
+clears intent, a second event requests nothing. Recovery after a real hidden-to-visible
+transition is unestablished; see the Wake visibility recovery row in Native departures. A refused
+request clears intent and doesn't retry. The `toggle()` method selects by intent, so toggling after
 an external release clears intent without requesting another lock. See the
 [Screen Wake Lock specification](https://www.w3.org/TR/screen-wake-lock/).
 
@@ -1208,9 +1232,13 @@ and releases its registry entry. A pending acquisition releases its returned sen
 and publishes no change or error notification. Destroying the controller clears its button intent.
 
 The [controller proofs](../tests/src/browser/wakes/Wake.test.ts) cover vetoes, independent hosts,
-external sentinel release, visibility probes, pending cancellation, and teardown. The
+external sentinel release, the absent-API refusal, recovery on a synthetic visibility change with
+its cleared-intent control, pending cancellation, and teardown. The
+`reads a platform sentinel release without visibility changes from focus and lifecycle probes`
+case reads the external release. The
 [routing proofs](../tests/src/browser/wakes/plugins.test.ts) cover real clicks, native command
-delivery, bound buttons, refusal, other commands, nested scopes, and listener ownership. The
+delivery, bound buttons, inserted buttons, refusal, other commands, nested scopes, and listener
+ownership. The
 [factory proof](../tests/src/browser/wakes/factories.test.ts) covers configured identity and
 replacement. The [purity proof](../tests/src/browser/wakes/index.test.ts) pins the Bootstrap plugin
 collection and excludes wake imports and tokens from the root engine files.
@@ -1396,7 +1424,9 @@ Chromium 141 and 153 remain `visible` after focus emulation is disabled and afte
 and re-arms through `write()`; hidden-to-visible delivery remains unproved.
 The [plugin proofs](../tests/src/browser/times/plugins.test.ts) cover boot discovery and unmarked
 hosts. Insertion discovery remains blocked: the engine's boot scan has no mutation observer,
-and the drag plugin discovers later hosts through input events.
+and the drag plugin discovers later hosts through input events: a crossing key or a transfer
+command on a booted host reaches a group host inserted after boot, as the
+`crosses into a group host inserted after boot by Alt+ArrowRight and --forward` case pins.
 The [purity proof](../tests/src/browser/times/index.test.ts) reads the root files and pins the
 Bootstrap plugin list. Relative time adds no engine departure or stylesheet.
 
@@ -1518,19 +1548,27 @@ the page's own listeners. An `input` or `textarea` supplies its current
 `value` unchanged. Every other host supplies `textContent` with leading and trailing whitespace
 trimmed. `createCopier(host).copy()` provides the same operation for a page's own control.
 
-| Event              | Detail                                 | Behavior                                                                                                                                                |
-| ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `copy.vn.copier`   | `text`                                 | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                   |
-| `result.vn.copier` | `text`, with `error` only on rejection | Fires on the host after the write settles. A failure carries the platform's `DOMException`; the copy promise resolves without throwing into the router. |
+| Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy.vn.copier`   | `text`                               | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                                                                                                                                                                             |
+| `result.vn.copier` | `text`, with `error` only on failure | Fires on the host after the write settles. A failure carries a `DOMException`: the platform's rejection, a `NotAllowedError` when the clipboard API is absent and selection copying fails, or an `UnknownError` that wraps any other rejection value. The copy promise resolves without throwing into the router. |
 
-The asynchronous write needs a secure context and user activation or the `clipboard-write` permission; when the clipboard API is absent and selection copying does not succeed, the result carries a `NotAllowedError` exception with the message “The clipboard needs a secure context”. When the clipboard API exists, the copier tries its asynchronous `writeText` method first. When the API is absent or the write rejects, the copier tries the selection path through `execCommand('copy')` while transient activation remains, because that path does not require a secure context.
+The asynchronous write needs a secure context and user activation or the `clipboard-write` permission; when the clipboard API is absent and selection copying doesn't succeed, the result carries a `NotAllowedError` exception with the message “The clipboard needs a secure context”. When the clipboard API exists, the copier tries its asynchronous `writeText` method first. When the API is absent or the write rejects, the copier tries the selection path through `execCommand('copy')` while transient activation remains, because that path doesn't require a secure context.
+The selection path inserts its temporary text area directly after the host, so it copies inside an active focus trap that contains the host. When the text area can't take focus, or a page `copy` listener cancels the event, the selection path fails, and the result carries the error that sent the copier to that path. After transient activation expires, a rejected write reports that rejection and leaves the document and its focus unchanged.
 The page owns read-back and its separate permission requirements.
 Destroying a controller releases its registry entry and hooks and suppresses pending result
 notifications; a write already handed to the platform cannot be recalled.
 
 The [module proofs](../tests/src/browser/copiers/Copier.test.ts) read copied text by a real paste,
 cover value whitespace, trimmed text, empty text, prevention, teardown, and a real permission
-rejection. The [routing proofs](../tests/src/browser/copiers/plugins.test.ts) drive a native click,
+rejection. The `copies through the selection fallback inside an active focus trap` case reads the
+trapped copy by a real paste, and the
+`reports refusal when a page copy listener cancels the selection fallback` case reads a
+`NotAllowedError` and pastes no host text. The
+`reports the platform write rejection after transient activation expires` case reads the
+rejection that a direct platform write reports, and the
+`leaves the document untouched when the write rejects after transient activation expires` case
+records no document mutation and no focus change. The [routing proofs](../tests/src/browser/copiers/plugins.test.ts) drive a native click,
 check its command and source, and prove the composition boundary and nested scope.
 The [purity proof](../tests/src/browser/copiers/index.test.ts) reads the root source and pins the
 Bootstrap plugin order. The [factory proof](../tests/src/browser/copiers/factories.test.ts) checks
@@ -1556,8 +1594,11 @@ The plugin routes the click through the platform's `commandForElement`. The nati
 event still reaches the host's listeners; another command acquires no controller.
 `createFullscreen(host)` exposes `enter()`, `exit()`, `toggle()`, and the platform-derived
 `active` property. Entry requests `navigationUI: 'hide'`. Exit only acts while that host is
-the document's fullscreen element. The plugin discovers every button bound to the host in its
-document at each change and updates `aria-pressed`, including buttons added after entry.
+the document's fullscreen element. At each change, the plugin discovers every button with
+`command="--fullscreen"` that is bound to the host in its document and updates `aria-pressed`,
+including buttons added after entry. A button bound to the same host by another command keeps
+its own `aria-pressed` value, as the `writes active state only onto --fullscreen buttons` case
+pins.
 
 The host receives these notifications.
 
@@ -1611,7 +1652,7 @@ Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an i
 between the hosts of its group. An empty value forms no group, so that host accepts only its own
 items. The group order is the hosts' document order. No payload and no shared record carry a
 transferred item: the target host admits the element its group's source marked with
-`data-vn-dragging`, and only while the source controller's session holds that element.
+`data-vn-dragging`, and only while the source controller's native session holds that element.
 
 Write `draggable="true"` on each item or on its grip handle. The module never adds or removes
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
@@ -1649,7 +1690,11 @@ where `N` is the item's one-based position and `M` counts the authored items.
 In a group, the Alt+Arrow pair that crosses the list axis moves the focused item to the previous
 or next host in document order: Alt+ArrowLeft and Alt+ArrowRight for a column axis, and
 Alt+ArrowUp and Alt+ArrowDown for a row axis. The pair reads document order, not the hosts'
-on-screen placement. The item keeps its index in the target host, clamped to that host's length,
+on-screen placement. A group host inserted after boot takes part, as the
+`crosses into a group host inserted after boot by Alt+ArrowRight and --forward` case pins, and a
+group host nested inside the moved item is skipped, as the
+`skips a group host nested inside the moved item for crossing keys, --forward, and a native drop`
+case pins. The item keeps its index in the target host, clamped to that host's length,
 and focus stays on the handle. A press at either end of the group emits no events. A host outside
 every group leaves the crossing pair alone. The target host writes its own announcement as
 `Moved to LIST, position N of M`, where `LIST` is the target's `aria-labelledby` text or, without
@@ -1666,7 +1711,8 @@ that isn't a sortable host, does nothing. Command buttons need no `draggable` at
 The `command` attribute accepts `--previous`, `--next`, `--first`, `--last`, `--backward`, and
 `--forward` exactly. These commands move in DOM order regardless of the host's writing mode,
 direction, or flex reversal. The `--backward` and `--forward` commands move the item to the
-previous or next host of its group, as the crossing keys do. A transfer leaves each button's
+previous or next host of its group, as the crossing keys do, with the same inserted and nested
+hosts. A transfer leaves each button's
 `commandfor` attribute naming the host the item left, so the route accepts a `commandfor` value
 that names any host of the group and serves the host that holds the button's item. A command that would leave the item in place or move it beyond either end emits
 nothing, as does an unknown command. Each admitted command emits `start`, then the cancelable
@@ -1675,8 +1721,12 @@ nothing, as does an unknown command. Each admitted command emits `start`, then t
 move keeps focus on the button and writes the same position announcement as the pointer and
 keyboard paths. Alt+Home and Alt+End aren't sortable commands.
 
-The pointer path accepts a session that started in the same host or in a host of its group. It
-sets both transfer effects to `move`, writes no payload, and refuses external text and files.
+The native path accepts a session that started in the same host or in a host of its group,
+except on a group host nested inside the dragged item. It sets both transfer effects to `move`,
+writes no payload, and refuses external text and files. While a touch or pen session holds an
+item, the host also refuses an external file drag, and an external drop moves nothing and leaves
+that session holding the item until the finger or pen lifts, as the
+`refuses an external file drag over the host while a touch session holds an item` case pins.
 A drop on a group host moves the item into that host at the hovered slot. Item midpoints resolve
 the insertion slot throughout the host, including padding, gaps, and items with
 `pointer-events: none`. The axis is read from computed style for each hover and drop.
@@ -1692,11 +1742,15 @@ when its key event reaches the controller. During native dragging, injected Esca
 no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
 See the Escape row in Native departures.
 
-The mouse keeps native drag and drop. Touch and pen input take a pointer path instead, because
-HTML fires `pointercancel` at the source after `dragstart`, so one gesture can't run both. A
-`pointerdown` event whose `pointerType` value is `touch` or `pen` arms a session on a handle
-that a `dragstart` event would admit, with the same refusals, `aria-disabled` included. The
-session starts when the pointer travels more than the `DRAG_SLOP` constant, 15 CSS pixels, from
+The mouse keeps native drag and drop. Touch and pen input take the touch and pen path instead,
+because HTML fires `pointercancel` at the source after `dragstart`, so one gesture can't run
+both. A `pointerdown` event whose `pointerType` value is `touch` or `pen` arms a session on a
+handle that a `dragstart` event would admit, with the same refusals, `aria-disabled` included.
+The path also refuses a press from a pointer that isn't primary, such as a second touch, and a
+press with a non-zero `button` value, as the
+`refuses a touch press that lands while another touch is down and a pen press with a non-zero button`
+case pins. It refuses a press while the controller already holds an armed or running session or
+a grabbed item. The session starts when the pointer travels more than the `DRAG_SLOP` constant, 15 CSS pixels, from
 the press. At start, the controller captures the pointer on the host, emits the cancelable `start`
 event, and writes `data-vn-dragging`. The slop equals the touch click boundary of Chromium 141 and
 153 at page zoom 1: an emulated touch tap that moves 15 device-independent pixels delivers a click,
@@ -1713,17 +1767,23 @@ ends without a DOM move. A `pointercancel` event, a `lostpointercapture` event o
 before `pointerup`, Escape, and `end()` end the session with `moved: false` and release the
 capture. Teardown removes the session attributes and releases the capture without an `end` event,
 as it does for every session. A `dragstart` event that arrives while a touch or pen session is
-armed is prevented. The pointer path moves an item within its own host; a group transfer by touch
+armed is prevented. The touch and pen path moves an item within its own host; a group transfer by touch
 uses the `--backward` and `--forward` command buttons. No floating preview follows the pointer:
 the source stays in place and carries `data-vn-dragging`, and the insertion line marks the slot.
 
-While the pointer sits in an edge zone of the host's nearest scrollable ancestor, or of the viewport
-when no ancestor scrolls, each `pointermove` event scrolls that container. The `computeScroll`
-helper grows the step with the depth into the zone, up to the step and within the zone depth that
-the `DRAG_SCROLL` constant sets. No timer or animation frame runs, so a finger held still at an
-edge scrolls no further; move it to keep scrolling.
+Each `pointermove` event scrolls one container on each axis while the pointer sits in that
+container's edge zone. For each axis, the walk starts at the host and moves outward: the host or
+its nearest ancestor that scrolls its overflow on that axis takes the step. When that step leaves
+its scroll position unchanged, because the pointer sits outside its edge zone or it can scroll no
+further, the walk continues outward. The body counts as a scroll container only when the root
+element's `overflow` value isn't `visible`, and the viewport takes the step when no element does.
+Each edge zone sits on the container's box clipped to the viewport, so a container whose edge lies
+past the viewport still scrolls. The `computeScroll` helper grows the step with the depth into the
+zone, up to the step and within the zone depth that the `DRAG_SCROLL` constant sets. No timer or
+animation frame runs, so a finger held still at an edge scrolls no further; move it to keep
+scrolling.
 
-The pointer path needs `touch-action: none` on the handle, from the `./styles` sheet or from
+The touch and pen path needs `touch-action: none` on the handle, from the `./styles` sheet or from
 your own rule. Without it, the browser pans the page, fires `pointercancel`, and the session ends
 with `moved: false`. Real Android behavior is unestablished; see the Android row in Native
 departures.
@@ -1745,7 +1805,9 @@ preserved by an atomic move. An idle controller holds no listeners: its plugin r
 `pointerdown`, the native drag events, `keydown`, and clicks on command buttons through the scope.
 A touch or pen session listens on the document for `pointermove`, `pointerup`, `pointercancel`,
 and `lostpointercapture` events, because a pen has no implicit capture before the slop, and
-removes those listeners when the session ends.
+removes those listeners when the session ends, as the
+`adds four document pointer listeners for a touch session and removes them when it ends by %s`
+cases pin for a release, Escape, and `destroy()`.
 `receive(event, item)` is the same input boundary for an explicit `createDrag(host)` consumer that
 owns routing.
 Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
@@ -1763,12 +1825,14 @@ The module exposes these data attributes, and the `./styles` sheet paints each o
 An empty host refuses external drags and drags from outside its group. An empty group host accepts
 an item from its group at index 0.
 
-The `./styles` sheet paints the sortable through two partials. The `src/styles/surfaces/_drag.scss`
-partial writes the `surfaces` layer and keys on the markup alone, so it applies before any script
-runs. The `src/styles/composables/_drag.scss` partial writes the `composables` layer and keys on the
-state attributes the controller writes. Both layers follow the `bootstrap` layer, so each rule wins
-over Bootstrap's normal declarations by layer order, with no `!important` declaration and no added
-specificity. The following table lists each rule:
+The `./styles` sheet paints the sortable through its drag partials. The
+`src/styles/surfaces/_drag.scss` partial writes the `surfaces` layer and keys on the markup alone,
+so it applies before any script runs. The `src/styles/composables/_drag.scss` partial writes the
+`composables` layer and keys on the state attributes the controller writes. The
+`src/styles/modifiers/_drag.scss` partial writes the `modifiers` layer and keys on the `drag-KEY`
+variant classes, where `KEY` names a key of Bootstrap's `$theme-colors` map. Each layer follows the
+`bootstrap` layer, so each rule wins over Bootstrap's normal declarations by layer order, with no
+`!important` declaration and no added specificity. The following table lists each rule:
 
 | Selectors                                                                      | Layer         | Result                                                                                                                                                                                                               |
 | ------------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1778,30 +1842,105 @@ specificity. The following table lists each rule:
 | `[data-vn-drag]:not([data-vn-drag='']):not(:has(> *))`                         | `surfaces`    | An empty group host takes a `min-block-size` of one list-group item's content height, so it keeps an area that can receive a drop.                                                                                   |
 | `[data-vn-drag][data-vn-over]`                                                 | `composables` | The host takes a background of the line color mixed with `transparent` in the `oklab` space.                                                                                                                         |
 | `[data-vn-drag][data-vn-over]:not(:has(> *))`                                  | `composables` | An empty host takes a dashed outline of `--vn-drag-size` in the line color.                                                                                                                                          |
+| `[data-vn-drag].drag-KEY`, `[data-vn-drag].drag-KEY > [data-bs-theme]`         | `modifiers`   | One rule per key sets `--vn-drag-color` to `var(--bs-KEY-text-emphasis)` on the host and on each direct item that carries its own `data-bs-theme`, so that item resolves the color in its own color mode.            |
 
 The line uses `::after` because `.list-group-numbered` owns `::before`, and it uses a border
 because a border keeps the item's box and survives forced colors. The item keeps its box, its
 numbered marker, and its corner radii with the attribute on. The partials declare the following
 component-scoped properties on the `[data-vn-drag]` host, and you can override each one on the host:
 
-| Property            | Default                            | Use                                                        |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------- |
-| `--vn-drag-size`    | `calc(var(--bs-border-width) * 2)` | The width of the insertion line and the empty-host outline |
-| `--vn-drag-opacity` | `0.5`                              | The opacity of the source item                             |
+| Property            | Default                                   | Use                                                                        |
+| ------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
+| `--vn-drag-color`   | None on a host without a `drag-KEY` class | The color of the insertion line, the over tint, and the empty-host outline |
+| `--vn-drag-size`    | `calc(var(--bs-border-width) * 2)`        | The width of the insertion line and the empty-host outline                 |
+| `--vn-drag-opacity` | `0.5`                                     | The opacity of the source item                                             |
 
 The line color resolves on the item through
-`var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)))`. The sheet declares no
-`--vn-drag-color` property, so you can set one on the host or on an item to choose the color.
-Bootstrap's `.list-group` class sets `--bs-list-group-active-bg`, and each
-`list-group-item-COLOR` class, where COLOR names a theme color, sets it again on the item, so a
-contextual item retints its line with no per-color rule. On an `.active` item the line uses
-`--bs-list-group-active-color`, which contrasts with the active background. The over tint and the
-empty-host outline use the same chain.
+`var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)))`, and the over tint and
+the empty-host outline resolve the same chain on the host. A `drag-KEY` class on the host sets
+`--vn-drag-color` to the text-emphasis color of its key, and § Styles sheet lists the classes. On a
+host without one, the sheet declares no `--vn-drag-color` property, so the chain falls to
+Bootstrap's tokens. Bootstrap's `.list-group` class sets `--bs-list-group-active-bg` to `#0d6efd`,
+and each `list-group-item-KEY` class sets it again on its item to that key's text-emphasis color,
+so a contextual item retints its line with no per-key rule. On an `.active` item the line uses
+`--bs-list-group-active-color`, which contrasts with the active background.
+
+The line color on an item resolves through the following steps, and the first step that applies
+wins:
+
+1. Under `forced-colors: active`, the line takes `Highlight`.
+2. On an `.active` item, the line takes `--bs-list-group-active-color`.
+3. Your unlayered or inline `--vn-drag-color` declaration on the item applies next.
+4. On an item that carries its own `data-bs-theme` inside a host with a `drag-KEY` class, the
+   class rule applies next and resolves the key in the item's color mode.
+5. The host's own `--vn-drag-color` applies next: your unlayered or inline declaration or a
+   `utilities` declaration first, then the `drag-KEY` class, then a declaration in an earlier
+   layer such as `composables`.
+6. A `--vn-drag-color` value that the host inherits from an ancestor, such as an outer colored
+   host, applies next.
+7. The item's `--bs-list-group-active-bg` token applies next: a `list-group-item-KEY` class's
+   text-emphasis color, or else the `#0d6efd` value of `.list-group`.
+8. The `--bs-primary` token applies last.
+
+A host class wins over Bootstrap's contextual classes. On a host without a `drag-KEY` class, a
+`list-group-item-KEY` class colors its own item's line along with its fill. On a host with one, the
+line takes the host's color on every item that isn't `.active`, a contextual item included, while
+Bootstrap keeps painting that item's text, fill, and border. A `drag-KEY` class on an item does
+nothing, because each selector compounds the class on the host attribute, so color one item through
+its `list-group-item-KEY` class or your own `--vn-drag-color` declaration. The over tint and the
+empty-host outline resolve on the host, where no item class reaches, so the host class is the one
+markup path to their color.
+
+The variant classes have the following limits. The
+`keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors`
+case reads the unlisted class, the grouped neighbor, the nested hosts, the author declaration, and
+the background utility that the list names:
+
+- A host takes one color. Give it one `drag-KEY` class; with two, the key later in the map wins,
+  because both rules share one specificity and the partial writes them in map order. Each host of
+  a group resolves its own color, so a transfer paints the target host's color, and a grouped
+  neighbor without a class keeps the default chain.
+- A class outside the key list, a misspelled one included, matches no rule and leaves the default
+  chain in place, with no refusal.
+- An item that carries a `list-group-item-KEY` class and its own `data-bs-theme` takes the host's
+  key in the item's color mode, where Bootstrap paints that item, and its line holds 3:1 against
+  its background, as the
+  `resolves a colored host's line in the color mode of an item that carries its own` case reads.
+- A plain `list-group-item` that carries its own `data-bs-theme` keeps the host mode's background,
+  because Bootstrap resolves that background on the `.list-group` host, while its line takes the
+  key in the item's mode. The
+  `resolves a colored host's line in the color mode of an item that carries its own` case logs
+  ratios from 1.05 to 2.53 between that line and that background under Chromium 141 and 153,
+  under the 3:1 that WCAG 2.2 asks of a state graphic. Carry `data-bs-theme` on the host instead,
+  or give the item a `list-group-item-KEY` class so that Bootstrap paints it in its own mode.
+- An uncolored host nested in a colored host's item inherits the outer key. Declare
+  `--vn-drag-color: initial` on the nested host to restore its default chain, because the initial
+  value of a custom property makes `var()` take its fallback. A nested host with its own class
+  keeps that key on its items.
+- Your unlayered `--vn-drag-color` declaration on a colored host stops at an item that carries its
+  own `data-bs-theme`, which keeps the class's color. Remove the class when you declare your own
+  color on the host.
+- A `bg-KEY` class on a colored host keeps its background under `data-vn-over`, because Bootstrap
+  writes each utility as an `!important` declaration outside every layer.
+- In light mode, the `light` and `dark` keys draw one line color, `#495057`; in dark mode they
+  differ. In light mode, `primary` draws `#052c65`, darker than the `#0d6efd` line of a host
+  without a class; in dark mode it draws `#6ea8fe`. The
+  `recolors the line, the over tint, and the empty outline for every theme color on every list-group variant`
+  case reads both pairs.
 
 Under `forced-colors: active`, the line and the empty-host outline use the `Highlight` system
-color. No rule draws with `box-shadow`, which forced colors remove. Bootstrap writes each utility as
-an `!important` declaration outside every layer, so a utility on the same element and property
-wins over these rules: an author `opacity-25` class on a dragged item keeps its opacity.
+color for every key. Forced colors replace a background color with the system background color and
+keep only its alpha channel (see
+[CSS Color Adjustment Module Level 1](https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties)),
+so the over tint computes to `rgba(255, 255, 255, 0.15)` for every key and for a host without a
+class under Chromium 141 and 153, as the `paints every theme color alike under forced colors` case
+logs. Every key therefore renders alike under forced colors. A variant is decoration: give a
+colored list its meaning in its accessible name and its text, never in its color alone, as WCAG 2.2
+asks (see
+[Understanding SC 1.4.1 Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
+No rule draws with `box-shadow`, which forced colors remove. Bootstrap writes each utility as an
+`!important` declaration outside every layer, so a utility on the same element and property wins
+over these rules: an author `opacity-25` class on a dragged item keeps its opacity.
 
 The [surface proofs](../tests/src/styles/surfaces/drag.test.ts) and the
 [composable proofs](../tests/src/styles/composables/drag.test.ts) run under Chromium 141 and 153
@@ -1820,13 +1959,40 @@ case reads the dim, the reduced-motion transition, and the utility yield. The
 and the `tints the over host and outlines an empty one, in the system highlight under forced colors`
 case read the forced-colors paint.
 
+The [modifier proofs](../tests/src/styles/modifiers/drag.test.ts) run on the same matrix under
+Chromium 141 and 153 and take the keys from the `theme-colors` entry of the
+`tests/fixtures/bootstrap/maps.json` fixture, as the following list states:
+
+- The `recolors the line, the over tint, and the empty outline for every theme color on every list-group variant`
+  case reads each key's line on every edge, its over tint, and its empty-host outline in both color
+  modes.
+- The `holds 3:1 between every color line and its item background in both modes` case reads the
+  contrast of every key's line against every item that isn't active.
+- The `resolves a colored host's line in the color mode of an item that carries its own` case reads
+  both island kinds and logs the plain-island ratios.
+- The `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors`
+  case reads the limits it names.
+- The `keeps the class color over a composables declaration and yields to a utilities declaration`
+  case reads the layer order.
+- The `paints every theme color alike under forced colors` case reads `Highlight` on every key's
+  line and outline and logs the over tint.
+- The `misses the emphasis color and the contrast floor when a control reads the base theme colors`
+  and `keeps the host mode on an island when a control drops the island selector` cases are the
+  controls. The base-family control reads each line off the emphasis color wherever the base token
+  differs from it, and under 3:1 for `info`, `warning`, and `light` in light mode and for `dark` in
+  dark mode. Without the island selector, every contextual island item keeps the host mode's
+  color, under 3:1.
+
 The [module proofs](../tests/src/browser/drags/Drag.test.ts) drive real pointer input and keys,
 read prevention and grab refusals, verify event indexes and position text, and retain an edited
 input's value and focus through `moveBefore`. The [routing proofs](../tests/src/browser/drags/plugins.test.ts)
 read command order, detail, announcements, focus, prevention, target refusals, and native listener
 acquisition and release, external refusals, group transfers by native drag, crossing keys, and
 transfer commands, refusals between hosts outside one group, a real nested-child crossing, and
-Escape during a native drag. The [purity proof](../tests/src/browser/drags/index.test.ts)
+Escape during a native drag. The
+`refuses the crossing keys and the transfer commands between hosts with $name` and
+`refuses a native drag between hosts with $name` cases read the refusals between hosts with
+different values and with empty values: nothing moves, and the other host fires no event. The [purity proof](../tests/src/browser/drags/index.test.ts)
 reads every Bootstrap root source file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/drags/factories.test.ts) covers configured identity and owned-output
 cleanup.
@@ -1836,8 +2002,10 @@ The touch and pen proofs in the module proofs drive emulated touch through the b
 through `Input.dispatchMouseEvent` with `pointerType: 'pen'`, under Chromium 141 and 153. The
 `reorders by touch with start, move, and end while the source keeps its place` case reads the
 event order, the slot state, and the capture. The
-`keeps a pen tap and a touch tap within the slop as clicks on the grip with no session` case reads
-the click target, and the
+`keeps a pen tap and a touch tap within the slop as clicks on the grip with no session` case moves
+the touch tap one CSS pixel less than the slop and reads the click target. Under Chromium 153 that
+case passed in one module run and timed out waiting for the touch click in a later one, so its
+click delivery under Chromium 153 is unestablished. The
 `sets the slop at the touch click boundary of the browser in device-independent pixels` case reads
 the boundary in the top-level page, because the test runner scales the test frame. The `ends a touch session on touchCancel with moved false and releases the capture`,
 `ends a touch session on Escape and on a lost host capture with moved false`, and
@@ -1847,7 +2015,14 @@ cases read the endings. The
 case reads the refusals and a prevented start. The `reads the page scroll during a vertical touch drag from $name` cases
 read a still page under `touch-action: none` and a pan without it. The
 `scrolls a scrollable host on each touch move in its edge zone and holds still while the touch rests`
-case reads the auto-scroll. The
+case reads the auto-scroll. The `DRAG_SCROLL_CASES` constant in the journey setup lists the
+layouts of the per-axis walk, each run as a test of the same title:
+`scrolls the page during a vertical touch drag when the host sits in a horizontally scrolling wrapper`,
+`scrolls a vertical scroller whose bottom edge lies past the viewport`,
+`scrolls a body that is its own scroll container on a touch move in its edge zone`, and
+`scrolls the page on each touch move in the viewport edge zone when no ancestor scrolls`. Each one
+reads the container scrolling on edge-zone moves, scrolling further on the next move, and
+holding still while the touch rests. The
 `keeps host capture and withholds pointer events from other elements when a listener re-renders the items`
 case reads the host capture. The
 `prevents a native dragstart while a touch session is armed and then completes the touch move` and
@@ -1859,16 +2034,17 @@ These desktop proofs don't establish touch dragging on Android.
 
 ### Native departures
 
-The native modules have no Bootstrap counterparts. The following rows record platform-input
-and top-layer readings in the desktop proofs.
+The native modules have no Bootstrap counterparts. The following rows record platform readings in
+the desktop proofs (input, top layer, permission, and page lifecycle) and the device behavior
+those proofs don't establish.
 
 | Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                                | Proof                                                                                                                                                                                  |
 | --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished. | See the [controller proofs](../tests/src/browser/wakes/Wake.test.ts).                                                                                                                  |
 | Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                         | See the [routing proofs](../tests/src/browser/wakes/plugins.test.ts).                                                                                                                  |
-| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading.                 | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
+| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and doesn't cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation isn't established by that reading.                   | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
 | Touch dragging on Android                           | Real Android touch input              | No counterpart                                                    | Unestablished.                                                                                       | No device proof ran. Emulated touch through the browser protocol under desktop Chromium 141 and 153 is the proof that exists, and it can't show a device's gesture, scroll, or long-press handling.                                   | `reorders by touch with start, move, and end while the source keeps its place`; see the [module proofs](../tests/src/browser/drags/Drag.test.ts).                                      |
-| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key does not exit fullscreen. Physical Escape is not established by this reading.                                                                                                                                        | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
+| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key doesn't exit fullscreen. Physical Escape isn't established by this reading.                                                                                                                                          | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
 | Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                  |
 
 ## Vue entry
@@ -2175,29 +2351,94 @@ The sheet holds the following partials:
 | `surfaces/_drag.scss`    | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
 | `composables/_drag.scss` | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
 | `composables/_sort.scss` | `composables` | The sorted table header's direction mark                              |
+| `modifiers/_drag.scss`   | `modifiers`   | The sortable's `drag-KEY` variant classes                             |
 
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs, and
 § Table column sort states the sort mark and its proofs. Each partial writes its folder's layer a
 single time, as the
 `writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case,
 the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
-case, and the
+case, the
 `writes the sort composable partial in one composables block, beside a planted bootstrap control`
-case pin. Each partial reaches Bootstrap through `var(--bs-*)` references alone, loads nothing from
-`src/bootstrap`, and calls none of its mixins, because those mixins write the `bootstrap` layer or
-`!important` declarations outside every layer. A partial generates a variant set with one `@each`
-over a shared list, and reads the token a Bootstrap variant already sets instead of generating a rule
-per variant. Every `transition` declaration goes through the `transition` mixin, which writes
-`transition: none` under `prefers-reduced-motion: reduce`, and every animation goes through the
-`reduced-motion` mixin.
+case, and the
+`writes the drag modifier partial in one modifiers block, beside a planted bootstrap control` case
+pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references alone and calls none
+of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
+declarations outside every layer. The `modifiers/_drag.scss` partial loads
+`src/bootstrap/_maps.scss` for the keys and values of its variant classes, and every other partial
+loads nothing from `src/bootstrap`. A partial reads the token that a Bootstrap class already varies
+on its host instead of generating a rule per variant. Where no Bootstrap class varies a color on
+the host, as for the sortable's line, over tint, and outline, the partial generates one variant
+class per key with one `@each` over the keys of a Bootstrap map. Every `transition` declaration
+goes through the `transition` mixin, which writes `transition: none` under
+`prefers-reduced-motion: reduce`, and every animation goes through the `reduced-motion` mixin.
+
+A variant class follows Bootstrap's class convention, as `list-group-item-success` does: it names
+its component and the key of the Bootstrap map it varies over. The `modifiers/_drag.scss` partial
+writes the sortable's classes in the `modifiers` layer with one `@each` over the keys of
+`$theme-colors`, one class per key in map order, and each class sets `--vn-drag-color` on a
+`[data-vn-drag]` host to its key's value in `$theme-colors-text`. The default maps generate the
+following classes:
+
+| Class            | Layer       | Sets `--vn-drag-color` to           |
+| ---------------- | ----------- | ----------------------------------- |
+| `drag-primary`   | `modifiers` | `var(--bs-primary-text-emphasis)`   |
+| `drag-secondary` | `modifiers` | `var(--bs-secondary-text-emphasis)` |
+| `drag-success`   | `modifiers` | `var(--bs-success-text-emphasis)`   |
+| `drag-info`      | `modifiers` | `var(--bs-info-text-emphasis)`      |
+| `drag-warning`   | `modifiers` | `var(--bs-warning-text-emphasis)`   |
+| `drag-danger`    | `modifiers` | `var(--bs-danger-text-emphasis)`    |
+| `drag-light`     | `modifiers` | `var(--bs-light-text-emphasis)`     |
+| `drag-dark`      | `modifiers` | `var(--bs-dark-text-emphasis)`      |
+
+The `lists every theme-color key as a sortable variant class in map order` case reads the table
+against the `theme-colors` keys of the `tests/fixtures/bootstrap/maps.json` fixture; see the
+[guide proofs](../tests/guides.test.ts). A class acts only on a `[data-vn-drag]` host, and a class
+outside the table, a misspelled one included, matches no rule and leaves the default chain in
+place, with no refusal.
+
+The classes generate from the maps. The keys come from `$theme-colors` and the values from
+`$theme-colors-text`, so a compilation that configures either map through `@use … with` before it
+loads the partial changes the generated classes, and a `$theme-colors-text` map that lacks a key
+refuses the compile with the message `maps.$theme-colors-text holds no KEY key`. The
+`generates one sortable color rule per theme-color key from the text-emphasis map`,
+`generates exactly a planted key set through @use with, where a hand-listed control emits every key`,
+and `refuses a family map that lacks a theme-color key` cases pin the rules, a configured key set,
+and the refusal; see the [conformance proofs](../tests/conformance.test.ts). The
+`compiles the styles Sass export through a package importer [requires the registry]` case reads one
+class rule per key from an install, and the
+`compiles the themes Sass export through a package importer with no color rule [requires the registry]`
+case reads none in the themes export; see the [distribution proofs](../tests/distribution.test.ts).
+
+The `modifiers` layer follows `composables`, so layer order decides a `--vn-drag-color` declaration
+on the host: a `composables` declaration loses to the class, and a `utilities` declaration or your
+unlayered declaration wins over it. The
+`keeps the class color over a composables declaration and yields to a utilities declaration` case
+reads both layers. The `pins every Veneer token leaf to the built styles sheet both ways` case
+reads every declaration of a `--vn-*-color` property in the `modifiers` layer under a selector that
+carries a `CLASS_NAMES.veneer.modifiers` class, and the
+`pins every Veneer class leaf to the built styles sheet both ways` case pins the classes to the
+`CLASS_NAMES.veneer` group.
+
+The maps give a variant three color families that retune by color mode: `$theme-colors-text`,
+`$theme-colors-bg-subtle`, and `$theme-colors-border-subtle`, whose values are the
+`--bs-KEY-text-emphasis`, `--bs-KEY-bg-subtle`, and `--bs-KEY-border-subtle` tokens. The `--bs-KEY`
+tokens of `$theme-colors` keep one value in both modes. The sortable reads the text-emphasis family,
+so a theme pack moves its colors only by retuning the `--bs-KEY-text-emphasis` tokens. Every map
+value is a `var()` reference that no Sass color function can read, and no map holds a contrasting
+foreground, because Bootstrap computes the foreground of `btn-KEY` and `text-bg-KEY` at compile
+time. For a solid fill with a contrasting foreground, carry Bootstrap's own `text-bg-KEY` class.
+The `$spacers`, `$border-widths`, and `$font-sizes` maps hold literal lengths, so they give a
+variant no size that a theme retunes.
 
 Your overrides over the sheet resolve as the following table states:
 
-| Override                                             | Result                                                                                     | Proof                                                                                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| An unlayered normal rule at any specificity          | Wins over every rule the sheet writes                                                      | `lets an unlayered rule beat both faces (consumer position: %s)`                                                             |
-| A rule in a layer later in the order                 | Wins over an earlier layer at any specificity                                              | `resolves the same cascade in all 6 sheet permutations`                                                                      |
-| A Bootstrap utility on the same element and property | Wins over the sheet's declaration, because the utility is `!important` outside every layer | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility` |
+| Override                                                                     | Result                                                                                                                                          | Proof                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An unlayered normal rule at any specificity                                  | Wins over every rule the sheet writes                                                                                                           | `lets an unlayered rule beat both faces (consumer position: %s)`                                                                                       |
+| A rule in a layer later in the order                                         | Wins over an earlier layer at any specificity                                                                                                   | `resolves the same cascade in all 6 sheet permutations`                                                                                                |
+| A Bootstrap utility on the same element and property                         | Wins over the sheet's declaration, because the utility is `!important` outside every layer                                                      | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`                           |
+| An unlayered `--vn-drag-color` declaration on a host with a `drag-KEY` class | Wins over the class on the host and on every item without its own `data-bs-theme`; an item with its own `data-bs-theme` keeps the class's color | `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors` |
 
 ## Theme packs
 
@@ -2232,7 +2473,9 @@ pack's `--bs-*` value wins over Bootstrap's declaration on the same element by l
 single layer, and the empty default pack. The
 `beats Bootstrap on a dark pack root by layer (pack first: %s)` case pins the layer win, and the
 `loses to Bootstrap when the pack uses reset (pack first: %s)` case is its control; see the
-[theme pack proofs](../tests/src/styles/themes/index.test.ts).
+[theme pack proofs](../tests/src/styles/themes/index.test.ts). A pack retunes the line of a
+sortable with a `drag-KEY` class through the `--bs-KEY-text-emphasis` tokens, not through
+`--bs-KEY`, as § Styles sheet states.
 
 Inside a pack root, the pack follows the nearest `data-bs-theme` attribute, as the following list
 states:
@@ -2292,10 +2535,13 @@ statement before it imports anything; see
 
 The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
 the built `./bootstrap` sheet, in the light and dark color modes. The built `./styles` sheet follows
-it and paints the native modules' state attributes. The `app/browser`
-application builds it, and the
-[browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
-classes alone: its markup carries no stylesheet of its own and no `style` attribute at rest, as the
+it and paints the native modules' state attributes and the sortable's `drag-KEY` variant classes.
+The `app/browser` application builds it, and the
+[browser journeys](../tests/app/browser/integration.test.ts) prove it. The page's classes come
+from the `CLASS_NAMES` registry, which holds Bootstrap's classes and Veneer's own classes, such as
+the Returns queue's `drag-success` class, beside the slide marker and the icon tokens that the
+Class coverage subsection names. Its markup carries no stylesheet of its own and no `style`
+attribute at rest, as the
 `%s shows every class it owns and only admitted classes` case pins for each section; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts). While a placed component is
 open, the engine's placement writes inline styles on the reference, the panel, and the arrow, as the
@@ -2452,15 +2698,9 @@ inside their figure. The following table names the spelling each layout intent u
 | Reserve room for visible overflow                   | an outer `ratio ratio-1x1` box with a plain child holding the `ratio-21x9` frame       | Overflow                         |
 | Keep an image at its intrinsic height in a flex row | `align-self-start` on the image                                                        | Media row with a stretched link  |
 
-The containment case, which the later Variant placement subsection places, reads, in the dark color
-mode at 1280 px and 390 px, every painted descendant of a specimen figure that is neither fixed nor
-inside a clipping ancestor, and refuses one whose box leaves its figure by more than 1 px; see the
-[browser journeys](../tests/app/browser/integration.test.ts). The progress case reads each progress
-fill at its announced fraction of its track, and each stacked segment at that fraction of its stack,
-within 1 px at both widths, and a planted wrong percentage fill is its control; see the
-[browser journeys](../tests/app/browser/integration.test.ts). The z-index case reads each Index
-over source order panel at half its stage's width and height, anchored at its corner or its center,
-within 1 px at both widths, and planted `w-75` and `h-75` panels are its control; see the
+The `holds each z-index panel at half its stage` case reads each Index over source order panel at
+half its stage's width and height, anchored at its corner or its center, within 1 px at 1280 px
+and 390 px in the dark color mode, and planted `w-75` and `h-75` panels are its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 A specimen card body whose descendants resolve a `z-index` of 3 or more at rest carries `z-0`, so
@@ -2530,19 +2770,20 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen                 | Control                                                                                            | Result                                                                                                                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                 |
-| Native sortable list     | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line. |
-| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`          | The polite Screen lock status output reads Screen stays on, Screen can sleep, or Screen lock refused.                                                                         |
-| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                 |
-| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                 |
-| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                 |
-| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`               | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                        |
+| Specimen                 | Control                                                                                                                                                   | Result                                                                                                                                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                                                                         | A polite `Copy status` output reads `Copied` after success and `Copy failed` after a failure.                                                                                                                                                                                                       |
+| Native sortable list     | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
+| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, or Screen lock refused.                                                                                                                                                                                               |
+| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
+| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                       |
+| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`                                                         | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                                                                                                                       |
+| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`                                                                      | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                              |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
-copied text; it also reorders the sortable list by pointer and keyboard and drives the fullscreen
+copied text; it also reorders the sortable list by pointer and keyboard, reads the Returns queue's
+insertion line and drop tint in the success emphasis color, and drives the fullscreen
 toggle through the shipped entry, reading the pressed state, platform host, and status on entry and exit. `Showcase` removes its
 result listener on teardown.
 
@@ -2607,7 +2848,12 @@ row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 
 The Live components section of the Interactions group gathers one example of each plugin in a
 scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity and then boots
-`createVeneer` over the same document; a `pagehide` event destroys the engine scope and the mount.
+`createVeneer` over the same document. A `pagehide` event whose `persisted` value is false
+destroys the engine scope and the mount, and a page that the back/forward cache stores and
+restores keeps both, as the `keeps the restored page interactive until a later departure` case
+pins in the [browser journeys](../tests/app/browser/integration.test.ts) and the
+`keeps the mount through a persisted pagehide and destroys it on a later departure` case pins in
+the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 The section's fragment, `app/browser/sections/live-components.html`, carries Bootstrap's markup and
 `data-bs-*` attributes for a dismissible alert, a toggle button, a toast, tabs, a collapse, a modal
 holding a dropdown and a tooltip, an offcanvas, a popover, and a carousel. A scrollspy observes the
@@ -2763,16 +3009,21 @@ A case runs in every variant unless the `JOURNEY_PLACEMENTS` or `COMPONENT_TABLE
 it, as the following table states; see the [journey setup](../tests/setupBrowser.ts). The `theme`
 header table runs in `light-390`. Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
 
-| Variant      | Header tables | Component tables                                                                         | Shared cases                      |
-| ------------ | ------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
-| `light-1280` | None          | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                              |
-| `dark-1280`  | None          | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, and the frozen-state case |
-| `light-390`  | `theme`       | `accordion` and `scrollspy-390`                                                          | J7, J8, and the frozen-state case |
-| `dark-390`   | None          | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                              |
+| Variant      | Header tables | Component tables                                                                         | Shared cases                                                                                               |
+| ------------ | ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `light-1280` | None          | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                                                                                                       |
+| `dark-1280`  | None          | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
+| `light-390`  | `theme`       | `accordion` and `scrollspy-390`                                                          | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
+| `dark-390`   | None          | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                                                                                                       |
 
 The `theme` rows read neither the width nor the variant's color mode, so one variant runs them.
-The shared cases read nothing that a color mode changes, so each width runs them once, in opposite
-color modes. The component tables read no color mode and spread over the variants to balance run
+The shared cases run a single time at each width, in opposite color modes. The
+`paints the returns queue's insertion line in its drag-success class` case reads the line in the
+color mode its variant sets, so the pair reads both modes. The
+`reaches every rendered enabled control through its native Tab and pointer routes` case is the
+control reach case, and the
+`keeps every shipped disabled engine route unchanged after activation` case is the disabled route
+case. The component tables read no color mode and spread over the variants to balance run
 time. The `offcanvas` table runs at 1280 px because its 400 px start panel covers a 390 px viewport
 and leaves no backdrop point; the `modal` table runs at 1280 px to balance run time. The `navbar`
 and `responsive-offcanvas` tables keep only the rows whose specimen renders at their width, because
@@ -2793,11 +3044,6 @@ When you rename or add a variant, update every `JOURNEY_PLACEMENTS` entry and ev
 `COMPONENT_TABLES` row that names it, because a placement under an undeclared name runs in no
 variant and no case refuses it.
 
-The `containment` and `progress` entries of `JOURNEY_PLACEMENTS` select `dark-1280`. Each of their
-cases reads 1280 px and 390 px in the dark color mode, then restores the host viewport.
-The containment case requires every rendered, unclipped, non-fixed descendant's border box to stay within 1 px of its figure's.
-The progress case compares each fill or stacked segment with its announced fraction.
-
 ### Reduced motion
 
 The `motion` argument of the `buildJourney` function in the journey setup declares each case's
@@ -2814,7 +3060,7 @@ preference. The following table states each case's motion:
 | Motion      | Cases                                                                                                                 |
 | ----------- | --------------------------------------------------------------------------------------------------------------------- |
 | Reduced     | J2, J6, J7, both refusal cases, every header table, and the portfolio case; J1 and J3 without the `CAPTURE=1` setting |
-| Default     | The matrix, containment, and progress cases, every component table, and J1 and J3 under the `CAPTURE=1` setting       |
+| Default     | The matrix case, every component table, and J1 and J3 under the `CAPTURE=1` setting                                   |
 | Per variant | J8: default in the `light-390` variant and reduced in the `dark-1280` variant, as the case reads                      |
 
 In every run, the J3 case requires each clicked section's heading to land in the upper quarter of
