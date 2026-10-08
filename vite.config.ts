@@ -23,7 +23,13 @@ import { fileURLToPath, URL } from 'node:url'
 const browserOptions = resolveBrowser(resolvePinnedBrowser(), process.platform, process.env)
 
 const optimizeDeps = {
-	include: ['@orkestrel/test', '@orkestrel/test/browser', '@orkestrel/contract'],
+	include: [
+		'@orkestrel/test',
+		'@orkestrel/test/browser',
+		'@orkestrel/contract',
+		'@orkestrel/form',
+		'@orkestrel/table',
+	],
 }
 
 const capture = process.env.CAPTURE === '1'
