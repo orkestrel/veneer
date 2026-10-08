@@ -991,6 +991,33 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('keeps the mount through a persisted pagehide and destroys it on a later departure', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const main = requireValue(document.querySelector('main#content'))
+			const bootstrap = requireValue(document.getElementById('veneer-bootstrap'))
+			const styles = requireValue(document.getElementById('veneer-styles'))
+			await clickAccessible('button', 'Dark')
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+			expect(main.isConnected).toBe(true)
+			expect(bootstrap.parentElement).toBe(document.head)
+			expect(styles.parentElement).toBe(document.head)
+			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+			expect(document.querySelector('main#content')).toBe(main)
+			expect(readPerception('Showcase state')).toBe('Dark color mode')
+			await clickAccessible('button', 'Light')
+			expect(readPerception('Showcase state')).toBe('Light color mode')
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
+			expect(main.isConnected).toBe(false)
+			expect(bootstrap.isConnected).toBe(false)
+			expect(styles.isConnected).toBe(false)
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+		}
+	})
+
 	it('destroys the mount on pagehide and listens again after the next start', () => {
 		const showcase = new Showcase(document)
 		try {

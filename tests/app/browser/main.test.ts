@@ -14,6 +14,12 @@ import {
 	createTab,
 	createToast,
 	createTooltip,
+	createWake,
+	createFullscreen,
+	createSentinel,
+	createSorter,
+	createTime,
+	TIME_EVENTS,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
@@ -21,6 +27,55 @@ import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
 import { parkShowcasePointer } from '../../setupBrowser.js'
 
 describe('application browser entry', () => {
+	it('keeps entry components through a persisted pagehide and destroys them on a later departure', async () => {
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?persisted-entry' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			const wake = createWake(requireValue(document.getElementById('dispatch-checklist')))
+			const fullscreen = createFullscreen(
+				requireValue(document.getElementById('fullscreen-preview')),
+			)
+			const sentinel = createSentinel(
+				requireValue(document.querySelector('form[data-vn-sentinel]')),
+			)
+			const table = requireValue(document.querySelector<HTMLTableElement>('table[data-vn-sort]'))
+			const sorter = createSorter(table)
+			const section = requireValue(document.getElementById('relative-time'))
+			const time = createTime(requireValue(section.querySelector('time')))
+			const output = requireValue(section.querySelector('output'))
+			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			const button = createButton(requireValue(document.getElementById('example-button')))
+			await wake.acquire()
+			expect(wake.pressed).toBe(true)
+			const components = [wake, fullscreen, sentinel, sorter, time, button]
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+			for (const component of components) expect(component.destroyed).toBe(false)
+			expect(wake.pressed).toBe(true)
+			expect(button.active).toBe(true)
+			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+			expect(createWake(wake.element)).toBe(wake)
+			expect(createSorter(table)).toBe(sorter)
+			const count = Number.parseInt(output.value, 10)
+			time.element.setAttribute('datetime', '2000-01-01T00:00:00Z')
+			time.write()
+			expect(output.value).toBe(`${count + 1} changes`)
+			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
+			expect(button.active).toBe(false)
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
+			for (const component of components) expect(component.destroyed).toBe(true)
+			expect(wake.pressed).toBe(false)
+			expect(section.isConnected).toBe(false)
+			section.dispatchEvent(new CustomEvent(TIME_EVENTS.change))
+			expect(output.value).toBe(`${count + 1} changes`)
+		} finally {
+			await parkShowcasePointer()
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		await import('../../../app/browser/main.js')
 		const root = requireValue(document.getElementById('engine-demo'))

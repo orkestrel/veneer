@@ -161,6 +161,56 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('keeps the restored page interactive until a later departure', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?pagehide-restoration' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await applyTheme(VARIANT)
+			const main = page.getByRole('main').element()
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+			expect(page.getByRole('main').element()).toBe(main)
+			await clickContents('Accordion')
+			expect(readStates(resolveAccessible('button', 'Shipping and delivery'))).toContain('expanded')
+			await clickAccessible('button', 'Returns and exchanges')
+			await waitForState('button', 'Returns and exchanges', 'expanded')
+			await waitForState('button', 'Shipping and delivery', 'collapsed')
+			await clickAccessible('button', 'Move Review orders down')
+			await waitForText(
+				'the restored page announces the move',
+				() => readPerception('Sort status'),
+				'Moved to position 2 of 5',
+				{ exact: true },
+			)
+			expect(
+				Array.from(
+					page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,
+					(child) => readName(child),
+				),
+			).toEqual([
+				'Prepare labels',
+				'Review orders',
+				'Pack parcels',
+				'Book collection',
+				'Confirm dispatch',
+			])
+			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
+			expect(main.isConnected).toBe(false)
+			expect(readRefusal('button', 'Returns and exchanges')).toBe(
+				'No interactive element has the accessible name "Returns and exchanges"',
+			)
+			expect(readRefusal('button', 'Move Review orders down')).toBe(
+				'No interactive element has the accessible name "Move Review orders down"',
+			)
+		} finally {
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('requests the screen wake lock through the toggle button', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(

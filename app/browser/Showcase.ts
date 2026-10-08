@@ -78,8 +78,9 @@ export class Showcase {
 	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
 	 * Drives the contents drawer from the disclosure's `toggle` event, the panel's transitions, link
 	 * clicks, and focus, and the document's clicks and Escape key. A `pagehide` event on the
-	 * document's window destroys the mount. Observes the header's height to reserve its space for
-	 * anchor scrolling and to place the contents panel under it. The title and the root element's `data-bs-theme` and inline
+	 * document's window destroys the mount only when `persisted` is false. Observes the header's
+	 * height to reserve its space for anchor scrolling and to place the contents panel under it.
+	 * The title and the root element's `data-bs-theme` and inline
 	 * style in place before the first start are what `destroy` restores.
 	 *
 	 * @example
@@ -132,7 +133,13 @@ export class Showcase {
 			})
 			document.addEventListener('keydown', (event) => this.#escape(disclosure, event), { signal })
 		}
-		document.defaultView?.addEventListener('pagehide', () => this.destroy(), { once: true, signal })
+		document.defaultView?.addEventListener(
+			'pagehide',
+			(event) => {
+				if (!event.persisted) this.destroy()
+			},
+			{ signal },
+		)
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
