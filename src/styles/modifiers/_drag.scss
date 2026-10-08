@@ -1,0 +1,21 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+@layer modifiers {
+	// The text-emphasis family matches the line color of a contextual list-group item.
+	@each $key in map.keys(maps.$theme-colors) {
+		$value: map.get(maps.$theme-colors-text, $key);
+
+		// A missing key would compile to an empty declaration and hide the composable's fallback chain.
+		@if not $value {
+			@error 'maps.$theme-colors-text holds no #{$key} key';
+		}
+
+		// An item that carries its own color mode resolves the color in that mode, because a custom
+		// property inherits the value its host computed.
+		[data-vn-drag].drag-#{$key},
+		[data-vn-drag].drag-#{$key} > [data-bs-theme] {
+			--vn-drag-color: #{$value};
+		}
+	}
+}

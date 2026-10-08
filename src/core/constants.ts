@@ -1060,7 +1060,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
  * @remarks
  * A name that another name in its category subtree extends by a hyphen segment sits under a terminal `base` key. A name whose own last segment is `base` writes it twice. Numeric and digit-led segments are quoted keys. Every group is frozen.
  *
- * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a general token-only class is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
+ * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a token-only class with no declared root is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
+ *
+ * The `veneer` group names every class the built styles sheet selects.
  *
  * @example
  * ```ts
@@ -4005,6 +4007,23 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				'2': 'z-2' as const,
 				'3': 'z-3' as const,
 				n1: 'z-n1' as const,
+			}),
+		}),
+	}),
+	veneer: /* @__PURE__ */ Object.freeze({
+		composables: /* @__PURE__ */ Object.freeze({
+			active: 'active' as const,
+		}),
+		modifiers: /* @__PURE__ */ Object.freeze({
+			drag: /* @__PURE__ */ Object.freeze({
+				primary: 'drag-primary' as const,
+				secondary: 'drag-secondary' as const,
+				success: 'drag-success' as const,
+				info: 'drag-info' as const,
+				warning: 'drag-warning' as const,
+				danger: 'drag-danger' as const,
+				light: 'drag-light' as const,
+				dark: 'drag-dark' as const,
 			}),
 		}),
 	}),

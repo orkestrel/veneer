@@ -8,7 +8,7 @@ import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
 
-const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
 // A live section shows registry classes its static specimens own, so it owns no row itself.
 const LIVE_GROUP = 'interactions'

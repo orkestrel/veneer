@@ -46,7 +46,7 @@ import {
 import { ICONS } from '../../../app/browser/templates.js'
 import { adoptSheet } from '../../setupStyles.js'
 
-const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
 const TEMPLATES: readonly Template[] = Object.freeze([
 	'swatch',

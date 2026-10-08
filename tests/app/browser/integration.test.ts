@@ -137,7 +137,7 @@ const FAMILIES: ReadonlySet<string> = new Set([
 	...(CAPTURE ? ['Capture'] : []),
 ])
 const ICON_TOKENS: readonly string[] = Object.keys(ICONS).map((name) => `bi-${name}`)
-const REGISTRY: readonly string[] = collectNames(CLASS_NAMES.bootstrap)
+const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 
 const JOURNAL = createJournal()
 const proven = new Set<string>()
@@ -501,7 +501,7 @@ describe('showcase journeys', () => {
 	})
 
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
-		"paints the returns queue's insertion line in its color attribute",
+		"paints the returns queue's insertion line in its drag-success class",
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			const scope = createVeneer(document, {
@@ -1513,7 +1513,11 @@ describe('showcase matrix', () => {
 				expect(census.elements).toBeGreaterThan(REGISTRY.length)
 				expect(new Set(census.tokens)).toEqual(
 					new Set([
-						...REGISTRY,
+						...REGISTRY.filter(
+							(name) =>
+								!collectNames(CLASS_NAMES.veneer.modifiers).includes(name) ||
+								census.tokens.includes(name),
+						),
 						UNDECLARED_CLASS_NAMES.slide,
 						...ICON_TOKENS,
 						'bi',

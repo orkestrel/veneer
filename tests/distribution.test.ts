@@ -902,8 +902,8 @@ describe('packed styles Sass', () => {
 		expect(rules).toEqual(
 			maps['theme-colors'].keys.map((key, index) => ({
 				selectors: [
-					'[data-vn-drag][data-vn-color=' + key + ']',
-					'[data-vn-drag][data-vn-color=' + key + '] > [data-bs-theme]',
+					'[data-vn-drag].drag-' + key,
+					'[data-vn-drag].drag-' + key + ' > [data-bs-theme]',
 				],
 				value: maps['theme-colors-text'].values[index],
 			})),
@@ -915,7 +915,7 @@ describe('packed styles Sass', () => {
 			importers: [new NodePackageImporter(stage.consumer)],
 		}).css
 		expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
-		expect(compiled).not.toContain('data-vn-color')
+		expect(compiled).not.toContain('--vn-drag-color')
 	})
 })
 

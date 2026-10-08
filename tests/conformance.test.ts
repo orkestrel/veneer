@@ -766,12 +766,12 @@ describe('bootstrap maps', () => {
 	})
 })
 
-describe('styles color attribute', () => {
+describe('styles color classes', () => {
 	it('generates one sortable color rule per theme-color key from the text-emphasis map', () => {
-		const compiled = compileEntry("@use 'src/styles/surfaces/drag';")
+		const compiled = compileEntry("@use 'src/styles/modifiers/drag';")
 		const statements = collectStatements(compiled)
 		expect(statements.filter((statement) => statement.startsWith('@layer'))).toEqual([
-			'@layer surfaces {',
+			'@layer modifiers {',
 		])
 		const rules = statements.flatMap((statement, index) =>
 			statement.startsWith('--vn-drag-color:')
@@ -788,10 +788,7 @@ describe('styles color attribute', () => {
 		)
 		expect(rules).toEqual(
 			maps['theme-colors'].keys.map((key, index) => ({
-				selectors: [
-					`[data-vn-drag][data-vn-color=${key}]`,
-					`[data-vn-drag][data-vn-color=${key}] > [data-bs-theme]`,
-				],
+				selectors: [`[data-vn-drag].drag-${key}`, `[data-vn-drag].drag-${key} > [data-bs-theme]`],
 				value: `--vn-drag-color: ${maps['theme-colors-text'].values[index]};`,
 			})),
 		)
@@ -799,14 +796,14 @@ describe('styles color attribute', () => {
 
 	it('generates exactly a planted key set through @use with, where a hand-listed control emits every key', () => {
 		const configuration =
-			"@use 'src/bootstrap/maps' with ($theme-colors: ('harbor': var(--planted-harbor), 'meadow': var(--planted-meadow)), $theme-colors-text: ('harbor': var(--planted-harbor-text), 'meadow': var(--planted-meadow-text)));"
-		const compiled = compileEntry(configuration + " @use 'src/styles/surfaces/drag';")
-		expect(
-			collectStatements(compiled).filter((statement) => statement.includes('data-vn-color=')),
-		).toEqual([
-			'[data-vn-drag][data-vn-color=harbor], [data-vn-drag][data-vn-color=harbor] > [data-bs-theme] {',
-			'[data-vn-drag][data-vn-color=meadow], [data-vn-drag][data-vn-color=meadow] > [data-bs-theme] {',
-		])
+			"@use 'src/bootstrap/maps' with ($theme-colors: ('harbor': var(--planted-harbor), 'meadow': var(--planted-meadow)), $theme-colors-text: ('harbor': var(--planted-harbor-text), 'meadow': var(--planted-meadow-text), 'unused': var(--planted-unused-text)));"
+		const compiled = compileEntry(configuration + " @use 'src/styles/modifiers/drag';")
+		expect(collectStatements(compiled).filter((statement) => statement.includes('.drag-'))).toEqual(
+			[
+				'[data-vn-drag].drag-harbor, [data-vn-drag].drag-harbor > [data-bs-theme] {',
+				'[data-vn-drag].drag-meadow, [data-vn-drag].drag-meadow > [data-bs-theme] {',
+			],
+		)
 		expect(
 			collectStatements(compiled).filter((statement) => statement.startsWith('--vn-drag-color:')),
 		).toEqual([
@@ -815,18 +812,18 @@ describe('styles color attribute', () => {
 		])
 		const control = compileEntry(
 			configuration +
-				" @layer surfaces { @each $key in ('primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark') { [data-vn-drag][data-vn-color='#{$key}'] { --vn-drag-color: var(--bs-#{$key}-text-emphasis); } } }",
+				" @layer modifiers { @each $key in ('primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark') { [data-vn-drag].drag-#{$key} { --vn-drag-color: var(--bs-#{$key}-text-emphasis); } } }",
 		)
-		expect(
-			collectStatements(control).filter((statement) => statement.includes('data-vn-color=')),
-		).toEqual(maps['theme-colors'].keys.map((key) => `[data-vn-drag][data-vn-color=${key}] {`))
+		expect(collectStatements(control).filter((statement) => statement.includes('.drag-'))).toEqual(
+			maps['theme-colors'].keys.map((key) => `[data-vn-drag].drag-${key} {`),
+		)
 		expect(control).not.toBe(compiled)
 	})
 
 	it('refuses a family map that lacks a theme-color key', () => {
 		expect(() =>
 			compileEntry(
-				"@use 'src/bootstrap/maps' with ($theme-colors-text: ('primary': var(--bs-primary-text-emphasis))); @use 'src/styles/surfaces/drag';",
+				"@use 'src/bootstrap/maps' with ($theme-colors-text: ('primary': var(--bs-primary-text-emphasis))); @use 'src/styles/modifiers/drag';",
 			),
 		).toThrow('maps.$theme-colors-text holds no secondary key')
 	})

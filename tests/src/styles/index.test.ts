@@ -1,10 +1,11 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { TOKEN_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
+import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, collectSelectorClasses } from '../../setup.js'
 import {
 	adoptSheet,
+	collectSheetClasses,
 	collectSheetNames,
 	readAtPlacement,
 	readLayerNames,
@@ -92,14 +93,15 @@ describe('styles entry', () => {
 				.map(([, name]) => name)
 				.sort()
 			expect(declared.map(({ name }) => name)).toEqual(names)
-			const colors = declared.filter(({ sites }) =>
-				sites.some(({ selector }) => selector.includes('[data-vn-color=')),
-			)
+			const modifiers = collectLeaves(CLASS_NAMES.veneer.modifiers).map(([, name]) => name)
+			const colors = declared.filter(({ name }) => /^--vn-.*-color$/u.test(name))
 			expect(colors.length).toBeGreaterThan(0)
 			for (const { sites } of colors)
 				expect(
 					sites.every(
-						({ layer, selector }) => layer === 'surfaces' && selector.includes('[data-vn-color='),
+						({ layer, selector }) =>
+							layer === 'modifiers' &&
+							collectSelectorClasses(selector).some((name) => modifiers.includes(name)),
 					),
 				).toBe(true)
 			const planted = adopted.sheet.insertRule(
@@ -114,15 +116,17 @@ describe('styles entry', () => {
 			)
 			expect(
 				collectSheetNames(adopted.sheet)
-					.filter(({ sites }) => sites.some(({ selector }) => selector.includes('[data-vn-color=')))
+					.filter(({ name }) => /^--vn-.*-color$/u.test(name))
 					.flatMap(({ sites }) => sites)
 					.every(
-						({ layer, selector }) => layer === 'surfaces' && selector.includes('[data-vn-color='),
+						({ layer, selector }) =>
+							layer === 'modifiers' &&
+							collectSelectorClasses(selector).some((name) => modifiers.includes(name)),
 					),
 			).toBe(false)
 			adopted.sheet.deleteRule(late)
 			const missing = adoptSheet(
-				sheet.replace(/\[data-vn-drag\]\[data-vn-color=[^{}]+\{\s*--vn-drag-color:[^}]+\}/gu, ''),
+				sheet.replace(/\[data-vn-drag\]\.drag-[^{}]+\{\s*--vn-drag-color:[^}]+\}/gu, ''),
 			)
 			try {
 				const remaining = collectSheetNames(missing.sheet).map(({ name }) => name)
@@ -131,6 +135,28 @@ describe('styles entry', () => {
 			} finally {
 				missing.release()
 			}
+		} finally {
+			adopted.release()
+		}
+	})
+
+	it('pins every Veneer class leaf to the built styles sheet both ways', () => {
+		const adopted = adoptSheet(sheet)
+		try {
+			const names = collectLeaves(CLASS_NAMES.veneer)
+				.map(([, name]) => name)
+				.sort()
+			expect(collectSheetClasses(adopted.sheet)).toEqual(names)
+			const planted = adopted.sheet.insertRule(
+				'@layer modifiers { [data-vn-drag].drag-planted { --vn-drag-color: initial; } }',
+				adopted.sheet.cssRules.length,
+			)
+			expect(collectSheetClasses(adopted.sheet)).not.toEqual(names)
+			adopted.sheet.deleteRule(planted)
+			expect(collectSheetClasses(adopted.sheet)).not.toEqual(
+				names.filter((name) => name !== CLASS_NAMES.veneer.modifiers.drag.success),
+			)
+			expect(collectSheetClasses(adopted.sheet)).toEqual(names)
 		} finally {
 			adopted.release()
 		}
