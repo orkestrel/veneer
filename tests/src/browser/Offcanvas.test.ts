@@ -1,4 +1,4 @@
-import type { OracleStep } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createOffcanvasPlugin,
@@ -30,6 +30,93 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
+	it('records a toggle beside an instance-less shown panel', async () => {
+		const root = render(
+			'<button id="opener" data-bs-toggle="offcanvas" data-bs-target="#target">Open</button><div id="target" class="offcanvas offcanvas-start" tabindex="-1">Target</div>',
+		)
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.innerHTML })
+		const original = document.body.getAttribute('style')
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: [createOffcanvasPlugin()] })
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const owner = container.ownerDocument
+				const lifetime = new AbortController()
+				const errors = createRecorder<readonly [string]>()
+				const events = createRecorder<readonly [Event]>()
+				const host = requireValue(container.querySelector<HTMLElement>('#target'))
+				const panel = owner.createElement('div')
+				panel.className = 'offcanvas show'
+				container.prepend(panel)
+				owner.defaultView?.addEventListener(
+					'error',
+					(event) => {
+						errors.handler(event.message)
+						event.preventDefault()
+					},
+					{ signal: lifetime.signal },
+				)
+				for (const name of [
+					'show.bs.offcanvas',
+					'shown.bs.offcanvas',
+					'hide.bs.offcanvas',
+					'hidden.bs.offcanvas',
+				])
+					host.addEventListener(name, events.handler, { signal: lifetime.signal })
+				try {
+					const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+					requireValue(container.querySelector('#opener')).dispatchEvent(click)
+					await waitForDelay(400)
+					transcripts.push([
+						{
+							label: 'offcanvas:instance-less',
+							readings: [
+								{ path: '$', property: 'errors', value: String(errors.count) },
+								{
+									path: '$',
+									property: 'events',
+									value: JSON.stringify(events.calls.map(([event]) => event.type)),
+								},
+								{ path: '$', property: 'prevented', value: String(click.defaultPrevented) },
+							],
+						},
+					])
+					expect(container !== oracle.root || errors.calls[0]?.[0].includes('hide')).toBe(true)
+				} finally {
+					lifetime.abort()
+				}
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'offcanvas:instance-less')
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			for (const row of rows) {
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.filter((candidate) => candidate !== row),
+					).differences.length,
+				).toBeGreaterThan(0)
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.map((candidate) =>
+							candidate === row ? { ...candidate, engine: 'incorrect' } : candidate,
+						),
+					).differences.length,
+				).toBeGreaterThan(0)
+			}
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+			if (original === null) document.body.removeAttribute('style')
+			else document.body.setAttribute('style', original)
+		}
+	})
 	it('keeps opener focus after a real reduced-motion backdrop press in both realms', async () => {
 		const original = document.body.getAttribute('style')
 		const root = render(
@@ -197,6 +284,10 @@ describe('offcanvas', () => {
 		'scroll without backdrop',
 		'lock without backdrop',
 		'static backdrop',
+		'static Escape',
+		'never shown',
+		'reopen focus',
+		'checkbox trigger',
 		'Escape refused',
 		'Escape',
 		'backdrop',
@@ -205,6 +296,7 @@ describe('offcanvas', () => {
 		'overlap',
 		'responsive',
 		'load open',
+		'load dialog',
 		'transition none',
 		'destroy closing',
 	])('matches Bootstrap for %s', async (scenario) => {
@@ -222,13 +314,18 @@ describe('offcanvas', () => {
 		)
 		const parent = build('section', { attributes: { id: 'parent' } })
 		parent.append(element)
-		const opener = build('button', {
-			attributes: { id: 'opener', 'data-bs-toggle': 'offcanvas', 'data-bs-target': '#offcanvas' },
+		const opener = build(scenario === 'checkbox trigger' ? 'input' : 'button', {
+			attributes: {
+				id: 'opener',
+				'data-bs-toggle': 'offcanvas',
+				'data-bs-target': '#offcanvas',
+				...(scenario === 'checkbox trigger' ? { type: 'checkbox' } : {}),
+			},
 			text: 'Open',
 		})
 		if (scenario.startsWith('scroll')) element.setAttribute('data-bs-scroll', 'true')
 		if (scenario.endsWith('without backdrop')) element.setAttribute('data-bs-backdrop', 'false')
-		if (scenario === 'static backdrop') element.setAttribute('data-bs-backdrop', 'static')
+		if (scenario.startsWith('static ')) element.setAttribute('data-bs-backdrop', 'static')
 		if (scenario === 'Escape refused') element.setAttribute('data-bs-keyboard', 'false')
 		const style = build('style', {
 			text:
@@ -238,10 +335,17 @@ describe('offcanvas', () => {
 		})
 		const steps: OracleStep[] = [
 			{
-				action: scenario === 'data API' ? 'click' : 'call',
-				selector: scenario === 'data API' ? '#opener' : '#offcanvas',
-				method: scenario === 'load open' ? 'boot' : scenario === 'overlap' ? 'overlap' : 'open',
-				...(scenario === 'show veto'
+				action: scenario === 'data API' || scenario === 'checkbox trigger' ? 'click' : 'call',
+				selector:
+					scenario === 'data API' || scenario === 'checkbox trigger' ? '#opener' : '#offcanvas',
+				method: scenario.startsWith('load ')
+					? 'boot'
+					: scenario === 'overlap'
+						? 'overlap'
+						: scenario === 'never shown'
+							? 'hide'
+							: 'open',
+				...(scenario === 'show veto' || scenario === 'never shown'
 					? {}
 					: { until: scenario === 'overlap' ? 'hidden.bs.offcanvas' : 'shown.bs.offcanvas' }),
 			},
@@ -261,9 +365,10 @@ describe('offcanvas', () => {
 				key: 'Escape',
 				until: 'hidePrevented.bs.offcanvas',
 			})
-		if (scenario === 'responsive')
+		if (scenario === 'responsive') {
 			steps.push({ action: 'resize', arguments: [1200, 896], until: 'hidden.bs.offcanvas' })
-		else if (scenario === 'Escape')
+			steps.push({ action: 'focus', selector: '#opener' })
+		} else if (scenario === 'Escape' || scenario === 'static Escape')
 			steps.push({
 				action: 'key',
 				selector: '#offcanvas',
@@ -272,7 +377,7 @@ describe('offcanvas', () => {
 			})
 		else if (scenario === 'backdrop')
 			steps.push({ action: 'click', selector: '.offcanvas-backdrop', until: 'hidden.bs.offcanvas' })
-		else if (scenario !== 'overlap' && scenario !== 'show veto')
+		else if (scenario !== 'overlap' && scenario !== 'show veto' && scenario !== 'never shown')
 			steps.push({
 				action: scenario === 'data API' ? 'click' : 'call',
 				selector: scenario === 'data API' ? '.btn-close' : '#offcanvas',
@@ -283,6 +388,13 @@ describe('offcanvas', () => {
 			})
 		if (scenario === 'destroy closing')
 			steps.push({ action: 'call', selector: '#offcanvas', method: 'dispose' })
+		if (scenario === 'reopen focus')
+			steps.push(
+				{ action: 'focus', selector: '#opener' },
+				{ action: 'call', selector: '#offcanvas', method: 'open', until: 'shown.bs.offcanvas' },
+				{ action: 'focus', selector: '#opener' },
+				{ action: 'call', selector: '#offcanvas', method: 'hide', until: 'hidden.bs.offcanvas' },
+			)
 		const oracle = await createOracle({
 			plugin: 'Offcanvas',
 			markup: opener.outerHTML + parent.outerHTML + style.outerHTML,
@@ -300,6 +412,10 @@ describe('offcanvas', () => {
 					call(host, method) {
 						if (method === 'boot') {
 							host.classList.add('show')
+							if (scenario === 'load dialog') {
+								host.setAttribute('aria-modal', 'true')
+								host.setAttribute('role', 'dialog')
+							}
 							const event = oracle.document.createEvent('Event')
 							event.initEvent('load', false, false)
 							oracle.window.dispatchEvent(event)
@@ -327,7 +443,8 @@ describe('offcanvas', () => {
 					scenario === 'show veto' ? 'show.bs.offcanvas' : 'hide.bs.offcanvas',
 					(event) => event.preventDefault(),
 				)
-			if (scenario !== 'load open') createVeneer(document, { plugins: createBootstrapPlugins() })
+			if (!scenario.startsWith('load '))
+				createVeneer(document, { plugins: createBootstrapPlugins() })
 			try {
 				const actual = await runSteps(
 					{
@@ -336,6 +453,10 @@ describe('offcanvas', () => {
 						call(host, method) {
 							if (method === 'boot') {
 								host.classList.add('show')
+								if (scenario === 'load dialog') {
+									host.setAttribute('aria-modal', 'true')
+									host.setAttribute('role', 'dialog')
+								}
 								createVeneer(document, { plugins: createBootstrapPlugins() })
 								return
 							}
@@ -391,7 +512,10 @@ describe('offcanvas', () => {
 				}
 				const checkpoint = requireValue(actual[0])
 				const reading = requireValue(
-					checkpoint.readings.find((candidate) => candidate.property === 'events[0].name'),
+					checkpoint.readings.find(
+						(candidate) =>
+							candidate.property === (scenario === 'never shown' ? 'class' : 'events[0].name'),
+					),
 				)
 				expect(
 					ledger.compare(
@@ -409,6 +533,17 @@ describe('offcanvas', () => {
 					).differences.length,
 				).toBeGreaterThan(0)
 				expect(scenario !== 'data API' || document.activeElement === opener).toBe(true)
+				expect(
+					scenario === 'never shown' &&
+						checkpoint.readings.some((candidate) => candidate.property.startsWith('events[')),
+				).toBe(false)
+				expect(
+					scenario !== 'checkbox trigger' ||
+						checkpoint.readings.some(
+							(candidate) => candidate.property === 'checked' && candidate.value === 'true',
+						),
+				).toBe(true)
+				expect(scenario !== 'responsive' || document.activeElement === opener).toBe(true)
 				expect(scenario !== 'responsive' || getComputedStyle(element).position === 'static').toBe(
 					true,
 				)

@@ -5146,6 +5146,8 @@ export async function runSteps(
 							property: 'prevented',
 							value: String(!element.dispatchEvent(createPointerEvent('click'))),
 						})
+						if (element.matches('input[type="checkbox"]') && 'checked' in element)
+							extra.push({ path: '$', property: 'checked', value: String(element.checked) })
 						break
 					case 'hover':
 						for (const name of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter'])

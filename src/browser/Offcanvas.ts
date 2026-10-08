@@ -23,6 +23,7 @@ export class Offcanvas implements OffcanvasInterface {
 	#context: ComponentContext<Offcanvas>
 	#options: OffcanvasOptions
 	#lifetime = new AbortController()
+	#visible = false
 	#showing: Promise<void> | undefined
 	#hiding: Promise<void> | undefined
 	#backdrop: Backdrop
@@ -90,15 +91,9 @@ export class Offcanvas implements OffcanvasInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports the accepted open state from its pending show and dialog attributes. */
+	/** Reports whether the instance accepted a show without a later hide. */
 	get visible(): boolean {
-		return (
-			!this.destroyed &&
-			!this.#hiding &&
-			(Boolean(this.#showing) ||
-				(this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show) &&
-					this.#element.hasAttribute('aria-modal')))
-		)
+		return !this.destroyed && this.#visible
 	}
 	/** Reports the pending transition or settled visibility. */
 	get phase(): VisibilityPhase {
@@ -119,6 +114,7 @@ export class Offcanvas implements OffcanvasInterface {
 			this.destroyed
 		)
 			return
+		this.#visible = true
 		void this.#backdrop.show()
 		if (!this.#options.scroll) this.#lock.acquire()
 		this.#element.setAttribute('aria-modal', 'true')
@@ -134,6 +130,7 @@ export class Offcanvas implements OffcanvasInterface {
 		if (emitEvent(this.#element, OFFCANVAS_EVENTS.hide).defaultPrevented || this.destroyed) return
 		this.#trap.deactivate()
 		this.#element.blur()
+		this.#visible = false
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.hiding)
 		void this.#backdrop.hide()
 		this.#showing = undefined
