@@ -4621,6 +4621,28 @@ export function buildTooltip(options: BootstrapFixtureOptions = {}) {
 	return { element, markup: element.outerHTML }
 }
 
+/** Lists tip trigger, rendering, and completion comparisons against Bootstrap. */
+export const TIP_AUDIT_SCENARIOS = Object.freeze([
+	'hover click popover',
+	'SVG child hover',
+	'delegated SVG child hover',
+	'inside HTML relatedTarget',
+	'inside SVG relatedTarget',
+	'external panel removal',
+	'reentry during hide transition',
+	'update shown placement',
+	'update never shown',
+	'write hidden',
+	'whitespace trigger text',
+	'author aria-label',
+	'write disabled',
+	'write vetoed',
+	'leave during show transition',
+	'tooltip panel ID prefix',
+	'popover panel ID prefix',
+	'destroyed delegator',
+] as const)
+
 /** Builds a popover trigger carrying Bootstrap's title and body content.
  * @param options - Identity and body content; fade defaults to false.
  * @returns The detached trigger and identical serialized markup.

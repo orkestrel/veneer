@@ -27,7 +27,7 @@ import {
 	resolveTipOptions,
 	resolveTipDelegate,
 } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { isBrowserElement, isRealmElement } from './validators.js'
 import { Placement } from './Placement.js'
 import { parseTipInput } from './parsers.js'
 
@@ -44,12 +44,14 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	#unbind: () => void
 	#enabled = true
 	#panel: HTMLElement | undefined
+	// A refused write releases the panel before its description token is replaced.
+	#description: string | undefined
 	#position: Placement | undefined
 	#timer: number | undefined
 	#hovered: boolean | undefined
 	#active = { click: false, hover: false, focus: false }
 	#touch: AbortController | undefined
-	#pending: { readonly showing: boolean; readonly controller: AbortController } | undefined
+	#pending = new Map<AbortController, boolean>()
 	#content: PopoverContent | undefined
 	#rendered: PopoverContent | undefined
 
@@ -125,8 +127,9 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	}
 	/** Reads the pending completion or the generated tip's visibility. */
 	get phase(): VisibilityPhase {
-		return this.#pending
-			? this.#pending.showing
+		const showing = [...this.#pending.values()].at(-1)
+		return showing !== undefined
+			? showing
 				? 'showing'
 				: 'hiding'
 			: this.visible
@@ -162,7 +165,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			!this.#element.isConnected
 		)
 			return
-		const previous = this.#panel?.id
+		const previous = this.#description
 		this.#disposePanel(false)
 		this.#rendered = { ...this.#rendered, ...content }
 		try {
@@ -191,6 +194,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			id = `${this.#profile}${++Tip.#sequence}`
 		} while (this.#element.ownerDocument.getElementById(id))
 		panel.setAttribute('id', id)
+		this.#description = id
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
 		const descriptions = new Set(
 			this.#element
@@ -260,6 +264,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		if (this.destroyed) return
 		this.#content = { ...content }
 		if (this.visible) {
+			this.#disposePanel(false)
 			this.show()
 		}
 	}
@@ -282,16 +287,17 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	}
 
 	#disposePanel(describe = true): void {
-		this.#pending?.controller.abort()
-		this.#pending = undefined
+		for (const controller of this.#pending.keys()) controller.abort()
+		this.#pending.clear()
 		this.#position?.destroy()
 		this.#position = undefined
 		this.#panel?.remove()
-		if (describe) this.#removeDescription(this.#panel?.id)
+		if (describe) this.#removeDescription(this.#description)
 		this.#panel = undefined
 	}
 	#removeDescription(id: string | undefined): void {
 		if (!id) return
+		if (this.#description === id) this.#description = undefined
 		const descriptions = this.#element.getAttribute('aria-describedby')?.split(/\s+/u) ?? []
 		if (!descriptions.includes(id)) return
 		const retained = descriptions.filter((token) => token && token !== id)
@@ -299,17 +305,16 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 		else this.#element.removeAttribute('aria-describedby')
 	}
 	#complete(showing: boolean, panel: HTMLElement): void {
-		this.#pending?.controller.abort()
-		const pending = { showing, controller: new AbortController() }
-		this.#pending = pending
+		const controller = new AbortController()
+		this.#pending.set(controller, showing)
 		if (this.#options.animation || panel.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
-			void awaitTransition(panel, true, pending.controller.signal).then(() => {
-				if (!pending.controller.signal.aborted && !this.destroyed) this.#finish(showing)
+			void awaitTransition(panel, true, controller.signal).then(() => {
+				if (!controller.signal.aborted && !this.destroyed) this.#finish(showing, controller)
 			})
-		else this.#finish(showing)
+		else this.#finish(showing, controller)
 	}
-	#finish(showing: boolean): void {
-		this.#pending = undefined
+	#finish(showing: boolean, controller: AbortController): void {
+		this.#pending.delete(controller)
 		if (showing) {
 			emitEvent(this.#element, TIP_EVENTS[this.#profile].open)
 			if (this.#hovered === false) this.#leave()
@@ -348,7 +353,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 	#resolveContext(event: Event): Tip<P> | undefined {
 		const selector = this.#options.selector
 		if (selector) {
-			const element = isBrowserElement(event.target) ? event.target.closest(selector) : undefined
+			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
 			if (
 				!isBrowserElement(element) ||
 				element === this.#element ||
@@ -376,7 +381,7 @@ export class Tip<P extends TipProfile = TipProfile> implements TipInterface<P> {
 			return
 		}
 		const related =
-			'relatedTarget' in event && isBrowserElement(event.relatedTarget)
+			'relatedTarget' in event && isRealmElement(event.relatedTarget)
 				? event.relatedTarget
 				: undefined
 		if (event.type.startsWith('mouse') && related && context.element.contains(related)) return

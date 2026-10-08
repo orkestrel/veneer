@@ -35,11 +35,300 @@ import {
 	matchesTipAnchors,
 	TIP_CONTENT_CASES,
 	TIP_OFFSET_CASES,
+	TIP_AUDIT_SCENARIOS,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
 import { readDepartures } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
+
+describe('tip engine audit', () => {
+	it.each(TIP_AUDIT_SCENARIOS)('matches Bootstrap for %s', async (scenario) => {
+		const profile = scenario.includes('popover') ? 'popover' : 'tooltip'
+		const plugin = profile === 'tooltip' ? 'Tooltip' : 'Popover'
+		const animated = scenario.includes('transition')
+		const delegated = scenario.includes('delegat')
+		const root = render(
+			`<section id="tip-audit"><a id="trigger" title="Hint" data-bs-content="Body" data-bs-trigger="hover click" data-bs-animation="${animated}" style="position:fixed;left:200px;top:200px">${scenario === 'author aria-label' ? '' : scenario === 'whitespace trigger text' ? '<span>   </span>' : '<b>Host</b><svg width="30" height="30"><rect width="30" height="30"/></svg>'}</a></section>`,
+		)
+		const element = requireValue(root.querySelector<HTMLElement>('#trigger'))
+		if (scenario === 'author aria-label') element.setAttribute('aria-label', 'Author label')
+		const oracle = await createOracle({ plugin, markup: root.innerHTML, frame: {} })
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const native = container === root
+				const host = requireValue(container.querySelector<HTMLElement>('#tip-audit'))
+				const trigger = requireValue(host.querySelector<HTMLElement>('#trigger'))
+				const owner = delegated ? host : trigger
+				const component = native
+					? (profile === 'tooltip' ? createTooltip : createPopover)(owner, {
+							container: host,
+							animation: animated,
+							...(delegated ? { selector: '#trigger', trigger: { hover: true } } : {}),
+						})
+					: undefined
+				const reference = native
+					? undefined
+					: oracle.construct(owner, plugin, {
+							container: host,
+							animation: animated,
+							...(delegated ? { selector: '#trigger', trigger: 'hover' } : {}),
+						})
+				const events = createRecorder<readonly [Event]>()
+				const inputs = createRecorder<readonly [Event]>()
+				const errors = createRecorder<readonly [Event]>()
+				const controller = new AbortController()
+				const realm = requireValue(host.ownerDocument.defaultView)
+				realm.addEventListener('error', errors.handler, { signal: controller.signal })
+				for (const name of ['show', 'inserted', 'shown', 'hide', 'hidden'])
+					host.addEventListener(`${name}.bs.${profile}`, events.handler, {
+						signal: controller.signal,
+					})
+				for (const name of ['click', 'mouseover', 'mouseout'])
+					host.addEventListener(name, inputs.handler, { signal: controller.signal })
+				const observations = new Map<string, unknown>()
+				try {
+					if (scenario === 'destroyed delegator') {
+						component?.destroy()
+						reference?.call('dispose')
+						trigger.dispatchEvent(createPointerEvent('mouseover'))
+						await waitForDelay(40)
+						const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
+						if (!isObject(bootstrap)) throw new Error('Missing Bootstrap registry')
+						const constructor: unknown = Reflect.get(bootstrap, plugin)
+						if (typeof constructor !== 'function') throw new Error('Missing tip constructor')
+						const lookup: unknown = Reflect.get(constructor, 'getInstance')
+						if (typeof lookup !== 'function') throw new Error('Missing instance lookup')
+						observations.set(
+							'registered',
+							native
+								? Boolean(new Registry(document).component(createTooltipPlugin(), trigger))
+								: Boolean(Reflect.apply(lookup, constructor, [trigger])),
+						)
+					} else if (scenario === 'update never shown' || scenario === 'write hidden') {
+						if (scenario === 'update never shown') {
+							component?.update()
+							reference?.call('update')
+						} else {
+							component?.write({ title: 'Written' })
+							reference?.call('setContent', [{ '.tooltip-inner': 'Written' }])
+						}
+						await waitForDelay(40)
+						observations.set('hidden panels', host.querySelectorAll(`.${profile}`).length)
+						observations.set('hidden description', trigger.hasAttribute('aria-describedby'))
+						observations.set('hidden events', events.count)
+						observations.set(
+							'hidden visible',
+							component?.visible ?? Boolean(host.querySelector('.show')),
+						)
+						if (scenario === 'write hidden') {
+							component?.show()
+							reference?.call('show')
+							observations.set('written content', host.querySelector('.tooltip-inner')?.textContent)
+						}
+					} else {
+						if (scenario.includes('SVG child hover'))
+							requireValue(trigger.querySelector('rect')).dispatchEvent(
+								createPointerEvent('mouseover'),
+							)
+						else if (scenario === 'hover click popover')
+							trigger.dispatchEvent(createPointerEvent('click'))
+						else if (scenario.includes('transition') || scenario.includes('relatedTarget'))
+							trigger.dispatchEvent(createPointerEvent('mouseover'))
+						else {
+							component?.show()
+							reference?.call('show')
+						}
+						await waitForCondition('audit tip enters the document', () =>
+							Boolean(host.querySelector(`.${profile}.show`)),
+						)
+						const panel = requireValue(host.querySelector<HTMLElement>(`.${profile}`))
+						if (scenario === 'leave during show transition') {
+							observations.set(
+								'shown before leave',
+								events.calls.some(([event]) => event.type === `shown.bs.${profile}`),
+							)
+							trigger.dispatchEvent(createPointerEvent('mouseout'))
+							await waitForCondition('audit leave finishes', () =>
+								events.calls.some(([event]) => event.type === `hidden.bs.${profile}`),
+							)
+							observations.set(
+								'completion order',
+								events.calls.map(([event]) => event.type.split('.')[0]),
+							)
+						} else {
+							await waitForCondition('audit tip finishes showing', () =>
+								events.calls.some(([event]) => event.type === `shown.bs.${profile}`),
+							)
+							if (scenario === 'external panel removal') {
+								panel.remove()
+								component?.show()
+								reference?.call('show')
+								observations.set('fresh panel', host.querySelector(`.${profile}`) !== panel)
+								observations.set(
+									'insertions',
+									events.calls.filter(([event]) => event.type === `inserted.bs.${profile}`).length,
+								)
+							} else if (scenario === 'reentry during hide transition') {
+								trigger.dispatchEvent(createPointerEvent('mouseout'))
+								await waitForCondition(
+									'audit tip starts hiding',
+									() => !panel.classList.contains('show'),
+								)
+								trigger.dispatchEvent(createPointerEvent('mouseover'))
+								await waitForCondition(
+									'audit reentry renders a fresh panel',
+									() => host.querySelector(`.${profile}.show`) !== null,
+								)
+								await waitForDelay(220)
+								observations.set('fresh ID', host.querySelector(`.${profile}`)?.id !== panel.id)
+								observations.set(
+									'hidden events',
+									events.calls.filter(([event]) => event.type === `hidden.bs.${profile}`).length,
+								)
+							} else if (scenario === 'update shown placement') {
+								await waitForCondition(
+									'audit initial top placement',
+									() => panel.getAttribute('data-popper-placement') === 'top',
+								)
+								await waitForDelay(40)
+								trigger.style.top = '0px'
+								component?.update()
+								reference?.call('update')
+								await waitForFrame()
+								await waitForDelay(40)
+								observations.set('placement', panel.getAttribute('data-popper-placement'))
+							} else if (scenario === 'write disabled' || scenario === 'write vetoed') {
+								if (scenario === 'write disabled') {
+									component?.disable()
+									reference?.call('disable')
+								} else
+									trigger.addEventListener(
+										`show.bs.${profile}`,
+										(event) => event.preventDefault(),
+										{ signal: controller.signal },
+									)
+								component?.write({ title: 'Written' })
+								reference?.call('setContent', [{ '.tooltip-inner': 'Written' }])
+								observations.set('old panel connected', panel.isConnected)
+							} else if (scenario.includes('relatedTarget') || scenario === 'hover click popover') {
+								trigger.dispatchEvent(
+									createPointerEvent('mouseout', {
+										relatedTarget: scenario.includes('relatedTarget')
+											? trigger.querySelector(scenario.includes('SVG') ? 'rect' : 'b')
+											: null,
+									}),
+								)
+								await waitForDelay(40)
+								observations.set('retained', panel.classList.contains('show') && panel.isConnected)
+								observations.set(
+									'hide events',
+									events.calls.filter(([event]) => event.type === `hide.bs.${profile}`).length,
+								)
+								if (scenario === 'hover click popover') {
+									trigger.dispatchEvent(createPointerEvent('click'))
+									await waitForCondition('audit second click closes', () => !panel.isConnected)
+								}
+							} else if (scenario.includes('panel ID prefix')) {
+								observations.set('profile prefix', panel.id.startsWith(profile))
+							} else if (
+								scenario === 'whitespace trigger text' ||
+								scenario === 'author aria-label'
+							) {
+								observations.set('label', trigger.getAttribute('aria-label'))
+							}
+						}
+					}
+					expect({
+						realm: native ? 'Veneer' : 'Bootstrap',
+						...Object.fromEntries(observations),
+					}).toEqual({
+						realm: native ? 'Veneer' : 'Bootstrap',
+						...(scenario === 'destroyed delegator' ? { registered: false } : {}),
+						...(['update never shown', 'write hidden'].includes(scenario)
+							? {
+									'hidden panels': 0,
+									'hidden description': false,
+									'hidden events': 0,
+									'hidden visible': false,
+								}
+							: {}),
+						...(scenario === 'write hidden' ? { 'written content': 'Written' } : {}),
+						...(scenario === 'leave during show transition'
+							? {
+									'shown before leave': false,
+									'completion order': ['show', 'inserted', 'hide', 'shown', 'hidden'],
+								}
+							: {}),
+						...(scenario === 'external panel removal'
+							? { 'fresh panel': true, insertions: 2 }
+							: {}),
+						...(scenario === 'reentry during hide transition'
+							? { 'fresh ID': true, 'hidden events': 0 }
+							: {}),
+						...(scenario === 'update shown placement' ? { placement: 'right' } : {}),
+						...(['write disabled', 'write vetoed'].includes(scenario)
+							? { 'old panel connected': false }
+							: {}),
+						...(scenario.includes('relatedTarget') || scenario === 'hover click popover'
+							? { retained: true, 'hide events': 0 }
+							: {}),
+						...(scenario.includes('panel ID prefix') ? { 'profile prefix': true } : {}),
+						...(scenario === 'whitespace trigger text' ? { label: 'Hint' } : {}),
+						...(scenario === 'author aria-label' ? { label: 'Author label' } : {}),
+					})
+					observations.set('panels', host.querySelectorAll(`.${profile}`).length)
+					observations.set('visible', Boolean(host.querySelector(`.${profile}.show`)))
+					observations.set(
+						'events',
+						events.calls.map(([event]) => [event.type, event.defaultPrevented]),
+					)
+					observations.set('errors', errors.count + (native ? 0 : oracle.errors.length))
+					observations.set(
+						'prevented',
+						inputs.calls.map(([event]) => event.defaultPrevented),
+					)
+					expect(observations.get('errors')).toBe(0)
+					expect(inputs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
+					expect(observations.get('panels')).toBe(
+						[
+							'destroyed delegator',
+							'update never shown',
+							'write disabled',
+							'write vetoed',
+							'leave during show transition',
+							'hover click popover',
+						].includes(scenario)
+							? 0
+							: 1,
+					)
+					transcripts.push([
+						{
+							label: scenario,
+							readings: [...observations].map(([property, value]) => ({
+								path: '$',
+								property,
+								value: JSON.stringify(value),
+							})),
+						},
+					])
+				} finally {
+					controller.abort()
+					component?.destroy()
+					if (scenario !== 'destroyed delegator') reference?.call('dispose')
+					if (delegated) new Registry(document).component(createTooltipPlugin(), trigger)?.destroy()
+				}
+			}
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			oracle.destroy()
+			root.remove()
+		}
+	})
+})
 
 describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 	it.each([false, true])(
