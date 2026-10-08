@@ -105,6 +105,50 @@ import {
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
 
+/** Supplies DOM destinations for each sortable command. */
+export const DRAG_COMMAND_CASES = Object.freeze([
+	{ command: '--previous', from: 2, to: 1, order: ['First', 'Third', 'Second', 'Fourth'] },
+	{ command: '--next', from: 1, to: 2, order: ['First', 'Third', 'Second', 'Fourth'] },
+	{ command: '--first', from: 2, to: 0, order: ['Third', 'First', 'Second', 'Fourth'] },
+	{ command: '--last', from: 1, to: 3, order: ['First', 'Third', 'Fourth', 'Second'] },
+])
+
+/** Supplies command refusals with an admitted move after each refusal. */
+export const DRAG_COMMAND_REFUSALS = Object.freeze([
+	'first previous',
+	'first first',
+	'last next',
+	'last last',
+	'disabled item',
+	'unknown command',
+	'outside item',
+	'non-host',
+	'missing host',
+])
+
+/** Supplies cancelable stages of a sortable command. */
+export const DRAG_COMMAND_STAGES = Object.freeze(['start', 'move'] as const)
+
+/**
+ * Renders sortable command buttons inside nested row content.
+ * @returns The detached fixture root.
+ */
+export function renderDragCommands(): HTMLElement {
+	return render(
+		`<ul id="command-priorities" data-vn-drag>${['First', 'Second', 'Third', 'Fourth']
+			.map(
+				(name) =>
+					`<li aria-label="${name}"><div>${name}${['--previous', '--next', '--first', '--last']
+						.map(
+							(command) =>
+								`<button type="button" command="${command}" commandfor="command-priorities"><span>${command}</span></button>`,
+						)
+						.join('')}</div></li>`,
+			)
+			.join('')}</ul>`,
+	)
+}
+
 /** Supplies physical keyboard and pointer directions for sortable host layouts. */
 export const DRAG_AXIS_CASES = Object.freeze([
 	{ name: 'row-reverse', style: 'flex-direction:row-reverse', key: 'ArrowLeft', x: 0.25, y: 0.5 },

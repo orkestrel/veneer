@@ -1,4 +1,4 @@
-import type { PluginInterface } from '../types.js'
+import type { PluginInterface, PluginRouteInput } from '../types.js'
 import { isInstance } from '@orkestrel/contract'
 import { buildPlugin } from '../helpers.js'
 import { isBrowserElement } from '../validators.js'
@@ -17,31 +17,51 @@ export function createDragPlugin(): PluginInterface<Drag> {
 		create: (element, context) => new Drag(element, context),
 		boot: { selector: '[data-vn-drag]' },
 		routes: [
-			'pointerdown',
-			'dragstart',
-			'dragenter',
-			'dragover',
-			'dragleave',
-			'drop',
-			'dragend',
-			'keydown',
-		].map((event) => ({
-			event,
-			selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
-				? '[data-vn-drag], [data-vn-drag] > *'
-				: '[data-vn-drag] > *',
-			hosts: (trigger) => {
-				const host = trigger.matches('[data-vn-drag]') ? trigger : trigger.parentElement
-				return isBrowserElement(host) ? [host] : []
+			{
+				event: 'click',
+				selector: 'button[command][commandfor]',
+				hosts: (trigger) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (!(trigger instanceof realm.HTMLButtonElement)) return []
+					const host = Reflect.has(trigger, 'commandForElement')
+						? trigger.commandForElement
+						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
+					return host instanceof realm.HTMLElement && host.matches('[data-vn-drag]') ? [host] : []
+				},
+				execute: (component, interaction) => {
+					let item = interaction.trigger.parentElement
+					while (item && item.parentElement !== component.element) item = item.parentElement
+					if (interaction.event && isBrowserElement(item))
+						component.receive(interaction.event, item)
+				},
 			},
-			execute: (component, interaction) => {
-				if (interaction.event)
-					component.receive(
-						interaction.event,
-						isBrowserElement(interaction.trigger) ? interaction.trigger : component.element,
-					)
-			},
-		})),
+			...[
+				'pointerdown',
+				'dragstart',
+				'dragenter',
+				'dragover',
+				'dragleave',
+				'drop',
+				'dragend',
+				'keydown',
+			].map<PluginRouteInput<Drag>>((event) => ({
+				event,
+				selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
+					? '[data-vn-drag], [data-vn-drag] > *'
+					: '[data-vn-drag] > *',
+				hosts: (trigger) => {
+					const host = trigger.matches('[data-vn-drag]') ? trigger : trigger.parentElement
+					return isBrowserElement(host) ? [host] : []
+				},
+				execute: (component, interaction) => {
+					if (interaction.event)
+						component.receive(
+							interaction.event,
+							isBrowserElement(interaction.trigger) ? interaction.trigger : component.element,
+						)
+				},
+			})),
+		],
 		clear: {
 			events: ['drop', 'dragend', 'keydown'],
 			execute: (event, context) => {

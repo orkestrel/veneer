@@ -306,6 +306,9 @@ it('counts every authored element child and emits nothing beyond either end', as
 	})
 	try {
 		await userEvent.click(first)
+		await userEvent.keyboard('{Alt>}{Home}{End}{/Alt}')
+		expect(host.firstElementChild).toBe(first)
+		expect(events.count).toBe(0)
 		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
 		expect(events.count).toBe(0)
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')

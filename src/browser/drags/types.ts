@@ -42,7 +42,7 @@ export interface DragEventMap {
 		readonly item: HTMLElement
 		readonly from: number
 		readonly to: number
-		readonly by: 'pointer' | 'keyboard'
+		readonly by: 'pointer' | 'keyboard' | 'command'
 	}>
 	/** Carries the item and whether the controller moved it. */
 	readonly end: ComponentEvent<{ readonly item: HTMLElement; readonly moved: boolean }>

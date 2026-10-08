@@ -12,8 +12,165 @@ import {
 	startNativeDrag,
 	moveNativeDrag,
 	releaseNativeDrag,
+	DRAG_COMMAND_CASES,
+	DRAG_COMMAND_REFUSALS,
+	DRAG_COMMAND_STAGES,
+	renderDragCommands,
 } from '../../../setupBrowser.js'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+
+it.each(DRAG_COMMAND_CASES)(
+	'command $command moves in DOM order with detail, live text, and retained focus',
+	async ({ command, from, to, order }) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const item = requireValue(host.children[from])
+		const button = requireValue(item.querySelector<HTMLButtonElement>(`[command="${command}"]`))
+		const events = createRecorder<readonly [Event]>()
+		const clicks = createRecorder<readonly [MouseEvent]>()
+		const blurs = createRecorder<readonly [FocusEvent]>()
+		button.addEventListener('click', clicks.handler)
+		button.addEventListener('blur', blurs.handler)
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			host.style.cssText =
+				'display:flex;flex-direction:row-reverse;direction:rtl;writing-mode:vertical-rl'
+			await userEvent.click(requireValue(button.firstElementChild))
+			expect(Array.from(host.children, (child) => child.getAttribute('aria-label'))).toEqual(order)
+			expect(events.calls.map(([event]) => event.type)).toEqual(Object.values(DRAG_EVENTS))
+			expect(events.calls[0]?.[0]).toMatchObject({ detail: { item } })
+			expect(events.calls[1]?.[0]).toMatchObject({
+				cancelable: true,
+				detail: { item, from, to, by: 'command' },
+			})
+			expect(events.calls[2]?.[0]).toMatchObject({ detail: { item, moved: true } })
+			expect(root.querySelector('output')?.value).toBe(`Moved to position ${to + 1} of 4`)
+			expect(document.activeElement).toBe(button)
+			expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
+			expect(blurs.count).toBe(0)
+			expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_COMMAND_REFUSALS)(
+	'command refuses %s without events beside an admitted click',
+	async (refusal) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const children = Array.from(host.children)
+		const item = requireValue(refusal.startsWith('last') ? children.at(-1) : children[0])
+		const button = requireValue(item.querySelector<HTMLButtonElement>('button'))
+		const events = createRecorder<readonly [Event]>()
+		const clicks = createRecorder<readonly [MouseEvent]>()
+		button.addEventListener('click', clicks.handler)
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			button.setAttribute('command', '--next')
+			if (refusal === 'first previous') button.setAttribute('command', '--previous')
+			if (refusal === 'first first') button.setAttribute('command', '--first')
+			if (refusal === 'last last') button.setAttribute('command', '--last')
+			if (refusal === 'disabled item') item.setAttribute('aria-disabled', 'true')
+			if (refusal === 'unknown command') button.setAttribute('command', '--Next')
+			if (refusal === 'outside item') root.append(button)
+			if (refusal === 'non-host') {
+				root.id = 'command-nonhost'
+				button.setAttribute('commandfor', root.id)
+			}
+			if (refusal === 'missing host') button.setAttribute('commandfor', 'absent-command-host')
+			// Deliver the real click so the controller, rather than Playwright, refuses the disabled row.
+			await userEvent.click(button, { force: refusal === 'disabled item' })
+			expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
+			expect(Array.from(host.children)).toEqual(children)
+			expect(events.count).toBe(0)
+			expect(root.querySelector('output')?.value).toBe('')
+			expect(document.activeElement).toBe(button)
+			item.removeAttribute('aria-disabled')
+			await userEvent.click(requireValue(children[1]?.querySelector('[command="--next"]')))
+			expect(host.children[2]).toBe(children[1])
+			expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_COMMAND_STAGES)(
+	'command prevention at %s preserves order and button focus',
+	async (stage) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const children = Array.from(host.children)
+		const button = requireValue(host.querySelector<HTMLButtonElement>('[command="--next"]'))
+		const events = createRecorder<readonly [Event]>()
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		host.addEventListener(DRAG_EVENTS[stage], (event) => event.preventDefault(), { once: true })
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(button)
+			expect(Array.from(host.children)).toEqual(children)
+			expect(document.activeElement).toBe(button)
+			expect(root.querySelector('output')?.value).toBe('')
+			expect(events.calls.map(([event]) => event.type)).toEqual(
+				stage === 'start' ? [DRAG_EVENTS.start] : Object.values(DRAG_EVENTS),
+			)
+			expect(events.calls.at(-1)?.[0]).toMatchObject(
+				stage === 'start' ? { defaultPrevented: true } : { detail: { moved: false } },
+			)
+			events.clear()
+			await userEvent.click(button)
+			expect(host.children[1]).toBe(children[0])
+			expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('command host resolution reads the native element reference when available', async () => {
+	const root = renderDragCommands()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const button = requireValue(first.querySelector<HTMLButtonElement>('[command="--next"]'))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		const available = 'commandForElement' in button
+		const browser = await session.send('Browser.getVersion')
+		console.info(
+			'Command host reading',
+			JSON.stringify({
+				browser: readCDPField(browser, ['product']),
+				commandForElement: available,
+				resolution: available ? 'element reference' : 'ownerDocument.getElementById',
+				moveBefore: typeof host.moveBefore,
+			}),
+		)
+		if (available) button.commandForElement = host
+		expect(button.getAttribute('commandfor')).toBe(available ? '' : 'command-priorities')
+		expect(
+			available ? button.commandForElement : document.getElementById('command-priorities'),
+		).toBe(host)
+		await userEvent.click(button)
+		expect(host.children[1]).toBe(first)
+		expect(document.activeElement).toBe(button)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
 
 it.each(DRAG_HOST_CASES)(
 	'drops on host $name through native mouse input',
@@ -170,14 +327,15 @@ it('accepts a native drop beside an authored SVG child', async () => {
 	}
 })
 
-it('adds no native listeners or output without composition and releases composed listeners', async () => {
-	const root = render(
-		'<div data-vn-drag><div draggable="true" tabindex="0">First</div><div>Second</div></div>',
-	)
+it('command and drag listeners require composition and are released on destroy', async () => {
+	const root = renderDragCommands()
 	document.body.append(root)
 	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
 	const marker = crypto.randomUUID()
 	host.id = marker
+	for (const button of host.querySelectorAll('button')) button.setAttribute('commandfor', marker)
+	const first = requireValue(host.firstElementChild)
+	const button = requireValue(first.querySelector('[command="--next"]'))
 	const session: unknown = cdp()
 	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	await session.send('DOM.getDocument', { depth: -1, pierce: true })
@@ -205,21 +363,31 @@ it('adds no native listeners or output without composition and releases composed
 	try {
 		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
 		expect(countCDPListeners(idle, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
+		expect(countCDPListeners(idle, 'click')).toBe(countCDPListeners(before, 'click'))
 		expect(root.querySelector('output')).toBeNull()
 		expect(new Registry(document).component(createDragPlugin(), host)).toBeUndefined()
+		await userEvent.click(button)
+		expect(host.firstElementChild).toBe(first)
 		blank.destroy()
 		const composed = createVeneer(root, { plugins: [createDragPlugin()] })
 		try {
 			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			expect(countCDPListeners(active, 'click')).toBe(countCDPListeners(before, 'click') + 1)
 			expect(countCDPListeners(active, 'dragstart')).toBe(
 				countCDPListeners(before, 'dragstart') + 1,
 			)
 			expect(root.querySelectorAll('output')).toHaveLength(1)
+			await userEvent.click(button)
+			expect(host.children[1]).toBe(first)
 		} finally {
 			composed.destroy()
 		}
 		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
 		expect(countCDPListeners(after, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
+		expect(countCDPListeners(after, 'click')).toBe(countCDPListeners(before, 'click'))
+		await userEvent.click(button)
+		expect(host.children[1]).toBe(first)
+		expect(root.querySelector('output')).toBeNull()
 	} finally {
 		blank.destroy()
 		await session.send('Runtime.releaseObject', { objectId })

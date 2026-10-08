@@ -1,5 +1,11 @@
 import type { ComponentContext } from '../types.js'
-import type { DragInterface, DragOptions, DragSlotInput, DragSlotResult } from './types.js'
+import type {
+	DragEventMap,
+	DragInterface,
+	DragOptions,
+	DragSlotInput,
+	DragSlotResult,
+} from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from '../helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS } from './constants.js'
@@ -51,7 +57,7 @@ export class Drag implements DragInterface {
 
 	/**
 	 * Routes native input for a direct child or drag target input for the host.
-	 * @param event - Pointer, drag, or keyboard input.
+	 * @param event - Pointer, drag, keyboard, or click input from a command button.
 	 * @param item - Direct child or host the router matched.
 	 */
 	receive(event: Event, item: HTMLElement): void {
@@ -72,6 +78,8 @@ export class Drag implements DragInterface {
 				return
 			if (event instanceof realm.PointerEvent && event.type === 'pointerdown') {
 				this.#pressed = event.target instanceof realm.Element ? event.target : undefined
+			} else if (event instanceof realm.MouseEvent && event.type === 'click') {
+				this.#command(event, item)
 			} else if (event instanceof realm.KeyboardEvent) {
 				this.#keyboard(event, item)
 			} else if (event instanceof realm.DragEvent) {
@@ -213,6 +221,36 @@ export class Drag implements DragInterface {
 		item.setAttribute('data-vn-insert', slot.edge)
 	}
 
+	#command(event: MouseEvent, item: HTMLElement): void {
+		if (item.getAttribute('aria-disabled') === 'true' || this.#item) return
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const button =
+			event.target instanceof realm.Element
+				? event.target.closest('button[command][commandfor]')
+				: null
+		if (!button || !item.contains(button)) return
+		const children = this.#children()
+		const from = children.indexOf(item)
+		let to: number
+		switch (button.getAttribute('command')) {
+			case '--previous':
+				to = from - 1
+				break
+			case '--next':
+				to = from + 1
+				break
+			case '--first':
+				to = 0
+				break
+			case '--last':
+				to = children.length - 1
+				break
+			default:
+				return
+		}
+		this.#move(item, to, 'command')
+	}
+
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
 		if (event.key === 'Escape') {
 			this.end()
@@ -244,7 +282,13 @@ export class Drag implements DragInterface {
 		event.preventDefault()
 		const children = this.#children()
 		const to = children.indexOf(item) + ((event.key === next) !== reversed ? 1 : -1)
-		if (to < 0 || to >= children.length) return
+		this.#move(item, to, 'keyboard')
+	}
+
+	#move(item: HTMLElement, to: number, by: DragEventMap['move']['detail']['by']): void {
+		const children = this.#children()
+		const from = children.indexOf(item)
+		if (from < 0 || from === to || to < 0 || to >= children.length) return
 		if (
 			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
 			this.destroyed ||
@@ -254,13 +298,13 @@ export class Drag implements DragInterface {
 		this.#item = item
 		let moved = false
 		try {
-			moved = this.#relocate(item, to, 'keyboard')
+			moved = this.#relocate(item, to, by)
 		} finally {
 			this.#finish(moved)
 		}
 	}
 
-	#relocate(item: HTMLElement, to: number, by: 'pointer' | 'keyboard'): boolean {
+	#relocate(item: HTMLElement, to: number, by: DragEventMap['move']['detail']['by']): boolean {
 		const children = this.#children()
 		const from = children.indexOf(item)
 		if (from < 0 || from === to) return false

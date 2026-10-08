@@ -2,7 +2,12 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="native-priorities-title">
 			<div class="card-body">
-				<ul class="list-group" data-vn-drag aria-label="Dispatch priorities">
+				<ul
+					id="dispatch-priorities"
+					class="list-group"
+					data-vn-drag
+					aria-label="Dispatch priorities"
+				>
 					<li
 						class="list-group-item d-flex align-items-center column-gap-3"
 						aria-label="Review orders"
@@ -14,6 +19,24 @@
 							aria-label="Move Review orders"
 						>
 							<span aria-hidden="true">⠿</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="dispatch-priorities"
+							aria-label="Move Review orders up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="dispatch-priorities"
+							aria-label="Move Review orders down"
+						>
+							<span aria-hidden="true">↓</span>
 						</button>
 						<span>Review orders</span>
 					</li>
@@ -29,6 +52,24 @@
 						>
 							<span aria-hidden="true">⠿</span>
 						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="dispatch-priorities"
+							aria-label="Move Prepare labels up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="dispatch-priorities"
+							aria-label="Move Prepare labels down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
 						<span>Prepare labels</span>
 					</li>
 					<li
@@ -42,6 +83,24 @@
 							aria-label="Move Pack parcels"
 						>
 							<span aria-hidden="true">⠿</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="dispatch-priorities"
+							aria-label="Move Pack parcels up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="dispatch-priorities"
+							aria-label="Move Pack parcels down"
+						>
+							<span aria-hidden="true">↓</span>
 						</button>
 						<span>Pack parcels</span>
 					</li>
@@ -57,6 +116,24 @@
 						>
 							<span aria-hidden="true">⠿</span>
 						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="dispatch-priorities"
+							aria-label="Move Book collection up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="dispatch-priorities"
+							aria-label="Move Book collection down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
 						<span>Book collection</span>
 					</li>
 					<li
@@ -71,6 +148,24 @@
 						>
 							<span aria-hidden="true">⠿</span>
 						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="dispatch-priorities"
+							aria-label="Move Confirm dispatch up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="dispatch-priorities"
+							aria-label="Move Confirm dispatch down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
 						<span>Confirm dispatch</span>
 					</li>
 				</ul>
@@ -78,8 +173,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="native-priorities-title" class="d-block fw-semibold">Dispatch priorities</span>
 				<span class="d-block text-body-secondary"
-					>Drag a grip to reorder. Focus a grip and use Alt + Arrow Up or Down; the position is
-					announced after each move.</span
+					>Use the arrow buttons or drag a grip to reorder. Focus a grip and use Alt + Arrow Up or
+					Down; the position is announced after each move.</span
 				>
 			</figcaption>
 		</figure>

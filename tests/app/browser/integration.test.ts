@@ -304,6 +304,47 @@ describe('showcase journeys', () => {
 		}
 	})
 
+	it('reorders dispatch priorities by clicking the move buttons only', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const scope = createVeneer(document, {
+			plugins: [...createBootstrapPlugins(), createDragPlugin()],
+		})
+		try {
+			await clickAccessible('button', 'Move Review orders down')
+			expect(
+				Array.from(
+					page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,
+					(child) => readName(child),
+				),
+			).toEqual([
+				'Prepare labels',
+				'Review orders',
+				'Pack parcels',
+				'Book collection',
+				'Confirm dispatch',
+			])
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Review orders down'))
+			expect(readPerception('Sort status')).toBe('Moved to position 2 of 5')
+			await clickAccessible('button', 'Move Review orders up')
+			expect(
+				Array.from(
+					page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,
+					(child) => readName(child),
+				),
+			).toEqual([
+				'Review orders',
+				'Prepare labels',
+				'Pack parcels',
+				'Book collection',
+				'Confirm dispatch',
+			])
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Review orders up'))
+			expect(readPerception('Sort status')).toBe('Moved to position 1 of 5')
+		} finally {
+			scope.destroy()
+		}
+	})
+
 	it('reorders the native sortable list by pointer and keyboard', async () => {
 		await buildJourney(OWN, CAPTURE)
 		const scope = createVeneer(document, {

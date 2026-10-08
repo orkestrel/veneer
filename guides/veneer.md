@@ -1356,18 +1356,23 @@ Write `draggable="true"` on each item or on its grip handle. The module never ad
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
 at the grab offset. An `input`, `textarea`, `select`, `button`, `a[href]`, or `contenteditable`
 descendant refuses a grab unless it is the handle. Give an item `tabindex="0"`, or use a
-focusable handle such as a button. An item with `aria-disabled="true"` refuses pointer and
-keyboard grabs and remains a slot neighbor. The controller reads no Bootstrap class to decide
-whether an item can be grabbed. This markup supplies a handle and a keyboard focus stop.
+focusable handle such as a button. An item with `aria-disabled="true"` refuses pointer,
+keyboard, and command moves and remains a slot neighbor. The controller reads no Bootstrap class
+to decide whether an item can be grabbed. This markup supplies a handle, command buttons, and
+keyboard focus stops.
 
 ```text
-<ul data-vn-drag class="list-group" aria-label="Priorities">
+<ul id="priorities" data-vn-drag class="list-group" aria-label="Priorities">
 	<li class="list-group-item">
 		<button type="button" draggable="true" aria-label="Move Review orders">⠿</button>
+		<button type="button" command="--previous" commandfor="priorities" aria-label="Move Review orders up">↑</button>
+		<button type="button" command="--next" commandfor="priorities" aria-label="Move Review orders down">↓</button>
 		Review orders
 	</li>
 	<li class="list-group-item">
 		<button type="button" draggable="true" aria-label="Move Prepare labels">⠿</button>
+		<button type="button" command="--previous" commandfor="priorities" aria-label="Move Prepare labels up">↑</button>
+		<button type="button" command="--next" commandfor="priorities" aria-label="Move Prepare labels down">↓</button>
 		Prepare labels
 	</li>
 </ul>
@@ -1379,6 +1384,23 @@ direction determine the axis and its orientation. Other modifiers and composing 
 the list alone. An out-of-range press emits no events. Each completed move keeps focus and
 announces `Moved to position N of M`,
 where `N` is the item's one-based position and `M` counts the authored items.
+
+Command buttons provide the single-pointer path for WCAG 2.5.7 without dragging or Alt chords.
+Place a `button[command][commandfor]` inside an item and point its `commandfor` attribute at
+the host's `id`. The route uses the button's `commandForElement` reference when the platform
+provides it; otherwise, it resolves the attribute through the button's owner document.
+The target must be a `[data-vn-drag]` host in the button's realm. The moved item is the
+button's ancestor that is a direct child of that host. A button outside an item, or a target
+that isn't a sortable host, does nothing. Command buttons need no `draggable` attribute.
+
+The `command` attribute accepts `--previous`, `--next`, `--first`, and `--last` exactly.
+These commands move in DOM order regardless of the host's writing mode, direction, or flex
+reversal. A command that would leave the item in place or move it beyond either end emits
+nothing, as does an unknown command. Each admitted command emits `start`, then the cancelable
+`move` with `by: 'command'`, then `end`. A prevented `start` emits nothing further; a prevented
+`move` ends with `moved: false`. Both leave the order and button focus unchanged. A completed
+move keeps focus on the button and writes the same position announcement as the pointer and
+keyboard paths. Alt+Home and Alt+End aren't sortable commands.
 
 The pointer path accepts only a session that started in the same host. It sets both transfer
 effects to `move`, writes no payload, and refuses external text and files. Item midpoints resolve
@@ -1398,11 +1420,11 @@ See the Escape row in Native departures.
 
 The host receives these events through the shared `emitEvent` dispatcher.
 
-| Event           | Detail                     | Behavior                                                                                                                                                                                                                                                                                            |
-| --------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start.vn.drag` | `item`                     | Fires before a pointer or keyboard grab. Prevention refuses the grab.                                                                                                                                                                                                                               |
-| `move.vn.drag`  | `item`, `from`, `to`, `by` | Fires before each DOM move. The indexes are zero-based; `from` is the old index and `to` is the insertion index after removing the item from its old slot. `by` is `pointer` or `keyboard`. Prevention leaves the DOM unchanged, so a data-owning application can prevent and render its own order. |
-| `end.vn.drag`   | `item`, `moved`            | Fires after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                          |
+| Event           | Detail                     | Behavior                                                                                                                                                                                                                                                                                                        |
+| --------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.drag` | `item`                     | Fires before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                      |
+| `move.vn.drag`  | `item`, `from`, `to`, `by` | Fires before each DOM move. The indexes are zero-based; `from` is the old index and `to` is the insertion index after removing the item from its old slot. `by` is `pointer`, `keyboard`, or `command`. Prevention leaves the DOM unchanged, so a data-owning application can prevent and render its own order. |
+| `end.vn.drag`   | `item`, `moved`            | Fires after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                                      |
 
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
@@ -1410,10 +1432,11 @@ or throws a `DOMException`, the controller attempts `insertBefore` and restores 
 Chromium 141 and 153 ship `moveBefore`, so the `insertBefore` fallback has no proof under this
 harness. The fixtures don't replace platform methods. The fallback cannot promise every state
 preserved by an atomic move. The controller holds no listeners itself: its plugin routes
-`pointerdown`, the native drag events, and `keydown` through the scope. `receive(event, item)`
-is the same input boundary for an explicit `createDrag(host)` consumer that owns routing.
+`pointerdown`, the native drag events, `keydown`, and clicks on command buttons through the scope.
+`receive(event, item)` is the same input boundary for an explicit `createDrag(host)` consumer that
+owns routing.
 Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
-grab, end, pointer press, and keyboard routes take a direct child.
+grab, end, pointer press, keyboard, and command routes take a direct child.
 
 The module exposes these data attributes. It ships no stylesheet for their states.
 
@@ -1429,7 +1452,8 @@ Empty hosts refuse external and cross-host drags because no source item belongs 
 The [module proofs](../tests/src/browser/drags/Drag.test.ts) drive real pointer input and keys,
 read prevention and grab refusals, verify event indexes and position text, and retain an edited
 input's value and focus through `moveBefore`. The [routing proofs](../tests/src/browser/drags/plugins.test.ts)
-read native listener acquisition and release, external and cross-host refusals, a real nested-child
+read command order, detail, announcements, focus, prevention, target refusals, and native listener
+acquisition and release, external and cross-host refusals, a real nested-child
 crossing, and Escape during a native drag. The [purity proof](../tests/src/browser/drags/index.test.ts)
 reads every Bootstrap root source file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/drags/factories.test.ts) covers configured identity and owned-output
