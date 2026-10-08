@@ -147,6 +147,7 @@ describe('src browser entry', () => {
 				'resolvePlugins',
 				'resolveScalar',
 				'resolveScrollspyOptions',
+				'resolveSelector',
 				'resolveTargets',
 				'resolveTipOptions',
 				'resolveTipDelegate',

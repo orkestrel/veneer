@@ -108,7 +108,7 @@ export interface FloatingOffset {
 }
 
 /**
- * Carries the element a modal, offcanvas, tab, or scrollspy event relates to its host.
+ * Carries the Element a modal, offcanvas, tab, or scrollspy event relates to its host.
  *
  * @remarks
  * A modal and an offcanvas panel relate the element passed to `show` or `toggle`, which the data API sets to the clicked toggle. A tab's `show` and `open` events relate the tab that was active, and its `hide` and `close` events relate the tab becoming active. A scrollspy relates the link it activated. The legacy `relatedTarget` own property carries the same element.
@@ -120,7 +120,7 @@ export interface FloatingOffset {
  */
 export interface RelatedDetail {
 	/** Names the related element; absent where the caller named none or no element was active. */
-	readonly related?: HTMLElement
+	readonly related?: Element
 }
 
 /**
@@ -192,7 +192,7 @@ export interface ToggleDetail {
  */
 export interface ComponentEvent<TDetail = null> extends CustomEvent<TDetail> {
 	/** Mirrors the `relatedTarget` property Bootstrap's `hydrateObj` copies onto the event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`); `null` where Bootstrap passes a missing active element. */
-	readonly relatedTarget?: HTMLElement | null
+	readonly relatedTarget?: Element | null
 	/** Mirrors the `clickEvent` property Bootstrap's `hydrateObj` copies onto a dropdown hide a document click caused (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
 	readonly clickEvent?: MouseEvent
 	/** Mirrors the `direction` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
@@ -621,19 +621,19 @@ export interface ModalInterface extends ComponentInterface {
 	/** Reports the modal's transition phase. */
 	readonly phase: VisibilityPhase
 	/**
-	 * Opens the modal.
+	 * Opens the modal with an optional Element related target.
 	 *
 	 * @param related - The element the `show` and `open` events relate, and the element that regains focus after the modal closes when the data API opened it.
 	 */
-	show(related?: HTMLElement): void
+	show(related?: Element): void
 	/** Closes the modal. */
 	hide(): void
 	/**
-	 * Closes an open modal and opens a closed one.
+	 * Closes an open modal and opens a closed one with an optional Element related target.
 	 *
 	 * @param related - The element the `show` and `open` events relate when the call opens the modal.
 	 */
-	toggle(related?: HTMLElement): void
+	toggle(related?: Element): void
 	/** Recomputes the dialog's overflow compensation after its content changes height. */
 	update(): void
 }
@@ -654,19 +654,19 @@ export interface OffcanvasInterface extends ComponentInterface {
 	/** Reports the panel's transition phase. */
 	readonly phase: VisibilityPhase
 	/**
-	 * Opens the panel.
+	 * Opens the panel with an optional Element related target.
 	 *
 	 * @param related - The element the `show` and `open` events relate.
 	 */
-	show(related?: HTMLElement): void
+	show(related?: Element): void
 	/** Closes the panel. */
 	hide(): void
 	/**
-	 * Closes an open panel and opens a closed one.
+	 * Closes an open panel and opens a closed one with an optional Element related target.
 	 *
 	 * @param related - The element the `show` and `open` events relate when the call opens the panel.
 	 */
-	toggle(related?: HTMLElement): void
+	toggle(related?: Element): void
 }
 
 /**
@@ -1964,10 +1964,10 @@ export interface PopoverInput extends TooltipInput {
 	readonly content?: string | number | null
 }
 
-/** Carries a routed trigger, its native event, and the dispatching scope's registry to a plugin handler. */
+/** Carries an Element trigger, its native event, and the dispatching scope's registry to a plugin handler. */
 export interface VeneerInteraction {
 	/** Names the originating trigger or boot host. */
-	readonly trigger: HTMLElement
+	readonly trigger: Element
 	/** Carries native input; absent for boot initialization. */
 	readonly event?: Event
 	/** Supplies document lookup and creator ownership for this interaction. */
@@ -1999,10 +1999,10 @@ export interface ComponentContext<T extends ComponentInterface> {
 	readonly release: (component: T) => void
 }
 
-/** Carries a routed trigger, its native event, and the plugin's context to a typed handler. */
+/** Carries an Element trigger, its native event, and the plugin's context to a typed handler. */
 export interface PluginInteraction<T extends ComponentInterface> {
 	/** Names the originating trigger or boot host. */
-	readonly trigger: HTMLElement
+	readonly trigger: Element
 	/** Carries native input; absent for boot initialization. */
 	readonly event?: Event
 	/** Supplies lookup and ownership for components of this kind. */
@@ -2017,7 +2017,7 @@ export interface PluginClearInput<T extends ComponentInterface> {
 	readonly execute: (event: Event, context: ComponentContext<T>) => void
 }
 
-/** Describes a typed data API route that the plugin binder translates into executable work. */
+/** Describes a typed data API route from an Element trigger to HTMLElement hosts. */
 export interface PluginRouteInput<T extends ComponentInterface> {
 	/** Names the native event to route. */
 	readonly event: string
@@ -2037,9 +2037,9 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	 * @param event - Native click with its original target.
 	 * @returns True if the default is prevented; false otherwise.
 	 */
-	readonly prevent?: (trigger: HTMLElement, event: Event) => boolean
+	readonly prevent?: (trigger: Element, event: Event) => boolean
 	/** Resolves component hosts from the trigger with no receiver. Default: the trigger itself. */
-	readonly hosts?: (trigger: HTMLElement) => readonly HTMLElement[]
+	readonly hosts?: (trigger: Element) => readonly HTMLElement[]
 	/** Performs work on each resolved component with no receiver. Default: creation only. */
 	readonly execute?: (component: T, interaction: PluginInteraction<T>) => void
 }

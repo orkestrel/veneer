@@ -46,6 +46,8 @@ import {
 	buildEnginePlugin,
 	createKeyboardEvent,
 	createOracle,
+	recordTranscript,
+	ELEMENT_ROUTE_SCENARIOS,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
@@ -845,6 +847,89 @@ describe('engine contexts and routing', () => {
 })
 
 describe('engine oracle departures', () => {
+	it.each(ELEMENT_ROUTE_SCENARIOS)('matches Bootstrap $name routing', async (scenario) => {
+		const root = render(scenario.markup)
+		root.tabIndex = -1
+		const oracle = await createOracle({ plugin: scenario.plugin, markup: root.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts = []
+			for (const container of [expectedRoot, root]) {
+				container.focus()
+				transcripts.push(
+					await recordTranscript(container, async (checkpoint) => {
+						const host = requireValue(container.querySelector(scenario.host))
+						const completed = waitForEvent<readonly [Event]>((listener) => {
+							host.addEventListener(scenario.completion, listener)
+							return () => host.removeEventListener(scenario.completion, listener)
+						}, scenario.completion)
+						const event = createPointerEvent('click', { bubbles: true, cancelable: true })
+						requireValue(container.querySelector(scenario.target)).dispatchEvent(event)
+						await completed
+						checkpoint('element-route', [
+							{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+						])
+						const dismiss = container.querySelector('[data-bs-dismiss]')
+						if (dismiss) {
+							const name = `hidden.bs.${scenario.plugin.toLowerCase()}`
+							const hidden = waitForEvent<readonly [Event]>((listener) => {
+								host.addEventListener(name, listener)
+								return () => host.removeEventListener(name, listener)
+							}, name)
+							dismiss.dispatchEvent(
+								createPointerEvent('click', { bubbles: true, cancelable: true }),
+							)
+							await hidden
+							checkpoint('element-dismiss')
+						}
+					}),
+				)
+			}
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it.each(['svg', 'rect'])(
+		'matches Bootstrap dismissal from a non-HTML %s trigger target',
+		async (target) => {
+			const root = render(
+				'<div class="toast show" data-bs-animation="false" data-bs-autohide="false"><svg data-bs-dismiss="toast"><rect width="20" height="20"></rect></svg></div>',
+			)
+			root.tabIndex = -1
+			const oracle = await createOracle({ plugin: 'Toast', markup: root.outerHTML })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+			const scope = createVeneer(root, { plugins: [createToastPlugin()] })
+			try {
+				const transcripts = []
+				for (const container of [expectedRoot, root]) {
+					container.focus()
+					transcripts.push(
+						await recordTranscript(container, (checkpoint) => {
+							const event = createPointerEvent('click', { bubbles: true, cancelable: true })
+							requireValue(container.querySelector(target)).dispatchEvent(event)
+							checkpoint('svg-dismiss', [
+								{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+							])
+						}),
+					)
+				}
+				expect(oracle.root.querySelector('.toast')?.classList.contains('show')).toBe(false)
+				expect(
+					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it.each(['open', 'closed', 'chosen'] as const)(
 		'pins Escape from a %s dropdown inside a modal',
 		async (state) => {

@@ -107,7 +107,7 @@ export class Offcanvas implements OffcanvasInterface {
 	 * Opens a panel unless its show event is prevented.
 	 * @param related - Opener carried by the show and shown events.
 	 */
-	show(related?: HTMLElement): void {
+	show(related?: Element): void {
 		if (this.destroyed || this.visible) return
 		if (
 			emitEvent(this.#element, OFFCANVAS_EVENTS.show, { related }).defaultPrevented ||
@@ -141,7 +141,7 @@ export class Offcanvas implements OffcanvasInterface {
 	 * Switches the accepted open state.
 	 * @param related - Opener carried when opening.
 	 */
-	toggle(related?: HTMLElement): void {
+	toggle(related?: Element): void {
 		if (this.visible) this.hide()
 		else this.show(related)
 	}
@@ -164,7 +164,7 @@ export class Offcanvas implements OffcanvasInterface {
 		this.#context.release(this)
 	}
 
-	async #open(related: HTMLElement | undefined): Promise<void> {
+	async #open(related: Element | undefined): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
 		if (this.destroyed) return
 		if (!this.#options.scroll || this.#options.dismiss?.backdrop !== false) this.#trap.activate()

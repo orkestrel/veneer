@@ -15,7 +15,7 @@ import {
 	resolveCollapseOptions,
 	resolveTargets,
 } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { isBrowserElement, isRealmElement } from './validators.js'
 import { Hold } from './Hold.js'
 
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
@@ -23,7 +23,7 @@ export class Collapse implements CollapseInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Collapse>
 	#options: CollapseOptions
-	#triggers: readonly HTMLElement[]
+	#triggers: readonly Element[]
 	#controller = new AbortController()
 	#unbind: () => void
 	#hold = new Hold()
@@ -55,11 +55,13 @@ export class Collapse implements CollapseInterface {
 		this.#triggers = Array.from(
 			element.ownerDocument.querySelectorAll('[data-bs-toggle="collapse"]'),
 		)
-			.filter(isBrowserElement)
+			.filter(isRealmElement)
 			.filter((trigger) => resolveTargets(trigger).includes(element))
 		for (const trigger of [...this.#triggers, ...this.#children('[data-bs-toggle="collapse"]')]) {
-			this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
-			this.#hold.attributes.acquire(trigger, 'aria-expanded')
+			if (isBrowserElement(trigger)) {
+				this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
+				this.#hold.attributes.acquire(trigger, 'aria-expanded')
+			}
 		}
 		if (options.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
@@ -106,6 +108,7 @@ export class Collapse implements CollapseInterface {
 		const siblings = this.#children(
 			`.${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.show}, .${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.collapsing}`,
 		)
+			.filter(isBrowserElement)
 			.filter((element) => element !== this.#element)
 			.map((element) => {
 				const existing = this.#context.component(element)
@@ -174,7 +177,7 @@ export class Collapse implements CollapseInterface {
 			? 'width'
 			: 'height'
 	}
-	#children(selector: string): readonly HTMLElement[] {
+	#children(selector: string): readonly Element[] {
 		const parent = this.#options.parent
 		if (!parent) return []
 		const nested = Array.from(
@@ -183,13 +186,15 @@ export class Collapse implements CollapseInterface {
 			),
 		)
 		return Array.from(parent.querySelectorAll(selector))
-			.filter(isBrowserElement)
+			.filter(isRealmElement)
 			.filter((element) => !nested.includes(element))
 	}
-	#writeTriggers(triggers: readonly HTMLElement[], expanded: boolean): void {
+	#writeTriggers(triggers: readonly Element[], expanded: boolean): void {
 		for (const trigger of triggers) {
-			this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
-			this.#hold.attributes.acquire(trigger, 'aria-expanded')
+			if (isBrowserElement(trigger)) {
+				this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
+				this.#hold.attributes.acquire(trigger, 'aria-expanded')
+			}
 			trigger.classList.toggle(CLASS_NAMES.bootstrap.composables.collapsed, !expanded)
 			trigger.setAttribute('aria-expanded', String(expanded))
 		}

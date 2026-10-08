@@ -9,7 +9,7 @@ import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { Registry } from './Registry.js'
 import { resolvePlugins } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { isBrowserElement, isRealmElement } from './validators.js'
 
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
@@ -192,7 +192,7 @@ export class Veneer implements VeneerInterface {
 				if (route.event !== event.type) continue
 				const result = attempt(() => {
 					const trigger = target.closest(route.selector)
-					if (!isBrowserElement(trigger) || this.#owner(path, trigger) !== this) return
+					if (!isRealmElement(trigger) || this.#owner(path, trigger) !== this) return
 					route.execute({
 						trigger,
 						event,

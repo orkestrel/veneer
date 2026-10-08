@@ -4104,7 +4104,7 @@ import selectors from ${JSON.stringify(new URL(selectorURL, location.href).href)
 import attributes from ${JSON.stringify(new URL(manipulatorURL, location.href).href)}
 import { sanitizeHtml, DefaultAllowlist } from ${JSON.stringify(new URL('sanitizer.js', new URL(templateURL, location.href)).href)}
 import TemplateFactory from ${JSON.stringify(new URL(templateURL, location.href).href)}
-import { executeAfterTransition } from ${JSON.stringify(new URL('index.js', new URL(templateURL, location.href)).href)}
+import { executeAfterTransition, isDisabled } from ${JSON.stringify(new URL('index.js', new URL(templateURL, location.href)).href)}
 import ScrollBarHelper from ${JSON.stringify(new URL('scrollbar.js', new URL(templateURL, location.href)).href)}
 import Backdrop from ${JSON.stringify(new URL('backdrop.js', new URL(templateURL, location.href)).href)}
 import FocusTrap from ${JSON.stringify(new URL('focustrap.js', new URL(templateURL, location.href)).href)}
@@ -4118,7 +4118,8 @@ window.helperOracle = {
 	attributes: attributes.getDataAttributes.bind(attributes),
 	sanitize: (html, allowlist = DefaultAllowlist, transform = null) => sanitizeHtml(html, allowlist, transform),
 	template: options => new TemplateFactory(options).toHtml(),
-	transition: executeAfterTransition
+	transition: executeAfterTransition,
+	disabled: isDisabled
 }
 `
 		oracle.document.head.append(script)
@@ -4203,6 +4204,98 @@ export interface OracleStep {
 	readonly arguments?: readonly unknown[]
 	readonly until?: string
 }
+
+/** Lists delegated element routes on identical Bootstrap and engine markup. */
+export const ELEMENT_ROUTE_SCENARIOS = Object.freeze([
+	{
+		name: 'alert SVG dismiss',
+		plugin: 'Alert',
+		markup:
+			'<div class="alert show"><svg data-bs-dismiss="alert"><rect width="20" height="20" /></svg></div>',
+		target: 'rect',
+		completion: 'closed.bs.alert',
+		host: '.alert',
+	},
+	{
+		name: 'dropdown toggle SVG child',
+		plugin: 'Dropdown',
+		markup:
+			'<div class="dropdown"><button data-bs-toggle="dropdown" data-bs-display="static"><svg><rect width="20" height="20" /></svg></button><div class="dropdown-menu"><button class="dropdown-item">Choice</button></div></div>',
+		target: 'rect',
+		completion: 'shown.bs.dropdown',
+		host: '.dropdown',
+	},
+	{
+		name: 'modal opener SVG child',
+		plugin: 'Modal',
+		markup:
+			'<button id="opener" data-bs-toggle="modal" data-bs-target="#panel"><svg><rect width="20" height="20" /></svg></button><div id="panel" class="modal" tabindex="-1" data-bs-backdrop="false"><div class="modal-dialog"><div class="modal-content"><svg data-bs-dismiss="modal"><rect width="20" height="20" /></svg></div></div></div>',
+		target: '#opener rect',
+		completion: 'shown.bs.modal',
+		host: '.modal',
+	},
+	{
+		name: 'offcanvas opener SVG child',
+		plugin: 'Offcanvas',
+		markup:
+			'<button id="opener" data-bs-toggle="offcanvas" data-bs-target="#panel"><svg><rect width="20" height="20" /></svg></button><div id="panel" class="offcanvas offcanvas-start" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true"><svg data-bs-dismiss="offcanvas"><rect width="20" height="20" /></svg></div>',
+		target: '#opener rect',
+		completion: 'shown.bs.offcanvas',
+		host: '.offcanvas',
+	},
+	{
+		name: 'collapse SVG toggle',
+		plugin: 'Collapse',
+		markup:
+			'<svg data-bs-toggle="collapse" data-bs-target="#panel"><rect width="20" height="20" /></svg><div id="panel" class="collapse">Panel</div>',
+		target: 'rect',
+		completion: 'shown.bs.collapse',
+		host: '.collapse',
+	},
+	{
+		name: 'direct SVG modal opener lifecycle',
+		plugin: 'Modal',
+		markup:
+			'<svg id="opener" data-bs-toggle="modal" data-bs-target="#panel"><rect width="20" height="20" /></svg><div id="panel" class="modal" tabindex="-1" data-bs-backdrop="false"><div class="modal-dialog"><div class="modal-content"><button data-bs-dismiss="modal">Close</button></div></div></div>',
+		target: '#opener rect',
+		completion: 'shown.bs.modal',
+		host: '.modal',
+	},
+	{
+		name: 'direct SVG offcanvas opener lifecycle',
+		plugin: 'Offcanvas',
+		markup:
+			'<svg id="opener" data-bs-toggle="offcanvas" data-bs-target="#panel"><rect width="20" height="20" /></svg><div id="panel" class="offcanvas offcanvas-start" tabindex="-1" data-bs-backdrop="false"><button data-bs-dismiss="offcanvas">Close</button></div>',
+		target: '#opener rect',
+		completion: 'shown.bs.offcanvas',
+		host: '.offcanvas',
+	},
+	{
+		name: 'carousel SVG next',
+		plugin: 'Carousel',
+		markup:
+			'<svg data-bs-slide="next" data-bs-target="#panel"><rect width="20" height="20" /></svg><div id="panel" class="carousel" data-bs-interval="false"><div class="carousel-inner"><div class="carousel-item active">First</div><div class="carousel-item">Second</div></div></div>',
+		target: 'rect',
+		completion: 'slid.bs.carousel',
+		host: '.carousel',
+	},
+])
+
+/** Lists Bootstrap target selector inputs, including absent, escaped, and malformed targets. */
+export const ELEMENT_SELECTOR_SCENARIOS = Object.freeze([
+	{ name: 'target precedence', attributes: 'data-bs-target="#target" href="#other"', id: 'target' },
+	{ name: 'class href', attributes: 'href=".target"', id: 'target' },
+	{ name: 'hash fallback', attributes: 'data-bs-target="#" href=".target"', id: 'target' },
+	{ name: 'URL fragment', attributes: 'href="page.html#target"', id: 'target' },
+	{ name: 'escaped ID', attributes: 'href="#123/target"', id: '123/target' },
+	{ name: 'selector list', attributes: 'data-bs-target="#123/target, #target"', id: 'target' },
+	{ name: 'unmatched selector', attributes: 'href=".absent"', id: undefined },
+	{ name: 'hashless URL', attributes: 'href="page.html"', id: undefined },
+	{ name: 'empty fragment', attributes: 'href="#"', id: undefined },
+	{ name: 'absent attributes', attributes: '', id: undefined },
+	{ name: 'malformed relative href', attributes: 'href="./page.html"', invalid: true },
+	{ name: 'malformed target', attributes: 'data-bs-target="["', invalid: true },
+])
 
 /** Carries a canonical observation at one node and property. */
 export interface TranscriptReading {
@@ -4427,6 +4520,25 @@ export function buildAccordion() {
 
 /** Supplies Bootstrap collapse markup and settled states for data-API comparisons. */
 export const COLLAPSE_ORACLE_SCENARIOS = Object.freeze([
+	{
+		name: 'SVG trigger show and hide',
+		markup:
+			'<svg id="toggle" data-bs-toggle="collapse" data-bs-target="#panel"><rect width="20" height="20" /></svg><div id="panel" class="collapse">Panel</div>',
+		steps: [
+			{ clicks: ['#toggle'], shown: ['panel'] },
+			{ clicks: ['#toggle'], shown: [] },
+		],
+	},
+	{
+		name: 'SVG accordion trigger state',
+		// Distinct durations order the two panels' completion events in both realms.
+		markup:
+			'<div id="accordion"><svg id="first-toggle" data-bs-toggle="collapse" data-bs-target="#first"><rect width="20" height="20" /></svg><div id="first" class="collapse show" data-bs-parent="#accordion" style="transition-duration:0.2s">First</div><svg id="second-toggle" data-bs-toggle="collapse" data-bs-target="#second"><rect width="20" height="20" /></svg><div id="second" class="collapse" data-bs-parent="#accordion" style="transition-duration:0.1s">Second</div></div>',
+		steps: [
+			{ clicks: ['#second-toggle'], shown: ['second'] },
+			{ clicks: ['#first-toggle'], shown: ['first'] },
+		],
+	},
 	{
 		name: 'nested accordion scope',
 		markup:

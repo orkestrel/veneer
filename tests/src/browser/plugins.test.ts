@@ -7,13 +7,126 @@ import {
 	createButtonPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
+	createVeneer,
 } from '@src/browser'
 import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { requireValue } from '@orkestrel/test'
-import { BOOTSTRAP_PLUGIN_SITES } from '../../setupBrowser.js'
+import { createRecorder, requireValue } from '@orkestrel/test'
+import {
+	BOOTSTRAP_PLUGIN_SITES,
+	createOracle,
+	recordTranscript,
+	DepartureLedger,
+} from '../../setupBrowser.js'
 
 describe('plugin factories', () => {
+	it.each(['modal', 'offcanvas'])(
+		'matches Bootstrap direct SVG %s opener events',
+		async (family) => {
+			const root = render(
+				`<svg data-bs-toggle="${family}" data-bs-target="#svg-panel"><rect /></svg><div id="svg-panel" class="${family}"><div class="modal-dialog"></div></div>`,
+			)
+			root.tabIndex = -1
+			const oracle = await createOracle({
+				plugin: family === 'modal' ? 'Modal' : 'Offcanvas',
+				markup: root.outerHTML,
+			})
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const controller = new AbortController()
+			try {
+				const transcripts = []
+				for (const container of [expectedRoot, root]) {
+					container.focus()
+					container.addEventListener(`show.bs.${family}`, (event) => event.preventDefault(), {
+						signal: controller.signal,
+					})
+					transcripts.push(
+						await recordTranscript(container, (checkpoint) => {
+							requireValue(container.querySelector('rect')).dispatchEvent(
+								new MouseEvent('click', { bubbles: true, cancelable: true }),
+							)
+							checkpoint('svg-overlay')
+						}),
+					)
+				}
+				expect(
+					new DepartureLedger([], 'Veneer').compare(
+						requireValue(transcripts[0]),
+						requireValue(transcripts[1]),
+						[],
+					),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				controller.abort()
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('matches Bootstrap modal selector failure before click prevention', async () => {
+		const root = render('<a href="./page.html" data-bs-toggle="modal">Open</a>')
+		root.tabIndex = -1
+		const oracle = await createOracle({ plugin: 'Modal', markup: root.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const controller = new AbortController()
+		try {
+			const transcripts = []
+			for (const container of [expectedRoot, root]) {
+				container.focus()
+				const errors = createRecorder<readonly [string]>()
+				const prevention = createRecorder<readonly [boolean]>()
+				container.addEventListener(
+					'click',
+					(event) => {
+						prevention.handler(event.defaultPrevented)
+						// Record routed cancellation before stopping the fixture's navigation.
+						event.preventDefault()
+					},
+					{ signal: controller.signal },
+				)
+				requireValue(container.ownerDocument.defaultView).addEventListener(
+					'error',
+					(event) => {
+						errors.handler(event.message)
+						event.preventDefault()
+						event.stopImmediatePropagation()
+					},
+					{ capture: true, signal: controller.signal },
+				)
+				transcripts.push(
+					await recordTranscript(container, (checkpoint) => {
+						const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+						requireValue(container.querySelector('a')).dispatchEvent(event)
+						checkpoint('modal-selector', [
+							{ path: '$', property: 'prevented', value: String(prevention.calls[0]?.[0]) },
+							{ path: '$', property: 'errors', value: String(errors.count) },
+						])
+					}),
+				)
+			}
+			expect(requireValue(transcripts[0])[0]?.readings).toEqual(
+				expect.arrayContaining([
+					{ path: '$', property: 'prevented', value: 'false' },
+					{ path: '$', property: 'errors', value: '1' },
+				]),
+			)
+			expect(
+				new DepartureLedger([], 'Veneer').compare(
+					requireValue(transcripts[0]),
+					requireValue(transcripts[1]),
+					[],
+				),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			controller.abort()
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
 	it('declares tip boot only with an explicit true option', () => {
 		for (const factory of [createTooltipPlugin, createPopoverPlugin]) {
 			expect(factory().boot).toBeUndefined()

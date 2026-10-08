@@ -53,7 +53,7 @@ describe('Collapse oracle', () => {
 								for (const [index, step] of scenario.steps.entries()) {
 									const prevented: boolean[] = []
 									for (const selector of step.clicks) {
-										const trigger = requireValue(container.querySelector<HTMLElement>(selector))
+										const trigger = requireValue(container.querySelector(selector))
 										const click = new realm.MouseEvent('click', { bubbles: true, cancelable: true })
 										trigger.dispatchEvent(click)
 										prevented.push(click.defaultPrevented)

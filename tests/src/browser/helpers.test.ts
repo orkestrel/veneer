@@ -1,5 +1,5 @@
-import type { ComponentContext, ModalEventMap } from '@src/browser'
-import { isObject } from '@orkestrel/contract'
+import type { ComponentContext, ComponentEvent, ModalEventMap, RelatedDetail } from '@src/browser'
+import { attempt, isObject } from '@orkestrel/contract'
 import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
@@ -10,6 +10,7 @@ import {
 	HELPER_SANITIZER_URLS,
 	recordTranscript,
 	readTouchListeners,
+	ELEMENT_SELECTOR_SCENARIOS,
 } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build } from '@orkestrel/test/browser'
@@ -19,6 +20,8 @@ import {
 	createVeneer,
 	createBootstrapPlugins,
 	createCollapse,
+	createModal,
+	createOffcanvas,
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
@@ -37,6 +40,9 @@ import {
 	resolveTipDelegate,
 	resolveToastOptions,
 	resolveTargets,
+	resolveSelector,
+	isDisabled,
+	isBrowserElement,
 	findNext,
 	findFocusable,
 	bindEventMap,
@@ -99,6 +105,103 @@ describe('touch workaround ownership', () => {
 	})
 })
 describe('plugin binding helpers', () => {
+	it('keeps SVG triggers out of default hosts and boot construction', () => {
+		const root = render('<svg data-host /><button data-host>Host</button>')
+		const svg = requireValue(root.querySelector('svg'))
+		const html = requireValue(root.querySelector('button'))
+		const created = createRecorder<readonly [HTMLElement]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createButtonPlugin().is,
+			create: (element, context) => {
+				created.handler(element)
+				return new Button(element, context)
+			},
+			routes: [{ event: 'click', selector: '[data-host]' }],
+			boot: { selector: '[data-host]' },
+		})
+		const registry = new Registry(document)
+		try {
+			requireValue(plugin.routes[0]).execute({ trigger: svg, registry })
+			requireValue(plugin.boot).execute({ trigger: svg, registry })
+			expect(created.count).toBe(0)
+			requireValue(plugin.routes[0]).execute({ trigger: html, registry })
+			expect(created.calls).toEqual([[html]])
+		} finally {
+			registry.component(plugin, html)?.destroy()
+			root.remove()
+		}
+	})
+	it('resolves SVG dismisses and dropdown menus while retaining HTML hosts', () => {
+		const root = render(
+			'<div id="svg-alert" class="alert"><svg data-bs-dismiss="alert" /></div><div class="dropdown"><button data-bs-toggle="dropdown">Open</button><svg class="dropdown-menu" /></div>',
+		)
+		try {
+			const dismiss = requireValue(root.querySelector('[data-bs-dismiss]'))
+			const alert = requireValue(root.querySelector('.alert'))
+			expect(resolveDismiss(dismiss, '.alert')).toEqual([alert])
+			dismiss.setAttribute('data-bs-target', '#svg-alert')
+			expect(resolveDismiss(dismiss, '.absent')).toEqual([alert])
+			const menu = requireValue(root.querySelector('svg.dropdown-menu'))
+			expect(resolveDropdownToggle(menu)).toEqual([root.querySelector('button')])
+			menu.setAttribute('data-bs-toggle', 'dropdown')
+			expect(resolveDropdownToggle(menu)).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('compares SVG disabled attributes and classes in both realms', async () => {
+		const root = render('<svg><rect /></svg>')
+		const oracle = await createHelperOracle(root.innerHTML)
+		try {
+			const element = requireValue(root.querySelector('svg'))
+			const expected = requireValue(oracle.root.querySelector('svg'))
+			expect(isDisabled(element)).toBe(false)
+			for (const value of ['', 'false', 'true']) {
+				element.setAttribute('disabled', value)
+				expected.setAttribute('disabled', value)
+				expect(isDisabled(element)).toBe(oracle.helper('disabled', [expected]))
+			}
+			element.removeAttribute('disabled')
+			expected.removeAttribute('disabled')
+			element.classList.add('disabled')
+			expected.classList.add('disabled')
+			expect(isDisabled(element)).toBe(oracle.helper('disabled', [expected]))
+			expect(isDisabled(expected)).toBe(true)
+			expect(isDisabled(requireValue(oracle.root.querySelector('rect')))).toBe(false)
+		} finally {
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it.each(ELEMENT_SELECTOR_SCENARIOS)('resolves Bootstrap $name', async (scenario) => {
+		const root = render(
+			`<a ${scenario.attributes}>Open</a><div id="target" class="target"></div><div id="123/target"></div><div id="other"></div>`,
+		)
+		const oracle = await createHelperOracle(root.innerHTML)
+		try {
+			const trigger = requireValue(root.querySelector('a'))
+			const actual = attempt(() => {
+				const selector = resolveSelector(trigger)
+				return selector ? trigger.ownerDocument.querySelector(selector)?.id : undefined
+			})
+			const expected = attempt(() => {
+				const target = oracle.helper('target', [requireValue(oracle.root.querySelector('a'))])
+				return isObject(target) ? Reflect.get(target, 'id') : undefined
+			})
+			expect(actual.success).toBe(expected.success)
+			expect(actual.success).toBe(!('invalid' in scenario))
+			expect(actual.success ? actual.value : undefined).toBe(
+				expected.success ? expected.value : undefined,
+			)
+			expect(actual.success ? actual.value : undefined).toBe(
+				'id' in scenario ? scenario.id : undefined,
+			)
+		} finally {
+			oracle.destroy()
+			root.remove()
+		}
+	})
 	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {
 		const host = build('button')
 		const calls = createRecorder<readonly [string, unknown]>()
@@ -116,7 +219,7 @@ describe('plugin binding helpers', () => {
 					selector: 'button',
 					hosts(this: unknown, trigger) {
 						calls.handler('hosts', this)
-						return [trigger]
+						return isBrowserElement(trigger) ? [trigger] : []
 					},
 					prevent(this: unknown) {
 						calls.handler('prevent', this)
@@ -159,7 +262,7 @@ describe('plugin binding helpers', () => {
 	})
 	it('pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
 		const host = build('a')
-		const calls = createRecorder<readonly [HTMLElement, Event]>()
+		const calls = createRecorder<readonly [Element, Event]>()
 		const plugin = buildPlugin({
 			name: 'button',
 			is: createButtonPlugin().is,
@@ -1322,12 +1425,52 @@ describe('offset parsing', () => {
 })
 
 describe('overlay activation', () => {
+	it.each(['modal', 'offcanvas'])(
+		'carries an SVG related target through %s show and toggle events',
+		async (family) => {
+			const root = render(
+				`<svg><rect /></svg><div class="${family}" tabindex="-1"><div class="modal-dialog"></div></div>`,
+			)
+			const trigger = requireValue(root.querySelector('svg'))
+			const host = requireValue(root.querySelector<HTMLElement>(`.${family}`))
+			const events = createRecorder<readonly [ComponentEvent<RelatedDetail>]>()
+			const options = {
+				dismiss: { backdrop: false },
+				on: { show: events.handler, open: events.handler },
+			} as const
+			const component =
+				family === 'modal' ? createModal(host, options) : createOffcanvas(host, options)
+			try {
+				component.show(trigger)
+				await waitForCondition('SVG related show completes', () => component.phase === 'shown')
+				expect(events.calls.map(([event]) => event.type)).toEqual([
+					`show.bs.${family}`,
+					`shown.bs.${family}`,
+				])
+				component.hide()
+				await waitForCondition('SVG related hide completes', () => component.phase === 'hidden')
+				component.toggle(trigger)
+				await waitForCondition('SVG related toggle completes', () => component.phase === 'shown')
+				expect(events.calls.map(([event]) => [event.detail.related, event.relatedTarget])).toEqual([
+					[trigger, trigger],
+					[trigger, trigger],
+					[trigger, trigger],
+					[trigger, trigger],
+				])
+				component.toggle(trigger)
+				await waitForCondition('SVG related toggle closes', () => component.phase === 'hidden')
+			} finally {
+				component.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('hides the previous overlay, relates the trigger, and restores focus after close', () => {
 		const trigger = build('button', { text: 'Open' })
 		const host = build('div')
 		const other = build('div')
 		document.body.append(trigger, host, other)
-		const toggles = createRecorder<readonly [HTMLElement | undefined]>()
+		const toggles = createRecorder<readonly [Element | undefined]>()
 		const hides = createRecorder<readonly []>()
 		const overlay = {
 			element: host,
@@ -1336,7 +1479,7 @@ describe('overlay activation', () => {
 			phase: 'hidden',
 			show: () => undefined,
 			hide: () => undefined,
-			toggle: (related?: HTMLElement) => toggles.handler(related),
+			toggle: (related?: Element) => toggles.handler(related),
 			update: () => undefined,
 			destroy: () => undefined,
 		} as const
@@ -1534,7 +1677,7 @@ describe('F1 helper oracle', () => {
 			}
 		},
 	)
-	it.each(['modal', 'tab'])('probes invalid selector on a %s toggle', async (family) => {
+	it.each(['tab'])('probes invalid selector on a %s toggle', async (family) => {
 		const markup =
 			family === 'modal'
 				? '<a href="./page.html" data-bs-toggle="modal">Open</a>'

@@ -113,7 +113,7 @@ export class Modal implements ModalInterface {
 	 * Opens a hidden modal unless its show event is prevented.
 	 * @param related - Opener carried by the show and shown events.
 	 */
-	show(related?: HTMLElement): void {
+	show(related?: Element): void {
 		if (this.destroyed || this.visible || this.#hiding) return
 		if (emitEvent(this.#element, MODAL_EVENTS.show, { related }).defaultPrevented || this.destroyed)
 			return
@@ -138,7 +138,7 @@ export class Modal implements ModalInterface {
 	 * Switches the accepted open state.
 	 * @param related - Opener carried when opening.
 	 */
-	toggle(related?: HTMLElement): void {
+	toggle(related?: Element): void {
 		if (this.visible) this.hide()
 		else this.show(related)
 	}
@@ -190,7 +190,7 @@ export class Modal implements ModalInterface {
 		this.#context.release(this)
 	}
 
-	async #open(related: HTMLElement | undefined, transition: AbortController): Promise<void> {
+	async #open(related: Element | undefined, transition: AbortController): Promise<void> {
 		const animated = this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)
 		const backdrop = this.#backdrop.show()
 		if (animated) await backdrop

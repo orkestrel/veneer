@@ -52,6 +52,7 @@ import {
 import { parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
+	isRealmElement,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
@@ -87,7 +88,7 @@ export function buildPlugin<T extends ComponentInterface>(
 						execute: (interaction: VeneerInteraction) => {
 							const { trigger, event, registry, signal } = interaction
 							if (signal?.aborted) return
-							const hosts = resolve ? resolve(trigger) : [trigger]
+							const hosts = (resolve ? resolve(trigger) : [trigger]).filter(isBrowserElement)
 							if (signal?.aborted) return
 							if (gate !== undefined && !hosts.some((host) => host.matches(gate))) return
 							if (event?.type === 'click') {
@@ -120,7 +121,7 @@ export function buildPlugin<T extends ComponentInterface>(
 					boot: Object.freeze({
 						selector: bootSelector,
 						execute: (interaction: VeneerInteraction) => {
-							if (interaction.signal?.aborted) return
+							if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
 							const existing = interaction.registry.component(plugin, interaction.trigger)
 							if (interaction.signal?.aborted) return
 							const component = existing ?? plugin.create(interaction.trigger, interaction.registry)
@@ -181,21 +182,14 @@ export function bindTouch(document: Document, signal: AbortSignal): void {
  * @example
  * resolveDismiss(trigger, '.alert')
  */
-export function resolveDismiss(trigger: HTMLElement, selector: string): readonly HTMLElement[] {
+export function resolveDismiss(trigger: Element, selector: string): readonly HTMLElement[] {
 	const targets = resolveTargets(trigger)
 	if (targets.length) return targets.slice(0, 1)
-	let target = trigger.getAttribute('data-bs-target')
-	if (!target || target === '#') {
-		const href = trigger.getAttribute('href')
-		target = href && (href.includes('#') || href.startsWith('.')) ? href : null
-		if (target?.includes('#') && !target.startsWith('#')) target = `#${target.split('#')[1]}`
-	}
+	const target = resolveSelector(trigger)
 	// An unmatched selector permits ancestor dismissal; a parse failure refuses it.
 	if (target && target !== '#') {
 		try {
-			trigger.ownerDocument.querySelector(
-				target.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`),
-			)
+			trigger.ownerDocument.querySelector(target)
 		} catch {
 			return []
 		}
@@ -211,8 +205,8 @@ export function resolveDismiss(trigger: HTMLElement, selector: string): readonly
  * @example
  * resolveDropdownToggle(menu)
  */
-export function resolveDropdownToggle(trigger: HTMLElement): readonly HTMLElement[] {
-	if (trigger.matches(DROPDOWN_TOGGLE)) return [trigger]
+export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] {
+	if (trigger.matches(DROPDOWN_TOGGLE)) return isBrowserElement(trigger) ? [trigger] : []
 	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const)
 		for (let sibling = trigger[direction]; sibling; sibling = sibling[direction])
 			if (isBrowserElement(sibling) && sibling.matches(DROPDOWN_TOGGLE)) return [sibling]
@@ -739,23 +733,38 @@ export function resolveTipDelegate(
  * resolveTargets(document.querySelector('a') ?? document.body)
  */
 export function resolveTargets(element: Element): readonly HTMLElement[] {
-	let selector = element.getAttribute('data-bs-target')
-	if (!selector || selector === '#') {
-		let href = element.getAttribute('href')
-		if (!href || (!href.includes('#') && !href.startsWith('.'))) return []
-		if (href.includes('#') && !href.startsWith('#')) href = `#${href.split('#')[1]}`
-		selector = href.trim()
-	}
-	if (!selector || selector.trim() === '#') return []
 	try {
-		const escaped = selector
-			.split(',')
-			.map((part) => part.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`))
-			.join(',')
-		return Array.from(element.ownerDocument.querySelectorAll(escaped)).filter(isBrowserElement)
+		const selector = resolveSelector(element)
+		return selector
+			? Array.from(element.ownerDocument.querySelectorAll(selector)).filter(isBrowserElement)
+			: []
 	} catch {
 		return []
 	}
+}
+
+/**
+ * Resolves a Bootstrap target selector from trigger attributes, escaping each selector's IDs.
+ * @param element - Trigger whose target or href selects component hosts.
+ * @returns The selector, or undefined without one; invalid selector syntax remains readable by the caller's query.
+ * @example
+ * const selector = resolveSelector(trigger)
+ * const target = selector ? trigger.ownerDocument.querySelector(selector) : undefined
+ */
+export function resolveSelector(element: Element): string | undefined {
+	let selector = element.getAttribute('data-bs-target')
+	if (!selector || selector === '#') {
+		let href = element.getAttribute('href')
+		if (!href || (!href.includes('#') && !href.startsWith('.'))) return undefined
+		if (href.includes('#') && !href.startsWith('#')) href = `#${href.split('#')[1]}`
+		selector = href && href !== '#' ? href.trim() : null
+	}
+	return selector
+		? selector
+				.split(',')
+				.map((part) => part.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`))
+				.join(',')
+		: undefined
 }
 
 /**
@@ -847,7 +856,7 @@ export function emitEvent(
 }
 
 /**
- * Toggles an overlay from its data API trigger as Bootstrap does: hides another open overlay, restores focus to the trigger after the overlay closes while the trigger is visible, and relates the trigger to the open.
+ * Toggles an overlay from its Element trigger, hides another open overlay, and restores focus to a visible HTML trigger after close.
  * @param component - Modal or offcanvas the trigger targets.
  * @param trigger - Control the data API routed.
  * @param names - The plugin's wire names; show and close are read.
@@ -858,7 +867,7 @@ export function emitEvent(
  */
 export function activateOverlay(
 	component: ModalInterface | OffcanvasInterface,
-	trigger: HTMLElement,
+	trigger: Element,
 	names: { readonly show: string; readonly close: string },
 	previous: ModalInterface | OffcanvasInterface | undefined,
 	deferred: boolean,
@@ -877,22 +886,18 @@ export function activateOverlay(
 }
 
 /**
- * Focuses a visible trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.
+ * Focuses a visible HTML trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.
  * @param component - Lifetime whose host emits the overlay's close.
  * @param name - Wire name of the completion event.
  * @param trigger - Control that regains focus.
  * @example
  * restoreFocus(modal, 'hidden.bs.modal', opener)
  */
-export function restoreFocus(
-	component: ComponentInterface,
-	name: string,
-	trigger: HTMLElement,
-): void {
+export function restoreFocus(component: ComponentInterface, name: string, trigger: Element): void {
 	component.element.addEventListener(
 		name,
 		() => {
-			if (!component.destroyed && isVisible(trigger)) trigger.focus()
+			if (!component.destroyed && isBrowserElement(trigger) && isVisible(trigger)) trigger.focus()
 		},
 		{ once: true },
 	)
@@ -1366,9 +1371,9 @@ export function isVisible(value: HTMLElement): boolean {
  * @example
  * isDisabled(document.body) // false
  */
-export function isDisabled(value: HTMLElement): boolean {
+export function isDisabled(value: Element): boolean {
 	try {
-		if (!isBrowserElement(value)) return true
+		if (!isRealmElement(value)) return true
 		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
 		if ('disabled' in value && isBoolean(value.disabled)) return value.disabled
 		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'

@@ -1,6 +1,7 @@
 import type { PluginInterface } from '../types.js'
 import { isInstance } from '@orkestrel/contract'
 import { buildPlugin } from '../helpers.js'
+import { isBrowserElement } from '../validators.js'
 import { Drag } from './Drag.js'
 
 /**
@@ -29,7 +30,8 @@ export function createDragPlugin(): PluginInterface<Drag> {
 			selector: '[data-vn-drag] > *',
 			hosts: (trigger) => (trigger.parentElement ? [trigger.parentElement] : []),
 			execute: (component, interaction) => {
-				if (interaction.event) component.receive(interaction.event, interaction.trigger)
+				if (interaction.event && isBrowserElement(interaction.trigger))
+					component.receive(interaction.event, interaction.trigger)
 			},
 		})),
 		clear: {

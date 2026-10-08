@@ -5,6 +5,7 @@ import { DROPDOWN_TOGGLE, MODAL_EVENTS, OFFCANVAS_EVENTS } from './constants.js'
 import {
 	buildPlugin,
 	resolveTargets,
+	resolveSelector,
 	resolveDismiss,
 	resolveDropdownToggle,
 	activateOverlay,
@@ -206,7 +207,11 @@ export function createModalPlugin(): PluginInterface<Modal> {
 			{
 				event: 'click',
 				selector: '[data-bs-toggle="modal"]',
-				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
+				hosts: (trigger) => {
+					const selector = resolveSelector(trigger)
+					const host = selector ? trigger.ownerDocument.querySelector(selector) : undefined
+					return isBrowserElement(host) ? [host] : []
+				},
 				execute: (component, interaction) => {
 					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:339-368).
 					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
