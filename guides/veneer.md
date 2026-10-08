@@ -297,26 +297,43 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
-| Name                 | Kind      | Summary                                                                         |
-| -------------------- | --------- | ------------------------------------------------------------------------------- |
-| `Copier`             | class     | Owns a host's cancelable clipboard writes and result notifications.             |
-| `CopierInterface`    | interface | Describes a host whose text can be copied to the clipboard.                     |
-| `CopierOptions`      | interface | Configures the initial copy and result hooks.                                   |
-| `CopierEventMap`     | interface | Maps copy notifications to their payloads.                                      |
-| `COPIER_EVENTS`      | const     | Maps copy hooks to their wire events.                                           |
-| `COPIER_DEFAULTS`    | const     | Supplies copy options with no initial hooks.                                    |
-| `createCopier`       | function  | Creates or returns the registered copy controller for a text host.              |
-| `createCopierPlugin` | function  | Creates the copy plugin without registering components or listeners.            |
-| `Drag`               | class     | Owns a list's native drag session, cancelable moves, and position announcement. |
-| `DragInterface`      | interface | Describes a list controller that receives native pointer and keyboard input.    |
-| `DragOptions`        | interface | Configures the initial sortable-list hooks.                                     |
-| `DragEventMap`       | interface | Maps sortable-list notifications to their payloads.                             |
-| `DRAG_EVENTS`        | const     | Maps sortable-list hooks to their wire events.                                  |
-| `DRAG_DEFAULTS`      | const     | Supplies sortable-list options with no initial hooks.                           |
-| `createDrag`         | function  | Creates or returns the registered sortable-list controller for a host.          |
-| `createDragPlugin`   | function  | Creates the sortable-list plugin without registering components or listeners.   |
+| Name                     | Kind      | Summary                                                                         |
+| ------------------------ | --------- | ------------------------------------------------------------------------------- |
+| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.             |
+| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                     |
+| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                   |
+| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                      |
+| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                           |
+| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                    |
+| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.              |
+| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.            |
+| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement. |
+| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.    |
+| `DragOptions`            | interface | Configures the initial sortable-list hooks.                                     |
+| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                             |
+| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                  |
+| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                           |
+| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.          |
+| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.   |
+| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.        |
+| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                 |
+| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                        |
+| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                |
+| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                     |
+| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                              |
+| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.             |
+| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.      |
 
 ## Methods
+
+#### `FullscreenInterface`
+
+| Method    | Returns         | Summary                                                                        |
+| --------- | --------------- | ------------------------------------------------------------------------------ |
+| `enter`   | `Promise<void>` | Requests fullscreen after a cancelable notification and reports any rejection. |
+| `exit`    | `Promise<void>` | Exits this host's fullscreen session after a cancelable notification.          |
+| `toggle`  | `Promise<void>` | Enters or exits according to the platform's current fullscreen element.        |
+| `destroy` | `void`          | Tears the component down and releases every resource it owns.                  |
 
 #### `DragInterface`
 
@@ -1027,6 +1044,69 @@ The [purity proof](../tests/src/browser/copiers/index.test.ts) reads the root so
 Bootstrap plugin order. The [factory proof](../tests/src/browser/copiers/factories.test.ts) checks
 configured identity and replacement after destruction.
 
+### Fullscreen toggle
+
+Compose `createFullscreenPlugin()` beside the page's Bootstrap plugins. A button with
+`commandfor="HOST_ID"`, `command="--fullscreen"`, and `aria-pressed="false"` toggles the host
+whose `id` is `HOST_ID`. The host can be a media box, a card, or a section. Keep the exit
+button inside the host so it remains reachable in fullscreen. This markup places the control
+inside a section.
+
+```text
+<section id="preview">
+	<button type="button" commandfor="preview" command="--fullscreen" aria-pressed="false">
+		Fullscreen
+	</button>
+</section>
+```
+
+The plugin routes the click through the platform's `commandForElement`. The native `command`
+event still reaches the host's listeners; another command acquires no controller.
+`createFullscreen(host)` exposes `enter()`, `exit()`, `toggle()`, and the platform-derived
+`active` property. Entry requests `navigationUI: 'hide'`. Exit only acts while that host is
+the document's fullscreen element. The plugin discovers every button bound to the host in its
+document at each change and updates `aria-pressed`, including buttons added after entry.
+
+The host receives these notifications.
+
+| Event                  | Detail           | Behavior                                                                                           |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| `enter.vn.fullscreen`  | None             | Fires before the request. Prevention cancels entry.                                                |
+| `exit.vn.fullscreen`   | None             | Fires before exit. Prevention keeps the session.                                                   |
+| `change.vn.fullscreen` | `active`         | Reports entry or departure, including a platform exit.                                             |
+| `error.vn.fullscreen`  | `error: unknown` | Carries the unchanged promise rejection value. An external native error event carries `undefined`. |
+
+Entry requires transient user activation and permission to use fullscreen. A frame's permissions
+policy can deny the feature; `allow="fullscreen 'none'"` is the refusal fixture. Omitting
+`allowfullscreen` and `allow` inherits the default allowlist and does not by itself prove denial.
+A disconnected host also refuses entry. The controller reports rejection without retrying or
+throwing into the router. Chromium 141 and 153 reject the policy-denied request with a `TypeError`
+whose message is `Disallowed by permissions policy`. Its later native `fullscreenerror` event
+adds no second notification. A native error from the page's own request has no error payload;
+the controller relays it with `error: undefined`.
+
+The module ships no stylesheet. This optional host recipe keeps the background on the body token
+and permits overflow while fullscreen.
+
+```css
+:fullscreen {
+	background-color: var(--bs-body-bg);
+	overflow: auto;
+}
+```
+
+The showcase uses `bg-body overflow-auto` on its host for these declarations. Destroying a
+controller releases its registry entry and listeners and suppresses pending notifications.
+A session already granted remains with the platform; teardown does not call `exitFullscreen()`.
+
+The [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts) read vetoes,
+policy and disconnected-host refusals, error deduplication, external native errors, platform exit,
+and teardown. The [routing proofs](../tests/src/browser/fullscreens/plugins.test.ts) read trusted
+click entry and exit, event order, every bound button, the native command, and listener ownership.
+The [factory proof](../tests/src/browser/fullscreens/factories.test.ts) checks configured identity
+and replacement. The [purity proof](../tests/src/browser/fullscreens/index.test.ts) pins the
+Bootstrap plugin order and excludes fullscreen tokens from its root engine files.
+
 ### Sortable list
 
 Compose `createDragPlugin()` to boot each `[data-vn-drag]` host. Its direct children are the
@@ -1104,12 +1184,14 @@ cleanup. Touch dragging on Android is not established by these desktop Chromium 
 
 ### Native departures
 
-The copy button and sortable list have no Bootstrap counterparts. The sortable list has this
-platform-input departure in the desktop proof.
+The native modules have no Bootstrap counterparts. The following rows record platform-input
+and top-layer readings in the desktop proofs.
 
-| Scenario                                            | Path                         | Bootstrap      | Engine                                                                            | Reason                                                                                                                                                                                                                | Proof                                                                                                                                                                                  |
-| --------------------------------------------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key | No counterpart | No document `keydown`; native cancellation ends on `dragend` with `moved: false`. | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading. | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
+| Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                | Proof                                                                                                                                                                                  |
+| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and does not cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation is not established by that reading. | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/drags/plugins.test.ts). |
+| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key does not exit fullscreen. Physical Escape is not established by this reading.                                                                                                                        | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                        |
+| Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/fullscreens/Fullscreen.test.ts).                  |
 
 ## Vue entry
 
@@ -1724,16 +1806,18 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 ### Interaction
 
-Two specimens exercise the native modules, as the following table states:
+The following specimens exercise the native modules:
 
 | Specimen             | Control                                                                                        | Result                                                                                                                                                                                                  |
 | -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Copy button          | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`              | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
 | Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
+| Fullscreen toggle    | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`    | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
-copied text; it also reorders the sortable list by pointer and keyboard. `Showcase` removes its
+copied text; it also reorders the sortable list by pointer and keyboard and drives the fullscreen
+toggle through the shipped entry, reading the pressed state, platform host, and status on entry and exit. `Showcase` removes its
 result listener on teardown.
 
 Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,

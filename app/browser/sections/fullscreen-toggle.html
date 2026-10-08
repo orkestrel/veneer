@@ -1,0 +1,38 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="fullscreen-preview-title">
+			<div
+				id="fullscreen-preview"
+				class="card-body bg-body overflow-auto"
+				role="region"
+				aria-label="Dispatch preview"
+			>
+				<div class="ratio ratio-16x9 mb-3">
+					<div
+						class="bg-body-tertiary border rounded-2 d-flex align-items-center justify-content-center"
+						role="img"
+						aria-label="Dispatch preview placeholder"
+					>
+						<span class="fs-1 text-body-secondary" aria-hidden="true">▧</span>
+					</div>
+				</div>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					commandfor="fullscreen-preview"
+					command="--fullscreen"
+					aria-pressed="false"
+				>
+					Fullscreen
+				</button>
+				<output class="ms-2" aria-live="polite" aria-label="Fullscreen status">Windowed</output>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="fullscreen-preview-title" class="d-block fw-semibold">Dispatch preview</span>
+				<span class="d-block text-body-secondary"
+					>Open the preview in fullscreen. Use the same button to return to the page.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

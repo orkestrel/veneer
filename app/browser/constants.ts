@@ -522,6 +522,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Reorder dispatch priorities with a grip, or focus a grip and press Alt + Arrow Up or Down.',
 	}),
 	Object.freeze({
+		id: 'fullscreen-toggle',
+		title: 'Fullscreen toggle',
+		group: NATIVE_GROUP,
+		lead: 'Expand a preview to fill the screen, then return to the page with the same button.',
+	}),
+	Object.freeze({
 		id: 'clipboard-copy',
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,

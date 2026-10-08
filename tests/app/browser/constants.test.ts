@@ -172,6 +172,7 @@ describe('SECTIONS', () => {
 		const native = SECTIONS.filter((section) => section.group === NATIVE_GROUP)
 		expect(native.map((section) => [section.id, section.title])).toStrictEqual([
 			['sortable-list', 'Sortable list'],
+			['fullscreen-toggle', 'Fullscreen toggle'],
 			['clipboard-copy', 'Clipboard copy'],
 		])
 		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)

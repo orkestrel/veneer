@@ -56,6 +56,7 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import {
 	BODY_BACKGROUNDS,
+	applyTheme,
 	COMPONENT_TABLES,
 	COMPONENT_WAIT,
 	collectShowcaseControls,
@@ -150,6 +151,38 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('enters and leaves fullscreen through the toggle button', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		await import('../../../app/browser/main.js')
+		try {
+			await applyTheme(VARIANT)
+			expect(readPerception('Fullscreen status')).toBe('Windowed')
+			await clickAccessible('button', 'Fullscreen')
+			await waitForState('button', 'Fullscreen', 'pressed=true')
+			await waitForText(
+				'fullscreen status enters',
+				() => readPerception('Fullscreen status'),
+				'Fullscreen',
+				{ exact: true, absent: 'Windowed' },
+			)
+			expect(document.fullscreenElement).toBe(
+				page.getByRole('region', { name: 'Dispatch preview', exact: true }).element(),
+			)
+			await clickAccessible('button', 'Fullscreen')
+			await waitForState('button', 'Fullscreen', 'pressed=false')
+			await waitForText(
+				'fullscreen status leaves',
+				() => readPerception('Fullscreen status'),
+				'Windowed',
+				{ exact: true, absent: 'Fullscreen' },
+			)
+			expect(document.fullscreenElement).toBeNull()
+		} finally {
+			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('reorders the native sortable list by pointer and keyboard', async () => {
 		await buildJourney(OWN, CAPTURE)
 		const scope = createVeneer(document, {
@@ -313,7 +346,7 @@ describe('showcase journeys', () => {
 			expect(isRendered(panel)).toBe(true)
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
-			expect(contents).toContain('NATIVE Sortable list Clipboard copy')
+			expect(contents).toContain('NATIVE Sortable list Fullscreen toggle Clipboard copy')
 			if (OWN.width === 390) {
 				const header = page.getByRole('banner').element().getBoundingClientRect()
 				const group = page.getByRole('group', { name: 'Color mode', exact: true }).element()
