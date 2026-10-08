@@ -229,7 +229,7 @@ describe('browser composition', () => {
 		const control = {
 			...requireValue(rows[0]),
 			scenario: 'unclaimed-mechanic',
-			proof: 'helpers.test.ts: planted control',
+			proof: 'Button.test.ts: planted control',
 		}
 		const unclaimed = [...rows, control].filter((row) => {
 			const source = BROWSER_PROOFS[`./src/browser/${row.proof.split(':')[0]}`]

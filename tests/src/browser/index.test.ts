@@ -121,6 +121,7 @@ describe('src browser entry', () => {
 				'isFloatingPlacement',
 				'isFloatingSide',
 				'isInputAllowlist',
+				'isRealmElement',
 				'isVisible',
 				'parseAttributes',
 				'parseDatum',
