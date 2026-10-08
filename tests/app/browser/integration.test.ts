@@ -35,6 +35,7 @@ import {
 	readRefusal,
 	readRole,
 	readRootToken,
+	readToken,
 	readStates,
 	readStyle,
 	readValue,
@@ -103,6 +104,7 @@ import {
 	traverseFocus,
 	waitForPaint,
 } from '../../setupBrowser.js'
+import { DRAG_EDGES } from '../../setupStyles.js'
 
 const VARIANT = inject('variant')
 const VARIANTS = inject('variants')
@@ -440,14 +442,35 @@ describe('showcase journeys', () => {
 		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
 		expect(list.tagName).toBe('UL')
 		expect(list.nextElementSibling?.getAttribute('aria-label')).toBe('Sort status')
-		const painted: string[] = []
+		const painted: Array<{
+			readonly name: string
+			readonly edge: string
+			readonly widths: readonly string[]
+			readonly opacity: string | undefined
+		}> = []
+		const classes: string[] = []
 		const observer = new MutationObserver((records) => {
-			for (const record of records) painted.push(record.oldValue ?? '')
+			for (const record of records) {
+				if (record.attributeName === 'class') classes.push(record.oldValue ?? '')
+				const item = record.target
+				if (!(item instanceof Element)) continue
+				const edge = item.getAttribute('data-vn-insert')
+				if (record.attributeName !== 'data-vn-insert' || edge === null) continue
+				const source = list.querySelector(':scope > [data-vn-dragging]')
+				// A running opacity transition reports an interpolated value, so the reading settles it.
+				for (const animation of source?.getAnimations() ?? []) animation.finish()
+				painted.push({
+					name: readName(item),
+					edge,
+					widths: DRAG_EDGES.map((side) => readStyle(item, `border-${side}-width`, '::after')),
+					opacity: source === null ? undefined : readStyle(source, 'opacity'),
+				})
+			}
 		})
 		observer.observe(list, {
 			attributes: true,
 			subtree: true,
-			attributeFilter: ['class'],
+			attributeFilter: ['class', 'data-vn-insert'],
 			attributeOldValue: true,
 		})
 		try {
@@ -463,21 +486,17 @@ describe('showcase journeys', () => {
 					},
 				},
 			)
-			expect(painted.some((classes) => classes.split(' ').includes('opacity-50'))).toBe(true)
-			expect(
-				painted.some((classes) =>
-					['border-bottom', 'border-primary', 'border-2'].every((name) =>
-						classes.split(' ').includes(name),
-					),
-				),
-			).toBe(true)
-			const liveClasses = painted.flatMap((classes) => classes.split(' ')).filter(Boolean)
-			expect(liveClasses.filter((name) => !REGISTRY.includes(name))).toEqual([])
-			expect(
-				Array.from(list.children).filter((item) =>
-					item.matches('.opacity-50, .border-top, .border-bottom, .border-primary, .border-2'),
-				),
-			).toEqual([])
+			const size = `${2 * Number.parseFloat(readRootToken('--bs-border-width'))}px`
+			expect(painted.at(-1)).toStrictEqual({
+				name: 'Pack parcels',
+				edge: 'top',
+				widths: DRAG_EDGES.map((side) => (side === 'top' ? size : '0px')),
+				opacity: readToken(list, '--vn-drag-opacity'),
+			})
+			expect(classes).toEqual([])
+			expect(Array.from(list.children, (item) => readStyle(item, 'content', '::after'))).toEqual(
+				Array.from(list.children, () => 'none'),
+			)
 			expect(
 				Array.from(
 					page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element().children,

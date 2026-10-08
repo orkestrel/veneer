@@ -1,0 +1,89 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import partial from '../../../../src/styles/surfaces/_drag.scss?inline'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import { readStyle, render } from '@orkestrel/test/browser'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+	adoptSheet,
+	buildDragCells,
+	readAtPlacement,
+	readPlacement,
+	visitDragCells,
+} from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+afterEach(() => teardown.destroy())
+
+describe('sortable surfaces', () => {
+	it('writes the drag surface partial in one surfaces block, beside a planted bootstrap control', () => {
+		const control = partial.replace('@layer surfaces', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings).toEqual([
+			{ blocks: [{ keyword: '@layer', name: 'surfaces', layer: undefined }], layers: ['surfaces'] },
+			{
+				blocks: [{ keyword: '@layer', name: 'bootstrap', layer: undefined }],
+				layers: ['bootstrap'],
+			},
+		])
+	})
+
+	it('sets the grab cursor, touch action, and selection on every handle of every list-group variant', async () => {
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		for (const adopted of sheets) teardown.add(() => adopted.release())
+		const cells = buildDragCells(requireValue(sheets[0]).sheet)
+		const readings: unknown[] = []
+		await visitDragCells(cells, (host, cell) => {
+			const [item, disabled, last] = Array.from(host.children)
+			const handles = [item, last?.querySelector('[draggable="true"]')].map((entry) =>
+				requireValue(entry),
+			)
+			const refused = requireValue(disabled?.querySelector('[draggable="true"]'))
+			readings.push([
+				cell.name,
+				handles.map((handle) =>
+					['cursor', 'touch-action', 'user-select'].map((property) => readStyle(handle, property)),
+				),
+				readStyle(refused, 'cursor'),
+			])
+		})
+		expect(readings).toEqual(
+			cells.map(({ name }) => [
+				name,
+				[
+					['grab', 'none', 'none'],
+					['grab', 'none', 'none'],
+				],
+				'default',
+			]),
+		)
+	})
+
+	it('leaves a draggable control outside every sortable host to Bootstrap, and loses to it from reset', () => {
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		for (const adopted of sheets) teardown.add(() => adopted.release())
+		const fixture = render(
+			'<ul class="list-group" data-vn-drag><li class="list-group-item"><button type="button" draggable="true">Move Review orders</button></li></ul><button type="button" draggable="true">Move Prepare labels</button>',
+		)
+		teardown.add(() => fixture.remove())
+		const inside = requireValue(fixture.querySelector('li button'))
+		const outside = requireValue(fixture.lastElementChild)
+		expect([readStyle(inside, 'cursor'), readStyle(outside, 'cursor')]).toEqual(['grab', 'pointer'])
+		const late = requireValue(sheets[1])
+		late.release()
+		const early = adoptSheet(partial.replace('@layer surfaces', '@layer reset'))
+		teardown.add(() => early.release())
+		expect(readStyle(inside, 'cursor')).toBe('pointer')
+	})
+})

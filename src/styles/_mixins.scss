@@ -20,3 +20,17 @@
 		}
 	}
 }
+
+@mixin reduced-motion {
+	@media (prefers-reduced-motion: reduce) {
+		@content;
+	}
+}
+
+@mixin transition($value...) {
+	transition: $value;
+
+	@include reduced-motion {
+		transition: none;
+	}
+}

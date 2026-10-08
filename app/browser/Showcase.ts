@@ -1,5 +1,6 @@
 import type { ToastInterface } from '@src/browser'
-import sheet from '../../dist/src/bootstrap/index.css?raw'
+import bootstrap from '../../dist/src/bootstrap/index.css?raw'
+import styles from '../../dist/src/styles/index.css?raw'
 import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { DIALOG_STATUS, THEMES, TITLE } from './constants.js'
@@ -10,10 +11,12 @@ import { describeState } from './helpers.js'
  * Mounts the showcase page into a document and switches its color mode.
  *
  * @remarks
- * The page holds the built Bootstrap sheet as `style#veneer-bootstrap`, appended to the head. The
- * Color mode buttons select the `data-bs-theme` value of the root element. Inside the main region, a
- * click on a link whose `href` is exactly `#` and the submission of a form do not navigate, as on
- * Bootstrap's documentation pages; every other link keeps its default. A button whose
+ * The page holds the built Bootstrap sheet as `style#veneer-bootstrap` and the built styles sheet as
+ * `style#veneer-styles` immediately after it, appended to the head. The styles sheet paints the
+ * native sortable's state attributes. The Color mode buttons select the `data-bs-theme` value of
+ * the root element. Inside the main region, a click on a link whose `href` is exactly `#` and the
+ * submission of a form do not navigate, as on Bootstrap's documentation pages; every other link
+ * keeps its default. A button whose
  * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
  * has no route that shows a toast. The dialog status sentence of the Live components section follows
  * the example dialog as it opens and closes, and the status in each Clipboard copy specimen reports
@@ -42,10 +45,10 @@ import { describeState } from './helpers.js'
 export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
+	readonly #styles: HTMLStyleElement
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
 	#observer: ResizeObserver | undefined
-	readonly #dragObservers = new Set<MutationObserver>()
 	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
@@ -60,23 +63,24 @@ export class Showcase {
 		this.#document = document
 		this.#bootstrap = document.createElement('style')
 		this.#bootstrap.id = 'veneer-bootstrap'
-		this.#bootstrap.textContent = sheet
+		this.#bootstrap.textContent = bootstrap
+		this.#styles = document.createElement('style')
+		this.#styles.id = 'veneer-styles'
+		this.#styles.textContent = styles
 	}
 
 	/**
 	 * Mounts the page under the light color mode, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends the Bootstrap sheet to the head, sets the document title and `data-bs-theme="light"`,
-	 * appends the page to the body, and listens to the header's buttons, to clicks and submissions in
-	 * the main region, to the copier's results, and to the example dialog's open and close events.
+	 * Appends the Bootstrap sheet and then the styles sheet to the head, sets the document title and
+	 * `data-bs-theme="light"`, appends the page to the body, and listens to the header's buttons, to
+	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
 	 * Drives the contents drawer from the disclosure's `toggle` event, the panel's transitions, link
 	 * clicks, and focus, and the document's clicks and Escape key. A `pagehide` event on the
 	 * document's window destroys the mount. Observes the header's height to reserve its space for
 	 * anchor scrolling and to place the contents panel under it. The title and the root element's `data-bs-theme` and inline
 	 * style in place before the first start are what `destroy` restores.
-	 * Observes each native sortable host's state attributes and renders them with admitted
-	 * Bootstrap border and opacity utilities, without adding a sheet or inline style.
 	 *
 	 * @example
 	 * ```ts
@@ -90,7 +94,7 @@ export class Showcase {
 		this.#title = document.title
 		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
-		document.head.append(this.#bootstrap)
+		document.head.append(this.#bootstrap, this.#styles)
 		document.title = TITLE
 		document.documentElement.setAttribute('data-bs-theme', 'light')
 		const page = createShell(document, 'light')
@@ -132,29 +136,6 @@ export class Showcase {
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
-		for (const host of page.querySelectorAll('[data-vn-drag]')) {
-			const observer = new MutationObserver((records) => {
-				for (const item of new Set(records.map((record) => record.target))) {
-					if (!(item instanceof Element) || item.parentElement !== host) continue
-					const side = item.getAttribute('data-vn-insert')
-					const inserted =
-						side === 'top' || side === 'right' || side === 'bottom' || side === 'left'
-					item.classList.toggle('opacity-50', item.hasAttribute('data-vn-dragging'))
-					item.classList.toggle('border-top', side === 'top')
-					item.classList.toggle('border-bottom', side === 'bottom')
-					item.classList.toggle('border-start', side === 'left')
-					item.classList.toggle('border-end', side === 'right')
-					item.classList.toggle('border-primary', inserted)
-					item.classList.toggle('border-2', inserted)
-				}
-			})
-			observer.observe(host, {
-				attributes: true,
-				subtree: true,
-				attributeFilter: ['data-vn-dragging', 'data-vn-insert'],
-			})
-			this.#dragObservers.add(observer)
-		}
 		const header = page.querySelector('header')
 		if (header !== null) {
 			this.#observer = new ResizeObserver(() => this.#offset())
@@ -164,10 +145,10 @@ export class Showcase {
 	}
 
 	/**
-	 * Removes the page and its sheet, and restores the title, root theme, and inline style.
+	 * Removes the page and its sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Disconnects the header and sortable-state observers and destroys its factory-created toasts.
+	 * Disconnects the header observer and destroys its factory-created toasts.
 	 * Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
@@ -186,14 +167,13 @@ export class Showcase {
 		this.#controller = undefined
 		this.#observer?.disconnect()
 		this.#observer = undefined
-		for (const observer of this.#dragObservers) observer.disconnect()
-		this.#dragObservers.clear()
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
 		page.remove()
 		this.#page = undefined
 		this.#bootstrap.remove()
+		this.#styles.remove()
 		const document = this.#document
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')

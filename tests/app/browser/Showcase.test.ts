@@ -1,4 +1,5 @@
-import sheet from '../../../dist/src/bootstrap/index.css?raw'
+import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
+import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
@@ -226,19 +227,28 @@ describe('Showcase', () => {
 			main?.remove()
 		}
 	})
-	it('mounts the page with the Bootstrap sheet under the light color mode', () => {
+	it('mounts the page with the Bootstrap sheet and then the styles sheet under the light color mode', () => {
 		const showcase = new Showcase(document)
 		try {
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
+			expect(document.getElementById('veneer-styles')).toBeNull()
 			showcase.start()
 			expect(document.title).toBe(TITLE)
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
-			const style = requireValue(document.getElementById('veneer-bootstrap'))
-			expect(style.parentElement).toBe(document.head)
-			expect(style.textContent).toBe(sheet)
+			const first = requireValue(document.getElementById('veneer-bootstrap'))
+			const second = requireValue(document.getElementById('veneer-styles'))
+			expect(first.parentElement).toBe(document.head)
+			expect(first.textContent).toBe(bootstrapSheet)
+			expect(first.nextElementSibling).toBe(second)
+			expect(second.textContent).toBe(stylesSheet)
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
-			).toStrictEqual(['veneer-bootstrap'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles'])
+			const handle = resolveRendered('button', 'Move Review orders')
+			expect([readStyle(handle, 'cursor'), readStyle(handle, 'touch-action')]).toStrictEqual([
+				'grab',
+				'none',
+			])
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(readPerception('Showcase state')).toBe('Light color mode')
 			expect(
@@ -251,6 +261,8 @@ describe('Showcase', () => {
 				['Light', 'true', true],
 				['Dark', 'false', false],
 			])
+			showcase.destroy()
+			expect(first.isConnected || second.isConnected).toBe(false)
 		} finally {
 			showcase.destroy()
 		}
@@ -850,7 +862,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles'])
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(readPerception('Showcase state')).toBe('Light color mode')
 
@@ -874,7 +886,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles'])
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {
@@ -986,6 +998,7 @@ describe('Showcase', () => {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 			expect(document.querySelectorAll('main#content')).toHaveLength(0)
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
+			expect(document.getElementById('veneer-styles')).toBeNull()
 			showcase.start()
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))

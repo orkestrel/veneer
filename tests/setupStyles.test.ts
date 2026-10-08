@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createTeardown, requireValue } from '@orkestrel/test'
+import { render } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import plain from './fixtures/styles/plain.css?inline'
 import layered from './fixtures/styles/layered.css?inline'
 import adjacent from './fixtures/styles/adjacent.css?inline'
@@ -20,6 +22,10 @@ import {
 	collectSheetRootNames,
 	readChromiumMajor,
 	collectLayerClasses,
+	readAtPlacement,
+	buildDragCells,
+	visitDragCells,
+	readDragItem,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -450,5 +456,149 @@ describe('layer class instruments', () => {
 		sheet.insertRule('@layer example { .planted { opacity: .5 } }')
 		expect(collectLayerClasses(sheet).get('example')).toEqual(['nested', 'planted', 'sample'])
 		expect(collectLayerClasses(new CSSStyleSheet())).toEqual(new Map())
+	})
+})
+
+describe('at-rule placement instruments', () => {
+	it('reads at-rules with qualified layers and skips style and condition rules', () => {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			"@layer reset, composables; @keyframes outside { to { opacity: 0 } } @property --vn-probe { syntax: '<length>'; inherits: false; initial-value: 0px; } @font-face { font-family: Harbor; src: local(Arial); } @counter-style marks { system: cyclic; symbols: '*'; } @layer composables { .sample { color: red } @keyframes pulse { to { opacity: 0 } } @media (min-width: 1px) { @keyframes wide { to { opacity: 0 } } } @layer bootstrap { @keyframes nested { to { opacity: 0 } } } @layer inner, outer; }",
+		)
+		expect(readAtPlacement(sheet)).toEqual([
+			{ keyword: '@layer', name: 'reset, composables', layer: undefined },
+			{ keyword: '@keyframes', name: 'outside', layer: undefined },
+			{ keyword: '@property', name: '--vn-probe', layer: undefined },
+			{ keyword: '@font-face', name: 'Harbor', layer: undefined },
+			{ keyword: '@counter-style', name: 'marks', layer: undefined },
+			{ keyword: '@layer', name: 'composables', layer: undefined },
+			{ keyword: '@keyframes', name: 'pulse', layer: 'composables' },
+			{ keyword: '@keyframes', name: 'wide', layer: 'composables' },
+			{ keyword: '@layer', name: 'composables.bootstrap', layer: 'composables' },
+			{ keyword: '@keyframes', name: 'nested', layer: 'composables.bootstrap' },
+			{ keyword: '@layer', name: 'composables.inner, composables.outer', layer: 'composables' },
+		])
+		sheet.replaceSync('.sample { color: red } @media print { .sample { color: blue } }')
+		expect(readAtPlacement(sheet)).toEqual([])
+		expect(readAtPlacement(new CSSStyleSheet())).toEqual([])
+	})
+})
+
+describe('sortable matrix instruments', () => {
+	const group = CLASS_NAMES.bootstrap.components.list.group
+	const responsive = Object.entries(group.horizontal)
+		.filter(([key]) => key !== 'base')
+		.map(([, name]) => name)
+
+	it('builds every list-group variant in both modes and refuses a sheet missing a breakpoint', () => {
+		const sheet = new CSSStyleSheet()
+		const text = responsive
+			.map(
+				(name, index) =>
+					`@media (min-width: ${600 + index}px) { .${name} { flex-direction: row } }`,
+			)
+			.join(' ')
+		sheet.replaceSync(text)
+		const cells = buildDragCells(sheet)
+		expect(new Set(cells.map(({ name }) => name)).size).toBe(cells.length)
+		for (const [index, name] of responsive.entries()) {
+			for (const theme of ['light', 'dark']) {
+				expect(cells).toContainEqual(
+					expect.objectContaining({
+						name: `${name} at ${599 + index}px ${theme}`,
+						width: 599 + index,
+						row: false,
+					}),
+				)
+				expect(cells).toContainEqual(
+					expect.objectContaining({
+						name: `${name} at ${600 + index}px ${theme}`,
+						width: 600 + index,
+						row: true,
+					}),
+				)
+			}
+		}
+		const template = document.createElement('template')
+		const placed = cells.map(({ markup }) => {
+			template.innerHTML = markup
+			const host = requireValue(template.content.querySelector('ul[data-vn-drag]'))
+			return {
+				theme: template.content.firstElementChild?.getAttribute('data-bs-theme'),
+				host: [...host.classList],
+				item: [...requireValue(host.lastElementChild).classList],
+				items: host.children.length,
+			}
+		})
+		expect(new Set(placed.map(({ items }) => items))).toEqual(new Set([3]))
+		expect(new Set(placed.map(({ theme }) => theme))).toEqual(new Set(['light', 'dark']))
+		const hosts = new Set(placed.flatMap(({ host }) => host))
+		const items = new Set(placed.flatMap(({ item }) => item))
+		expect(
+			[group.flush, group.numbered, ...Object.values(group.horizontal)].filter(
+				(name) => !hosts.has(name),
+			),
+		).toEqual([])
+		expect(
+			[
+				...Object.values(group.item),
+				CLASS_NAMES.bootstrap.composables.active,
+				CLASS_NAMES.bootstrap.components.disabled,
+			].filter((name) => !items.has(name)),
+		).toEqual([])
+		const partial = new CSSStyleSheet()
+		partial.replaceSync(text.slice(0, text.lastIndexOf('@media')))
+		expect(() => buildDragCells(partial)).toThrow(`no min-width boundary for ${responsive.at(-1)}`)
+	})
+
+	it('visits each cell at its width, removes its fixture, and restores the viewport after a failure', async () => {
+		const start = [innerWidth, innerHeight]
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(
+			responsive
+				.map(
+					(name, index) =>
+						`@media (min-width: ${600 + index}px) { .${name} { flex-direction: row } }`,
+				)
+				.join(' '),
+		)
+		const cells = buildDragCells(sheet).filter(({ name }) =>
+			['plain light', `${responsive[0]} at 599px dark`, `${responsive[1]} at 601px light`].includes(
+				name,
+			),
+		)
+		const visited: unknown[] = []
+		await visitDragCells(cells, (host, cell) => {
+			visited.push([cell.name, host.isConnected, innerWidth])
+		})
+		expect(visited).toEqual(cells.map(({ name, width }) => [name, true, width ?? start[0]]))
+		expect([innerWidth, innerHeight]).toEqual(start)
+		expect(document.querySelector('[data-vn-drag]')).toBeNull()
+		await expect(
+			visitDragCells(cells.slice(1), () => {
+				throw new Error('Visitor refused the cell')
+			}),
+		).rejects.toThrow('Visitor refused the cell')
+		expect([innerWidth, innerHeight]).toEqual(start)
+		expect(document.querySelector('[data-vn-drag]')).toBeNull()
+	})
+
+	it('reads the item box, the numbered marker, and the radii, and sees a border change the box', () => {
+		const adopted = adoptSheet(
+			"li { display: block; box-sizing: content-box; width: 10px; height: 5px; border: 0 solid; border-radius: 1px 2px 3px 4px } li::before { content: 'A' } li.raised { border-top-width: 2px }",
+		)
+		teardown.add(() => adopted.release())
+		const fixture = render('<ul><li></li></ul>')
+		teardown.add(() => fixture.remove())
+		const item = requireValue(fixture.querySelector('li'))
+		const reading = readDragItem(item)
+		const { x, y } = item.getBoundingClientRect()
+		expect(reading).toEqual({
+			box: [x, y, 10, 5],
+			marker: '"A"',
+			radii: ['1px', '2px', '3px', '4px'],
+		})
+		item.classList.add('raised')
+		expect(readDragItem(item).box).toEqual([x, y, 10, 7])
 	})
 })

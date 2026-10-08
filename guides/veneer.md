@@ -1564,7 +1564,7 @@ owns routing.
 Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
 grab, end, pointer press, keyboard, and command routes take a direct child.
 
-The module exposes these data attributes. It ships no stylesheet for their states.
+The module exposes these data attributes, and the `./styles` sheet paints each one.
 
 | Attribute          | Location                  | Values and behavior                                                                                      |
 | ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -1574,6 +1574,62 @@ The module exposes these data attributes. It ships no stylesheet for their state
 | `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end.               |
 
 Empty hosts refuse external and cross-host drags because no source item belongs to them.
+
+The `./styles` sheet paints the sortable through two partials. The `src/styles/surfaces/_drag.scss`
+partial writes the `surfaces` layer and keys on the markup alone, so it applies before any script
+runs. The `src/styles/composables/_drag.scss` partial writes the `composables` layer and keys on the
+state attributes the controller writes. Both layers follow the `bootstrap` layer, so each rule wins
+over Bootstrap's normal declarations by layer order, with no `!important` declaration and no added
+specificity. The following table lists each rule:
+
+| Selectors                                                                      | Layer         | Result                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[data-vn-drag] > [draggable='true']`, `[data-vn-drag] > * [draggable='true']` | `surfaces`    | A handle inside a host item takes `cursor: grab`, `touch-action: none`, and `user-select: none`. A handle inside an `[aria-disabled='true']` item takes `cursor: default`.                                           |
+| `[data-vn-drag] > [data-vn-dragging]`                                          | `composables` | The source item takes `opacity: var(--vn-drag-opacity)` through the `transition` mixin, which writes `transition: none` under `prefers-reduced-motion: reduce`.                                                      |
+| `[data-vn-drag] > [data-vn-insert]`                                            | `composables` | The item's `::after` pseudo-element draws the line as a border of `--vn-drag-size` on the edge the attribute names. It is absolutely positioned, takes no pointer events, and stacks over `.list-group-item.active`. |
+| `[data-vn-drag][data-vn-over]`                                                 | `composables` | The host takes a background of the line color mixed with `transparent` in the `oklab` space.                                                                                                                         |
+| `[data-vn-drag][data-vn-over]:not(:has(> *))`                                  | `composables` | An empty host takes a dashed outline of `--vn-drag-size` in the line color.                                                                                                                                          |
+
+The line uses `::after` because `.list-group-numbered` owns `::before`, and it uses a border
+because a border keeps the item's box and survives forced colors. The item keeps its box, its
+numbered marker, and its corner radii with the attribute on. The partials declare the following
+component-scoped properties on the `[data-vn-drag]` host, and you can override each one on the host:
+
+| Property            | Default                            | Use                                                        |
+| ------------------- | ---------------------------------- | ---------------------------------------------------------- |
+| `--vn-drag-size`    | `calc(var(--bs-border-width) * 2)` | The width of the insertion line and the empty-host outline |
+| `--vn-drag-opacity` | `0.5`                              | The opacity of the source item                             |
+
+The line color resolves on the item through
+`var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)))`. The sheet declares no
+`--vn-drag-color` property, so you can set one on the host or on an item to choose the color.
+Bootstrap's `.list-group` class sets `--bs-list-group-active-bg`, and each
+`list-group-item-COLOR` class, where COLOR names a theme color, sets it again on the item, so a
+contextual item retints its line with no per-color rule. On an `.active` item the line uses
+`--bs-list-group-active-color`, which contrasts with the active background. The over tint and the
+empty-host outline use the same chain.
+
+Under `forced-colors: active`, the line and the empty-host outline use the `Highlight` system
+color. No rule draws with `box-shadow`, which forced colors remove. Bootstrap writes each utility as
+an `!important` declaration outside every layer, so a utility on the same element and property
+wins over these rules: an author `opacity-25` class on a dragged item keeps its opacity.
+
+The [surface proofs](../tests/src/styles/surfaces/drag.test.ts) and the
+[composable proofs](../tests/src/styles/composables/drag.test.ts) run under Chromium 141 and 153
+with the built `./bootstrap` and `./styles` sheets adopted. They render a variation matrix built
+from `CLASS_NAMES.bootstrap`: the plain, flush, numbered, and horizontal list groups, each
+`list-group-horizontal-BREAKPOINT` class at the widths on both sides of its boundary in the
+Bootstrap sheet, each `list-group-item-*` class, `.active`, and `.disabled`, in the light and
+dark modes. The proofs set the state attributes directly, because the attributes are the contract.
+The `sets the grab cursor, touch action, and selection on every handle of every list-group variant`
+case reads the handles, and the
+`draws the line on the named edge of every list-group variant without moving the item` case reads
+the line's width, color, and geometry on every edge of every cell. The
+`dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`
+case reads the dim, the reduced-motion transition, and the utility yield. The
+`keeps the line in the system highlight under forced colors, where a box-shadow line vanishes` case
+and the `tints the over host and outlines an empty one, in the system highlight under forced colors`
+case read the forced-colors paint.
 
 The [module proofs](../tests/src/browser/drags/Drag.test.ts) drive real pointer input and keys,
 read prevention and grab refusals, verify event indexes and position text, and retain an edited
@@ -1889,14 +1945,36 @@ and the owned layers; see the [styles proofs](../tests/src/styles/index.test.ts)
 `./styles` sheet carries no `data-vn-theme` selector; see the
 [theme pack proofs](../tests/src/styles/themes/index.test.ts). The
 `resolves the same cascade in all 6 sheet permutations` case pins that a `surfaces` rule wins over
-a `bootstrap` rule on the same class in every load order.
+a `bootstrap` rule on the same class in every load order. The
+`places every at-rule inside an owned layer and nests no layer, beside planted controls` case pins
+that every at-rule the sheet writes sits inside an owned layer and that no owned layer nests another.
+
+The sheet holds the following partials:
+
+| Partial                  | Layer         | Rules                                                                 |
+| ------------------------ | ------------- | --------------------------------------------------------------------- |
+| `surfaces/_drag.scss`    | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
+| `composables/_drag.scss` | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
+
+§ Sortable list states the selectors, the `--vn-drag-*` properties, and the proofs. Each partial
+writes its folder's layer a single time, as the
+`writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case and
+the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
+case pin. Each partial reaches Bootstrap through `var(--bs-*)` references alone, loads nothing from
+`src/bootstrap`, and calls none of its mixins, because those mixins write the `bootstrap` layer or
+`!important` declarations outside every layer. A partial generates a variant set with one `@each`
+over a shared list, and reads the token a Bootstrap variant already sets instead of generating a rule
+per variant. Every `transition` declaration goes through the `transition` mixin, which writes
+`transition: none` under `prefers-reduced-motion: reduce`, and every animation goes through the
+`reduced-motion` mixin.
 
 Your overrides over the sheet resolve as the following table states:
 
-| Override                                    | Result                                        | Proof                                                            |
-| ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| An unlayered normal rule at any specificity | Wins over every rule the sheet writes         | `lets an unlayered rule beat both faces (consumer position: %s)` |
-| A rule in a layer later in the order        | Wins over an earlier layer at any specificity | `resolves the same cascade in all 6 sheet permutations`          |
+| Override                                             | Result                                                                                     | Proof                                                                                                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| An unlayered normal rule at any specificity          | Wins over every rule the sheet writes                                                      | `lets an unlayered rule beat both faces (consumer position: %s)`                                                             |
+| A rule in a layer later in the order                 | Wins over an earlier layer at any specificity                                              | `resolves the same cascade in all 6 sheet permutations`                                                                      |
+| A Bootstrap utility on the same element and property | Wins over the sheet's declaration, because the utility is `!important` outside every layer | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility` |
 
 ## Theme packs
 
@@ -1990,7 +2068,8 @@ statement before it imports anything; see
 ## Showcase
 
 The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
-one sheet, the built `./bootstrap` sheet, in the light and dark color modes. The `app/browser`
+the built `./bootstrap` sheet, in the light and dark color modes. The built `./styles` sheet follows
+it and paints the native modules' state attributes. The `app/browser`
 application builds it, and the
 [browser journeys](../tests/app/browser/integration.test.ts) prove it. The page uses Bootstrap's
 classes alone: its markup carries no stylesheet of its own and no `style` attribute at rest, as the
@@ -2228,14 +2307,14 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen                 | Control                                                                                            | Result                                                                                                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
-| Native sortable list     | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
-| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
-| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                           |
-| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                           |
-| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`               | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                  |
+| Specimen                 | Control                                                                                            | Result                                                                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                 |
+| Native sortable list     | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line. |
+| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                 |
+| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                 |
+| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                 |
+| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`               | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                        |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the

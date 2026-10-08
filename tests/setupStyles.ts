@@ -1,5 +1,8 @@
 import type { Departure } from './setup.js'
 import { requireValue } from '@orkestrel/test'
+import { readStyle, render } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { page } from 'vitest/browser'
 import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
 /**
@@ -465,4 +468,196 @@ export function collectLayerClasses(
 		}
 	}
 	return new Map([...layers].map(([layer, names]) => [layer, [...names].sort()]))
+}
+
+/** Carries one at-rule that places a name rather than a condition, with the layer it sits in. */
+export interface SheetAtPlacement {
+	/** Carries the at-keyword, such as `@keyframes` or `@layer`. */
+	readonly keyword: string
+	/** Carries the animation, property, counter style, or font family name, the qualified layer names a layer rule declares joined by `, `, or an empty string for any other at-rule. */
+	readonly name: string
+	readonly layer: string | undefined
+}
+
+/**
+ * Reads every at-rule that is neither a style rule nor a conditional group, with its enclosing layer.
+ * @param sheet - The parsed sheet.
+ * @returns At-rules in source order, layer statements and blocks included, with qualified layer names.
+ * @remarks Media, supports, container, scope, and starting-style rules only carry conditions, so their children are read and they are not.
+ * @example
+ * ```ts
+ * readAtPlacement(new CSSStyleSheet()) // []
+ * ```
+ */
+export function readAtPlacement(sheet: CSSStyleSheet): readonly SheetAtPlacement[] {
+	const entries: SheetAtPlacement[] = []
+	for (const { rule, layer } of scanSheetRules(sheet)) {
+		if (
+			rule instanceof CSSStyleRule ||
+			rule instanceof CSSNestedDeclarations ||
+			rule instanceof CSSConditionRule ||
+			rule instanceof CSSScopeRule ||
+			rule instanceof CSSStartingStyleRule
+		)
+			continue
+		const names =
+			rule instanceof CSSLayerBlockRule
+				? [rule.name]
+				: rule instanceof CSSLayerStatementRule
+					? Array.from(rule.nameList)
+					: undefined
+		const name =
+			names !== undefined
+				? names.map((entry) => (layer === undefined ? entry : `${layer}.${entry}`)).join(', ')
+				: rule instanceof CSSKeyframesRule ||
+					  rule instanceof CSSPropertyRule ||
+					  rule instanceof CSSCounterStyleRule
+					? rule.name
+					: rule instanceof CSSFontFaceRule
+						? rule.style.getPropertyValue('font-family')
+						: ''
+		entries.push({ keyword: /^@[\w-]+/u.exec(rule.cssText)?.[0] ?? '', name, layer })
+	}
+	return entries
+}
+
+/** Names the physical edges the sortable insertion line can take. */
+export const DRAG_EDGES = Object.freeze(['top', 'right', 'bottom', 'left'] as const)
+
+/** Carries one sortable host variant: its markup, the viewport width it needs, and the axis it lays out on. */
+export interface DragCell {
+	readonly name: string
+	readonly markup: string
+	/** Carries the viewport width a responsive class needs, or `undefined` when the variant answers to no breakpoint. */
+	readonly width: number | undefined
+	/** Reports whether Bootstrap lays the items out in a row at that width. */
+	readonly row: boolean
+}
+
+/**
+ * Builds the sortable variation matrix from the Bootstrap class registry and the sheet's breakpoints.
+ * @param sheet - The parsed Bootstrap sheet, whose `min-width` media rules carry each responsive horizontal list-group class.
+ * @returns One cell per list-group variant in the light and dark modes, with each responsive horizontal class at the widths on both sides of its boundary.
+ * @throws Thrown when the sheet carries no `min-width` boundary for a responsive horizontal class.
+ * @remarks Each cell renders a `ul.list-group` sortable host with a draggable item, an `aria-disabled` item holding a handle, and a last item holding a handle that carries the variant's item classes.
+ * @example
+ * ```ts
+ * buildDragCells(sheet).find(({ width }) => width === 575)?.row // false
+ * ```
+ */
+export function buildDragCells(sheet: CSSStyleSheet): readonly DragCell[] {
+	const group = CLASS_NAMES.bootstrap.components.list.group
+	const entries = scanSheetRules(sheet)
+	const variants: Array<
+		Omit<DragCell, 'markup'> & { readonly host: string; readonly item: string }
+	> = [
+		{ name: 'plain', host: '', item: '', width: undefined, row: false },
+		{ name: group.flush, host: group.flush, item: '', width: undefined, row: false },
+		{ name: group.numbered, host: group.numbered, item: '', width: undefined, row: false },
+		{
+			name: group.horizontal.base,
+			host: group.horizontal.base,
+			item: '',
+			width: undefined,
+			row: true,
+		},
+	]
+	for (const [key, name] of Object.entries(group.horizontal)) {
+		if (key === 'base') continue
+		const condition = entries.find(
+			({ rule }) => rule instanceof CSSStyleRule && rule.selectorText === `.${name}`,
+		)?.context
+		const boundary = Number(/min-width:\s*(\d+)px/u.exec(condition ?? '')?.[1])
+		if (!Number.isSafeInteger(boundary))
+			throw new Error(`The sheet carries no min-width boundary for ${name}`)
+		variants.push(
+			{
+				name: `${name} at ${boundary - 1}px`,
+				host: name,
+				item: '',
+				width: boundary - 1,
+				row: false,
+			},
+			{ name: `${name} at ${boundary}px`, host: name, item: '', width: boundary, row: true },
+		)
+	}
+	for (const [key, name] of Object.entries(group.item)) {
+		if (key !== 'base') variants.push({ name, host: '', item: name, width: undefined, row: false })
+	}
+	for (const name of [
+		CLASS_NAMES.bootstrap.composables.active,
+		CLASS_NAMES.bootstrap.components.disabled,
+	]) {
+		variants.push({ name, host: '', item: name, width: undefined, row: false })
+	}
+	return ['light', 'dark'].flatMap((theme) =>
+		variants.map(({ host, item, ...variant }) => ({
+			...variant,
+			name: `${variant.name} ${theme}`,
+			markup: `<div data-bs-theme="${theme}"><ul class="${[group.base, host].join(' ').trim()}" data-vn-drag aria-label="Dispatch priorities"><li class="${group.item.base}" draggable="true">Review orders</li><li class="${group.item.base}" aria-disabled="true"><button type="button" draggable="true">Move Prepare labels</button></li><li class="${[group.item.base, item].join(' ').trim()}"><button type="button" draggable="true">Move Pack parcels</button></li></ul></div>`,
+		})),
+	)
+}
+
+/**
+ * Renders each sortable cell at its viewport width and hands its host to a visitor.
+ * @param cells - The cells to visit in order.
+ * @param visit - Reads one rendered host; its fixture is removed after the visitor returns or throws.
+ * @returns A promise resolving after every cell is visited and the starting viewport is restored.
+ * @throws The visitor's failure, after its fixture is removed and the starting viewport restored.
+ * @remarks A cell with no width renders at the starting viewport.
+ * @example
+ * ```ts
+ * await visitDragCells(buildDragCells(sheet), (host) => host.lastElementChild)
+ * ```
+ */
+export async function visitDragCells(
+	cells: readonly DragCell[],
+	visit: (host: HTMLUListElement, cell: DragCell) => void,
+): Promise<void> {
+	const { innerWidth: width, innerHeight: height } = window
+	try {
+		for (const cell of cells) {
+			const target = cell.width ?? width
+			if (innerWidth !== target) await page.viewport(target, height)
+			const fixture = render(cell.markup)
+			try {
+				visit(requireValue(fixture.querySelector('ul')), cell)
+			} finally {
+				fixture.remove()
+			}
+		}
+	} finally {
+		if (innerWidth !== width || innerHeight !== height) await page.viewport(width, height)
+	}
+}
+
+/** Carries the item geometry that a sortable indicator must leave unchanged. */
+export interface DragItemReading {
+	/** Carries the border box as x, y, width, and height. */
+	readonly box: readonly number[]
+	/** Carries the computed `::before` content, which `.list-group-numbered` owns. */
+	readonly marker: string
+	/** Carries the corner radii clockwise from the top-left corner. */
+	readonly radii: readonly string[]
+}
+
+/**
+ * Reads the box, the `::before` content, and the corner radii of a sortable item.
+ * @param item - A rendered item.
+ * @returns The reading the indicator's geometry proof compares with the attribute off and on.
+ * @example
+ * ```ts
+ * readDragItem(item).marker // 'none'
+ * ```
+ */
+export function readDragItem(item: Element): DragItemReading {
+	const { x, y, width, height } = item.getBoundingClientRect()
+	return {
+		box: [x, y, width, height],
+		marker: readStyle(item, 'content', '::before'),
+		radii: ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((corner) =>
+			readStyle(item, `border-${corner}-radius`),
+		),
+	}
 }

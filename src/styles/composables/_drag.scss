@@ -1,0 +1,73 @@
+@use '../mixins' as *;
+
+// Each contextual list-group item sets its own active background, so the line follows it unasked.
+$color: var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)));
+
+// The engine writes the physical edge it measured, so no rule depends on a list's axis or breakpoint.
+$edges: (
+	top: left right,
+	right: top bottom,
+	bottom: left right,
+	left: top bottom,
+);
+
+@layer composables {
+	[data-vn-drag] {
+		--vn-drag-size: calc(var(--bs-border-width) * 2);
+		--vn-drag-opacity: 0.5;
+	}
+
+	[data-vn-drag] > [data-vn-dragging] {
+		opacity: var(--vn-drag-opacity);
+
+		@include transition(opacity 0.15s linear);
+	}
+
+	[data-vn-drag] > [data-vn-insert] {
+		position: relative;
+	}
+
+	// The line sits on ::after because .list-group-numbered owns ::before, and a border keeps the
+	// item's box and survives forced colors where a box-shadow does not.
+	[data-vn-drag] > [data-vn-insert]::after {
+		position: absolute;
+		z-index: 3;
+		pointer-events: none;
+		content: '';
+		border: 0 solid $color;
+	}
+
+	[data-vn-drag] > .active[data-vn-insert]::after {
+		border-color: var(--bs-list-group-active-color);
+	}
+
+	@each $edge, $cross in $edges {
+		[data-vn-drag] > [data-vn-insert='#{$edge}']::after {
+			#{$edge}: 0;
+			border-#{$edge}-width: var(--vn-drag-size);
+
+			@each $side in $cross {
+				#{$side}: 0;
+			}
+		}
+	}
+
+	[data-vn-drag][data-vn-over] {
+		background-color: color-mix(in oklab, #{$color} 15%, transparent);
+	}
+
+	[data-vn-drag][data-vn-over]:not(:has(> *)) {
+		outline: var(--vn-drag-size) dashed $color;
+	}
+
+	@media (forced-colors: active) {
+		[data-vn-drag] > [data-vn-insert]::after,
+		[data-vn-drag] > .active[data-vn-insert]::after {
+			border-color: Highlight;
+		}
+
+		[data-vn-drag][data-vn-over]:not(:has(> *)) {
+			outline-color: Highlight;
+		}
+	}
+}
