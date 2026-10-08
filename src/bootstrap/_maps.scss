@@ -1,0 +1,155 @@
+// Mirrors Bootstrap 5.3.8's scss/_variables.scss and scss/_maps.scss for CSS-free variant data.
+$grays: (
+	'100': var(--bs-gray-100),
+	'200': var(--bs-gray-200),
+	'300': var(--bs-gray-300),
+	'400': var(--bs-gray-400),
+	'500': var(--bs-gray-500),
+	'600': var(--bs-gray-600),
+	'700': var(--bs-gray-700),
+	'800': var(--bs-gray-800),
+	'900': var(--bs-gray-900),
+) !default;
+
+$colors: (
+	'blue': var(--bs-blue),
+	'indigo': var(--bs-indigo),
+	'purple': var(--bs-purple),
+	'pink': var(--bs-pink),
+	'red': var(--bs-red),
+	'orange': var(--bs-orange),
+	'yellow': var(--bs-yellow),
+	'green': var(--bs-green),
+	'teal': var(--bs-teal),
+	'cyan': var(--bs-cyan),
+	'black': var(--bs-black),
+	'white': var(--bs-white),
+	'gray': var(--bs-gray),
+	'gray-dark': var(--bs-gray-dark),
+) !default;
+
+$theme-colors: (
+	'primary': var(--bs-primary),
+	'secondary': var(--bs-secondary),
+	'success': var(--bs-success),
+	'info': var(--bs-info),
+	'warning': var(--bs-warning),
+	'danger': var(--bs-danger),
+	'light': var(--bs-light),
+	'dark': var(--bs-dark),
+) !default;
+
+$theme-colors-text: (
+	'primary': var(--bs-primary-text-emphasis),
+	'secondary': var(--bs-secondary-text-emphasis),
+	'success': var(--bs-success-text-emphasis),
+	'info': var(--bs-info-text-emphasis),
+	'warning': var(--bs-warning-text-emphasis),
+	'danger': var(--bs-danger-text-emphasis),
+	'light': var(--bs-light-text-emphasis),
+	'dark': var(--bs-dark-text-emphasis),
+) !default;
+
+$theme-colors-bg-subtle: (
+	'primary': var(--bs-primary-bg-subtle),
+	'secondary': var(--bs-secondary-bg-subtle),
+	'success': var(--bs-success-bg-subtle),
+	'info': var(--bs-info-bg-subtle),
+	'warning': var(--bs-warning-bg-subtle),
+	'danger': var(--bs-danger-bg-subtle),
+	'light': var(--bs-light-bg-subtle),
+	'dark': var(--bs-dark-bg-subtle),
+) !default;
+
+$theme-colors-border-subtle: (
+	'primary': var(--bs-primary-border-subtle),
+	'secondary': var(--bs-secondary-border-subtle),
+	'success': var(--bs-success-border-subtle),
+	'info': var(--bs-info-border-subtle),
+	'warning': var(--bs-warning-border-subtle),
+	'danger': var(--bs-danger-border-subtle),
+	'light': var(--bs-light-border-subtle),
+	'dark': var(--bs-dark-border-subtle),
+) !default;
+
+$grid-breakpoints: (
+	xs: 0,
+	sm: 576px,
+	md: 768px,
+	lg: 992px,
+	xl: 1200px,
+	xxl: 1400px,
+) !default;
+
+$breakpoint-tokens: (
+	xs: var(--bs-breakpoint-xs),
+	sm: var(--bs-breakpoint-sm),
+	md: var(--bs-breakpoint-md),
+	lg: var(--bs-breakpoint-lg),
+	xl: var(--bs-breakpoint-xl),
+	xxl: var(--bs-breakpoint-xxl),
+) !default;
+
+$container-max-widths: (
+	sm: 540px,
+	md: 720px,
+	lg: 960px,
+	xl: 1140px,
+	xxl: 1320px,
+) !default;
+
+$spacers: (
+	0: 0,
+	1: 0.25rem,
+	2: 0.5rem,
+	3: 1rem,
+	4: 1.5rem,
+	5: 3rem,
+) !default;
+
+$border-widths: (
+	1: 1px,
+	2: 2px,
+	3: 3px,
+	4: 4px,
+	5: 5px,
+) !default;
+
+$font-sizes: (
+	1: 2.5rem,
+	2: 2rem,
+	3: 1.75rem,
+	4: 1.5rem,
+	5: 1.25rem,
+	6: 1rem,
+) !default;
+
+$display-font-sizes: (
+	1: 5rem,
+	2: 4.5rem,
+	3: 4rem,
+	4: 3.5rem,
+	5: 3rem,
+	6: 2.5rem,
+) !default;
+
+$position-values: (
+	0: 0,
+	50: 50%,
+	100: 100%,
+) !default;
+
+$aspect-ratios: (
+	'1x1': 100%,
+	'4x3': calc(3 / 4 * 100%),
+	'16x9': calc(9 / 16 * 100%),
+	'21x9': calc(9 / 21 * 100%),
+) !default;
+
+$zindex-levels: (
+	n1: -1,
+	0: 0,
+	1: 1,
+	2: 2,
+	3: 3,
+) !default;

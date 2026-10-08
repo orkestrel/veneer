@@ -1720,6 +1720,23 @@ carries no theme pack; import the `./styles/themes` sheet for packs. The sheet c
 statement, as the `ships its declared order and writes no foreign layer or Bootstrap declarations`
 case pins; see the [styles proofs](../tests/src/styles/index.test.ts).
 
+The styles face can load `src/bootstrap/_maps.scss` through a relative Sass load. Every other
+load between the faces is refused, and the Bootstrap compilation barrel doesn't load the maps
+partial. Upstream Bootstrap Sass and package-specifier loads remain refused in the styles face.
+The `admits only the Bootstrap maps module from styles and reports every other crossing` case
+pins the exception; see the [conformance proofs](../tests/conformance.test.ts).
+
+The maps partial emits no CSS and mirrors Bootstrap 5.3.8's `$grays`, `$colors`, `$theme-colors`,
+`$theme-colors-text`, `$theme-colors-bg-subtle`, `$theme-colors-border-subtle`, `$grid-breakpoints`,
+`$container-max-widths`, `$spacers`, `$border-widths`, `$font-sizes`, `$display-font-sizes`,
+`$position-values`, `$aspect-ratios`, and `$zindex-levels` maps in upstream key order. Each map
+declares `!default`. A value uses `var(--bs-NAME)` where the built Bootstrap sheet declares a root
+custom property for that key; otherwise it keeps the upstream literal. The `$grid-breakpoints`
+map keeps literal lengths for media queries, and its `$breakpoint-tokens` twin holds
+`var(--bs-breakpoint-*)` values under the same keys. The `pins the ordered keys and resolved values of $%s`
+case reads the committed fixture, and the `references only custom properties declared on the built sheet root`
+case checks the token references; see the [conformance proofs](../tests/conformance.test.ts).
+
 Import the built sheet from CSS:
 
 ```css

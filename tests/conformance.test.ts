@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { dirname, relative, resolve } from 'node:path'
 import { requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
+import maps from './fixtures/bootstrap/maps.json'
 import {
 	LAYER_STATEMENT,
 	stripCharset,
@@ -669,12 +670,177 @@ describe('src vue entry', () => {
 	})
 })
 
-describe('styles face boundaries', () => {
-	it('refuses every Sass load between styles faces', () => {
+describe('bootstrap maps', () => {
+	it('loads alone without emitting CSS and exposes only the pinned maps', () => {
+		expect(compileEntry("@use 'src/bootstrap/maps';")).toBe('')
+		const compiled = compileEntry(`
+			@use 'sass:meta';
+			@use 'src/bootstrap/maps';
+			.maps { @each $name, $value in meta.module-variables('maps') { --#{$name}: present; } }
+		`)
+		expect([...compiled.matchAll(/--([\w-]+): present;/gu)].map((match) => match[1])).toEqual(
+			Object.keys(maps),
+		)
+	})
+
+	it.each(Object.entries(maps))('pins the ordered keys and resolved values of $%s', (name, pin) => {
+		const compiled = compileEntry(`
+			@use 'sass:meta';
+			@use 'src/bootstrap/maps';
+			.probe {
+				@each $key, $value in maps.$${name} {
+					--key-#{$key}: #{$value};
+					--kind-#{$key}: #{meta.type-of($key)};
+				}
+			}
+		`)
+		const entries = [...compiled.matchAll(/--key-([\w-]+): ([^;]+);/gu)]
+		expect(entries.map((entry) => entry[1])).toEqual(pin.keys.map(String))
+		expect(entries.map((entry) => entry[2])).toEqual(pin.values)
+		expect([...compiled.matchAll(/--kind-[\w-]+: ([^;]+);/gu)].map((entry) => entry[1])).toEqual(
+			pin.keys.map((key) => typeof key),
+		)
 		expect(
-			scanStyleLoads(readStyleSources()).map(
-				(load) => `${load.file}:${load.line} ${load.statement} -> ${load.target}`,
+			compileEntry(
+				`@use 'src/bootstrap/maps' with ($${name}: ()); .probe { @each $key, $value in maps.$${name} { --key-#{$key}: #{$value}; } }`,
 			),
-		).toEqual([])
+		).toBe('')
+	})
+
+	it('references only custom properties declared on the built sheet root', () => {
+		const built = loadSheet(BOOTSTRAP_SHEET_PATH, BOOTSTRAP_BUILD_SCRIPT)
+		const root = new Set<string>()
+		let reading = false
+		for (const statement of collectStatements(built + '\n.component { --bs-component-only: 0; }')) {
+			if (statement.endsWith('{')) reading = /(?:^|,\s*):root(?:\s*,|\s*\{)/u.test(statement)
+			else if (reading && statement.startsWith('--')) root.add(statement.split(':')[0] ?? '')
+		}
+		expect(root.has('--bs-primary')).toBe(true)
+		expect(root.has('--bs-breakpoint-sm')).toBe(true)
+		expect(root.has('--bs-component-only')).toBe(false)
+		const compiled = compileEntry(`
+			@use 'sass:meta';
+			@use 'src/bootstrap/maps';
+			.probe {
+				@each $name, $map in meta.module-variables('maps') {
+					@each $key, $value in $map { --#{$name}-#{$key}: #{$value}; }
+				}
+			}
+		`)
+		const references = [...compiled.matchAll(/var\((--bs-[\w-]+)\)/gu)]
+		expect(references.length).toBeGreaterThan(0)
+		for (const reference of references) expect(root.has(requireValue(reference[1]))).toBe(true)
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			const control = scratch.write(
+				'_maps.scss',
+				readFileSync(resolve(WORKSPACE_ROOT, 'src/bootstrap/_maps.scss'), 'utf8').replace(
+					'var(--bs-primary)',
+					'var(--bs-component-only)',
+				),
+			)
+			const changed = compileEntry(
+				`@use '${control}' as maps; .probe { @each $key, $value in maps.$theme-colors { --#{$key}: #{$value}; } }`,
+			)
+			expect(
+				[...changed.matchAll(/var\((--bs-[\w-]+)\)/gu)].every((match) =>
+					root.has(requireValue(match[1])),
+				),
+			).toBe(false)
+		} finally {
+			scratch.destroy()
+		}
+	})
+
+	it('generates a theme declaration for every upstream key through one each loop', () => {
+		const compiled = compileEntry(`
+			@use 'src/bootstrap/maps';
+			.variants { @each $key, $value in maps.$theme-colors { --variant-#{$key}: #{$value}; } }
+		`)
+		expect(collectStatements(compiled)).toEqual([
+			'.variants {',
+			...maps['theme-colors'].keys.map(
+				(key, index) => `--variant-${key}: ${maps['theme-colors'].values[index]};`,
+			),
+		])
+	})
+})
+
+describe('styles face boundaries', () => {
+	it('admits only the Bootstrap maps module from styles and reports every other crossing', () => {
+		const scratch = createScratch({ parent: resolve(WORKSPACE_ROOT, 'tmp') })
+		try {
+			scratch.write(
+				'src/styles/_allowed.scss',
+				"@use '../bootstrap/maps';\n@forward '../bootstrap/./_maps.scss';",
+			)
+			scratch.write(
+				'src/styles/_refused.scss',
+				"@use '../bootstrap/tokens';\n@use 'pkg:bootstrap/scss/maps';\n@use 'pkg:@orkestrel/veneer/bootstrap/scss';\n@use 'src/bootstrap/reset';\n@use 'src/bootstrap';",
+			)
+			scratch.write('src/bootstrap/index.scss', "@use 'maps';\n@use '../styles/tokens';")
+			for (const [index, files] of [readStyleSources(), readStyleSources(scratch.path)].entries()) {
+				const violations = []
+				for (const [file, source] of files) {
+					const targets = new Map<string, string>()
+					const normalized = source.replace(
+						/'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"/gu,
+						(literal) => {
+							const target = literal.slice(1, -1)
+							const path = resolve(
+								WORKSPACE_ROOT,
+								target.startsWith('src/') ? '' : dirname(file),
+								target,
+							).replaceAll('\\', '/')
+							const module = path.replace(/\.scss$/u, '').replace(/\/_([^/]+)$/u, '/$1')
+							const matchesMaps =
+								module === resolve(WORKSPACE_ROOT, 'src/bootstrap/maps').replaceAll('\\', '/')
+							const styles = file.startsWith('src/styles/')
+							const packaged = /^(?:pkg:|@orkestrel\/veneer\/|bootstrap(?:\/|$))/u.test(target)
+							const opposite = resolve(
+								WORKSPACE_ROOT,
+								styles ? 'src/bootstrap' : 'src/styles',
+							).replaceAll('\\', '/')
+							const crossing = path === opposite || path.startsWith(opposite + '/')
+							if (!packaged && !crossing && !(matchesMaps && !styles)) return literal
+							if (!packaged && styles && matchesMaps) return "'sass:map'"
+							// Route forbidden targets through the existing lexer while retaining their diagnostic spelling.
+							const alias =
+								'./' +
+								relative(
+									dirname(resolve(WORKSPACE_ROOT, file)),
+									resolve(
+										WORKSPACE_ROOT,
+										styles ? 'src/bootstrap' : 'src/styles',
+										`load-${targets.size}`,
+									),
+								).replaceAll('\\', '/')
+							targets.set(alias, target)
+							return `'${alias}'`
+						},
+					)
+					for (const load of scanStyleLoads(new Map([[file, normalized]]))) {
+						violations.push(
+							`${load.file}:${load.line} ${load.statement} -> ${targets.get(load.target) ?? load.target}`,
+						)
+					}
+				}
+				expect(violations.sort()).toEqual(
+					index === 0
+						? []
+						: [
+								'src/bootstrap/index.scss:1 @use -> maps',
+								'src/bootstrap/index.scss:2 @use -> ../styles/tokens',
+								'src/styles/_refused.scss:1 @use -> ../bootstrap/tokens',
+								'src/styles/_refused.scss:2 @use -> pkg:bootstrap/scss/maps',
+								'src/styles/_refused.scss:3 @use -> pkg:@orkestrel/veneer/bootstrap/scss',
+								'src/styles/_refused.scss:4 @use -> src/bootstrap/reset',
+								'src/styles/_refused.scss:5 @use -> src/bootstrap',
+							],
+				)
+			}
+		} finally {
+			scratch.destroy()
+		}
 	})
 })

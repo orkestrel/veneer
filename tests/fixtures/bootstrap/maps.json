@@ -1,0 +1,143 @@
+{
+	"grays": {
+		"keys": ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+		"values": [
+			"var(--bs-gray-100)",
+			"var(--bs-gray-200)",
+			"var(--bs-gray-300)",
+			"var(--bs-gray-400)",
+			"var(--bs-gray-500)",
+			"var(--bs-gray-600)",
+			"var(--bs-gray-700)",
+			"var(--bs-gray-800)",
+			"var(--bs-gray-900)"
+		]
+	},
+	"colors": {
+		"keys": [
+			"blue",
+			"indigo",
+			"purple",
+			"pink",
+			"red",
+			"orange",
+			"yellow",
+			"green",
+			"teal",
+			"cyan",
+			"black",
+			"white",
+			"gray",
+			"gray-dark"
+		],
+		"values": [
+			"var(--bs-blue)",
+			"var(--bs-indigo)",
+			"var(--bs-purple)",
+			"var(--bs-pink)",
+			"var(--bs-red)",
+			"var(--bs-orange)",
+			"var(--bs-yellow)",
+			"var(--bs-green)",
+			"var(--bs-teal)",
+			"var(--bs-cyan)",
+			"var(--bs-black)",
+			"var(--bs-white)",
+			"var(--bs-gray)",
+			"var(--bs-gray-dark)"
+		]
+	},
+	"theme-colors": {
+		"keys": ["primary", "secondary", "success", "info", "warning", "danger", "light", "dark"],
+		"values": [
+			"var(--bs-primary)",
+			"var(--bs-secondary)",
+			"var(--bs-success)",
+			"var(--bs-info)",
+			"var(--bs-warning)",
+			"var(--bs-danger)",
+			"var(--bs-light)",
+			"var(--bs-dark)"
+		]
+	},
+	"theme-colors-text": {
+		"keys": ["primary", "secondary", "success", "info", "warning", "danger", "light", "dark"],
+		"values": [
+			"var(--bs-primary-text-emphasis)",
+			"var(--bs-secondary-text-emphasis)",
+			"var(--bs-success-text-emphasis)",
+			"var(--bs-info-text-emphasis)",
+			"var(--bs-warning-text-emphasis)",
+			"var(--bs-danger-text-emphasis)",
+			"var(--bs-light-text-emphasis)",
+			"var(--bs-dark-text-emphasis)"
+		]
+	},
+	"theme-colors-bg-subtle": {
+		"keys": ["primary", "secondary", "success", "info", "warning", "danger", "light", "dark"],
+		"values": [
+			"var(--bs-primary-bg-subtle)",
+			"var(--bs-secondary-bg-subtle)",
+			"var(--bs-success-bg-subtle)",
+			"var(--bs-info-bg-subtle)",
+			"var(--bs-warning-bg-subtle)",
+			"var(--bs-danger-bg-subtle)",
+			"var(--bs-light-bg-subtle)",
+			"var(--bs-dark-bg-subtle)"
+		]
+	},
+	"theme-colors-border-subtle": {
+		"keys": ["primary", "secondary", "success", "info", "warning", "danger", "light", "dark"],
+		"values": [
+			"var(--bs-primary-border-subtle)",
+			"var(--bs-secondary-border-subtle)",
+			"var(--bs-success-border-subtle)",
+			"var(--bs-info-border-subtle)",
+			"var(--bs-warning-border-subtle)",
+			"var(--bs-danger-border-subtle)",
+			"var(--bs-light-border-subtle)",
+			"var(--bs-dark-border-subtle)"
+		]
+	},
+	"grid-breakpoints": {
+		"keys": ["xs", "sm", "md", "lg", "xl", "xxl"],
+		"values": ["0", "576px", "768px", "992px", "1200px", "1400px"]
+	},
+	"breakpoint-tokens": {
+		"keys": ["xs", "sm", "md", "lg", "xl", "xxl"],
+		"values": [
+			"var(--bs-breakpoint-xs)",
+			"var(--bs-breakpoint-sm)",
+			"var(--bs-breakpoint-md)",
+			"var(--bs-breakpoint-lg)",
+			"var(--bs-breakpoint-xl)",
+			"var(--bs-breakpoint-xxl)"
+		]
+	},
+	"container-max-widths": {
+		"keys": ["sm", "md", "lg", "xl", "xxl"],
+		"values": ["540px", "720px", "960px", "1140px", "1320px"]
+	},
+	"spacers": {
+		"keys": [0, 1, 2, 3, 4, 5],
+		"values": ["0", "0.25rem", "0.5rem", "1rem", "1.5rem", "3rem"]
+	},
+	"border-widths": {
+		"keys": [1, 2, 3, 4, 5],
+		"values": ["1px", "2px", "3px", "4px", "5px"]
+	},
+	"font-sizes": {
+		"keys": [1, 2, 3, 4, 5, 6],
+		"values": ["2.5rem", "2rem", "1.75rem", "1.5rem", "1.25rem", "1rem"]
+	},
+	"display-font-sizes": {
+		"keys": [1, 2, 3, 4, 5, 6],
+		"values": ["5rem", "4.5rem", "4rem", "3.5rem", "3rem", "2.5rem"]
+	},
+	"position-values": { "keys": [0, 50, 100], "values": ["0", "50%", "100%"] },
+	"aspect-ratios": {
+		"keys": ["1x1", "4x3", "16x9", "21x9"],
+		"values": ["100%", "75%", "56.25%", "42.8571428571%"]
+	},
+	"zindex-levels": { "keys": ["n1", 0, 1, 2, 3], "values": ["-1", "0", "1", "2", "3"] }
+}
