@@ -86,4 +86,30 @@ describe('sortable surfaces', () => {
 		teardown.add(() => early.release())
 		expect(readStyle(inside, 'cursor')).toBe('pointer')
 	})
+
+	it('keeps one item content height on an empty grouped host and none on an empty ungrouped host', () => {
+		const fixture = render(
+			'<ul class="list-group" data-vn-drag="parcels" aria-label="Packing queue"><li class="list-group-item">Desk lamp</li></ul><ul class="list-group" data-vn-drag="parcels" aria-label="Loading dock"></ul><ul class="list-group" data-vn-drag aria-label="Held parcels"></ul>',
+		)
+		teardown.add(() => fixture.remove())
+		const [full, grouped, single] = Array.from(fixture.children)
+		if (!full || !grouped || !single) throw new Error('Missing hosts')
+		expect([grouped, single].map((host) => host.getBoundingClientRect().height)).toEqual([0, 0])
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const item = requireValue(full.firstElementChild)
+		const content =
+			2 * Number.parseFloat(readStyle(item, 'padding-top')) +
+			Number.parseFloat(readStyle(item, 'line-height'))
+		expect(content).toBeGreaterThan(0)
+		expect([grouped, single].map((host) => host.getBoundingClientRect().height)).toEqual([
+			content,
+			0,
+		])
+		expect(readStyle(grouped, 'min-block-size')).toBe(`${content}px`)
+		grouped.append(item)
+		expect(readStyle(grouped, 'min-block-size')).not.toBe(`${content}px`)
+	})
 })

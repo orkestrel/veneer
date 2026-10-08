@@ -1475,8 +1475,11 @@ the host, with the accessible name `Sort status`, and removes it on teardown. Be
 announcement, the controller restores the output to that position if it has moved or been removed.
 Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and children with
 `role="listitem"`. The owned output stays outside the item indexes and list ownership.
-The `data-vn-drag` value is reserved for a later group-transfer unit. The controller reads only its
-presence and exchanges nothing between hosts, including hosts whose values match.
+Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an item can move
+between the hosts of its group. An empty value forms no group, so that host accepts only its own
+items. The group order is the hosts' document order. No payload and no shared record carry a
+transferred item: the target host admits the element its group's source marked with
+`data-vn-dragging`, and only while the source controller's session holds that element.
 
 Write `draggable="true"` on each item or on its grip handle. The module never adds or removes
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
@@ -1511,6 +1514,15 @@ the list alone. An out-of-range press emits no events. Each completed move keeps
 announces `Moved to position N of M`,
 where `N` is the item's one-based position and `M` counts the authored items.
 
+In a group, the Alt+Arrow pair that crosses the list axis moves the focused item to the previous
+or next host in document order: Alt+ArrowLeft and Alt+ArrowRight for a column axis, and
+Alt+ArrowUp and Alt+ArrowDown for a row axis. The pair reads document order, not the hosts'
+on-screen placement. The item keeps its index in the target host, clamped to that host's length,
+and focus stays on the handle. A press at either end of the group emits no events. A host outside
+every group leaves the crossing pair alone. The target host writes its own announcement as
+`Moved to LIST, position N of M`, where `LIST` is the target's `aria-labelledby` text or, without
+one, its `aria-label` value. A target with neither label announces `Moved to position N of M`.
+
 Command buttons provide the single-pointer path for WCAG 2.5.7 without dragging or Alt chords.
 Place a `button[command][commandfor]` inside an item and point its `commandfor` attribute at
 the host's `id`. The route uses the button's `commandForElement` reference when the platform
@@ -1519,17 +1531,21 @@ The target must be a `[data-vn-drag]` host in the button's realm. The moved item
 button's ancestor that is a direct child of that host. A button outside an item, or a target
 that isn't a sortable host, does nothing. Command buttons need no `draggable` attribute.
 
-The `command` attribute accepts `--previous`, `--next`, `--first`, and `--last` exactly.
-These commands move in DOM order regardless of the host's writing mode, direction, or flex
-reversal. A command that would leave the item in place or move it beyond either end emits
+The `command` attribute accepts `--previous`, `--next`, `--first`, `--last`, `--backward`, and
+`--forward` exactly. These commands move in DOM order regardless of the host's writing mode,
+direction, or flex reversal. The `--backward` and `--forward` commands move the item to the
+previous or next host of its group, as the crossing keys do. A transfer leaves each button's
+`commandfor` attribute naming the host the item left, so the route accepts a `commandfor` value
+that names any host of the group and serves the host that holds the button's item. A command that would leave the item in place or move it beyond either end emits
 nothing, as does an unknown command. Each admitted command emits `start`, then the cancelable
 `move` with `by: 'command'`, then `end`. A prevented `start` emits nothing further; a prevented
 `move` ends with `moved: false`. Both leave the order and button focus unchanged. A completed
 move keeps focus on the button and writes the same position announcement as the pointer and
 keyboard paths. Alt+Home and Alt+End aren't sortable commands.
 
-The pointer path accepts only a session that started in the same host. It sets both transfer
-effects to `move`, writes no payload, and refuses external text and files. Item midpoints resolve
+The pointer path accepts a session that started in the same host or in a host of its group. It
+sets both transfer effects to `move`, writes no payload, and refuses external text and files.
+A drop on a group host moves the item into that host at the hovered slot. Item midpoints resolve
 the insertion slot throughout the host, including padding, gaps, and items with
 `pointer-events: none`. The axis is read from computed style for each hover and drop.
 The `findSlot` helper makes this decision from readonly rectangles, a point, the axis, and the
@@ -1546,11 +1562,11 @@ See the Escape row in Native departures.
 
 The host receives these events through the shared `emitEvent` dispatcher.
 
-| Event           | Detail                     | Behavior                                                                                                                                                                                                                                                                                                        |
-| --------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start.vn.drag` | `item`                     | Fires before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                      |
-| `move.vn.drag`  | `item`, `from`, `to`, `by` | Fires before each DOM move. The indexes are zero-based; `from` is the old index and `to` is the insertion index after removing the item from its old slot. `by` is `pointer`, `keyboard`, or `command`. Prevention leaves the DOM unchanged, so a data-owning application can prevent and render its own order. |
-| `end.vn.drag`   | `item`, `moved`            | Fires after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                                      |
+| Event           | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.drag` | `item`                               | Fires on the source host before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                                                                                                                                     |
+| `move.vn.drag`  | `item`, `source`, `from`, `to`, `by` | Fires on the target host before each DOM move. `source` is the host the item leaves, which is the event's host for a move within one list. The indexes are zero-based; `from` indexes the source and `to` is the insertion index in the target after removing the item from its old slot. `by` is `pointer`, `keyboard`, or `command`. Prevention leaves both hosts unchanged, so a data-owning application can prevent and render its own order. |
+| `end.vn.drag`   | `item`, `moved`                      | Fires on the source host after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                                                                                                                                                     |
 
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
@@ -1568,12 +1584,13 @@ The module exposes these data attributes, and the `./styles` sheet paints each o
 
 | Attribute          | Location                  | Values and behavior                                                                                      |
 | ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `data-vn-drag`     | Host                      | Presence boots the composed plugin; the value is reserved.                                               |
+| `data-vn-drag`     | Host                      | Presence boots the composed plugin; equal non-empty values form a group.                                 |
 | `data-vn-dragging` | Source item               | Empty while the item is grabbed; removed when the session ends.                                          |
 | `data-vn-insert`   | Item adjacent to the slot | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot. |
 | `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end.               |
 
-Empty hosts refuse external and cross-host drags because no source item belongs to them.
+An empty host refuses external drags and drags from outside its group. An empty group host accepts
+an item from its group at index 0.
 
 The `./styles` sheet paints the sortable through two partials. The `src/styles/surfaces/_drag.scss`
 partial writes the `surfaces` layer and keys on the markup alone, so it applies before any script
@@ -1587,6 +1604,7 @@ specificity. The following table lists each rule:
 | `[data-vn-drag] > [draggable='true']`, `[data-vn-drag] > * [draggable='true']` | `surfaces`    | A handle inside a host item takes `cursor: grab`, `touch-action: none`, and `user-select: none`. A handle inside an `[aria-disabled='true']` item takes `cursor: default`.                                           |
 | `[data-vn-drag] > [data-vn-dragging]`                                          | `composables` | The source item takes `opacity: var(--vn-drag-opacity)` through the `transition` mixin, which writes `transition: none` under `prefers-reduced-motion: reduce`.                                                      |
 | `[data-vn-drag] > [data-vn-insert]`                                            | `composables` | The item's `::after` pseudo-element draws the line as a border of `--vn-drag-size` on the edge the attribute names. It is absolutely positioned, takes no pointer events, and stacks over `.list-group-item.active`. |
+| `[data-vn-drag]:not([data-vn-drag='']):not(:has(> *))`                         | `composables` | An empty group host takes a `min-block-size` of one list-group item's content height, so it keeps an area that can receive a drop.                                                                                   |
 | `[data-vn-drag][data-vn-over]`                                                 | `composables` | The host takes a background of the line color mixed with `transparent` in the `oklab` space.                                                                                                                         |
 | `[data-vn-drag][data-vn-over]:not(:has(> *))`                                  | `composables` | An empty host takes a dashed outline of `--vn-drag-size` in the line color.                                                                                                                                          |
 
@@ -1635,8 +1653,9 @@ The [module proofs](../tests/src/browser/drags/Drag.test.ts) drive real pointer 
 read prevention and grab refusals, verify event indexes and position text, and retain an edited
 input's value and focus through `moveBefore`. The [routing proofs](../tests/src/browser/drags/plugins.test.ts)
 read command order, detail, announcements, focus, prevention, target refusals, and native listener
-acquisition and release, external and cross-host refusals, a real nested-child
-crossing, and Escape during a native drag. The [purity proof](../tests/src/browser/drags/index.test.ts)
+acquisition and release, external refusals, group transfers by native drag, crossing keys, and
+transfer commands, refusals between hosts outside one group, a real nested-child crossing, and
+Escape during a native drag. The [purity proof](../tests/src/browser/drags/index.test.ts)
 reads every Bootstrap root source file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/drags/factories.test.ts) covers configured identity and owned-output
 cleanup. Touch dragging on Android is not established by these desktop Chromium proofs.

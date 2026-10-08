@@ -35,3 +35,22 @@ it('returns no slot without a source or another item', () => {
 		}),
 	).toBeUndefined()
 })
+
+it('counts every slot for a source from another list, including an empty list', () => {
+	expect(
+		findSlot({
+			boxes: [],
+			point: { x: 0, y: 0 },
+			axis: { horizontal: false, reversed: false },
+			source: undefined,
+		}),
+	).toEqual({ index: 0, edge: 'bottom' })
+	expect(
+		findSlot({
+			boxes: DRAG_SLOT_BOXES.slice(0, 1),
+			point: { x: 100, y: 100 },
+			axis: { horizontal: false, reversed: false },
+			source: undefined,
+		}),
+	).toEqual({ index: 1, edge: 'bottom' })
+})

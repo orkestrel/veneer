@@ -26,7 +26,19 @@ export function createDragPlugin(): PluginInterface<Drag> {
 					const host = Reflect.has(trigger, 'commandForElement')
 						? trigger.commandForElement
 						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
-					return host instanceof realm.HTMLElement && host.matches('[data-vn-drag]') ? [host] : []
+					if (!(host instanceof realm.HTMLElement) || !host.matches('[data-vn-drag]')) return []
+					// A transfer leaves the button naming the host the item left, so any host of the
+					// named group that holds the button's item serves the command.
+					const group = host.getAttribute('data-vn-drag')
+					let item = trigger.parentElement
+					while (item?.parentElement && !item.parentElement.matches('[data-vn-drag]'))
+						item = item.parentElement
+					const holder = item?.parentElement
+					return group &&
+						holder instanceof realm.HTMLElement &&
+						holder.getAttribute('data-vn-drag') === group
+						? [holder]
+						: [host]
 				},
 				execute: (component, interaction) => {
 					let item = interaction.trigger.parentElement

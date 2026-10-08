@@ -179,4 +179,290 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="native-board-title">
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col">
+						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Packing queue</span>
+						<ul
+							id="packing-queue"
+							class="list-group"
+							data-vn-drag="parcels"
+							aria-label="Packing queue"
+						>
+							<li
+								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								aria-label="Desk lamp"
+							>
+								<button
+									type="button"
+									class="btn btn-link text-body"
+									draggable="true"
+									aria-label="Move Desk lamp"
+								>
+									<span aria-hidden="true">⠿</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--previous"
+									commandfor="packing-queue"
+									aria-label="Move Desk lamp up"
+								>
+									<span aria-hidden="true">↑</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--next"
+									commandfor="packing-queue"
+									aria-label="Move Desk lamp down"
+								>
+									<span aria-hidden="true">↓</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--backward"
+									commandfor="packing-queue"
+									aria-label="Move Desk lamp to the previous list"
+								>
+									<span aria-hidden="true">←</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--forward"
+									commandfor="packing-queue"
+									aria-label="Move Desk lamp to the next list"
+								>
+									<span aria-hidden="true">→</span>
+								</button>
+								<span>Desk lamp</span>
+							</li>
+							<li
+								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								aria-label="Trail boots"
+							>
+								<button
+									type="button"
+									class="btn btn-link text-body"
+									draggable="true"
+									aria-label="Move Trail boots"
+								>
+									<span aria-hidden="true">⠿</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--previous"
+									commandfor="packing-queue"
+									aria-label="Move Trail boots up"
+								>
+									<span aria-hidden="true">↑</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--next"
+									commandfor="packing-queue"
+									aria-label="Move Trail boots down"
+								>
+									<span aria-hidden="true">↓</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--backward"
+									commandfor="packing-queue"
+									aria-label="Move Trail boots to the previous list"
+								>
+									<span aria-hidden="true">←</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--forward"
+									commandfor="packing-queue"
+									aria-label="Move Trail boots to the next list"
+								>
+									<span aria-hidden="true">→</span>
+								</button>
+								<span>Trail boots</span>
+							</li>
+							<li
+								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								aria-label="Gift wrap"
+							>
+								<button
+									type="button"
+									class="btn btn-link text-body"
+									draggable="true"
+									aria-label="Move Gift wrap"
+								>
+									<span aria-hidden="true">⠿</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--previous"
+									commandfor="packing-queue"
+									aria-label="Move Gift wrap up"
+								>
+									<span aria-hidden="true">↑</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--next"
+									commandfor="packing-queue"
+									aria-label="Move Gift wrap down"
+								>
+									<span aria-hidden="true">↓</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--backward"
+									commandfor="packing-queue"
+									aria-label="Move Gift wrap to the previous list"
+								>
+									<span aria-hidden="true">←</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--forward"
+									commandfor="packing-queue"
+									aria-label="Move Gift wrap to the next list"
+								>
+									<span aria-hidden="true">→</span>
+								</button>
+								<span>Gift wrap</span>
+							</li>
+						</ul>
+					</div>
+					<div class="col">
+						<span class="d-block small fw-semibold mb-2" aria-hidden="true">Loading dock</span>
+						<ul
+							id="loading-dock"
+							class="list-group"
+							data-vn-drag="parcels"
+							aria-label="Loading dock"
+						>
+							<li
+								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								aria-label="Garden hose"
+							>
+								<button
+									type="button"
+									class="btn btn-link text-body"
+									draggable="true"
+									aria-label="Move Garden hose"
+								>
+									<span aria-hidden="true">⠿</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--previous"
+									commandfor="loading-dock"
+									aria-label="Move Garden hose up"
+								>
+									<span aria-hidden="true">↑</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--next"
+									commandfor="loading-dock"
+									aria-label="Move Garden hose down"
+								>
+									<span aria-hidden="true">↓</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--backward"
+									commandfor="loading-dock"
+									aria-label="Move Garden hose to the previous list"
+								>
+									<span aria-hidden="true">←</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--forward"
+									commandfor="loading-dock"
+									aria-label="Move Garden hose to the next list"
+								>
+									<span aria-hidden="true">→</span>
+								</button>
+								<span>Garden hose</span>
+							</li>
+							<li
+								class="list-group-item d-flex flex-wrap align-items-center gap-2"
+								aria-label="Book bundle"
+							>
+								<button
+									type="button"
+									class="btn btn-link text-body"
+									draggable="true"
+									aria-label="Move Book bundle"
+								>
+									<span aria-hidden="true">⠿</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--previous"
+									commandfor="loading-dock"
+									aria-label="Move Book bundle up"
+								>
+									<span aria-hidden="true">↑</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--next"
+									commandfor="loading-dock"
+									aria-label="Move Book bundle down"
+								>
+									<span aria-hidden="true">↓</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--backward"
+									commandfor="loading-dock"
+									aria-label="Move Book bundle to the previous list"
+								>
+									<span aria-hidden="true">←</span>
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary"
+									command="--forward"
+									commandfor="loading-dock"
+									aria-label="Move Book bundle to the next list"
+								>
+									<span aria-hidden="true">→</span>
+								</button>
+								<span>Book bundle</span>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="native-board-title" class="d-block fw-semibold">Parcel board</span>
+				<span class="d-block text-body-secondary"
+					>Drag a grip into the other list, or use the left and right arrow buttons. Focus a grip
+					and use Alt + Arrow Left or Right to move a parcel to the other list at the same
+					position.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

@@ -535,6 +535,65 @@ describe('showcase journeys', () => {
 		}
 	}, 60_000)
 
+	it('moves a parcel across the board by pointer, keyboard, and command', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const scope = createVeneer(document, {
+			plugins: [...createBootstrapPlugins(), createDragPlugin()],
+		})
+		const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
+		const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
+		expect(queue.getAttribute('data-vn-drag')).toBe(dock.getAttribute('data-vn-drag'))
+		try {
+			await userEvent.dragAndDrop(
+				resolveRendered('button', 'Move Desk lamp'),
+				resolveRendered('button', 'Move Garden hose'),
+				{
+					targetPosition: {
+						x: 10,
+						y: resolveRendered('button', 'Move Garden hose').getBoundingClientRect().height * 0.75,
+					},
+				},
+			)
+			expect(
+				[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
+			).toEqual([
+				['Trail boots', 'Gift wrap'],
+				['Garden hose', 'Desk lamp', 'Book bundle'],
+			])
+			expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
+			await clickAccessible('button', 'Move Desk lamp')
+			await pressKeys('{Alt>}{ArrowLeft}{/Alt}')
+			expect(
+				[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
+			).toEqual([
+				['Trail boots', 'Desk lamp', 'Gift wrap'],
+				['Garden hose', 'Book bundle'],
+			])
+			expect(document.activeElement).toBe(resolveAccessible('button', 'Move Desk lamp'))
+			expect(queue.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 2 of 3')
+			await clickAccessible('button', 'Move Gift wrap to the next list')
+			expect(
+				[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
+			).toEqual([
+				['Trail boots', 'Desk lamp'],
+				['Garden hose', 'Book bundle', 'Gift wrap'],
+			])
+			expect(document.activeElement).toBe(
+				resolveAccessible('button', 'Move Gift wrap to the next list'),
+			)
+			expect(dock.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 3 of 3')
+			await clickAccessible('button', 'Move Gift wrap up')
+			expect(Array.from(dock.children, (item) => readName(item))).toEqual([
+				'Garden hose',
+				'Gift wrap',
+				'Book bundle',
+			])
+			expect(dock.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		} finally {
+			scope.destroy()
+		}
+	})
+
 	it('copies a text block, an edited field value, and a note through the copy buttons', async () => {
 		await buildJourney(OWN, CAPTURE)
 		const scope = createVeneer(document, {

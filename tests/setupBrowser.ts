@@ -149,6 +149,77 @@ export function renderDragCommands(): HTMLElement {
 	)
 }
 
+/** Supplies the two lists of a sortable group fixture, in document order. */
+export const DRAG_GROUP_LISTS = Object.freeze([
+	{ id: 'packing-queue', label: 'Packing queue', items: ['Desk lamp', 'Trail boots', 'Gift wrap'] },
+	{ id: 'loading-dock', label: 'Loading dock', items: ['Garden hose', 'Book bundle'] },
+])
+
+/** Maps each sortable command a group fixture item carries to its visible arrow. */
+export const DRAG_GROUP_COMMANDS: Readonly<Record<string, string>> = Object.freeze({
+	'--previous': '↑',
+	'--next': '↓',
+	'--backward': '←',
+	'--forward': '→',
+})
+
+/**
+ * Reads the item labels of a sortable host in DOM order.
+ * @param host - Sortable host.
+ * @returns Each child's `aria-label` value.
+ */
+export function readDragNames(host: Element): ReadonlyArray<string | null> {
+	return Array.from(host.children, (child) => child.getAttribute('aria-label'))
+}
+
+/** Supplies host value pairs that form no group between two sortable hosts. */
+export const DRAG_GROUP_REFUSALS = Object.freeze([
+	{ name: 'different values', values: ['parcels', 'returns'] },
+	{ name: 'empty values', values: ['', ''] },
+])
+
+/** Supplies host layouts with the keys that cross their list axis. */
+export const DRAG_TRANSFER_AXES = Object.freeze([
+	{ name: 'column', style: '', backward: 'ArrowLeft', forward: 'ArrowRight', previous: 'ArrowUp' },
+	{
+		name: 'row',
+		style: 'display:flex;flex-direction:row',
+		backward: 'ArrowUp',
+		forward: 'ArrowDown',
+		previous: 'ArrowLeft',
+	},
+])
+
+/**
+ * Renders two labeled sortable hosts, one above the other, each item with a grip and command buttons.
+ * @param values - The `data-vn-drag` value of each host, in document order.
+ * @param style - Extra inline style for both hosts.
+ * @returns The detached fixture root.
+ */
+export function renderDragGroup(
+	values: readonly string[] = ['parcels', 'parcels'],
+	style = '',
+): HTMLElement {
+	return render(
+		DRAG_GROUP_LISTS.map(
+			({ id, label, items }, index) =>
+				`<ul id="${id}" data-vn-drag="${values[index] ?? ''}" aria-label="${label}" style="position:fixed;top:${20 + index * 180}px;left:20px;width:300px;min-height:80px;margin:0;padding:0;list-style:none;${style}">${items
+					.map(
+						(name) =>
+							`<li aria-label="${name}" style="height:40px;flex:0 0 auto"><button type="button" draggable="true" aria-label="Move ${name}">Grip</button>${Object.entries(
+								DRAG_GROUP_COMMANDS,
+							)
+								.map(
+									([command, arrow]) =>
+										`<button type="button" command="${command}" commandfor="${id}" aria-label="${name} ${command}">${arrow}</button>`,
+								)
+								.join('')}</li>`,
+					)
+					.join('')}</ul>`,
+		).join(''),
+	)
+}
+
 /** Supplies physical keyboard and pointer directions for sortable host layouts. */
 export const DRAG_AXIS_CASES = Object.freeze([
 	{ name: 'row-reverse', style: 'flex-direction:row-reverse', key: 'ArrowLeft', x: 0.25, y: 0.5 },
@@ -195,7 +266,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 	readonly name: string
 	readonly horizontal: boolean
 	readonly reversed: boolean
-	readonly source: number
+	readonly source: number | undefined
 	readonly coordinate: number
 	readonly expected: DragSlotResult | undefined
 }> = Object.freeze([
@@ -318,6 +389,38 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		source: 1,
 		coordinate: 50,
 		expected: undefined,
+	},
+	{
+		name: 'foreign start',
+		horizontal: false,
+		reversed: false,
+		source: undefined,
+		coordinate: -10,
+		expected: { index: 0, edge: 'top' },
+	},
+	{
+		name: 'foreign gap',
+		horizontal: false,
+		reversed: false,
+		source: undefined,
+		coordinate: 30,
+		expected: { index: 1, edge: 'top' },
+	},
+	{
+		name: 'foreign end',
+		horizontal: false,
+		reversed: false,
+		source: undefined,
+		coordinate: 110,
+		expected: { index: 3, edge: 'bottom' },
+	},
+	{
+		name: 'reversed horizontal foreign start',
+		horizontal: true,
+		reversed: true,
+		source: undefined,
+		coordinate: 110,
+		expected: { index: 0, edge: 'right' },
 	},
 ])
 

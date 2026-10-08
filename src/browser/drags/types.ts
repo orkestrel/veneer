@@ -13,8 +13,8 @@ export interface DragSlotInput {
 	readonly point: { readonly x: number; readonly y: number }
 	/** Describes the physical axis and whether DOM order runs backward along it. */
 	readonly axis: { readonly horizontal: boolean; readonly reversed: boolean }
-	/** Identifies the source's zero-based index in the rectangles. */
-	readonly source: number
+	/** Identifies the source's zero-based index in the rectangles, or undefined for an item from another list. */
+	readonly source: number | undefined
 }
 
 /** Describes an insertion among the remaining items and its adjacent physical edge. */
@@ -37,9 +37,10 @@ export interface DragInterface extends ComponentInterface {
 export interface DragEventMap {
 	/** Carries the item before a grab; prevention refuses the grab. */
 	readonly start: ComponentEvent<{ readonly item: HTMLElement }>
-	/** Carries zero-based indexes before and after a move; prevention leaves the DOM unchanged. */
+	/** Carries the source host, its index, and the target index before a move; prevention leaves the DOM unchanged. */
 	readonly move: ComponentEvent<{
 		readonly item: HTMLElement
+		readonly source: HTMLElement
 		readonly from: number
 		readonly to: number
 		readonly by: 'pointer' | 'keyboard' | 'command'

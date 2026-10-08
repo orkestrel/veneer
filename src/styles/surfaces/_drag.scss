@@ -10,4 +10,10 @@
 	[data-vn-drag] > [aria-disabled='true'] [draggable='true'] {
 		cursor: default;
 	}
+
+	// A grouped host receives items from its group, so an empty one keeps one item's content height
+	// as its drop area.
+	[data-vn-drag]:not([data-vn-drag='']):not(:has(> *)) {
+		min-block-size: calc(var(--bs-list-group-item-padding-y, 0px) * 2 + 1lh);
+	}
 }

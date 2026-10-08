@@ -16,6 +16,10 @@ import {
 	DRAG_COMMAND_REFUSALS,
 	DRAG_COMMAND_STAGES,
 	renderDragCommands,
+	DRAG_GROUP_REFUSALS,
+	DRAG_TRANSFER_AXES,
+	readDragNames,
+	renderDragGroup,
 } from '../../../setupBrowser.js'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 
@@ -397,32 +401,319 @@ it('command and drag listeners require composition and are released on destroy',
 	}
 })
 
-it('refuses external text and files and never exchanges between hosts even with matching group values', async () => {
-	const root = render(
-		'<div data-vn-drag="shared"><div draggable="true" style="padding:20px">First</div></div><div data-vn-drag="shared"><div style="padding:20px">Second</div></div>',
-	)
+it('refuses external text and files on a group host with no grabbed item', () => {
+	const root = renderDragGroup()
 	document.body.append(root)
-	const hosts = root.querySelectorAll<HTMLElement>('[data-vn-drag]')
-	const source = requireValue(hosts[0])
-	const destination = requireValue(hosts[1])
-	const first = requireValue(source.firstElementChild)
-	const second = requireValue(destination.firstElementChild)
-	const ends = createRecorder<readonly [Event]>()
-	source.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const hose = requireValue(destination.firstElementChild)
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	try {
 		const transfer = new DataTransfer()
-		transfer.setData('text/plain', 'foreign')
-		transfer.items.add(new File(['foreign'], 'foreign.txt'))
-		for (const name of ['dragenter', 'dragover', 'drop']) {
-			const event = createDragEvent(name, { dataTransfer: transfer })
-			second.dispatchEvent(event)
-			expect(event.defaultPrevented).toBe(false)
+		transfer.setData('text/plain', 'Courier manifest')
+		transfer.items.add(new File(['Courier manifest'], 'manifest.txt'))
+		for (const target of [destination, hose]) {
+			for (const name of ['dragenter', 'dragover', 'drop']) {
+				const event = createDragEvent(name, { dataTransfer: transfer })
+				target.dispatchEvent(event)
+				expect(event.defaultPrevented).toBe(false)
+			}
 		}
-		await userEvent.dragAndDrop(first, second)
-		expect(source.firstElementChild).toBe(first)
-		expect(destination.firstElementChild).toBe(second)
-		expect(ends.count).toBe(1)
+		expect(destination.hasAttribute('data-vn-over')).toBe(false)
+		expect(destination.firstElementChild).toBe(hose)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['none', 'move'])(
+	'transfers between group hosts by a real native drag with %s prevention, the source in the detail, and move on the target',
+	async (prevention) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const lamp = requireValue(source.firstElementChild)
+		const hose = requireValue(destination.firstElementChild)
+		const bundle = requireValue(destination.lastElementChild)
+		const events = createRecorder<readonly [string, Event]>()
+		const types: string[][] = []
+		for (const host of [source, destination])
+			for (const name of Object.values(DRAG_EVENTS))
+				host.addEventListener(name, (event) => events.handler(host.id, event))
+		root.addEventListener('dragstart', (event) => {
+			types.push(Array.from(event.dataTransfer?.types ?? []))
+		})
+		if (prevention === 'move')
+			destination.addEventListener(DRAG_EVENTS.move, (event) => event.preventDefault())
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await waitForCondition(
+				'group drag marks the target slot',
+				() => bundle.getAttribute('data-vn-insert') === 'top',
+			)
+			expect(destination.hasAttribute('data-vn-over')).toBe(true)
+			expect(source.hasAttribute('data-vn-over')).toBe(false)
+			expect(source.querySelector('[data-vn-insert]')).toBeNull()
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(hose, { x: 200, y: 30 }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('group drop ends the source session', () =>
+				events.calls.some(([, event]) => event.type === DRAG_EVENTS.end),
+			)
+			const moved = prevention === 'none'
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, source.id],
+				[DRAG_EVENTS.move, destination.id],
+				[DRAG_EVENTS.end, source.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				cancelable: true,
+				detail: { item: lamp, source, from: 0, to: 1, by: 'pointer' },
+			})
+			expect(events.calls[2]?.[1]).toMatchObject({ detail: { item: lamp, moved } })
+			expect(readDragNames(source)).toEqual(
+				moved ? ['Trail boots', 'Gift wrap'] : ['Desk lamp', 'Trail boots', 'Gift wrap'],
+			)
+			expect(readDragNames(destination)).toEqual(
+				moved ? ['Garden hose', 'Desk lamp', 'Book bundle'] : ['Garden hose', 'Book bundle'],
+			)
+			expect(destination.nextElementSibling?.textContent).toBe(
+				moved ? 'Moved to Loading dock, position 2 of 3' : '',
+			)
+			expect(source.nextElementSibling?.textContent).toBe('')
+			expect(types).toEqual([[]])
+			expect(root.querySelector('[data-vn-over], [data-vn-insert], [data-vn-dragging]')).toBeNull()
+		} finally {
+			await releaseNativeDrag(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('drops into an empty group host through native mouse input', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	destination.replaceChildren()
+	const boots = requireValue(source.children[1])
+	const moves = createRecorder<readonly [Event]>()
+	destination.addEventListener(DRAG_EVENTS.move, moves.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startNativeDrag(session, requireValue(boots.querySelector('[draggable]')))
+		await moveNativeDrag(session, destination, { x: 20, y: 40 })
+		await waitForCondition('empty group host takes the over state', () =>
+			destination.hasAttribute('data-vn-over'),
+		)
+		expect(root.querySelector('[data-vn-insert]')).toBeNull()
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(destination, { x: 20, y: 40 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		await waitForCondition('empty group host receives the item', () => moves.count === 1)
+		expect(Array.from(destination.children)).toEqual([boots])
+		expect(moves.calls[0]?.[0]).toMatchObject({
+			detail: { item: boots, source, from: 1, to: 0, by: 'pointer' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe(
+			'Moved to Loading dock, position 1 of 1',
+		)
+		expect(destination.hasAttribute('data-vn-over')).toBe(false)
+	} finally {
+		await releaseNativeDrag(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_GROUP_REFUSALS)(
+	'refuses a native drag between hosts with $name',
+	async ({ values }) => {
+		const root = renderDragGroup(values)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const lamp = requireValue(source.firstElementChild)
+		const hose = requireValue(destination.firstElementChild)
+		const order = [...Array.from(source.children), ...Array.from(destination.children)]
+		const ends = createRecorder<readonly [Event]>()
+		const targets = createRecorder<readonly [Event]>()
+		source.addEventListener(DRAG_EVENTS.end, ends.handler)
+		for (const name of Object.values(DRAG_EVENTS))
+			destination.addEventListener(name, targets.handler)
+		const mutations: MutationRecord[] = []
+		const observer = new MutationObserver((records) => mutations.push(...records))
+		observer.observe(destination, {
+			attributes: true,
+			subtree: true,
+			attributeFilter: ['data-vn-over', 'data-vn-insert'],
+		})
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await waitForCondition('refused drag still grabs the source', () =>
+				lamp.hasAttribute('data-vn-dragging'),
+			)
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(hose, { x: 200, y: 30 }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('refused drag ends the source session', () => ends.count === 1)
+			expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: lamp, moved: false } })
+			expect([...Array.from(source.children), ...Array.from(destination.children)]).toEqual(order)
+			expect(targets.count).toBe(0)
+			expect(mutations).toEqual([])
+			expect(destination.nextElementSibling?.textContent).toBe('')
+		} finally {
+			await releaseNativeDrag(session)
+			observer.disconnect()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_TRANSFER_AXES)(
+	'moves to the adjacent group host by the keys crossing $name hosts and keeps the grip focused',
+	async ({ style, backward, forward, previous }) => {
+		const root = renderDragGroup(['parcels', 'parcels'], style)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		requireValue(destination.lastElementChild).remove()
+		const wrap = requireValue(source.lastElementChild)
+		const grip = requireValue(wrap.querySelector<HTMLElement>('[draggable]'))
+		const events = createRecorder<readonly [string, Event]>()
+		for (const host of [source, destination])
+			for (const name of Object.values(DRAG_EVENTS))
+				host.addEventListener(name, (event) => events.handler(host.id, event))
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(grip)
+			await userEvent.keyboard(`{Alt>}{${backward}}{/Alt}`)
+			expect(events.count).toBe(0)
+			await userEvent.keyboard(`{Alt>}{${forward}}{/Alt}`)
+			expect(readDragNames(destination)).toEqual(['Garden hose', 'Gift wrap'])
+			expect(readDragNames(source)).toEqual(['Desk lamp', 'Trail boots'])
+			expect(document.activeElement).toBe(grip)
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, source.id],
+				[DRAG_EVENTS.move, destination.id],
+				[DRAG_EVENTS.end, source.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				detail: { item: wrap, source, from: 2, to: 1, by: 'keyboard' },
+			})
+			expect(destination.nextElementSibling?.textContent).toBe(
+				'Moved to Loading dock, position 2 of 2',
+			)
+			events.clear()
+			await userEvent.keyboard(`{Alt>}{${forward}}{/Alt}`)
+			expect(events.count).toBe(0)
+			await userEvent.keyboard(`{Alt>}{${backward}}{/Alt}`)
+			expect(readDragNames(source)).toEqual(['Desk lamp', 'Gift wrap', 'Trail boots'])
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, destination.id],
+				[DRAG_EVENTS.move, source.id],
+				[DRAG_EVENTS.end, destination.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				detail: { item: wrap, source: destination, from: 1, to: 1, by: 'keyboard' },
+			})
+			expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 2 of 3')
+			expect(document.activeElement).toBe(grip)
+			events.clear()
+			await userEvent.keyboard(`{Alt>}{${previous}}{/Alt}`)
+			expect(readDragNames(source)).toEqual(['Gift wrap', 'Desk lamp', 'Trail boots'])
+			expect(source.nextElementSibling?.textContent).toBe('Moved to position 1 of 3')
+			expect(events.calls[1]?.[1]).toMatchObject({ detail: { source, from: 1, to: 0 } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('moves to the adjacent group host by --forward and --backward and names the list from its label text', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const caption = document.createElement('p')
+	caption.id = 'dock-caption'
+	caption.innerHTML = 'Dock <b>bay</b>\n  two'
+	root.append(caption)
+	destination.setAttribute('aria-labelledby', 'dock-caption absent-caption')
+	source.removeAttribute('aria-label')
+	const lamp = requireValue(source.firstElementChild)
+	const next = requireValue(lamp.querySelector('[command="--next"]'))
+	const backward = requireValue(lamp.querySelector('[command="--backward"]'))
+	const forward = requireValue(lamp.querySelector('[command="--forward"]'))
+	const events = createRecorder<readonly [string, Event]>()
+	for (const host of [source, destination])
+		for (const name of Object.values(DRAG_EVENTS))
+			host.addEventListener(name, (event) => events.handler(host.id, event))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.click(backward)
+		expect(events.count).toBe(0)
+		await userEvent.click(forward)
+		expect(readDragNames(destination)).toEqual(['Desk lamp', 'Garden hose', 'Book bundle'])
+		expect(document.activeElement).toBe(forward)
+		expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+			[DRAG_EVENTS.start, source.id],
+			[DRAG_EVENTS.move, destination.id],
+			[DRAG_EVENTS.end, source.id],
+		])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { item: lamp, source, from: 0, to: 0, by: 'command' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe(
+			'Moved to Dock bay two, position 1 of 3',
+		)
+		events.clear()
+		expect(next.getAttribute('commandfor')).toBe(source.id)
+		await userEvent.click(next)
+		expect(readDragNames(destination)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { source: destination, from: 0, to: 1, by: 'command' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		events.clear()
+		await userEvent.click(forward)
+		expect(events.count).toBe(0)
+		await userEvent.click(backward)
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { item: lamp, source: destination, from: 1, to: 1, by: 'command' },
+		})
+		expect(source.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		expect(document.activeElement).toBe(backward)
+		events.clear()
+		await userEvent.click(backward)
+		expect(events.count).toBe(0)
 	} finally {
 		scope.destroy()
 		root.remove()

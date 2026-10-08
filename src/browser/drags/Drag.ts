@@ -85,32 +85,7 @@ export class Drag implements DragInterface {
 			} else if (event instanceof realm.DragEvent) {
 				if (event.type === 'dragstart') this.#start(event, item)
 				else if (event.type === 'dragend') this.end()
-				else if (this.#item?.parentElement === this.#element) {
-					if (event.type === 'dragleave') {
-						if (
-							!(event.relatedTarget instanceof realm.Node) ||
-							!this.#element.contains(event.relatedTarget)
-						) {
-							this.#clearIndicator()
-							this.#element.removeAttribute('data-vn-over')
-						}
-					} else if (event.type === 'drop') {
-						event.preventDefault()
-						let moved = false
-						try {
-							const slot = this.#slot(event)
-							if (slot && this.#item) moved = this.#relocate(this.#item, slot.index, 'pointer')
-						} finally {
-							this.#finish(moved)
-						}
-					} else if (event.type === 'dragenter' || event.type === 'dragover') {
-						event.preventDefault()
-						if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-						if (!this.#element.hasAttribute('data-vn-over'))
-							this.#element.setAttribute('data-vn-over', '')
-						this.#indicate(event)
-					}
-				}
+				else this.#target(event)
 			}
 		} finally {
 			this.#receiving = false
@@ -137,6 +112,42 @@ export class Drag implements DragInterface {
 		return Array.from(this.#element.children)
 	}
 
+	// Document order is the group order that the crossing keys and the transfer commands walk.
+	#group(): readonly Drag[] {
+		const group = this.#element.getAttribute('data-vn-drag')
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const controllers: Drag[] = []
+		if (!group) return controllers
+		for (const host of this.#element.ownerDocument.querySelectorAll('[data-vn-drag]')) {
+			const controller =
+				host instanceof realm.HTMLElement && host.getAttribute('data-vn-drag') === group
+					? this.#context.component(host)
+					: undefined
+			if (controller) controllers.push(controller)
+		}
+		return controllers
+	}
+
+	// The grabbed attribute identifies a transferred item, so no payload or shared record carries it.
+	#owner(): Drag | undefined {
+		if (this.#item?.parentElement === this.#element) return this
+		const group = this.#element.getAttribute('data-vn-drag')
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (!group) return undefined
+		for (const item of this.#element.ownerDocument.querySelectorAll('[data-vn-dragging]')) {
+			const host = item.parentElement
+			if (
+				!(host instanceof realm.HTMLElement) ||
+				host === this.#element ||
+				host.getAttribute('data-vn-drag') !== group
+			)
+				continue
+			const owner = this.#context.component(host)
+			if (owner && owner.#item === item) return owner
+		}
+		return undefined
+	}
+
 	#axis(): DragSlotInput['axis'] {
 		const style = (this.#element.ownerDocument.defaultView ?? window).getComputedStyle(
 			this.#element,
@@ -153,6 +164,18 @@ export class Drag implements DragInterface {
 					? (style.direction === 'rtl') !== (style.writingMode === 'sideways-lr')
 					: vertical && style.writingMode.endsWith('-rl')),
 		}
+	}
+
+	// Accessible name computation prefers aria-labelledby over aria-label.
+	#label(): string {
+		const document = this.#element.ownerDocument
+		const labelled = (this.#element.getAttribute('aria-labelledby') ?? '')
+			.split(/\s+/u)
+			.map((id) => document.getElementById(id)?.textContent ?? '')
+			.join(' ')
+		return (labelled.trim() ? labelled : (this.#element.getAttribute('aria-label') ?? ''))
+			.replace(/\s+/gu, ' ')
+			.trim()
 	}
 
 	#start(event: DragEvent, item: HTMLElement): void {
@@ -197,28 +220,62 @@ export class Drag implements DragInterface {
 		item.setAttribute('data-vn-dragging', '')
 	}
 
-	#slot(event: DragEvent): DragSlotResult | undefined {
+	#target(event: DragEvent): void {
+		const owner = this.#owner()
+		const item = owner && owner.#item
+		if (!owner || !item) return
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (event.type === 'dragleave') {
+			if (
+				!(event.relatedTarget instanceof realm.Node) ||
+				!this.#element.contains(event.relatedTarget)
+			) {
+				this.#clearIndicator()
+				this.#element.removeAttribute('data-vn-over')
+			}
+		} else if (event.type === 'drop') {
+			event.preventDefault()
+			let moved = false
+			try {
+				const slot = this.#slot(event, item)
+				if (slot) moved = this.#relocate(item, slot.index, 'pointer', owner)
+			} finally {
+				owner.#finish(moved)
+				if (owner !== this) this.#finish(false)
+			}
+		} else if (event.type === 'dragenter' || event.type === 'dragover') {
+			event.preventDefault()
+			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+			if (!this.#element.hasAttribute('data-vn-over'))
+				this.#element.setAttribute('data-vn-over', '')
+			this.#indicate(event, item)
+		}
+	}
+
+	#slot(event: DragEvent, item: HTMLElement): DragSlotResult | undefined {
 		const children = this.#children()
+		const source = children.indexOf(item)
 		return findSlot({
 			boxes: children.map((child) => child.getBoundingClientRect()),
 			point: { x: event.clientX, y: event.clientY },
 			axis: this.#axis(),
-			source: this.#item ? children.indexOf(this.#item) : -1,
+			source: source === -1 ? undefined : source,
 		})
 	}
 
-	#indicate(event: DragEvent): void {
-		const slot = this.#slot(event)
-		const remaining = this.#children().filter((child) => child !== this.#item)
-		const item = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
-		if (!slot || !item) {
+	#indicate(event: DragEvent, item: HTMLElement): void {
+		const slot = this.#slot(event, item)
+		const remaining = this.#children().filter((child) => child !== item)
+		const adjacent = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
+		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return
 		}
-		if (this.#indicator === item && item.getAttribute('data-vn-insert') === slot.edge) return
+		if (this.#indicator === adjacent && adjacent.getAttribute('data-vn-insert') === slot.edge)
+			return
 		this.#clearIndicator()
-		this.#indicator = item
-		item.setAttribute('data-vn-insert', slot.edge)
+		this.#indicator = adjacent
+		adjacent.setAttribute('data-vn-insert', slot.edge)
 	}
 
 	#command(event: MouseEvent, item: HTMLElement): void {
@@ -231,24 +288,13 @@ export class Drag implements DragInterface {
 		if (!button || !item.contains(button)) return
 		const children = this.#children()
 		const from = children.indexOf(item)
-		let to: number
-		switch (button.getAttribute('command')) {
-			case '--previous':
-				to = from - 1
-				break
-			case '--next':
-				to = from + 1
-				break
-			case '--first':
-				to = 0
-				break
-			case '--last':
-				to = children.length - 1
-				break
-			default:
-				return
-		}
-		this.#move(item, to, 'command')
+		const command = button.getAttribute('command')
+		if (command === '--previous') this.#move(item, from - 1, 'command')
+		else if (command === '--next') this.#move(item, from + 1, 'command')
+		else if (command === '--first') this.#move(item, 0, 'command')
+		else if (command === '--last') this.#move(item, children.length - 1, 'command')
+		else if (command === '--backward' || command === '--forward')
+			this.#cross(item, command === '--forward', 'command')
 	}
 
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
@@ -278,6 +324,13 @@ export class Drag implements DragInterface {
 		const { horizontal, reversed } = this.#axis()
 		const previous = horizontal ? 'ArrowLeft' : 'ArrowUp'
 		const next = horizontal ? 'ArrowRight' : 'ArrowDown'
+		const backward = horizontal ? 'ArrowUp' : 'ArrowLeft'
+		const forward = horizontal ? 'ArrowDown' : 'ArrowRight'
+		if ((event.key === backward || event.key === forward) && this.#group().length) {
+			event.preventDefault()
+			this.#cross(item, event.key === forward, 'keyboard')
+			return
+		}
 		if (event.key !== previous && event.key !== next) return
 		event.preventDefault()
 		const children = this.#children()
@@ -285,10 +338,28 @@ export class Drag implements DragInterface {
 		this.#move(item, to, 'keyboard')
 	}
 
-	#move(item: HTMLElement, to: number, by: DragEventMap['move']['detail']['by']): void {
-		const children = this.#children()
-		const from = children.indexOf(item)
-		if (from < 0 || from === to || to < 0 || to >= children.length) return
+	#cross(item: HTMLElement, forward: boolean, by: DragEventMap['move']['detail']['by']): void {
+		const group = this.#group()
+		const index = group.indexOf(this)
+		const target = index === -1 ? undefined : group[index + (forward ? 1 : -1)]
+		if (target)
+			this.#move(
+				item,
+				Math.min(this.#children().indexOf(item), target.#children().length),
+				by,
+				target,
+			)
+	}
+
+	#move(
+		item: HTMLElement,
+		to: number,
+		by: DragEventMap['move']['detail']['by'],
+		target: Drag = this,
+	): void {
+		const from = this.#children().indexOf(item)
+		const last = target.#children().filter((child) => child !== item).length
+		if (from < 0 || (target === this && from === to) || to < 0 || to > last) return
 		if (
 			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
 			this.destroyed ||
@@ -298,27 +369,35 @@ export class Drag implements DragInterface {
 		this.#item = item
 		let moved = false
 		try {
-			moved = this.#relocate(item, to, by)
+			moved = target.#relocate(item, to, by, this)
 		} finally {
 			this.#finish(moved)
 		}
 	}
 
-	#relocate(item: HTMLElement, to: number, by: DragEventMap['move']['detail']['by']): boolean {
+	// The target emits move and announces, while the owner's session holds the item and emits its end.
+	#relocate(
+		item: HTMLElement,
+		to: number,
+		by: DragEventMap['move']['detail']['by'],
+		owner: Drag,
+	): boolean {
+		const source = owner.#element
+		const from = owner.#children().indexOf(item)
+		if (from < 0 || (owner === this && from === to)) return false
 		const children = this.#children()
-		const from = children.indexOf(item)
-		if (from < 0 || from === to) return false
+		const snapshot = this.#snapshot(owner)
 		if (
-			emitEvent(this.#element, DRAG_EVENTS.move, { item, from, to, by }).defaultPrevented ||
+			emitEvent(this.#element, DRAG_EVENTS.move, { item, source, from, to, by }).defaultPrevented ||
 			this.destroyed ||
-			this.#item !== item
+			owner.#item !== item
 		)
 			return false
 		// An observer that renders synchronously owns the changed order.
-		const current = this.#children()
+		const current = this.#snapshot(owner)
 		if (
-			current.length !== children.length ||
-			current.some((child, index) => child !== children[index])
+			current.length !== snapshot.length ||
+			current.some((child, index) => child !== snapshot[index])
 		)
 			return false
 		const remaining = children.filter((child) => child !== item)
@@ -332,8 +411,17 @@ export class Drag implements DragInterface {
 			}
 		} else this.#insert(item, reference)
 		if (this.#output.previousElementSibling !== this.#element) this.#element.after(this.#output)
-		this.#output.value = `Moved to position ${to + 1} of ${children.length}`
+		const position = `position ${to + 1} of ${remaining.length + 1}`
+		const label = owner === this ? '' : this.#label()
+		this.#output.value = label ? `Moved to ${label}, ${position}` : `Moved to ${position}`
 		return true
+	}
+
+	// The target host separates the two lists, so an item a listener moves across them changes the reading.
+	#snapshot(owner: Drag): readonly Element[] {
+		return owner === this
+			? this.#children()
+			: [...owner.#children(), this.#element, ...this.#children()]
 	}
 
 	#insert(item: HTMLElement, reference: Element | null): void {

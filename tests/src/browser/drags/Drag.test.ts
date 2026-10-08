@@ -11,6 +11,8 @@ import {
 	moveNativeDrag,
 	releaseNativeDrag,
 	readCDPPoint,
+	readDragNames,
+	renderDragGroup,
 } from '../../../setupBrowser.js'
 
 it('refuses aria-disabled pointer and keyboard grabs and retains the item as a slot neighbor', async () => {
@@ -36,7 +38,13 @@ it('refuses aria-disabled pointer and keyboard grabs and retains the item as a s
 		expect(host.firstElementChild).toBe(first)
 		await userEvent.dragAndDrop(second, first, { targetPosition: { x: 200, y: 5 } })
 		expect(host.firstElementChild).toBe(second)
-		expect(moves.calls[0]?.[0].detail).toEqual({ item: second, from: 1, to: 0, by: 'pointer' })
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			item: second,
+			source: host,
+			from: 1,
+			to: 0,
+			by: 'pointer',
+		})
 		first.removeAttribute('aria-disabled')
 		await userEvent.dragAndDrop(handle, second, { targetPosition: { x: 10, y: 5 } })
 		expect(host.firstElementChild).toBe(first)
@@ -144,7 +152,13 @@ it('moves into the last slot after an item is appended after mount by keyboard a
 		await userEvent.click(second)
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.lastElementChild).toBe(second)
-		expect(moves.calls[0]?.[0].detail).toEqual({ item: second, from: 1, to: 2, by: 'keyboard' })
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			item: second,
+			source: host,
+			from: 1,
+			to: 2,
+			by: 'keyboard',
+		})
 		expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
 		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
 		moves.clear()
@@ -153,7 +167,13 @@ it('moves into the last slot after an item is appended after mount by keyboard a
 			targetPosition: { x: 10, y: third.getBoundingClientRect().height * 0.75 },
 		})
 		expect(host.lastElementChild).toBe(second)
-		expect(moves.calls[0]?.[0].detail).toEqual({ item: second, from: 1, to: 2, by: 'pointer' })
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			item: second,
+			source: host,
+			from: 1,
+			to: 2,
+			by: 'pointer',
+		})
 		expect(ends.calls[0]?.[0].detail).toEqual({ item: second, moved: true })
 		expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
 	} finally {
@@ -417,7 +437,13 @@ it('moves one place by a real pointer drag and by Alt+ArrowDown with matching in
 				.map((child) => child.textContent),
 		).toEqual(['Second', 'First', 'Third'])
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
-		expect(moves.calls[0]?.[0].detail).toEqual({ item: first, from: 0, to: 1, by: 'pointer' })
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			item: first,
+			source: host,
+			from: 0,
+			to: 1,
+			by: 'pointer',
+		})
 		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: true })
 		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
 		await userEvent.click(first)
@@ -425,7 +451,13 @@ it('moves one place by a real pointer drag and by Alt+ArrowDown with matching in
 		moves.clear()
 		order.clear()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
-		expect(moves.calls[0]?.[0].detail).toEqual({ item: first, from: 0, to: 1, by: 'keyboard' })
+		expect(moves.calls[0]?.[0].detail).toEqual({
+			item: first,
+			source: host,
+			from: 0,
+			to: 1,
+			by: 'keyboard',
+		})
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(document.activeElement).toBe(first)
 		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
@@ -581,6 +613,39 @@ it('uses row-axis keys and stops at either end without wrapping', async () => {
 		expect(host.children[1]).toBe(first)
 		expect(document.activeElement).toBe(first)
 	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ends a transfer without a controller move when a target listener renders the item itself', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const lamp = requireValue(source.querySelector<HTMLElement>(':scope > li'))
+	const grip = requireValue(lamp.querySelector('[draggable]'))
+	const ends = createRecorder<readonly [DragEventMap['end']]>()
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const drags = [source, destination].map((host) => createDrag(host, { on: { end: ends.handler } }))
+	destination.addEventListener(DRAG_EVENTS.move, () => destination.append(lamp), { once: true })
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(readDragNames(destination)).toEqual(['Garden hose', 'Book bundle', 'Desk lamp'])
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([{ item: lamp, moved: false }])
+		expect(destination.nextElementSibling?.textContent).toBe('')
+		// The listener's plain append drops focus, so the grip is focused again for the next key.
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}')
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap', 'Desk lamp'])
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([
+			{ item: lamp, moved: false },
+			{ item: lamp, moved: true },
+		])
+		expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 3 of 3')
+	} finally {
+		for (const drag of drags) drag.destroy()
 		scope.destroy()
 		root.remove()
 	}
