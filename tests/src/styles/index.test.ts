@@ -1,9 +1,11 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue } from '@orkestrel/test'
+import { TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER, LAYER_STATEMENT } from '../../setup.js'
+import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../setup.js'
 import {
 	adoptSheet,
+	collectSheetNames,
 	readAtPlacement,
 	readLayerNames,
 	readPlacement,
@@ -82,7 +84,55 @@ describe('styles entry', () => {
 		}
 	})
 
-	it.todo(
-		'proves TOKEN_NAMES.veneer in both directions in the Veneer styles chunk of ROADMAP.md § Sequence',
-	)
+	it('pins every Veneer token leaf to the built styles sheet both ways', () => {
+		const adopted = adoptSheet(sheet)
+		try {
+			const declared = collectSheetNames(adopted.sheet)
+			const names = collectLeaves(TOKEN_NAMES.veneer)
+				.map(([, name]) => name)
+				.sort()
+			expect(declared.map(({ name }) => name)).toEqual(names)
+			const colors = declared.filter(({ sites }) =>
+				sites.some(({ selector }) => selector.includes('[data-vn-color=')),
+			)
+			expect(colors.length).toBeGreaterThan(0)
+			for (const { sites } of colors)
+				expect(
+					sites.every(
+						({ layer, selector }) => layer === 'surfaces' && selector.includes('[data-vn-color='),
+					),
+				).toBe(true)
+			const planted = adopted.sheet.insertRule(
+				'@layer surfaces { [data-vn-drag] { --vn-drag-planted: initial; } }',
+				adopted.sheet.cssRules.length,
+			)
+			expect(collectSheetNames(adopted.sheet).map(({ name }) => name)).not.toEqual(names)
+			adopted.sheet.deleteRule(planted)
+			const late = adopted.sheet.insertRule(
+				'@layer composables { [data-vn-drag] { --vn-drag-color: var(--bs-list-group-active-bg); } }',
+				adopted.sheet.cssRules.length,
+			)
+			expect(
+				collectSheetNames(adopted.sheet)
+					.filter(({ sites }) => sites.some(({ selector }) => selector.includes('[data-vn-color=')))
+					.flatMap(({ sites }) => sites)
+					.every(
+						({ layer, selector }) => layer === 'surfaces' && selector.includes('[data-vn-color='),
+					),
+			).toBe(false)
+			adopted.sheet.deleteRule(late)
+			const missing = adoptSheet(
+				sheet.replace(/\[data-vn-drag\]\[data-vn-color=[^{}]+\{\s*--vn-drag-color:[^}]+\}/gu, ''),
+			)
+			try {
+				const remaining = collectSheetNames(missing.sheet).map(({ name }) => name)
+				expect(remaining).not.toEqual(names)
+				expect(names.filter((name) => !remaining.includes(name))).toEqual(['--vn-drag-color'])
+			} finally {
+				missing.release()
+			}
+		} finally {
+			adopted.release()
+		}
+	})
 })

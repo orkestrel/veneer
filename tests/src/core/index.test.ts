@@ -61,7 +61,8 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.bootstrap.breakpoint.md).toBe('--bs-breakpoint-md')
 		expect(TOKEN_NAMES.bootstrap.btn.padding.x).toBe('--bs-btn-padding-x')
 		expect(TOKEN_NAMES.bootstrap.carousel.caption.color).toBe('--bs-carousel-caption-color')
-		expect(Object.keys(TOKEN_NAMES)).toStrictEqual(['bootstrap'])
+		expect(Object.keys(TOKEN_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
+		expect(TOKEN_NAMES.veneer.drag.color).toBe('--vn-drag-color')
 		expect(Object.keys(CLASS_NAMES)).toStrictEqual(['bootstrap'])
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
 			'components',

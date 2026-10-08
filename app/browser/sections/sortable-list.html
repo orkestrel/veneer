@@ -465,4 +465,121 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="native-returns-title">
+			<div class="card-body">
+				<ul
+					id="returns-queue"
+					class="list-group"
+					data-vn-drag
+					data-vn-color="success"
+					aria-label="Returns queue"
+				>
+					<li
+						class="list-group-item d-flex align-items-center column-gap-3"
+						aria-label="Inspect kettle"
+					>
+						<button
+							type="button"
+							class="btn btn-link text-body"
+							draggable="true"
+							aria-label="Move Inspect kettle"
+						>
+							<span aria-hidden="true">⠿</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="returns-queue"
+							aria-label="Move Inspect kettle up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="returns-queue"
+							aria-label="Move Inspect kettle down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
+						<span>Inspect kettle</span>
+					</li>
+					<li
+						class="list-group-item list-group-item-warning d-flex align-items-center column-gap-3"
+						aria-label="Refund order"
+					>
+						<button
+							type="button"
+							class="btn btn-link text-body"
+							draggable="true"
+							aria-label="Move Refund order"
+						>
+							<span aria-hidden="true">⠿</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="returns-queue"
+							aria-label="Move Refund order up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="returns-queue"
+							aria-label="Move Refund order down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
+						<span>Refund order</span>
+					</li>
+					<li
+						class="list-group-item d-flex align-items-center column-gap-3"
+						aria-label="Restock shelf"
+					>
+						<button
+							type="button"
+							class="btn btn-link text-body"
+							draggable="true"
+							aria-label="Move Restock shelf"
+						>
+							<span aria-hidden="true">⠿</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--previous"
+							commandfor="returns-queue"
+							aria-label="Move Restock shelf up"
+						>
+							<span aria-hidden="true">↑</span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							command="--next"
+							commandfor="returns-queue"
+							aria-label="Move Restock shelf down"
+						>
+							<span aria-hidden="true">↓</span>
+						</button>
+						<span>Restock shelf</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="native-returns-title" class="d-block fw-semibold">Returns queue</span>
+				<span class="d-block text-body-secondary"
+					>The color attribute draws the insertion line and the drop tint in Bootstrap's success
+					emphasis color, over the warning row too.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>

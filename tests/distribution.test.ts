@@ -883,6 +883,42 @@ describe('packed Bootstrap Sass', () => {
 	})
 })
 
+describe('packed styles Sass', () => {
+	it('compiles the styles Sass export through a package importer [requires the registry]', async (context) => {
+		const stage = requireStage(context)
+		const { default: maps } = await import('./fixtures/bootstrap/maps.json')
+		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/scss';", {
+			importers: [new NodePackageImporter(stage.consumer)],
+		}).css
+		const rules = [...compiled.matchAll(/([^{}]+)\{\s*--vn-drag-color:\s*([^;]+);/gu)].map(
+			(match) => ({
+				selectors: (match[1] ?? '')
+					.trim()
+					.split(',')
+					.map((selector) => selector.trim().replace(/\s+/gu, ' ')),
+				value: match[2],
+			}),
+		)
+		expect(rules).toEqual(
+			maps['theme-colors'].keys.map((key, index) => ({
+				selectors: [
+					'[data-vn-drag][data-vn-color=' + key + ']',
+					'[data-vn-drag][data-vn-color=' + key + '] > [data-bs-theme]',
+				],
+				value: maps['theme-colors-text'].values[index],
+			})),
+		)
+	})
+	it('compiles the themes Sass export through a package importer with no color rule [requires the registry]', (context) => {
+		const stage = requireStage(context)
+		const compiled = compileString("@use 'pkg:@orkestrel/veneer/styles/themes/scss';", {
+			importers: [new NodePackageImporter(stage.consumer)],
+		}).css
+		expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
+		expect(compiled).not.toContain('data-vn-color')
+	})
+})
+
 describe('distribution classifiers', () => {
 	it('classifies synthetic export mappings without a registry stage', () => {
 		const root = join(SCRATCH, 'classifiers')

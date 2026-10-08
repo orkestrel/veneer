@@ -1,6 +1,6 @@
 @use '../mixins' as *;
 
-// Each contextual list-group item sets its own active background, so the line follows it unasked.
+// A contextual list-group item sets its own active background, so an uncolored host's line follows it.
 $color: var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)));
 
 // The engine writes the physical edge it measured, so no rule depends on a list's axis or breakpoint.

@@ -457,6 +457,81 @@ describe('showcase journeys', () => {
 		}
 	})
 
+	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
+		"paints the returns queue's insertion line in its color attribute",
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			const scope = createVeneer(document, {
+				plugins: [...createBootstrapPlugins(), createDragPlugin()],
+			})
+			const queue = page.getByRole('list', { name: 'Returns queue', exact: true }).element()
+			const color = readToken(queue, '--bs-success-text-emphasis')
+			const painted: Array<{
+				readonly name: string
+				readonly edge: string
+				readonly line: boolean
+				readonly tint: boolean
+			}> = []
+			const classes: string[] = []
+			const observer = new MutationObserver((records) => {
+				for (const record of records) {
+					if (record.attributeName === 'class') classes.push(record.oldValue ?? '')
+					const item = record.target
+					if (!(item instanceof Element)) continue
+					const edge = item.getAttribute('data-vn-insert')
+					if (record.attributeName !== 'data-vn-insert' || edge === null) continue
+					painted.push({
+						name: readName(item),
+						edge,
+						line: matchesColor(readStyle(item, 'border-' + edge + '-color', '::after'), color),
+						tint: matchesColor(
+							readStyle(queue, 'background-color'),
+							'color-mix(in oklab, ' + color + ' 15%, transparent)',
+						),
+					})
+				}
+			})
+			observer.observe(queue, {
+				attributes: true,
+				subtree: true,
+				attributeFilter: ['class', 'data-vn-insert'],
+				attributeOldValue: true,
+			})
+			try {
+				await clickAccessible('button', 'Move Inspect kettle down')
+				expect(Array.from(queue.children, (item) => readName(item))).toEqual([
+					'Refund order',
+					'Inspect kettle',
+					'Restock shelf',
+				])
+				await userEvent.dragAndDrop(
+					resolveRendered('button', 'Move Inspect kettle'),
+					resolveRendered('button', 'Move Refund order'),
+					{
+						targetPosition: {
+							x: 10,
+							y:
+								resolveRendered('button', 'Move Refund order').getBoundingClientRect().height *
+								0.25,
+						},
+					},
+				)
+				expect(painted.length).toBeGreaterThan(0)
+				expect(painted.some(({ name }) => name === 'Refund order')).toBe(true)
+				expect(painted.every(({ line, tint }) => line && tint)).toBe(true)
+				expect(classes).toEqual([])
+				expect(Array.from(queue.children, (item) => readName(item))).toEqual([
+					'Inspect kettle',
+					'Refund order',
+					'Restock shelf',
+				])
+			} finally {
+				observer.disconnect()
+				scope.destroy()
+			}
+		},
+	)
+
 	it('reorders the native sortable list by pointer and keyboard', async () => {
 		await buildJourney(OWN, CAPTURE)
 		const scope = createVeneer(document, {

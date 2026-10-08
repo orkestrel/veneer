@@ -2,7 +2,7 @@
  * Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.
  *
  * @remarks
- * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A registry name states that the bundled CSS declares it somewhere, not that it is set on `:root`. Every group is frozen.
+ * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector. Every group is frozen.
  *
  * @example
  * ```ts
@@ -1043,6 +1043,13 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		bg: /* @__PURE__ */ Object.freeze({
 			opacity: '--bs-bg-opacity',
+		} as const),
+	} as const),
+	veneer: /* @__PURE__ */ Object.freeze({
+		drag: /* @__PURE__ */ Object.freeze({
+			color: '--vn-drag-color' as const,
+			size: '--vn-drag-size' as const,
+			opacity: '--vn-drag-opacity' as const,
 		} as const),
 	} as const),
 } as const)
