@@ -30,6 +30,98 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('offcanvas', () => {
+	describe.each([false, true])('pending hide with fade: %s', (fade) => {
+		it.each(['data API', 'show'])(
+			'matches Bootstrap when %s reopens before hidden',
+			async (via) => {
+				const root = render(
+					'<button id="opener" data-bs-toggle="offcanvas" data-bs-target="#panel">Open</button><div id="panel" class="offcanvas offcanvas-start" tabindex="-1"><button data-bs-dismiss="offcanvas">Close</button></div>',
+				)
+				if (!fade)
+					root.append(
+						build('style', { text: '.offcanvas,.offcanvas-backdrop{transition:none!important}' }),
+					)
+				const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.innerHTML })
+				const original = document.body.getAttribute('style')
+				document.body.append(root)
+				const scope = createVeneer(root, { plugins: [createOffcanvasPlugin()] })
+				const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+				try {
+					for (const container of [oracle.root, root]) {
+						const host = requireValue(container.querySelector<HTMLElement>('#panel'))
+						const opener = requireValue(container.querySelector<HTMLElement>('#opener'))
+						const events = createRecorder<readonly [Event]>()
+						const checkpoints: TranscriptCheckpoint[] = []
+						for (const name of [
+							'show.bs.offcanvas',
+							'shown.bs.offcanvas',
+							'hide.bs.offcanvas',
+							'hidden.bs.offcanvas',
+						])
+							host.addEventListener(name, events.handler)
+						opener.click()
+						await waitForCondition('initial show', () =>
+							events.calls.some(([event]) => event.type === 'shown.bs.offcanvas'),
+						)
+						requireValue(host.querySelector<HTMLElement>('button')).click()
+						if (via === 'data API') opener.click()
+						else if (container === oracle.root) oracle.call(host, 'show', [opener])
+						else createOffcanvas(host).show(opener)
+						for (const label of ['reopen settled', 'after Escape']) {
+							if (label === 'after Escape')
+								host.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+							// The window includes Bootstrap's 300 ms panel transition and its 5 ms fallback.
+							await waitForDelay(400)
+							checkpoints.push({
+								label,
+								readings: [
+									{
+										path: '$',
+										property: 'events',
+										value: JSON.stringify(events.calls.map(([event]) => event.type)),
+									},
+									{ path: '$', property: 'class', value: host.className },
+									{
+										path: '$',
+										property: 'aria-modal',
+										value: String(host.getAttribute('aria-modal')),
+									},
+									{ path: '$', property: 'role', value: String(host.getAttribute('role')) },
+									{
+										path: '$',
+										property: 'overflow',
+										value: container.ownerDocument.body.style.overflow,
+									},
+									{
+										path: '$',
+										property: 'backdrops',
+										value: String(container.querySelectorAll('.offcanvas-backdrop').length),
+									},
+								],
+							})
+						}
+						transcripts.push(checkpoints)
+						console.log(
+							'F11b pending hide',
+							JSON.stringify({
+								fade,
+								via,
+								realm: container === oracle.root ? 'Bootstrap' : 'engine',
+								checkpoints,
+							}),
+						)
+					}
+					expect(transcripts[1]).toEqual(transcripts[0])
+				} finally {
+					scope.destroy()
+					oracle.destroy()
+					root.remove()
+					if (original === null) document.body.removeAttribute('style')
+					else document.body.setAttribute('style', original)
+				}
+			},
+		)
+	})
 	it('records a toggle beside an instance-less shown panel', async () => {
 		const root = render(
 			'<button id="opener" data-bs-toggle="offcanvas" data-bs-target="#target">Open</button><div id="target" class="offcanvas offcanvas-start" tabindex="-1">Target</div>',

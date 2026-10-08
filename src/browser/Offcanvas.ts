@@ -115,7 +115,10 @@ export class Offcanvas implements OffcanvasInterface {
 		)
 			return
 		this.#visible = true
-		void this.#backdrop.show()
+		// Bootstrap's pending backdrop removal survives a superseding show.
+		if (this.#hiding && this.#backdrop.element?.isConnected)
+			this.#backdrop.element.classList.add(CLASS_NAMES.bootstrap.composables.show)
+		else void this.#backdrop.show()
 		if (!this.#options.scroll) this.#lock.acquire()
 		this.#element.setAttribute('aria-modal', 'true')
 		this.#element.setAttribute('role', 'dialog')
@@ -182,7 +185,8 @@ export class Offcanvas implements OffcanvasInterface {
 		)
 		this.#element.removeAttribute('aria-modal')
 		this.#element.removeAttribute('role')
-		if (!this.#options.scroll) this.#lock.release()
+		// Bootstrap restores the locked overflow saved by the superseding show.
+		if (!this.#options.scroll && !this.visible) this.#lock.release()
 		this.#hiding = undefined
 		emitEvent(this.#element, OFFCANVAS_EVENTS.close)
 	}
