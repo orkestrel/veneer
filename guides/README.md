@@ -25,7 +25,7 @@ tests, and showcase for each surface:
   [tests/integration.test.ts](../tests/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./styles` sheet: [Styles sheet](veneer.md#styles-sheet), [src/styles](../src/styles),
   [tests/src/styles](../tests/src/styles) with
-  [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+  [tests/integration.test.ts](../tests/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./styles/themes` sheet: [Theme packs](veneer.md#theme-packs),
   [src/styles/themes](../src/styles/themes), [tests/src/styles/themes](../tests/src/styles/themes)
   with [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
@@ -48,7 +48,7 @@ Each directory maps to its guide and tests:
 | [src/browser](../src/browser)     | [Veneer](veneer.md) | [tests/src/browser](../tests/src/browser)     | [Browser](../showcase/browser.html) |
 | [src/vue](../src/vue)             | [Veneer](veneer.md) | [tests/src/vue](../tests/src/vue)             | [Vue](../showcase/vue.html)         |
 | [src/bootstrap](../src/bootstrap) | [Veneer](veneer.md) | [tests/src/bootstrap](../tests/src/bootstrap) | [Browser](../showcase/browser.html) |
-| [src/styles](../src/styles)       | [Veneer](veneer.md) | [tests/src/styles](../tests/src/styles)       | none                                |
+| [src/styles](../src/styles)       | [Veneer](veneer.md) | [tests/src/styles](../tests/src/styles)       | [Browser](../showcase/browser.html) |
 | [app/core](../app/core)           | [Veneer](veneer.md) | [tests/app/core](../tests/app/core)           | none                                |
 | [app/browser](../app/browser)     | [Veneer](veneer.md) | [tests/app/browser](../tests/app/browser)     | [Browser](../showcase/browser.html) |
 | [app/vue](../app/vue)             | [Veneer](veneer.md) | [tests/app/vue](../tests/app/vue)             | [Vue](../showcase/vue.html)         |

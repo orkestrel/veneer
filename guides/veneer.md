@@ -34,9 +34,10 @@ Import the registries, error contract, and their types from `@orkestrel/veneer`:
 | `VeneerErrorCode` | type     | Names a browser engine failure that callers can distinguish by code.                                                  |
 | `isVeneerError`   | function | Checks whether a caught value is an error instance created by this package.                                           |
 
-Both registries hold names, not CSS values: a `TOKEN_NAMES` member states that Bootstrap 5.3.8's
-bundled CSS declares the custom property, and a `CLASS_NAMES` member states that a style-rule
-selector in that CSS reacts to the class name. The Vue entry point exports no symbol.
+Both registries hold names, not CSS values. A `TOKEN_NAMES.bootstrap` member states that Bootstrap
+5.3.8's bundled CSS declares the custom property, and a `TOKEN_NAMES.veneer` member states that the
+built `./styles` sheet declares it. A `CLASS_NAMES` member states that a style-rule selector in
+Bootstrap's bundled CSS reacts to the class name. The Vue entry point exports no symbol.
 
 ### Browser
 
@@ -687,14 +688,19 @@ The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` and `CLA
 `TokenMap`, `TokenName`, `ClassMap`, `ClassName`, and `RegistryLeaf` types, as the preceding Surface table
 shows. The `bootstrap` group of `TOKEN_NAMES` holds every distinct `--bs-*` name Bootstrap 5.3.8's
 bundled CSS declares in root, theme, and component rules, excluding names read only through a
-`var()` fallback. Both registries hold names, not CSS values, so the entry ships no sheet, writes no
-cascade layer, and has no override path. The `exports the registries and coded error contract`
+`var()` fallback. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares
+on any selector: `--vn-drag-color`, `--vn-drag-size`, and `--vn-drag-opacity`, under
+`TOKEN_NAMES.veneer.drag`. Both registries hold names, not CSS values, so the entry ships no sheet,
+writes no cascade layer, and has no override path. The `exports the registries and coded error contract`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
 `pins every Bootstrap registry leaf to the inventory both ways` and
-`pins every Bootstrap registry leaf to the built sheet both ways` cases pin every registry leaf
+`pins every Bootstrap registry leaf to the built sheet both ways` cases pin every `bootstrap` leaf
 to the committed inventory and the built sheet, and `pins the root subset separately` checks
 root membership independently; see the
-[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts).
+[Bootstrap sheet proofs](../tests/src/bootstrap/index.test.ts). The
+`pins every Veneer token leaf to the built styles sheet both ways` case pins every `veneer` leaf to
+the custom properties the built `./styles` sheet declares, in both directions; see the
+[styles proofs](../tests/src/styles/index.test.ts).
 
 The `bootstrap` face of `CLASS_NAMES` holds every class name a style-rule selector of Bootstrap
 5.3.8's bundled CSS reacts to, compound-only names included, such as `collapsed` and
@@ -746,7 +752,7 @@ The options records group Bootstrap's config keys under one-word keys. `dismiss`
 
 The plugin families share these mechanics. `awaitTransition` waits on the element's own CSS transitions from `getAnimations()`, ignores descendant transitions, and resolves when the first own transition finishes, on cancellation, at its bound of the first computed duration plus delay plus 5 ms, or on abort; it waits for that padded bound when the element runs no transition (Bootstrap's sheet removes transitions under reduced motion), has no reduced-motion branch, and it dispatches no synthetic `transitionend`. When your own code awaits it, check your abort signal before the next write, because an aborted wait still resolves. `Backdrop` owns a backdrop node and its transitions. `Trap` owns the document's focus wrapping exclusively: the last activation replaces the previous trap, release affects only that owner, and closing the last trap restores no earlier trap. `Hold` counts owners of individual attributes, class tokens, and inline properties; the first acquisition records the value and the final release restores it. `Lock` owns a `Hold` and retains only scrollbar measurements, compensation targets, and participating locks. Joining locks acquire the recorded footprint without measuring or writing. The tip title follows the last-tip rule and reads the live `data-bs-original-title` on restoration. The `aria-describedby` and `anchor-name` lists keep per-owner tokens. The sheet owns overlay stacking; the engine adds no overlay stack. `Modal` removes `body.modal-open` on close, while destroy removes it only when no shown modal remains. `renderTip(document,options)` returns a detached tip root with sanitized template and content, moves element content under HTML mode, reads it as text otherwise, and removes falsy slots. `Tip` supplies the tooltip and popover profiles. See the [input and transition proofs](../tests/src/browser/helpers.test.ts), [backdrop proofs](../tests/src/browser/Backdrop.test.ts), [focus trap proofs](../tests/src/browser/Trap.test.ts), [scroll-lock proofs](../tests/src/browser/Lock.test.ts), and [template proofs](../tests/src/browser/helpers.test.ts).
 
-The browser entry requires CSS anchor positioning, `Array.prototype.findLast`, and event listeners bound to an `AbortSignal`. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
+The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The `@orkestrel/form` document that the unsaved-changes sentinel creates calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
 
 Run one copy of the browser entry per document. Independent entry copies do not share registries, holds, or traps. Placement names avoid the names inline `anchor-name` declarations carry, in any property spelling, and read a computed style only for an inline declaration that uses a substitution function such as `var()`, so a name that only a stylesheet declares is not reserved. `Registry.settle` writes a single tip's title back when it destroys that tip and migrates the title again when it constructs the replacement; the final state equals Bootstrap. See `avoids document anchor names allocated by another entry copy`, `reserves inline anchor names without scanning stylesheet names`, `reserves an inline anchor name supplied through a custom property`, and `reserves an inline anchor with CSS property spelling: %s` in the [placement proofs](../tests/src/browser/Placement.test.ts) and `restores and migrates a single replacement tip title with Bootstrap final state` in the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
