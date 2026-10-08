@@ -10,6 +10,8 @@ import {
 	createSentinel,
 	createSentinelPlugin,
 	createTimePlugin,
+	createSorter,
+	createSorterPlugin,
 	TIME_EVENTS,
 } from '@src/browser'
 import { Showcase } from './Showcase.js'
@@ -39,6 +41,7 @@ createVeneer(document, {
 		createFullscreenPlugin(),
 		createTimePlugin(),
 		createSentinelPlugin(),
+		createSorterPlugin(),
 	],
 })
 for (const host of document.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
@@ -66,5 +69,21 @@ for (const host of document.querySelectorAll<HTMLFormElement>('form[data-vn-sent
 		},
 	})
 	window.addEventListener('pagehide', () => sentinel.destroy(), { once: true })
+}
+for (const host of document.querySelectorAll<HTMLTableElement>('table[data-vn-sort]')) {
+	const sorter = createSorter(host, {
+		on: {
+			sort: (event) => {
+				const output = host.closest('section')?.querySelector('output')
+				const column = host.tHead?.rows[0]?.cells[event.detail.column]?.textContent.trim()
+				if (output !== null && output !== undefined)
+					output.value =
+						event.detail.direction === undefined
+							? 'Unsorted'
+							: `Sorted by ${column}, ${event.detail.direction}`
+			},
+		},
+	})
+	window.addEventListener('pagehide', () => sorter.destroy(), { once: true })
 }
 window.addEventListener('pagehide', () => createVeneer(document).destroy(), { once: true })

@@ -344,8 +344,32 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                               |
 | `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.              |
 | `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners.       |
+| `Sorter`                 | class     | Owns a table document and projects its column order onto direct body rows.            |
+| `SorterInterface`        | interface | Describes a table's column sorting controller.                                        |
+| `SorterDetail`           | interface | Describes the requested column and its optional direction.                            |
+| `SorterEventMap`         | interface | Maps column sorting requests to their cancelable event.                               |
+| `SorterOptions`          | interface | Configures sorting hooks and table error reporting.                                   |
+| `SORTER_EVENTS`          | const     | Maps column sorting hooks to their wire events.                                       |
+| `SORTER_DEFAULTS`        | const     | Supplies column sorting options with no initial hooks.                                |
+| `SORTER_KEY`             | const     | Names the hidden column that holds minted row identities.                             |
+| `SORTER_DECIMAL`         | const     | Matches signed decimal integers and fractions without exponent notation.              |
+| `readSorterCell`         | function  | Reads a cell's data value, time datetime, or trimmed text, omitting blank values.     |
+| `readSorterColumns`      | function  | Reads positional column kinds from the first header row and first body.               |
+| `createSorter`           | function  | Creates or returns the registered column sorting controller for a table.              |
+| `createSorterPlugin`     | function  | Creates the column sorting plugin without registering components or listeners.        |
 
 ## Methods
+
+#### `SorterInterface`
+
+The controller's readonly `order` holds a `TableOrder` from `@orkestrel/table`, or `undefined` in store order.
+The inherited `element` and `destroyed` properties report its host and lifetime.
+The controller exposes the following methods.
+
+| Method    | Returns | Summary                                                              |
+| --------- | ------- | -------------------------------------------------------------------- |
+| `sort`    | `void`  | Requests a column order through the cancelable sort event.           |
+| `destroy` | `void`  | Releases the table document and restores authored header attributes. |
 
 #### `TimeInterface`
 
@@ -1093,6 +1117,108 @@ Each family proof selects its rows by scenario prefix and reads the table in bot
 The entry ships stage A of the engine: every plugin on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Stage B, the native surfaces, is designed next inside this chunk.
 
 ## Native surfaces
+
+### Table column sort
+
+Compose `createSorterPlugin()` to bind `table.table[data-vn-sort]` hosts at boot and on a later
+click. The plugin uses the scope's capture-phase routing, so a table inserted after boot binds
+before its header button receives that click. An insertion alone binds nothing. The plugin skips
+a refused host and continues binding the others. A page's own control can call `createSorter(table)`
+without the marker or the `.table` class. The Bootstrap plugin collection stays unchanged.
+
+The controller reads `table.tHead.rows[0]` and `table.tBodies[0].rows`. It leaves other header rows,
+footer rows, and nested tables in place. A header offers sorting through a native `button`; a click
+elsewhere in the header does nothing. Each button must belong to the host table. The controller adds
+no header tab stop or key handler, so the button retains its native Enter and Space activation.
+Use Bootstrap's `.table-striped`, `.table-hover`, and `.table-responsive` classes as needed.
+The Native specimen uses `.btn.btn-link.p-0` header buttons and a polite status output.
+
+The following mapping fixes the table document at binding.
+
+| Markup                                         | Document value                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Each first-row header cell                     | Its decimal `cellIndex` string names the column. No `data-key` attribute is written.                                                 |
+| Each direct body row                           | A minted key identifies the `tr` element in a hidden text column and a key-to-element map. Its position never supplies its identity. |
+| A cell's own `data` element                    | Its trimmed `value` wins over the time key and visible text.                                                                         |
+| A cell's own `time` element without a data key | Its trimmed `datetime` wins over visible text.                                                                                       |
+| Other cells                                    | Trimmed `textContent` supplies the key.                                                                                              |
+| A blank or missing value                       | The row omits the column key. Absence sorts first ascending and last descending.                                                     |
+| Every present value matches `[+-]?\d+(\.\d+)?` | A number column holds `Number(value)`. Exponents, hexadecimal values, and incomplete fractions remain text.                          |
+| Every other column, including a time column    | A text column uses `Intl.Collator` with `numeric: true`, the nearest `lang` attribute, and the document language as fallback.        |
+
+Column kinds stay fixed for the controller lifetime. Collator ties retain store order in either
+direction. Time keys sort chronologically only with one offset, one precision, and normalized
+midnight spelling; the controller doesn't normalize timestamps.
+
+A header click cycles from no term to ascending, descending, and no term. The controller reads the
+table document's term to decide that request. `sort(column, direction)` requests a direction from
+script, and `sort(column)` clears the term. An undeclared index raises a table `COLUMN` error.
+A column change removes the previous term before setting the requested term; a direction change
+sets the existing term. Only one term remains. The following event precedes every request.
+
+| Event            | Cancelable | Detail                                                                                                            | Effect of prevention                                         |
+| ---------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `sort.vn.sorter` | Yes        | `column` is the numeric header cell index; `direction` is `ascending` or `descending`, and is absent for a clear. | Leaves the term, row order, and header attributes unchanged. |
+
+`SorterOptions.on.sort` binds the same event. The specimen announces `Sorted by COLUMN, DIRECTION`,
+where `COLUMN` is the header text and `DIRECTION` is the requested direction, or `Unsorted` after a
+clear. Requests that destroy the controller stop before writing to the table document.
+
+Table sort notifications schedule one microtask redraw per synchronous batch. The redraw reads
+the document's `view` and calls `moveBefore()` only for rows out of place, preserving focus inside
+a moved row. Clearing the term restores store order: the original rows retain their markup order,
+removed rows leave it, and inserted rows join its end. The controller writes `aria-sort` only on
+sortable headers, with `ascending` or `descending` on the active column and no attribute on its
+sortable siblings. It never writes `none`, `aria-rowindex`, or `aria-rowcount`.
+
+An author's `aria-sort="ascending"` or `aria-sort="descending"` seeds the initial term without a
+redraw. The first sortable header carrying either value supplies the seed. `none`, `other`, and
+an absent attribute supply no term. The initial header attributes are retained for teardown.
+
+A `MutationObserver` on the bound body reads inserted and removed rows, character data, and
+`value` and `datetime` attribute edits across its subtree. Reconciliation calls the document's
+row add, remove, and update methods. Because an update retains omitted cells, a cleared cell
+replaces the validated row store in its existing order through remove and add. Reconciliation
+redraws only while a term is set; redraw records are discarded with `takeRecords()`. Replacing the
+header or body requires a replacement controller.
+
+The following refusals leave construction without a bound controller.
+
+| Input                                                                                                         | Refusal                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| No first `thead` row, repeated `tbody` elements, or a direct header/body cell with either span greater than 1 | A `VeneerError` with code `REGISTRY_COMPONENT`.                                                              |
+| An unusable schema or too many columns                                                                        | The package's `TableError` with code `SCHEMA`.                                                               |
+| An unusable or repeated row identity                                                                          | The package's `TableError` with code `KEY`; minted identities don't derive from author text or row position. |
+| An overlong cell, a non-finite numeric value, or a live value incompatible with its fixed column kind         | The package's `TableError` with code `CELL`.                                                                 |
+
+The table package fixes the following budgets. The hidden identity column consumes a schema column,
+so at most 255 visible columns fit. The sorter generates short schema keys and supplies no labels,
+choices, or metadata; only the column and cell-string ceilings are reachable from authored markup.
+
+| Package budget | Limit                                    | Sorter use                                                      |
+| -------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| `COLUMN_LIMIT` | 256 columns                              | Includes the hidden identity column.                            |
+| `STRING_LIMIT` | 65536 UTF-16 code units per string       | Bounds cell keys, including numeric source strings.             |
+| `NAME_LIMIT`   | 128 UTF-16 code units                    | Generated schema keys stay within it.                           |
+| `TEXT_LIMIT`   | 1048576 UTF-16 code units per schema     | Generated keys stay within it under the column ceiling.         |
+| `NODE_LIMIT`   | 16384 schema records, arrays, and leaves | The positional schema stays within it under the column ceiling. |
+| `CHOICE_LIMIT` | 1024 choices per choice column           | The sorter declares no choice column.                           |
+
+Rows have no package count ceiling. During reconciliation, failures reach `SorterOptions.error`
+with event name `write`; a throwing error hook is contained. The same option is passed to the
+table document for listener failures. A later valid edit can reconcile again.
+
+`destroy()` removes listeners, disconnects the observer, cancels a pending redraw, and calls the
+table document's `destroy()` method. It restores authored sortable-header attributes, leaves
+other headers alone, and retains the last drawn row order. A later click or script request is inert.
+
+See the [controller proofs](../tests/src/browser/sorters/Sorter.test.ts) for the click cycle,
+single-column switch, batched redraw, blank and mixed values, locale, key precedence, nested tables,
+cancellation, authored attributes, focus, live edits, error recovery, and teardown. See the
+[factory proofs](../tests/src/browser/sorters/factories.test.ts) for registry identity and refusals,
+the [reader proofs](../tests/src/browser/sorters/helpers.test.ts) for cell precedence and column
+kinds, the [plugin proofs](../tests/src/browser/sorters/plugins.test.ts) for boot and interaction
+discovery, and the [purity proof](../tests/src/browser/sorters/index.test.ts) for the Bootstrap boundary.
 
 ### Relative time
 
@@ -2109,6 +2235,7 @@ The following specimens exercise the native modules:
 | Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
 | Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                           |
 | Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                           |
+| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`               | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                  |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the

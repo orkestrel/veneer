@@ -10,6 +10,15 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'SORTER_DEFAULTS',
+				'SORTER_EVENTS',
+				'SORTER_KEY',
+				'SORTER_DECIMAL',
+				'Sorter',
+				'createSorter',
+				'createSorterPlugin',
+				'readSorterCell',
+				'readSorterColumns',
 				'TIME_DEFAULTS',
 				'TIME_EVENTS',
 				'Time',

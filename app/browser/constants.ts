@@ -540,6 +540,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Edit dispatch preferences, then save or reset them; the status reports unsaved changes.',
 	}),
 	Object.freeze({
+		id: 'column-sort',
+		title: 'Table column sort',
+		group: NATIVE_GROUP,
+		lead: 'Sort the dispatch table by a column, reverse its order, then restore the original order.',
+	}),
+	Object.freeze({
 		id: 'clipboard-copy',
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,

@@ -157,6 +157,93 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('sorts the dispatch table by a column header and restores its order', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?column-sort' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await applyTheme(VARIANT)
+			await clickContents('Table column sort')
+			const table = page.getByRole('table', { name: 'Dispatch table', exact: true })
+			const original = table
+				.getByRole('row')
+				.elements()
+				.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined))
+			expect(original).toHaveLength(4)
+			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
+			await waitForText(
+				'ascending sort is announced',
+				() => readPerception('Dispatch sort status'),
+				'Sorted by Parcels, ascending',
+				{ exact: true, absent: 'Unsorted' },
+			)
+			await waitForCondition(
+				'ascending rows put blank before nine and ten',
+				() =>
+					table
+						.getByRole('row')
+						.elements()
+						.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined))
+						.join('|') === [original[0], original[3], original[1], original[2]].join('|'),
+			)
+			expect(
+				table
+					.getByRole('columnheader', { name: 'Parcels', exact: true })
+					.element()
+					.getAttribute('aria-sort'),
+			).toBe('ascending')
+			expect(
+				table
+					.getByRole('columnheader', { name: 'Service', exact: true })
+					.element()
+					.hasAttribute('aria-sort'),
+			).toBe(false)
+			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
+			await waitForText(
+				'descending sort is announced',
+				() => readPerception('Dispatch sort status'),
+				'Sorted by Parcels, descending',
+				{ exact: true, absent: 'ascending' },
+			)
+			expect(
+				table
+					.getByRole('row')
+					.elements()
+					.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined)),
+			).toEqual([original[0], original[2], original[1], original[3]])
+			expect(
+				table
+					.getByRole('columnheader', { name: 'Parcels', exact: true })
+					.element()
+					.getAttribute('aria-sort'),
+			).toBe('descending')
+			await clickAccessibleWithin('Table column sort', 'button', 'Parcels')
+			await waitForText(
+				'cleared sort is announced',
+				() => readPerception('Dispatch sort status'),
+				'Unsorted',
+				{ exact: true, absent: 'Sorted by' },
+			)
+			expect(
+				table
+					.getByRole('row')
+					.elements()
+					.map((row) => requireValue(row instanceof HTMLElement ? row.innerText : undefined)),
+			).toEqual(original)
+			expect(
+				table
+					.getByRole('columnheader', { name: 'Parcels', exact: true })
+					.element()
+					.hasAttribute('aria-sort'),
+			).toBe(false)
+		} finally {
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('writes relative time on every time host in the page language', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		// A distinct module URL evaluates the shipped entry independently of the fullscreen journey.
@@ -511,7 +598,7 @@ describe('showcase journeys', () => {
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain(
-				'NATIVE Sortable list Fullscreen toggle Relative time Unsaved-changes sentinel Clipboard copy',
+				'NATIVE Sortable list Fullscreen toggle Relative time Unsaved-changes sentinel Table column sort Clipboard copy',
 			)
 			if (OWN.width === 390) {
 				const header = page.getByRole('banner').element().getBoundingClientRect()

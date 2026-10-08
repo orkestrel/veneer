@@ -175,6 +175,7 @@ describe('SECTIONS', () => {
 			['fullscreen-toggle', 'Fullscreen toggle'],
 			['relative-time', 'Relative time'],
 			['unsaved-changes', 'Unsaved-changes sentinel'],
+			['column-sort', 'Table column sort'],
 			['clipboard-copy', 'Clipboard copy'],
 		])
 		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)
