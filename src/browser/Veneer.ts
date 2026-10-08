@@ -225,10 +225,17 @@ export class Veneer implements VeneerInterface {
 			if (this.destroyed) return
 			const boot = plugin.boot
 			if (!boot) continue
-			const hosts = Array.from(this.#root.querySelectorAll(boot.selector))
-			if (isBrowserElement(this.#root) && this.#root.matches(boot.selector))
-				hosts.unshift(this.#root)
-			for (const host of hosts) {
+			const matches = attempt(() => {
+				const hosts = Array.from(this.#root.querySelectorAll(boot.selector))
+				if (isBrowserElement(this.#root) && this.#root.matches(boot.selector))
+					hosts.unshift(this.#root)
+				return hosts
+			})
+			if (!matches.success) {
+				;(this.#document.defaultView ?? window).reportError(matches.error)
+				continue
+			}
+			for (const host of matches.value) {
 				if (this.destroyed) return
 				if (isBrowserElement(host) && this.#nearest(host) === this) {
 					const result = attempt(() =>

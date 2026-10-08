@@ -130,6 +130,39 @@ describe('engine contexts and routing', () => {
 		}
 	})
 	it.each(['[', '.never-matches'])(
+		'isolates boot selector failures from later plugins: %s',
+		(selector) => {
+			const host = render('<button data-notice>Host</button>')
+			document.body.append(host)
+			const errors = createRecorder<readonly [unknown]>()
+			const controller = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					errors.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ capture: true, signal: controller.signal },
+			)
+			const first = buildEnginePlugin({ name: 'broken', boot: { selector } })
+			const second = buildEnginePlugin({ name: 'notice', boot: { selector: '[data-notice]' } })
+			try {
+				const scope = createVeneer(host, { plugins: [first.plugin, second.plugin] })
+				expect(second.creations.count).toBe(1)
+				expect(errors.count).toBe(selector === '[' ? 1 : 0)
+				expect(
+					errors.calls.map(([error]) => (isObject(error) ? Reflect.get(error, 'name') : undefined)),
+				).toEqual(selector === '[' ? ['SyntaxError'] : [])
+				expect(scope.destroyed).toBe(false)
+			} finally {
+				createVeneer(host).destroy()
+				controller.abort()
+				host.remove()
+			}
+		},
+	)
+	it.each(['[', '.never-matches'])(
 		'isolates selector failures from later routes: %s',
 		(selector) => {
 			const host = build('button', { attributes: { 'data-bs-toggle': 'button' } })
