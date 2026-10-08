@@ -6,6 +6,8 @@ import {
 	buildAlert,
 	buildModal,
 	createOracle,
+	createHelperOracle,
+	HELPER_SANITIZER_URLS,
 	recordTranscript,
 	readTouchListeners,
 } from '../../setupBrowser.js'
@@ -13,6 +15,10 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { build } from '@orkestrel/test/browser'
 import {
 	parseInput,
+	parseAttributes,
+	createVeneer,
+	createBootstrapPlugins,
+	createCollapse,
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
@@ -1441,6 +1447,452 @@ describe('tip template rendering', () => {
 		expect(
 			sanitizeMarkup('<div title="removed"><b>Gone</b></div>', { allowlist: { div: [] } }),
 		).toBe('<div></div>')
+	})
+})
+
+describe('F1 helper oracle', () => {
+	it.each([false, true])(
+		'compares first transition completion with cancellation=%s',
+		async (cancel) => {
+			const root = render(
+				'<div id="motion" style="width:20px;height:20px;transform:translateX(0);visibility:visible;transition:transform 1s linear, visibility .2s linear">Motion</div>',
+			)
+			const oracle = await createHelperOracle(root.innerHTML)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('#motion'))
+			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('#motion'))
+			const times: number[] = []
+			try {
+				for (const element of [expectedHost, host]) {
+					reflow(element)
+					element.style.transform = 'translateX(100px)'
+					element.style.visibility = 'hidden'
+					expect(element.getAnimations()).toHaveLength(2)
+					const start = performance.now()
+					const pending =
+						element === host
+							? awaitTransition(element, true, new AbortController().signal)
+							: new Promise<void>((resolve) => {
+									oracle.helper('transition', [resolve, element])
+								})
+					if (cancel) for (const animation of element.getAnimations()) animation.cancel()
+					await pending
+					times.push(performance.now() - start)
+				}
+				console.log(
+					JSON.stringify({
+						measurement: 'F1-transition',
+						cancel,
+						bootstrap: times[0],
+						engine: times[1],
+					}),
+				)
+
+				expect(requireValue(times[0])).toBeGreaterThan(cancel ? 1000 : 100)
+				expect(requireValue(times[0])).toBeLessThan(cancel ? 1500 : 500)
+				expect(requireValue(times[1])).toBeLessThan(cancel ? 150 : 500)
+				expect(cancel || Math.abs(requireValue(times[1]) - requireValue(times[0])) < 150).toBe(true)
+				const label = cancel ? 'helpers:transition-cancel' : 'helpers:transition-first'
+				const expected = [
+					{
+						label,
+						readings: [
+							{
+								path: '$',
+								property: 'completion',
+								value: cancel ? 'Padded bound' : 'First finish',
+							},
+						],
+					},
+				]
+				const actual = [
+					{
+						label,
+						readings: [
+							{
+								path: '$',
+								property: 'completion',
+								value: cancel ? 'Cancellation' : 'First finish',
+							},
+						],
+					},
+				]
+				const rows = ledger.rows.filter((row) => row.scenario === label)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(ledger.compare(expected, actual, []).differences).toHaveLength(cancel ? 1 : 0)
+				expect(ledger.compare(actual, actual, rows).unused).toHaveLength(cancel ? 1 : 0)
+				expect(
+					ledger.compare(
+						expected,
+						actual,
+						rows.map((row) => ({ ...row, engine: 'Wrong value' })),
+					).differences,
+				).toHaveLength(cancel ? 2 : 0)
+			} finally {
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
+	it.each(['modal', 'tab'])('probes invalid selector on a %s toggle', async (family) => {
+		const markup =
+			family === 'modal'
+				? '<a href="./page.html" data-bs-toggle="modal">Open</a>'
+				: '<nav class="nav"><a class="nav-link" href="./x" data-bs-toggle="tab">Tab</a></nav>'
+		const root = render(markup)
+		const oracle = await createOracle({ plugin: family === 'modal' ? 'Modal' : 'Tab', markup })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const controller = new AbortController()
+		const expectedErrors = createRecorder<readonly [string]>()
+		const actualErrors = createRecorder<readonly [string]>()
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				expectedErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				actualErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		try {
+			const readings = []
+			for (const container of [oracle.root, root]) {
+				const transcript = await recordTranscript(container, (checkpoint) => {
+					const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+					requireValue(container.querySelector('a')).dispatchEvent(event)
+					checkpoint('toggle', [
+						{ path: '$', property: 'prevented', value: String(event.defaultPrevented) },
+					])
+				})
+				readings.push(transcript)
+			}
+			console.log(
+				JSON.stringify({
+					measurement: 'F1-toggle-probe',
+					family,
+					bootstrapErrors: expectedErrors.count,
+					engineErrors: actualErrors.count,
+					readings,
+				}),
+			)
+			expect(expectedErrors.count).toBe(1)
+			expect(actualErrors.count).toBe(0)
+		} finally {
+			controller.abort()
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it.each([
+		['href', 'href="./inbox.html"'],
+		['target', 'data-bs-target="["'],
+	])('keeps the alert for an invalid dismiss %s', async (name, attribute) => {
+		const root = render(
+			`<div class="alert show"><a ${attribute} data-bs-dismiss="alert">Close</a></div>`,
+		)
+		const oracle = await createOracle({ plugin: 'Alert', markup: root.innerHTML })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const bootstrapErrors = createRecorder<readonly [string]>()
+		const engineErrors = createRecorder<readonly [string]>()
+		const controller = new AbortController()
+		oracle.window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				bootstrapErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		window.addEventListener(
+			'error',
+			(event) => {
+				event.preventDefault()
+				engineErrors.handler(event.message)
+			},
+			{ signal: controller.signal },
+		)
+		try {
+			const expectedHost = requireValue(oracle.root.querySelector('.alert'))
+			const actualHost = requireValue(root.querySelector('.alert'))
+			const expectedClick = new MouseEvent('click', { bubbles: true, cancelable: true })
+			const actualClick = new MouseEvent('click', { bubbles: true, cancelable: true })
+			requireValue(oracle.root.querySelector('a')).dispatchEvent(expectedClick)
+			requireValue(root.querySelector('a')).dispatchEvent(actualClick)
+			expect(actualHost.isConnected).toBe(expectedHost.isConnected)
+			expect(actualHost.isConnected).toBe(true)
+			expect(actualClick.defaultPrevented).toBe(expectedClick.defaultPrevented)
+			const label = `helpers:dismiss-${name}`
+			const expected = [
+				{
+					label,
+					readings: [{ path: '$', property: 'errors', value: String(bootstrapErrors.count) }],
+				},
+			]
+			const actual = [
+				{ label, readings: [{ path: '$', property: 'errors', value: String(engineErrors.count) }] },
+			]
+			const rows = ledger.rows.filter((row) => row.scenario === label)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
+			expect(
+				ledger.compare(
+					expected,
+					actual,
+					rows.map((row) => ({ ...row, engine: 'Wrong value' })),
+				).differences,
+			).toHaveLength(2)
+		} finally {
+			controller.abort()
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it.each(['trigger', 'parent'])('records invalid collapse selector %s', async (name) => {
+		const root = render(
+			`<a data-bs-toggle="collapse" href="${name === 'trigger' ? '.' : '#panel'}">Open</a><div id="panel" class="collapse" ${name === 'parent' ? 'data-bs-parent="#"' : ''} style="transition:none">Panel</div>`,
+		)
+		const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#panel'))
+		const component = createCollapse(host, { toggle: false })
+		let errors = 0
+		try {
+			try {
+				oracle.construct(requireValue(oracle.root.querySelector('#panel')), 'Collapse', {
+					toggle: false,
+				})
+			} catch {
+				errors++
+			}
+			component.toggle()
+			await waitForCondition('Engine collapse shown', () => host.classList.contains('show'))
+			const label = `helpers:collapse-${name}`
+			const expected = [
+				{
+					label,
+					readings: [
+						{ path: '$', property: 'errors', value: String(errors) },
+						{ path: '$', property: 'constructed', value: String(errors === 0) },
+						{
+							path: 'panel',
+							property: 'shown',
+							value: String(oracle.root.querySelector('#panel')?.classList.contains('show')),
+						},
+					],
+				},
+			]
+			const actual = [
+				{
+					label,
+					readings: [
+						{ path: '$', property: 'errors', value: '0' },
+						{ path: '$', property: 'constructed', value: String(!component.destroyed) },
+						{ path: 'panel', property: 'shown', value: String(host.classList.contains('show')) },
+					],
+				},
+			]
+			const rows = ledger.rows.filter((row) => row.scenario === label)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(3)
+			expect(
+				ledger.compare(
+					expected,
+					actual,
+					rows.map((row) => ({ ...row, engine: 'Wrong value' })),
+				).differences,
+			).toHaveLength(6)
+		} finally {
+			component.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it.each(['0', '', 'null', 'false', 'true'])(
+		'coerces collapse markup toggle %s',
+		async (value) => {
+			const root = render(
+				`<div class="collapse" data-bs-toggle="${value}" style="transition:none">Panel</div>`,
+			)
+			const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.collapse'))
+			const expectedHost = requireValue(oracle.root.querySelector('.collapse'))
+			const component = createCollapse(host)
+			try {
+				oracle.construct(expectedHost, 'Collapse')
+				await waitForDelay(40)
+				expect(host.classList.contains('show')).toBe(expectedHost.classList.contains('show'))
+				expect(resolveCollapseOptions(parseInput(host)).toggle).toBe(value === 'true')
+			} finally {
+				component.destroy()
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
+	it('matches dropdown keyboard item filtering', async () => {
+		const root = render(
+			'<div class="dropdown"><button data-bs-toggle="dropdown">Open</button><div class="dropdown-menu show"><a id="anchor" href="#" class="dropdown-item" disabled>Anchor</a><fieldset disabled><button id="fieldset" class="dropdown-item">Disabled</button></fieldset><button id="last" class="dropdown-item">Last</button></div></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+		document.body.append(root)
+		try {
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]'))
+			const expectedToggle = requireValue(
+				oracle.root.querySelector<HTMLElement>('[data-bs-toggle]'),
+			)
+			const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+			const expected = oracle.construct(expectedToggle, 'Dropdown')
+			let previous = ''
+			for (const id of ['anchor', 'last']) {
+				expected.call('_selectMenuItem', [
+					{
+						key: 'ArrowDown',
+						target: previous ? oracle.root.querySelector(`#${previous}`) : expectedToggle,
+					},
+				])
+				const expectedId = oracle.document.activeElement?.id
+				focusDropdownItem(
+					menu,
+					previous ? requireValue(root.querySelector<HTMLElement>(`#${previous}`)) : toggle,
+					true,
+				)
+				expect(document.activeElement?.id).toBe(expectedId)
+				expect(document.activeElement?.id).toBe(id)
+				previous = id
+			}
+		} finally {
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('compares helper attributes, focusable members, and href targets', async () => {
+		const root = render(
+			'<main><a id="link" href=".target-panel" data-bs-keyboard="true" data-another="x" data-target-bs="x" data-in-bs-out="x" data-xxkeyboard="x">Link</a><button id="button">Button</button><input id="input"><textarea id="textarea"></textarea><select id="select"><option>Choice</option></select><details id="details"><summary>Details</summary></details><div id="bare" tabindex>bare</div><div id="zero" tabindex="0">zero</div><div id="positive" tabindex="10">positive</div><div id="editable" contenteditable="true">Editable</div><div contenteditable="false">Plain</div><span>Plain</span><div tabindex="-1">Negative</div><div id="first" class="target-panel"></div></main>',
+		)
+		const oracle = await createHelperOracle(root.innerHTML)
+		document.body.append(root)
+		try {
+			const link = requireValue(root.querySelector<HTMLElement>('#link'))
+			const expectedLink = requireValue(oracle.root.querySelector('#link'))
+			expect(parseAttributes(link)).toEqual(oracle.helper('attributes', [expectedLink]))
+			expect(parseAttributes(link)).toEqual({ keyboard: true })
+			const expected = oracle.helper('focusable', [oracle.root])
+			if (!Array.isArray(expected)) throw new Error('Missing focusable list')
+			expect(findFocusable(root).map((element) => element.id)).toEqual(
+				expected.map((element: Element) => element.id),
+			)
+			expect(findFocusable(root).map((element) => element.id)).toEqual([
+				'link',
+				'button',
+				'input',
+				'textarea',
+				'select',
+				'details',
+				'bare',
+				'zero',
+				'positive',
+				'editable',
+			])
+			for (const href of ['.target-panel', 'main']) {
+				link.setAttribute('href', href)
+				expectedLink.setAttribute('href', href)
+				const targets = oracle.helper('targets', [expectedLink])
+				if (!Array.isArray(targets)) throw new Error('Missing targets')
+				expect(resolveTargets(link).map((element) => element.id)).toEqual(
+					targets.map((element: Element) => element.id),
+				)
+				const target = oracle.helper('target', [expectedLink])
+				expect(resolveTargets(link)[0]?.id).toBe(
+					target && isObject(target) ? Reflect.get(target, 'id') : undefined,
+				)
+			}
+			for (const container of [root, oracle.root]) {
+				const panel = container.ownerDocument.createElement('div')
+				panel.id = 'second'
+				panel.className = 'target-panel'
+				container.append(panel)
+				requireValue(container.querySelector('#link')).setAttribute('href', '.target-panel')
+			}
+			const targets = oracle.helper('targets', [expectedLink])
+			if (!Array.isArray(targets)) throw new Error('Missing targets')
+			expect(resolveTargets(link).map((element) => element.id)).toEqual(
+				targets.map((element: Element) => element.id),
+			)
+			expect(resolveTargets(link).map((element) => element.id)).toEqual(['first', 'second'])
+		} finally {
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('compares slotless templates and empty sanitizer transforms', async () => {
+		const oracle = await createHelperOracle('')
+		const calls = createRecorder<readonly [string]>()
+		try {
+			const options = { template: '<div id="slotless"></div>', content: { '#absent': 'Saved' } }
+			const expected = oracle.helper('template', [options])
+			if (!isObject(expected)) throw new Error('Missing template')
+			expect(renderTip(document, options)?.outerHTML).toBe(Reflect.get(expected, 'outerHTML'))
+			expect(renderTip(document, options)?.outerHTML).toBe('<div id="slotless"></div>')
+			expect(
+				sanitizeMarkup('', {
+					transform: (html) => {
+						calls.handler(html)
+						return html
+					},
+				}),
+			).toBe(
+				oracle.helper('sanitize', [
+					'',
+					undefined,
+					(html: string) => {
+						calls.handler(html)
+						return html
+					},
+				]),
+			)
+			expect(calls.count).toBe(0)
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it('compares allowed URLs, encoded script URLs, and multiple allowlist regexes', async () => {
+		const oracle = await createHelperOracle('')
+		try {
+			for (const url of HELPER_SANITIZER_URLS) {
+				const markup = `<div><a href="${url}">Link</a><span>Content</span></div>`
+				expect(sanitizeMarkup(markup)).toBe(oracle.helper('sanitize', [markup]))
+			}
+			const markup =
+				'<div aria-label="Name" data-label-text="Description" data-removed="Gone"></div>'
+			const allowlist = { div: [], '*': [/^aria-/, /^data-label/] }
+			const regexp = Reflect.get(oracle.window, 'RegExp')
+			if (typeof regexp !== 'function') throw new Error('Missing realm RegExp')
+			const expected = oracle.helper('sanitize', [
+				markup,
+				{
+					div: [],
+					'*': [Reflect.construct(regexp, ['^aria-']), Reflect.construct(regexp, ['^data-label'])],
+				},
+			])
+			expect(sanitizeMarkup(markup, { allowlist })).toBe(expected)
+			expect(expected).toBe('<div aria-label="Name" data-label-text="Description"></div>')
+		} finally {
+			oracle.destroy()
+		}
 	})
 })
 

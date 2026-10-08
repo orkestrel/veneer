@@ -66,6 +66,9 @@ import { cdp, page, userEvent } from 'vitest/browser'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
+import selectorURL from 'bootstrap/js/src/dom/selector-engine.js?url'
+import manipulatorURL from 'bootstrap/js/src/dom/manipulator.js?url'
+import templateURL from 'bootstrap/js/src/util/template-factory.js?url'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { Placement } from '../src/browser/Placement.js'
@@ -3970,6 +3973,36 @@ export function readAnchorStylesheet(
 	]
 }
 
+/** Lists ancestor visibility and closed-details fixtures from Bootstrap's utility specifications. */
+export const BROWSER_VISIBILITY_SCENARIOS = Object.freeze([
+	{
+		name: 'display: none ancestor',
+		markup:
+			'<div style="display: none"><div><div><div id="candidate" class="dropdown-item" tabindex="0">Candidate</div></div></div></div>',
+		visible: false,
+	},
+	{
+		name: 'visibility: hidden ancestor',
+		markup:
+			'<div style="visibility: hidden"><div><div><div id="candidate" class="dropdown-item" tabindex="0">Candidate</div></div></div></div>',
+		visible: false,
+	},
+	{
+		name: 'reverted ancestor visibility',
+		markup:
+			'<div style="visibility: hidden"><div style="visibility: visible"><div><div id="candidate" class="dropdown-item" tabindex="0">Candidate</div></div></div></div>',
+		visible: true,
+	},
+	{
+		name: 'closed details element',
+		markup: '<details id="candidate" class="dropdown-item" tabindex="0"></details>',
+		visible: true,
+	},
+])
+
+/** Lists non-form disabled attributes from Bootstrap's utility specifications. */
+export const BROWSER_DISABLED_ATTRIBUTES = Object.freeze(['', 'disabled', 'true'])
+
 /** Creates a same-origin Bootstrap document with a private registry and listeners.
  * @param options - Fixture markup and the Bootstrap constructor name.
  * @returns The realm and its method driver; destroy releases the entire realm.
@@ -4053,6 +4086,49 @@ export async function createOracle(options: OracleOptions) {
 		}
 	} catch (error) {
 		frame.remove()
+		throw error
+	}
+}
+
+/** Loads Bootstrap's installed helper modules in the oracle's isolated document.
+ * @param markup - Identical markup for the helper comparison.
+ * @returns The oracle realm and a driver for its real helper exports.
+ */
+export async function createHelperOracle(markup: string) {
+	const oracle = await createOracle({ plugin: 'Collapse', markup })
+	try {
+		const script = oracle.document.createElement('script')
+		script.type = 'module'
+		script.textContent = `
+import selectors from ${JSON.stringify(new URL(selectorURL, location.href).href)}
+import attributes from ${JSON.stringify(new URL(manipulatorURL, location.href).href)}
+import { sanitizeHtml, DefaultAllowlist } from ${JSON.stringify(new URL('sanitizer.js', new URL(templateURL, location.href)).href)}
+import TemplateFactory from ${JSON.stringify(new URL(templateURL, location.href).href)}
+import { executeAfterTransition } from ${JSON.stringify(new URL('index.js', new URL(templateURL, location.href)).href)}
+window.helperOracle = {
+	focusable: selectors.focusableChildren.bind(selectors),
+	targets: selectors.getMultipleElementsFromSelector.bind(selectors),
+	target: selectors.getElementFromSelector.bind(selectors),
+	attributes: attributes.getDataAttributes.bind(attributes),
+	sanitize: (html, allowlist = DefaultAllowlist, transform = null) => sanitizeHtml(html, allowlist, transform),
+	template: options => new TemplateFactory(options).toHtml(),
+	transition: executeAfterTransition
+}
+`
+		oracle.document.head.append(script)
+		await waitForCondition('Bootstrap helper modules', () => 'helperOracle' in oracle.window)
+		return {
+			...oracle,
+			helper(name: string, args: readonly unknown[]): unknown {
+				const helpers: unknown = Reflect.get(oracle.window, 'helperOracle')
+				if (!isObject(helpers)) throw new Error('Missing Bootstrap helper modules')
+				const operation: unknown = Reflect.get(helpers, name)
+				if (typeof operation !== 'function') throw new Error(`Unknown Bootstrap helper ${name}`)
+				return Reflect.apply(operation, helpers, args)
+			},
+		}
+	} catch (error) {
+		oracle.destroy()
 		throw error
 	}
 }
@@ -4262,8 +4338,9 @@ export function buildModal(options: BootstrapFixtureOptions = {}) {
 		attributes: { id: options.id ?? 'modal', tabindex: '-1', 'aria-hidden': 'true' },
 	})
 	const dialog = build('div', { classes: 'modal-dialog' })
-	const content = build('div', { classes: 'modal-content', text: options.text ?? 'Modal message' })
+	const content = build('div', { classes: 'modal-content' })
 	content.append(
+		build('div', { classes: 'modal-body', text: options.text ?? 'Modal message' }),
 		build('button', {
 			classes: 'btn-close',
 			attributes: { type: 'button', 'data-bs-dismiss': 'modal', 'aria-label': 'Close' },
@@ -4296,6 +4373,79 @@ export function buildAccordion() {
 		'<div id="accordion"><button data-bs-toggle="collapse" data-bs-target="#first">First</button><div id="first" class="collapse show" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">First content</div><div id="nested" class="collapse show" data-bs-parent="#first"><div style="height:24px">Nested content</div></div></div><button data-bs-toggle="collapse" data-bs-target="#second">Second</button><div id="second" class="collapse" data-bs-parent="#accordion" data-bs-toggle="false"><div style="height:48px">Second content</div></div></div>'
 	return { element, markup: element.outerHTML }
 }
+
+/** Supplies Bootstrap collapse markup and settled states for data-API comparisons. */
+export const COLLAPSE_ORACLE_SCENARIOS = Object.freeze([
+	{
+		name: 'nested accordion scope',
+		markup:
+			'<div id="parentGroup" class="accordion"><div class="accordion-header"><button data-bs-target="#parentContent" data-bs-toggle="collapse" class="accordion-toggle">Parent</button></div><div id="parentContent" class="accordion-collapse collapse" data-bs-parent="#parentGroup"><div class="accordion-body"><div id="childGroup" class="accordion"><div class="accordion-item"><div class="accordion-header"><button data-bs-target="#childContent1" data-bs-toggle="collapse" class="accordion-toggle">Child 1</button></div><div id="childContent1" class="accordion-collapse collapse" data-bs-parent="#childGroup"><div>content</div></div></div><div class="accordion-item"><div class="accordion-header"><button data-bs-target="#childContent2" data-bs-toggle="collapse" class="accordion-toggle">Child 2</button></div><div id="childContent2" class="accordion-collapse collapse" data-bs-parent="#childGroup"><div>content</div></div></div></div></div></div></div>',
+		steps: [
+			{ clicks: ['[data-bs-target="#parentContent"]'], shown: ['parentContent'] },
+			{ clicks: ['[data-bs-target="#childContent1"]'], shown: ['parentContent', 'childContent1'] },
+			{ clicks: ['[data-bs-target="#childContent2"]'], shown: ['parentContent', 'childContent2'] },
+		],
+	},
+	{
+		name: 'multi-target show',
+		markup:
+			'<a role="button" data-bs-toggle="collapse" class="collapsed" href=".multi"></a><div id="collapse1" class="collapse multi"></div><div id="collapse2" class="collapse multi"></div>',
+		steps: [{ clicks: ['a'], shown: ['collapse1', 'collapse2'] }],
+	},
+	{
+		name: 'multi-target hide',
+		markup:
+			'<a role="button" data-bs-toggle="collapse" href=".multi"></a><div id="collapse1" class="collapse multi show"></div><div id="collapse2" class="collapse multi show"></div>',
+		steps: [{ clicks: ['a'], shown: [] }],
+	},
+	{
+		name: 'multi-target trigger in an accordion',
+		markup:
+			'<div id="accordion"><a id="linkTriggerOne" data-bs-toggle="collapse" data-bs-target=".collapseOne" href="#" aria-expanded="false" aria-controls="collapseOne"></a><a id="linkTriggerTwo" data-bs-toggle="collapse" data-bs-target=".collapseTwo" href="#" aria-expanded="false" aria-controls="collapseTwo"></a><div id="collapseOneOne" class="collapse collapseOne" role="tabpanel" data-bs-parent="#accordion"></div><div id="collapseOneTwo" class="collapse collapseOne" role="tabpanel" data-bs-parent="#accordion"></div><div id="collapseTwoOne" class="collapse collapseTwo" role="tabpanel" data-bs-parent="#accordion"></div><div id="collapseTwoTwo" class="collapse collapseTwo" role="tabpanel" data-bs-parent="#accordion"></div></div>',
+		steps: [
+			{ clicks: ['#linkTriggerOne'], shown: ['collapseOneOne', 'collapseOneTwo'] },
+			{ clicks: ['#linkTriggerTwo'], shown: ['collapseTwoOne', 'collapseTwoTwo'] },
+		],
+	},
+	{
+		name: 'first-target trigger state',
+		markup:
+			'<a id="trigger1" role="button" data-bs-toggle="collapse" href="#test1"></a><a id="trigger2" role="button" data-bs-toggle="collapse" href="#0/my/id"></a><a id="trigger3" role="button" data-bs-toggle="collapse" href=".multi"></a><div id="test1" class="multi"></div><div id="0/my/id" class="multi"></div>',
+		steps: [
+			{ clicks: ['#trigger3'], shown: ['test1', '0/my/id'] },
+			{ clicks: ['#trigger2'], shown: ['test1'] },
+			{ clicks: ['#trigger1'], shown: [] },
+		],
+	},
+	{
+		name: 'two triggers for one panel shown',
+		markup:
+			'<a id="link1" role="button" data-bs-toggle="collapse" class="collapsed" href="#" data-bs-target="#test1"></a><a id="link2" role="button" data-bs-toggle="collapse" class="collapsed" href="#" data-bs-target="#test1"></a><div id="test1"></div>',
+		steps: [
+			{ clicks: ['#link1'], shown: ['test1'] },
+			{ clicks: ['#link1'], shown: [] },
+		],
+	},
+	{
+		name: 'two triggers for one panel hidden',
+		markup:
+			'<a id="link1" role="button" data-bs-toggle="collapse" href="#" data-bs-target="#test1"></a><a id="link2" role="button" data-bs-toggle="collapse" href="#" data-bs-target="#test1"></a><div id="test1" class="show"></div>',
+		steps: [{ clicks: ['#link1'], shown: [] }],
+	},
+	{
+		name: 'rapid sibling activation',
+		markup:
+			'<div id="accordion"><button data-bs-toggle="collapse" data-bs-target="#first">First</button><div id="first" class="collapse show" data-bs-parent="#accordion"><div style="height:48px">First content</div></div><button data-bs-toggle="collapse" data-bs-target="#second">Second</button><div id="second" class="collapse" data-bs-parent="#accordion"><div style="height:48px">Second content</div></div></div>',
+		steps: [
+			{ clicks: ['[data-bs-target="#second"]'], shown: ['second'] },
+			{ clicks: ['[data-bs-target="#second"]'], shown: [] },
+			{
+				clicks: ['[data-bs-target="#first"]', '[data-bs-target="#second"]'],
+				shown: ['first', 'second'],
+			},
+		],
+	},
+] as const)
 
 /** Builds tabs with absent roles, a disabled neighbour, and optional pane fades or a dropdown.
  * @param active - If true, seeds the first tab active; if false, leaves selection empty.
@@ -5011,8 +5161,16 @@ export async function runSteps(
 						break
 					case 'key':
 						element.focus()
-						for (const name of ['keydown', 'keyup'])
-							element.dispatchEvent(createKeyboardEvent(name, { key: requireValue(step.key) }))
+						extra.push({
+							path: '$',
+							property: 'prevented',
+							value: String(
+								!element.dispatchEvent(
+									createKeyboardEvent('keydown', { key: requireValue(step.key) }),
+								),
+							),
+						})
+						element.dispatchEvent(createKeyboardEvent('keyup', { key: requireValue(step.key) }))
 						break
 					case 'scroll': {
 						const [top = 0, left = 0] = step.arguments ?? []
@@ -5607,3 +5765,39 @@ export function buildConflict(
 			throw new Error(`Unknown family ${name}`)
 	}
 }
+
+/** Lists Bootstrap 5.3.8 sanitizer URL inputs, including encoded script schemes. */
+export const HELPER_SANITIZER_URLS = Object.freeze([
+	'',
+	'http://abc',
+	'HTTP://abc',
+	'https://abc',
+	'HTTPS://abc',
+	'ftp://abc',
+	'FTP://abc',
+	'mailto:me@example.com',
+	'MAILTO:me@example.com',
+	'tel:123-123-1234',
+	'TEL:123-123-1234',
+	'sip:me@example.com',
+	'SIP:me@example.com',
+	'#anchor',
+	'/page1.md',
+	'http://JavaScript/my.js',
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/',
+	'data:video/webm;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/',
+	'data:audio/opus;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/',
+	'unknown-scheme:abc',
+	'javascript:alert(7)',
+	'javascript:evil()',
+	'JavaScript:abc',
+	' javascript:abc',
+	' \n Java\n Script:abc',
+	'&#106;&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;&#58;',
+	'&#106&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;&#58;',
+	'&#106 &#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;&#58;',
+	'&#0000106&#0000097&#0000118&#0000097&#0000115&#0000099&#0000114&#0000105&#0000112&#0000116&#0000058',
+	'&#x6A&#x61&#x76&#x61&#x73&#x63&#x72&#x69&#x70&#x74&#x3A;',
+	'jav&#x09;ascript:alert();',
+	'jav\u0000ascript:alert();',
+])

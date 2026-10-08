@@ -29,6 +29,7 @@ export class Dropdown implements DropdownInterface {
 	#controller = new AbortController()
 	#touch: AbortController | undefined
 	#position: Placement | undefined
+	#navbar: boolean
 	#unbind: () => void
 
 	/** Resolves markup options and registers the dropdown's routed interactions.
@@ -42,6 +43,7 @@ export class Dropdown implements DropdownInterface {
 		options: DropdownOptions = {},
 	) {
 		this.#element = element
+		this.#navbar = element.closest(`.${CLASS_NAMES.bootstrap.components.navbar.base}`) !== null
 		const selector = `.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`
 		for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
 			for (let sibling = element[direction]; sibling; sibling = sibling[direction]) {
@@ -93,10 +95,7 @@ export class Dropdown implements DropdownInterface {
 		const parent = this.#element.parentElement
 		const classes = CLASS_NAMES.bootstrap.components
 		let placement: PlacementOptions | undefined
-		if (
-			this.#element.closest(`.${classes.navbar.base}`) ||
-			this.#options.position?.display === 'static'
-		)
+		if (this.#navbar || this.#options.position?.display === 'static')
 			menu.setAttribute('data-bs-popper', 'static')
 		else {
 			const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
@@ -139,8 +138,9 @@ export class Dropdown implements DropdownInterface {
 		this.#element.setAttribute('aria-expanded', 'true')
 		menu.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
-		if (placement) this.#position = new Placement(placement)
 		emitEvent(this.#element, DROPDOWN_EVENTS.open, detail)
+		if (placement && !this.destroyed && this.visible && !this.#position)
+			this.#position = new Placement(placement)
 	}
 	/** Closes an enabled open menu after the hide veto. */
 	hide(): void {
@@ -148,13 +148,13 @@ export class Dropdown implements DropdownInterface {
 		this.#close()
 	}
 	/**
-	 * Closes an enabled open menu when the event satisfies its dismissal policy.
+	 * Closes an open menu when the event satisfies its dismissal policy.
 	 * @param event - Native click or key release to evaluate.
 	 */
 	dismiss(event: Event): void {
 		const menu = this.#menu
 		if (this.destroyed || !menu) return
-		if (!this.visible || isDisabled(this.#element)) return
+		if (!this.visible) return
 		if (event instanceof MouseEvent && event.button === 2) return
 		if (event.type === 'keyup' && (!(event instanceof KeyboardEvent) || event.key !== 'Tab')) return
 		const dismiss = this.#options.dismiss
@@ -177,7 +177,10 @@ export class Dropdown implements DropdownInterface {
 	}
 	/** Requests correction of the open menu's placement. */
 	update(): void {
-		if (!this.destroyed && this.visible) this.#position?.update()
+		if (this.destroyed) return
+		this.#navbar =
+			this.#element.closest(`.${CLASS_NAMES.bootstrap.components.navbar.base}`) !== null
+		if (this.visible) this.#position?.update()
 	}
 	/** Releases positioning, touch listeners, hooks, and registration without dispatching hide. */
 	destroy(): void {

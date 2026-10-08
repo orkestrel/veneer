@@ -148,7 +148,10 @@ export class Modal implements ModalInterface {
 		if (this.destroyed) return
 		const root = this.#element.ownerDocument
 		const overflowing = this.#element.scrollHeight > root.documentElement.clientHeight
-		const width = this.#lock.width
+		const width = Math.abs(
+			(root.defaultView?.innerWidth ?? root.documentElement.clientWidth) -
+				root.documentElement.clientWidth,
+		)
 		const rtl = root.documentElement.dir === 'rtl'
 		if (width > 0 && !overflowing)
 			this.#element.style[rtl ? 'paddingLeft' : 'paddingRight'] = `${width}px`

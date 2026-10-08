@@ -1,16 +1,116 @@
 import {
 	isBrowserElement,
+	isRealmElement,
 	isBrowserRecord,
 	isFloatingPlacement,
 	isFloatingSide,
 	isInputAllowlist,
 	isVisible,
 	isDisabled,
+	createVeneer,
+	createToastPlugin,
 } from '@src/browser'
-import { build } from '@orkestrel/test/browser'
+import { requireValue } from '@orkestrel/test'
+import { build, render } from '@orkestrel/test/browser'
+import {
+	BROWSER_VISIBILITY_SCENARIOS,
+	BROWSER_DISABLED_ATTRIBUTES,
+	createOracle,
+} from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
+import 'bootstrap/dist/css/bootstrap.css'
 
 describe('browser input guards', () => {
+	it('accepts elements across namespaces and realms while keeping hosts HTML-only', async () => {
+		const oracle = await createOracle({ plugin: 'Toast', markup: '<div></div>' })
+		try {
+			for (const realm of [document, oracle.document]) {
+				const html = realm.createElement('div')
+				const svg = realm.createElementNS('http://www.w3.org/2000/svg', 'rect')
+				const math = realm.createElementNS('http://www.w3.org/1998/Math/MathML', 'mi')
+				expect(isRealmElement(html)).toBe(true)
+				expect(isRealmElement(svg)).toBe(true)
+				expect(isRealmElement(math)).toBe(true)
+				expect(isBrowserElement(html)).toBe(true)
+				expect(isBrowserElement(svg)).toBe(false)
+				expect(isBrowserElement(math)).toBe(false)
+				expect(isRealmElement(realm)).toBe(false)
+				expect(isRealmElement(realm.createTextNode('Text'))).toBe(false)
+			}
+			expect(isRealmElement(null)).toBe(false)
+			expect(isRealmElement(undefined)).toBe(false)
+			expect(isRealmElement({})).toBe(false)
+			expect(isRealmElement({ ownerDocument: {} })).toBe(false)
+			expect(isRealmElement({ ownerDocument: { defaultView: { Element: 'invalid' } } })).toBe(false)
+			expect(
+				isRealmElement({
+					get ownerDocument() {
+						throw new Error('owner')
+					},
+				}),
+			).toBe(false)
+			const revoked = Proxy.revocable({}, {})
+			revoked.revoke()
+			expect(isRealmElement(revoked.proxy)).toBe(false)
+		} finally {
+			oracle.destroy()
+		}
+	})
+	it.each(BROWSER_VISIBILITY_SCENARIOS)(
+		'matches Bootstrap visibility for $name',
+		async ({ markup, visible }) => {
+			const root = render(
+				`<div class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu show">${markup}</div></div>`,
+			)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.innerHTML })
+			try {
+				const toggle = requireValue(oracle.root.querySelector<HTMLElement>('#toggle'))
+				toggle.focus()
+				oracle.call(toggle, '_selectMenuItem', [{ key: 'ArrowDown', target: toggle }])
+				const expected = oracle.document.activeElement?.id === 'candidate'
+				const candidate = requireValue(root.querySelector<HTMLElement>('#candidate'))
+				expect(expected).toBe(visible)
+				expect(isVisible(candidate)).toBe(expected)
+				candidate.style.display = 'none'
+				expect(isVisible(candidate)).toBe(false)
+			} finally {
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it.each(BROWSER_DISABLED_ATTRIBUTES)(
+		'matches Bootstrap disabled div dismissal with disabled="%s"',
+		async (attribute) => {
+			const root = render(
+				`<div class="toast show" data-bs-animation="false" data-bs-autohide="false"><div id="dismiss" data-bs-dismiss="toast" disabled="${attribute}">Dismiss</div></div>`,
+			)
+			const oracle = await createOracle({ plugin: 'Toast', markup: root.innerHTML })
+			const scope = createVeneer(root, { plugins: [createToastPlugin()] })
+			try {
+				const candidate = requireValue(root.querySelector<HTMLElement>('#dismiss'))
+				const expected = requireValue(oracle.root.querySelector<HTMLElement>('#dismiss'))
+				expected.click()
+				candidate.click()
+				const oracleHost = requireValue(oracle.root.querySelector('.toast'))
+				const host = requireValue(root.querySelector('.toast'))
+				expect(oracleHost.classList.contains('show')).toBe(true)
+				expect(isDisabled(candidate)).toBe(oracleHost.classList.contains('show'))
+				expect(host.className).toBe(oracleHost.className)
+				candidate.removeAttribute('disabled')
+				expected.removeAttribute('disabled')
+				expect(isDisabled(candidate)).toBe(false)
+				expected.click()
+				candidate.click()
+				expect(oracleHost.classList.contains('show')).toBe(false)
+				expect(host.className).toBe(oracleHost.className)
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
 	it('accepts data records and refuses off-shape and hostile inputs without throwing', () => {
 		expect(isBrowserRecord({ keyboard: true })).toBe(true)
 		expect(isBrowserRecord(null)).toBe(false)

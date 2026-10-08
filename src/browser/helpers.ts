@@ -184,6 +184,22 @@ export function bindTouch(document: Document, signal: AbortSignal): void {
 export function resolveDismiss(trigger: HTMLElement, selector: string): readonly HTMLElement[] {
 	const targets = resolveTargets(trigger)
 	if (targets.length) return targets.slice(0, 1)
+	let target = trigger.getAttribute('data-bs-target')
+	if (!target || target === '#') {
+		const href = trigger.getAttribute('href')
+		target = href && (href.includes('#') || href.startsWith('.')) ? href : null
+		if (target?.includes('#') && !target.startsWith('#')) target = `#${target.split('#')[1]}`
+	}
+	// An unmatched selector permits ancestor dismissal; a parse failure refuses it.
+	if (target && target !== '#') {
+		try {
+			trigger.ownerDocument.querySelector(
+				target.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`),
+			)
+		} catch {
+			return []
+		}
+	}
 	const ancestor = trigger.closest(selector)
 	return isBrowserElement(ancestor) ? [ancestor] : []
 }
@@ -214,8 +230,10 @@ export function resolveDropdownToggle(trigger: HTMLElement): readonly HTMLElemen
  */
 export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forward: boolean): void {
 	const entries = Array.from(
-		menu.querySelectorAll<HTMLElement>(`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`),
-	).filter((element) => isVisible(element) && !isDisabled(element))
+		menu.querySelectorAll<HTMLElement>(
+			`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}:not(.${CLASS_NAMES.bootstrap.components.disabled}):not(:disabled)`,
+		),
+	).filter(isVisible)
 	findNext(entries, target, forward, !entries.includes(target))?.focus()
 }
 
@@ -346,7 +364,9 @@ export function resolveCollapseOptions(
 	const parent = options.parent ?? resolveElement(record.parent, root)
 	return {
 		...options,
-		toggle: options.toggle ?? resolveScalar(record.toggle, COLLAPSE_DEFAULTS.toggle),
+		toggle:
+			options.toggle ??
+			Boolean(record.toggle === undefined ? COLLAPSE_DEFAULTS.toggle : record.toggle),
 		...(parent ? { parent } : {}),
 	}
 }
@@ -484,7 +504,7 @@ export function valueToSerializable(value: unknown, ancestors: readonly unknown[
  * Projects Bootstrap dropdown keys into grouped typed options.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
- * @param root - Document for boundary resolution. Default: document.
+ * @param _root - Document supplied by the component's option projection. Default: document.
  * @returns Dropdown options with serializable positioning configuration.
  * @example
  * resolveDropdownOptions({ autoClose: 'outside' })
@@ -492,12 +512,30 @@ export function valueToSerializable(value: unknown, ancestors: readonly unknown[
 export function resolveDropdownOptions(
 	input: unknown,
 	options: DropdownOptions = {},
-	root: Document = document,
+	_root: Document = document,
 ): DropdownOptions {
 	const record = isBrowserRecord(input) ? input : {}
 	const close = record.autoClose
-	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
-	const config = parsePopper(options.position?.config ?? record.popperConfig)
+	const boundary =
+		options.position?.boundary ?? (isBrowserElement(record.boundary) ? record.boundary : undefined)
+	const supplied = parsePopper(options.position?.config ?? record.popperConfig)
+	const offset = {
+		...resolveOffset(record.offset, DROPDOWN_DEFAULTS.distance),
+		...options.position?.offset,
+	}
+	const config =
+		!boundary &&
+		isString(record.boundary) &&
+		record.boundary !== 'clippingParents' &&
+		supplied?.modifiers === undefined
+			? {
+					...supplied,
+					modifiers: [
+						{ name: 'preventOverflow', options: { boundary: record.boundary } },
+						{ name: 'offset', options: { offset: [offset.skid, offset.distance] } },
+					],
+				}
+			: supplied
 	return {
 		...options,
 		dismiss: {
@@ -508,10 +546,7 @@ export function resolveDropdownOptions(
 			reference:
 				options.position?.reference ?? (record.reference === 'parent' ? 'parent' : 'toggle'),
 			display: options.position?.display ?? (record.display === 'static' ? 'static' : 'dynamic'),
-			offset: {
-				...resolveOffset(record.offset, DROPDOWN_DEFAULTS.distance),
-				...options.position?.offset,
-			},
+			offset,
 			...(boundary ? { boundary } : {}),
 			...(config ? { config } : {}),
 		},
@@ -944,9 +979,11 @@ export function awaitTransition(
 		// With nothing running, the padded timer alone completes, so the input that started the change finishes its default actions first.
 		timer = window.setTimeout(resolve, Math.max(0, duration))
 		if (transitions.length > 0)
-			void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() =>
-				resolve(),
-			)
+			for (const animation of transitions)
+				void animation.finished.then(
+					() => resolve(),
+					() => resolve(),
+				)
 	}).finally(() => {
 		window.clearTimeout(timer)
 		cleanup.abort()

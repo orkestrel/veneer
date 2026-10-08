@@ -1,4 +1,5 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
+import type { DropdownPositionOptions } from '@src/browser'
 import {
 	createBootstrapPlugins,
 	createDropdownPlugin,
@@ -8,9 +9,10 @@ import {
 	createTooltip,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
+import { isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
 import { createPointerEvent, waitForFrame, render } from '@orkestrel/test/browser'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { cdp, page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
@@ -19,11 +21,455 @@ import {
 	createOracle,
 	recordTranscript,
 	runSteps,
+	readPlacementGeometry,
+	readTipTranscript,
+	readTouchListeners,
 } from '../../setupBrowser.js'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Dropdown oracle', () => {
+	it.each(['virtual-reference', 'static-config', 'no-menu'])(
+		'records the dropdown refusal %s in both directions',
+		async (scenario) => {
+			await page.viewport(1000, 800)
+			const fixture = buildDropdown()
+			fixture.element.style.cssText = 'position:fixed;left:300px;top:200px'
+			if (scenario === 'static-config') {
+				fixture.toggle.setAttribute('data-bs-display', 'static')
+				fixture.toggle.setAttribute(
+					'data-bs-popper-config',
+					'{"modifiers":[{"name":"offset","options":{"offset":[0,20]}}]}',
+				)
+			}
+			if (scenario === 'no-menu') fixture.menu.remove()
+			const oracle = await createOracle({
+				plugin: 'Dropdown',
+				markup: fixture.element.outerHTML,
+				frame: {},
+			})
+			document.body.append(fixture.element)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+			const failures = createRecorder<readonly [unknown]>()
+			const expectedFailures = createRecorder<readonly [unknown]>()
+			const controller = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					failures.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ signal: controller.signal, capture: true },
+			)
+			oracle.window.addEventListener(
+				'error',
+				(event) => {
+					expectedFailures.handler(event.error)
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ signal: controller.signal, capture: true },
+			)
+			try {
+				expectTypeOf<{ getBoundingClientRect(): DOMRect }>().not.toExtend<
+					NonNullable<DropdownPositionOptions['reference']>
+				>()
+				const toggle = requireValue(oracle.root.querySelector<HTMLElement>('[data-bs-toggle]'))
+				if (scenario === 'virtual-reference') {
+					const virtual = { getBoundingClientRect: () => new DOMRect(100, 100, 0, 0) }
+					oracle.construct(toggle, 'Dropdown', { reference: virtual }).call('show')
+					Reflect.apply(createDropdown, undefined, [
+						fixture.toggle,
+						{ position: { reference: virtual } },
+					])
+					createDropdown(fixture.toggle).show()
+				} else {
+					toggle.dispatchEvent(createPointerEvent('click'))
+					fixture.toggle.dispatchEvent(createPointerEvent('click'))
+				}
+				await waitForFrame()
+				await waitForFrame()
+				let expectedValue: string | undefined
+				let actualValue: string | undefined
+				if (scenario === 'virtual-reference') {
+					const expected = readPlacementGeometry(
+						requireValue(oracle.root.querySelector<HTMLElement>('.dropdown-menu')),
+					)
+					const actual = readPlacementGeometry(fixture.menu)
+					expectedValue = `${Math.round(expected.box.x)},${Math.round(expected.box.y)}`
+					actualValue = `${Math.round(actual.box.x)},${Math.round(actual.box.y)}`
+				} else if (scenario === 'static-config') {
+					expectedValue =
+						oracle.root.querySelector('.dropdown-menu')?.getAttribute('data-popper-placement') ??
+						undefined
+					actualValue = fixture.menu.getAttribute('data-popper-placement') ?? undefined
+				} else {
+					const expectedFailure = expectedFailures.calls[0]?.[0]
+					expectedValue = isObject(expectedFailure)
+						? String(Reflect.get(expectedFailure, 'name'))
+						: 'unexpected error'
+					const failure = failures.calls[0]?.[0]
+					actualValue = isVeneerError(failure) ? failure.code : 'unexpected error'
+				}
+				const label = `dropdown:${scenario}`
+				expect(expectedFailures.count).toBe(scenario === 'no-menu' ? 1 : 0)
+				expect(failures.count).toBe(expectedFailures.count)
+				const property =
+					scenario === 'no-menu'
+						? 'errors'
+						: scenario === 'virtual-reference'
+							? 'position'
+							: 'placement'
+				const expected = [{ label, readings: [{ path: '$', property, value: expectedValue }] }]
+				const actual = [{ label, readings: [{ path: '$', property, value: actualValue }] }]
+				const rows = ledger.rows.filter((row) => row.scenario === label)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				for (const row of rows) {
+					expect(
+						ledger.compare(
+							expected,
+							actual,
+							rows.filter((candidate) => candidate !== row),
+						).differences,
+					).toHaveLength(1)
+					for (const side of ['bootstrap', 'engine'] as const)
+						expect(
+							ledger.compare(
+								expected,
+								actual,
+								rows.map((candidate) =>
+									candidate === row ? { ...row, [side]: 'wrong' } : candidate,
+								),
+							).differences.length,
+						).toBeGreaterThan(0)
+				}
+			} finally {
+				controller.abort()
+				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
+				engine.destroy()
+				fixture.element.remove()
+				oracle.destroy()
+				await page.viewport(414, 896)
+			}
+		},
+	)
+	it.each(['element', 'update', 'viewport', '#placement-boundary'])(
+		'matches factory placement geometry for %s',
+		async (scenario) => {
+			await page.viewport(1000, 800)
+			const root = render(
+				'<section id="root"><div id="placement-boundary" style="position:fixed;left:600px;top:200px;width:200px;height:180px;overflow:auto"><div id="dropdown" class="dropdown" style="position:relative;margin-left:170px"><button id="toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu" style="width:180px"><a class="dropdown-item" href="#">Item</a></div></div></div><div id="reference" style="position:fixed;left:400px;top:400px;width:100px;height:30px"></div></section>',
+			)
+			const toggle = requireValue(root.querySelector<HTMLElement>('#toggle'))
+			if (scenario === 'viewport' || scenario === '#placement-boundary')
+				toggle.setAttribute('data-bs-boundary', scenario)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.outerHTML, frame: {} })
+			document.body.append(root)
+			const component = createDropdown(
+				toggle,
+				scenario === 'element'
+					? { position: { reference: requireValue(root.querySelector<HTMLElement>('#reference')) } }
+					: {},
+			)
+			const expectedRoot = requireValue(oracle.document.getElementById('root'))
+			const handle = oracle.construct(
+				requireValue(expectedRoot.querySelector('#toggle')),
+				'Dropdown',
+				scenario === 'element' ? { reference: expectedRoot.querySelector('#reference') } : {},
+			)
+			try {
+				handle.call('show')
+				component.show()
+				await waitForFrame()
+				await waitForFrame()
+				const original = readPlacementGeometry(requireValue(component.menu))
+				if (scenario === 'update') {
+					for (const scope of [root, expectedRoot]) {
+						const parent = requireValue(scope.querySelector<HTMLElement>('#dropdown'))
+						parent.style.marginTop = '60px'
+						parent.style.marginLeft = '0px'
+					}
+					handle.call('update')
+					component.update()
+					await waitForFrame()
+					await waitForFrame()
+				}
+				const expected = readPlacementGeometry(
+					requireValue(expectedRoot.querySelector<HTMLElement>('.dropdown-menu')),
+				)
+				const actual = readPlacementGeometry(requireValue(component.menu))
+				console.info('F8 geometry', scenario, JSON.stringify({ expected, actual }))
+				for (const key of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
+					expect(
+						Math.abs(actual.box[key] - expected.box[key]),
+						`${scenario}:${key}`,
+					).toBeLessThanOrEqual(1)
+				expect(actual.placement).toBe(expected.placement)
+				expect(scenario !== 'update' || actual.box.y !== original.box.y).toBe(true)
+			} finally {
+				component.destroy()
+				root.remove()
+				oracle.destroy()
+				await page.viewport(414, 896)
+			}
+		},
+	)
+	it('skips touch workaround listeners inside navbar-nav', async () => {
+		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const markup =
+			'<section id="sentinel"></section><ul class="navbar-nav"><li class="dropdown"><button id="toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu">Item</div></li></ul>'
+		const native = await createOracle({ plugin: 'Dropdown', markup })
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const component = createDropdown(
+			requireValue(native.document.querySelector<HTMLElement>('#toggle')),
+		)
+		try {
+			const readings = []
+			for (const realm of [oracle, native]) {
+				expect('ontouchstart' in realm.document.documentElement).toBe(true)
+				const sentinel = requireValue(realm.document.getElementById('sentinel'))
+				const before = await readTouchListeners(sentinel)
+				if (realm === oracle)
+					oracle.call(requireValue(oracle.document.getElementById('toggle')), 'show')
+				else component.show()
+				readings.push((await readTouchListeners(sentinel)) - before)
+			}
+			expect(readings).toEqual([0, 0])
+		} finally {
+			component.destroy()
+			native.destroy()
+			oracle.destroy()
+			await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it.each(
+		['toggle', 'show', 'hide', 'closed'].flatMap((method) =>
+			['attribute', 'class'].map((disabled) => ({ method, disabled })),
+		),
+	)('matches direct guards for $method with $disabled disability', async ({ method, disabled }) => {
+		const fixture = buildDropdown()
+		fixture.toggle.id = 'toggle'
+		fixture.toggle.setAttribute('data-bs-display', 'static')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		try {
+			const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
+			const expectedToggle = requireValue(expectedRoot.querySelector<HTMLElement>('#toggle'))
+			if (method === 'hide') {
+				oracle.call(expectedToggle, 'show')
+				component.show()
+			}
+			if (method !== 'closed')
+				for (const toggle of [expectedToggle, fixture.toggle]) {
+					if (disabled === 'attribute') toggle.setAttribute('disabled', '')
+					else toggle.classList.add('disabled')
+				}
+			expectedToggle.blur()
+			fixture.toggle.blur()
+			const steps: readonly OracleStep[] = [
+				{ action: 'call', selector: '#toggle', method: method === 'closed' ? 'hide' : method },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root: fixture.element,
+					call(_element, operation) {
+						if (operation === 'show') component.show()
+						else if (operation === 'toggle') component.toggle()
+						else component.hide()
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(
+				requireValue(actual[0]).readings.filter((reading) =>
+					/^(events|writes)\[/u.test(reading.property),
+				),
+			).toEqual([])
+			expect(component.visible).toBe(method === 'hide')
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it('opens a menu used as its own host', async () => {
+		const root = render(
+			'<div class="dropdown" id="dropdown" style="position:fixed;left:100px;top:100px"><div class="dropdown-menu"><a class="dropdown-item" href="#">Link</a></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+		const oracle = await createOracle({ plugin: 'Dropdown', markup: root.outerHTML, frame: {} })
+		document.body.append(root)
+		const component = createDropdown(host)
+		try {
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('body > div'))
+			const steps: readonly OracleStep[] = [
+				{ action: 'call', selector: '.dropdown-menu', method: 'show' },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root,
+					call() {
+						component.show()
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(readTipTranscript(expected), readTipTranscript(actual), [])).toEqual({
+				differences: [],
+				unused: [],
+			})
+			expect(component.visible).toBe(true)
+		} finally {
+			component.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it.each(['shared', 'previous'])(
+		'resolves and opens the proper menu with %s markup',
+		async (order) => {
+			const root = render(
+				order === 'shared'
+					? '<div id="dropdown" class="dropdown"><button id="dropdown1" data-bs-display="static" data-bs-toggle="dropdown">First</button><div id="menu1" class="dropdown-menu">First item</div><button id="dropdown2" data-bs-display="static" data-bs-toggle="dropdown">Second</button><div id="menu2" class="dropdown-menu">Second item</div></div>'
+					: '<div id="dropdown" class="dropdown"><div id="menu1" class="dropdown-menu">First item</div><div id="menu2" class="dropdown-menu">Second item</div><button id="dropdown2" data-bs-display="static" data-bs-toggle="dropdown">Second</button></div>',
+			)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.outerHTML })
+			document.body.append(root)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+			try {
+				const steps: OracleStep[] = []
+				if (order === 'shared') steps.push({ action: 'click', selector: '#dropdown1' })
+				steps.push({ action: 'click', selector: '#dropdown2' })
+				const expected = await runSteps(
+					{ ...oracle, root: requireValue(oracle.root.querySelector<HTMLElement>('body > div')) },
+					steps,
+				)
+				const actual = await runSteps({ root, call() {} }, steps)
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				for (const toggle of root.querySelectorAll<HTMLElement>('[data-bs-toggle]'))
+					expect(createDropdown(toggle).menu?.id).toBe(toggle.id.replace('dropdown', 'menu'))
+				expect(root.querySelector('.dropdown-menu.show')?.id).toBe('menu2')
+			} finally {
+				engine.destroy()
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
+	it('defers the placement attribute until after shown', async () => {
+		const fixture = buildDropdown()
+		fixture.element.style.cssText = 'position:fixed;left:100px;top:100px'
+		const oracle = await createOracle({
+			plugin: 'Dropdown',
+			markup: fixture.element.outerHTML,
+			frame: {},
+		})
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		const expected = createRecorder<readonly [string | null]>()
+		const actual = createRecorder<readonly [string | null]>()
+		try {
+			const toggle = requireValue(oracle.root.querySelector<HTMLElement>('[data-bs-toggle]'))
+			const menu = requireValue(oracle.root.querySelector<HTMLElement>('.dropdown-menu'))
+			toggle.addEventListener('shown.bs.dropdown', () =>
+				expected.handler(menu.getAttribute('data-popper-placement')),
+			)
+			fixture.toggle.addEventListener('shown.bs.dropdown', () =>
+				actual.handler(fixture.menu.getAttribute('data-popper-placement')),
+			)
+			oracle.call(toggle, 'show')
+			component.show()
+			expect(expected.calls).toEqual([[null]])
+			expect(actual.calls).toEqual(expected.calls)
+			await waitForFrame()
+			expect(fixture.menu.getAttribute('data-popper-placement')).toBe(
+				menu.getAttribute('data-popper-placement'),
+			)
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it('refreshes construction-time navbar detection only on update', async () => {
+		const fixture = buildDropdown()
+		const oracle = await createOracle({
+			plugin: 'Dropdown',
+			markup: fixture.element.outerHTML,
+			frame: {},
+		})
+		document.body.append(fixture.element)
+		const component = createDropdown(fixture.toggle)
+		const expectedRoot = requireValue(oracle.document.getElementById('dropdown'))
+		const toggle = requireValue(expectedRoot.querySelector<HTMLElement>('[data-bs-toggle]'))
+		const menu = requireValue(expectedRoot.querySelector<HTMLElement>('.dropdown-menu'))
+		const handle = oracle.construct(toggle, 'Dropdown')
+		try {
+			for (const root of [expectedRoot, fixture.element]) {
+				const navbar = root.ownerDocument.createElement('nav')
+				navbar.className = 'navbar'
+				root.before(navbar)
+				navbar.append(root)
+			}
+			for (const refresh of [false, true]) {
+				if (refresh) {
+					handle.call('update')
+					component.update()
+				}
+				handle.call('show')
+				component.show()
+				expect(menu.getAttribute('data-bs-popper')).toBe(refresh ? 'static' : null)
+				expect(fixture.menu.getAttribute('data-bs-popper')).toBe(
+					menu.getAttribute('data-bs-popper'),
+				)
+				handle.call('hide')
+				component.hide()
+			}
+		} finally {
+			component.destroy()
+			fixture.element.parentElement?.remove()
+			oracle.destroy()
+		}
+	})
+	it.each(['anchor', 'fieldset'])(
+		'matches outside clearing of an open disabled %s',
+		async (host) => {
+			const root = render(
+				host === 'anchor'
+					? '<section id="root"><div class="dropdown"><a id="toggle" href="#" data-bs-toggle="dropdown" data-bs-display="static">Menu</a><div class="dropdown-menu">Item</div></div><button id="outside">Outside</button></section>'
+					: '<section id="root"><fieldset><div class="dropdown"><button id="toggle" data-bs-toggle="dropdown" data-bs-display="static">Menu</button><div class="dropdown-menu">Item</div></div></fieldset><button id="outside">Outside</button></section>',
+			)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup: root.outerHTML })
+			document.body.append(root)
+			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+			const toggle = requireValue(root.querySelector<HTMLElement>('#toggle'))
+			const component = createDropdown(toggle)
+			try {
+				const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('body > div'))
+				oracle.call(requireValue(expectedRoot.querySelector('#toggle')), 'show')
+				component.show()
+				for (const scope of [expectedRoot, root])
+					requireValue(
+						scope.querySelector(host === 'anchor' ? '#toggle' : 'fieldset'),
+					).setAttribute('disabled', '')
+				const steps: readonly OracleStep[] = [{ action: 'click', selector: '#outside' }]
+				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+				const actual = await runSteps({ root, call() {} }, steps)
+				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+				expect(component.visible).toBe(host === 'fieldset')
+			} finally {
+				component.destroy()
+				engine.destroy()
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
 	it('opens under touch emulation in a fresh frame, as Bootstrap does', async () => {
 		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =
@@ -186,7 +632,7 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('closes on an outside Tab keyup but ignores a secondary click, closed state, and disabled state', () => {
+	it('closes on an outside Tab keyup but ignores a secondary click and closed state', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
 		const component = createDropdown(fixture.toggle, { position: { display: 'static' } })
@@ -200,7 +646,7 @@ describe('Dropdown oracle', () => {
 			expect(component.visible).toBe(true)
 			fixture.toggle.classList.add('disabled')
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
-			expect(component.visible).toBe(true)
+			expect(component.visible).toBe(false)
 			fixture.toggle.classList.remove('disabled')
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
 			expect(component.visible).toBe(false)
@@ -539,8 +985,8 @@ describe('Dropdown oracle', () => {
 			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
-			const rows = ledger.rows.filter(
-				(row) => row.scenario.startsWith('dropdown') && row.scenario !== 'dropdown:focus-destroy',
+			const rows = ledger.rows.filter((row) =>
+				['dropdown:placement', 'dropdown:detail', 'dropdown:restore'].includes(row.scenario),
 			)
 			expect(rows).toHaveLength(8)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
@@ -653,6 +1099,15 @@ describe('Dropdown oracle', () => {
 						})),
 				)
 				expect(actualWrites).toEqual(expectedWrites)
+				const expectedGeometry = readPlacementGeometry(
+					requireValue(expectedRoot.querySelector<HTMLElement>('.dropdown-menu')),
+				)
+				const actualGeometry = readPlacementGeometry(fixture.menu)
+				for (const key of ['x', 'y', 'width', 'height', 'right', 'bottom'] as const)
+					expect(
+						Math.abs(actualGeometry.box[key] - expectedGeometry.box[key]),
+						`${scenario}:${key}`,
+					).toBeLessThanOrEqual(1)
 			} finally {
 				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
@@ -667,8 +1122,12 @@ describe('Dropdown oracle', () => {
 		'inside',
 		'outside',
 		'form',
+		'select',
+		'option',
+		'textarea',
 		'Tab',
 		'keys',
+		'hidden keys',
 		'navbar',
 		'disabled',
 		'show veto',
@@ -686,13 +1145,18 @@ describe('Dropdown oracle', () => {
 		}
 		if (scenario === 'disabled') fixture.toggle.disabled = true
 		fixture.menu.innerHTML =
-			'<li><button class="dropdown-item" id="first">First</button></li><li><button class="dropdown-item" id="second">Second</button></li><li><input id="input"></li>'
+			'<li><button class="dropdown-item" id="first">First</button></li><li><button class="dropdown-item" id="second">Second</button></li><li><input id="input"><select id="select"><option id="option">Choice</option></select><textarea id="textarea"></textarea></li>'
+		if (scenario === 'hidden keys')
+			fixture.menu.insertAdjacentHTML(
+				'afterbegin',
+				'<li><button class="dropdown-item d-none">Hidden button</button><a class="dropdown-item" href="#" style="display:none">Hidden link</a><a class="dropdown-item" href="#" style="visibility:hidden">Invisible link</a></li>',
+			)
 		const outside = document.createElement('button')
 		outside.id = 'outside'
 		outside.textContent = 'Outside'
 		fixture.element.append(outside)
 		const steps: OracleStep[] = [{ action: 'click', selector: '#toggle' }]
-		if (scenario === 'keys')
+		if (scenario.endsWith('keys'))
 			steps.splice(
 				0,
 				1,
@@ -714,7 +1178,15 @@ describe('Dropdown oracle', () => {
 			steps.push({ action: 'call', selector: '#toggle', method: 'dispose' })
 		else
 			steps.push(
-				{ action: 'click', selector: scenario === 'form' ? '#input' : '#first' },
+				{
+					action: 'click',
+					selector:
+						scenario === 'form'
+							? '#input'
+							: ['select', 'option', 'textarea'].includes(scenario)
+								? `#${scenario}`
+								: '#first',
+				},
 				{ action: 'click', selector: '#outside' },
 				{ action: 'click', selector: '#toggle' },
 			)
@@ -724,6 +1196,19 @@ describe('Dropdown oracle', () => {
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const controller = new AbortController()
 		try {
+			const propagation = createRecorder<readonly [string]>()
+			if (scenario.endsWith('keys'))
+				for (const root of [
+					requireValue(oracle.document.getElementById('dropdown')),
+					fixture.element,
+				]) {
+					root.addEventListener('keydown', () => propagation.handler('parent'), {
+						signal: controller.signal,
+					})
+					root.ownerDocument.body.addEventListener('keydown', () => propagation.handler('outer'), {
+						signal: controller.signal,
+					})
+				}
 			if (scenario.endsWith(' veto')) {
 				const name = `${scenario.startsWith('show') ? 'show' : 'hide'}.bs.dropdown`
 				fixture.toggle.addEventListener(name, (event) => event.preventDefault(), {
@@ -737,6 +1222,8 @@ describe('Dropdown oracle', () => {
 				{ ...oracle, root: requireValue(oracle.document.getElementById('dropdown')) },
 				steps,
 			)
+			const expectedPropagation = [...propagation.calls]
+			propagation.clear()
 			oracle.destroy()
 			const actual = await runSteps(
 				{
@@ -749,6 +1236,7 @@ describe('Dropdown oracle', () => {
 				steps,
 			)
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			expect(propagation.calls).toEqual(expectedPropagation)
 		} finally {
 			controller.abort()
 			engine.destroy()

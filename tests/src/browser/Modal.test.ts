@@ -1,4 +1,4 @@
-import type { OracleStep } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createModalPlugin,
@@ -10,6 +10,7 @@ import {
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { readDepartures } from '../../setup.js'
 import {
 	readTargetEvents,
@@ -23,6 +24,350 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('modal', () => {
+	it('appends a never-connected host before shown in both realms', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal()
+		const oracle = await createOracle({ plugin: 'Modal', markup: '' })
+		const detached = oracle.document.createElement('div')
+		detached.innerHTML = fixture.markup
+		const host = requireValue(detached.querySelector<HTMLElement>('.modal'))
+		const expected = createRecorder<readonly [boolean]>()
+		const actual = createRecorder<readonly [boolean]>()
+		host.addEventListener('shown.bs.modal', () =>
+			expected.handler(oracle.document.body.contains(host)),
+		)
+		fixture.element.addEventListener('shown.bs.modal', () =>
+			actual.handler(document.body.contains(fixture.element)),
+		)
+		const modal = createModal(fixture.element)
+		try {
+			expect(host.isConnected).toBe(false)
+			expect(fixture.element.isConnected).toBe(false)
+			oracle.call(host, 'show')
+			modal.show()
+			expect(expected.calls).toEqual([[true]])
+			expect(actual.calls).toEqual(expected.calls)
+		} finally {
+			modal.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+			hold.release()
+		}
+	})
+	it('records refusal to show during backdrop fade-out', async () => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal({ fade: true })
+		const style = build('style', { text: '.modal-backdrop{transition-duration:.4s!important}' })
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		try {
+			for (const engine of [false, true]) {
+				const oracle = await createOracle({
+					plugin: 'Modal',
+					markup: fixture.markup + style.outerHTML,
+				})
+				const host = engine
+					? fixture.element
+					: requireValue(oracle.root.querySelector<HTMLElement>('.modal'))
+				if (engine) document.body.append(fixture.element, style)
+				const modal = engine ? createModal(host) : undefined
+				const events = createRecorder<readonly [string]>()
+				for (const name of ['show', 'shown', 'hide', 'hidden'])
+					host.addEventListener(`${name}.bs.modal`, () => events.handler(name))
+				try {
+					if (modal) modal.show()
+					else oracle.call(host, 'show')
+					await waitForCondition('initial modal shown', () =>
+						events.calls.some(([name]) => name === 'shown'),
+					)
+					if (modal) modal.hide()
+					else oracle.call(host, 'hide')
+					await waitForCondition(
+						'host hidden before backdrop completion',
+						() => host.style.display === 'none',
+					)
+					expect(events.calls.some(([name]) => name === 'hidden')).toBe(false)
+					if (modal) modal.show()
+					else oracle.call(host, 'show')
+					await waitForCondition('backdrop hide completes', () =>
+						events.calls.some(([name]) => name === 'hidden'),
+					)
+					if (!engine)
+						await waitForCondition(
+							'Bootstrap reopens after its stale hide callback',
+							() => events.calls.filter(([name]) => name === 'shown').length === 2,
+						)
+					transcripts.push([
+						{
+							label: 'modal:backdrop-reentry',
+							readings: [
+								{
+									path: '$',
+									property: 'events',
+									value: JSON.stringify(events.calls.map(([name]) => name)),
+								},
+							],
+						},
+					])
+				} finally {
+					modal?.destroy()
+					oracle.destroy()
+					if (engine) {
+						fixture.element.remove()
+						style.remove()
+					}
+				}
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'modal:backdrop-reentry')
+			expect(rows).toHaveLength(1)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
+			expect(
+				ledger.compare(
+					expected,
+					actual,
+					rows.map((row) => ({ ...row, engine: 'incorrect' })),
+				).differences.length,
+			).toBeGreaterThan(0)
+		} finally {
+			hold.release()
+		}
+	})
+	it.each([
+		'hidden hide',
+		'veto then show',
+		'host scroll reset',
+		'body scroll reset',
+		'no backdrop click',
+		'static Escape',
+		'repeated static dismissal',
+		'removed descendant',
+		'trap release',
+		'open toggle fade',
+		'open toggle plain',
+		'veto disarms restoration',
+		'RTL overflow',
+		'prevented bounce',
+		'resize adjustment',
+		'compensation short',
+		'compensation tall',
+	])('matches Bootstrap audit: %s', async (scenario) => {
+		const hold = new Hold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		hold.attributes.acquire(document.documentElement, 'dir')
+		const viewport = { width: innerWidth, height: innerHeight }
+		const fixture = buildModal({ fade: scenario !== 'open toggle plain' })
+		const opener = build('button', {
+			attributes: { id: 'opener', 'data-bs-toggle': 'modal', 'data-bs-target': '#modal' },
+			text: 'Open',
+		})
+		const outside = build('button', { attributes: { id: 'outside' }, text: 'Outside' })
+		const body = requireValue(fixture.element.querySelector<HTMLElement>('.modal-body'))
+		if (scenario === 'body scroll reset') body.style.cssText = 'height:120px;overflow:auto'
+		if (
+			[
+				'host scroll reset',
+				'body scroll reset',
+				'RTL overflow',
+				'compensation tall',
+				'resize adjustment',
+			].includes(scenario)
+		)
+			body.append(build('div', { attributes: { style: 'height:2000px' } }))
+		if (['static Escape', 'repeated static dismissal', 'prevented bounce'].includes(scenario))
+			fixture.element.setAttribute('data-bs-backdrop', 'static')
+		if (scenario === 'no backdrop click') fixture.element.setAttribute('data-bs-backdrop', 'false')
+		const style = build('style', {
+			text: scenario.startsWith('compensation')
+				? 'body{min-height:2600px}::-webkit-scrollbar{width:16px}'
+				: '',
+		})
+		const steps: OracleStep[] = []
+		if (scenario === 'hidden hide')
+			steps.push({ action: 'call', selector: '#modal', method: 'hide' })
+		else {
+			if (scenario === 'veto then show' || scenario === 'veto disarms restoration')
+				steps.push({ action: 'click', selector: '#opener' })
+			steps.push({ action: 'call', selector: '#modal', method: 'show', until: 'shown.bs.modal' })
+			if (scenario.endsWith('scroll reset')) {
+				steps.push(
+					{
+						action: 'scroll',
+						selector: scenario.startsWith('body') ? '.modal-body' : '#modal',
+						arguments: [150],
+					},
+					{ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' },
+				)
+				if (scenario === 'body scroll reset')
+					steps.push({ action: 'call', selector: '#modal', method: 'scroll body' })
+				steps.push({ action: 'call', selector: '#modal', method: 'show', until: 'shown.bs.modal' })
+			}
+			if (scenario === 'no backdrop click' || scenario === 'prevented bounce')
+				steps.push({ action: 'click', selector: '#modal' })
+			if (scenario === 'repeated static dismissal' || scenario === 'removed descendant')
+				steps.push({ action: 'call', selector: '#modal', method: scenario })
+			if (scenario === 'repeated static dismissal')
+				steps.push({ action: 'call', selector: '#modal', method: 'settle' })
+			if (scenario === 'RTL overflow' || scenario.startsWith('compensation'))
+				steps.push({ action: 'call', selector: '#modal', method: 'update' })
+			if (scenario === 'resize adjustment')
+				steps.push({ action: 'resize', arguments: [viewport.width, 400] })
+			if (scenario === 'trap release')
+				steps.push({
+					action: 'call',
+					selector: '#modal',
+					method: 'release',
+					until: 'hidden.bs.modal',
+				})
+			else if (scenario === 'static Escape')
+				steps.push({ action: 'key', selector: '#modal', key: 'Escape', until: 'hidden.bs.modal' })
+			else if (scenario.startsWith('open toggle'))
+				steps.push({
+					action: 'click',
+					selector: '#opener',
+					until: scenario.endsWith('plain') ? 'shown.bs.modal' : 'hidden.bs.modal',
+				})
+			else
+				steps.push({ action: 'call', selector: '#modal', method: 'hide', until: 'hidden.bs.modal' })
+		}
+		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+		const contents = document.createDocumentFragment()
+		contents.append(...document.body.childNodes)
+		try {
+			for (const engine of [false, true]) {
+				const oracle = await createOracle({
+					plugin: 'Modal',
+					markup:
+						opener.outerHTML + outside.outerHTML + fixture.element.outerHTML + style.outerHTML,
+					frame: {
+						width: viewport.width,
+						height: viewport.height,
+						direction: scenario === 'RTL overflow' ? 'rtl' : 'ltr',
+					},
+				})
+				const root = engine ? document.body : oracle.root
+				if (engine) {
+					oracle.destroy()
+					document.body.removeAttribute('style')
+					document.documentElement.dir = scenario === 'RTL overflow' ? 'rtl' : 'ltr'
+					document.body.append(opener, outside, fixture.element, style)
+				}
+				const host = requireValue(root.querySelector<HTMLElement>('#modal'))
+				const scope = engine
+					? createVeneer(document, { plugins: createBootstrapPlugins() })
+					: undefined
+				const modal = engine ? createModal(host) : undefined
+				if (scenario === 'veto then show' || scenario === 'veto disarms restoration')
+					host.addEventListener('show.bs.modal', (event) => event.preventDefault(), { once: true })
+				if (scenario === 'prevented bounce')
+					host.addEventListener('hidePrevented.bs.modal', (event) => event.preventDefault())
+				if (scenario === 'removed descendant') {
+					const child = requireValue(host.querySelector('.modal-body'))
+					child.addEventListener('click', () => child.remove())
+				}
+				try {
+					const before = Math.abs(
+						requireValue(root.ownerDocument.defaultView).innerWidth -
+							root.ownerDocument.documentElement.clientWidth,
+					)
+					transcripts.push(
+						await runSteps(
+							{
+								root,
+								async resize(width, height) {
+									host.style.paddingLeft = ''
+									host.style.paddingRight = ''
+									if (engine) await page.viewport(width, height)
+									else await oracle.resize(width, height)
+									await waitForCondition(
+										'resize compensates the overflowing modal',
+										() => host.style.paddingLeft === '0px',
+									)
+								},
+								async call(element, method) {
+									if (method === 'scroll body') {
+										host.style.display = 'block'
+										const region = requireValue(host.querySelector('.modal-body'))
+										region.scrollTop = 150
+										expect(region.scrollTop).toBe(150)
+										host.style.display = 'none'
+										return
+									}
+									if (method === 'settle')
+										return waitForCondition('static bounce settles', () => isModalSettled(element))
+									if (method === 'repeated static dismissal') {
+										for (const attempt of [0, 1]) {
+											element.dispatchEvent(createPointerEvent('mousedown'))
+											element.dispatchEvent(createPointerEvent('click'))
+											expect(element.classList.contains('modal-static'), `bounce ${attempt}`).toBe(
+												true,
+											)
+										}
+										return
+									}
+									if (method === 'removed descendant') {
+										element.dispatchEvent(createPointerEvent('mousedown'))
+										requireValue(element.querySelector('.modal-body')).dispatchEvent(
+											createPointerEvent('click'),
+										)
+										return
+									}
+									if (modal) {
+										if (method === 'show') modal.show()
+										else if (method === 'update') modal.update()
+										else modal.hide()
+									} else
+										oracle.call(
+											element,
+											method === 'update' ? 'handleUpdate' : method === 'release' ? 'hide' : method,
+										)
+									if (method === 'release') {
+										expect(host.style.display).toBe('block')
+										const control = requireValue(root.querySelector<HTMLElement>('#outside'))
+										control.focus()
+										expect(root.ownerDocument.activeElement).toBe(control)
+									}
+									if (method === 'show' && scenario.startsWith('compensation')) {
+										const after = Math.abs(
+											requireValue(root.ownerDocument.defaultView).innerWidth -
+												root.ownerDocument.documentElement.clientWidth,
+										)
+										expect(before).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 0 : -1)
+										expect(after).toBe(0)
+										console.log(JSON.stringify({ scenario, engine, before, after }))
+									}
+								},
+							},
+							steps,
+						),
+					)
+				} finally {
+					modal?.destroy()
+					scope?.destroy()
+					oracle.destroy()
+					if (engine) {
+						opener.remove()
+						outside.remove()
+						fixture.element.remove()
+						style.remove()
+					}
+				}
+			}
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+			).toEqual({ differences: [], unused: [] })
+		} finally {
+			document.body.append(contents)
+			hold.release()
+			if (scenario === 'resize adjustment') await page.viewport(viewport.width, viewport.height)
+		}
+	})
 	it('serves a disabled modal toggle as Bootstrap does', async () => {
 		const hold = new Hold()
 		hold.attributes.acquire(document.body, 'class')

@@ -184,9 +184,7 @@ export function createDropdownPlugin(): PluginInterface<Dropdown> {
 			execute: (event, context) => {
 				const root = event.currentTarget
 				if (!isInstance(root, Document)) return
-				for (const element of root.querySelectorAll<HTMLElement>(
-					'[data-bs-toggle="dropdown"].show',
-				))
+				for (const element of root.querySelectorAll<HTMLElement>(`${DROPDOWN_TOGGLE}.show`))
 					context.component(element)?.dismiss(event)
 			},
 		},

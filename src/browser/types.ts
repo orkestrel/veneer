@@ -945,7 +945,7 @@ export interface DropdownPositionOptions {
 	 */
 	readonly boundary?: HTMLElement
 	/**
-	 * Names the element the menu is placed against. Projects Bootstrap's `reference` key.
+	 * Names the element the menu is placed against. Projects Bootstrap's `reference` key. Virtual objects with `getBoundingClientRect` are refused because CSS anchors require an element; an untyped virtual reference falls back to the toggle.
 	 *
 	 * Default: `'toggle'`.
 	 */

@@ -1,4 +1,4 @@
-import type { OracleStep } from '../../setupBrowser.js'
+import type { OracleStep, TranscriptCheckpoint } from '../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createCollapsePlugin,
@@ -17,6 +17,7 @@ import {
 import { readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
+	COLLAPSE_ORACLE_SCENARIOS,
 	buildAccordion,
 	buildCollapse,
 	createOracle,
@@ -28,6 +29,193 @@ import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Collapse oracle', () => {
+	it.each(COLLAPSE_ORACLE_SCENARIOS)(
+		'matches $name through the collapse data API',
+		async (scenario) => {
+			const root = render(scenario.markup)
+			root.id = 'fixture'
+			root.style.width = '600px'
+			const oracle = await createOracle({ plugin: 'Collapse', markup: root.outerHTML })
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: [createCollapsePlugin()] })
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			try {
+				for (const container of [
+					requireValue(oracle.root.querySelector<HTMLElement>('#fixture')),
+					root,
+				]) {
+					const realm = requireValue(container.ownerDocument.defaultView)
+					const errors = createRecorder<readonly [ErrorEvent]>()
+					realm.addEventListener('error', errors.handler)
+					try {
+						transcripts.push(
+							await recordTranscript(container, async (checkpoint) => {
+								for (const [index, step] of scenario.steps.entries()) {
+									const prevented: boolean[] = []
+									for (const selector of step.clicks) {
+										const trigger = requireValue(container.querySelector<HTMLElement>(selector))
+										const click = new realm.MouseEvent('click', { bubbles: true, cancelable: true })
+										trigger.dispatchEvent(click)
+										prevented.push(click.defaultPrevented)
+									}
+									checkpoint(`${index}:pending`, [
+										{ path: '$', property: 'prevented', value: JSON.stringify(prevented) },
+									])
+									await waitForCondition(
+										'all collapse targets settle',
+										() => !container.querySelector('.collapsing'),
+									)
+									checkpoint(`${index}:settled`, [
+										{ path: '$', property: 'errors', value: String(errors.count) },
+									])
+									expect(
+										Array.from(container.querySelectorAll('.show'), (panel) => panel.id),
+									).toEqual(step.shown)
+								}
+							}),
+						)
+						expect(errors.count).toBe(0)
+					} finally {
+						realm.removeEventListener('error', errors.handler)
+					}
+				}
+				expect(
+					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+	it('matches typed parent selection without sibling parent attributes', async () => {
+		const root = render(
+			'<div class="my-collapse"><div class="item"><a data-bs-toggle="collapse" href="#">Toggle item 1</a><div id="collapse1" class="collapse show">Lorem ipsum 1</div></div><div class="item"><a id="triggerCollapse2" data-bs-toggle="collapse" href="#">Toggle item 2</a><div id="collapse2" class="collapse">Lorem ipsum 2</div></div></div>',
+		)
+		root.id = 'fixture'
+		root.style.width = '600px'
+		const oracle = await createOracle({ plugin: 'Collapse', markup: root.outerHTML })
+		document.body.append(root)
+		const parent = requireValue(root.querySelector<HTMLElement>('.my-collapse'))
+		const owners = Array.from(root.querySelectorAll<HTMLElement>('.collapse'), (panel) =>
+			createCollapse(panel, { parent, toggle: false }),
+		)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		try {
+			for (const panel of expectedRoot.querySelectorAll('.collapse'))
+				oracle.construct(panel, 'Collapse', {
+					parent: requireValue(expectedRoot.querySelector('.my-collapse')),
+					toggle: false,
+				})
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
+				{ action: 'call', selector: '#collapse2', method: 'show', until: 'shown.bs.collapse' },
+			])
+			const actual = await runSteps(
+				{
+					root,
+					call() {
+						requireValue(owners[1]).show()
+					},
+				},
+				[{ action: 'call', selector: '#collapse2', method: 'show', until: 'shown.bs.collapse' }],
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const container of [expectedRoot, root]) {
+				expect(requireValue(container.querySelector('#collapse1')).className).toBe('collapse')
+				expect(requireValue(container.querySelector('#collapse2')).className).toBe('collapse show')
+			}
+		} finally {
+			for (const owner of owners) owner.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it('matches settled show and hide guards without events or writes', async () => {
+		const fixture = buildCollapse()
+		const oracle = await createOracle({ plugin: 'Collapse', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const collapse = createCollapse(
+			requireValue(fixture.element.querySelector<HTMLElement>('#panel')),
+			{ toggle: false },
+		)
+		try {
+			oracle.construct(requireValue(expectedRoot.querySelector('#panel')), 'Collapse', {
+				toggle: false,
+			})
+			const steps: readonly OracleStep[] = [
+				{ action: 'call', selector: '#panel', method: 'hide' },
+				{ action: 'call', selector: '#panel', method: 'show', until: 'shown.bs.collapse' },
+				{ action: 'call', selector: '#panel', method: 'show' },
+				{ action: 'call', selector: '#panel', method: 'hide', until: 'hidden.bs.collapse' },
+				{ action: 'call', selector: '#panel', method: 'hide' },
+			]
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
+			const actual = await runSteps(
+				{
+					root: fixture.element,
+					call(_element, method) {
+						if (method === 'show') collapse.show()
+						else collapse.hide()
+					},
+				},
+				steps,
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const transcript of [expected, actual])
+				for (const index of [0, 2, 4])
+					expect(
+						requireValue(transcript[index]).readings.filter((reading) =>
+							/^(events|writes)\[/u.test(reading.property),
+						),
+					).toEqual([])
+		} finally {
+			collapse.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('matches a parentless show beside a settled open panel', async () => {
+		const root = render(
+			'<div class="card" id="accordion1"><div id="collapse1" class="collapse"></div></div><div class="card" id="accordion2"><div id="collapse2" class="collapse show"></div></div>',
+		)
+		root.id = 'fixture'
+		root.style.width = '600px'
+		const oracle = await createOracle({ plugin: 'Collapse', markup: root.outerHTML })
+		document.body.append(root)
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const collapse = createCollapse(requireValue(root.querySelector<HTMLElement>('#collapse1')), {
+			toggle: false,
+		})
+		try {
+			oracle.construct(requireValue(expectedRoot.querySelector('#collapse1')), 'Collapse', {
+				toggle: false,
+			})
+			const expected = await runSteps({ ...oracle, root: expectedRoot }, [
+				{ action: 'call', selector: '#collapse1', method: 'show', until: 'shown.bs.collapse' },
+			])
+			const actual = await runSteps(
+				{
+					root,
+					call() {
+						collapse.show()
+					},
+				},
+				[{ action: 'call', selector: '#collapse1', method: 'show', until: 'shown.bs.collapse' }],
+			)
+			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
+			for (const container of [expectedRoot, root])
+				expect(Array.from(container.querySelectorAll('.show'), (panel) => panel.id)).toEqual([
+					'collapse1',
+					'collapse2',
+				])
+		} finally {
+			collapse.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
 	it('serves a disabled collapse toggle as Bootstrap does', async () => {
 		const fixture = buildCollapse()
 		const trigger = requireValue(fixture.element.querySelector<HTMLElement>('a'))
@@ -134,11 +322,11 @@ describe('Collapse oracle', () => {
 			}
 		},
 	)
-	it.each(['anchor-child', 'area', 'span-child', 'empty-anchor'] as const)(
+	it.each(['anchor-child', 'area', 'span-child', 'empty-anchor', 'anchor-span'] as const)(
 		'pins collapse prevention for %s',
 		async (shape) => {
 			const root = render(
-				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><div id="prevent-panel" class="collapse"></div>',
+				'<div id="toggle" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a href="#"><span>Open</span></a></div><area href="#" data-bs-toggle="collapse" data-bs-target="#prevent-panel"><a id="empty" href="#missing" data-bs-toggle="collapse">Missing</a><a data-bs-toggle="collapse" href="#prevent-panel"><span id="anchor-span">Open panel</span></a><div id="prevent-panel" class="collapse"></div>',
 			)
 			const oracle = await createOracle({ plugin: 'Collapse', markup: root.innerHTML })
 			const scope = createVeneer(root, { plugins: [createCollapsePlugin()] })
@@ -153,7 +341,9 @@ describe('Collapse oracle', () => {
 									? 'area'
 									: shape === 'span-child'
 										? 'span'
-										: '#empty',
+										: shape === 'anchor-span'
+											? '#anchor-span'
+											: '#empty',
 						),
 					)
 					const event = new MouseEvent('click', { bubbles: true, cancelable: true })
@@ -161,7 +351,9 @@ describe('Collapse oracle', () => {
 					readings.push(event.defaultPrevented)
 				}
 				expect(readings[1]).toBe(readings[0])
-				expect(readings[0]).toBe(shape === 'anchor-child' || shape === 'empty-anchor')
+				expect(readings[0]).toBe(
+					shape === 'anchor-child' || shape === 'empty-anchor' || shape === 'anchor-span',
+				)
 			} finally {
 				scope.destroy()
 				oracle.destroy()

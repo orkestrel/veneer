@@ -205,6 +205,92 @@ describe('Button', () => {
 			createVeneer().destroy()
 		}
 	})
+	it('compares a toggle after teardown against Bootstrap disposal', async () => {
+		const fixture = buildButton()
+		const oracle = await createOracle({ plugin: 'Button', markup: fixture.markup })
+		const expectedHost = requireValue(oracle.root.querySelector('button'))
+		document.body.append(fixture.element)
+		const button = createButton(fixture.element)
+		const bootstrapErrors: string[] = []
+		const engineErrors: string[] = []
+		try {
+			const instance = oracle.construct(expectedHost, 'Button')
+			instance.call('dispose')
+			try {
+				instance.call('toggle')
+			} catch (error) {
+				bootstrapErrors.push(String(error))
+			}
+			button.destroy()
+			try {
+				button.toggle()
+			} catch (error) {
+				engineErrors.push(String(error))
+			}
+			expect(bootstrapErrors[0]).toContain('setAttribute')
+			const host = (element: Element) => [
+				{ path: '$', property: 'active', value: String(element.classList.contains('active')) },
+				{
+					path: '$',
+					property: 'aria-pressed',
+					value: element.getAttribute('aria-pressed') ?? undefined,
+				},
+			]
+			const rows = ledger.rows.filter((row) => row.scenario === 'button-destroyed')
+			const bootstrap = [
+				{
+					label: 'button-destroyed',
+					readings: [
+						...host(expectedHost),
+						{ path: '$', property: 'errors', value: String(bootstrapErrors.length) },
+					],
+				},
+			]
+			const engine = [
+				{
+					label: 'button-destroyed',
+					readings: [
+						...host(fixture.element),
+						{ path: '$', property: 'errors', value: String(engineErrors.length) },
+					],
+				},
+			]
+			expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
+			expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
+			expect(ledger.compare(engine, engine, rows).unused).toHaveLength(1)
+		} finally {
+			button.destroy()
+			createVeneer().destroy()
+			fixture.element.remove()
+			oracle.destroy()
+		}
+	})
+	it('toggles only the innermost of nested toggles like Bootstrap', async () => {
+		const root = render(
+			'<div data-bs-toggle="button"><span data-bs-toggle="button">Inner</span></div>',
+		)
+		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: [createButtonPlugin()] })
+		try {
+			const readings = [oracle.root, root].map((container) => {
+				requireValue(container.querySelector<HTMLElement>('span')).click()
+				return ['div', 'span'].map((selector) => {
+					const host = requireValue(container.querySelector(selector))
+					return [host.classList.contains('active'), host.getAttribute('aria-pressed')]
+				})
+			})
+			expect(readings[1]).toEqual(readings[0])
+			expect(readings[0]).toEqual([
+				[false, null],
+				[true, 'true'],
+			])
+		} finally {
+			scope.destroy()
+			oracle.destroy()
+			root.remove()
+		}
+	})
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render('<button id="configured" data-bs-toggle="button">Toggle</button>')
 		document.body.append(root)

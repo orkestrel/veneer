@@ -2,6 +2,28 @@ import type { FloatingPlacement, FloatingSide } from './types.js'
 import { isObject, isFunction, isString, isArray, isInstance } from '@orkestrel/contract'
 
 /**
+ * Checks whether a value is an element of any namespace in its own browser realm.
+ * @param value - Untrusted DOM candidate.
+ * @returns True if the owning window recognizes an element; false otherwise.
+ * @example
+ * isRealmElement(document.createElementNS('http://www.w3.org/2000/svg', 'rect')) // true
+ */
+export function isRealmElement(value: unknown): value is Element {
+	try {
+		if (isInstance(value, Element)) return true
+		if (!isObject(value)) return false
+		const owner: unknown = Reflect.get(value, 'ownerDocument')
+		if (!isObject(owner)) return false
+		const realm: unknown = Reflect.get(owner, 'defaultView')
+		if (!isObject(realm)) return false
+		const constructor: unknown = Reflect.get(realm, 'Element')
+		return isFunction(constructor) && value instanceof constructor
+	} catch {
+		return false
+	}
+}
+
+/**
  * Checks whether a value is an HTML element in its own browser realm.
  * @param value - Untrusted DOM candidate.
  * @returns True if the owning window recognizes an HTML element; false otherwise.
