@@ -1,4 +1,10 @@
-import { STATECHART_ATTRIBUTES, requireValue, waitForCondition, waitForText } from '@orkestrel/test'
+import {
+	STATECHART_ATTRIBUTES,
+	requireValue,
+	waitForCondition,
+	waitForEvent,
+	waitForText,
+} from '@orkestrel/test'
 import {
 	MEDIA_STAGE,
 	releaseMedia,
@@ -210,6 +216,62 @@ describe('showcase journeys', () => {
 		}
 	})
 
+	it('marks the watched form dirty on an edit and clean after a reset and a submit', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		const entry = document.createElement('script')
+		entry.type = 'module'
+		entry.src = new URL('../../../app/browser/main.ts?sentinel-journey', import.meta.url).href
+		try {
+			const [loaded] = await waitForEvent<readonly [Event]>(
+				(listener) => {
+					entry.addEventListener('load', listener)
+					entry.addEventListener('error', listener)
+					document.head.append(entry)
+					return () => {
+						entry.removeEventListener('load', listener)
+						entry.removeEventListener('error', listener)
+					}
+				},
+				'sentinel entry loads',
+				{ budget: 5000 },
+			)
+			expect(loaded.type).toBe('load')
+			await applyTheme(VARIANT)
+			expect(readPerception('Save status')).toBe('All changes saved')
+			await typeAccessible('Dispatch reference', 'Revised dispatch')
+			await waitForText(
+				'edit reports unsaved changes',
+				() => readPerception('Save status'),
+				'Unsaved changes',
+				{ exact: true, absent: 'All changes saved' },
+			)
+			await clickAccessible('button', 'Reset dispatch preferences')
+			await waitForText(
+				'reset clears unsaved changes',
+				() => readPerception('Save status'),
+				'All changes saved',
+				{ exact: true, absent: 'Unsaved changes' },
+			)
+			await typeAccessible('Dispatch reference', 'Saved dispatch')
+			await waitForText(
+				'second edit reports unsaved changes',
+				() => readPerception('Save status'),
+				'Unsaved changes',
+				{ exact: true, absent: 'All changes saved' },
+			)
+			await clickAccessible('button', 'Save dispatch preferences')
+			await waitForText(
+				'submit clears unsaved changes',
+				() => readPerception('Save status'),
+				'All changes saved',
+				{ exact: true, absent: 'Unsaved changes' },
+			)
+		} finally {
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+			entry.remove()
+		}
+	})
+
 	it('enters and leaves fullscreen through the toggle button', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await import('../../../app/browser/main.js')
@@ -408,7 +470,7 @@ describe('showcase journeys', () => {
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
 			expect(contents).toContain(
-				'NATIVE Sortable list Fullscreen toggle Relative time Clipboard copy',
+				'NATIVE Sortable list Fullscreen toggle Relative time Unsaved-changes sentinel Clipboard copy',
 			)
 			if (OWN.width === 390) {
 				const header = page.getByRole('banner').element().getBoundingClientRect()

@@ -333,6 +333,14 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                           |
 | `createTime`             | function  | Creates or returns the registered relative-time controller for a host.          |
 | `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.   |
+| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                |
+| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.             |
+| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                   |
+| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                         |
+| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                |
+| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                         |
+| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.        |
+| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners. |
 
 ## Methods
 
@@ -344,6 +352,15 @@ The controller exposes these methods; `active` reports whether a timeout is arme
 | --------- | ------- | -------------------------------------------------------------------- |
 | `write`   | `void`  | Re-reads the instant, writes relative text, and re-arms its timeout. |
 | `destroy` | `void`  | Tears the component down and releases every resource it owns.        |
+
+#### `SentinelInterface`
+
+The controller exposes the following methods.
+
+| Method    | Returns | Summary                                                        |
+| --------- | ------- | -------------------------------------------------------------- |
+| `clean`   | `void`  | Adopts the controls' values as the saved baseline.             |
+| `destroy` | `void`  | Releases the form document, listeners, and registry ownership. |
 
 #### `FullscreenInterface`
 
@@ -1120,6 +1137,108 @@ Native surfaces serve concepts Bootstrap does not implement. Each lives in its o
 opts in through composition or its factory. Nothing in the Bootstrap engine changes:
 `createBootstrapPlugins()` keeps its plugins and their order, and markup alone enables no native
 behavior on a page that composes only those plugins.
+
+### Unsaved-changes sentinel
+
+Compose `createSentinelPlugin()` to guard `<form data-vn-sentinel>` hosts, or call `createSentinel(form)`
+for a form your page owns. Bootstrap's `.form-control`, `.form-select`, and `.form-check-input`
+controls and plain controls use the same binding. The module adds no styles. The plugin finds
+marked forms at boot. Like the sortable plugin, it discovers a later host on interaction:
+`focusin`, `pointerdown`, `beforeinput`, `input`, `change`, `reset`, or `submit`. The shared host
+has no insertion observer, so insertion alone doesn't create a controller. Call `createSentinel`
+after inserting a form when its baseline must precede any interaction.
+
+The controller constructs an `@orkestrel/form` document from the form's `elements` collection.
+A member is an input, select, or textarea whose `form` is this host and whose non-empty `name`
+is at most 128 UTF-16 code units. The controller filters members by name, never by `id`.
+Controls outside the host associated through `form="ID"` participate in the same document.
+The following table gives the mapping for each distinct name.
+
+| Control              | Field control  | Value                                        |
+| -------------------- | -------------- | -------------------------------------------- |
+| One checkbox         | `confirm`      | Checked boolean                              |
+| Several checkboxes   | `checkbox`     | Checked values in document order             |
+| Radio group          | `select`, open | Checked member's value, or absence           |
+| Single select        | `select`, open | Selected option's value, or absence          |
+| Multiple select      | `checkbox`     | Selected values in option order              |
+| Other eligible input | `text`         | Value string, including numeric input values |
+| Textarea             | `text`         | Value string                                 |
+
+File, button, submit, reset, image, hidden, and nameless inputs are excluded. Buttons, fieldsets,
+outputs, objects, and form-associated custom elements aren't fields. Names shared across different
+control kinds are excluded. A repeated text name reads its first member. Disabled controls remain
+part of the baseline. Choice strings are deduplicated; answer lists retain document order.
+Control properties supply values directly; the guard constructs no `FormData`.
+
+The form package caps names at 128 code units, strings at 65536, answer lists and choices at 1024,
+and fields at 512. The controller checks each value with `matchesField` before construction or a
+write; an unsupported value becomes absence, which differs from a baseline that held a value.
+`createSentinel` throws the package's `FormError` when it refuses a schema. The plugin skips that host
+and binds the others. A package refusal during a listener leaves the existing document in place.
+
+The baseline is the controls' values at construction. Document-level `input` and `change` listeners
+filter each target through membership before filling its field. An excluded target causes no write
+or rebuild. The controller's readonly `dirty` getter reads the document's getter. The controller
+sends the following bubbling notifications, with no payload (`detail` is `null`). Each fires only
+when dirtiness changes.
+
+| Event               | Transition     |
+| ------------------- | -------------- |
+| `dirty.vn.sentinel` | Clean to dirty |
+| `clean.vn.sentinel` | Dirty to clean |
+
+The reset listener defers to a timer task because the browser fires `reset` before restoring
+control defaults; see the
+[HTML reset algorithm](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#resetting-a-form).
+A prevented reset keeps the document. Otherwise the controller fills every field from its current
+control properties after the browser resets them. Both a reset button and `form.reset()` use this
+path. A reset after a save becomes dirty when markup defaults differ from the saved baseline.
+
+Every submit event that reaches the host listener settles the document and rebuilds it from the
+controls, making those values the baseline, even when page code prevents navigation. A page which
+cancels a submit and then fails to save has no means to re-mark the form dirty. After a fetch save,
+call `clean()` to rebuild without submitting. The native `form.submit()` method fires no submit
+event: call `clean()` first, or the departure prompt applies to the page's own submission.
+
+The form package can't add or remove fields on an open document. On an input from an unknown member,
+or an input after a field's removal, the controller rebuilds with the old baseline entries for
+surviving names and the added controls' default states. It then fills every current value before
+announcing a transition. Existing dirtiness survives; a field whose members have all left the host
+is dropped at that reconcile, and its dirtiness goes with it. Changing an existing field's kind or
+its checkbox choices requires an explicit `clean()` call. Open single selects and radio groups
+accept added choice values.
+
+Each controller owns a window `beforeunload` listener from construction until destruction.
+While dirty, the listener calls `preventDefault()`; while clean, it does nothing. A browser prompt
+requires sticky activation from a prior real user interaction and remains subject to the browser's
+prompt policy; see the [HTML unload algorithm](https://html.spec.whatwg.org/multipage/browsing-the-web.html#fire-beforeunload).
+In-app navigation through `@orkestrel/router` is unguarded; router guards belong to that package.
+The controller doesn't write `returnValue`.
+
+The departure proof performs a real click and edit inside a same-origin iframe and verifies sticky
+activation. The following readings come from the Sentinel 1 module runs on 2026-10-08.
+
+| Build        | Dirty frame                                                          | Clean frame                              | Empty `returnValue` experiment |
+| ------------ | -------------------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
+| Chromium 141 | Navigates; no blocking dialog observed; `defaultPrevented` is `true` | Navigates; `defaultPrevented` is `false` | Same dirty result              |
+| Chromium 153 | Navigates; no blocking dialog observed; `defaultPrevented` is `true` | Navigates; `defaultPrevented` is `false` | Same dirty result              |
+
+The headless harness establishes event cancellation, not a visible confirmation dialog. The empty
+`returnValue` assignment doesn't change either build's reading, so the controller omits it.
+
+Destruction releases the document, transition hooks, host and document listeners, window listener,
+pending reset tasks, and registry ownership. A reset followed by destruction in the same task
+cannot write or notify. Later `clean()` and repeated `destroy()` calls do nothing.
+
+The [controller proofs](../tests/src/browser/sentinels/Sentinel.test.ts) read typed edits and reversal,
+single and grouped checkboxes, radios, selects, multiple selects, textareas, external members,
+excluded controls, oversized pastes, reset order and prevention, prevented and native submits,
+fetch-save baselines, field insertion and removal, departure cancellation, and teardown. The
+[plugin proofs](../tests/src/browser/sentinels/plugins.test.ts) read boot, interaction discovery,
+unmarked forms, refused schemas, blank scopes, and listener release. The
+[factory proof](../tests/src/browser/sentinels/factories.test.ts) reads configured identity and
+replacement; the [purity proof](../tests/src/browser/sentinels/index.test.ts) excludes guard and form
+tokens from the Bootstrap root and pins its plugin names and order.
 
 ### Copy button
 
@@ -1922,12 +2041,13 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen             | Control                                                                                            | Result                                                                                                                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button          | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
-| Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
-| Fullscreen toggle    | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
-| Relative time        | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                           |
+| Specimen                 | Control                                                                                            | Result                                                                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
+| Native sortable list     | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
+| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
+| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                           |
+| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`  | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                           |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the

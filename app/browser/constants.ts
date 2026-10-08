@@ -534,6 +534,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Read when a dispatch changed in the language of the page.',
 	}),
 	Object.freeze({
+		id: 'unsaved-changes',
+		title: 'Unsaved-changes sentinel',
+		group: NATIVE_GROUP,
+		lead: 'Edit dispatch preferences, then save or reset them; the status reports unsaved changes.',
+	}),
+	Object.freeze({
 		id: 'clipboard-copy',
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,

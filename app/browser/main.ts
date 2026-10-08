@@ -7,6 +7,8 @@ import {
 	createDragPlugin,
 	createFullscreen,
 	createFullscreenPlugin,
+	createSentinel,
+	createSentinelPlugin,
 	createTimePlugin,
 	TIME_EVENTS,
 } from '@src/browser'
@@ -36,6 +38,7 @@ createVeneer(document, {
 		createDragPlugin(),
 		createFullscreenPlugin(),
 		createTimePlugin(),
+		createSentinelPlugin(),
 	],
 })
 for (const host of document.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
@@ -48,5 +51,20 @@ for (const host of document.querySelectorAll<HTMLElement>('#fullscreen-preview')
 		},
 	})
 	window.addEventListener('pagehide', () => fullscreen.destroy(), { once: true })
+}
+for (const host of document.querySelectorAll<HTMLFormElement>('form[data-vn-sentinel]')) {
+	const sentinel = createSentinel(host, {
+		on: {
+			dirty: () => {
+				const output = host.querySelector('output')
+				if (output !== null) output.value = 'Unsaved changes'
+			},
+			clean: () => {
+				const output = host.querySelector('output')
+				if (output !== null) output.value = 'All changes saved'
+			},
+		},
+	})
+	window.addEventListener('pagehide', () => sentinel.destroy(), { once: true })
 }
 window.addEventListener('pagehide', () => createVeneer(document).destroy(), { once: true })
