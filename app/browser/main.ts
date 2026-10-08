@@ -7,10 +7,26 @@ import {
 	createDragPlugin,
 	createFullscreen,
 	createFullscreenPlugin,
+	createTimePlugin,
+	TIME_EVENTS,
 } from '@src/browser'
 import { Showcase } from './Showcase.js'
 
 new Showcase(document).start()
+for (const section of document.querySelectorAll<HTMLElement>('#relative-time')) {
+	const lifetime = new AbortController()
+	let count = 0
+	section.addEventListener(
+		TIME_EVENTS.change,
+		() => {
+			count += 1
+			const output = section.querySelector('output')
+			if (output !== null) output.value = `${count} changes`
+		},
+		{ signal: lifetime.signal },
+	)
+	window.addEventListener('pagehide', () => lifetime.abort(), { once: true })
+}
 createVeneer(document, {
 	plugins: [
 		...createBootstrapPlugins(),
@@ -19,6 +35,7 @@ createVeneer(document, {
 		createCopierPlugin(),
 		createDragPlugin(),
 		createFullscreenPlugin(),
+		createTimePlugin(),
 	],
 })
 for (const host of document.querySelectorAll<HTMLElement>('#fullscreen-preview')) {

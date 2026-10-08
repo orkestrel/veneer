@@ -173,6 +173,7 @@ describe('SECTIONS', () => {
 		expect(native.map((section) => [section.id, section.title])).toStrictEqual([
 			['sortable-list', 'Sortable list'],
 			['fullscreen-toggle', 'Fullscreen toggle'],
+			['relative-time', 'Relative time'],
 			['clipboard-copy', 'Clipboard copy'],
 		])
 		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)

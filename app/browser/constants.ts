@@ -528,6 +528,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Expand a preview to fill the screen, then return to the page with the same button.',
 	}),
 	Object.freeze({
+		id: 'relative-time',
+		title: 'Relative time',
+		group: NATIVE_GROUP,
+		lead: 'Read when a dispatch changed in the language of the page.',
+	}),
+	Object.freeze({
 		id: 'clipboard-copy',
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,

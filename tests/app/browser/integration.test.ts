@@ -151,6 +151,65 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('writes relative time on every time host in the page language', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		// A distinct module URL evaluates the shipped entry independently of the fullscreen journey.
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?relative-time' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await applyTheme(VARIANT)
+			await clickContents('Relative time')
+			const section = page.getByRole('region', { name: 'Relative time', exact: true })
+			const hosts = section.getByRole('time').elements()
+			expect(hosts.length).toBeGreaterThan(0)
+			for (const host of hosts) {
+				const instant = new Date(requireValue(host.getAttribute('datetime')))
+				const clock = new Date()
+				const difference = instant.getTime() - clock.getTime()
+				const earlier = instant < clock ? instant : clock
+				const later = instant < clock ? clock : instant
+				const months =
+					(later.getFullYear() - earlier.getFullYear()) * 12 +
+					later.getMonth() -
+					earlier.getMonth() -
+					Number(later.getDate() < earlier.getDate())
+				let unit: Intl.RelativeTimeFormatUnit = 'second'
+				let value = 0
+				if (months >= 12) {
+					unit = 'year'
+					value = Math.sign(difference) * Math.floor(months / 12)
+				} else if (months > 0) {
+					unit = 'month'
+					value = Math.sign(difference) * months
+				} else
+					for (const [candidate, span] of [
+						['week', 604800000],
+						['day', 86400000],
+						['hour', 3600000],
+						['minute', 60000],
+					] as const) {
+						if (Math.abs(difference) < span) continue
+						unit = candidate
+						value = Math.trunc(difference / span)
+						break
+					}
+				const language = host.closest('[lang]')?.getAttribute('lang') || navigator.language
+				expect(host.textContent).toBe(
+					new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'long' }).format(
+						value,
+						unit,
+					),
+				)
+			}
+			expect(readPerception('Relative time changes')).toBe(`${hosts.length} changes`)
+		} finally {
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('enters and leaves fullscreen through the toggle button', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await import('../../../app/browser/main.js')
@@ -346,7 +405,9 @@ describe('showcase journeys', () => {
 			expect(isRendered(panel)).toBe(true)
 			const contents = panel.innerText.replaceAll(/\s+/g, ' ').trim()
 			expect(contents).toContain('LAYOUT Containers Grid Columns Gutters')
-			expect(contents).toContain('NATIVE Sortable list Fullscreen toggle Clipboard copy')
+			expect(contents).toContain(
+				'NATIVE Sortable list Fullscreen toggle Relative time Clipboard copy',
+			)
 			if (OWN.width === 390) {
 				const header = page.getByRole('banner').element().getBoundingClientRect()
 				const group = page.getByRole('group', { name: 'Color mode', exact: true }).element()

@@ -10,6 +10,11 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'TIME_DEFAULTS',
+				'TIME_EVENTS',
+				'Time',
+				'createTime',
+				'createTimePlugin',
 				'FULLSCREEN_DEFAULTS',
 				'FULLSCREEN_EVENTS',
 				'Fullscreen',

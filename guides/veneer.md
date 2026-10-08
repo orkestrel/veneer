@@ -325,8 +325,25 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                              |
 | `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.             |
 | `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.      |
+| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.         |
+| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                     |
+| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                     |
+| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                             |
+| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                  |
+| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                           |
+| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.          |
+| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.   |
 
 ## Methods
+
+#### `TimeInterface`
+
+The controller exposes these methods; `active` reports whether a timeout is armed.
+
+| Method    | Returns | Summary                                                              |
+| --------- | ------- | -------------------------------------------------------------------- |
+| `write`   | `void`  | Re-reads the instant, writes relative text, and re-arms its timeout. |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.        |
 
 #### `FullscreenInterface`
 
@@ -1050,6 +1067,54 @@ Each family proof selects its rows by scenario prefix and reads the table in bot
 The entry ships stage A of the engine: every plugin on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Stage B, the native surfaces, is designed next inside this chunk.
 
 ## Native surfaces
+
+### Relative time
+
+Compose `createTimePlugin()` to write relative text on `<time datetime="INSTANT" data-vn-time>`
+hosts at boot. `INSTANT` is an ISO date-time that the `Date` constructor parses. Other `time`
+elements retain their authored text. Call `createTime(host)` for a page-owned controller.
+
+The controller writes only text content. It leaves `datetime`, `title`, and other attributes
+unchanged. Absolute date formatting stays with the page or the table host at draw time.
+`Intl.RelativeTimeFormat` uses the closest ancestor-or-self `lang` attribute, falling back to
+`navigator.language`, with `numeric: 'auto'` and `style: 'long'`.
+
+The signed difference from the clock uses the largest complete unit: year, month, week, day,
+hour, or minute. Differences under a minute use zero seconds. Days use 86,400,000 ms and weeks
+use seven days. Calendar months adjust the month difference for the day of month; complete
+calendar years use the same anniversary adjustment.
+
+Each controller arms a timeout for its next unit boundary. A day value schedules local midnight,
+as the Time 1 contract requires; this can differ from the next elapsed-day text change.
+Calendar values schedule the day boundary where their value changes. Delays longer than the
+browser's 2,147,483,647-ms timer limit retain their deadline across bounded timeout chunks,
+with no intermediate text writes. Hiding the document releases the timeout; becoming visible
+writes immediately and re-arms it. `destroy()` releases the timeout, listeners, and ownership.
+Call `write()` after changing `datetime`; it re-reads the attribute and replaces the timeout.
+
+The host emits these bubbling notifications.
+
+| Event            | Detail              | Behavior                                                                                                   |
+| ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `change.vn.time` | `value`, `unit`     | Reports the boot write and each changed string. An unchanged later write emits nothing.                    |
+| `error.vn.time`  | `error: RangeError` | Names a missing or unparseable `datetime` attribute. The host keeps its authored text and arms no timeout. |
+
+An invalid attribute emits a refusal for that value. The plugin retains ownership so `write()`
+can recover after the author repairs the attribute. Teardown suppresses later writes and re-arming
+from a change listener.
+
+The [controller proofs](../tests/src/browser/times/Time.test.ts) derive expected strings from
+the same instant and clock through `Intl.RelativeTimeFormat`. They cover past and future
+magnitudes, closest language, a minute-boundary rewrite, refusal and repair, and teardown.
+Chromium 141 and 153 remain `visible` after focus emulation is disabled and after a synthetic
+`visibilitychange`, as the visibility case reads. The installed lifecycle command accepts
+`frozen` and `active`, with no hidden-state option. The fallback proof releases through `destroy()`
+and re-arms through `write()`; hidden-to-visible delivery remains unproved.
+The [plugin proofs](../tests/src/browser/times/plugins.test.ts) cover boot discovery and unmarked
+hosts. Insertion discovery remains blocked: the engine's boot scan has no mutation observer,
+and the drag plugin discovers later hosts through input events.
+The [purity proof](../tests/src/browser/times/index.test.ts) reads the root files and pins the
+Bootstrap plugin list. Relative time adds no engine departure or stylesheet.
 
 Native surfaces serve concepts Bootstrap does not implement. Each lives in its own module and
 opts in through composition or its factory. Nothing in the Bootstrap engine changes:
@@ -1849,11 +1914,12 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen             | Control                                                                                        | Result                                                                                                                                                                                                  |
-| -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button          | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`              | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
-| Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
-| Fullscreen toggle    | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`    | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
+| Specimen             | Control                                                                                            | Result                                                                                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button          | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                  | A polite `Copy status` output reads `Copied` after success and `Copy failed` after rejection.                                                                                                           |
+| Native sortable list | The `Dispatch priorities` list, composed through `createDragPlugin()` in `app/browser/main.ts`     | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The showcase adapter renders the module's state attributes with admitted Bootstrap utilities. |
+| Fullscreen toggle    | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                           |
+| Relative time        | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts` | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                           |
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
