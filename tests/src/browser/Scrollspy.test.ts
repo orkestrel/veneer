@@ -865,7 +865,10 @@ describe('Scrollspy oracle', () => {
 				}
 				const expected = requireValue(transcripts[0])
 				const actual = requireValue(transcripts[1])
-				const rows = ledger.rows.filter((row) => row.scenario === `scrollspy:${scenario}`)
+				const rows = ledger.rows.filter(
+					(row) =>
+						row.scenario.startsWith('scrollspy:') && row.scenario === `scrollspy:${scenario}`,
+				)
 				expect(rows).toHaveLength(scenario === 'shared-target' ? 1 : 9)
 				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 				for (const row of rows) {

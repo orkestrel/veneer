@@ -248,6 +248,8 @@ describe('showcase journeys', () => {
 			plugins: [...createBootstrapPlugins(), createDragPlugin()],
 		})
 		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
+		expect(list.tagName).toBe('UL')
+		expect(list.nextElementSibling?.getAttribute('aria-label')).toBe('Sort status')
 		const painted: string[] = []
 		const observer = new MutationObserver((records) => {
 			for (const record of records) painted.push(record.oldValue ?? '')

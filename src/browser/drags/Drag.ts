@@ -1,5 +1,6 @@
 import type { ComponentContext } from '../types.js'
 import type { DragInterface, DragOptions } from './types.js'
+import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from '../helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS } from './constants.js'
 
@@ -16,7 +17,7 @@ export class Drag implements DragInterface {
 	#receiving = false
 
 	/**
-	 * Registers a list and appends its owned polite position output.
+	 * Registers a list and places its owned polite position output after it.
 	 * @param element - List whose direct children are sortable items.
 	 * @param context - Registry ownership for this component kind.
 	 * @param options - Initial lifecycle hooks.
@@ -34,7 +35,7 @@ export class Drag implements DragInterface {
 		this.#output.setAttribute('aria-live', 'polite')
 		this.#output.setAttribute('aria-atomic', 'true')
 		this.#output.setAttribute('aria-label', 'Sort status')
-		element.append(this.#output)
+		element.after(this.#output)
 	}
 
 	/** Returns the sortable-list host. */
@@ -53,13 +54,7 @@ export class Drag implements DragInterface {
 	 * @param item - Direct child the router matched.
 	 */
 	receive(event: Event, item: HTMLElement): void {
-		if (
-			this.destroyed ||
-			this.#receiving ||
-			item.parentElement !== this.#element ||
-			item === this.#output
-		)
-			return
+		if (this.destroyed || this.#receiving || item.parentElement !== this.#element) return
 		this.#receiving = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
@@ -79,7 +74,12 @@ export class Drag implements DragInterface {
 							this.#clearIndicator()
 					} else if (event.type === 'drop') {
 						event.preventDefault()
-						this.#finish(this.#move(item, event))
+						let moved = false
+						try {
+							moved = this.#move(item, event)
+						} finally {
+							this.#finish(moved)
+						}
 					} else if (event.type === 'dragenter' || event.type === 'dragover') {
 						event.preventDefault()
 						if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
@@ -108,11 +108,8 @@ export class Drag implements DragInterface {
 		this.#context.release(this)
 	}
 
-	#children(): readonly HTMLElement[] {
-		const realm = this.#element.ownerDocument.defaultView ?? window
-		return Array.from(this.#element.children).filter(
-			(child): child is HTMLElement => child instanceof realm.HTMLElement && child !== this.#output,
-		)
+	#children(): readonly Element[] {
+		return Array.from(this.#element.children)
 	}
 
 	#axis(): { readonly horizontal: boolean; readonly reversed: boolean } {
@@ -127,7 +124,9 @@ export class Drag implements DragInterface {
 			horizontal: row !== vertical,
 			reversed:
 				(flex && style.flexDirection.endsWith('reverse')) !==
-				(row ? style.direction === 'rtl' : vertical && style.writingMode.endsWith('-rl')),
+				(row
+					? (style.direction === 'rtl') !== (style.writingMode === 'sideways-lr')
+					: vertical && style.writingMode.endsWith('-rl')),
 		}
 	}
 
@@ -135,7 +134,11 @@ export class Drag implements DragInterface {
 		this.#finish(false)
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const target =
-			this.#pressed ?? (event.target instanceof realm.Element ? event.target : undefined)
+			this.#pressed && item.contains(this.#pressed)
+				? this.#pressed
+				: event.target instanceof realm.Element
+					? event.target
+					: undefined
 		this.#pressed = undefined
 		const handle = target?.closest('[draggable="true"]')
 		const control = target?.closest(
@@ -238,7 +241,12 @@ export class Drag implements DragInterface {
 		)
 			return
 		this.#item = item
-		this.#finish(this.#relocate(item, to, 'keyboard'))
+		let moved = false
+		try {
+			moved = this.#relocate(item, to, 'keyboard')
+		} finally {
+			this.#finish(moved)
+		}
 	}
 
 	#relocate(item: HTMLElement, to: number, by: 'pointer' | 'keyboard'): boolean {
@@ -258,17 +266,27 @@ export class Drag implements DragInterface {
 			current.some((child, index) => child !== children[index])
 		)
 			return false
-		const reference = children.filter((child) => child !== item)[to] ?? this.#output
-		const focus = this.#element.ownerDocument.activeElement
-		if (typeof this.#element.moveBefore === 'function') this.#element.moveBefore(item, reference)
-		else {
-			this.#element.insertBefore(item, reference)
-			const realm = this.#element.ownerDocument.defaultView ?? window
-			if (focus instanceof realm.HTMLElement && item.contains(focus))
-				focus.focus({ preventScroll: true })
-		}
+		const remaining = children.filter((child) => child !== item)
+		const reference = remaining[to] ?? null
+		if (typeof this.#element.moveBefore === 'function') {
+			const result = attempt(() => this.#element.moveBefore(item, reference))
+			if (!result.success) {
+				const realm = this.#element.ownerDocument.defaultView ?? window
+				if (!(result.error instanceof realm.DOMException)) throw result.error
+				this.#insert(item, reference)
+			}
+		} else this.#insert(item, reference)
+		if (this.#output.previousElementSibling !== this.#element) this.#element.after(this.#output)
 		this.#output.value = `Moved to position ${to + 1} of ${children.length}`
 		return true
+	}
+
+	#insert(item: HTMLElement, reference: Element | null): void {
+		const focus = this.#element.ownerDocument.activeElement
+		this.#element.insertBefore(item, reference)
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (focus instanceof realm.HTMLElement && item.contains(focus))
+			focus.focus({ preventScroll: true })
 	}
 
 	#clearIndicator(): void {

@@ -40,7 +40,7 @@ it('adds no native listeners or output without composition and releases composed
 	try {
 		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
 		expect(countCDPListeners(idle, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
-		expect(host.querySelector('output')).toBeNull()
+		expect(root.querySelector('output')).toBeNull()
 		expect(new Registry(document).component(createDragPlugin(), host)).toBeUndefined()
 		blank.destroy()
 		const composed = createVeneer(root, { plugins: [createDragPlugin()] })
@@ -49,7 +49,7 @@ it('adds no native listeners or output without composition and releases composed
 			expect(countCDPListeners(active, 'dragstart')).toBe(
 				countCDPListeners(before, 'dragstart') + 1,
 			)
-			expect(host.querySelectorAll('output')).toHaveLength(1)
+			expect(root.querySelectorAll('output')).toHaveLength(1)
 		} finally {
 			composed.destroy()
 		}

@@ -1216,9 +1216,11 @@ Bootstrap plugin order and excludes fullscreen tokens from its root engine files
 ### Sortable list
 
 Compose `createDragPlugin()` to boot each `[data-vn-drag]` host. Its direct children are the
-items; the controller appends one `output[aria-live="polite"]` with the accessible name
-`Sort status`, which it excludes from item indexes and removes on teardown. Use a `div`
-host with `role="list"` and children with `role="listitem"` when the output shares the host.
+items. The controller places its owned `output[aria-live="polite"]` element immediately after
+the host, with the accessible name `Sort status`, and removes it on teardown. Before an
+announcement, the controller restores the output to that position if it has moved or been removed.
+Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and children with
+`role="listitem"`. The owned output stays outside the item indexes and list ownership.
 The `data-vn-drag` value is reserved for a later group-transfer unit. Drag 1 reads only its
 presence and exchanges nothing between hosts, including hosts whose values match.
 
@@ -1229,29 +1231,33 @@ descendant refuses a grab unless it is the handle. Give an item `tabindex="0"`, 
 focusable handle such as a button. This markup supplies a handle and a keyboard focus stop.
 
 ```text
-<div data-vn-drag class="list-group" role="list" aria-label="Priorities">
-	<div class="list-group-item" role="listitem">
+<ul data-vn-drag class="list-group" aria-label="Priorities">
+	<li class="list-group-item">
 		<button type="button" draggable="true" aria-label="Move Review orders">⠿</button>
 		Review orders
-	</div>
-	<div class="list-group-item" role="listitem">
+	</li>
+	<li class="list-group-item">
 		<button type="button" draggable="true" aria-label="Move Prepare labels">⠿</button>
 		Prepare labels
-	</div>
-</div>
+	</li>
+</ul>
 ```
 
 Alt+ArrowUp and Alt+ArrowDown move the focused item one place without wrapping. A row axis
 uses Alt+ArrowLeft and Alt+ArrowRight. The host's computed flex direction, writing mode, and
 direction determine the axis and its orientation. Other modifiers and composing input leave
-the list alone. Each completed move keeps focus and announces `Moved to position N of M`,
+the list alone. An out-of-range press emits no events. Each completed move keeps focus and
+announces `Moved to position N of M`,
 where `N` is the item's one-based position and `M` counts the authored items.
 
 The pointer path accepts only a session that started in the same host. It sets both transfer
 effects to `move`, writes no payload, and refuses external text and files. The target's midpoint
 chooses the insertion side; `data-vn-insert="before"` or `"after"` changes only when the target
 or side changes. A leave across a nested child keeps the insertion state. A leave out of the host
-clears it. A drop outside, Escape, or a refused move ends without a DOM move.
+clears it. A drop outside or a refused move ends without a DOM move. Escape ends the session
+when its key event reaches the controller. During native dragging, injected Escape reaches
+no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
+See the Escape row in Native departures.
 
 The host receives these events through the shared `emitEvent` dispatcher.
 
@@ -1261,9 +1267,11 @@ The host receives these events through the shared `emitEvent` dispatcher.
 | `move.vn.drag`  | `item`, `from`, `to`, `by` | Fires before each DOM move. The indexes are zero-based; `from` is the old index and `to` is the insertion index after removing the item from its old slot. `by` is `pointer` or `keyboard`. Prevention leaves the DOM unchanged, so a data-owning application can prevent and render its own order. |
 | `end.vn.drag`   | `item`, `moved`            | Fires after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                          |
 
-The move uses the platform's state-preserving `moveBefore` method, with `insertBefore` and
-focus restoration when that method is absent. See the [DOM move contract](https://dom.spec.whatwg.org/#dom-parentnode-movebefore).
-The fallback preserves the node's value and restores focus but cannot promise every state
+The move uses the platform's state-preserving `moveBefore` method. When that method is absent
+or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
+`preventScroll`. See the [DOM move contract](https://dom.spec.whatwg.org/#dom-parentnode-movebefore).
+Chromium 141 and 153 ship `moveBefore`, so the `insertBefore` fallback has no proof under this
+harness. The fixtures don't replace platform methods. The fallback cannot promise every state
 preserved by an atomic move. The controller holds no listeners itself: its plugin routes
 `pointerdown`, the native drag events, and `keydown` through the scope. `receive(event, item)`
 is the same input boundary for an explicit `createDrag(host)` consumer that owns routing.

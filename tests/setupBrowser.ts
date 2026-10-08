@@ -103,6 +103,47 @@ import {
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
 
+/** Supplies physical keyboard and pointer directions for sortable host layouts. */
+export const DRAG_AXIS_CASES = Object.freeze([
+	{ name: 'row-reverse', style: 'flex-direction:row-reverse', key: 'ArrowLeft', x: 0.25, y: 0.5 },
+	{
+		name: 'column-reverse',
+		style: 'flex-direction:column-reverse',
+		key: 'ArrowUp',
+		x: 0.5,
+		y: 0.25,
+	},
+	{ name: 'rtl', style: 'flex-direction:row;direction:rtl', key: 'ArrowLeft', x: 0.25, y: 0.5 },
+	{
+		name: 'vertical-rl',
+		style: 'flex-direction:column;writing-mode:vertical-rl',
+		key: 'ArrowLeft',
+		x: 0.25,
+		y: 0.5,
+	},
+	{
+		name: 'sideways-lr',
+		style: 'flex-direction:row;writing-mode:sideways-lr',
+		key: 'ArrowUp',
+		x: 0.5,
+		y: 0.25,
+	},
+	{
+		name: 'sideways-lr rtl',
+		style: 'flex-direction:row;writing-mode:sideways-lr;direction:rtl',
+		key: 'ArrowDown',
+		x: 0.5,
+		y: 0.75,
+	},
+	{
+		name: 'sideways-lr row-reverse',
+		style: 'flex-direction:row-reverse;writing-mode:sideways-lr',
+		key: 'ArrowDown',
+		x: 0.5,
+		y: 0.75,
+	},
+])
+
 /** Supplies authored family proof text, including the composition proof itself. */
 export const BROWSER_PROOFS = Object.freeze(
 	import.meta.glob('./src/browser/*.test.ts', { eager: true, query: '?raw', import: 'default' }),
