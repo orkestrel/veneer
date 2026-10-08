@@ -1,8 +1,9 @@
 import type { ComponentContext } from '../types.js'
-import type { DragInterface, DragOptions } from './types.js'
+import type { DragInterface, DragOptions, DragSlotInput, DragSlotResult } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from '../helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS } from './constants.js'
+import { findSlot } from './helpers.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class Drag implements DragInterface {
@@ -12,7 +13,7 @@ export class Drag implements DragInterface {
 	#unbind: () => void
 	#output: HTMLOutputElement
 	#item: HTMLElement | undefined
-	#indicator: HTMLElement | undefined
+	#indicator: Element | undefined
 	#pressed: Element | undefined
 	#receiving = false
 
@@ -49,15 +50,26 @@ export class Drag implements DragInterface {
 	}
 
 	/**
-	 * Routes native input for a direct child of the list.
+	 * Routes native input for a direct child or drag target input for the host.
 	 * @param event - Pointer, drag, or keyboard input.
-	 * @param item - Direct child the router matched.
+	 * @param item - Direct child or host the router matched.
 	 */
 	receive(event: Event, item: HTMLElement): void {
-		if (this.destroyed || this.#receiving || item.parentElement !== this.#element) return
+		if (
+			this.destroyed ||
+			this.#receiving ||
+			(item !== this.#element && item.parentElement !== this.#element)
+		)
+			return
 		this.#receiving = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
+			if (
+				item === this.#element &&
+				(!(event instanceof realm.DragEvent) ||
+					!['dragenter', 'dragover', 'dragleave', 'drop'].includes(event.type))
+			)
+				return
 			if (event instanceof realm.PointerEvent && event.type === 'pointerdown') {
 				this.#pressed = event.target instanceof realm.Element ? event.target : undefined
 			} else if (event instanceof realm.KeyboardEvent) {
@@ -70,20 +82,25 @@ export class Drag implements DragInterface {
 						if (
 							!(event.relatedTarget instanceof realm.Node) ||
 							!this.#element.contains(event.relatedTarget)
-						)
+						) {
 							this.#clearIndicator()
+							this.#element.removeAttribute('data-vn-over')
+						}
 					} else if (event.type === 'drop') {
 						event.preventDefault()
 						let moved = false
 						try {
-							moved = this.#move(item, event)
+							const slot = this.#slot(event)
+							if (slot && this.#item) moved = this.#relocate(this.#item, slot.index, 'pointer')
 						} finally {
 							this.#finish(moved)
 						}
 					} else if (event.type === 'dragenter' || event.type === 'dragover') {
 						event.preventDefault()
 						if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-						this.#indicate(item, event)
+						if (!this.#element.hasAttribute('data-vn-over'))
+							this.#element.setAttribute('data-vn-over', '')
+						this.#indicate(event)
 					}
 				}
 			}
@@ -112,7 +129,7 @@ export class Drag implements DragInterface {
 		return Array.from(this.#element.children)
 	}
 
-	#axis(): { readonly horizontal: boolean; readonly reversed: boolean } {
+	#axis(): DragSlotInput['axis'] {
 		const style = (this.#element.ownerDocument.defaultView ?? window).getComputedStyle(
 			this.#element,
 		)
@@ -145,6 +162,7 @@ export class Drag implements DragInterface {
 			'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])',
 		)
 		if (
+			item.getAttribute('aria-disabled') === 'true' ||
 			!handle ||
 			(handle !== item && !item.contains(handle)) ||
 			(handle === item && item.querySelector('[draggable="true"]')) ||
@@ -171,36 +189,28 @@ export class Drag implements DragInterface {
 		item.setAttribute('data-vn-dragging', '')
 	}
 
-	#side(item: HTMLElement, event: DragEvent): 'before' | 'after' {
-		const { horizontal, reversed } = this.#axis()
-		const box = item.getBoundingClientRect()
-		const before = horizontal
-			? event.clientX < box.left + box.width / 2
-			: event.clientY < box.top + box.height / 2
-		return before !== reversed ? 'before' : 'after'
+	#slot(event: DragEvent): DragSlotResult | undefined {
+		const children = this.#children()
+		return findSlot({
+			boxes: children.map((child) => child.getBoundingClientRect()),
+			point: { x: event.clientX, y: event.clientY },
+			axis: this.#axis(),
+			source: this.#item ? children.indexOf(this.#item) : -1,
+		})
 	}
 
-	#indicate(item: HTMLElement, event: DragEvent): void {
-		if (item === this.#item) {
+	#indicate(event: DragEvent): void {
+		const slot = this.#slot(event)
+		const remaining = this.#children().filter((child) => child !== this.#item)
+		const item = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
+		if (!slot || !item) {
 			this.#clearIndicator()
 			return
 		}
-		const side = this.#side(item, event)
-		if (this.#indicator === item && item.getAttribute('data-vn-insert') === side) return
+		if (this.#indicator === item && item.getAttribute('data-vn-insert') === slot.edge) return
 		this.#clearIndicator()
 		this.#indicator = item
-		item.setAttribute('data-vn-insert', side)
-	}
-
-	#move(target: HTMLElement, event: DragEvent): boolean {
-		const item = this.#item
-		if (!item || item === target) return false
-		const remaining = this.#children().filter((child) => child !== item)
-		const index = remaining.indexOf(target)
-		return (
-			index !== -1 &&
-			this.#relocate(item, index + (this.#side(target, event) === 'after' ? 1 : 0), 'pointer')
-		)
+		item.setAttribute('data-vn-insert', slot.edge)
 	}
 
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
@@ -209,6 +219,7 @@ export class Drag implements DragInterface {
 			return
 		}
 		if (
+			item.getAttribute('aria-disabled') === 'true' ||
 			!event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
@@ -298,6 +309,7 @@ export class Drag implements DragInterface {
 		const item = this.#item
 		this.#item = undefined
 		this.#clearIndicator()
+		this.#element.removeAttribute('data-vn-over')
 		item?.removeAttribute('data-vn-dragging')
 		if (item && !this.destroyed) emitEvent(this.#element, DRAG_EVENTS.end, { item, moved })
 	}

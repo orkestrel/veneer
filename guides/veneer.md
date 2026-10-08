@@ -299,48 +299,51 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
-| Name                     | Kind      | Summary                                                                         |
-| ------------------------ | --------- | ------------------------------------------------------------------------------- |
-| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.             |
-| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                     |
-| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                   |
-| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                      |
-| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                           |
-| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                    |
-| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.              |
-| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.            |
-| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement. |
-| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.    |
-| `DragOptions`            | interface | Configures the initial sortable-list hooks.                                     |
-| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                             |
-| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                  |
-| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                           |
-| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.          |
-| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.   |
-| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.        |
-| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                 |
-| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                        |
-| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                |
-| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                     |
-| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                              |
-| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.             |
-| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.      |
-| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.         |
-| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                     |
-| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                     |
-| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                             |
-| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                  |
-| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                           |
-| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.          |
-| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.   |
-| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                |
-| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.             |
-| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                   |
-| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                         |
-| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                |
-| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                         |
-| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.        |
-| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners. |
+| Name                     | Kind      | Summary                                                                               |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------- |
+| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.                   |
+| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                           |
+| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                         |
+| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                            |
+| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                                 |
+| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                          |
+| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.                    |
+| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.                  |
+| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement.       |
+| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.          |
+| `DragOptions`            | interface | Configures the initial sortable-list hooks.                                           |
+| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                                   |
+| `DragSlotInput`          | interface | Supplies ordered item geometry and a pointer for slot resolution.                     |
+| `DragSlotResult`         | interface | Describes an insertion among the remaining items and its adjacent physical edge.      |
+| `findSlot`               | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM. |
+| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                        |
+| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                                 |
+| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.                |
+| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.         |
+| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.              |
+| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                       |
+| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                              |
+| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                      |
+| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                           |
+| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                                    |
+| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.                   |
+| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.            |
+| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.               |
+| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                           |
+| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                           |
+| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                                   |
+| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                        |
+| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                                 |
+| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.                |
+| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.         |
+| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                      |
+| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.                   |
+| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                         |
+| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                               |
+| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                      |
+| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                               |
+| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.              |
+| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners.       |
 
 ## Methods
 
@@ -373,11 +376,11 @@ The controller exposes the following methods.
 
 #### `DragInterface`
 
-| Method    | Returns | Summary                                                       |
-| --------- | ------- | ------------------------------------------------------------- |
-| `receive` | `void`  | Routes native input for a direct child of the list.           |
-| `end`     | `void`  | Ends an outstanding drag without moving its item.             |
-| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+| Method    | Returns | Summary                                                                   |
+| --------- | ------- | ------------------------------------------------------------------------- |
+| `receive` | `void`  | Routes native input for a direct child or drag target input for the host. |
+| `end`     | `void`  | Ends an outstanding drag without moving its item.                         |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns.             |
 
 #### `CopierInterface`
 
@@ -1344,14 +1347,16 @@ the host, with the accessible name `Sort status`, and removes it on teardown. Be
 announcement, the controller restores the output to that position if it has moved or been removed.
 Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and children with
 `role="listitem"`. The owned output stays outside the item indexes and list ownership.
-The `data-vn-drag` value is reserved for a later group-transfer unit. Drag 1 reads only its
+The `data-vn-drag` value is reserved for a later group-transfer unit. The controller reads only its
 presence and exchanges nothing between hosts, including hosts whose values match.
 
 Write `draggable="true"` on each item or on its grip handle. The module never adds or removes
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
 at the grab offset. An `input`, `textarea`, `select`, `button`, `a[href]`, or `contenteditable`
 descendant refuses a grab unless it is the handle. Give an item `tabindex="0"`, or use a
-focusable handle such as a button. This markup supplies a handle and a keyboard focus stop.
+focusable handle such as a button. An item with `aria-disabled="true"` refuses pointer and
+keyboard grabs and remains a slot neighbor. The controller reads no Bootstrap class to decide
+whether an item can be grabbed. This markup supplies a handle and a keyboard focus stop.
 
 ```text
 <ul data-vn-drag class="list-group" aria-label="Priorities">
@@ -1374,10 +1379,17 @@ announces `Moved to position N of M`,
 where `N` is the item's one-based position and `M` counts the authored items.
 
 The pointer path accepts only a session that started in the same host. It sets both transfer
-effects to `move`, writes no payload, and refuses external text and files. The target's midpoint
-chooses the insertion side; `data-vn-insert="before"` or `"after"` changes only when the target
-or side changes. A leave across a nested child keeps the insertion state. A leave out of the host
-clears it. A drop outside or a refused move ends without a DOM move. Escape ends the session
+effects to `move`, writes no payload, and refuses external text and files. Item midpoints resolve
+the insertion slot throughout the host, including padding, gaps, and items with
+`pointer-events: none`. The axis is read from computed style for each hover and drop.
+The `findSlot` helper makes this decision from readonly rectangles, a point, the axis, and the
+source index. Its result gives the insertion index among items without the source and the
+adjacent physical edge. The source's own slot returns `undefined` and has no indicator.
+The indicator marks the leading edge of the next item, or the trailing edge of the last item
+at the end. The attribute changes only when the adjacent item or edge changes.
+A leave across a nested child keeps the insertion state. A leave out of the host clears the
+indicator and the host's over state. A drop outside or a refused move ends without a DOM move.
+Escape ends the session
 when its key event reaches the controller. During native dragging, injected Escape reaches
 no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
 See the Escape row in Native departures.
@@ -1398,17 +1410,19 @@ harness. The fixtures don't replace platform methods. The fallback cannot promis
 preserved by an atomic move. The controller holds no listeners itself: its plugin routes
 `pointerdown`, the native drag events, and `keydown` through the scope. `receive(event, item)`
 is the same input boundary for an explicit `createDrag(host)` consumer that owns routing.
+Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
+grab, end, pointer press, and keyboard routes take a direct child.
 
-The module writes `data-vn-dragging` on the source and `data-vn-insert` on the target;
-it does not paint those states. A consumer renders them. The showcase's
-`Showcase.start` in `app/browser/Showcase.ts` observes those two attributes on each host
-and toggles Bootstrap utilities on direct-child items: `opacity-50` for the source,
-`border-top border-primary border-2` for `before`, and
-`border-bottom border-primary border-2` for `after`. Removing a state attribute removes
-its utilities. Teardown disconnects each observer. These utility classes already belong to
-the Bootstrap registry admitted by the section proof; the Native group owns no new class family.
-The grip button supplies the affordance. The showcase adds no stylesheet, cursor rule,
-touch-action rule, or style attribute for dragging.
+The module exposes these data attributes. It ships no stylesheet for their states.
+
+| Attribute          | Location                  | Values and behavior                                                                                      |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `data-vn-drag`     | Host                      | Presence boots the composed plugin; the value is reserved.                                               |
+| `data-vn-dragging` | Source item               | Empty while the item is grabbed; removed when the session ends.                                          |
+| `data-vn-insert`   | Item adjacent to the slot | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot. |
+| `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end.               |
+
+Empty hosts refuse external and cross-host drags because no source item belongs to them.
 
 The [module proofs](../tests/src/browser/drags/Drag.test.ts) drive real pointer input and keys,
 read prevention and grab refusals, verify event indexes and position text, and retain an edited

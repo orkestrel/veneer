@@ -27,11 +27,19 @@ export function createDragPlugin(): PluginInterface<Drag> {
 			'keydown',
 		].map((event) => ({
 			event,
-			selector: '[data-vn-drag] > *',
-			hosts: (trigger) => (trigger.parentElement ? [trigger.parentElement] : []),
+			selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
+				? '[data-vn-drag], [data-vn-drag] > *'
+				: '[data-vn-drag] > *',
+			hosts: (trigger) => {
+				const host = trigger.matches('[data-vn-drag]') ? trigger : trigger.parentElement
+				return isBrowserElement(host) ? [host] : []
+			},
 			execute: (component, interaction) => {
-				if (interaction.event && isBrowserElement(interaction.trigger))
-					component.receive(interaction.event, interaction.trigger)
+				if (interaction.event)
+					component.receive(
+						interaction.event,
+						isBrowserElement(interaction.trigger) ? interaction.trigger : component.element,
+					)
 			},
 		})),
 		clear: {

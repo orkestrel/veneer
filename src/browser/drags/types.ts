@@ -1,8 +1,33 @@
 import type { ComponentEvent, ComponentHooks, ComponentInterface } from '../types.js'
 
+/** Supplies ordered item geometry and a pointer for slot resolution. */
+export interface DragSlotInput {
+	/** Supplies item rectangles in DOM order, including the source. */
+	readonly boxes: ReadonlyArray<{
+		readonly top: number
+		readonly left: number
+		readonly width: number
+		readonly height: number
+	}>
+	/** Supplies viewport coordinates in the rectangles' coordinate space. */
+	readonly point: { readonly x: number; readonly y: number }
+	/** Describes the physical axis and whether DOM order runs backward along it. */
+	readonly axis: { readonly horizontal: boolean; readonly reversed: boolean }
+	/** Identifies the source's zero-based index in the rectangles. */
+	readonly source: number
+}
+
+/** Describes an insertion among the remaining items and its adjacent physical edge. */
+export interface DragSlotResult {
+	/** Gives the insertion index after removing the source. */
+	readonly index: number
+	/** Names the next item's leading edge, or the last item's trailing edge at the end. */
+	readonly edge: 'top' | 'right' | 'bottom' | 'left'
+}
+
 /** Describes a list controller that receives native pointer and keyboard input. */
 export interface DragInterface extends ComponentInterface {
-	/** Routes native input for a direct child of the list. */
+	/** Routes native input for a direct child or drag target input for the host. */
 	receive(event: Event, item: HTMLElement): void
 	/** Ends an outstanding drag without moving its item. */
 	end(): void

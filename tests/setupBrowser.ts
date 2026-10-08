@@ -20,6 +20,7 @@ import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test
 import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
+import type { DragSlotInput, DragSlotResult } from '../src/browser/drags/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -142,6 +143,170 @@ export const DRAG_AXIS_CASES = Object.freeze([
 		key: 'ArrowDown',
 		x: 0.5,
 		y: 0.75,
+	},
+])
+
+/** Supplies midpoint, gap, and boundary readings for physical slot resolution. */
+export const DRAG_SLOT_CASES: ReadonlyArray<{
+	readonly name: string
+	readonly horizontal: boolean
+	readonly reversed: boolean
+	readonly source: number
+	readonly coordinate: number
+	readonly expected: DragSlotResult | undefined
+}> = Object.freeze([
+	{
+		name: 'start',
+		horizontal: false,
+		reversed: false,
+		source: 2,
+		coordinate: -10,
+		expected: { index: 0, edge: 'top' },
+	},
+	{
+		name: 'end',
+		horizontal: false,
+		reversed: false,
+		source: 0,
+		coordinate: 110,
+		expected: { index: 2, edge: 'bottom' },
+	},
+	{
+		name: 'gap',
+		horizontal: false,
+		reversed: false,
+		source: 0,
+		coordinate: 70,
+		expected: { index: 1, edge: 'top' },
+	},
+	{
+		name: 'own slot',
+		horizontal: false,
+		reversed: false,
+		source: 1,
+		coordinate: 50,
+		expected: undefined,
+	},
+	{
+		name: 'midpoint',
+		horizontal: false,
+		reversed: false,
+		source: 0,
+		coordinate: 90,
+		expected: { index: 2, edge: 'bottom' },
+	},
+	{
+		name: 'horizontal start',
+		horizontal: true,
+		reversed: false,
+		source: 2,
+		coordinate: -10,
+		expected: { index: 0, edge: 'left' },
+	},
+	{
+		name: 'horizontal end',
+		horizontal: true,
+		reversed: false,
+		source: 0,
+		coordinate: 110,
+		expected: { index: 2, edge: 'right' },
+	},
+	{
+		name: 'horizontal gap',
+		horizontal: true,
+		reversed: false,
+		source: 0,
+		coordinate: 70,
+		expected: { index: 1, edge: 'left' },
+	},
+	{
+		name: 'reversed start',
+		horizontal: false,
+		reversed: true,
+		source: 2,
+		coordinate: 110,
+		expected: { index: 0, edge: 'bottom' },
+	},
+	{
+		name: 'reversed end',
+		horizontal: false,
+		reversed: true,
+		source: 0,
+		coordinate: -10,
+		expected: { index: 2, edge: 'top' },
+	},
+	{
+		name: 'reversed gap',
+		horizontal: false,
+		reversed: true,
+		source: 0,
+		coordinate: 30,
+		expected: { index: 1, edge: 'bottom' },
+	},
+	{
+		name: 'reversed horizontal start',
+		horizontal: true,
+		reversed: true,
+		source: 2,
+		coordinate: 110,
+		expected: { index: 0, edge: 'right' },
+	},
+	{
+		name: 'reversed horizontal end',
+		horizontal: true,
+		reversed: true,
+		source: 0,
+		coordinate: -10,
+		expected: { index: 2, edge: 'left' },
+	},
+	{
+		name: 'reversed horizontal gap',
+		horizontal: true,
+		reversed: true,
+		source: 0,
+		coordinate: 30,
+		expected: { index: 1, edge: 'right' },
+	},
+	{
+		name: 'reversed own slot',
+		horizontal: true,
+		reversed: true,
+		source: 1,
+		coordinate: 50,
+		expected: undefined,
+	},
+])
+
+/** Supplies frozen item rectangles with gaps on either physical axis. */
+export const DRAG_SLOT_BOXES: DragSlotInput['boxes'] = Object.freeze(
+	[0, 40, 80].map((offset) => Object.freeze({ top: offset, left: offset, width: 20, height: 20 })),
+)
+
+/** Supplies host-only drop coordinates and the resulting item orders. */
+export const DRAG_HOST_CASES = Object.freeze([
+	{
+		name: 'padding after the last item',
+		y: 250,
+		disabled: false,
+		order: ['Second', 'Third', 'First'],
+		edge: 'bottom',
+		neighbor: 2,
+	},
+	{
+		name: 'gap between items',
+		y: 170,
+		disabled: false,
+		order: ['Second', 'First', 'Third'],
+		edge: 'top',
+		neighbor: 2,
+	},
+	{
+		name: 'disabled Bootstrap neighbor',
+		y: 130,
+		disabled: true,
+		order: ['Second', 'First', 'Third'],
+		edge: 'top',
+		neighbor: 2,
 	},
 ])
 
@@ -3902,6 +4067,92 @@ export const TIP_OFFSET_CASES = Object.freeze([
 export interface CDPSender {
 	/** Sends one command and resolves its reply. */
 	send(method: string, params?: Readonly<Record<string, unknown>>): Promise<unknown>
+}
+
+/** Projects an element-relative point through the browser runner's frames.
+ * @param element - Connected element in the test document.
+ * @param point - Physical offsets from its top-left corner.
+ * @returns Coordinates in the protocol's top-level viewport.
+ */
+export function readCDPPoint(
+	element: Element,
+	point: { readonly x: number; readonly y: number },
+): { readonly x: number; readonly y: number } {
+	const box = element.getBoundingClientRect()
+	let x = box.x + point.x
+	let y = box.y + point.y
+	for (
+		let frame = element.ownerDocument.defaultView?.frameElement;
+		frame;
+		frame = frame.ownerDocument.defaultView?.frameElement
+	) {
+		const bounds = frame.getBoundingClientRect()
+		x = bounds.x + (x * bounds.width) / frame.clientWidth
+		y = bounds.y + (y * bounds.height) / frame.clientHeight
+	}
+	return { x, y }
+}
+
+/** Presses and moves the real mouse to begin a native drag.
+ * @param session - Browser protocol sender.
+ * @param source - Authored draggable element.
+ * @returns Completion after the initial mouse movement.
+ */
+export async function startNativeDrag(session: CDPSender, source: Element): Promise<void> {
+	const point = readCDPPoint(source, { x: 10, y: 10 })
+	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		...point,
+		button: 'left',
+		buttons: 1,
+		clickCount: 1,
+	})
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mouseMoved',
+		x: point.x + 10,
+		y: point.y + 10,
+		button: 'left',
+		buttons: 1,
+	})
+}
+
+/** Moves the held mouse through native drag entry and over delivery.
+ * @param session - Browser protocol sender.
+ * @param target - Element that locates the destination.
+ * @param point - Physical offsets from its top-left corner.
+ * @returns Completion after native mouse delivery.
+ */
+export async function moveNativeDrag(
+	session: CDPSender,
+	target: Element,
+	point: { readonly x: number; readonly y: number },
+): Promise<void> {
+	const destination = readCDPPoint(target, point)
+	for (const _ of [0, 1]) {
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			...destination,
+			button: 'left',
+			buttons: 1,
+		})
+	}
+}
+
+/** Releases the real mouse and parks it outside the page after a drag proof.
+ * @param session - Browser protocol sender.
+ * @returns Completion after release and pointer cleanup.
+ */
+export async function releaseNativeDrag(session: CDPSender): Promise<void> {
+	await session.send('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x: -1,
+		y: -1,
+		button: 'left',
+		buttons: 0,
+		clickCount: 1,
+	})
+	await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
 }
 
 /** Reports whether a value sends Chrome DevTools Protocol commands.

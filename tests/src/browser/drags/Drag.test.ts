@@ -1,10 +1,129 @@
 import type { DragEventMap } from '@src/browser'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { createDragEvent, createPointerEvent, render } from '@orkestrel/test/browser'
 import { DRAG_EVENTS, createDrag, createDragPlugin, createVeneer } from '@src/browser'
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
-import { DRAG_AXIS_CASES } from '../../../setupBrowser.js'
+import {
+	DRAG_AXIS_CASES,
+	isCDPSender,
+	startNativeDrag,
+	moveNativeDrag,
+	releaseNativeDrag,
+	readCDPPoint,
+} from '../../../setupBrowser.js'
+
+it('refuses aria-disabled pointer and keyboard grabs and retains the item as a slot neighbor', async () => {
+	const root = render(
+		'<div data-vn-drag><div aria-disabled="true" class="disabled" style="height:60px"><button draggable="true">First grip</button></div><div draggable="true" tabindex="0" style="height:60px">Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[aria-disabled]'))
+	const handle = requireValue(first.querySelector('button'))
+	const second = requireValue(host.querySelector<HTMLElement>(':scope > [draggable]'))
+	const starts = createRecorder<readonly [DragEventMap['start']]>()
+	const moves = createRecorder<readonly [DragEventMap['move']]>()
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const drag = createDrag(host, { on: { start: starts.handler, move: moves.handler } })
+	try {
+		await userEvent.dragAndDrop(handle, second, { targetPosition: { x: 10, y: 50 } })
+		await userEvent.click(second)
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+		expect(document.activeElement).toBe(handle)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(starts.count).toBe(0)
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.dragAndDrop(second, first, { targetPosition: { x: 200, y: 5 } })
+		expect(host.firstElementChild).toBe(second)
+		expect(moves.calls[0]?.[0].detail).toEqual({ item: second, from: 1, to: 0, by: 'pointer' })
+		first.removeAttribute('aria-disabled')
+		await userEvent.dragAndDrop(handle, second, { targetPosition: { x: 10, y: 5 } })
+		expect(host.firstElementChild).toBe(first)
+		await userEvent.click(handle)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.lastElementChild).toBe(first)
+		expect(first.classList.contains('disabled')).toBe(true)
+	} finally {
+		drag.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_AXIS_CASES)(
+	'writes the physical trailing edge on $name hosts during a native drag',
+	async ({ style, key, x, y }) => {
+		const root = render(
+			`<div data-vn-drag style="position:fixed;top:20px;left:20px;display:flex;${style};width:240px;height:240px"><div draggable="true" style="width:80px;height:80px;flex-shrink:0">First</div><div style="width:80px;height:80px;flex-shrink:0">Second</div></div>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const second = requireValue(host.lastElementChild)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await startNativeDrag(session, first)
+			await moveNativeDrag(session, second, { x: 80 * x, y: 80 * y })
+			await waitForCondition('native drag writes a physical edge', () =>
+				second.hasAttribute('data-vn-insert'),
+			)
+			expect(second.getAttribute('data-vn-insert')).toBe(
+				key === 'ArrowLeft' ? 'left' : key === 'ArrowUp' ? 'top' : 'bottom',
+			)
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(second, { x: 80 * x, y: 80 * y }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(host.lastElementChild).toBe(first)
+		} finally {
+			await releaseNativeDrag(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('reads a changed flex axis during the same native drag', async () => {
+	const root = render(
+		'<div data-vn-drag style="position:fixed;top:20px;left:20px;display:flex;flex-direction:row;width:240px;height:240px"><div draggable="true" style="width:80px;height:80px;flex-shrink:0">First</div><div style="width:80px;height:80px;flex-shrink:0">Second</div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const second = requireValue(host.lastElementChild)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startNativeDrag(session, first)
+		await moveNativeDrag(session, second, { x: 60, y: 40 })
+		await waitForCondition(
+			'row drag writes the right edge',
+			() => second.getAttribute('data-vn-insert') === 'right',
+		)
+		host.style.flexDirection = 'column-reverse'
+		await moveNativeDrag(session, second, { x: 40, y: 20 })
+		expect(second.getAttribute('data-vn-insert')).toBe('top')
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(second, { x: 40, y: 20 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(host.lastElementChild).toBe(first)
+	} finally {
+		await releaseNativeDrag(session)
+		scope.destroy()
+		root.remove()
+	}
+})
 
 it('moves into the last slot after an item is appended after mount by keyboard and pointer', async () => {
 	const root = render(

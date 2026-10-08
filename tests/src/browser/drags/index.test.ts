@@ -33,5 +33,6 @@ it('keeps native sorting out of every Bootstrap root file and plugin list', () =
 		'Drag',
 		'createDrag',
 		'createDragPlugin',
+		'findSlot',
 	])
 })

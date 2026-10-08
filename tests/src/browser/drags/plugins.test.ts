@@ -3,7 +3,172 @@ import { createDragEvent, render } from '@orkestrel/test/browser'
 import { createDragPlugin, createVeneer, DRAG_EVENTS, Registry } from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
-import { countCDPListeners, isCDPSender, readCDPField } from '../../../setupBrowser.js'
+import {
+	countCDPListeners,
+	isCDPSender,
+	readCDPField,
+	DRAG_HOST_CASES,
+	readCDPPoint,
+	startNativeDrag,
+	moveNativeDrag,
+	releaseNativeDrag,
+} from '../../../setupBrowser.js'
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+
+it.each(DRAG_HOST_CASES)(
+	'drops on host $name through native mouse input',
+	async ({ y, disabled, order, edge, neighbor }) => {
+		const root = render(
+			`<div data-vn-drag class="list-group" style="position:fixed;left:20px;top:20px;width:300px;padding:20px;gap:20px"><div class="list-group-item" draggable="true" style="height:60px">First</div><div class="list-group-item${disabled ? ' disabled' : ''}" style="height:60px">Second</div><div class="list-group-item" style="height:60px">Third</div></div>`,
+		)
+		const sheet = document.createElement('style')
+		sheet.textContent = bootstrap
+		root.prepend(sheet)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const adjacent = requireValue(host.children[neighbor])
+		const drops = createRecorder<readonly [Event]>()
+		const ends = createRecorder<readonly [Event]>()
+		host.addEventListener('drop', drops.handler)
+		host.addEventListener(DRAG_EVENTS.end, ends.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			const bounds = host.getBoundingClientRect()
+			expect(document.elementFromPoint(bounds.left + 30, bounds.top + y)).toBe(host)
+			await startNativeDrag(session, first)
+			await moveNativeDrag(session, host, { x: 30, y })
+			await waitForCondition('host drag has an insertion edge', () =>
+				adjacent.hasAttribute('data-vn-insert'),
+			)
+			expect(adjacent.getAttribute('data-vn-insert')).toBe(edge)
+			expect(host.hasAttribute('data-vn-over')).toBe(true)
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(host, { x: 30, y }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('host drop ends the session', () => ends.count === 1)
+			expect(drops.calls[0]?.[0].target).toBe(host)
+			expect(drops.calls[0]?.[0].isTrusted).toBe(true)
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual(order)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+			expect(host.querySelector('[data-vn-insert], [data-vn-dragging]')).toBeNull()
+		} finally {
+			await releaseNativeDrag(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('writes insertion state only on change and clears over state on native leave and drop', async () => {
+	const root = render(
+		'<div data-vn-drag style="position:fixed;left:20px;top:20px;width:300px;padding:20px"><div draggable="true" style="height:60px">First</div><div style="height:60px">Second</div><div style="height:60px">Third</div></div><div data-outside style="position:fixed;left:400px;top:20px;width:100px;height:200px">Outside</div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const second = requireValue(host.children[1])
+	const third = requireValue(host.lastElementChild)
+	const outside = requireValue(root.querySelector('[data-outside]'))
+	const mutations: MutationRecord[] = []
+	const observer = new MutationObserver((records) => mutations.push(...records))
+	observer.observe(host, { attributes: true, subtree: true, attributeFilter: ['data-vn-insert'] })
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startNativeDrag(session, first)
+		await moveNativeDrag(session, second, { x: 10, y: 50 })
+		await waitForCondition(
+			'native hover sets the leading edge',
+			() => third.getAttribute('data-vn-insert') === 'top',
+		)
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		expect(mutations.length).toBeGreaterThan(0)
+		mutations.length = 0
+		await moveNativeDrag(session, second, { x: 12, y: 52 })
+		expect(mutations).toEqual([])
+		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		expect(third.getAttribute('data-vn-insert')).toBe('bottom')
+		expect(mutations.length).toBeGreaterThan(0)
+		await moveNativeDrag(session, first, { x: 10, y: 10 })
+		expect(host.querySelector('[data-vn-insert]')).toBeNull()
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		await moveNativeDrag(session, outside, { x: 10, y: 10 })
+		expect(host.hasAttribute('data-vn-over')).toBe(false)
+		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(third, { x: 10, y: 50 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(host.lastElementChild).toBe(first)
+		expect(host.hasAttribute('data-vn-over')).toBe(false)
+		expect(host.querySelector('[data-vn-insert]')).toBeNull()
+	} finally {
+		await releaseNativeDrag(session)
+		observer.disconnect()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses external host input and keeps grab and keyboard routes item-only', () => {
+	const root = render('<div data-vn-drag draggable="true" tabindex="0"></div>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const events = createRecorder<readonly [Event]>()
+	host.addEventListener(DRAG_EVENTS.start, events.handler)
+	const plugin = createDragPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		for (const name of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+			const route = requireValue(plugin.routes.find((entry) => entry.event === name))
+			expect(host.matches(route.selector)).toBe(true)
+			const event = createDragEvent(name)
+			host.dispatchEvent(event)
+			expect(event.defaultPrevented).toBe(false)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+		}
+		for (const name of ['pointerdown', 'dragstart', 'dragend', 'keydown']) {
+			const route = requireValue(plugin.routes.find((entry) => entry.event === name))
+			expect(host.matches(route.selector)).toBe(false)
+		}
+		host.dispatchEvent(createDragEvent('dragstart'))
+		expect(events.count).toBe(0)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('accepts a native drop beside an authored SVG child', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" style="height:60px">First</div><svg width="200" height="80" aria-label="Diagram"><rect width="200" height="80" /></svg></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const target = requireValue(host.querySelector('rect'))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.dragAndDrop(first, target, { targetPosition: { x: 10, y: 70 } })
+		expect(host.lastElementChild).toBe(first)
+		expect(host.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
 
 it('adds no native listeners or output without composition and releases composed listeners', async () => {
 	const root = render(
@@ -98,12 +263,12 @@ it('refuses external text and files and never exchanges between hosts even with 
 
 it('keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation', async () => {
 	const root = render(
-		'<div data-vn-drag style="position:fixed;left:20px;top:20px;width:300px"><div draggable="true" tabindex="0" style="height:60px">First</div><div style="height:100px"><span style="display:block;height:40px">Nested target</span><span style="display:block;height:60px">Other child</span></div></div>',
+		'<div data-vn-drag style="position:fixed;left:20px;top:20px;width:300px"><div draggable="true" tabindex="0" style="height:60px">First</div><div style="height:60px">Middle</div><div style="height:100px"><span style="display:block;height:40px">Nested target</span><span style="display:block;height:60px">Other child</span></div></div>',
 	)
 	document.body.append(root)
 	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
 	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
-	const second = requireValue(first.nextElementSibling)
+	const second = requireValue(host.lastElementChild)
 	const nested = requireValue(second.firstElementChild)
 	const keys = createRecorder<readonly [KeyboardEvent]>()
 	const ends = createRecorder<readonly [Event]>()
@@ -151,65 +316,22 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(1)
 		keys.clear()
 		const points = [first, second, nested].map((element) => {
-			const box = element.getBoundingClientRect()
-			let x = box.x + 10
-			let y = box.y + (element === second ? 45 : 10)
-			for (
-				let frame = element.ownerDocument.defaultView?.frameElement;
-				frame;
-				frame = frame.ownerDocument.defaultView?.frameElement
-			) {
-				const bounds = frame.getBoundingClientRect()
-				x = bounds.x + (x * bounds.width) / frame.clientWidth
-				y = bounds.y + (y * bounds.height) / frame.clientHeight
-			}
-			return { x, y }
+			return readCDPPoint(element, { x: 10, y: element === second ? 45 : 10 })
 		})
-		const origin = requireValue(points[0])
-		await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...origin })
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mousePressed',
-			...origin,
-			button: 'left',
-			buttons: 1,
-			clickCount: 1,
-		})
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			x: origin.x + 10,
-			y: origin.y + 10,
-			button: 'left',
-			buttons: 1,
-		})
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			...requireValue(points[1]),
-			button: 'left',
-			buttons: 1,
-		})
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			...requireValue(points[1]),
-			button: 'left',
-			buttons: 1,
-		})
+		await startNativeDrag(session, first)
+		await moveNativeDrag(session, second, { x: 10, y: 45 })
 		await waitForCondition('native drag reaches target', () =>
 			second.hasAttribute('data-vn-insert'),
 		)
 		leaves.length = 0
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			...requireValue(points[2]),
-			button: 'left',
-			buttons: 1,
-		})
+		await moveNativeDrag(session, nested, { x: 10, y: 10 })
 		await waitForCondition('native drag crosses nested child', () =>
 			leaves.some((entry) => entry.related === nested),
 		)
 		expect(
 			leaves.filter((entry) => entry.related === nested).map((entry) => entry.retained),
-		).toEqual(['before'])
-		expect(second.getAttribute('data-vn-insert')).toBe('before')
+		).toEqual(['top'])
+		expect(second.getAttribute('data-vn-insert')).toBe('top')
 		await session.send('Input.dispatchKeyEvent', {
 			type: 'rawKeyDown',
 			key: 'Escape',
@@ -236,15 +358,7 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: first, moved: false } })
 		expect(second.hasAttribute('data-vn-insert')).toBe(false)
 	} finally {
-		await session.send('Input.dispatchMouseEvent', {
-			type: 'mouseReleased',
-			x: -1,
-			y: -1,
-			button: 'left',
-			buttons: 0,
-			clickCount: 1,
-		})
-		await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		await releaseNativeDrag(session)
 		console.info(
 			'Native drag Escape reading',
 			JSON.stringify({

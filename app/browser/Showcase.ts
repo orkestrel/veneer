@@ -137,11 +137,15 @@ export class Showcase {
 				for (const item of new Set(records.map((record) => record.target))) {
 					if (!(item instanceof Element) || item.parentElement !== host) continue
 					const side = item.getAttribute('data-vn-insert')
+					const inserted =
+						side === 'top' || side === 'right' || side === 'bottom' || side === 'left'
 					item.classList.toggle('opacity-50', item.hasAttribute('data-vn-dragging'))
-					item.classList.toggle('border-top', side === 'before')
-					item.classList.toggle('border-bottom', side === 'after')
-					item.classList.toggle('border-primary', side === 'before' || side === 'after')
-					item.classList.toggle('border-2', side === 'before' || side === 'after')
+					item.classList.toggle('border-top', side === 'top')
+					item.classList.toggle('border-bottom', side === 'bottom')
+					item.classList.toggle('border-start', side === 'left')
+					item.classList.toggle('border-end', side === 'right')
+					item.classList.toggle('border-primary', inserted)
+					item.classList.toggle('border-2', inserted)
 				}
 			})
 			observer.observe(host, {

@@ -30,6 +30,7 @@ describe('src browser entry', () => {
 				'Drag',
 				'createDrag',
 				'createDragPlugin',
+				'findSlot',
 				'COPIER_DEFAULTS',
 				'COPIER_EVENTS',
 				'Copier',
