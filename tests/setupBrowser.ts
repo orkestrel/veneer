@@ -271,6 +271,82 @@ export function renderTouchList(grip = 'touch-action:none', style = ''): HTMLEle
 	)
 }
 
+/** Supplies scroll layouts and the element whose vertical movement each proof observes. */
+export const DRAG_SCROLL_CASES = Object.freeze([
+	{
+		title:
+			'scrolls the page during a vertical touch drag when the host sits in a horizontally scrolling wrapper',
+		layout: 'wrapper',
+	},
+	{ title: 'scrolls a vertical scroller whose bottom edge lies past the viewport', layout: 'host' },
+	{
+		title: 'scrolls a body that is its own scroll container on a touch move in its edge zone',
+		layout: 'body',
+	},
+	{
+		title: 'scrolls the page on each touch move in the viewport edge zone when no ancestor scrolls',
+		layout: 'viewport',
+	},
+])
+
+/** Supplies the document events owned by an armed touch or pen session. */
+export const DRAG_POINTER_EVENTS = Object.freeze([
+	'pointermove',
+	'pointerup',
+	'pointercancel',
+	'lostpointercapture',
+])
+
+/** Supplies the endings whose document listener cleanup the drag proof measures. */
+export const DRAG_POINTER_ENDINGS = Object.freeze(['release', 'Escape', 'destroy'])
+
+/** Reads document pointer listener counts through the browser debugger.
+ * @param element - Connected host used to locate its document in the tester frame.
+ * @returns Counts in the order of `DRAG_POINTER_EVENTS`.
+ */
+export async function readDragListeners(element: HTMLElement): Promise<readonly number[]> {
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const marker = crypto.randomUUID()
+	const previous = element.id
+	element.id = marker
+	let searchId: string | undefined
+	let hostId: string | undefined
+	let objectId: string | undefined
+	try {
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', {
+			query: `[id="${marker}"]`,
+			includeUserAgentShadowDOM: true,
+		})
+		const searchValue = readCDPField(search, ['searchId'])
+		if (typeof searchValue !== 'string') throw new Error('Missing search id')
+		searchId = searchValue
+		const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+		const ids = readCDPField(nodes, ['nodeIds'])
+		const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+		if (typeof nodeId !== 'number') throw new Error('Missing node id')
+		const resolved = await session.send('DOM.resolveNode', { nodeId })
+		const hostValue = readCDPField(resolved, ['object', 'objectId'])
+		if (typeof hostValue !== 'string') throw new Error('Missing host object')
+		hostId = hostValue
+		const owner = await session.send('Runtime.callFunctionOn', {
+			objectId: hostId,
+			functionDeclaration: 'function () { return this.ownerDocument }',
+		})
+		const ownerValue = readCDPField(owner, ['result', 'objectId'])
+		if (typeof ownerValue !== 'string') throw new Error('Missing document object')
+		objectId = ownerValue
+		const reading = await session.send('DOMDebugger.getEventListeners', { objectId })
+		return DRAG_POINTER_EVENTS.map((name) => countCDPListeners(reading, name))
+	} finally {
+		element.id = previous
+		if (objectId) await session.send('Runtime.releaseObject', { objectId })
+		if (hostId) await session.send('Runtime.releaseObject', { objectId: hostId })
+		if (searchId) await session.send('DOM.discardSearchResults', { searchId })
+	}
+}
+
 /** Supplies physical keyboard and pointer directions for sortable host layouts. */
 export const DRAG_AXIS_CASES = Object.freeze([
 	{ name: 'row-reverse', style: 'flex-direction:row-reverse', key: 'ArrowLeft', x: 0.25, y: 0.5 },
@@ -4415,6 +4491,22 @@ export async function sendTouch(
 		type,
 		touchPoints: element ? [readCDPPoint(element, point)] : [],
 	})
+}
+
+/** Releases emulated touch input after either completion or assertion failure.
+ * @param session - Browser protocol sender.
+ * @returns Completion after touch cancellation and pointer cleanup.
+ */
+export async function releaseTouch(session: CDPSender): Promise<void> {
+	try {
+		await sendTouch(session, 'touchCancel')
+	} catch (error) {
+		const message = readCDPField(error, ['message'])
+		if (typeof message !== 'string' || !message.includes('Must send a TouchStart first'))
+			throw error
+	}
+	await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+	await releaseNativeDrag(session)
 }
 
 /** Sends one pen event through the browser protocol with the tip pressed for a press or a move.

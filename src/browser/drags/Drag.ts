@@ -123,7 +123,7 @@ export class Drag implements DragInterface {
 		for (const host of this.#element.ownerDocument.querySelectorAll('[data-vn-drag]')) {
 			const controller =
 				host instanceof realm.HTMLElement && host.getAttribute('data-vn-drag') === group
-					? this.#context.component(host)
+					? (this.#context.component(host) ?? new Drag(host, this.#context))
 					: undefined
 			if (controller) controllers.push(controller)
 		}
@@ -132,7 +132,7 @@ export class Drag implements DragInterface {
 
 	// The grabbed attribute identifies a transferred item, so no payload or shared record carries it.
 	#owner(): Drag | undefined {
-		if (this.#item?.parentElement === this.#element) return this
+		if (!this.#touch && this.#item?.parentElement === this.#element) return this
 		const group = this.#element.getAttribute('data-vn-drag')
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (!group) return undefined
@@ -145,7 +145,7 @@ export class Drag implements DragInterface {
 			)
 				continue
 			const owner = this.#context.component(host)
-			if (owner && owner.#item === item) return owner
+			if (owner && !owner.#touch && owner.#item === item) return owner
 		}
 		return undefined
 	}
@@ -291,36 +291,50 @@ export class Drag implements DragInterface {
 		return !!hit && this.#element.contains(hit)
 	}
 
-	// The nearest ancestor that scrolls its overflow takes the step, and the viewport takes it otherwise.
+	// Each axis walks outward from the host so an unavailable step can reach an outer scroller.
 	#scroll(event: PointerEvent): void {
 		const document = this.#element.ownerDocument
 		const realm = document.defaultView ?? window
 		const root = document.scrollingElement ?? document.documentElement
-		let container: Element | null = this.#element
-		while (container && container !== root && container !== document.body) {
-			const style = realm.getComputedStyle(container)
-			if (
-				(/^(?:auto|scroll|overlay)$/u.test(style.overflowY) &&
-					container.scrollHeight > container.clientHeight) ||
-				(/^(?:auto|scroll|overlay)$/u.test(style.overflowX) &&
-					container.scrollWidth > container.clientWidth)
-			)
-				break
-			container = container.parentElement
+		const propagated = realm.getComputedStyle(document.documentElement).overflow === 'visible'
+		for (const horizontal of [false, true]) {
+			let target: Element | null = this.#element
+			while (target) {
+				const viewport = target === root
+				const style = realm.getComputedStyle(target)
+				const overflow = horizontal ? style.overflowX : style.overflowY
+				const extent = horizontal ? target.scrollWidth : target.scrollHeight
+				const size = horizontal ? target.clientWidth : target.clientHeight
+				if (
+					viewport ||
+					((target !== document.body || !propagated) &&
+						/^(?:auto|scroll|overlay)$/u.test(overflow) &&
+						extent > size)
+				) {
+					const box = target.getBoundingClientRect()
+					const origin = {
+						x: viewport ? 0 : box.left + target.clientLeft,
+						y: viewport ? 0 : box.top + target.clientTop,
+					}
+					const left = Math.max(0, origin.x)
+					const top = Math.max(0, origin.y)
+					const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
+					const bottom = Math.max(top, Math.min(realm.innerHeight, origin.y + target.clientHeight))
+					const step = computeScroll({
+						box: { left, top, width: right - left, height: bottom - top },
+						point: { x: event.clientX, y: event.clientY },
+					})
+					const before = horizontal ? target.scrollLeft : target.scrollTop
+					target.scrollBy({
+						left: horizontal ? step.x : 0,
+						top: horizontal ? 0 : step.y,
+						behavior: 'instant',
+					})
+					if (viewport || (horizontal ? target.scrollLeft : target.scrollTop) !== before) break
+				}
+				target = target.parentElement
+			}
 		}
-		const target = container && container !== document.body ? container : root
-		const viewport = target === root
-		const { top, left } = viewport ? { top: 0, left: 0 } : target.getBoundingClientRect()
-		const { x, y } = computeScroll({
-			box: {
-				top: viewport ? top : top + target.clientTop,
-				left: viewport ? left : left + target.clientLeft,
-				width: target.clientWidth,
-				height: target.clientHeight,
-			},
-			point: { x: event.clientX, y: event.clientY },
-		})
-		if (x || y) target.scrollBy({ left: x, top: y, behavior: 'instant' })
 	}
 
 	#start(event: DragEvent, item: HTMLElement): void {
@@ -363,7 +377,7 @@ export class Drag implements DragInterface {
 	#target(event: DragEvent): void {
 		const owner = this.#owner()
 		const item = owner && owner.#item
-		if (!owner || !item) return
+		if (!owner || !item || item.contains(this.#element)) return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (event.type === 'dragleave') {
 			if (
@@ -480,7 +494,7 @@ export class Drag implements DragInterface {
 	}
 
 	#cross(item: HTMLElement, forward: boolean, by: DragEventMap['move']['detail']['by']): void {
-		const group = this.#group()
+		const group = this.#group().filter((controller) => !item.contains(controller.#element))
 		const index = group.indexOf(this)
 		const target = index === -1 ? undefined : group[index + (forward ? 1 : -1)]
 		if (target)
