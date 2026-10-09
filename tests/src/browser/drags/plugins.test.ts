@@ -32,7 +32,118 @@ import {
 	DRAG_TRANSFER_AXES,
 	readDragNames,
 	renderDragGroup,
+	renderTouchGroup,
+	startTouchDrag,
+	moveTouchDrag,
 } from '../../../setupBrowser.js'
+
+it('refuses a touch drop on a host of another group', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup(['parcels', 'orders'])
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(item.parentElement).toBe(source)
+		expect(moves.calls).toEqual([])
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on an element covering a group host', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	const cover = document.createElement('div')
+	cover.style.cssText = 'position:fixed;top:200px;left:20px;width:300px;height:80px;z-index:1'
+	root.append(cover)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		expect(document.elementFromPoint(140, 230)).toBe(cover)
+		await moveTouchDrag(session, cover, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(item.parentElement).toBe(source)
+		expect(moves.calls).toEqual([])
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on a group host nested inside the moved item', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	target.style.top = '400px'
+	item.append(target)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(source.firstElementChild).toBe(item)
+		expect(moves.calls).toEqual([])
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on a host of another group nested in a sibling item', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup(['parcels', 'orders'])
+	target.style.top = '400px'
+	requireValue(source.lastElementChild).append(target)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(source.firstElementChild).toBe(item)
+		expect(moves.calls).toEqual([])
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 
 it.each(DRAG_POINTER_ENDINGS)(

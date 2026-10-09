@@ -57,7 +57,7 @@ import {
 	createVeneer,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { commands, page, userEvent } from 'vitest/browser'
+import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import { GROUPS, SECTIONS, THEMES, TITLE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
@@ -105,6 +105,9 @@ import {
 	startJourneyVeneer,
 	traverseFocus,
 	waitForPaint,
+	isCDPSender,
+	sendTouch,
+	releaseTouch,
 } from '../../setupBrowser.js'
 import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
 
@@ -675,6 +678,65 @@ describe('showcase journeys', () => {
 			scope.destroy()
 		}
 	}, 60_000)
+
+	it.each(JOURNEY_PLACEMENTS.touch.filter((variant) => variant === VARIANT))(
+		'moves a parcel across the board by touch at phone width',
+		async () => {
+			await buildJourney(OWN, CAPTURE)
+			const scope = createVeneer(document, {
+				plugins: [...createBootstrapPlugins(), createDragPlugin()],
+			})
+			const session: unknown = cdp()
+			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+			try {
+				await page.viewport(384, 854)
+				const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
+				const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
+				let previous: string | undefined
+				await waitForCondition('the board settles in the phone viewport', async () => {
+					queue.scrollIntoView({ block: 'center', behavior: 'instant' })
+					await waitForFrame()
+					const box = queue.getBoundingClientRect()
+					const reading = `${scrollY}:${box.top}:${box.left}:${box.width}:${box.height}`
+					const settled = reading === previous
+					previous = reading
+					return settled
+				})
+				const grip = resolveRendered('button', 'Move Desk lamp')
+				const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
+				const handle = grip.getBoundingClientRect()
+				const destination = hose.getBoundingClientRect()
+				await session.send('Emulation.setTouchEmulationEnabled', {
+					enabled: true,
+					maxTouchPoints: 1,
+				})
+				await sendTouch(session, 'touchStart', grip, { x: handle.width / 2, y: handle.height / 2 })
+				for (const fraction of [0.25, 0.5, 0.75, 1])
+					await sendTouch(session, 'touchMove', grip, {
+						x:
+							handle.width / 2 +
+							(destination.left + destination.width / 2 - handle.left - handle.width / 2) *
+								fraction,
+						y:
+							handle.height / 2 +
+							(destination.top + destination.height * 0.75 - handle.top - handle.height / 2) *
+								fraction,
+					})
+				await sendTouch(session, 'touchEnd')
+				expect(
+					[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
+				).toEqual([
+					['Trail boots', 'Gift wrap'],
+					['Garden hose', 'Desk lamp', 'Book bundle'],
+				])
+				expect(readPerception('Sort status')).toBe('Moved to Loading dock, position 2 of 3')
+			} finally {
+				await releaseTouch(session)
+				await page.viewport(OWN.width, OWN.height)
+				scope.destroy()
+			}
+		},
+	)
 
 	it('moves a parcel across the board by pointer, keyboard, and command', async () => {
 		await buildJourney(OWN, CAPTURE)

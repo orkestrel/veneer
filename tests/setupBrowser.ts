@@ -220,6 +220,65 @@ export function renderDragGroup(
 	)
 }
 
+/** Renders grouped lists whose grips admit touch input.
+ * @param values - Group values in host order.
+ * @returns The detached fixture and its crossing elements.
+ */
+export function renderTouchGroup(values: readonly string[] = ['parcels', 'parcels']) {
+	const root = renderDragGroup(values)
+	for (const grip of root.querySelectorAll<HTMLElement>('[draggable]'))
+		grip.style.touchAction = 'none'
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	return { root, source, target, item, grip }
+}
+
+/** Starts a touch session past the grip's slop boundary.
+ * @param session - Browser protocol sender.
+ * @param grip - Handle whose item starts the session.
+ * @returns Completion after the item carries its grabbed state.
+ */
+export async function startTouchDrag(session: CDPSender, grip: HTMLElement): Promise<void> {
+	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch(session, 'touchStart', grip, { x: 10, y: 10 })
+	await sendTouch(session, 'touchMove', grip, { x: 10, y: 30 })
+	await waitForCondition('the touch session starts', () => !!grip.closest('[data-vn-dragging]'))
+}
+
+/** Moves the touch and waits for page-side input delivery before the caller reads its effects.
+ * @param session - Browser protocol sender.
+ * @param element - Connected element that locates the touch point.
+ * @param point - Physical offsets from the element's top-left corner.
+ * @returns Completion after a touch pointer move reaches the document.
+ */
+export async function moveTouchDrag(
+	session: CDPSender,
+	element: Element,
+	point: { readonly x: number; readonly y: number },
+): Promise<void> {
+	const document = element.ownerDocument
+	const moves = createRecorder<readonly [PointerEvent]>()
+	document.addEventListener('pointermove', moves.handler)
+	try {
+		await sendTouch(session, 'touchMove', element, point)
+		await waitForCondition('the touch move reaches the document', () =>
+			moves.calls.some(([event]) => event.pointerType === 'touch'),
+		)
+	} finally {
+		document.removeEventListener('pointermove', moves.handler)
+	}
+}
+
+/** Supplies the ways a crossing releases its source capture. */
+export const DRAG_CROSS_ENDINGS = Object.freeze([
+	'touchCancel',
+	'Escape',
+	'capture',
+	'destroy',
+] as const)
+
 /** Supplies the item names of the touch-sortable fixture in their initial order. */
 export const DRAG_TOUCH_ITEMS = Object.freeze([
 	'Review orders',
@@ -4127,6 +4186,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 	// Theme rows set the theme from a fresh mount and read no width or variant theme, so one variant runs them.
 	theme: Object.freeze(['light-390']),
 	shared: Object.freeze(['dark-1280', 'light-390']),
+	touch: Object.freeze(['light-390']),
 })
 
 /** Distributes invariant component tables over the journey projects. */

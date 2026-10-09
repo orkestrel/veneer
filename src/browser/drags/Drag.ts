@@ -20,6 +20,8 @@ export class Drag implements DragInterface {
 	#output: HTMLOutputElement
 	#item: HTMLElement | undefined
 	#indicator: Element | undefined
+	#hover: Drag | undefined
+	#visitor: Drag | undefined
 	#pressed: Element | undefined
 	#touch: { readonly press: PointerEvent; readonly session: AbortController } | undefined
 	#receiving = false
@@ -99,7 +101,7 @@ export class Drag implements DragInterface {
 	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
 	 */
 	end(native = false): void {
-		if (native && this.#touch) return
+		if (native && (this.#touch || (this.#visitor && !this.#item))) return
 		this.#pressed = undefined
 		this.#finish(false)
 	}
@@ -239,13 +241,16 @@ export class Drag implements DragInterface {
 		const item = this.#item ?? this.#begin(event, press)
 		if (!item) return
 		this.#scroll(event)
-		if (this.#over(event)) {
-			if (!this.#element.hasAttribute('data-vn-over'))
-				this.#element.setAttribute('data-vn-over', '')
-			this.#indicate(event, item)
-		} else {
-			this.#clearIndicator()
-			this.#element.removeAttribute('data-vn-over')
+		const target = this.#under(event, item)
+		if (this.#hover !== target) {
+			if (this.#hover) this.#hover.#leave()
+			this.#hover = target
+		}
+		if (target) {
+			if (target !== this) target.#visitor = this
+			if (!target.#element.hasAttribute('data-vn-over'))
+				target.#element.setAttribute('data-vn-over', '')
+			target.#indicate(event, item)
 		}
 	}
 
@@ -282,61 +287,85 @@ export class Drag implements DragInterface {
 		const item = this.#item
 		let moved = false
 		try {
-			const slot = item && this.#over(event) ? this.#slot(event, item) : undefined
-			if (item && slot) moved = this.#relocate(item, slot.index, 'pointer', this)
+			const target = item ? this.#under(event, item) : undefined
+			const slot = item && target ? target.#slot(event, item) : undefined
+			if (item && target && slot) moved = target.#relocate(item, slot.index, 'pointer', this)
 		} finally {
 			this.#finish(moved)
 		}
 	}
 
 	// Hit testing ignores capture, so an element covering the host refuses the slot as it refuses a native drop.
-	#over(event: PointerEvent): boolean {
-		const hit = this.#element.ownerDocument.elementFromPoint(event.clientX, event.clientY)
-		return !!hit && this.#element.contains(hit)
+	#under(event: PointerEvent, item: HTMLElement): Drag | undefined {
+		const document = this.#element.ownerDocument
+		const realm = document.defaultView ?? window
+		const host = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-vn-drag]')
+		if (!(host instanceof realm.HTMLElement) || item.contains(host)) return undefined
+		if (host === this.#element) return this
+		const group = this.#element.getAttribute('data-vn-drag')
+		if (!group || host.getAttribute('data-vn-drag') !== group) return undefined
+		return this.#context.component(host) ?? new Drag(host, this.#context)
 	}
 
-	// Each axis walks outward from the host so an unavailable step can reach an outer scroller.
+	#leave(): void {
+		this.#visitor = undefined
+		this.#clearIndicator()
+		this.#element.removeAttribute('data-vn-over')
+	}
+
+	// The finger's chain gets each axis before the source's chain, so a gap can scroll the page.
 	#scroll(event: PointerEvent): void {
 		const document = this.#element.ownerDocument
 		const realm = document.defaultView ?? window
 		const root = document.scrollingElement ?? document.documentElement
 		const propagated = realm.getComputedStyle(document.documentElement).overflow === 'visible'
+		const hit = document.elementFromPoint(event.clientX, event.clientY)
 		for (const horizontal of [false, true]) {
-			let target: Element | null = this.#element
-			while (target) {
-				const viewport = target === root
-				const style = realm.getComputedStyle(target)
-				const overflow = horizontal ? style.overflowX : style.overflowY
-				const extent = horizontal ? target.scrollWidth : target.scrollHeight
-				const size = horizontal ? target.clientWidth : target.clientHeight
-				if (
-					viewport ||
-					((target !== document.body || !propagated) &&
-						/^(?:auto|scroll|overlay)$/u.test(overflow) &&
-						extent > size)
-				) {
-					const box = target.getBoundingClientRect()
-					const origin = {
-						x: viewport ? 0 : box.left + target.clientLeft,
-						y: viewport ? 0 : box.top + target.clientTop,
+			let scrolled = false
+			for (const from of [hit, this.#element]) {
+				if (scrolled) break
+				let target: Element | null = from
+				while (target) {
+					const viewport = target === root
+					const style = realm.getComputedStyle(target)
+					const overflow = horizontal ? style.overflowX : style.overflowY
+					const extent = horizontal ? target.scrollWidth : target.scrollHeight
+					const size = horizontal ? target.clientWidth : target.clientHeight
+					if (
+						viewport ||
+						((target !== document.body || !propagated) &&
+							/^(?:auto|scroll|overlay)$/u.test(overflow) &&
+							extent > size)
+					) {
+						const box = target.getBoundingClientRect()
+						const origin = {
+							x: viewport ? 0 : box.left + target.clientLeft,
+							y: viewport ? 0 : box.top + target.clientTop,
+						}
+						const left = Math.max(0, origin.x)
+						const top = Math.max(0, origin.y)
+						const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
+						const bottom = Math.max(
+							top,
+							Math.min(realm.innerHeight, origin.y + target.clientHeight),
+						)
+						const step = computeScroll({
+							box: { left, top, width: right - left, height: bottom - top },
+							point: { x: event.clientX, y: event.clientY },
+						})
+						const before = horizontal ? target.scrollLeft : target.scrollTop
+						target.scrollBy({
+							left: horizontal ? step.x : 0,
+							top: horizontal ? 0 : step.y,
+							behavior: 'instant',
+						})
+						if ((horizontal ? target.scrollLeft : target.scrollTop) !== before) {
+							scrolled = true
+							break
+						}
 					}
-					const left = Math.max(0, origin.x)
-					const top = Math.max(0, origin.y)
-					const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
-					const bottom = Math.max(top, Math.min(realm.innerHeight, origin.y + target.clientHeight))
-					const step = computeScroll({
-						box: { left, top, width: right - left, height: bottom - top },
-						point: { x: event.clientX, y: event.clientY },
-					})
-					const before = horizontal ? target.scrollLeft : target.scrollTop
-					target.scrollBy({
-						left: horizontal ? step.x : 0,
-						top: horizontal ? 0 : step.y,
-						behavior: 'instant',
-					})
-					if (viewport || (horizontal ? target.scrollLeft : target.scrollTop) !== before) break
+					target = target.parentElement
 				}
-				target = target.parentElement
 			}
 		}
 	}
@@ -597,6 +626,9 @@ export class Drag implements DragInterface {
 	}
 
 	#finish(moved: boolean): void {
+		const hover = this.#hover
+		this.#hover = undefined
+		if (hover && hover !== this) hover.#leave()
 		const item = this.#item
 		const touch = this.#touch
 		this.#item = undefined
@@ -604,8 +636,7 @@ export class Drag implements DragInterface {
 		touch?.session.abort()
 		if (touch && this.#element.hasPointerCapture(touch.press.pointerId))
 			this.#element.releasePointerCapture(touch.press.pointerId)
-		this.#clearIndicator()
-		this.#element.removeAttribute('data-vn-over')
+		this.#leave()
 		item?.removeAttribute('data-vn-dragging')
 		if (item && !this.destroyed) emitEvent(this.#element, DRAG_EVENTS.end, { item, moved })
 	}
