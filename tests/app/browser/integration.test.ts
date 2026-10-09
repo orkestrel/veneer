@@ -108,6 +108,7 @@ import {
 	isCDPSender,
 	sendTouch,
 	releaseTouch,
+	readCDPField,
 } from '../../setupBrowser.js'
 import { DRAG_EDGES, readSortMark } from '../../setupStyles.js'
 
@@ -232,11 +233,124 @@ describe('showcase journeys', () => {
 				'Screen stays on',
 				{ exact: true, absent: 'Screen can sleep' },
 			)
-			expect(readStates(resolveAccessible('button', 'Keep screen on'))).toContain('pressed=true')
+			const button = resolveAccessible('button', 'Keep screen on')
+			expect(readStates(button)).toContain('pressed=true')
+			const detail = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
+			)
+			expect(detail.childElementCount).toBe(0)
+			expect(detail.textContent).toBe('')
 		} finally {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
 	})
+
+	it('names a missing screen lock and prints the deciding facts when the browser has no wake lock API', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		const descriptor = requireValue(
+			Object.getOwnPropertyDescriptor(Navigator.prototype, 'wakeLock'),
+		)
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?keep-screen-unsupported' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await applyTheme(VARIANT)
+			await clickContents('Keep-screen-on toggle')
+			Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
+			expect(navigator.wakeLock).toBeUndefined()
+			// Vitest runs the page in a same-origin frame of its own runner page.
+			expect(self === top).toBe(false)
+			await clickAccessible('button', 'Keep screen on')
+			await waitForText(
+				'the missing screen lock is announced',
+				() => readPerception('Screen lock status'),
+				'Screen lock unavailable: this browser has no screen lock',
+				{ exact: true, absent: 'Screen can sleep' },
+			)
+			const button = resolveAccessible('button', 'Keep screen on')
+			expect(readStates(button)).toContain('pressed=false')
+			const detail = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
+			)
+			expect(detail.closest('[aria-live]')).toBeNull()
+			expect(detail.checkVisibility()).toBe(true)
+			await waitForCondition('the permission answer joins the detail', () =>
+				detail.innerText.includes('permission screen-wake-lock:'),
+			)
+			const lines = detail.innerText.split('\n')
+			expect(lines.slice(0, 7)).toEqual([
+				'NotSupportedError: This browser does not support the screen wake lock',
+				'location.protocol: http:',
+				'isSecureContext: true',
+				'navigator.wakeLock === undefined: true',
+				'self === top: false',
+				'featurePolicy screen-wake-lock: true',
+				'visibilityState at request: visible',
+			])
+			expect(lines[7]).toMatch(/^navigator\.userAgent: Mozilla\/5\.0 .*Chrome\//u)
+			expect(lines.slice(8)).toEqual(['permission screen-wake-lock: granted'])
+		} finally {
+			Object.defineProperty(Navigator.prototype, 'wakeLock', descriptor)
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
+	it('reports a plain refusal and the denied permission when the browser denies the screen lock', async () => {
+		await page.viewport(OWN.width, OWN.height)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Chromium exposes no CDP sender')
+		const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+			'targetInfo',
+			'browserContextId',
+		])
+		await requireValue(
+			import.meta.glob('../../../app/browser/main.ts', { query: '?keep-screen-denied' })[
+				'../../../app/browser/main.ts'
+			],
+		)()
+		try {
+			await session.send('Browser.setPermission', {
+				permission: { name: 'screen-wake-lock' },
+				setting: 'denied',
+				origin: location.origin,
+				browserContextId,
+			})
+			await applyTheme(VARIANT)
+			await clickContents('Keep-screen-on toggle')
+			await clickAccessible('button', 'Keep screen on')
+			await waitForText(
+				'the denied screen lock is announced',
+				() => readPerception('Screen lock status'),
+				'Screen lock refused',
+				{ exact: true, absent: 'Screen can sleep' },
+			)
+			const button = resolveAccessible('button', 'Keep screen on')
+			expect(readStates(button)).toContain('pressed=false')
+			const detail = requireValue(
+				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
+			)
+			await waitForCondition('the permission answer joins the detail', () =>
+				detail.innerText.includes('permission screen-wake-lock:'),
+			)
+			const lines = detail.innerText.split('\n')
+			expect(lines.slice(0, 7)).toEqual([
+				'NotAllowedError: Wake Lock permission request denied',
+				'location.protocol: http:',
+				'isSecureContext: true',
+				'navigator.wakeLock === undefined: false',
+				'self === top: false',
+				'featurePolicy screen-wake-lock: true',
+				'visibilityState at request: visible',
+			])
+			expect(lines.slice(8)).toEqual(['permission screen-wake-lock: denied'])
+		} finally {
+			await session.send('Browser.resetPermissions', { browserContextId })
+			window.dispatchEvent(new PageTransitionEvent('pagehide'))
+		}
+	})
+
 	it('reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(

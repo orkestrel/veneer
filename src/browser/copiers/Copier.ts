@@ -41,9 +41,12 @@ export class Copier implements CopierInterface {
 	/**
 	 * Copies the current host text after a cancelable notification and reports the settled write.
 	 * @remarks
-	 * Requires user activation or clipboard-write permission. An absent clipboard API or a rejected
-	 * write tries selection copying while activation remains. A failed attempt reports a DOMException
-	 * through the result event and does not reject this promise. Teardown suppresses pending results.
+	 * Requires user activation or clipboard-write permission. An insecure context, an absent clipboard
+	 * API, or a rejected write tries selection copying while activation remains. A failed attempt
+	 * reports a DOMException through the result event and does not reject this promise: a
+	 * `NotAllowedError` in an insecure context, a `NotSupportedError` when a secure context has no
+	 * clipboard API, the platform rejection, or an `UnknownError` that wraps any other rejection
+	 * value. Teardown suppresses pending results.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async copy(): Promise<void> {
@@ -56,8 +59,13 @@ export class Copier implements CopierInterface {
 				: element.textContent.trim()
 		if (emitEvent(element, COPIER_EVENTS.copy, { text }).defaultPrevented || this.destroyed) return
 		try {
-			if (realm.navigator.clipboard === undefined)
+			if (!realm.isSecureContext)
 				throw new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
+			if (realm.navigator.clipboard === undefined)
+				throw new realm.DOMException(
+					'This browser does not support the clipboard API',
+					'NotSupportedError',
+				)
 			await realm.navigator.clipboard.writeText(text)
 		} catch (error) {
 			if (this.destroyed) return

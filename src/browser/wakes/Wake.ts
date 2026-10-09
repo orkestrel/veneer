@@ -62,8 +62,9 @@ export class Wake implements WakeInterface {
 	 * Requests a screen wake lock after a cancelable notification.
 	 * @remarks
 	 * Requires a secure context and screen-wake-lock permission. Reports the unchanged platform
-	 * rejection, or a `NotAllowedError` DOMException when the API is absent, through the error event
-	 * and clears intent. Teardown suppresses pending notifications.
+	 * rejection, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError`
+	 * DOMException when a secure context has no wake lock API, through the error event, and clears
+	 * intent. Teardown suppresses pending notifications.
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async acquire(): Promise<void> {
@@ -81,10 +82,15 @@ export class Wake implements WakeInterface {
 		this.#press(true)
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
-			if (realm.navigator.wakeLock === undefined)
+			if (!realm.isSecureContext)
 				throw new realm.DOMException(
 					'The screen wake lock needs a secure context',
 					'NotAllowedError',
+				)
+			if (realm.navigator.wakeLock === undefined)
+				throw new realm.DOMException(
+					'This browser does not support the screen wake lock',
+					'NotSupportedError',
 				)
 			const sentinel = await realm.navigator.wakeLock.request('screen')
 			if (this.destroyed || this.#request !== request) {

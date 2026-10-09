@@ -22,7 +22,7 @@ export interface WakeEventMap {
 	readonly release: ComponentEvent
 	/** Carries the sentinel's active state after a platform change. */
 	readonly change: ComponentEvent<{ readonly active: boolean }>
-	/** Carries the unchanged platform rejection value, or a `NotAllowedError` DOMException when the wake lock API is absent. */
+	/** Carries the unchanged platform rejection value, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError` DOMException when a secure context has no wake lock API. */
 	readonly error: ComponentEvent<{ readonly error: unknown }>
 }
 

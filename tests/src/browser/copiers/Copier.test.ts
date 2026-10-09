@@ -4,7 +4,7 @@ import { render } from '@orkestrel/test/browser'
 import { COPIER_EVENTS, createCopier, createCopierPlugin, Registry, Trap } from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { isCDPSender, readCDPPoint } from '../../../setupBrowser.js'
+import { isCDPSender, parkShowcasePointer, readCDPPoint } from '../../../setupBrowser.js'
 
 describe('Copier', () => {
 	it('copies through the selection fallback inside an active focus trap', async () => {
@@ -112,7 +112,7 @@ describe('Copier', () => {
 			await waitForCondition('canceled copy result', () => results.count === 1)
 			const detail = requireValue(results.calls[0]?.[0].detail)
 			expect(detail.error).toBeInstanceOf(realm.DOMException)
-			expect(detail.error?.name).toBe('NotAllowedError')
+			expect(detail.error?.name).toBe('NotSupportedError')
 			await userEvent.click(paste)
 			await userEvent.keyboard('{Control>}v{/Control}')
 			expect(paste.value).not.toBe('withheld text')
@@ -367,8 +367,8 @@ describe('Copier', () => {
 			const detail = requireValue(results.calls[1]?.[0].detail)
 			expect(detail.text).toBe('withheld text')
 			expect(detail.error).toBeInstanceOf(realm.DOMException)
-			expect(detail.error?.name).toBe('NotAllowedError')
-			expect(detail.error?.message).toBe('The clipboard needs a secure context')
+			expect(detail.error?.name).toBe('NotSupportedError')
+			expect(detail.error?.message).toBe('This browser does not support the clipboard API')
 			expect(root.documentElement.outerHTML).toBe(markup)
 			expect(frame.contentDocument).toBe(root)
 		} finally {
@@ -404,6 +404,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
+			await parkShowcasePointer()
 		}
 	})
 
@@ -426,6 +427,71 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
+			await parkShowcasePointer()
+		}
+	})
+
+	it('reports a NotAllowedError DOMException without activation in an insecure context', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Insecure copy</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'insecure copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness serves no insecure origin, so this frame alone reports an insecure context.
+		Object.defineProperty(realm, 'isSecureContext', { value: false, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		try {
+			expect(realm.isSecureContext).toBe(false)
+			expect(realm.navigator.clipboard).toBeInstanceOf(realm.Clipboard)
+			expect(realm.navigator.userActivation.isActive).toBe(false)
+			await expect(copier.copy()).resolves.toBeUndefined()
+			expect(results.count).toBe(1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('Insecure copy')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotAllowedError')
+			expect(detail.error?.message).toBe('The clipboard needs a secure context')
+		} finally {
+			copier.destroy()
+			frame.remove()
+		}
+	})
+
+	it('reports a NotSupportedError DOMException without activation when a secure context has no clipboard API', async () => {
+		const frame = document.createElement('iframe')
+		frame.srcdoc = '<pre>Unsupported copy</pre>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'unsupported copy frame loads')
+		document.body.append(frame)
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		Object.defineProperty(realm.navigator, 'clipboard', { value: undefined, configurable: true })
+		const host = requireValue(root.querySelector('pre'))
+		const results = createRecorder<readonly [CopierEventMap['result']]>()
+		const copier = createCopier(host, { on: { result: results.handler } })
+		try {
+			expect(realm.isSecureContext).toBe(true)
+			expect(realm.navigator.userActivation.isActive).toBe(false)
+			await expect(copier.copy()).resolves.toBeUndefined()
+			expect(results.count).toBe(1)
+			const detail = requireValue(results.calls[0]?.[0].detail)
+			expect(detail.text).toBe('Unsupported copy')
+			expect(detail.error).toBeInstanceOf(realm.DOMException)
+			expect(detail.error?.name).toBe('NotSupportedError')
+			expect(detail.error?.message).toBe('This browser does not support the clipboard API')
+		} finally {
+			copier.destroy()
+			frame.remove()
 		}
 	})
 
@@ -494,6 +560,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			root.remove()
+			await parkShowcasePointer()
 		}
 	})
 

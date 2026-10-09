@@ -40,7 +40,47 @@ afterEach(async () => {
 	})
 })
 
-it('reports a NotAllowedError DOMException and clears intent when the platform has no wake lock API', async () => {
+it('reports a NotAllowedError DOMException and clears intent in an insecure context', async () => {
+	const frame = document.createElement('iframe')
+	frame.srcdoc =
+		'<section id="wake-insecure"></section><button commandfor="wake-insecure" command="--wake">Keep screen on</button>'
+	const loaded = waitForEvent<readonly [Event]>((listener) => {
+		frame.addEventListener('load', listener)
+		return () => frame.removeEventListener('load', listener)
+	}, 'insecure wake frame loads')
+	document.body.append(frame)
+	try {
+		await loaded
+		const root = requireValue(frame.contentDocument)
+		const realm = requireValue(root.defaultView)
+		// The harness serves no insecure origin, so this frame alone reports an insecure context.
+		Object.defineProperty(realm, 'isSecureContext', { value: false, configurable: true })
+		expect(realm.isSecureContext).toBe(false)
+		expect(realm.navigator.wakeLock).toBeInstanceOf(realm.WakeLock)
+		const host = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [WakeEventMap['error']]>()
+		const wake = createWake(host, { on: { error: errors.handler } })
+		try {
+			await wake.acquire()
+			expect(errors.count).toBe(1)
+			const error = errors.calls[0]?.[0].detail.error
+			expect(error).toBeInstanceOf(realm.DOMException)
+			if (!(error instanceof realm.DOMException)) throw new Error('Missing wake DOMException')
+			expect(error.name).toBe('NotAllowedError')
+			expect(error.message).toBe('The screen wake lock needs a secure context')
+			expect(wake.pressed).toBe(false)
+			expect(wake.active).toBe(false)
+			expect(button.getAttribute('aria-pressed')).toBe('false')
+		} finally {
+			wake.destroy()
+		}
+	} finally {
+		frame.remove()
+	}
+})
+
+it('reports a NotSupportedError DOMException and clears intent when a secure context has no wake lock API', async () => {
 	const frame = document.createElement('iframe')
 	frame.srcdoc =
 		'<section id="wake-absent"></section><button commandfor="wake-absent" command="--wake">Keep screen on</button>'
@@ -54,6 +94,7 @@ it('reports a NotAllowedError DOMException and clears intent when the platform h
 		const root = requireValue(frame.contentDocument)
 		const realm = requireValue(root.defaultView)
 		Object.defineProperty(realm.navigator, 'wakeLock', { value: undefined, configurable: true })
+		expect(realm.isSecureContext).toBe(true)
 		const host = requireValue(root.querySelector('section'))
 		const button = requireValue(root.querySelector('button'))
 		const errors = createRecorder<readonly [WakeEventMap['error']]>()
@@ -64,8 +105,8 @@ it('reports a NotAllowedError DOMException and clears intent when the platform h
 			const error = errors.calls[0]?.[0].detail.error
 			expect(error).toBeInstanceOf(realm.DOMException)
 			if (!(error instanceof realm.DOMException)) throw new Error('Missing wake DOMException')
-			expect(error.name).toBe('NotAllowedError')
-			expect(error.message).toBe('The screen wake lock needs a secure context')
+			expect(error.name).toBe('NotSupportedError')
+			expect(error.message).toBe('This browser does not support the screen wake lock')
 			expect(wake.pressed).toBe(false)
 			expect(wake.active).toBe(false)
 			expect(button.getAttribute('aria-pressed')).toBe('false')

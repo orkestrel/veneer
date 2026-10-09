@@ -10,7 +10,7 @@ export interface CopierInterface extends ComponentInterface {
 export interface CopierEventMap {
 	/** Carries the text before the write; preventing the event cancels the operation. */
 	readonly copy: ComponentEvent<{ readonly text: string }>
-	/** Carries the attempted text and, only on failure, the platform exception. */
+	/** Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
 	readonly result: ComponentEvent<{ readonly text: string; readonly error?: DOMException }>
 }
 

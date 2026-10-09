@@ -1193,18 +1193,22 @@ pending, or is destroyed.
 
 The controller publishes the following events.
 
-| Event             | Detail            | Behavior                                                                                                                             |
-| ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.                                                             |
-| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.                                                        |
-| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release.                                                  |
-| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged, or the controller's `NotAllowedError` when the wake lock API is absent, and clears intent. |
+| Event             | Detail            | Behavior                                                                                                                                                                                       |
+| ----------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acquire.vn.wake` | None              | Fires before a request. Prevention leaves the intent and lock unchanged.                                                                                                                       |
+| `release.vn.wake` | None              | Fires before releasing a held sentinel. Prevention keeps the lock and intent.                                                                                                                  |
+| `change.vn.wake`  | `active: boolean` | Reports acquisition or the sentinel's release event, including an external release.                                                                                                            |
+| `error.vn.wake`   | `error: unknown`  | Carries the platform rejection unchanged, the controller's `NotAllowedError` in an insecure context, or its `NotSupportedError` when a secure context has no wake lock API, and clears intent. |
 
 Acquisition requires a secure context and the `screen-wake-lock` permissions-policy permission.
-When `navigator.wakeLock` is absent, as in an insecure context, the controller reports a
-`NotAllowedError` `DOMException` with the message `The screen wake lock needs a secure context`
-and clears intent, as the
-`reports a NotAllowedError DOMException and clears intent when the platform has no wake lock API`
+The controller reads the `isSecureContext` property of the host's window first. In an insecure
+context, it reports a `NotAllowedError` `DOMException` with the message
+`The screen wake lock needs a secure context` and clears intent, as the
+`reports a NotAllowedError DOMException and clears intent in an insecure context` case pins.
+When a secure context has no `navigator.wakeLock` property, it reports a `NotSupportedError`
+`DOMException` with the message `This browser does not support the screen wake lock` and clears
+intent, as the
+`reports a NotSupportedError DOMException and clears intent when a secure context has no wake lock API`
 case pins. The platform can release the lock when the document hides. When the document returns
 to visible with retained intent, the controller requests another lock and publishes the same
 events. The `requests another lock on a visible visibilitychange only while intent is retained`
@@ -1220,7 +1224,7 @@ the harness origin. See the [CDP Browser domain](https://chromedevtools.github.i
 Chromium 141 and 153 acquire under the harness default permission without a protocol grant.
 The permission query returns `granted`; this differs from the catalog's refusal prediction.
 The refusal proof explicitly denies the permission in the test browser context.
-The journey grants nothing and expects the pressed button with `Screen stays on` in the polite output.
+The granted journey grants nothing and expects the pressed button with `Screen stays on` in the polite output and the refusal detail list empty.
 
 With the test context permission explicitly denied, the rejection is the realm's `DOMException`
 and the error event retains it unchanged. The following readings each emit an error without a change
@@ -1236,7 +1240,7 @@ and releases its registry entry. A pending acquisition releases its returned sen
 and publishes no change or error notification. Destroying the controller clears its button intent.
 
 The [controller proofs](../tests/src/browser/wakes/Wake.test.ts) cover vetoes, independent hosts,
-external sentinel release, the absent-API refusal, recovery on a synthetic visibility change with
+external sentinel release, the insecure-context and absent-API refusals, recovery on a synthetic visibility change with
 its cleared-intent control, pending cancellation, and teardown. The
 `reads a platform sentinel release without visibility changes from focus and lifecycle probes`
 case reads the external release. The
@@ -1552,12 +1556,12 @@ the page's own listeners. An `input` or `textarea` supplies its current
 `value` unchanged. Every other host supplies `textContent` with leading and trailing whitespace
 trimmed. `createCopier(host).copy()` provides the same operation for a page's own control.
 
-| Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `copy.vn.copier`   | `text`                               | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                                                                                                                                                                             |
-| `result.vn.copier` | `text`, with `error` only on failure | Fires on the host after the write settles. A failure carries a `DOMException`: the platform's rejection, a `NotAllowedError` when the clipboard API is absent and selection copying fails, or an `UnknownError` that wraps any other rejection value. The copy promise resolves without throwing into the router. |
+| Event              | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `copy.vn.copier`   | `text`                               | Fires on the host before the write. Preventing it leaves the clipboard unchanged and emits no result.                                                                                                                                                                                                                                                                          |
+| `result.vn.copier` | `text`, with `error` only on failure | Fires on the host after the write settles. A failure carries a `DOMException`: the platform's rejection; after selection copying fails, a `NotAllowedError` in an insecure context or a `NotSupportedError` when a secure context has no clipboard API; or an `UnknownError` that wraps any other rejection value. The copy promise resolves without throwing into the router. |
 
-The asynchronous write needs a secure context and user activation or the `clipboard-write` permission; when the clipboard API is absent and selection copying doesn't succeed, the result carries a `NotAllowedError` exception with the message “The clipboard needs a secure context”. When the clipboard API exists, the copier tries its asynchronous `writeText` method first. When the API is absent or the write rejects, the copier tries the selection path through `execCommand('copy')` while transient activation remains, because that path doesn't require a secure context.
+The asynchronous write needs a secure context and user activation or the `clipboard-write` permission. When selection copying doesn't succeed, the result carries a `NotAllowedError` exception with the message “The clipboard needs a secure context” in an insecure context, and a `NotSupportedError` exception with the message “This browser does not support the clipboard API” when a secure context has no clipboard API. When the clipboard API exists in a secure context, the copier tries its asynchronous `writeText` method first. In an insecure context, when the API is absent, or when the write rejects, the copier tries the selection path through `execCommand('copy')` while transient activation remains, because that path doesn't require a secure context.
 The selection path inserts its temporary text area directly after the host, so it copies inside an active focus trap that contains the host. When the text area can't take focus, or a page `copy` listener cancels the event, the selection path fails, and the result carries the error that sent the copier to that path. After transient activation expires, a rejected write reports that rejection and leaves the document and its focus unchanged.
 The page owns read-back and its separate permission requirements.
 Destroying a controller releases its registry entry and hooks and suppresses pending result
@@ -1568,7 +1572,10 @@ cover value whitespace, trimmed text, empty text, prevention, teardown, and a re
 rejection. The `copies through the selection fallback inside an active focus trap` case reads the
 trapped copy by a real paste, and the
 `reports refusal when a page copy listener cancels the selection fallback` case reads a
-`NotAllowedError` and pastes no host text. The
+`NotSupportedError` and pastes no host text. The
+`reports a NotAllowedError DOMException without activation in an insecure context` and
+`reports a NotSupportedError DOMException without activation when a secure context has no clipboard API`
+cases read each controller refusal with its message. The
 `reports the platform write rejection after transient activation expires` case reads the
 rejection that a direct platform write reports, and the
 `leaves the document untouched when the write rejects after transient activation expires` case
@@ -2834,18 +2841,38 @@ The following specimens exercise the native modules:
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                                                                         | A polite `Copy status` output reads `Copied` after success and `Copy failed` after a failure.                                                                                                                                                                                                       |
 | Native sortable list     | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
-| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, or Screen lock refused.                                                                                                                                                                                               |
+| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                |
 | Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
 | Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                       |
 | Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`                                                         | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                                                                                                                       |
 | Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`                                                                      | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                              |
+
+After a refused acquisition, the Keep-screen-on toggle's polite output names one reason, chosen
+in this order: the page isn't in a secure context; the browser has no screen lock, read from a
+`NotSupportedError` exception or an undefined `navigator.wakeLock` property; the permissions
+policy blocks the lock in a frame, where it reads that the app showing the page withholds it; the
+same policy blocks it on the top-level page itself; the page was hidden when the request started;
+otherwise a plain Screen lock refused. The page reads the policy from the `allowsFeature` method of
+`document.featurePolicy` where the browser provides it, and treats a missing answer as unknown,
+never as a refusal. A failed release reads Screen lock release failed. The detail list isn't a
+live region; the button names it through `aria-describedby`, and its `user-select-all` class makes
+a selection inside it take the whole list for copying. It prints the error's name and message, the `location.protocol` value, the
+`isSecureContext` value, whether `navigator.wakeLock` is undefined, whether `self` is `top`,
+the policy answer or `unknown`, the visibility when the request started, the
+`navigator.userAgent` value, and the screen-wake-lock permission state after the permission query
+answers. The list stays empty until a refusal, and a later change event empties it.
 
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
 copied text; it also reorders the sortable list by pointer and keyboard, reads the Returns queue's
 insertion line and drop tint in the success emphasis color, and drives the fullscreen
 toggle through the shipped entry, reading the pressed state, platform host, and status on entry and exit. `Showcase` removes its
-result listener on teardown.
+result listener on teardown. The
+`names a missing screen lock and prints the deciding facts when the browser has no wake lock API`
+case removes `Navigator.prototype.wakeLock`, and the
+`reports a plain refusal and the denied permission when the browser denies the screen lock` case
+denies the permission through the CDP `Browser.setPermission` command; each presses Keep screen on
+by a real click and reads the reason and every detail line.
 
 Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
 floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges
