@@ -1,5 +1,15 @@
-import type { Breakpoint, Matrix, MatrixRow, Owner, Theme, Variant } from './types.js'
-import { BREAKPOINTS, THEMES } from './constants.js'
+import type {
+	Breakpoint,
+	CopyReading,
+	Matrix,
+	MatrixRow,
+	Owner,
+	Theme,
+	Variant,
+	WakeReading,
+} from './types.js'
+import { isError } from '@orkestrel/contract'
+import { BREAKPOINTS, COPY_STATUS, THEMES, WAKE_STATUS } from './constants.js'
 
 /**
  * Collects every class name at the leaves of a registry tree, in key order.
@@ -239,4 +249,103 @@ export function buildElement<TTag extends keyof HTMLElementTagNameMap>(
 	if (tokens.length > 0) element.classList.add(...tokens)
 	if (text !== undefined) element.textContent = text
 	return element
+}
+
+/**
+ * Chooses the status sentence that names why the browser refused a screen lock request.
+ *
+ * @param reading - The page facts read when the refusal arrived.
+ * @returns The first reason that applies, in this order: an insecure context; a missing screen
+ * lock, read from an `Error` named `NotSupportedError` or from `missing`; a permissions policy
+ * that blocks the lock, worded for a frame or for the top-level page; a request that started while
+ * the page was hidden; otherwise the plain refusal. An `allowed` value of `undefined` never reads
+ * as a policy refusal.
+ *
+ * @example
+ * ```ts
+ * const reading: WakeReading = {
+ * 	error: new DOMException('Access to Screen Wake Lock features is disallowed', 'NotAllowedError'),
+ * 	protocol: 'https:',
+ * 	secure: true,
+ * 	missing: false,
+ * 	framed: true,
+ * 	allowed: false,
+ * 	visibility: 'visible',
+ * 	agent: 'Dispatch Tablet',
+ * 	permission: undefined,
+ * }
+ * describeWakeRefusal(reading) // 'Screen lock refused: the app showing this page withholds it'
+ * ```
+ */
+export function describeWakeRefusal(reading: WakeReading): string {
+	if (!reading.secure) return WAKE_STATUS.insecure
+	if ((isError(reading.error) && reading.error.name === 'NotSupportedError') || reading.missing)
+		return WAKE_STATUS.unsupported
+	if (reading.allowed === false) return reading.framed ? WAKE_STATUS.framed : WAKE_STATUS.policy
+	if (reading.visibility === 'hidden') return WAKE_STATUS.hidden
+	return WAKE_STATUS.refused
+}
+
+/**
+ * Renders the detail lines that print the facts behind a refused screen lock request.
+ *
+ * @param reading - The page facts read when the refusal arrived.
+ * @returns The error as `NAME: MESSAGE` for an `Error` and as its string otherwise, then
+ * `location.protocol`, `isSecureContext`, whether `navigator.wakeLock` is undefined, whether `self`
+ * is `top`, the policy answer or `unknown`, the visibility at request, and `navigator.userAgent`,
+ * each as `LABEL: VALUE`; the permission state follows last when `permission` is defined.
+ *
+ * @example
+ * ```ts
+ * const reading: WakeReading = {
+ * 	error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
+ * 	protocol: 'https:',
+ * 	secure: true,
+ * 	missing: false,
+ * 	framed: false,
+ * 	allowed: undefined,
+ * 	visibility: 'visible',
+ * 	agent: 'Dispatch Tablet',
+ * 	permission: 'denied',
+ * }
+ * renderWakeReading(reading)[5] // 'featurePolicy screen-wake-lock: unknown'
+ * renderWakeReading(reading)[8] // 'permission screen-wake-lock: denied'
+ * ```
+ */
+export function renderWakeReading(reading: WakeReading): readonly string[] {
+	const error = reading.error
+	return [
+		isError(error) ? `${error.name}: ${error.message}` : String(error),
+		`location.protocol: ${reading.protocol}`,
+		`isSecureContext: ${reading.secure}`,
+		`navigator.wakeLock === undefined: ${reading.missing}`,
+		`self === top: ${!reading.framed}`,
+		`featurePolicy screen-wake-lock: ${reading.allowed ?? 'unknown'}`,
+		`visibilityState at request: ${reading.visibility}`,
+		`navigator.userAgent: ${reading.agent}`,
+		...(reading.permission === undefined
+			? []
+			: [`permission screen-wake-lock: ${reading.permission}`]),
+	]
+}
+
+/**
+ * Chooses the status sentence that names why a copy failed.
+ *
+ * @param reading - The page facts read when the copier reported the failure.
+ * @returns The first reason that applies, in this order: an insecure context; a missing clipboard
+ * API, read from an `Error` named `NotSupportedError` or from `missing`; otherwise a refusal by the
+ * browser.
+ *
+ * @example
+ * ```ts
+ * const error = new DOMException('Write permission denied.', 'NotAllowedError')
+ * describeCopyFailure({ error, secure: true, missing: false }) // 'Copy refused by the browser'
+ * ```
+ */
+export function describeCopyFailure(reading: CopyReading): string {
+	if (!reading.secure) return COPY_STATUS.insecure
+	if ((isError(reading.error) && reading.error.name === 'NotSupportedError') || reading.missing)
+		return COPY_STATUS.unsupported
+	return COPY_STATUS.refused
 }

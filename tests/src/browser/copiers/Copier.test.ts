@@ -572,6 +572,11 @@ describe('Copier', () => {
 		host.addEventListener(COPIER_EVENTS.result, results.handler)
 		const copier = createCopier(host)
 		try {
+			// A focused document without transient activation leaves the write pending, so the case
+			// grants activation and focus by a real click whatever an earlier case left behind.
+			await userEvent.click(host)
+			expect(document.hasFocus()).toBe(true)
+			expect(navigator.userActivation.isActive).toBe(true)
 			const pending = copier.copy()
 			copier.destroy()
 			await pending
@@ -580,6 +585,7 @@ describe('Copier', () => {
 		} finally {
 			copier.destroy()
 			host.remove()
+			await parkShowcasePointer()
 		}
 	})
 })

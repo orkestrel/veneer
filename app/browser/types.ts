@@ -243,3 +243,65 @@ export interface FigureInput {
 	readonly code: string
 	readonly body: Node
 }
+
+/**
+ * Holds the page facts that explain a refused screen lock request.
+ *
+ * @remarks
+ * `error` is the value the wake controller's error event carries. `protocol`, `secure`, and `agent`
+ * mirror `location.protocol`, `isSecureContext`, and `navigator.userAgent`. `missing` is true when
+ * `navigator.wakeLock` is undefined, and `framed` is true when the page is not the top-level
+ * browsing context. `allowed` is the `screen-wake-lock` answer of `document.featurePolicy`, or
+ * `undefined` when the browser gives none. `visibility` is the document's visibility when the
+ * request started. `permission` is the `screen-wake-lock` permission state after the permission
+ * query answers, or `undefined` before it answers.
+ *
+ * @example
+ * ```ts
+ * const reading: WakeReading = {
+ * 	error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
+ * 	protocol: 'https:',
+ * 	secure: true,
+ * 	missing: false,
+ * 	framed: false,
+ * 	allowed: true,
+ * 	visibility: 'visible',
+ * 	agent: 'Mozilla/5.0 (Linux; Android 14; Dispatch Tablet) Chrome/141.0.0.0 Safari/537.36',
+ * 	permission: undefined,
+ * }
+ * ```
+ */
+export interface WakeReading {
+	readonly error: unknown
+	readonly protocol: string
+	readonly secure: boolean
+	readonly missing: boolean
+	readonly framed: boolean
+	readonly allowed: boolean | undefined
+	readonly visibility: DocumentVisibilityState
+	readonly agent: string
+	readonly permission: PermissionState | undefined
+}
+
+/**
+ * Holds the page facts that explain a failed copy.
+ *
+ * @remarks
+ * `error` is the exception the copier's result event carries. `secure` mirrors the host window's
+ * `isSecureContext` property, and `missing` is true when its `navigator.clipboard` property is
+ * undefined.
+ *
+ * @example
+ * ```ts
+ * const reading: CopyReading = {
+ * 	error: new DOMException('This browser does not support the clipboard API', 'NotSupportedError'),
+ * 	secure: true,
+ * 	missing: true,
+ * }
+ * ```
+ */
+export interface CopyReading {
+	readonly error: unknown
+	readonly secure: boolean
+	readonly missing: boolean
+}

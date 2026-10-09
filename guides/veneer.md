@@ -2839,7 +2839,7 @@ The following specimens exercise the native modules:
 
 | Specimen                 | Control                                                                                                                                                   | Result                                                                                                                                                                                                                                                                                              |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                                                                         | A polite `Copy status` output reads `Copied` after success and `Copy failed` after a failure.                                                                                                                                                                                                       |
+| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                |
 | Native sortable list     | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
 | Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                |
 | Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
@@ -2862,6 +2862,12 @@ the policy answer or `unknown`, the visibility when the request started, the
 `navigator.userAgent` value, and the screen-wake-lock permission state after the permission query
 answers. The list stays empty until a refusal, and a later change event empties it.
 
+After a failed copy, the copy specimen's polite status names one reason, chosen in this order:
+Copy refused: this page isn't in a secure context; Copy unavailable: this browser has no clipboard
+API, read from a `NotSupportedError` exception or an undefined `navigator.clipboard` property;
+otherwise Copy refused by the browser, which covers the platform's rejection and an `UnknownError`
+exception. The copy status prints no detail list.
+
 The [browser journey](../tests/app/browser/integration.test.ts) clicks the copy button, reads the
 live status, and pastes into a temporary textarea with Control+V to compare the clipboard with the
 copied text; it also reorders the sortable list by pointer and keyboard, reads the Returns queue's
@@ -2872,7 +2878,10 @@ result listener on teardown. The
 case removes `Navigator.prototype.wakeLock`, and the
 `reports a plain refusal and the denied permission when the browser denies the screen lock` case
 denies the permission through the CDP `Browser.setPermission` command; each presses Keep screen on
-by a real click and reads the reason and every detail line.
+by a real click and reads the reason and every detail line. The
+`names a missing clipboard API in the copy status when the page also cancels the selection copy`
+case removes `Navigator.prototype.clipboard`, cancels the page's `copy` event so that selection
+copying fails too, presses Copy reference by a real click, and reads the reason.
 
 Every specimen is interactive the way the same markup is on a page of your own. Fields take typing,
 floating labels float, selects, checkboxes, radios, switches, `btn-check` toggles, and ranges

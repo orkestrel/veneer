@@ -5,6 +5,7 @@ describe('app browser entry', () => {
 	it('exports the showcase constants, templates, helpers, factories, and entity', () => {
 		expect(Object.keys(entry)).toStrictEqual([
 			'BREAKPOINTS',
+			'COPY_STATUS',
 			'DIALOG_STATUS',
 			'ENGINE_ROWS',
 			'ENGINE_SECTION',
@@ -20,6 +21,7 @@ describe('app browser entry', () => {
 			'Showcase',
 			'THEMES',
 			'TITLE',
+			'WAKE_STATUS',
 			'buildElement',
 			'collectFamilies',
 			'collectMatrix',
@@ -35,10 +37,13 @@ describe('app browser entry', () => {
 			'createShape',
 			'createShell',
 			'createSpecimen',
+			'describeCopyFailure',
 			'describeState',
+			'describeWakeRefusal',
 			'matchOwner',
 			'parseUtility',
 			'renderPattern',
+			'renderWakeReading',
 			'selectSurface',
 		])
 	})

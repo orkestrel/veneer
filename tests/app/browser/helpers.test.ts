@@ -1,3 +1,4 @@
+import type { CopyReading, WakeReading } from '../../../app/browser/types.js'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { BREAKPOINTS } from '../../../app/browser/constants.js'
@@ -6,10 +7,13 @@ import {
 	collectFamilies,
 	collectMatrix,
 	collectNames,
+	describeCopyFailure,
 	describeState,
+	describeWakeRefusal,
 	matchOwner,
 	parseUtility,
 	renderPattern,
+	renderWakeReading,
 	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
@@ -245,5 +249,218 @@ describe('buildElement', () => {
 		expect(element.textContent).toBe('Ready')
 		expect(buildElement(document, 'div').outerHTML).toBe('<div></div>')
 		expect(buildElement(document, 'span', '', '').outerHTML).toBe('<span></span>')
+	})
+})
+
+describe('describeWakeRefusal', () => {
+	const reading: WakeReading = {
+		error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
+		protocol: 'https:',
+		secure: true,
+		missing: false,
+		framed: false,
+		allowed: true,
+		visibility: 'visible',
+		agent: 'Mozilla/5.0 (Linux; Android 14; Dispatch Tablet) Chrome/141.0.0.0 Safari/537.36',
+		permission: undefined,
+	}
+	const unsupported = new DOMException(
+		'This browser does not support the screen wake lock',
+		'NotSupportedError',
+	)
+
+	it('names an insecure context ahead of every other reason', () => {
+		expect(describeWakeRefusal({ ...reading, secure: false })).toBe(
+			"Screen lock refused: this page isn't in a secure context",
+		)
+		expect(
+			describeWakeRefusal({
+				...reading,
+				error: unsupported,
+				secure: false,
+				missing: true,
+				framed: true,
+				allowed: false,
+				visibility: 'hidden',
+			}),
+		).toBe("Screen lock refused: this page isn't in a secure context")
+	})
+
+	it('names a missing screen lock from a NotSupportedError exception or an undefined API', () => {
+		const message = 'Screen lock unavailable: this browser has no screen lock'
+		expect(describeWakeRefusal({ ...reading, error: unsupported })).toBe(message)
+		expect(describeWakeRefusal({ ...reading, missing: true })).toBe(message)
+		expect(
+			describeWakeRefusal({
+				...reading,
+				error: Object.assign(new Error('No screen lock in this kiosk'), {
+					name: 'NotSupportedError',
+				}),
+			}),
+		).toBe(message)
+		expect(
+			describeWakeRefusal({
+				...reading,
+				missing: true,
+				framed: true,
+				allowed: false,
+				visibility: 'hidden',
+			}),
+		).toBe(message)
+		expect(describeWakeRefusal({ ...reading, error: { name: 'NotSupportedError' } })).toBe(
+			'Screen lock refused',
+		)
+	})
+
+	it('names the framing app or the page itself when the permissions policy blocks the lock', () => {
+		expect(describeWakeRefusal({ ...reading, framed: true, allowed: false })).toBe(
+			'Screen lock refused: the app showing this page withholds it',
+		)
+		expect(describeWakeRefusal({ ...reading, allowed: false })).toBe(
+			"Screen lock refused: this page's own policy blocks it",
+		)
+		expect(
+			describeWakeRefusal({ ...reading, framed: true, allowed: false, visibility: 'hidden' }),
+		).toBe('Screen lock refused: the app showing this page withholds it')
+		expect(describeWakeRefusal({ ...reading, allowed: false, visibility: 'hidden' })).toBe(
+			"Screen lock refused: this page's own policy blocks it",
+		)
+	})
+
+	it('names a hidden page when the policy allows the lock or gives no answer', () => {
+		expect(describeWakeRefusal({ ...reading, visibility: 'hidden' })).toBe(
+			'Screen lock refused: the page was hidden',
+		)
+		expect(
+			describeWakeRefusal({ ...reading, framed: true, allowed: undefined, visibility: 'hidden' }),
+		).toBe('Screen lock refused: the page was hidden')
+	})
+
+	it('reads a plain refusal when no fact explains it and never reads an unknown policy as a refusal', () => {
+		expect(describeWakeRefusal(reading)).toBe('Screen lock refused')
+		expect(describeWakeRefusal({ ...reading, framed: true })).toBe('Screen lock refused')
+		expect(describeWakeRefusal({ ...reading, framed: true, allowed: undefined })).toBe(
+			'Screen lock refused',
+		)
+		expect(describeWakeRefusal({ ...reading, allowed: undefined })).toBe('Screen lock refused')
+		expect(describeWakeRefusal({ ...reading, error: 'Screen lock busy' })).toBe(
+			'Screen lock refused',
+		)
+	})
+})
+
+describe('renderWakeReading', () => {
+	const reading: WakeReading = {
+		error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
+		protocol: 'https:',
+		secure: true,
+		missing: false,
+		framed: true,
+		allowed: false,
+		visibility: 'hidden',
+		agent: 'Mozilla/5.0 (Linux; Android 14; Dispatch Tablet) Chrome/141.0.0.0 Safari/537.36',
+		permission: undefined,
+	}
+
+	it('prints the error, the context, the API, the frame, the policy, the visibility, and the user agent in order', () => {
+		expect(renderWakeReading(reading)).toStrictEqual([
+			'NotAllowedError: Wake Lock permission request denied',
+			'location.protocol: https:',
+			'isSecureContext: true',
+			'navigator.wakeLock === undefined: false',
+			'self === top: false',
+			'featurePolicy screen-wake-lock: false',
+			'visibilityState at request: hidden',
+			'navigator.userAgent: Mozilla/5.0 (Linux; Android 14; Dispatch Tablet) Chrome/141.0.0.0 Safari/537.36',
+		])
+		expect(
+			renderWakeReading({
+				...reading,
+				error: new DOMException(
+					'This browser does not support the screen wake lock',
+					'NotSupportedError',
+				),
+				protocol: 'file:',
+				secure: false,
+				missing: true,
+				framed: false,
+				allowed: true,
+				visibility: 'visible',
+			}).slice(0, 7),
+		).toStrictEqual([
+			'NotSupportedError: This browser does not support the screen wake lock',
+			'location.protocol: file:',
+			'isSecureContext: false',
+			'navigator.wakeLock === undefined: true',
+			'self === top: true',
+			'featurePolicy screen-wake-lock: true',
+			'visibilityState at request: visible',
+		])
+	})
+
+	it('prints a value that is not an Error as its string and a missing policy answer as unknown', () => {
+		const lines = renderWakeReading({ ...reading, error: 'Screen lock busy', allowed: undefined })
+		expect(lines[0]).toBe('Screen lock busy')
+		expect(lines[5]).toBe('featurePolicy screen-wake-lock: unknown')
+		expect(renderWakeReading({ ...reading, error: undefined })[0]).toBe('undefined')
+		expect(renderWakeReading({ ...reading, error: { name: 'NotAllowedError' } })[0]).toBe(
+			'[object Object]',
+		)
+	})
+
+	it('appends the permission state after the permission query answers', () => {
+		expect(renderWakeReading(reading)).toHaveLength(8)
+		const lines = renderWakeReading({ ...reading, permission: 'denied' })
+		expect(lines).toHaveLength(9)
+		expect(lines.slice(0, 8)).toStrictEqual(renderWakeReading(reading))
+		expect(lines[8]).toBe('permission screen-wake-lock: denied')
+		expect(renderWakeReading({ ...reading, permission: 'granted' })[8]).toBe(
+			'permission screen-wake-lock: granted',
+		)
+	})
+})
+
+describe('describeCopyFailure', () => {
+	const reading: CopyReading = {
+		error: new DOMException('Write permission denied.', 'NotAllowedError'),
+		secure: true,
+		missing: false,
+	}
+	const unsupported = new DOMException(
+		'This browser does not support the clipboard API',
+		'NotSupportedError',
+	)
+
+	it('names an insecure context ahead of a missing clipboard API', () => {
+		expect(
+			describeCopyFailure({
+				error: new DOMException('The clipboard needs a secure context', 'NotAllowedError'),
+				secure: false,
+				missing: true,
+			}),
+		).toBe("Copy refused: this page isn't in a secure context")
+		expect(describeCopyFailure({ error: unsupported, secure: false, missing: true })).toBe(
+			"Copy refused: this page isn't in a secure context",
+		)
+	})
+
+	it('names a missing clipboard API from a NotSupportedError exception or an undefined API', () => {
+		const message = 'Copy unavailable: this browser has no clipboard API'
+		expect(describeCopyFailure({ ...reading, error: unsupported, missing: true })).toBe(message)
+		expect(describeCopyFailure({ ...reading, error: unsupported })).toBe(message)
+		expect(describeCopyFailure({ ...reading, missing: true })).toBe(message)
+	})
+
+	it('reads a refusal by the browser for a platform rejection or a wrapped value', () => {
+		expect(describeCopyFailure(reading)).toBe('Copy refused by the browser')
+		expect(
+			describeCopyFailure({
+				...reading,
+				error: new DOMException('Clipboard write blocked', 'UnknownError'),
+			}),
+		).toBe('Copy refused by the browser')
+		expect(describeCopyFailure({ ...reading, error: { name: 'NotSupportedError' } })).toBe(
+			'Copy refused by the browser',
+		)
 	})
 })

@@ -935,7 +935,7 @@ describe('showcase journeys', () => {
 				await pressKeys('{Control>}c{/Control}')
 				await clickAccessible('button', button)
 				await waitForText('copy succeeds', () => readPerception(status), 'Copied', {
-					absent: 'Copy failed',
+					exact: true,
 				})
 				await clickAccessible('textbox', 'Paste copy')
 				await pressKeys('{Control>}a{/Control}')
@@ -954,6 +954,38 @@ describe('showcase journeys', () => {
 			scope.destroy()
 		}
 	}, 60_000)
+
+	it('names a missing clipboard API in the copy status when the page also cancels the selection copy', async () => {
+		await buildJourney(OWN, CAPTURE)
+		const descriptor = requireValue(
+			Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard'),
+		)
+		const scope = createVeneer(document, {
+			plugins: [...createBootstrapPlugins(), createCopierPlugin()],
+		})
+		const listeners = new AbortController()
+		try {
+			Reflect.deleteProperty(Navigator.prototype, 'clipboard')
+			expect(navigator.clipboard).toBeUndefined()
+			// A real click grants the activation that lets selection copying succeed without the
+			// clipboard API, so the page cancels that copy to leave the failure standing.
+			document.addEventListener('copy', (event) => event.preventDefault(), {
+				signal: listeners.signal,
+			})
+			await clickAccessible('button', 'Copy reference')
+			await waitForText(
+				'the missing clipboard API is announced',
+				() => readPerception('Reference copy status'),
+				'Copy unavailable: this browser has no clipboard API',
+				{ exact: true },
+			)
+			JOURNAL.record('copy', 'Copy reference', readPerception('Reference copy status'))
+		} finally {
+			listeners.abort()
+			Object.defineProperty(Navigator.prototype, 'clipboard', descriptor)
+			scope.destroy()
+		}
+	})
 
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
 		try {

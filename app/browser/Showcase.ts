@@ -3,9 +3,10 @@ import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { DIALOG_STATUS, THEMES, TITLE } from './constants.js'
+import { isObject } from '@orkestrel/contract'
+import { COPY_STATUS, DIALOG_STATUS, THEMES, TITLE } from './constants.js'
 import { createShell } from './factories.js'
-import { describeState } from './helpers.js'
+import { describeCopyFailure, describeState } from './helpers.js'
 
 /**
  * Mounts the showcase page into a document and switches its color mode.
@@ -20,7 +21,7 @@ import { describeState } from './helpers.js'
  * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
  * has no route that shows a toast. The dialog status sentence of the Live components section follows
  * the example dialog as it opens and closes, and the status in each Clipboard copy specimen reports
- * that specimen's copy result.
+ * that specimen's copy result and, after a failure, its reason.
  * Every header control uses `btn btn-sm btn-outline-dark` in light mode and
  * `btn btn-sm btn-outline-light` in dark mode, with `active` on selected choices and the open
  * Contents disclosure. Bootstrap owns their rest, hover, and pressed colors.
@@ -310,11 +311,22 @@ export class Showcase {
 		component.show()
 	}
 
-	// A copier specimen's figure holds the one status that reports that copier's result.
+	// A copier specimen's figure holds the one status that reports that copier's result, and the
+	// host's window holds the facts that name why a copy failed.
 	#announce(event: Event): void {
 		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
 		const output = event.target.closest('figure')?.querySelector('output')
-		if (output) output.textContent = Object.hasOwn(event.detail, 'error') ? 'Copy failed' : 'Copied'
+		if (!output) return
+		const detail: unknown = event.detail
+		const realm = event.target.ownerDocument.defaultView ?? window
+		output.textContent =
+			isObject(detail) && 'error' in detail
+				? describeCopyFailure({
+						error: detail.error,
+						secure: realm.isSecureContext,
+						missing: realm.navigator.clipboard === undefined,
+					})
+				: COPY_STATUS.copied
 	}
 
 	// Writes the dialog status sentence after the example dialog opens or closes.

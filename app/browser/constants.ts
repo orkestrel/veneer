@@ -1373,3 +1373,40 @@ export const SPECIMEN_IMAGE =
  * ```
  */
 export const DIALOG_STATUS = Object.freeze({ open: 'Dialog is open.', close: 'Dialog is closed.' })
+
+/**
+ * Holds the Keep-screen-on toggle's status sentences: the lock's two states, one sentence per
+ * refusal reason, the plain refusal, and the failed release.
+ *
+ * @example
+ * ```ts
+ * WAKE_STATUS.active // 'Screen stays on'
+ * ```
+ */
+export const WAKE_STATUS = Object.freeze({
+	active: 'Screen stays on',
+	idle: 'Screen can sleep',
+	insecure: "Screen lock refused: this page isn't in a secure context",
+	unsupported: 'Screen lock unavailable: this browser has no screen lock',
+	framed: 'Screen lock refused: the app showing this page withholds it',
+	policy: "Screen lock refused: this page's own policy blocks it",
+	hidden: 'Screen lock refused: the page was hidden',
+	refused: 'Screen lock refused',
+	release: 'Screen lock release failed',
+})
+
+/**
+ * Holds the Clipboard copy specimens' status sentences: the success and one sentence per failure
+ * reason.
+ *
+ * @example
+ * ```ts
+ * COPY_STATUS.copied // 'Copied'
+ * ```
+ */
+export const COPY_STATUS = Object.freeze({
+	copied: 'Copied',
+	insecure: "Copy refused: this page isn't in a secure context",
+	unsupported: 'Copy unavailable: this browser has no clipboard API',
+	refused: 'Copy refused by the browser',
+})
