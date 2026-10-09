@@ -428,6 +428,10 @@ The controller exposes the following methods.
 
 #### `DragInterface`
 
+The `end` method takes an optional `native` argument. The `end(true)` call leaves a touch or pen
+session active, and `end()` ends a native, touch, or pen session; see § Sortable list. The
+controller exposes the following methods.
+
 | Method    | Returns | Summary                                                                   |
 | --------- | ------- | ------------------------------------------------------------------------- |
 | `receive` | `void`  | Routes native input for a direct child or drag target input for the host. |
@@ -1651,8 +1655,10 @@ Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and 
 Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an item can move
 between the hosts of its group. An empty value forms no group, so that host accepts only its own
 items. The group order is the hosts' document order. No payload and no shared record carry a
-transferred item: the target host admits the element its group's source marked with
-`data-vn-dragging`, and only while the source controller's native session holds that element.
+transferred item. On the native path, the target host admits the element its group's source marked
+with `data-vn-dragging`, and only while the source controller's native session holds that element.
+On the touch and pen path, the source controller hit-tests its own session's point and finds the
+target host itself.
 
 Write `draggable="true"` on each item or on its grip handle. The module never adds or removes
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
@@ -1696,7 +1702,10 @@ group host nested inside the moved item is skipped, as the
 `skips a group host nested inside the moved item for crossing keys, --forward, and a native drop`
 case pins. The item keeps its index in the target host, clamped to that host's length,
 and focus stays on the handle. A press at either end of the group emits no events. A host outside
-every group leaves the crossing pair alone. The target host writes its own announcement as
+every group leaves the crossing pair alone. A crossing key that finds no host to reach, at either
+end of the group or outside every group, keeps its default action, as the
+`refuses the crossing keys and the transfer commands between hosts with $name` case pins. The
+target host writes its own announcement as
 `Moved to LIST, position N of M`, where `LIST` is the target's `aria-labelledby` text or, without
 one, its `aria-label` value. A target with neither label announces `Moved to position N of M`.
 
@@ -1725,8 +1734,11 @@ The native path accepts a session that started in the same host or in a host of 
 except on a group host nested inside the dragged item. It sets both transfer effects to `move`,
 writes no payload, and refuses external text and files. While a touch or pen session holds an
 item, the host also refuses an external file drag, and an external drop moves nothing and leaves
-that session holding the item until the finger or pen lifts, as the
-`refuses an external file drag over the host while a touch session holds an item` case pins.
+that session holding the item and the pointer capture until the finger or pen lifts, as the
+`refuses an external file drag over the host while a touch session holds an item` case pins. An
+unrelated native `drop` or `dragend` event also leaves the host that a touch or pen session hovers
+with its over state and insertion edge, as the
+`keeps a touch crossing and the target over state through an unrelated native drop` case pins.
 A drop on a group host moves the item into that host at the hovered slot. Item midpoints resolve
 the insertion slot throughout the host, including padding, gaps, and items with
 `pointer-events: none`. The axis is read from computed style for each hover and drop.
@@ -1737,7 +1749,7 @@ The indicator marks the leading edge of the next item, or the trailing edge of t
 at the end. The attribute changes only when the adjacent item or edge changes.
 A leave across a nested child keeps the insertion state. A leave out of the host clears the
 indicator and the host's over state. A drop outside or a refused move ends without a DOM move.
-Escape ends the session
+Escape ends a session on either path
 when its key event reaches the controller. During native dragging, injected Escape reaches
 no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
 See the Escape row in Native departures.
@@ -1760,28 +1772,51 @@ apart. The capture waits for the slop because Chromium 153 delivers the click of
 under capture to the capturing host. The capture sits on the host, not on the item, so a listener
 that re-renders the items leaves the session's input on the host.
 
-Each `pointermove` event over the host resolves the slot through the `findSlot` helper and writes
-`data-vn-insert` and `data-vn-over` as the native path does. A point outside the host clears
-both. The `pointerup` event moves the item with `by: 'pointer'`, and a release outside the host
-ends without a DOM move. A `pointercancel` event, a `lostpointercapture` event on the host
-before `pointerup`, Escape, and `end()` end the session with `moved: false` and release the
-capture. Teardown removes the session attributes and releases the capture without an `end` event,
+A finger or pen drag crosses between the hosts of its group. After the session starts, each
+`pointermove` event hit-tests the point and takes the nearest `[data-vn-drag]` host around the
+element there. When that host is the source host or a host of its group, the `findSlot` helper
+resolves the slot in it, and the controller writes `data-vn-insert` and `data-vn-over` there as the
+native path does. The nearest host alone decides: a group host nested inside the moved item, a host
+of another group, and an element outside the hosts that covers one refuse the point, and a refused
+host never passes it to a host around it. Hit testing ignores the pointer capture, so a covering
+element refuses the slot as it refuses a native drop. When the point moves onto another host or off
+every admitted host, the host it left loses both attributes. A group host inserted after boot takes
+part, and a connected group host whose controller was destroyed gets a fresh controller on the next
+admitted hit. The module has no disabled-host feature: hit testing reads the element behind an
+`inert` host on both paths, so that host takes no drop.
+
+The `pointerup` event moves the item into the admitted host under the point with `by: 'pointer'`.
+A release outside every admitted host, or over a refused host, ends without a DOM move. A crossing
+emits the native path's events: `start` and `end` on the source host and the cancelable `move` on
+the target host, and the target host writes the `Moved to LIST, position N of M` announcement. A
+`pointercancel` event, a `lostpointercapture` event on the source host before `pointerup`, Escape,
+and `end()` end the session with `moved: false`, release the capture, and clear the hovered host.
+The `end(true)` call, which the plugin makes for every native `drop` and `dragend` event, ends a
+native session and leaves a touch or pen session and its hovered host in place. Teardown removes
+the session attributes, clears the hovered host, and releases the capture without an `end` event,
 as it does for every session. A `dragstart` event that arrives while a touch or pen session is
-armed is prevented. The touch and pen path moves an item within its own host; a group transfer by touch
-uses the `--backward` and `--forward` command buttons. No floating preview follows the pointer:
-the source stays in place and carries `data-vn-dragging`, and the insertion line marks the slot.
+armed is prevented. The `--backward` and `--forward` command buttons remain a transfer that needs
+no drag. No floating preview follows the pointer: the source stays in place and carries
+`data-vn-dragging`, and the insertion line marks the slot.
 
 Each `pointermove` event scrolls one container on each axis while the pointer sits in that
-container's edge zone. For each axis, the walk starts at the host and moves outward: the host or
-its nearest ancestor that scrolls its overflow on that axis takes the step. When that step leaves
-its scroll position unchanged, because the pointer sits outside its edge zone or it can scroll no
-further, the walk continues outward. The body counts as a scroll container only when the root
-element's `overflow` value isn't `visible`, and the viewport takes the step when no element does.
+container's edge zone. For each axis, the walk starts at the element under the finger or pen and
+moves outward: that element or its nearest ancestor that scrolls its overflow on that axis takes
+the step. When that step leaves its scroll position unchanged, because the pointer sits outside its
+edge zone or it can scroll no further, the walk continues outward. When no container on that chain
+changes its scroll position on the axis, the walk repeats from the source host outward. A
+scrollable group host under the finger therefore takes the step before any container on the source
+host's chain, and a point outside every host scrolls the page while a scrollable source host keeps
+still, as the `scrolls the group host under the touch on each move in its edge zone` and
+`scrolls the page outside every host while a scrollable source column keeps still` cases pin. The
+body counts as a scroll container only when the root element's `overflow` value isn't `visible`,
+and the viewport takes the step when no element does.
 Each edge zone sits on the container's box clipped to the viewport, so a container whose edge lies
 past the viewport still scrolls. The `computeScroll` helper grows the step with the depth into the
 zone, up to the step and within the zone depth that the `DRAG_SCROLL` constant sets. No timer or
 animation frame runs, so a finger held still at an edge scrolls no further; move it to keep
-scrolling.
+scrolling, and keep moving it in the edge zone to bring a group host that sits off screen into
+reach.
 
 The touch and pen path needs `touch-action: none` on the handle, from the `./styles` sheet or from
 your own rule. Without it, the browser pans the page, fires `pointercancel`, and the session ends
@@ -1790,11 +1825,11 @@ departures.
 
 The host receives these events through the shared `emitEvent` dispatcher.
 
-| Event           | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start.vn.drag` | `item`                               | Fires on the source host before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                                                                                                                                     |
-| `move.vn.drag`  | `item`, `source`, `from`, `to`, `by` | Fires on the target host before each DOM move. `source` is the host the item leaves, which is the event's host for a move within one list. The indexes are zero-based; `from` indexes the source and `to` is the insertion index in the target after removing the item from its old slot. `by` is `pointer`, `keyboard`, or `command`. Prevention leaves both hosts unchanged, so a data-owning application can prevent and render its own order. |
-| `end.vn.drag`   | `item`, `moved`                      | Fires on the source host after an admitted session ends, including a refused drop or native `dragend`. `moved` reports whether the controller moved the item.                                                                                                                                                                                                                                                                                     |
+| Event           | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.drag` | `item`                               | Fires on the source host before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `move.vn.drag`  | `item`, `source`, `from`, `to`, `by` | Fires on the target host before each DOM move. `source` is the host the item leaves, which is the event's host for a move within one list. The indexes are zero-based; `from` indexes the source and `to` is the insertion index in the target after removing the item from its old slot. `by` is `pointer` on the native path and on the touch and pen path, and `keyboard` or `command` otherwise. Prevention leaves both hosts unchanged and ends the session on the source host with `moved: false`, so a data-owning application can prevent and render its own order. |
+| `end.vn.drag`   | `item`, `moved`                      | Fires on the source host after an admitted session ends, including a refused drop or native `dragend`. A native `drop` or `dragend` event ends no touch or pen session. `moved` reports whether the controller moved the item.                                                                                                                                                                                                                                                                                                                                              |
 
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
@@ -1815,15 +1850,17 @@ grab, end, pointer press, keyboard, and command routes take a direct child.
 
 The module exposes these data attributes, and the `./styles` sheet paints each one.
 
-| Attribute          | Location                  | Values and behavior                                                                                      |
-| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `data-vn-drag`     | Host                      | Presence boots the composed plugin; equal non-empty values form a group.                                 |
-| `data-vn-dragging` | Source item               | Empty while the item is grabbed; removed when the session ends.                                          |
-| `data-vn-insert`   | Item adjacent to the slot | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot. |
-| `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end.               |
+| Attribute          | Location                  | Values and behavior                                                                                                                                                                                           |
+| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-drag`     | Host                      | Presence boots the composed plugin; equal non-empty values form a group.                                                                                                                                      |
+| `data-vn-dragging` | Source item               | Empty while the item is grabbed; removed when the session ends.                                                                                                                                               |
+| `data-vn-insert`   | Item adjacent to the slot | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot.                                                                                                      |
+| `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end. Sessions share it: when two hover one host, the end or departure of either removes it until the other's next move. |
 
 An empty host refuses external drags and drags from outside its group. An empty group host accepts
-an item from its group at index 0.
+an item from its group at index 0 on either path, as the
+`drops by touch into an empty group host and names the target in the announcement` case pins for
+the touch and pen path.
 
 The `./styles` sheet paints the sortable through its drag partials. The
 `src/styles/surfaces/_drag.scss` partial writes the `surfaces` layer and keys on the markup alone,
@@ -1992,7 +2029,13 @@ transfer commands, refusals between hosts outside one group, a real nested-child
 Escape during a native drag. The
 `refuses the crossing keys and the transfer commands between hosts with $name` and
 `refuses a native drag between hosts with $name` cases read the refusals between hosts with
-different values and with empty values: nothing moves, and the other host fires no event. The [purity proof](../tests/src/browser/drags/index.test.ts)
+different values and with empty values: nothing moves, the other host fires no event, and the
+crossing key keeps its default. The `refuses a touch drop on a host of another group`,
+`refuses a touch drop on an element covering a group host`,
+`refuses a touch drop on a group host nested inside the moved item`, and
+`refuses a touch drop on a host of another group nested in a sibling item` cases read the touch and
+pen path's refusals: the refused host takes no over state, nothing moves, and the source host ends
+with `moved: false`. The [purity proof](../tests/src/browser/drags/index.test.ts)
 reads every Bootstrap root source file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/drags/factories.test.ts) covers configured identity and owned-output
 cleanup.
@@ -2030,7 +2073,24 @@ case reads the host capture. The
 rule; a pen drag raises one `dragstart` event under Chromium 141 and 153, and the controller
 prevents it. The
 `leaves the mouse on the native drag path without pointer capture` case reads the mouse path.
-These desktop proofs don't establish touch dragging on Android.
+
+The crossing cases in the module proofs drive the touch and pen path between two hosts of one
+group. The `moves an item into a group host by touch with the native event contract` and
+`moves an item into another group host by pen and prevents every native dragstart the pen raises`
+cases read the event order and detail, the target's announcement, and the released capture. The
+`moves the over state and insert edge to the group host under the touch and clears the host it left`
+case reads the hover moving between hosts, and the
+`drops by touch into an empty group host and names the target in the announcement` case reads an
+empty target. The `ends a touch crossing by %s and clears the target host` cases read the endings by
+touchCancel, Escape, a lost capture, and `destroy()`. The
+`leaves both hosts unchanged when the target prevents a touch move and ends on the source` case
+reads target prevention, and the
+`keeps a touch crossing and the target over state through an unrelated native drop` case reads the
+native-event isolation. The `moves a parcel across the board by touch at phone width` case in the
+[browser journey](../tests/app/browser/integration.test.ts) drags the Desk lamp parcel from the
+Packing queue into the Loading dock in a 384 × 854 viewport and reads both lists and the
+`Sort status` announcement. These desktop proofs, the phone-width journey included, don't establish
+touch dragging on Android.
 
 ### Native departures
 
@@ -3019,7 +3079,9 @@ header table runs in `light-390`. Logged `variant` fields and resolved-value row
 The `theme` rows read neither the width nor the variant's color mode, so one variant runs them.
 The shared cases run a single time at each width, in opposite color modes. The
 `paints the returns queue's insertion line in its drag-success class` case reads the line in the
-color mode its variant sets, so the pair reads both modes. The
+color mode its variant sets, so the pair reads both modes. The `touch` entry of the
+`JOURNEY_PLACEMENTS` constant runs the `moves a parcel across the board by touch at phone width`
+case in `light-390` alone; that case sets its own 384 × 854 viewport and reads no color mode. The
 `reaches every rendered enabled control through its native Tab and pointer routes` case is the
 control reach case, and the
 `keeps every shipped disabled engine route unchanged after activation` case is the disabled route
