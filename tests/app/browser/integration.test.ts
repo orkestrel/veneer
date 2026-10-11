@@ -1092,12 +1092,18 @@ describe('showcase journeys', () => {
 	})
 
 	it('works through the session Board, device Settings, and session Records', async () => {
+		const start = JOURNAL.steps.length
 		await buildJourney(OWN, false)
 		await clickContents('Board')
 		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
+		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
 		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to Complete')
+		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
+		const board = page.getByRole('region', { name: 'Board', exact: true }).element()
+		JOURNAL.record('observe', 'Board accessibility', describeTree(board))
+		JOURNAL.record('observe', 'Board focus order', describeFocus(board))
 		await PORTFOLIO.place(
 			'board',
 			page.getByRole('region', { name: 'Board', exact: true }).element(),
@@ -1118,6 +1124,11 @@ describe('showcase journeys', () => {
 				.element()
 				.getAttribute('aria-invalid'),
 		).toBe('true')
+		JOURNAL.record(
+			'refuse',
+			'Save invalid workspace preferences',
+			readPerception('Check your preferences'),
+		)
 		await page
 			.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 			.fill('Release workspace')
@@ -1130,7 +1141,14 @@ describe('showcase journeys', () => {
 			() =>
 				document.querySelector('[data-settings-status]')?.textContent === 'Saved on this device',
 		)
-		JOURNAL.record('save', 'Workspace preferences', 'Saved on this device')
+		JOURNAL.record(
+			'save',
+			'Workspace preferences',
+			requireValue(document.querySelector('[data-settings-status]')?.textContent),
+		)
+		const settings = page.getByRole('region', { name: 'Settings', exact: true }).element()
+		JOURNAL.record('observe', 'Settings accessibility', describeTree(settings))
+		JOURNAL.record('observe', 'Settings focus order', describeFocus(settings))
 		await PORTFOLIO.place(
 			'settings',
 			page.getByRole('region', { name: 'Settings', exact: true }).element(),
@@ -1142,27 +1160,129 @@ describe('showcase journeys', () => {
 			'saved preferences survive a new app lifetime',
 			() => readValue('textbox', 'Workspace display name (required)') === 'Release workspace',
 		)
+		JOURNAL.record(
+			'restore',
+			'Workspace preferences after remount',
+			readValue('textbox', 'Workspace display name (required)'),
+		)
 		proven.add('Transport')
 		await clickContents('Records')
+		const selection = requireValue(document.querySelector('[data-record-selected]'))
+		const pagination = requireValue(document.querySelector('[data-record-page]'))
 		await clickAccessibleWithin('Records', 'checkbox', 'Select Navigation labels')
+		expect(selection.textContent).toBe('1 selected across pages')
+		JOURNAL.record(
+			'select',
+			'Select Navigation labels',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await clickAccessibleWithin('Records', 'button', 'Next')
+		expect(pagination.textContent).toContain('Page 2')
+		expect(selection.textContent).toBe('1 selected across pages')
+		JOURNAL.record(
+			'page',
+			'Records Next',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await clickAccessibleWithin('Records', 'checkbox', 'Select Theme contrast')
+		expect(selection.textContent).toBe('2 selected across pages')
+		JOURNAL.record(
+			'select',
+			'Select Theme contrast',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await clickAccessibleWithin('Records', 'button', 'Mark selected reviewed')
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
+		JOURNAL.record(
+			'review',
+			'Mark selected reviewed',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await clickAccessibleWithin('Records', 'button', 'Undo review')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
+		JOURNAL.record(
+			'undo',
+			'Undo review',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await typeAccessible('Find by title', 'no such sample')
 		expect(readPerception('Records status')).toBe('0 matching records.')
+		JOURNAL.record(
+			'filter',
+			'Find by title: no such sample',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
 		await clickAccessibleWithin('Records', 'button', 'Clear filters')
+		expect(readValue('searchbox', 'Find by title')).toBe('')
+		expect(pagination.textContent).toContain('Page 1')
+		expect(readPerception('Records status')).not.toBe('0 matching records.')
+		JOURNAL.record(
+			'clear',
+			'Clear filters',
+			JSON.stringify({
+				selection: selection.textContent,
+				page: pagination.textContent,
+				status: readPerception('Records status'),
+			}),
+		)
+		const records = page.getByRole('region', { name: 'Records', exact: true }).element()
+		JOURNAL.record('observe', 'Records accessibility', describeTree(records))
+		JOURNAL.record('observe', 'Records focus order', describeFocus(records))
 		await PORTFOLIO.place(
 			'records',
 			page.getByRole('region', { name: 'Records', exact: true }).element(),
 		)
 		placed.add('records')
+		expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+			['move', 'Next stage Review navigation labels'],
+			['move', 'Next stage Review navigation labels'],
+			['observe', 'Board accessibility'],
+			['observe', 'Board focus order'],
+			['refuse', 'Save invalid workspace preferences'],
+			['save', 'Workspace preferences'],
+			['observe', 'Settings accessibility'],
+			['observe', 'Settings focus order'],
+			['restore', 'Workspace preferences after remount'],
+			['select', 'Select Navigation labels'],
+			['page', 'Records Next'],
+			['select', 'Select Theme contrast'],
+			['review', 'Mark selected reviewed'],
+			['undo', 'Undo review'],
+			['filter', 'Find by title: no such sample'],
+			['clear', 'Clear filters'],
+			['observe', 'Records accessibility'],
+			['observe', 'Records focus order'],
+		])
+		for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 		proven.add('Journey')
 	}, 60_000)
 
 	it('transports Settings through pending and cancellation without discarding the current draft', async () => {
+		const start = JOURNAL.steps.length
 		await deletePreferenceFixture(PREFERENCES_DATABASE)
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
@@ -1182,6 +1302,21 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 				.fill('Newer draft')
+			JOURNAL.record(
+				'wait',
+				'Save workspace preferences pending',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings pending accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings pending focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-pending',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
@@ -1198,6 +1333,16 @@ describe('showcase journeys', () => {
 						?.textContent?.includes('Saving canceled.') === true,
 			)
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Newer draft')
+			JOURNAL.record(
+				'observe',
+				'Settings canceled accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings canceled focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-canceled',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
@@ -1206,8 +1351,17 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'cancel',
 				'Save workspace preferences',
-				'Saving canceled. Your changes are still here.',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
 			)
+			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+				['wait', 'Save workspace preferences pending'],
+				['observe', 'Settings pending accessibility'],
+				['observe', 'Settings pending focus order'],
+				['observe', 'Settings canceled accessibility'],
+				['observe', 'Settings canceled focus order'],
+				['cancel', 'Save workspace preferences'],
+			])
+			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 		} finally {
 			block.release()
 			await block.done
@@ -1217,6 +1371,7 @@ describe('showcase journeys', () => {
 	}, 60_000)
 
 	it('transports Settings through a real competing revision and explicit reload', async () => {
+		const start = JOURNAL.steps.length
 		await deletePreferenceFixture(PREFERENCES_DATABASE)
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
@@ -1244,6 +1399,21 @@ describe('showcase journeys', () => {
 						?.textContent?.includes('Saved preferences changed while you were editing') === true,
 			)
 			expect(readValue('textbox', 'Contact email (required)')).toBe('draft@example.test')
+			JOURNAL.record(
+				'refuse',
+				'Save conflicting workspace preferences',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings conflict accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings conflict focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-conflict',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
@@ -1255,12 +1425,35 @@ describe('showcase journeys', () => {
 				() => readValue('textbox', 'Workspace display name (required)') === 'Another tab',
 			)
 			expect(readValue('textbox', 'Contact email (required)')).toBe('other@example.test')
+			JOURNAL.record(
+				'observe',
+				'Settings reloaded accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings reloaded focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-reloaded',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
 			)
 			placed.add('settings-reloaded')
-			JOURNAL.record('reload', 'Workspace preferences', 'Another tab')
+			JOURNAL.record(
+				'reload',
+				'Workspace preferences',
+				readValue('textbox', 'Workspace display name (required)'),
+			)
+			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+				['refuse', 'Save conflicting workspace preferences'],
+				['observe', 'Settings conflict accessibility'],
+				['observe', 'Settings conflict focus order'],
+				['observe', 'Settings reloaded accessibility'],
+				['observe', 'Settings reloaded focus order'],
+				['reload', 'Workspace preferences'],
+			])
+			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 		} finally {
 			other.destroy()
 			destroyShowcase()
@@ -1269,6 +1462,7 @@ describe('showcase journeys', () => {
 	}, 60_000)
 
 	it('transports Settings through actual transaction failure and visible Retry', async () => {
+		const start = JOURNAL.steps.length
 		await deletePreferenceFixture(PREFERENCES_DATABASE)
 		const foreign = await openPreferenceFixture(PREFERENCES_DATABASE, 'foreign')
 		foreign.close()
@@ -1287,6 +1481,21 @@ describe('showcase journeys', () => {
 						?.textContent?.includes('Changes could not be saved on this device') === true,
 			)
 			expect(readValue('textbox', 'Contact email (required)')).toBe('retry@example.test')
+			JOURNAL.record(
+				'fail',
+				'Save workspace preferences',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings error accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings error focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-error',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
@@ -1303,12 +1512,35 @@ describe('showcase journeys', () => {
 					document.querySelector('[data-settings-status]')?.textContent === 'Saved on this device',
 			)
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Current retry')
+			JOURNAL.record(
+				'observe',
+				'Settings retried accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings retried focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-retried',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
 			)
 			placed.add('settings-retried')
-			JOURNAL.record('retry', 'Workspace preferences', 'Saved on this device')
+			JOURNAL.record(
+				'retry',
+				'Workspace preferences',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+				['fail', 'Save workspace preferences'],
+				['observe', 'Settings error accessibility'],
+				['observe', 'Settings error focus order'],
+				['observe', 'Settings retried accessibility'],
+				['observe', 'Settings retried focus order'],
+				['retry', 'Workspace preferences'],
+			])
+			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 		} finally {
 			destroyShowcase()
 			await deletePreferenceFixture(PREFERENCES_DATABASE)
@@ -1316,6 +1548,7 @@ describe('showcase journeys', () => {
 	}, 60_000)
 
 	it('transports Settings through malformed storage and explicit recovery', async () => {
+		const start = JOURNAL.steps.length
 		await deletePreferenceFixture(PREFERENCES_DATABASE)
 		await writePreferenceFixture(PREFERENCES_DATABASE, { id: 'workspace', version: 99 })
 		try {
@@ -1323,6 +1556,21 @@ describe('showcase journeys', () => {
 			await clickContents('Settings')
 			expect(document.querySelector('[data-settings-status]')?.textContent).toContain(
 				'Saved preferences are unreadable',
+			)
+			JOURNAL.record(
+				'refuse',
+				'Read saved workspace preferences',
+				requireValue(document.querySelector('[data-settings-status]')?.textContent),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings recovery accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings recovery focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
 			)
 			await PORTFOLIO.place(
 				'settings-recovery',
@@ -1335,12 +1583,35 @@ describe('showcase journeys', () => {
 				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
 			)
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
+			JOURNAL.record(
+				'observe',
+				'Settings recovered accessibility',
+				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
+			JOURNAL.record(
+				'observe',
+				'Settings recovered focus order',
+				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+			)
 			await PORTFOLIO.place(
 				'settings-recovered',
 				page.getByRole('region', { name: 'Settings', exact: true }).element(),
 			)
 			placed.add('settings-recovered')
-			JOURNAL.record('recover', 'Workspace preferences', 'My workspace')
+			JOURNAL.record(
+				'recover',
+				'Workspace preferences',
+				readValue('textbox', 'Workspace display name (required)'),
+			)
+			expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
+				['refuse', 'Read saved workspace preferences'],
+				['observe', 'Settings recovery accessibility'],
+				['observe', 'Settings recovery focus order'],
+				['observe', 'Settings recovered accessibility'],
+				['observe', 'Settings recovered focus order'],
+				['recover', 'Workspace preferences'],
+			])
+			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 			proven.add('Transport')
 		} finally {
 			destroyShowcase()
