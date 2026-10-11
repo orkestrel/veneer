@@ -965,7 +965,7 @@ describe('Showcase', () => {
 			showcase.start()
 			const header = requireValue(document.querySelector('header'))
 			const bar = requireValue(header.firstElementChild)
-			for (const width of [390, 768, 1280]) {
+			for (const width of [390, 767, 768, 769, 991, 992, 993, 1280]) {
 				await page.viewport(width, width === 390 ? 844 : 800)
 				for (const theme of ['Light', 'Dark']) {
 					await clickAccessible('button', theme)

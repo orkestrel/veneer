@@ -179,7 +179,9 @@ describe('Records', () => {
 		)
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			for (const width of [320, 390, 1280]) {
+			for (const width of [
+				320, 390, 575, 576, 577, 767, 768, 769, 991, 992, 993, 1199, 1200, 1201, 1280,
+			]) {
 				await page.viewport(width, 900)
 				for (const theme of ['light', 'dark']) {
 					document.documentElement.setAttribute('data-bs-theme', theme)

@@ -54,11 +54,34 @@ describe('workbench styles', () => {
 		async (theme) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
-				for (const width of [320, 390, 1280]) {
+				for (const width of [
+					320, 390, 575, 576, 577, 767, 768, 769, 991, 992, 993, 1199, 1200, 1201, 1280,
+				]) {
 					await page.viewport(width, 844)
 					await buildShowcase()
 					await applyTheme(`${theme}-${width}`)
 					await clickContents('Board')
+					const columns = Array.from(
+						requireValue(document.querySelector('[data-board-columns]')).children,
+						(column) => column.getBoundingClientRect(),
+					)
+					expect(columns.length, `${theme}/${width}: Board columns present`).toBeGreaterThan(1)
+					const first = requireValue(columns[0])
+					for (const column of columns) {
+						expect(column.width, `${theme}/${width}: Board column width`).toBeGreaterThan(0)
+						expect(column.height, `${theme}/${width}: Board column height`).toBeGreaterThan(0)
+						expect(
+							width < 992 ? column.left : column.top,
+							`${theme}/${width}: Board column alignment`,
+						).toBeCloseTo(width < 992 ? first.left : first.top, 1)
+					}
+					for (const [index, column] of columns.slice(1).entries()) {
+						const previous = requireValue(columns[index])
+						expect(
+							width < 992 ? column.top : column.left,
+							`${theme}/${width}: separated Board columns`,
+						).toBeGreaterThanOrEqual(width < 992 ? previous.bottom : previous.right)
+					}
 					const comparison = requireValue(document.querySelector('#records .table-responsive'))
 					expect(readStyle(comparison, 'scrollbar-color')).toBe(
 						readStyle(document.documentElement, 'scrollbar-color'),
@@ -76,5 +99,6 @@ describe('workbench styles', () => {
 				await page.viewport(original.width, original.height)
 			}
 		},
+		20_000,
 	)
 })
