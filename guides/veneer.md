@@ -2894,6 +2894,11 @@ text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
 The section lead and the Color mode, Interaction, and Engine states subsections cover the other
 journeys and both refusal cases.
 
+The `arrives through native descendant entry with visible focus and closed component ownership`
+case starts at the Overview heading and closed modal or editor fragments. It preserves the
+requested fragment, focuses the visible heading, and leaves the closed component unopened;
+see the [browser journeys](../tests/app/browser/integration.test.ts).
+
 The workflow journey moves a Board card into the empty Complete column, refuses invalid Settings,
 saves and reloads device preferences across a new app lifetime, reviews selected Records across
 pages, reads each selected row's status before and after Undo, and recovers from filtered-empty.
