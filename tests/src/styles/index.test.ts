@@ -93,6 +93,17 @@ describe('styles entry', () => {
 				.map(([, name]) => name)
 				.sort()
 			expect(declared.map(({ name }) => name)).toEqual(names)
+			for (const name of Object.values(TOKEN_NAMES.veneer.splitter))
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{ selector: '[data-vn-splitter]', context: '', layer: 'surfaces' },
+				])
+			const incomplete = adoptSheet(sheet.replace('--vn-splitter-size: 50;', ''))
+			try {
+				const remaining = collectSheetNames(incomplete.sheet).map(({ name }) => name)
+				expect(names.filter((name) => !remaining.includes(name))).toEqual(['--vn-splitter-size'])
+			} finally {
+				incomplete.release()
+			}
 			const modifiers = collectLeaves(CLASS_NAMES.veneer.modifiers).map(([, name]) => name)
 			const colors = declared.filter(({ name }) => /^--vn-.*-color$/u.test(name))
 			expect(colors.length).toBeGreaterThan(0)

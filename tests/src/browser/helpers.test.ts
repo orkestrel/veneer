@@ -13,6 +13,8 @@ import {
 	DRAG_SLOT_BOXES,
 	DRAG_SLOT_CASES,
 	isCDPSender,
+	renderIntakeFixture,
+	renderSplitterFixture,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -81,6 +83,15 @@ import {
 	findSlot,
 	projectVeneerClasses,
 	restoreVeneerClasses,
+	auditIntakeFiles,
+	emitEngineEvent,
+	hasIntakeFiles,
+	projectEngineProperty,
+	readIntakePayload,
+	readIntakeSnapshot,
+	readSplitterAnatomy,
+	readSplitterGeometry,
+	restoreEngineProperties,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
@@ -2200,4 +2211,116 @@ it('projects owned classes idempotently and restores only the last owned members
 	} finally {
 		observer.disconnect()
 	}
+})
+describe('file and pane engine leaves', () => {
+	it('reads frozen native constraints and audits file metadata without MIME or extension guesswork', () => {
+		const { host, input } = renderIntakeFixture()
+		try {
+			input.accept = 'image/*'
+			input.multiple = true
+			const snapshot = readIntakeSnapshot(input, { size: 2, count: 2 })
+			input.accept = '.txt'
+			input.multiple = false
+			expect(Object.isFrozen(snapshot)).toBe(true)
+			expect(snapshot.accept).toEqual(['image/*'])
+			expect(snapshot.multiple).toBe(true)
+			expect(auditIntakeFiles([new File(['ab'], 'a', { type: 'image/png' })], snapshot)).toEqual([])
+			expect(
+				auditIntakeFiles([new File(['abc'], 'a', { type: 'image/png;bad' })], snapshot),
+			).toEqual([
+				{ reason: 'format', index: 0 },
+				{ reason: 'size', index: 0 },
+			])
+			expect(auditIntakeFiles([new File([''], 'a')], snapshot)).toEqual([
+				{ reason: 'format', index: 0 },
+			])
+			expect(
+				auditIntakeFiles([new File([''], 'a', { type: 'application/unknown' })], snapshot),
+			).toEqual([{ reason: 'format', index: 0 }])
+			expect(
+				auditIntakeFiles([new File([''], 'a.pdf')], {
+					...snapshot,
+					accept: ['.PDF'.toLowerCase()],
+				}),
+			).toEqual([])
+			input.disabled = true
+			expect(readIntakeSnapshot(input, {}).disabled).toBe(true)
+		} finally {
+			host.remove()
+		}
+	})
+
+	it('distinguishes native file transfers and freezes synchronously read ordered payloads', () => {
+		const empty = new DataTransfer()
+		expect(hasIntakeFiles(empty)).toBe(false)
+		expect(readIntakePayload(empty).issues).toEqual([{ reason: 'payload' }])
+		const text = new DataTransfer()
+		text.setData('text/plain', 'text')
+		expect(hasIntakeFiles(text)).toBe(false)
+		const files = new DataTransfer()
+		files.setData('text/plain', 'ignored')
+		const file = new File(['text'], 'text.txt')
+		files.items.add(file)
+		expect(hasIntakeFiles(files)).toBe(true)
+		const payload = readIntakePayload(files)
+		files.items.clear()
+		expect(payload.files).toEqual([file])
+		expect(payload.positions).toEqual([0])
+		expect(payload.issues).toEqual([])
+		expect(Object.isFrozen(payload)).toBe(true)
+		expect(Object.isFrozen(payload.files)).toBe(true)
+		expect(Object.isFrozen(payload.positions)).toBe(true)
+	})
+
+	it('dispatches frozen detail with explicit cancellation and restores properties conditionally', () => {
+		const host = document.createElement('div')
+		host.setAttribute('data-owned', 'original')
+		host.style.setProperty('--owned', '10', 'important')
+		const initial = projectEngineProperty([], host, 'data-owned', '', 'attribute')
+		const second = projectEngineProperty(initial, host, '--owned', '20', 'style')
+		const third = projectEngineProperty(second, host, 'data-added', '', 'attribute')
+		const fourth = projectEngineProperty(third, host, 'data-owned', 'next', 'attribute')
+		host.setAttribute('data-added', 'author')
+		restoreEngineProperties(fourth)
+		expect(host.getAttribute('data-owned')).toBe('original')
+		expect(host.getAttribute('data-added')).toBe('author')
+		expect(host.style.getPropertyValue('--owned')).toBe('10')
+		expect(host.style.getPropertyPriority('--owned')).toBe('important')
+		host.addEventListener('proposal', (event) => event.preventDefault())
+		expect(emitEngineEvent(host, 'proposal', { size: 50 }, true).defaultPrevented).toBe(true)
+		host.addEventListener('completion', (event) => event.preventDefault())
+		const completed = emitEngineEvent(host, 'completion', { size: 50 }, false)
+		expect(completed.defaultPrevented).toBe(false)
+		expect(Object.isFrozen(completed.detail)).toBe(true)
+	})
+
+	it('reads direct named anatomy and actual axis placement for RTL and reversed order', () => {
+		const { host, primary, separator, secondary } = renderSplitterFixture()
+		host.style.setProperty('--vn-splitter-size', '40')
+		try {
+			const anatomy = readSplitterAnatomy(host)
+			expect(anatomy).toEqual({ primary, separator, secondary })
+			expect(Object.isFrozen(anatomy)).toBe(true)
+			expect(readSplitterGeometry(host, anatomy, false).available).toBeCloseTo(552, 1)
+			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(1)
+			host.dir = 'rtl'
+			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(-1)
+			host.dir = 'ltr'
+			host.style.flexDirection = 'row-reverse'
+			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(-1)
+			host.style.flexDirection = 'column'
+			expect(readSplitterGeometry(host, anatomy, true).available).toBeCloseTo(252, 1)
+			host.style.flexDirection = 'column-reverse'
+			expect(readSplitterGeometry(host, anatomy, true).sign).toBe(-1)
+			const name = document.createElement('span')
+			name.id = crypto.randomUUID()
+			name.textContent = 'Authored name'
+			host.append(name)
+			separator.removeAttribute('aria-label')
+			separator.setAttribute('aria-labelledby', name.id)
+			expect(readSplitterAnatomy(host).separator).toBe(separator)
+		} finally {
+			host.remove()
+		}
+	})
 })

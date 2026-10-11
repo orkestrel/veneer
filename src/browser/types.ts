@@ -2768,3 +2768,160 @@ export interface WakeOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<WakeEventMap>
 }
+/** Describes atomic delivery from a contained native file input or file drop. */
+export interface IntakeInterface extends ComponentInterface {
+	/** Returns the borrowed native file input. */
+	readonly input: HTMLInputElement
+	/** Reports an owned file drag over the host. */
+	readonly over: boolean
+}
+
+/** Carries an ordered immutable snapshot of native file references. */
+export interface IntakeBatch {
+	/** Carries the files without freezing platform objects. */
+	readonly files: readonly File[]
+	/** Names the native admission path. */
+	readonly by: 'picker' | 'drop'
+}
+
+/** Describes a batch or indexed file admission failure. */
+export interface IntakeIssue {
+	/** Names the failed admission constraint. */
+	readonly reason: 'format' | 'size' | 'count' | 'payload'
+	/** Identifies the file, absent for a batch issue. */
+	readonly index?: number
+}
+
+/** Configures file metadata limits and admission hooks. */
+export interface IntakeOptions {
+	/** Bounds bytes per file and files per batch; absent leaves impose no extra limit. */
+	readonly limit?: { readonly size?: number; readonly count?: number }
+	/** Supplies lifetime hooks. Only intake is cancelable. */
+	readonly on?: ComponentHooks<IntakeEventMap>
+}
+
+/** Maps file admission proposals, deliveries, and atomic refusals. */
+export interface IntakeEventMap {
+	/** Proposes a valid batch before delivery; prevention vetoes it. */
+	readonly intake: ComponentEvent<IntakeBatch>
+	/** Reports delivery without uploading or retaining files. */
+	readonly accept: ComponentEvent<IntakeBatch>
+	/** Reports a refused batch and its ordered issues. */
+	readonly refuse: ComponentEvent<IntakeBatch & { readonly issues: readonly IntakeIssue[] }>
+}
+
+/** Carries the immutable native validation constraints of one batch. */
+export interface IntakeSnapshot {
+	readonly accept: readonly string[] | undefined
+	readonly multiple: boolean
+	readonly disabled: boolean
+	readonly size?: number
+	readonly count?: number
+}
+
+/** Carries synchronously read file-drop payloads and unreadable-entry issues. */
+export interface IntakePayload {
+	readonly files: readonly File[]
+	readonly issues: readonly IntakeIssue[]
+	readonly positions: readonly number[]
+}
+
+/** Describes an explicit paired-pane separator and its lifetime. */
+export interface SplitterInterface extends ComponentInterface {
+	/** Returns the primary pane's distributable-space percentage. */
+	readonly size: number
+	/** Reports whether the primary is collapsed to zero. */
+	readonly collapsed: boolean
+	/** Reports an active captured pointer gesture. */
+	readonly resizing: boolean
+	/**
+	 * Proposes an expanded finite percentage clamped to the configured bounds.
+	 * @param size - Requested primary percentage.
+	 * @returns Whether a change committed.
+	 */
+	resize(size: number): boolean
+	/**
+	 * Proposes primary collapse and preserves its expanded ratio.
+	 * @returns Whether a change committed.
+	 */
+	collapse(): boolean
+	/**
+	 * Restores the last committed expanded ratio.
+	 * @returns Whether a change committed.
+	 */
+	expand(): boolean
+}
+
+/** Configures pane bounds, physical axis, collapse, and hooks. */
+export interface SplitterOptions {
+	/** Sets initial percentage. Default: 50. */
+	readonly size?: number
+	/** Sets expanded lower percentage. Default: 10. */
+	readonly min?: number
+	/** Sets expanded upper percentage. Default: 90. */
+	readonly max?: number
+	/** Sets keyboard percentage step. Default: 5. */
+	readonly step?: number
+	/** Stacks panes when true. Default: false. */
+	readonly vertical?: boolean
+	/** Admits primary collapse when true. Default: false. */
+	readonly collapsible?: boolean
+	/** Supplies lifetime hooks. Start and resize are cancelable. */
+	readonly on?: ComponentHooks<SplitterEventMap>
+}
+
+/** Carries one proposed or committed pane percentage transition. */
+export interface SplitterChange {
+	readonly from: number
+	readonly to: number
+	readonly by: 'pointer' | 'keyboard' | 'api' | 'restore'
+}
+
+/** Maps captured gesture and pane transition notifications. */
+export interface SplitterEventMap {
+	readonly start: ComponentEvent<{ readonly size: number }>
+	readonly resize: ComponentEvent<SplitterChange>
+	readonly change: ComponentEvent<SplitterChange>
+	readonly end: ComponentEvent<{
+		readonly from: number
+		readonly to: number
+		readonly canceled: boolean
+	}>
+}
+
+/** Carries validated direct paired-pane anatomy. */
+export interface SplitterAnatomy {
+	readonly primary: HTMLElement
+	readonly separator: HTMLElement
+	readonly secondary: HTMLElement
+}
+
+/** Carries physical pane geometry used by one captured gesture. */
+export interface SplitterGeometry {
+	readonly start: number
+	readonly end: number
+	readonly cross: number
+	readonly extent: number
+	readonly available: number
+	readonly sign: number
+}
+
+/** Carries a captured pointer's starting size and physical geometry. */
+export interface SplitterGesture {
+	readonly pointer: number
+	readonly coordinate: number
+	readonly size: number
+	readonly expanded: number
+	readonly geometry: SplitterGeometry
+}
+
+/** Records authored and latest projected values of an owned DOM property. */
+export interface EngineProjection {
+	readonly element: HTMLElement
+	readonly name: string
+	readonly category: 'attribute' | 'style'
+	readonly original: string | null
+	readonly priority: string
+	readonly value: string | null
+	readonly projected: string
+}

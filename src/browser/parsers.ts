@@ -98,3 +98,24 @@ export function parsePopper(value: unknown): PopperInput | undefined {
 		...(isArray(value.modifiers) ? { modifiers } : {}),
 	}
 }
+/**
+ * Parses native accept tokens while refusing malformed nonempty restrictions.
+ * @param value - Native file input accept attribute.
+ * @returns Lowercase restrictions, an empty unrestricted list, or undefined on malformed input.
+ * @example
+ * parseIntakeAccept('.PDF, image/*') // ['.pdf', 'image/*']
+ */
+export function parseIntakeAccept(value: string): readonly string[] | undefined {
+	const tokens = value
+		.split(',')
+		.map((token) => token.trim().toLowerCase())
+		.filter(Boolean)
+	if (value.trim() !== '' && tokens.length === 0) return undefined
+	for (const token of tokens) {
+		if (/^\.[^\s,;/\\*]+$/u.test(token)) continue
+		if (/^(?:image|audio|video)\/\*$/u.test(token)) continue
+		if (/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/u.test(token)) continue
+		return undefined
+	}
+	return Object.freeze(tokens)
+}

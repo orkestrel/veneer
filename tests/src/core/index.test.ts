@@ -63,6 +63,12 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.bootstrap.carousel.caption.color).toBe('--bs-carousel-caption-color')
 		expect(Object.keys(TOKEN_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
 		expect(TOKEN_NAMES.veneer.drag.color).toBe('--vn-drag-color')
+		expect(TOKEN_NAMES.veneer.splitter).toStrictEqual({
+			size: '--vn-splitter-size',
+			handle: '--vn-splitter-handle',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.splitter.size).toEqualTypeOf<'--vn-splitter-size'>()
+		expectTypeOf(TOKEN_NAMES.veneer.splitter.handle).toEqualTypeOf<'--vn-splitter-handle'>()
 		expect(Object.keys(CLASS_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([

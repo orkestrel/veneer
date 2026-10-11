@@ -1,0 +1,45 @@
+@layer surfaces {
+	[data-vn-splitter] {
+		--vn-splitter-size: 50;
+		--vn-splitter-handle: 1.5rem;
+
+		flex-direction: row;
+	}
+
+	[data-vn-splitter]:not([hidden]) {
+		display: flex;
+	}
+
+	[data-vn-splitter][data-vn-splitter-vertical] {
+		flex-direction: column;
+	}
+
+	[data-vn-splitter] > [data-vn-pane='primary'],
+	[data-vn-splitter] > [data-vn-pane='secondary'] {
+		flex-basis: 0;
+		flex-shrink: 1;
+		min-inline-size: 0;
+		min-block-size: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	[data-vn-splitter] > [data-vn-pane='primary'] {
+		flex-grow: var(--vn-splitter-size);
+	}
+
+	[data-vn-splitter] > [data-vn-pane='secondary'] {
+		flex-grow: calc(100 - var(--vn-splitter-size));
+	}
+
+	[data-vn-splitter] > [data-vn-separator] {
+		position: relative;
+		flex: 0 0 var(--vn-splitter-handle);
+		align-self: stretch;
+		min-inline-size: 0;
+		min-block-size: 0;
+		padding: 0;
+		border: 0;
+		touch-action: none;
+	}
+}

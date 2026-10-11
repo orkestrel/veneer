@@ -92,6 +92,62 @@ import {
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+import {
+	BODY_BACKGROUNDS,
+	BUTTON_SCENARIOS,
+	ALERT_SCENARIOS,
+	COMPONENT_TABLES,
+	MODAL_SCENARIOS,
+	NAVBAR_SCENARIOS,
+	COMPONENT_WAIT,
+	DIALOG_DROPDOWN_SCENARIOS,
+	sequenceComponentScenarios,
+	executeShowcaseHarness,
+	LEAKED_VALUES,
+	ORACLE_EVENTS,
+	THEME_SCENARIOS,
+	TOAST_SCENARIOS,
+	applyTheme,
+	buildAlert,
+	buildJourney,
+	indexByName,
+	buildComponent,
+	buildModal,
+	buildShowcase,
+	clickDialogControl,
+	clickNavigationControl,
+	collectBootstrapGroups,
+	collectContrastSubjects,
+	collectOverlays,
+	compareTranscripts,
+	DepartureLedger,
+	matchesTipAnchors,
+	TIP_TRANSCRIPT_SAMPLE,
+	countDialogs,
+	createKeyboardEvent,
+	createOracle,
+	createPlacementFixture,
+	destroyShowcase,
+	isDimension,
+	parseTheme,
+	readPlacementGeometry,
+	readPressed,
+	readTheme,
+	recordTranscript,
+	readTipTranscript,
+	normalizeTipTranscript,
+	dropTipPlacement,
+	renderTranscriptReading,
+	resolveSpecimen,
+	runSteps,
+	traverseFocus,
+	waitForPaint,
+	createEngineErrorListener,
+	dispatchIntakeSelection,
+	renderIntakeFixture,
+	renderSplitterFixture,
+} from './setupBrowser.js'
+import { adoptSheet } from './setupStyles.js'
 
 it('creates explicit caller-owned documents for form and table adapter proofs', () => {
 	const form = createAdapterFormDocument()
@@ -319,58 +375,6 @@ describe('consumer plugin recorder', () => {
 		expect(registry.component(fixture.plugin, host)).toBeUndefined()
 	})
 })
-import {
-	BODY_BACKGROUNDS,
-	BUTTON_SCENARIOS,
-	ALERT_SCENARIOS,
-	COMPONENT_TABLES,
-	MODAL_SCENARIOS,
-	NAVBAR_SCENARIOS,
-	COMPONENT_WAIT,
-	DIALOG_DROPDOWN_SCENARIOS,
-	sequenceComponentScenarios,
-	executeShowcaseHarness,
-	LEAKED_VALUES,
-	ORACLE_EVENTS,
-	THEME_SCENARIOS,
-	TOAST_SCENARIOS,
-	applyTheme,
-	buildAlert,
-	buildJourney,
-	indexByName,
-	buildComponent,
-	buildModal,
-	buildShowcase,
-	clickDialogControl,
-	clickNavigationControl,
-	collectBootstrapGroups,
-	collectContrastSubjects,
-	collectOverlays,
-	compareTranscripts,
-	DepartureLedger,
-	matchesTipAnchors,
-	TIP_TRANSCRIPT_SAMPLE,
-	countDialogs,
-	createKeyboardEvent,
-	createOracle,
-	createPlacementFixture,
-	destroyShowcase,
-	isDimension,
-	parseTheme,
-	readPlacementGeometry,
-	readPressed,
-	readTheme,
-	recordTranscript,
-	readTipTranscript,
-	normalizeTipTranscript,
-	dropTipPlacement,
-	renderTranscriptReading,
-	resolveSpecimen,
-	runSteps,
-	traverseFocus,
-	waitForPaint,
-} from './setupBrowser.js'
-import { adoptSheet } from './setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(async () => {
@@ -2808,5 +2812,45 @@ describe('Bootstrap oracle', () => {
 		expect(transcript[0]?.readings.some((reading) => reading.property.startsWith('writes'))).toBe(
 			false,
 		)
+	})
+})
+
+describe('file and pane engine fixtures', () => {
+	it('builds contained native intake markup and dispatches actual FileList fixture changes', () => {
+		const { host, input } = renderIntakeFixture()
+		const file = new File(['fixture'], 'fixture.txt')
+		try {
+			expect(host.isConnected).toBe(true)
+			expect(host.contains(input)).toBe(true)
+			expect(host.getAttribute('data-vn-intake')).toBe(input.id)
+			dispatchIntakeSelection(input, [file])
+			expect(input.files?.item(0)).toBe(file)
+		} finally {
+			host.remove()
+		}
+	})
+	it('builds direct named pane markers with measurable fixed-handle layout', () => {
+		const { host, primary, separator, secondary } = renderSplitterFixture(true)
+		try {
+			expect(Array.from(host.children)).toEqual([primary, separator, secondary])
+			expect(primary.id).not.toBe('')
+			expect(separator.getAttribute('aria-label')).toBe('Primary pane size')
+			expect(separator.getBoundingClientRect().height).toBe(24)
+		} finally {
+			host.remove()
+		}
+	})
+	it('records only the expected native listener exception and preserves unrelated errors', () => {
+		const failure = new Error('expected')
+		const recorded = createRecorder<readonly [ErrorEvent]>()
+		const listener = createEngineErrorListener(failure, recorded.handler)
+		const unrelated = new ErrorEvent('error', { error: new Error('other'), cancelable: true })
+		listener(unrelated)
+		expect(recorded.count).toBe(0)
+		expect(unrelated.defaultPrevented).toBe(false)
+		const expected = new ErrorEvent('error', { error: failure, cancelable: true })
+		listener(expected)
+		expect(recorded.count).toBe(1)
+		expect(expected.defaultPrevented).toBe(true)
 	})
 })

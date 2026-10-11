@@ -7064,3 +7064,64 @@ export async function holdPreferenceFixture(name: string): Promise<PreferenceBlo
 		request.addEventListener('error', () => reject(request.error))
 	})
 }
+/** Builds a connected marked intake with a real native file input. */
+export function renderIntakeFixture(root: Document = document): {
+	readonly host: HTMLDivElement
+	readonly input: HTMLInputElement
+} {
+	const host = root.createElement('div')
+	const input = root.createElement('input')
+	input.type = 'file'
+	input.id = `intake-${crypto.randomUUID()}`
+	host.setAttribute('data-vn-intake', input.id)
+	host.append(input)
+	root.body.append(host)
+	return Object.freeze({ host, input })
+}
+
+/** Assigns real DataTransfer files and dispatches a fixture change without claiming chooser activation. */
+export function dispatchIntakeSelection(input: HTMLInputElement, files: readonly File[]): void {
+	const transfer = new DataTransfer()
+	for (const file of files) transfer.items.add(file)
+	input.files = transfer.files
+	input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+/** Builds explicit connected pane anatomy with the contracted physical flex geometry. */
+export function renderSplitterFixture(vertical = false): {
+	readonly host: HTMLDivElement
+	readonly primary: HTMLDivElement
+	readonly separator: HTMLDivElement
+	readonly secondary: HTMLDivElement
+} {
+	const host = document.createElement('div')
+	const primary = document.createElement('div')
+	const separator = document.createElement('div')
+	const secondary = document.createElement('div')
+	host.setAttribute('data-vn-splitter', '')
+	host.style.cssText = `display:flex;flex-direction:${vertical ? 'column' : 'row'};width:600px;height:300px;gap:12px`
+	primary.id = `pane-${crypto.randomUUID()}`
+	primary.setAttribute('data-vn-pane', 'primary')
+	secondary.setAttribute('data-vn-pane', 'secondary')
+	primary.style.cssText = 'flex-basis:0;flex-grow:var(--vn-splitter-size);min-width:0;min-height:0'
+	secondary.style.cssText =
+		'flex-basis:0;flex-grow:calc(100 - var(--vn-splitter-size));min-width:0;min-height:0'
+	separator.setAttribute('data-vn-separator', '')
+	separator.setAttribute('aria-label', 'Primary pane size')
+	separator.style.cssText = 'flex:0 0 24px;touch-action:none'
+	host.append(primary, separator, secondary)
+	document.body.append(host)
+	return Object.freeze({ host, primary, separator, secondary })
+}
+/** Records and prevents only an expected native listener exception, leaving unrelated errors visible. */
+export function createEngineErrorListener(
+	error: unknown,
+	record: (event: ErrorEvent) => void,
+): (event: ErrorEvent) => void {
+	return (event) => {
+		if (event.error !== error) return
+		event.preventDefault()
+		event.stopImmediatePropagation()
+		record(event)
+	}
+}

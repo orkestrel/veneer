@@ -41,6 +41,10 @@ import type {
 	TimeOptions,
 	WakeInterface,
 	WakeOptions,
+	IntakeInterface,
+	IntakeOptions,
+	SplitterInterface,
+	SplitterOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -85,6 +89,8 @@ import {
 	createTablePlugin,
 	createTimePlugin,
 	createWakePlugin,
+	createIntakePlugin,
+	createSplitterPlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -93,6 +99,8 @@ import { Time } from './Time.js'
 import { Veneer } from './Veneer.js'
 import { Wake } from './Wake.js'
 import { VeneerError } from '../core/errors.js'
+import { Intake } from './Intake.js'
+import { Splitter } from './Splitter.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -515,5 +523,55 @@ export function createWake(
 		element,
 		options,
 		(context) => new Wake(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered intake for an explicit borrowed native input.
+ * @param element - Marked intake host.
+ * @param input - Contained native file input.
+ * @param options - Initial metadata limits and hooks.
+ * @returns The host's live intake.
+ * @throws Thrown when another input is already borrowed by this host.
+ * @example
+ * const intake = createIntake(host, input)
+ * intake.input === input // true
+ */
+export function createIntake(
+	element: HTMLElement,
+	input: HTMLInputElement,
+	options: IntakeOptions = {},
+): IntakeInterface {
+	const registry = new Registry(element.ownerDocument)
+	const plugin = createIntakePlugin()
+	const existing = registry.component(plugin, element)
+	if (existing !== undefined && existing.input !== input)
+		throw new VeneerError('INTAKE_OWNER', 'The host already borrows another input')
+	return registry.settle(
+		plugin,
+		element,
+		options,
+		(context) => new Intake(element, input, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered paired-pane separator engine.
+ * @param element - Explicit paired-pane host.
+ * @param options - Initial ratio, bounds, axis, collapse, and hooks.
+ * @returns The host's live splitter.
+ * @example
+ * createSplitter(host).resize(60)
+ */
+export function createSplitter(
+	element: HTMLElement,
+	options: SplitterOptions = {},
+): SplitterInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createSplitterPlugin(),
+		element,
+		options,
+		(context) => new Splitter(element, context, options),
 	)
 }

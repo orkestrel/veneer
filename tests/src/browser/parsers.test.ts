@@ -1,4 +1,4 @@
-import { parseDatum } from '@src/browser'
+import { parseDatum, parseIntakeAccept } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('Bootstrap datum decoding', () => {
@@ -22,5 +22,29 @@ describe('Bootstrap datum decoding', () => {
 		expect(parseDatum('01')).toBe('01')
 		expect(parseDatum('%bad')).toBe('%bad')
 		expect(parseDatum('True')).not.toBe(true)
+	})
+})
+
+describe('native file accept parsing', () => {
+	it('normalizes extension, exact MIME, and HTML wildcard tokens while ignoring empty segments', () => {
+		expect(parseIntakeAccept(' .PDF, image/PNG, , AUDIO/*,video/*,.tar.gz ')).toEqual([
+			'.pdf',
+			'image/png',
+			'audio/*',
+			'video/*',
+			'.tar.gz',
+		])
+		expect(Object.isFrozen(parseIntakeAccept('.txt'))).toBe(true)
+		expect(parseIntakeAccept('')).toEqual([])
+		expect(parseIntakeAccept('   ')).toEqual([])
+	})
+	it('fails closed for comma-only, parameterized, malformed, and unsupported wildcard restrictions', () => {
+		expect(parseIntakeAccept(', ,')).toBeUndefined()
+		expect(parseIntakeAccept('text/plain;charset=utf-8')).toBeUndefined()
+		expect(parseIntakeAccept('text/*')).toBeUndefined()
+		expect(parseIntakeAccept('*/*')).toBeUndefined()
+		expect(parseIntakeAccept('.')).toBeUndefined()
+		expect(parseIntakeAccept('image/')).toBeUndefined()
+		expect(parseIntakeAccept('.pdf,broken')).toBeUndefined()
 	})
 })

@@ -1,0 +1,13 @@
+@layer composables {
+	[data-vn-intake][data-vn-over] {
+		background-color: var(--bs-primary-bg-subtle);
+		outline: calc(var(--bs-border-width) * 2) dashed var(--bs-primary-text-emphasis);
+		outline-offset: calc(var(--bs-border-width) * -2);
+	}
+
+	@media (forced-colors: active) {
+		[data-vn-intake][data-vn-over] {
+			outline-color: Highlight;
+		}
+	}
+}

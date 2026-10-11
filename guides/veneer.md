@@ -376,8 +376,64 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `WAKE_DEFAULTS`              | const     | Supplies screen wake lock options with no initial hooks.                                    |
 | `createWake`                 | function  | Creates or returns the registered screen wake lock controller for a host.                   |
 | `createWakePlugin`           | function  | Creates the screen wake lock plugin without registering components or listeners.            |
+| `Intake`                     | class     | Owns atomic file admission from a contained native input and external file drops.           |
+| `IntakeInterface`            | interface | Describes atomic delivery from a contained native file input or file drop.                  |
+| `IntakeBatch`                | interface | Carries an ordered immutable snapshot of native file references.                            |
+| `IntakeIssue`                | interface | Describes a batch or indexed file admission failure.                                        |
+| `IntakeOptions`              | interface | Configures file metadata limits and admission hooks.                                        |
+| `IntakeEventMap`             | interface | Maps file admission proposals, deliveries, and atomic refusals.                             |
+| `IntakeSnapshot`             | interface | Carries the immutable native validation constraints of one batch.                           |
+| `IntakePayload`              | interface | Carries synchronously read file-drop payloads and unreadable-entry issues.                  |
+| `INTAKE_EVENTS`              | const     | Maps file admission hooks to their wire events.                                             |
+| `createIntake`               | function  | Creates or returns the registered intake for an explicit borrowed native input.             |
+| `createIntakePlugin`         | function  | Creates the intake plugin with exact native-input id resolution.                            |
+| `parseIntakeAccept`          | function  | Parses native accept tokens while refusing malformed nonempty restrictions.                 |
+| `readIntakeSnapshot`         | function  | Reads a file input's authoritative constraints for one atomic batch.                        |
+| `hasIntakeFiles`             | function  | Recognizes declared file transfers without claiming text or unidentified drags.             |
+| `readIntakePayload`          | function  | Reads native drop files synchronously and records unreadable file entries.                  |
+| `auditIntakeFiles`           | function  | Audits native file metadata against one immutable batch constraint snapshot.                |
+| `Splitter`                   | class     | Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback.       |
+| `SplitterInterface`          | interface | Describes an explicit paired-pane separator and its lifetime.                               |
+| `SplitterOptions`            | interface | Configures pane bounds, physical axis, collapse, and hooks.                                 |
+| `SplitterChange`             | interface | Carries one proposed or committed pane percentage transition.                               |
+| `SplitterEventMap`           | interface | Maps captured gesture and pane transition notifications.                                    |
+| `SplitterAnatomy`            | interface | Carries validated direct paired-pane anatomy.                                               |
+| `SplitterGeometry`           | interface | Carries physical pane geometry used by one captured gesture.                                |
+| `SplitterGesture`            | interface | Carries a captured pointer's starting size and physical geometry.                           |
+| `SPLITTER_EVENTS`            | const     | Maps pane interaction hooks to their wire events.                                           |
+| `SPLITTER_DEFAULTS`          | const     | Supplies expanded pane bounds and physical interaction defaults.                            |
+| `createSplitter`             | function  | Creates or returns the registered paired-pane separator engine.                             |
+| `createSplitterPlugin`       | function  | Creates the paired-pane plugin without registering components or listeners.                 |
+| `readSplitterAnatomy`        | function  | Validates the direct pane markers, primary identity, and authored separator name.           |
+| `readSplitterGeometry`       | function  | Measures physical pane space and placement independently of logical direction.              |
+| `EngineProjection`           | interface | Records authored and latest projected values of an owned DOM property.                      |
+| `emitEngineEvent`            | function  | Emits an engine event with explicit cancellation semantics and frozen detail.               |
+| `projectEngineProperty`      | function  | Projects one DOM property while retaining its authored value and priority.                  |
+| `restoreEngineProperties`    | function  | Restores each property only while it still matches the latest projection.                   |
 
 ## Methods
+
+#### `IntakeInterface`
+
+The readonly `input` property exposes the borrowed native file input. The readonly `over`
+property reports an owned file drag over the host. The controller inherits this method.
+
+| Method    | Returns | Summary                                                       |
+| --------- | ------- | ------------------------------------------------------------- |
+| `destroy` | `void`  | Tears the component down and releases every resource it owns. |
+
+#### `SplitterInterface`
+
+The readonly `size` property reports the primary pane percentage. The readonly `collapsed`
+property derives from size zero. The readonly `resizing` property reports captured pointer
+interaction. The controller exposes these methods.
+
+| Method     | Returns   | Summary                                                                  |
+| ---------- | --------- | ------------------------------------------------------------------------ |
+| `resize`   | `boolean` | Proposes an expanded finite percentage clamped to the configured bounds. |
+| `collapse` | `boolean` | Proposes primary collapse and preserves its expanded ratio.              |
+| `expand`   | `boolean` | Restores the last committed expanded ratio.                              |
+| `destroy`  | `void`    | Tears the component down and releases every resource it owns.            |
 
 #### `WakeInterface`
 
@@ -692,15 +748,17 @@ CLASS_NAMES.bootstrap.utilities.lh.base.base // 'lh-base'
 
 ## Core entry
 
-The core entry exports `VeneerError`, its `VeneerErrorCode` union, and `isVeneerError` for narrowing this package's own error instances. The guard uses `instanceof`; cross-realm errors are outside its contract, and hostile proxies return false. The error carries a readonly code and optional context; browser failures use `VENEER_DESTROY`, `VENEER_DESTROYED`, `VENEER_ROOT`, `REGISTRY_CONFLICT`, `REGISTRY_COMPONENT`, `TIP_HIDDEN`, or `DROPDOWN_MENU`. See the [error contract proofs](../tests/src/core/errors.test.ts).
+The core entry exports `VeneerError`, its `VeneerErrorCode` union, and `isVeneerError` for narrowing this package's own error instances. The guard uses `instanceof`; cross-realm errors are outside its contract, and hostile proxies return false. The error carries a readonly code and optional context. Scope, registry, and Bootstrap failures use `VENEER_DESTROY`, `VENEER_DESTROYED`, `VENEER_ROOT`, `REGISTRY_CONFLICT`, `REGISTRY_COMPONENT`, `TIP_HIDDEN`, and `DROPDOWN_MENU`. File intake uses `INTAKE_INPUT`, `INTAKE_LIMIT`, and `INTAKE_OWNER`; pane interaction uses `SPLITTER_ANATOMY`, `SPLITTER_ID`, `SPLITTER_NAME`, `SPLITTER_OPTIONS`, and `SPLITTER_SIZE`. See the [error contract proofs](../tests/src/core/errors.test.ts).
 
 The `.` entry, imported as `@orkestrel/veneer`, ships the `TOKEN_NAMES` and `CLASS_NAMES` registries with their
 `TokenMap`, `TokenName`, `ClassMap`, `ClassName`, and `RegistryLeaf` types, as the preceding Surface table
 shows. The `bootstrap` group of `TOKEN_NAMES` holds every distinct `--bs-*` name Bootstrap 5.3.8's
 bundled CSS declares in root, theme, and component rules, excluding names read only through a
 `var()` fallback. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares
-on any selector: `--vn-drag-color`, `--vn-drag-size`, and `--vn-drag-opacity`, under
-`TOKEN_NAMES.veneer.drag`. Both registries hold names, not CSS values, so the entry ships no sheet,
+on any selector. Its drag group declares `--vn-drag-color`, `--vn-drag-size`, and
+`--vn-drag-opacity` under `TOKEN_NAMES.veneer.drag`. Its splitter group declares
+`--vn-splitter-size` and `--vn-splitter-handle` under `TOKEN_NAMES.veneer.splitter`.
+Both registries hold names, not CSS values, so the entry ships no sheet,
 writes no cascade layer, and has no override path. The `exports the registries and coded error contract`
 case pins the entry; see the [core proofs](../tests/src/core/index.test.ts). The
 `pins every Bootstrap registry leaf to the inventory both ways` and
@@ -1166,6 +1224,113 @@ Each family proof selects its rows by scenario prefix and reads the table in bot
 The entry ships stage A of the engine: every plugin on Bootstrap's own markup, classes, and data attributes, proven equal to the oracle for the cases the family proofs drive, subject to this table. A scope routes and boots only the plugins its list names; tip boot is an opt-in. Stage B, the native surfaces, is designed next inside this chunk.
 
 ## Native surfaces
+
+### File intake
+
+Use `createIntake(element, input, options)` with a `data-vn-intake` host and an explicit
+contained native file input in the same owner document. Construction and destruction preserve
+an existing selection. A nonempty input change snapshots and clears the consumed selection
+before callbacks, permitting same-file reselection. Empty changes and dialog cancellation
+emit nothing. The `createIntakePlugin(options)` factory boots marked hosts by resolving the
+marker's exact input id without selector interpolation. A native input has one live owner;
+a factory call with a different input fails before replacing an existing lifetime.
+
+The input's accept restriction, multiple flag, and effective disabled state are read at batch
+start. A disabled fieldset counts. The optional limit record bounds bytes per file with a
+nonnegative safe integer and files per batch with a positive safe integer. Admission is atomic:
+the engine freezes ordered file-reference snapshots and records, while leaving native File
+objects intact. A count issue has no index and precedes file issues; format precedes size
+within each file. The native metadata check does not inspect file contents or provide a
+security boundary.
+
+Extension suffixes and MIME tokens match without case sensitivity. An empty MIME can match an
+extension restriction. Only image, audio, and video wildcard families are supported. Empty
+comma segments between valid tokens are ignored. A trimmed empty accept value is unrestricted;
+a nonempty comma-only expression, parameterized MIME, or other malformed restriction refuses
+with a payload issue. The input's multiple flag still restricts a batch to one file when false.
+
+The cancelable intake event proposes a valid batch before accept delivery. A veto emits neither
+accept nor refuse. The noncancelable refuse event reports validation issues, while the
+noncancelable accept event delivers references without upload, persistence, or a held-file
+collection. Batch records carry files and by, whose value is picker or drop. Validation keeps
+its batch-start snapshot across callbacks; delivery rechecks lifetime, input ownership,
+connection, containment, and effective disabled state. Recursive admission is ignored until
+dispatch completes. Hook exceptions follow native DOM listener exception reporting, and the
+admission guard is released after dispatch.
+
+A recognized file drop prevents navigation within the nearest registered intake in its composed
+path, including disabled or vetoed drops. A disabled child retains ownership against an enabled
+parent. Disabled input and host aria-disabled drops produce no admission notifications.
+Text-only and unidentified drags remain untouched. Drop payloads are read synchronously;
+unreadable file entries and declared Files transfers without readable files refuse with payload
+issues. An absent item list falls back to the file list. The engine leaves effectAllowed intact.
+
+Owned hover uses the scoped data-vn-over attribute. Exit, document exterior leave, drop,
+Escape, blur, a hidden document, and destruction clear it. A child-owned drop clears prior
+parent hover. The sheet supplies a Bootstrap subtle-primary background and dashed emphasis
+outline, while background utilities retain their important declaration priority. Destruction
+restores still-owned author attributes and releases registry, input ownership, and listeners.
+The engine provides no page-wide navigation guard or directory traversal.
+
+See the [intake proofs](../tests/src/browser/Intake.test.ts),
+[accept parser proofs](../tests/src/browser/parsers.test.ts), and
+[engine leaf proofs](../tests/src/browser/helpers.test.ts). Picker changes and file drops in
+these source proofs use fixture-dispatched events with actual FileList and DataTransfer
+objects. Native chooser activation and operating-system drag are distinct integration proofs;
+the source suite does not claim them. Unreadable native file entries, the files-only fallback,
+and a declared Files transfer with no readable files are source-audited branches. Chromium's
+native HTML drag serialized a script-added File as text metadata rather than delivering a
+protected file entry, so that experiment did not establish null getAsFile behavior. Hidden-page
+hover clearing also awaits a genuine document visibility transition.
+
+### Pane interaction
+
+Use `createSplitter(element, options)` with a data-vn-splitter host whose distinct direct
+children carry data-vn-pane="primary", data-vn-separator, and data-vn-pane="secondary".
+The primary id is unique in its document. Author the separator's accessible name with
+aria-label or aria-labelledby. Hidden valid markup can be constructed, and operations become
+available when the connected host and separator are visible. Host or separator aria-disabled
+refuses operations. The `createSplitterPlugin(options)` factory boots the same anatomy.
+
+Defaults are size 50, min 10, max 90, and step 5 percent, with side-by-side panes and collapse
+disabled. Expanded bounds satisfy 0 < min < max < 100; the initial size lies within them;
+step satisfies 0 < step <= 100. Nonfinite API percentages throw a coded error. Finite resize
+requests clamp to expanded bounds, including requests from collapsed state. Unchanged,
+disabled, unavailable, reentrant, destroyed, and competing pointer-gesture commands return false.
+
+Size is the primary share of actual available pane space, excluding separator and gaps.
+The sheet uses zero-basis flex tracks with growth size and 100 minus size. Pane wrappers have
+zero minimum dimensions, padding, and border; place padding on their content children.
+The host's unitless --vn-splitter-size property defaults to 50. Its --vn-splitter-handle property
+defaults to 1.5rem. Vertical mode projects data-vn-splitter-vertical, stacks the panes, and uses
+a horizontal separator; the caller supplies a bounded container height. A native hidden host
+retains its hidden layout. Physical pane placement decides pointer and arrow signs, including
+RTL and reversed flex order. Arbitrary grid replacements and writing modes are outside this contract.
+
+Unmodified, non-composing arrows operate on the physical axis. Home and End reach the expanded
+bounds. Enter toggles collapse when configured. Collapse keeps the separator reachable and moves
+focus out of the primary only after proposal acceptance, before hiding it. Expansion restores the
+last committed expanded ratio. The engine projects separator role, tabindex, aria-controls,
+orientation, range, value, and value text, plus pane hidden and inert attributes. Collapsible
+range includes zero, while expanded requests remain bounded by min and max.
+
+A primary-button press on the separator starts a single captured pointer with no initial jump.
+Failed capture leaves the engine idle, and a second pointer cannot compete. Cancelable start
+and resize events precede writes; noncancelable change follows size and ARIA projection.
+End follows capture and gesture cleanup. Transition records carry from, to, and by, whose value
+is pointer, keyboard, api, or restore. Escape, pointer cancellation, lost capture, blur, a hidden
+document, disconnection, or changed host geometry restores the starting ratio without a veto.
+A changed rollback emits change by restore before canceled end. Observers run only during a
+captured gesture and disconnect while idle or destroyed. Teardown emits no late completion.
+
+Destruction restores each projected attribute or inline property only while it still equals
+the engine's last projection, preserving original absence, values, style priority, and unrelated
+author mutations. See the [pane proofs](../tests/src/browser/Splitter.test.ts),
+[engine leaf proofs](../tests/src/browser/helpers.test.ts), and
+[operating sheet proofs](../tests/src/styles/index.test.ts). The pane suite drives native
+keyboard and captured mouse input. Pointer cancellation and blur events are fixture-dispatched;
+lost capture, geometry changes, and disconnection use real browser operations. The document-hidden
+branch shares the same rollback path and awaits a genuine hidden-page transition proof.
 
 ### Keep-screen-on toggle
 

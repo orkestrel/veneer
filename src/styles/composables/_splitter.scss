@@ -1,0 +1,68 @@
+@layer composables {
+	[data-vn-splitter] > [data-vn-separator] {
+		cursor: col-resize;
+		background-color: var(--bs-body-bg);
+	}
+
+	[data-vn-splitter] > [data-vn-separator]::after {
+		position: absolute;
+		inset-block: 25%;
+		inset-inline-start: 50%;
+		content: '';
+		pointer-events: none;
+		border-inline-start: calc(var(--bs-border-width) * 2) solid var(--bs-secondary-color);
+	}
+
+	[data-vn-splitter][data-vn-splitter-vertical] > [data-vn-separator]::after {
+		inset-block: auto;
+		inset-block-start: 50%;
+		inset-inline: 25%;
+		border-inline-start: 0;
+		border-block-start: calc(var(--bs-border-width) * 2) solid var(--bs-secondary-color);
+	}
+
+	[data-vn-splitter] > [data-vn-separator]:focus-visible {
+		outline: calc(var(--bs-border-width) * 2) solid var(--bs-emphasis-color);
+		outline-offset: calc(var(--bs-border-width) * -2);
+	}
+
+	[data-vn-splitter][data-vn-resizing],
+	[data-vn-splitter][data-vn-resizing] > [data-vn-pane] {
+		cursor: col-resize;
+		user-select: none;
+	}
+
+	[data-vn-splitter][data-vn-splitter-vertical] > [data-vn-separator],
+	[data-vn-splitter][data-vn-splitter-vertical][data-vn-resizing],
+	[data-vn-splitter][data-vn-splitter-vertical][data-vn-resizing] > [data-vn-pane] {
+		cursor: row-resize;
+	}
+
+	[data-vn-splitter][aria-disabled='true'] > [data-vn-separator],
+	[data-vn-splitter] > [data-vn-separator][aria-disabled='true'],
+	[data-vn-splitter] > [data-vn-separator]:disabled {
+		cursor: not-allowed;
+	}
+
+	[data-vn-splitter][aria-disabled='true'] > [data-vn-separator]::after,
+	[data-vn-splitter] > [data-vn-separator][aria-disabled='true']::after,
+	[data-vn-splitter] > [data-vn-separator]:disabled::after {
+		border-color: var(--bs-tertiary-color);
+	}
+
+	@media (forced-colors: active) {
+		[data-vn-splitter] > [data-vn-separator]::after {
+			border-color: CanvasText;
+		}
+
+		[data-vn-splitter] > [data-vn-separator]:focus-visible {
+			outline-color: Highlight;
+		}
+
+		[data-vn-splitter][aria-disabled='true'] > [data-vn-separator]::after,
+		[data-vn-splitter] > [data-vn-separator][aria-disabled='true']::after,
+		[data-vn-splitter] > [data-vn-separator]:disabled::after {
+			border-color: GrayText;
+		}
+	}
+}

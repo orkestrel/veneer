@@ -26,6 +26,9 @@ import type {
 	TimeOptions,
 	WakeEventMap,
 	WakeOptions,
+	IntakeEventMap,
+	SplitterEventMap,
+	SplitterOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -401,3 +404,28 @@ export const WAKE_EVENTS: Readonly<Record<keyof WakeEventMap, string>> = Object.
 
 /** Supplies screen wake lock options with no initial hooks. */
 export const WAKE_DEFAULTS: WakeOptions = Object.freeze({})
+
+/** Maps file admission hooks to their wire events. */
+export const INTAKE_EVENTS: Readonly<Record<keyof IntakeEventMap, string>> = Object.freeze({
+	intake: 'intake.vn.intake',
+	accept: 'accept.vn.intake',
+	refuse: 'refuse.vn.intake',
+})
+
+/** Maps pane interaction hooks to their wire events. */
+export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> = Object.freeze({
+	start: 'start.vn.splitter',
+	resize: 'resize.vn.splitter',
+	change: 'change.vn.splitter',
+	end: 'end.vn.splitter',
+})
+
+/** Supplies expanded pane bounds and physical interaction defaults. */
+export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.freeze({
+	size: 50,
+	min: 10,
+	max: 90,
+	step: 5,
+	vertical: false,
+	collapsible: false,
+})

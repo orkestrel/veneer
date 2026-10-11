@@ -34,6 +34,12 @@ import type {
 	DragScrollResult,
 	DragSlotInput,
 	DragSlotResult,
+	EngineProjection,
+	IntakeIssue,
+	IntakePayload,
+	IntakeSnapshot,
+	SplitterAnatomy,
+	SplitterGeometry,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import {
@@ -54,7 +60,7 @@ import {
 	TIP_TEMPLATES,
 	DRAG_SCROLL,
 } from './constants.js'
-import { parsePopper } from './parsers.js'
+import { parseIntakeAccept, parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
 	isRealmElement,
@@ -64,6 +70,7 @@ import {
 	isInputAllowlist,
 } from './validators.js'
 import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+import { VeneerError } from '../core/errors.js'
 
 /** Projects class membership while retaining the authored state of each owned class.
  * @param element - The presentation target.
@@ -1503,4 +1510,290 @@ export function readDragKeys(element: HTMLElement): readonly string[] | undefine
 		seen.add(key)
 	}
 	return keys
+}
+
+/**
+ * Emits an engine event with explicit cancellation semantics and frozen detail.
+ * @param element - Owning host.
+ * @param name - Wire event name.
+ * @param detail - Notification payload.
+ * @param cancelable - Whether prevention vetoes a proposal.
+ * @returns The dispatched event.
+ * @example
+ * emitEngineEvent(document.body, 'change.vn.splitter', { from: 50, to: 60, by: 'api' }, false)
+ */
+export function emitEngineEvent<T>(
+	element: HTMLElement,
+	name: string,
+	detail: T,
+	cancelable: boolean,
+): ComponentEvent<T> {
+	const realm = element.ownerDocument.defaultView ?? window
+	const event = new realm.CustomEvent<T>(name, {
+		bubbles: true,
+		cancelable,
+		detail: Object.freeze(detail),
+	})
+	element.dispatchEvent(event)
+	return event
+}
+
+/**
+ * Projects one DOM property while retaining its authored value and priority.
+ * @param states - Previously owned properties.
+ * @param element - Projection target.
+ * @param name - Attribute or inline style property.
+ * @param value - Projection; null removes the property.
+ * @param category - Attribute or style projection.
+ * @returns The updated owned-property snapshots.
+ * @example
+ * projectEngineProperty([], document.body, 'data-vn-over', '', 'attribute')
+ */
+export function projectEngineProperty(
+	states: readonly EngineProjection[],
+	element: HTMLElement,
+	name: string,
+	value: string | null,
+	category: EngineProjection['category'],
+): readonly EngineProjection[] {
+	const previous = states.find(
+		(state) => state.element === element && state.name === name && state.category === category,
+	)
+	const original =
+		previous?.original ??
+		(category === 'attribute' ? element.getAttribute(name) : element.style.getPropertyValue(name))
+	const priority =
+		previous?.priority ?? (category === 'style' ? element.style.getPropertyPriority(name) : '')
+	if (category === 'attribute') {
+		if (value === null) element.removeAttribute(name)
+		else element.setAttribute(name, value)
+	} else if (value === null) element.style.removeProperty(name)
+	else element.style.setProperty(name, value)
+	const state: EngineProjection = Object.freeze({
+		element,
+		name,
+		category,
+		original: previous ? previous.original : original,
+		priority,
+		value,
+		projected: category === 'style' ? element.style.getPropertyPriority(name) : '',
+	})
+	return Object.freeze([...states.filter((entry) => entry !== previous), state])
+}
+
+/**
+ * Restores each property only while it still matches the latest projection.
+ * @param states - Owned property snapshots.
+ * @example
+ * restoreEngineProperties([])
+ */
+export function restoreEngineProperties(states: readonly EngineProjection[]): void {
+	for (const state of states) {
+		if (state.category === 'attribute') {
+			if (state.element.getAttribute(state.name) !== state.value) continue
+			if (state.original === null) state.element.removeAttribute(state.name)
+			else state.element.setAttribute(state.name, state.original)
+		} else {
+			if (
+				state.element.style.getPropertyValue(state.name) !== (state.value ?? '') ||
+				state.element.style.getPropertyPriority(state.name) !== state.projected
+			)
+				continue
+			if (state.original === null || state.original === '')
+				state.element.style.removeProperty(state.name)
+			else state.element.style.setProperty(state.name, state.original, state.priority)
+		}
+	}
+}
+
+/**
+ * Reads a file input's authoritative constraints for one atomic batch.
+ * @param input - Borrowed native file input.
+ * @param limit - Validated optional metadata limits.
+ * @returns A frozen constraint snapshot.
+ * @example
+ * readIntakeSnapshot(document.createElement('input'), {})
+ */
+export function readIntakeSnapshot(
+	input: HTMLInputElement,
+	limit: { readonly size?: number; readonly count?: number },
+): IntakeSnapshot {
+	return Object.freeze({
+		accept: parseIntakeAccept(input.accept),
+		multiple: input.multiple,
+		disabled: input.matches(':disabled'),
+		...limit,
+	})
+}
+
+/**
+ * Recognizes declared file transfers without claiming text or unidentified drags.
+ * @param transfer - Native drag payload.
+ * @returns Whether file ownership applies.
+ * @example
+ * hasIntakeFiles(new DataTransfer()) // false
+ */
+export function hasIntakeFiles(transfer: DataTransfer): boolean {
+	return (
+		Array.from(transfer.types).includes('Files') ||
+		Array.from(transfer.items).some((entry) => entry.kind === 'file')
+	)
+}
+
+/**
+ * Reads native drop files synchronously and records unreadable file entries.
+ * @param transfer - Readable drop transfer.
+ * @returns Frozen files and payload issues in transfer order.
+ * @example
+ * readIntakePayload(new DataTransfer()).issues // [{ reason: 'payload' }]
+ */
+export function readIntakePayload(transfer: DataTransfer): IntakePayload {
+	const files: File[] = []
+	const issues: IntakeIssue[] = []
+	const positions: number[] = []
+	const entries = Array.from(transfer.items)
+	if (entries.length === 0) {
+		files.push(...Array.from(transfer.files))
+		positions.push(...files.keys())
+	} else {
+		let index = 0
+		for (const entry of entries) {
+			if (entry.kind !== 'file') continue
+			const file = entry.getAsFile()
+			if (file === null) issues.push(Object.freeze({ reason: 'payload', index }))
+			else {
+				files.push(file)
+				positions.push(index)
+			}
+			index++
+		}
+	}
+	if (files.length === 0 && issues.length === 0) issues.push(Object.freeze({ reason: 'payload' }))
+	return Object.freeze({
+		files: Object.freeze(files),
+		issues: Object.freeze(issues),
+		positions: Object.freeze(positions),
+	})
+}
+
+/**
+ * Audits native file metadata against one immutable batch constraint snapshot.
+ * @param files - Ordered native file references.
+ * @param snapshot - Batch-start restrictions.
+ * @returns Frozen deterministic issues, with batch count before indexed format and size.
+ * @example
+ * auditIntakeFiles([], { accept: [], multiple: true, disabled: false }) // []
+ */
+export function auditIntakeFiles(
+	files: readonly File[],
+	snapshot: IntakeSnapshot,
+): readonly IntakeIssue[] {
+	const issues: IntakeIssue[] = []
+	const count = snapshot.multiple ? snapshot.count : Math.min(1, snapshot.count ?? 1)
+	if (count !== undefined && files.length > count) issues.push(Object.freeze({ reason: 'count' }))
+	if (snapshot.accept === undefined) issues.push(Object.freeze({ reason: 'payload' }))
+	for (const [index, file] of files.entries()) {
+		const tokens = snapshot.accept
+		if (
+			tokens !== undefined &&
+			tokens.length > 0 &&
+			!tokens.some((token) =>
+				token.startsWith('.')
+					? file.name.toLowerCase().endsWith(token)
+					: token.endsWith('/*')
+						? file.type.toLowerCase().startsWith(token.slice(0, -1)) &&
+							/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/u.test(file.type.toLowerCase())
+						: file.type.toLowerCase() === token,
+			)
+		)
+			issues.push(Object.freeze({ reason: 'format', index }))
+		if (snapshot.size !== undefined && file.size > snapshot.size)
+			issues.push(Object.freeze({ reason: 'size', index }))
+	}
+	return Object.freeze(issues)
+}
+
+/**
+ * Validates the direct pane markers, primary identity, and authored separator name.
+ * @param element - Splitter host.
+ * @returns The required direct anatomy.
+ * @throws Thrown when the anatomy, identity, or accessible name is invalid.
+ * @example
+ * readSplitterAnatomy(document.querySelector('[data-vn-splitter]'))
+ */
+export function readSplitterAnatomy(element: HTMLElement): SplitterAnatomy {
+	const children = Array.from(element.children)
+	const primary = children.filter((child) => child.getAttribute('data-vn-pane') === 'primary')
+	const secondary = children.filter((child) => child.getAttribute('data-vn-pane') === 'secondary')
+	const separators = children.filter((child) => child.hasAttribute('data-vn-separator'))
+	const first = primary[0]
+	const second = secondary[0]
+	const separator = separators[0]
+	if (
+		!element.hasAttribute('data-vn-splitter') ||
+		primary.length !== 1 ||
+		secondary.length !== 1 ||
+		separators.length !== 1 ||
+		!isBrowserElement(first) ||
+		!isBrowserElement(second) ||
+		!isBrowserElement(separator) ||
+		first === separator ||
+		second === separator ||
+		!first.id
+	)
+		throw new VeneerError(
+			'SPLITTER_ANATOMY',
+			'The host requires distinct direct primary, separator, and secondary markers',
+		)
+	if (
+		Array.from(element.ownerDocument.querySelectorAll('[id]')).filter(
+			(node) => node.id === first.id,
+		).length !== 1
+	)
+		throw new VeneerError('SPLITTER_ID', 'The primary pane requires a unique document id')
+	const label = separator.getAttribute('aria-label')?.trim()
+	const labelled = separator.getAttribute('aria-labelledby')?.trim().split(/\s+/u)
+	if (
+		!label &&
+		!labelled?.some((id) => element.ownerDocument.getElementById(id)?.textContent.trim())
+	)
+		throw new VeneerError('SPLITTER_NAME', 'The separator requires an authored accessible name')
+	return Object.freeze({ primary: first, separator, secondary: second })
+}
+
+/**
+ * Measures physical pane space and placement independently of logical direction.
+ * @param element - Host container.
+ * @param anatomy - Direct paired panes.
+ * @param vertical - Whether panes stack vertically.
+ * @returns The host geometry and pane-only distributable extent.
+ * @example
+ * readSplitterGeometry(host, anatomy, false)
+ */
+export function readSplitterGeometry(
+	element: HTMLElement,
+	anatomy: SplitterAnatomy,
+	vertical: boolean,
+): SplitterGeometry {
+	const host = element.getBoundingClientRect()
+	const primary = anatomy.primary.getBoundingClientRect()
+	const secondary = anatomy.secondary.getBoundingClientRect()
+	const separator = anatomy.separator.getBoundingClientRect()
+	const available = vertical ? primary.height + secondary.height : primary.width + secondary.width
+	const hidden = primary.width === 0 && primary.height === 0
+	const sign = vertical
+		? (hidden ? separator.top <= secondary.top : primary.top <= separator.top)
+			? 1
+			: -1
+		: (hidden ? separator.left <= secondary.left : primary.left <= separator.left)
+			? 1
+			: -1
+	return Object.freeze({
+		start: vertical ? host.top : host.left,
+		end: vertical ? host.bottom : host.right,
+		cross: vertical ? host.left : host.top,
+		extent: vertical ? host.width : host.height,
+		available,
+		sign,
+	})
 }

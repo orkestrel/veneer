@@ -8,6 +8,8 @@ import type {
 	VeneerFormOptions,
 	VeneerTableDocumentHandler,
 	VeneerTableOptions,
+	IntakeOptions,
+	SplitterOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -53,6 +55,8 @@ import { isFormError } from '@orkestrel/form'
 import { isTableError } from '@orkestrel/table'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import { isTableBindingError } from '@orkestrel/table/browser'
+import { Intake } from './Intake.js'
+import { Splitter } from './Splitter.js'
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -745,5 +749,45 @@ export function createWakePlugin(): PluginInterface<Wake> {
 				}
 			},
 		},
+	})
+}
+
+/**
+ * Creates the intake plugin with exact native-input id resolution.
+ * @param options - Metadata limits and admission hooks.
+ * @returns The frozen intake plugin without registering components or listeners.
+ * @example
+ * createIntakePlugin({ limit: { count: 5 } })
+ */
+export function createIntakePlugin(options: IntakeOptions = {}): PluginInterface<Intake> {
+	return buildPlugin<Intake>({
+		name: 'intake',
+		is: (value): value is Intake => isInstance(value, Intake),
+		create: (element, context) => {
+			const realm = element.ownerDocument.defaultView ?? window
+			const input = element.ownerDocument.getElementById(
+				element.getAttribute('data-vn-intake') ?? '',
+			)
+			if (!(input instanceof realm.HTMLInputElement))
+				throw new VeneerError('INTAKE_INPUT', 'The intake marker requires an exact native input id')
+			return new Intake(element, input, context, options)
+		},
+		boot: { selector: '[data-vn-intake]' },
+	})
+}
+
+/**
+ * Creates the paired-pane plugin without registering components or listeners.
+ * @param options - Ratio, bounds, axis, collapse, and interaction hooks.
+ * @returns The frozen splitter plugin.
+ * @example
+ * createSplitterPlugin({ collapsible: true })
+ */
+export function createSplitterPlugin(options: SplitterOptions = {}): PluginInterface<Splitter> {
+	return buildPlugin<Splitter>({
+		name: 'splitter',
+		is: (value): value is Splitter => isInstance(value, Splitter),
+		create: (element, context) => new Splitter(element, context, options),
+		boot: { selector: '[data-vn-splitter]' },
 	})
 }

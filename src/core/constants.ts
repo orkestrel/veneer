@@ -1051,6 +1051,10 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			size: '--vn-drag-size' as const,
 			opacity: '--vn-drag-opacity' as const,
 		} as const),
+		splitter: /* @__PURE__ */ Object.freeze({
+			size: '--vn-splitter-size' as const,
+			handle: '--vn-splitter-handle' as const,
+		} as const),
 	} as const),
 } as const)
 
