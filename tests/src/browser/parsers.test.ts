@@ -1,4 +1,4 @@
-import { parseDatum, parseIntakeAccept } from '@src/browser'
+import { INTAKE_MIME, parseDatum, parseIntakeAccept } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('Bootstrap datum decoding', () => {
@@ -26,6 +26,52 @@ describe('Bootstrap datum decoding', () => {
 })
 
 describe('native file accept parsing', () => {
+	it('admits exact MIME token punctuation', () => {
+		const mime = 'application/x-review~draft'
+		expect(parseIntakeAccept(mime)).toEqual([mime])
+	})
+	it('admits the complete HTTP token punctuation population as normalized literal MIME spelling', () => {
+		for (const punctuation of "!#$%&'*+-.^_`|~") {
+			const mime = `X${punctuation}REVIEW/X${punctuation}DRAFT`
+			expect(parseIntakeAccept(mime)).toEqual([mime.toLowerCase()])
+			const leading = `${punctuation}REVIEW/DRAFT${punctuation}`
+			expect(parseIntakeAccept(leading)).toEqual([leading.toLowerCase()])
+			expect(INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
+			expect(INTAKE_MIME.test(mime.toLowerCase())).toBe(true)
+		}
+		expect(INTAKE_MIME.global).toBe(false)
+		expect(INTAKE_MIME.sticky).toBe(false)
+		for (const mime of [
+			'application/x:review',
+			'application/x@review',
+			'application/x(review)',
+			'application/x=review',
+			'application/x[review]',
+			'application/x\\review',
+			'application/x"review',
+			'application/x review',
+			'application/x\treview',
+			'application/x\nreview',
+			'application/x-é',
+			'application/x/review',
+			'application/',
+			'/review',
+			'application/review;v=1',
+			'*/review',
+			'text/*',
+			'*/*',
+		]) {
+			expect(parseIntakeAccept(mime)).toBeUndefined()
+			expect(INTAKE_MIME.test(mime)).toBe(false)
+		}
+		expect(INTAKE_MIME.test('application/review\n')).toBe(false)
+		expect(parseIntakeAccept('image/*,audio/*,video/*,.PDF')).toEqual([
+			'image/*',
+			'audio/*',
+			'video/*',
+			'.pdf',
+		])
+	})
 	it('normalizes extension, exact MIME, and HTML wildcard tokens while ignoring empty segments', () => {
 		expect(parseIntakeAccept(' .PDF, image/PNG, , AUDIO/*,video/*,.tar.gz ')).toEqual([
 			'.pdf',

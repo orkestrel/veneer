@@ -6,7 +6,7 @@ Showcase mounts and destroys the production composition used by browser proofs. 
 
 ## Navigation and feedback
 
-Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Settings, Records, the Reference index, and every retained reference section occupy separate destinations. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable. Contents search filters navigation only, offers Clear search, reports no results, and preserves the active task and draft. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Settings, Records, Files, the Reference index, and every retained reference section occupy separate destinations. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable. Contents search filters navigation only, offers Clear search, reports no results, and preserves the active task and draft. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
 
 The skip link focuses the active main region without changing destinations. A section-local anchor resolves its owning destination. Malformed or unknown fragments show an explicit missing-destination page with Overview and Reference recovery links. Route projection settles departing overlays before hiding their owners and releases acquired fullscreen or wake resources through their controllers. In-app navigation preserves mounted drafts and session models without an unsaved-loss prompt.
 
@@ -27,6 +27,14 @@ Fields remain editable while a save is pending; repeated submission is disabled 
 ## Records
 
 Records is session sample data with stable IDs. Search by title, status filter, sorting, page selection, details, and paging use Table's managers. Selection persists across pages and the selected count states that scope. Mark selected reviewed updates the session rows and offers Undo. Reset example restores sample rows. Filtered-empty retains search, filter, and clear controls. Search/filter/page state remains transient because this is a resettable page-session demonstration, overriding URL persistence.
+
+## Files
+
+Files holds borrowed native file references and stable attachment IDs for one page session. Equal filenames coexist. A visible, labelled native multiple input and its bounded drop area admit PDF, PNG, JPEG, and plain text through Intake. Engine limits are 5 MiB per file and 5 files per batch. The app vetoes batches beyond 10 held files and announces that none were added. Rejected batches report all issues and commit no member. Empty changes and picker cancellation preserve the list and status. Filenames and declared metadata render as text. Files remain local without upload, storage, content reads, preview processing, or object URLs.
+
+The file selector is a native button with pressed state. Each Remove name identifies the filename and stable ID. Removing the selected entry chooses the nearest surviving neighbor and focuses its selector; removing another preserves selection. Removing the last and Reset files focus Add files. Reset and final destruction release the array; navigation preserves its list and selection while hidden controls become unreachable.
+
+Splitter owns keyboard and pointer resizing, range/value semantics, focus-safe collapse, and capture cancellation. The app starts expanded at 45%, uses 25–70% bounds and a 5% step, and supplies external Smaller list, Larger list, Hide list/Show list, and Reset files buttons. Resize actions use guarded aria-disabled and Bootstrap disabled presentation at bounds, during collapse, and during dragging, retaining button focus. Reset restores the empty list and expanded initial ratio. Below md, stacked panes replace the wide physical axis through engine teardown and recreation, preserving the last expanded ratio, collapse, attachments, selection, and input focus. Hidden destinations defer visible-geometry work until shown.
 
 ## Proof limits
 

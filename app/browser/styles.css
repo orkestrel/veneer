@@ -120,6 +120,17 @@
 	min-block-size: 5rem;
 }
 
+.files-panes {
+	block-size: 28rem;
+}
+
+.files-content {
+	block-size: 100%;
+	min-inline-size: 0;
+	overflow: auto;
+	overflow-wrap: anywhere;
+}
+
 [data-settings-content] textarea {
 	resize: none;
 }

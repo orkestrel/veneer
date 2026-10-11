@@ -144,6 +144,7 @@ import {
 	waitForPaint,
 	createEngineErrorListener,
 	dispatchIntakeSelection,
+	dispatchFilesDrop,
 	renderIntakeFixture,
 	renderSplitterFixture,
 } from './setupBrowser.js'
@@ -2816,6 +2817,23 @@ describe('Bootstrap oracle', () => {
 })
 
 describe('file and pane engine fixtures', () => {
+	it('dispatches a drop handler fixture carrying the borrowed files in order', () => {
+		const { host } = renderIntakeFixture()
+		const files = [new File(['first'], 'first.txt'), new File(['second'], 'second.txt')]
+		const record = createRecorder<readonly [Event]>()
+		host.addEventListener('drop', record.handler)
+		try {
+			dispatchFilesDrop(host, files)
+			const event = record.calls[0]?.[0]
+			expect(event).toBeInstanceOf(DragEvent)
+			if (!(event instanceof DragEvent)) throw new Error('Drop fixture missing')
+			expect(Array.from(event.dataTransfer?.files ?? [])).toEqual(files)
+			expect(event.isTrusted).toBe(false)
+			expect(event.cancelable).toBe(true)
+		} finally {
+			host.remove()
+		}
+	})
 	it('builds contained native intake markup and dispatches actual FileList fixture changes', () => {
 		const { host, input } = renderIntakeFixture()
 		const file = new File(['fixture'], 'fixture.txt')

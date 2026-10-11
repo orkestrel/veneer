@@ -8,6 +8,8 @@ import {
 	collectMatrix,
 	collectNames,
 	describeCopyFailure,
+	describeFileSize,
+	describeFileRefusal,
 	describeState,
 	describeWakeRefusal,
 	matchOwner,
@@ -18,6 +20,31 @@ import {
 	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
+
+describe('file metadata descriptions', () => {
+	it.each([
+		[0, '0 bytes'],
+		[1, '1 byte'],
+		[1024, '1024 bytes (1 KiB)'],
+		[5 * 1024 * 1024, '5242880 bytes (5 MiB)'],
+	])('formats %i native bytes as %s', (size, text) => {
+		expect(describeFileSize(Number(size))).toBe(text)
+	})
+	it('translates every issue including an absent file and an unreadable drop payload', () => {
+		const file = new File(['text'], 'plan.txt')
+		expect(describeFileRefusal({ reason: 'format', index: 0 }, [file])).toBe(
+			'plan.txt must be PDF, PNG, JPEG, or plain text.',
+		)
+		expect(describeFileRefusal({ reason: 'size', index: 0 }, [file])).toBe(
+			'plan.txt exceeds 5 MiB.',
+		)
+		expect(describeFileRefusal({ reason: 'size' }, [])).toBe('A file exceeds 5 MiB.')
+		expect(describeFileRefusal({ reason: 'count' }, [])).toBe('Choose up to 5 files per batch.')
+		expect(describeFileRefusal({ reason: 'payload' }, [])).toBe(
+			'A dropped entry could not be read as a file. Choose files with Add files instead.',
+		)
+	})
+})
 
 describe('renderRecordRow', () => {
 	it('projects stable visible identity and status while retaining controls across updates', () => {

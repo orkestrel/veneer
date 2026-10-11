@@ -91,6 +91,7 @@ describe('src browser entry', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
 				'INTAKE_EVENTS',
+				'INTAKE_MIME',
 				'Intake',
 				'createIntake',
 				'createIntakePlugin',

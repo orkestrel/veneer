@@ -385,6 +385,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `IntakeSnapshot`             | interface | Carries the immutable native validation constraints of one batch.                           |
 | `IntakePayload`              | interface | Carries synchronously read file-drop payloads and unreadable-entry issues.                  |
 | `INTAKE_EVENTS`              | const     | Maps file admission hooks to their wire events.                                             |
+| `INTAKE_MIME`                | const     | Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.       |
 | `createIntake`               | function  | Creates or returns the registered intake for an explicit borrowed native input.             |
 | `createIntakePlugin`         | function  | Creates the intake plugin with exact native-input id resolution.                            |
 | `parseIntakeAccept`          | function  | Parses native accept tokens while refusing malformed nonempty restrictions.                 |
@@ -2687,7 +2688,7 @@ statement before it imports anything; see
 
 The browser showcase opens on Overview with “Bootstrap. Put to work.” and the actual Board.
 An empty hash or `#overview` shows that opening; `#board` shows the same mounted Board without it.
-Settings, Records, Reference, and each retained reference section have focused destinations.
+Settings, Records, Files, Reference, and each retained reference section have focused destinations.
 Board and Records hold sample data for one page session. Settings saves real workspace preferences
 on this device through versioned IndexedDB. The built Bootstrap and Veneer sheets precede the
 app-owned workbench stylesheet, which treats the app shell and tasks while published specimens
@@ -2714,12 +2715,44 @@ filtering, selection, expansion, and pagination to Table managers. Stable record
 and selection persists across pages. Bulk review updates the session rows and enables Undo;
 Reset example restores the sample.
 
+Files composes Intake and Splitter in a full-width destination. Add files is a visible native
+multiple file input for PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch.
+The application vetoes a valid batch when adding it would exceed 10 held files. Every rejected
+batch adds no files and reports its validation issues in Files status. Empty changes preserve
+the list and status. File references stay on this page; reloading, resetting, or final destruction
+clears the list. There is no upload, storage, content read, object URL, or preview processing.
+
+Each attachment has a stable page-session identity, so equal filenames coexist. Native selector
+buttons expose pressed state; independently named Remove buttons identify both the filename and
+identity. Metadata shows the filename, declared type or Unknown, byte size with a readable unit,
+and last-modified time as text. Declared type is native metadata, not inspected content. Removing
+the selection chooses the nearest surviving neighbor and focuses its selector. Removing the last
+file and Reset files return focus to Add files.
+
+The list and details use direct primary, separator, and secondary anatomy. File list size is the
+separator's accessible name. Expanded list size starts at 45%, with 25–70% bounds and a 5% step.
+Smaller list and Larger list call the engine API. They retain focus at bounds through Bootstrap's
+disabled treatment and aria-disabled, with guarded actions; collapse and active dragging disable
+them through that same path. Hide list and Show list remain outside the collapsing pane. Reset
+files clears attachments and restores the expanded 45% ratio.
+
+Below Bootstrap md, the engine's vertical option stacks the panes. Media-query changes recreate
+only the splitter, preserve its last expanded ratio and collapse state, and retain attachments,
+selection, and input focus. Reconciliation needing visible geometry waits until the destination
+is shown. Engine teardown cancels capture before recreation. A bounded pane viewport and padded
+scrollable content children supply application geometry; pane wrappers retain the library's zero
+padding and border contract. The app browser barrel exposes the Files composition, Attachment
+contract, FILES_TEMPLATE, FILE_LIMITS, FILE_PANES, and the metadata/refusal description helpers.
+Files.reveal reconciles visible axis changes; Files.destroy releases its local and engine ownership.
+See the [Files proofs](../tests/app/browser/Files.test.ts).
+
 The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise
 settles after device preferences load or report a visible load error. Teardown releases child
 bindings before their application-owned documents. A persisted pagehide retains the composition.
 Native hash links, repeated links, and Back/Forward select mounted destinations without recreating
 their models. Board order, Settings drafts and pending receipts, and Records filters, selection,
-and details survive in-app navigation. Inactive outer wrappers use `hidden` to withhold their
+and details survive in-app navigation. Files retains its list, selection, ratio, and collapse state.
+Inactive outer wrappers use `hidden` to withhold their
 rendering, accessibility, and Tab stops. The destination title precedes “Veneer showcase” in the
 document title. Section-local anchors reveal their owning destination; the skip link focuses the
 active main region without changing routes. Unknown or malformed fragments show Destination not
@@ -3086,6 +3119,24 @@ offscreen without acknowledging newer edits or taking focus. The style-isolation
 mounted reference controls, table cells, and a live overlay with the app sheet enabled and disabled,
 then plants a leaking rule as its control. These declarations require the coordinated journey and
 capture runs before rendered acceptance.
+
+The `Files chooses local attachments through the native pointer picker and resizes the workspace`
+case observes chooser activation through the locally consumed Test chooseAccessible operation,
+then inspects metadata, refuses a file, resizes with arrows, Home, End, and visible buttons, and
+collapses/restores through both buttons and Enter. It places files-empty, files-selected,
+files-rejected, files-collapsed, and files-restored across the declared color-mode and viewport
+variants. The `Files uses the native keyboard chooser, retains its session across navigation, and releases it on destruction`
+case activates the chooser with forward Tab and Enter, removes and reselects the same file,
+enforces the held-list veto, resets, and proves final teardown. The
+`Files keeps long names and native controls readable at 320` cases record light/dark narrow
+geometry, focus order, and files-reading captures. Source handler fixtures separately establish
+drop/picker parity and atomic mixed-batch refusal; they are not operating-system gestures.
+
+The authored journey wrapper registers chooseFiles from Test's server entry. Root copied the
+verified sibling Test build into this workspace with source/destination hashes while retaining
+the installed manifest label and existing Form/Table candidates. This proves local Chromium
+integration, not a registry installation. Operating-system drag, dialog navigation, physical
+Cancel, real-device touch, and other browser engines remain unverified.
 
 The Matrix family reads the declared viewport, theme tokens, body background, complete mounted
 class census, and resolved contrast. Its at-rest markup checks exclude the measured header token

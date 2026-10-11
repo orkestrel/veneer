@@ -163,7 +163,7 @@ describe('Showcase', () => {
 				expect(document.getElementById('board')).toBe(board)
 				expect(document.getElementById('overview')?.hidden).toBe(true)
 				expect(isRendered(board)).toBe(true)
-				for (const name of ['Board', 'Settings', 'Records']) {
+				for (const name of ['Board', 'Settings', 'Records', 'Files']) {
 					await page
 						.getByRole('navigation', { name: 'Examples', exact: true })
 						.getByRole('link', { name, exact: true })

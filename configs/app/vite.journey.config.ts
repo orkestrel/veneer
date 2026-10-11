@@ -1,4 +1,5 @@
 import type { JourneyVariant } from '@orkestrel/test'
+import { chooseFiles } from '@orkestrel/test/server'
 import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
@@ -35,6 +36,7 @@ export default defineConfig(({ mode }) => ({
 						...project.test?.browser,
 						commands: {
 							...project.test?.browser?.commands,
+							chooseFiles,
 							showcaseFiles: () =>
 								readdirSync(directory)
 									.filter((name) => name.endsWith('.png'))

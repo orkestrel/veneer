@@ -81,7 +81,7 @@ describe('workbench styles', () => {
 				await page.viewport(1280, 844)
 				await buildShowcase()
 				await applyTheme(theme)
-				for (const name of ['Board', 'Settings', 'Records']) {
+				for (const name of ['Board', 'Settings', 'Records', 'Files']) {
 					await clickContents(name)
 					await parkShowcasePointer()
 					const link = requireValue(

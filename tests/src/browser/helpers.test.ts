@@ -2213,6 +2213,66 @@ it('projects owned classes idempotently and restores only the last owned members
 	}
 })
 describe('file and pane engine leaves', () => {
+	it('matches a leading-dot exact MIME type rather than treating it as an extension', () => {
+		const file = new File(['fixture'], 'review.bin', { type: '.review/x~draft' })
+		expect(
+			auditIntakeFiles([file], { accept: ['.review/x~draft'], multiple: true, disabled: false }),
+		).toEqual([])
+	})
+	it('matches valid subtype punctuation under image wildcard', () => {
+		const file = new File(['fixture'], 'review.bin', { type: 'image/x-review~draft' })
+		expect(
+			auditIntakeFiles([file], { accept: ['image/*'], multiple: true, disabled: false }),
+		).toEqual([])
+	})
+	it('matches complete token punctuation literally and through permitted wildcard families', () => {
+		for (const punctuation of "!#$%&'*+-.^_`|~") {
+			const type = `${punctuation}REVIEW/X${punctuation}DRAFT`
+			const exact = new File(['fixture'], 'review.bin', { type })
+			const snapshot = { multiple: true, disabled: false, accept: [type.toLowerCase()] }
+			expect(auditIntakeFiles([exact], snapshot)).toEqual([])
+			const other = new File(['fixture'], 'other.bin', {
+				type: type.replace('DRAFT', 'OTHER'),
+			})
+			expect(auditIntakeFiles([other], snapshot)).toEqual([{ reason: 'format', index: 0 }])
+			for (const family of ['image', 'audio', 'video']) {
+				const file = new File(['fixture'], 'review.bin', {
+					type: `${family}/X${punctuation}DRAFT`,
+				})
+				expect(auditIntakeFiles([file], { ...snapshot, accept: [`${family}/*`] })).toEqual([])
+			}
+		}
+	})
+	it('refuses malformed wildcard MIME candidates while preserving extensions and atomic issue order', () => {
+		const snapshot = { accept: ['image/*'], multiple: true, disabled: false }
+		for (const type of [
+			'image/x:review',
+			'image/x@review',
+			'image/x review',
+			'image/x/review',
+			'image/',
+			'image/x;v=1',
+			'image/*',
+			'*/review',
+			'application/review',
+			'',
+		])
+			expect(auditIntakeFiles([new File([''], 'a.bin', { type })], snapshot)).toEqual([
+				{ reason: 'format', index: 0 },
+			])
+		expect(
+			auditIntakeFiles([new File([''], 'review.PDF')], { ...snapshot, accept: ['.pdf'] }),
+		).toEqual([])
+		expect(
+			auditIntakeFiles(
+				[
+					new File(['abc'], 'valid.bin', { type: 'image/x-review~draft' }),
+					new File(['abcd'], 'bad.bin', { type: 'image/x:review' }),
+				],
+				{ ...snapshot, size: 3, count: 1 },
+			),
+		).toEqual([{ reason: 'count' }, { reason: 'format', index: 1 }, { reason: 'size', index: 1 }])
+	})
 	it('reads frozen native constraints and audits file metadata without MIME or extension guesswork', () => {
 		const { host, input } = renderIntakeFixture()
 		try {

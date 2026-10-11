@@ -951,7 +951,9 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 				? 'Plan a release'
 				: example.id === 'settings'
 					? 'Workspace preferences'
-					: 'Review the work',
+					: example.id === 'records'
+						? 'Review the work'
+						: example.title,
 		)
 		heading.id = `${example.id}-title`
 		section.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', example.lead))

@@ -13,6 +13,7 @@ import {
 	buildEscapes,
 	clickAccessible,
 	clickAccessibleWithin,
+	chooseAccessible,
 	createHarness,
 	createJournal,
 	createPortfolio,
@@ -41,9 +42,11 @@ import {
 	readStyle,
 	readValue,
 	resolveAccessible,
+	resolveFileInput,
 	resolveAccessibleWithin,
 	resolveRendered,
 	traverseAccessible,
+	traverseAccessibleWithin,
 	typeAccessible,
 	waitForFrame,
 	waitForAnimations,
@@ -153,6 +156,11 @@ const STATES: readonly string[] = Object.freeze([
 	'records-reviewed',
 	'records-undo',
 	'records-details',
+	'files-empty',
+	'files-selected',
+	'files-rejected',
+	'files-collapsed',
+	'files-restored',
 	'utility-screen',
 	'native-screen',
 	'overlay-screen',
@@ -197,6 +205,320 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('Files chooses local attachments through the native pointer picker and resizes the workspace', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Files')
+		expect(document.title).toBe(`Files · ${TITLE}`)
+		expect(readPerception('Files')).toContain(
+			'Choose files, review their details, and resize your workspace.',
+		)
+		expect(readPerception('Files status')).toBe('No files added.')
+		const input = resolveFileInput('Add files')
+		expect(input.type).toBe('file')
+		expect(input.disabled).toBe(false)
+		await PORTFOLIO.place('files-empty')
+		placed.add('files-empty')
+		await chooseAccessible('Add files', [
+			{ name: 'planning.txt', mime: 'text/plain', bytes: [80, 108, 97, 110] },
+		])
+		await waitForText(
+			'Files native pointer choice',
+			() => readPerception('Files status'),
+			'1 file added. 1 held on this page.',
+			{ exact: true },
+		)
+		expect(input.value).toBe('')
+		expect(input.files?.length).toBe(0)
+		expect(readPerception('File details')).toContain(
+			'Name planning.txt Declared type text/plain Size 4 bytes Last modified',
+		)
+		await waitForState('button', 'Select planning.txt, file-1', 'pressed=true')
+		await PORTFOLIO.place('files-selected')
+		placed.add('files-selected')
+		await chooseAccessible('Add files', [
+			{ name: 'unaccepted.exe', mime: 'application/octet-stream', bytes: [0] },
+		])
+		await waitForText(
+			'Files native refusal',
+			() => readPerception('Files status'),
+			'No files added. unaccepted.exe must be PDF, PNG, JPEG, or plain text.',
+			{ exact: true },
+		)
+		expect(readPerception('File list')).toContain('1 file')
+		expect(readPerception('File details')).toContain('planning.txt')
+		await PORTFOLIO.place('files-rejected')
+		placed.add('files-rejected')
+		await traverseAccessibleWithin('Files', 'separator', 'File list size')
+		const separator = resolveRendered('separator', 'File list size')
+		expect(separator.getAttribute('aria-valuenow')).toBe('45')
+		await pressKeys(OWN.width < 768 ? '{ArrowDown}' : '{ArrowRight}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('50')
+		await pressKeys('{Home}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('25')
+		expect(readRefusal('button', 'Smaller list')).toBe(
+			'Interactive target "Smaller list" is not visible and focus-reachable',
+		)
+		await clickAccessible('button', 'Larger list')
+		await clickAccessible('button', 'Smaller list')
+		expect(separator.getAttribute('aria-valuenow')).toBe('25')
+		expect(readName(requireValue(document.activeElement))).toBe('Smaller list')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('25')
+		await traverseAccessibleWithin('Files', 'separator', 'File list size')
+		await pressKeys('{End}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(readRefusal('button', 'Larger list')).toBe(
+			'Interactive target "Larger list" is not visible and focus-reachable',
+		)
+		await clickAccessible('button', 'Smaller list')
+		expect(separator.getAttribute('aria-valuenow')).toBe('65')
+		expect(readName(requireValue(document.activeElement))).toBe('Smaller list')
+		await clickAccessible('button', 'Larger list')
+		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		expect(readName(requireValue(document.activeElement))).toBe('Larger list')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		await clickAccessible('button', 'Hide list')
+		await waitForState('button', 'Show list', 'collapsed')
+		expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
+		expect(readRefusal('button', 'Select planning.txt, file-1')).toBe(
+			'Interactive target "Select planning.txt, file-1" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Smaller list')).toBe(
+			'Interactive target "Smaller list" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Larger list')).toBe(
+			'Interactive target "Larger list" is not visible and focus-reachable',
+		)
+		await pressKeys('{Shift>}{Tab}{/Shift}')
+		expect(readName(requireValue(document.activeElement))).toBe('Larger list')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('0')
+		await PORTFOLIO.place('files-collapsed')
+		placed.add('files-collapsed')
+		await clickAccessible('button', 'Show list')
+		await waitForState('button', 'Hide list', 'expanded')
+		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		await traverseAccessibleWithin('Files', 'separator', 'File list size')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('0')
+		await pressKeys('{Enter}')
+		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		await PORTFOLIO.place('files-restored')
+		placed.add('files-restored')
+		const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
+		const panes = requireValue(separator.parentElement)
+		const content = page.getByRole('region', { name: 'File details', exact: true }).element()
+		expect(readStyle(panes, 'flex-direction')).toBe(OWN.width < 768 ? 'column' : 'row')
+		expect(readStyle(content, 'overflow')).toBe('auto')
+		expect(readStyle(content, 'padding-top')).toBe('16px')
+		expect(screen.scrollWidth).toBeLessThanOrEqual(screen.clientWidth)
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
+		const subjects = [
+			input,
+			page.getByRole('button', { name: 'Select planning.txt, file-1', exact: true }).element(),
+			content,
+		]
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(
+				subjects.map((subject) => readContrast(subject)).filter((ratio) => ratio < 4.5),
+			).toEqual([])
+			expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+		const files = expandCaptures(
+			['files-empty', 'files-selected', 'files-rejected', 'files-collapsed', 'files-restored'],
+			[OWN],
+		)
+		expect(
+			PORTFOLIO.files.filter(
+				(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
+			),
+		).toEqual(files)
+		if (CAPTURE)
+			assert.deepEqual(
+				(await commands.showcaseFiles()).filter(
+					(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
+				),
+				[...files].sort(),
+			)
+		await commands.writeFile(
+			`tmp/journey/${VARIANT}-files.txt`,
+			[
+				VARIANT,
+				describeTree(screen),
+				describeFocus(screen),
+				`panes direction=${readStyle(panes, 'flex-direction')} height=${readStyle(panes, 'height')}`,
+				...subjects.map(
+					(subject) =>
+						`${readName(subject)} color=${readStyle(subject, 'color')} background=${readStyle(subject, 'background-color')} contrast=${readContrast(subject).toFixed(2)}`,
+				),
+				`paths=${PORTFOLIO.paths.filter((path) => path.includes('files-')).join(',')}`,
+			].join('\n'),
+		)
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
+
+	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
+		'Files keeps long names and native controls readable at 320',
+		async () => {
+			await buildJourney(OWN, false)
+			try {
+				await page.viewport(320, 844)
+				await clickContents('Files')
+				const name =
+					'Planning notes for the October workspace review and the follow-up file intake and pane sizing checks.txt'
+				await chooseAccessible(
+					'Add files',
+					[{ name, mime: 'text/plain', bytes: [78, 111, 116, 101] }],
+					{ keyboard: true },
+				)
+				await waitForText(
+					'Files 320 native choice',
+					() => readPerception('Files status'),
+					'1 file added. 1 held on this page.',
+					{ exact: true },
+				)
+				const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
+				const separator = resolveRendered('separator', 'File list size')
+				expect(separator.getAttribute('aria-orientation')).toBe('horizontal')
+				const input = resolveFileInput('Add files')
+				expect(readStyle(input, 'font-size')).toBe('16px')
+				expect(screen.scrollWidth).toBeLessThanOrEqual(screen.clientWidth)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
+				for (const region of ['File list', 'File details']) {
+					const content = page.getByRole('region', { name: region, exact: true }).element()
+					expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth)
+					expect(readPerception(region)).toContain(name)
+				}
+				const portfolio = createPortfolio({
+					states: ['files-reading'],
+					variants: [{ name: `${THEME}-320`, width: 320, height: 844 }],
+					variant: `${THEME}-320`,
+					directory: '../../../tmp/captures/files-focused',
+					enabled: CAPTURE,
+				})
+				const focused = new Set<string>()
+				await portfolio.place('files-reading')
+				focused.add('files-reading')
+				expect(focused).toEqual(new Set(['files-reading']))
+				expect(portfolio.files).toEqual([`files-reading--${THEME}-320.png`])
+				expect(portfolio.paths).toHaveLength(CAPTURE ? 1 : 0)
+				await commands.writeFile(
+					`tmp/journey/${VARIANT}-files-320.txt`,
+					[
+						`theme=${THEME} viewport=${innerWidth}x${innerHeight}`,
+						describeTree(screen),
+						describeFocus(screen),
+						`screen=${screen.clientWidth}/${screen.scrollWidth}`,
+						`input font=${readStyle(input, 'font-size')}`,
+						...portfolio.paths,
+					].join('\n'),
+				)
+			} finally {
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		60_000,
+	)
+
+	it('Files uses the native keyboard chooser, retains its session across navigation, and releases it on destruction', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Files')
+		await chooseAccessible('Add files', [{ name: 'same.txt', mime: 'text/plain', bytes: [65] }], {
+			keyboard: true,
+		})
+		await waitForText(
+			'Files native keyboard choice',
+			() => readPerception('Files status'),
+			'1 file added. 1 held on this page.',
+			{ exact: true },
+		)
+		await clickAccessible('button', 'Remove same.txt, file-1')
+		expect(readName(requireValue(document.activeElement))).toBe('Add files')
+		await chooseAccessible('Add files', [{ name: 'same.txt', mime: 'text/plain', bytes: [65] }], {
+			keyboard: true,
+		})
+		await waitForText(
+			'Files repeated native choice',
+			() => readPerception('Files status'),
+			'1 file added. 1 held on this page.',
+			{ exact: true },
+		)
+		await clickContents('Board')
+		expect(() => resolveFileInput('Add files')).toThrow(
+			'Native file target "Add files" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Reset files')).toBe(
+			'Interactive target "Reset files" is not visible and focus-reachable',
+		)
+		await clickContents('Files')
+		expect(readPerception('File details')).toContain('same.txt')
+		await waitForState('button', 'Select same.txt, file-2', 'pressed=true')
+		await chooseAccessible(
+			'Add files',
+			Array.from({ length: 5 }, (_, index) => ({
+				name: `batch-${index}.txt`,
+				mime: 'text/plain',
+				bytes: [66],
+			})),
+		)
+		await waitForText(
+			'Files accepts a batch',
+			() => readPerception('Files status'),
+			'5 files added. 6 held on this page.',
+			{ exact: true },
+		)
+		await chooseAccessible(
+			'Add files',
+			Array.from({ length: 4 }, (_, index) => ({
+				name: `final-${index}.txt`,
+				mime: 'text/plain',
+				bytes: [67],
+			})),
+		)
+		await waitForText(
+			'Files reaches its held limit',
+			() => readPerception('Files status'),
+			'4 files added. 10 held on this page.',
+			{ exact: true },
+		)
+		await chooseAccessible('Add files', [{ name: 'overflow.txt', mime: 'text/plain', bytes: [68] }])
+		await waitForText(
+			'Files held-list veto',
+			() => readPerception('Files status'),
+			'No files added. Hold up to 10 files on this page. Remove files or reset to make room.',
+			{ exact: true },
+		)
+		expect(readPerception('File list')).toContain('10 files')
+		await clickAccessible('button', 'Hide list')
+		await clickAccessible('button', 'Reset files')
+		await waitForText(
+			'Files clears its local session',
+			() => readPerception('Files status'),
+			'Files reset. No files added.',
+			{ exact: true },
+		)
+		expect(readName(requireValue(document.activeElement))).toBe('Add files')
+		expect(resolveRendered('separator', 'File list size').getAttribute('aria-valuenow')).toBe('45')
+		await waitForState('button', 'Hide list', 'expanded')
+		expect(readPerception('File list')).toContain('0 files')
+		destroyShowcase()
+		expect(() => resolveFileInput('Add files')).toThrow(
+			'No native file input has the accessible name "Add files"',
+		)
+		await buildShowcase()
+		await clickContents('Files')
+		expect(readPerception('Files status')).toBe('No files added.')
+		expect(readPerception('File list')).toContain('0 files')
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
 	it('arrives through native descendant entry with visible focus and closed component ownership', async () => {
 		await buildJourney(OWN, CAPTURE)
 		for (const id of ['overview-title', 'example-modal', 'board-editor']) {
@@ -2344,7 +2666,14 @@ describe('showcase journeys', () => {
 	it('J6 speaks no engine vocabulary', async () => {
 		try {
 			await buildJourney(OWN, false)
-			for (const destination of ['Overview', 'Board', 'Settings', 'Records', 'Reference']) {
+			for (const destination of [
+				'Overview',
+				'Board',
+				'Settings',
+				'Records',
+				'Files',
+				'Reference',
+			]) {
 				await clickContents(destination)
 				const text = readPage()
 				expect(text).toContain('Veneer')
@@ -2639,6 +2968,7 @@ describe('showcase refusals', () => {
 				'Board',
 				'Settings',
 				'Records',
+				'Files',
 				'Reference',
 				...SECTIONS.map(({ title }) => title),
 			]),

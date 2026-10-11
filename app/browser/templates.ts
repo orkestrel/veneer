@@ -118,6 +118,30 @@ export const RECORDS_TEMPLATE = `
 <output aria-label="Records status" class="d-block small mt-3" aria-live="polite">Records ready.</output>
 <p class="small mt-3 mb-0"><a href="#tables">Explore table components</a></p>`
 
+/** Holds the local file intake, external pane controls, and direct splitter anatomy. */
+export const FILES_TEMPLATE = `
+<div class="border rounded bg-body-tertiary p-3 mb-3" data-vn-intake="files-input">
+ <label class="form-label fw-semibold" for="files-input">Add files</label>
+ <input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help files-local">
+ <p id="files-help" class="form-text mb-2">PDF, PNG, JPEG, or plain text. Up to 5 MiB per file and 5 files per batch. Drop files here or choose them with Add files.</p>
+ <p id="files-local" class="small mb-0">Files stay on this page and are not uploaded. Reloading or resetting clears the list. Hold up to 10 files on this page.</p>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="File workspace actions">
+ <button type="button" class="btn btn-outline-secondary" data-files-smaller>Smaller list</button>
+ <button type="button" class="btn btn-outline-secondary" data-files-larger>Larger list</button>
+ <button type="button" class="btn btn-outline-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
+ <button type="button" class="btn btn-outline-secondary" data-files-reset>Reset files</button>
+</div>
+<div class="files-panes border rounded bg-body" data-vn-splitter>
+ <div id="files-primary" data-vn-pane="primary"><section class="files-content p-3" aria-label="File list">
+  <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h5 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
+  <p class="text-body-secondary" data-files-empty>No files added. Choose or drop files to start.</p><ul class="list-unstyled mb-0" data-files-list></ul>
+ </section></div>
+ <div data-vn-separator aria-label="File list size"></div>
+ <div data-vn-pane="secondary"><section class="files-content p-3" aria-label="File details"><h2 class="h5 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Select a file to review its details.</p></div></section></div>
+</div>
+<output aria-label="Files status" class="d-block small mt-3" aria-live="polite">No files added.</output>`
+
 /** Holds retained row controls whose labels are filled from record values. */
 export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="d-inline-block rounded-pill px-2 py-1 small text-nowrap" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand>Details</button></td>`
 

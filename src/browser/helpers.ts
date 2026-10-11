@@ -59,6 +59,7 @@ import {
 	PLACEMENT_NAMES,
 	TIP_TEMPLATES,
 	DRAG_SCROLL,
+	INTAKE_MIME,
 } from './constants.js'
 import { parseIntakeAccept, parsePopper } from './parsers.js'
 import {
@@ -1698,11 +1699,11 @@ export function auditIntakeFiles(
 			tokens !== undefined &&
 			tokens.length > 0 &&
 			!tokens.some((token) =>
-				token.startsWith('.')
+				token.startsWith('.') && !token.includes('/')
 					? file.name.toLowerCase().endsWith(token)
 					: token.endsWith('/*')
 						? file.type.toLowerCase().startsWith(token.slice(0, -1)) &&
-							/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/u.test(file.type.toLowerCase())
+							INTAKE_MIME.test(file.type.toLowerCase())
 						: file.type.toLowerCase() === token,
 			)
 		)

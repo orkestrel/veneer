@@ -7087,6 +7087,18 @@ export function dispatchIntakeSelection(input: HTMLInputElement, files: readonly
 	input.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
+/** Delivers real File references through a constructed drop handler fixture, without claiming OS drag.
+ * @param host - Connected intake host.
+ * @param files - Borrowed payload references.
+ */
+export function dispatchFilesDrop(host: HTMLElement, files: readonly File[]): void {
+	const transfer = new DataTransfer()
+	for (const file of files) transfer.items.add(file)
+	host.dispatchEvent(
+		new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }),
+	)
+}
+
 /** Builds explicit connected pane anatomy with the contracted physical flex geometry. */
 export function renderSplitterFixture(vertical = false): {
 	readonly host: HTMLDivElement

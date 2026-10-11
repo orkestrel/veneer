@@ -1,4 +1,5 @@
 import type { TableRow } from '@orkestrel/table'
+import type { IntakeIssue } from '@src/browser'
 import type {
 	Breakpoint,
 	CopyReading,
@@ -12,6 +13,34 @@ import type {
 import { isError } from '@orkestrel/contract'
 import { BREAKPOINTS, COPY_STATUS, THEMES, WAKE_STATUS } from './constants.js'
 import { RECORD_ROW_TEMPLATE } from './templates.js'
+
+/** Formats bytes without implying a content inspection.
+ * @param size - Native file byte length.
+ * @returns The byte count and its readable binary unit.
+ * @example
+ * describeFileSize(1024) // '1024 bytes (1 KiB)'
+ */
+export function describeFileSize(size: number): string {
+	if (size < 1024) return `${size} ${size === 1 ? 'byte' : 'bytes'}`
+	const divisor = size < 1024 * 1024 ? 1024 : 1024 * 1024
+	return `${size} bytes (${Number((size / divisor).toFixed(2))} ${divisor === 1024 ? 'KiB' : 'MiB'})`
+}
+
+/** Translates an intake issue into a plain-language refusal.
+ * @param issue - Engine-owned validation issue.
+ * @param files - Borrowed files of the rejected batch.
+ * @returns A sentence naming the refused constraint.
+ * @example
+ * describeFileRefusal({ reason: 'count' }, []) // 'Choose up to 5 files per batch.'
+ */
+export function describeFileRefusal(issue: IntakeIssue, files: readonly File[]): string {
+	const file = issue.index === undefined ? undefined : files[issue.index]
+	const subject = file === undefined ? 'A file' : file.name
+	if (issue.reason === 'count') return 'Choose up to 5 files per batch.'
+	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
+	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
+	return 'A dropped entry could not be read as a file. Choose files with Add files instead.'
+}
 
 /** Patches a retained record row without replacing its focusable controls.
  * @param element - Binding-owned row.

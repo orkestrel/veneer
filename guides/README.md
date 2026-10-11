@@ -3,7 +3,7 @@
 The indexes connect the package contract to its source, proofs, and application showcases.
 
 The [browser workbench](veneer.md#showcase) combines a session Board, device-local Settings,
-session Records, and the complete Bootstrap reference. Its [design context](../DESIGN.md) and
+session Records, local Files, and the complete Bootstrap reference. Its [design context](../DESIGN.md) and
 [behavior contract](../UX-CONTRACT.md) describe the shared composition.
 
 ## By concept
@@ -23,6 +23,9 @@ tests, and showcase for each surface:
   [tests/src/browser](../tests/src/browser), [Browser](../showcase/browser.html).
 - Form presentation: [Form presentation](veneer.md#form-presentation), [VeneerForm](../src/browser/VeneerForm.ts), [proofs](../tests/src/browser/VeneerForm.test.ts).
 - Table presentation: [Table presentation](veneer.md#table-presentation), [VeneerTable](../src/browser/VeneerTable.ts), [proofs](../tests/src/browser/VeneerTable.test.ts).
+- File intake: [File intake](veneer.md#file-intake), [Intake](../src/browser/Intake.ts), [proofs](../tests/src/browser/Intake.test.ts), [Browser](../showcase/browser.html).
+- Pane interaction: [Pane interaction](veneer.md#pane-interaction), [Splitter](../src/browser/Splitter.ts), [proofs](../tests/src/browser/Splitter.test.ts), [Browser](../showcase/browser.html).
+- Files composition: [Showcase](veneer.md#showcase), [Files](../app/browser/Files.ts), [Files proofs](../tests/app/browser/Files.test.ts) with [native chooser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
   [tests/src/vue](../tests/src/vue), [Vue](../showcase/vue.html).
 - The `./bootstrap` sheet: [Bootstrap sheet](veneer.md#bootstrap-sheet),

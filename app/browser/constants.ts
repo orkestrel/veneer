@@ -54,6 +54,8 @@ export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
 	'board-card',
 	'board-target',
 	'settings-feedback',
+	'files-panes',
+	'files-content',
 ])
 
 /**
@@ -89,7 +91,19 @@ export const EXAMPLE_SECTIONS: readonly Section[] = Object.freeze([
 		group: 'examples',
 		lead: 'Find, compare, and review a session of sample work.',
 	},
+	{
+		id: 'files',
+		title: 'Files',
+		group: 'examples',
+		lead: 'Choose files, review their details, and resize your workspace.',
+	},
 ])
+
+/** Bounds admitted file bytes, batch count, and the page-session attachment count. */
+export const FILE_LIMITS = Object.freeze({ size: 5 * 1024 * 1024, count: 5, held: 10 })
+
+/** Fixes the file list's expanded percentage bounds and keyboard step. */
+export const FILE_PANES = Object.freeze({ size: 45, min: 25, max: 70, step: 5 })
 
 /** Declares grouped movement commands with their visible glyphs and complete labels. */
 export const BOARD_MOVEMENTS: readonly BoardMovement[] = Object.freeze([

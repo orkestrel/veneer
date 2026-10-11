@@ -412,6 +412,17 @@ export const INTAKE_EVENTS: Readonly<Record<keyof IntakeEventMap, string>> = Obj
 	refuse: 'refuse.vn.intake',
 })
 
+/**
+ * Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.
+ * @remarks
+ * Uses the HTTP token code points defined by the MIME Sniffing Standard. Whole-component
+ * wildcards are excluded here; Intake admits only its explicit image, audio, and video families.
+ * @example
+ * INTAKE_MIME.test('application/x-review~draft') // true
+ */
+export const INTAKE_MIME =
+	/^(?!\*\/|[^/]+\/\*$)[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+$(?![\s\S])/u
+
 /** Maps pane interaction hooks to their wire events. */
 export const SPLITTER_EVENTS: Readonly<Record<keyof SplitterEventMap, string>> = Object.freeze({
 	start: 'start.vn.splitter',

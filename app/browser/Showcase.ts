@@ -3,6 +3,7 @@ import workbench from './styles.css?raw'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
+import { Files } from './Files.js'
 import { Settings } from './Settings.js'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
@@ -39,6 +40,7 @@ export class Showcase {
 	#board: Board | undefined
 	#reference: Reference | undefined
 	#records: Records | undefined
+	#files: Files | undefined
 	#settings: Settings | undefined
 
 	#navigation: OffcanvasInterface | undefined
@@ -166,6 +168,8 @@ export class Showcase {
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
 		if (records !== null) this.#records = new Records(records)
+		const files = page.querySelector<HTMLElement>('#files')
+		if (files !== null) this.#files = new Files(files)
 		const settings = page.querySelector<HTMLElement>('#settings')
 		if (settings !== null) this.#settings = new Settings(settings)
 		for (const screen of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
@@ -212,6 +216,8 @@ export class Showcase {
 		this.#board = undefined
 		this.#records?.destroy()
 		this.#records = undefined
+		this.#files?.destroy()
+		this.#files = undefined
 		this.#settings?.destroy()
 		this.#settings = undefined
 		this.#navigation?.destroy()
@@ -391,7 +397,7 @@ export class Showcase {
 		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			entry.hidden = entry !== screen
 		if (opening !== null) opening.hidden = !overview
-		const examples = ['board', 'settings', 'records'].includes(name)
+		const examples = ['board', 'settings', 'records', 'files'].includes(name)
 		page.dataset.workbenchArea =
 			name === 'missing' ? 'missing' : examples ? 'examples' : 'reference'
 		const navigation = page.querySelector<HTMLElement>('[data-workbench-examples]')
@@ -408,6 +414,7 @@ export class Showcase {
 			else link.removeAttribute('aria-current')
 		}
 		this.#reference?.reveal(screen)
+		if (name === 'files') this.#files?.reveal()
 		if (
 			target !== null &&
 			target.id !== name &&

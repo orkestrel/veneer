@@ -3,6 +3,9 @@ import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	DIALOG_STATUS,
+	EXAMPLE_SECTIONS,
+	FILE_LIMITS,
+	FILE_PANES,
 	ENGINE_ROWS,
 	ENGINE_SECTION,
 	FRAGMENTS,
@@ -299,6 +302,16 @@ describe('ENGINE_ROWS', () => {
 })
 
 describe('choices', () => {
+	it('declares the Files destination and its independent file and pane policy', () => {
+		expect(EXAMPLE_SECTIONS.find(({ id }) => id === 'files')).toEqual({
+			id: 'files',
+			title: 'Files',
+			group: 'examples',
+			lead: 'Choose files, review their details, and resize your workspace.',
+		})
+		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
+		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 70, step: 5 })
+	})
 	it('labels the color-mode buttons and titles the page', () => {
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },

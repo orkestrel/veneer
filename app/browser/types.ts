@@ -1,5 +1,11 @@
 import type { FormValues } from '@orkestrel/form'
 
+/** Carries a stable page-session identity and a borrowed native file. */
+export interface Attachment {
+	readonly id: string
+	readonly file: File
+}
+
 /** Names the database used by one Settings section. */
 export interface SettingsOptions {
 	readonly database?: string
