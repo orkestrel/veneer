@@ -1270,12 +1270,30 @@ describe('Showcase', () => {
 					)
 					if (width === 1280) {
 						scrollBy({
-							top: sticky.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+							top: sticky.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
 							behavior: 'instant',
 						})
 						await waitForFrame()
-						assert.equal(sticky.getBoundingClientRect().top, header.getBoundingClientRect().bottom)
-						assert.equal(sticky.getBoundingClientRect().bottom, innerHeight)
+						const shell = requireValue(
+							sticky.closest('.workbench-sidebar')?.parentElement?.parentElement,
+						)
+						const start = Number.parseFloat(readStyle(shell, 'padding-top'))
+						const end = Number.parseFloat(readStyle(shell, 'padding-bottom'))
+						const flow = shell.getBoundingClientRect().top + start
+						assert.equal(
+							sticky.getBoundingClientRect().top,
+							Math.max(header.getBoundingClientRect().bottom, flow),
+						)
+						assert.equal(
+							sticky.getBoundingClientRect().height +
+								header.getBoundingClientRect().height +
+								start +
+								end,
+							innerHeight,
+						)
+						assert.isAtMost(sticky.getBoundingClientRect().bottom + end, innerHeight)
+						if (name === 'Live components')
+							assert.isBelow(flow, header.getBoundingClientRect().bottom)
 					}
 					console.info(
 						'contents offset',
