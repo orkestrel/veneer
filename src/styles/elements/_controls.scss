@@ -1,0 +1,121 @@
+@use 'sass:list';
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+// Exact class tokens preserve Bootstrap 5.3.8's component skins without excluding utilities.
+// Attribute membership expresses admission, rather than declaring another component class.
+$components: (
+	'btn',
+	'btn-sm',
+	'btn-lg',
+	'btn-link',
+	'btn-check',
+	'btn-close',
+	'btn-close-white',
+	'navbar-toggler',
+	'accordion-button',
+	'page-link',
+	'nav-link',
+	'dropdown-item',
+	'dropdown-toggle',
+	'dropdown-toggle-split',
+	'list-group-item',
+	'list-group-item-action',
+	'carousel-control-prev',
+	'carousel-control-next',
+	'form-control',
+	'form-control-sm',
+	'form-control-lg',
+	'form-control-plaintext',
+	'form-control-color',
+	'form-select',
+	'form-select-sm',
+	'form-select-lg',
+	'form-check-input',
+	'form-range'
+);
+$exclusions: ();
+
+@each $component in $components {
+	$exclusions: list.append($exclusions, "[class~='#{$component}']", comma);
+}
+
+@each $key, $value in maps.$theme-colors {
+	$exclusions: list.append($exclusions, "[class~='btn-#{$key}']", comma);
+	$exclusions: list.append($exclusions, "[class~='btn-outline-#{$key}']", comma);
+	$exclusions: list.append($exclusions, "[class~='list-group-item-#{$key}']", comma);
+}
+
+// Indicators have no component class of their own. Their explicit engine marker is local.
+$button: ':where(button:not(#{$exclusions}, [data-bs-slide-to]))';
+$fields: 'textarea', 'select', 'input:not([type])', 'input[type=""]';
+
+@each $type in text, search, email, url, tel, password, number, date, time, datetime-local {
+	$fields: list.append($fields, 'input[type="#{$type}" i]', comma);
+}
+
+$field: ':where(:is(#{$fields}):not(#{$exclusions}))';
+$padding: map.get(maps.$spacers, 3);
+
+@layer elements {
+	#{$button},
+	#{$field} {
+		padding: calc(#{$padding} * 0.375) calc(#{$padding} * 0.75);
+		font-family: var(--bs-body-font-family);
+		font-size: var(--bs-body-font-size);
+		font-weight: var(--bs-body-font-weight);
+		line-height: var(--bs-body-line-height);
+		color: var(--bs-body-color);
+		background-color: var(--bs-body-bg);
+		border: var(--bs-border-width) solid var(--bs-secondary-color);
+		border-radius: var(--bs-border-radius);
+	}
+
+	#{$button} {
+		display: inline-block;
+		text-align: center;
+		vertical-align: middle;
+		background-color: var(--bs-tertiary-bg);
+	}
+
+	#{$button}:where(:is(:hover, :active):not(:disabled)) {
+		background-color: var(--bs-secondary-bg);
+	}
+
+	#{$field} {
+		display: block;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		min-height: calc(
+			1em * var(--bs-body-line-height) + #{$padding} * 0.75 + var(--bs-border-width) * 2
+		);
+	}
+
+	#{$field}::placeholder {
+		color: var(--bs-secondary-color);
+		opacity: 1;
+	}
+
+	#{$field}:where([readonly]) {
+		background-color: var(--bs-tertiary-bg);
+	}
+
+	#{$button}:where(:disabled),
+	#{$field}:where(:disabled) {
+		color: var(--bs-secondary-color);
+		background-color: var(--bs-secondary-bg);
+		cursor: default;
+	}
+
+	// Native validation stays quiet until the browser reports user interaction.
+	#{$field}:where(:user-invalid) {
+		border-color: var(--bs-form-invalid-color);
+	}
+
+	#{$button}:where(:focus-visible),
+	#{$field}:where(:focus-visible) {
+		outline: var(--bs-focus-ring-width) solid var(--bs-primary);
+		outline-offset: var(--bs-border-width);
+	}
+}

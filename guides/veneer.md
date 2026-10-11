@@ -2438,12 +2438,13 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                  | Layer         | Rules                                                                 |
-| ------------------------ | ------------- | --------------------------------------------------------------------- |
-| `surfaces/_drag.scss`    | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
-| `composables/_drag.scss` | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
-| `composables/_sort.scss` | `composables` | The sorted table header's direction mark                              |
-| `modifiers/_drag.scss`   | `modifiers`   | The sortable's `drag-KEY` variant classes                             |
+| Partial                   | Layer         | Rules                                                                 |
+| ------------------------- | ------------- | --------------------------------------------------------------------- |
+| `elements/_controls.scss` | `elements`    | Neutral defaults on admitted individual controls                      |
+| `surfaces/_drag.scss`     | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
+| `composables/_drag.scss`  | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
+| `composables/_sort.scss`  | `composables` | The sorted table header's direction mark                              |
+| `modifiers/_drag.scss`    | `modifiers`   | The sortable's `drag-KEY` variant classes                             |
 
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs, and
 § Table column sort states the sort mark and its proofs. Each partial writes its folder's layer a
@@ -2457,9 +2458,11 @@ case, and the
 pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references alone and calls none
 of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
 declarations outside every layer. The `modifiers/_drag.scss` partial loads
-`src/bootstrap/_maps.scss` for the keys and values of its variant classes, and every other partial
-loads nothing from `src/bootstrap`. A partial reads the token that a Bootstrap class already varies
-on its host instead of generating a rule per variant. Where no Bootstrap class varies a color on
+`src/bootstrap/_maps.scss` for the keys and values of its variant classes. The
+`elements/_controls.scss` partial reads that module's spacer scale and theme-color keys for its
+component exclusions. Every other partial loads nothing from `src/bootstrap`. A partial reads the
+token that a Bootstrap class already varies on its host instead of generating a rule per variant.
+Where no Bootstrap class varies a color on
 the host, as for the sortable's line, over tint, and outline, the partial generates one variant
 class per key with one `@each` over the keys of a Bootstrap map. Every `transition` declaration
 goes through the `transition` mixin, which writes `transition: none` under
@@ -2531,6 +2534,59 @@ Your overrides over the sheet resolve as the following table states:
 | A rule in a layer later in the order                                         | Wins over an earlier layer at any specificity                                                                                                   | `resolves the same cascade in all 6 sheet permutations`                                                                                                |
 | A Bootstrap utility on the same element and property                         | Wins over the sheet's declaration, because the utility is `!important` outside every layer                                                      | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`                           |
 | An unlayered `--vn-drag-color` declaration on a host with a `drag-KEY` class | Wins over the class on the host and on every item without its own `data-bs-theme`; an item with its own `data-bs-theme` keeps the class's color | `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors` |
+
+### Element-local control defaults
+
+Load `./bootstrap` and `./styles` together. The styles sheet gives an ordinary `button` a neutral
+surface and gives `textarea`, `select`, and text-like `input` elements a full-width field treatment.
+The admitted input types are `text`, `search`, `email`, `url`, `tel`, `password`, `number`, `date`,
+`time`, and `datetime-local`, including case variants. An omitted or empty `type` also receives
+the treatment. Checkbox, radio, range, color, file, hidden, button, submit, reset, image, month,
+week, and unrecognized input types stay outside it. Selects retain the browser's arrow and picker.
+
+Each rule styles only its matched element. Ancestors never admit a skin or create a page layout.
+Bootstrap Reboot still owns ordinary text, links, lists, and tables. Table cells and rows,
+input groups, floating labels, and validation feedback require their Bootstrap component classes.
+An ordinary control nested inside those structures receives only its own neutral skin.
+
+Exact same-element class tokens exclude a control from the default:
+
+- `btn`, `btn-sm`, `btn-lg`, `btn-link`, `btn-check`, `btn-close`, and `btn-close-white`;
+- `btn-KEY`, `btn-outline-KEY`, and `list-group-item-KEY` for each Bootstrap theme-color key;
+- `navbar-toggler`, `accordion-button`, `page-link`, `nav-link`, `dropdown-item`,
+  `dropdown-toggle`, `dropdown-toggle-split`, `list-group-item`, and `list-group-item-action`;
+- `carousel-control-prev` and `carousel-control-next`;
+- `form-control`, `form-control-sm`, `form-control-lg`, `form-control-plaintext`,
+  `form-control-color`, `form-select`, `form-select-sm`, `form-select-lg`, `form-check-input`,
+  and `form-range`.
+
+A button carrying `data-bs-slide-to` also stays outside the skin because Bootstrap carousel
+indicators have no component class on the button. A `data-bs-target` alone does not exclude an
+ordinary collapse or modal trigger. Use the complete Bootstrap indicator markup, including its
+slide marker, for an indicator.
+
+Utility-only classes preserve the default. Compose margin, width, display, text, color, padding,
+and border utilities normally; their important declarations win on the properties they own.
+Unrelated classes and names that merely contain a component name also preserve the default.
+Admission and state selectors use `:where()` in the `elements` layer, so an element selector in
+that same layer can override them even when loaded earlier, after the shared layer-order statement.
+No class or custom-property registry
+entry is added by these defaults.
+
+The skin reads Bootstrap's body, adaptive surface, secondary foreground, radius, border-width,
+focus-ring, and validation tokens. Disabled controls use the secondary surface and foreground.
+Read-only fields keep their dimensions and use the tertiary surface. Native `:user-invalid`
+changes the border after browser validation; a pristine required field remains neutral. Keyboard
+focus uses a visible outline. The skin adds no script, validation messages, or compound behavior.
+
+The [control proofs](../tests/src/styles/elements/controls.test.ts) compare resolved Bootstrap
+components and variants with and without the styles sheet, and exercise utilities, native states,
+nested semantics, light and dark modes, and narrow layouts. Removing the close-button exclusion
+changes its measured padding; a classless-only admission control loses utility-bearing defaults.
+The same-layer override proof detects raised admission specificity. This follows the canonical
+`enterprise-veneer` element-local composition procedure and `enterprise-bootstrap` component,
+token, native-affordance, and color-mode guidance. Application journeys and visual acceptance
+belong to the consuming interface.
 
 ## Theme packs
 

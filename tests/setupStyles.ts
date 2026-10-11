@@ -3,7 +3,150 @@ import { requireValue } from '@orkestrel/test'
 import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
-import { collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+import { collectLeaves, collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
+
+/** Names the input types admitted by the element-local control skin. */
+export const CONTROL_INPUTS = Object.freeze([
+	'text',
+	'search',
+	'email',
+	'url',
+	'tel',
+	'password',
+	'number',
+	'date',
+	'time',
+	'datetime-local',
+])
+
+/** Names native controls whose distinct anatomy stays outside the semantic skin. */
+export const CONTROL_EXCLUDED_INPUTS = Object.freeze([
+	'checkbox',
+	'radio',
+	'range',
+	'color',
+	'file',
+	'hidden',
+	'button',
+	'submit',
+	'reset',
+	'image',
+	'month',
+	'week',
+])
+
+/** Names resolved properties that distinguish the control's paint, geometry, and native affordance. */
+export const CONTROL_PROPERTIES = Object.freeze([
+	'display',
+	'width',
+	'height',
+	'min-width',
+	'max-width',
+	'padding',
+	'margin',
+	'font-family',
+	'font-size',
+	'font-weight',
+	'line-height',
+	'color',
+	'background-color',
+	'background-image',
+	'background-size',
+	'border-width',
+	'border-style',
+	'border-color',
+	'border-radius',
+	'box-shadow',
+	'outline-width',
+	'outline-style',
+	'outline-color',
+	'outline-offset',
+	'appearance',
+	'opacity',
+	'cursor',
+	'text-align',
+	'vertical-align',
+])
+
+/**
+ * Reads a control's resolved paint, geometry, and native affordance.
+ * @param element - The mounted control.
+ * @returns Values indexed by their CSS property names.
+ * @example
+ * ```ts
+ * readControlStyles(document.createElement('button'))['display']
+ * ```
+ */
+export function readControlStyles(element: Element): Readonly<Record<string, string>> {
+	return Object.fromEntries(
+		CONTROL_PROPERTIES.map((property) => [property, readStyle(element, property)]),
+	)
+}
+
+/**
+ * Builds Bootstrap control fixtures from the shipped class registry.
+ * @returns Component markup with a data-control marker on the measured element.
+ * @example
+ * ```ts
+ * buildControlComponents().some((markup) => markup.includes('btn-close')) // true
+ * ```
+ */
+export function buildControlComponents(): readonly string[] {
+	const components = CLASS_NAMES.bootstrap.components
+	const buttons = collectLeaves(components.btn)
+		.filter(([path]) => !['group', 'toolbar', 'check'].includes(path[0] ?? ''))
+		.map(([, name]) => name)
+	const entries = buttons.flatMap((name) => [
+		`<button data-control class="${name}">Action</button>`,
+		`<button data-control class="${components.btn.base} ${name}">Action</button>`,
+	])
+	for (const [parent, name] of [
+		[components.navbar.base, components.navbar.toggler.base],
+		[components.accordion.base, components.accordion.button],
+		[components.pagination.base, components.page.link],
+		[`${components.nav.base} ${components.nav.tabs}`, components.nav.link],
+		[`${components.nav.base} ${components.nav.pills}`, `${components.nav.link} active`],
+		[components.dropdown.menu.base, components.dropdown.item.base],
+		[components.dropdown.base, components.dropdown.toggle.base],
+		[components.dropdown.base, components.dropdown.toggle.split],
+		[components.list.group.base, components.list.group.item.base],
+		[
+			components.list.group.base,
+			`${components.list.group.item.base} ${components.list.group.item.action}`,
+		],
+		[components.carousel.base, components.carousel.control.prev.base],
+		[components.carousel.base, components.carousel.control.next.base],
+	])
+		entries.push(
+			`<div class="${parent}"><button data-control class="${name}">Action</button></div>`,
+		)
+	for (const [, name] of collectLeaves(components.list.group.item)) {
+		entries.push(
+			`<div class="${components.list.group.base}"><button data-control class="${components.list.group.item.base} ${name}">Action</button></div>`,
+		)
+		entries.push(`<button data-control class="${name}">Action</button>`)
+	}
+	for (const [, name] of collectLeaves(components.form.control)) {
+		entries.push(`<input data-control class="${name}" value="Value">`)
+		entries.push(
+			`<textarea data-control class="${components.form.control.base} ${name}">Value</textarea>`,
+		)
+	}
+	for (const [, name] of collectLeaves(components.form.select))
+		entries.push(`<select data-control class="${name}"><option>Choice</option></select>`)
+	entries.push(
+		`<div class="${components.carousel.indicators}"><button data-control data-bs-target="#slides" data-bs-slide-to="0" class="active" aria-label="Slide"></button></div>`,
+		'<div class="input-group"><span class="input-group-text">Name</span><input data-control class="form-control" value="Value"><button class="btn btn-primary">Save</button></div>',
+		'<div class="form-floating"><input data-control class="form-control" placeholder="Name" value="Value"><label>Name</label></div>',
+		'<div class="was-validated"><input data-control class="form-control" required></div>',
+		'<input data-control class="form-control is-invalid" required>',
+		'<select data-control class="form-select is-valid"><option>Choice</option></select>',
+		'<input data-control class="form-control" readonly value="Locked">',
+		'<input data-control class="form-control" disabled value="Disabled">',
+		'<button data-control class="btn btn-primary" disabled>Disabled</button>',
+	)
+	return entries
+}
 
 /**
  * Collects declared CSSOM class names through every grouping and style-rule depth.

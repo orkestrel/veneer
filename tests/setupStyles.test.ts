@@ -28,6 +28,8 @@ import {
 	readDragItem,
 	buildSortTable,
 	readSortMark,
+	readControlStyles,
+	buildControlComponents,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
 
@@ -35,6 +37,34 @@ const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
 describe('CSSOM instruments', () => {
+	it('reads control geometry and paint and detects a changed declaration', () => {
+		const fixture = render('<button>Action</button>')
+		teardown.add(() => fixture.remove())
+		const button = requireValue(fixture.querySelector('button'))
+		const before = readControlStyles(button)
+		const control = adoptSheet('button { padding: 19px; border-radius: 23px }')
+		teardown.add(() => control.release())
+		expect(readControlStyles(button)).not.toEqual(before)
+		expect(readControlStyles(button)).toMatchObject({ padding: '19px', 'border-radius': '23px' })
+	})
+
+	it('builds measured Bootstrap component fixtures including compound forms and indicators', () => {
+		const markup = buildControlComponents()
+		expect(markup.some((entry) => entry.includes('btn-close'))).toBe(true)
+		expect(markup.some((entry) => entry.includes('btn-outline-danger'))).toBe(true)
+		expect(markup.some((entry) => entry.includes('form-floating'))).toBe(true)
+		expect(markup.some((entry) => entry.includes('input-group'))).toBe(true)
+		expect(markup.some((entry) => entry.includes('data-bs-slide-to'))).toBe(true)
+		for (const entry of markup) {
+			const fixture = render(entry)
+			try {
+				expect(fixture.querySelectorAll('[data-control]')).toHaveLength(1)
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
+
 	it('reads classes at every layer and nesting depth and round-trips escaped identifiers', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(CLASS_SHEET_SAMPLE)
