@@ -2502,64 +2502,55 @@ describe('showcase journeys', () => {
 })
 
 describe('showcase refusals', () => {
-	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
-		'reaches every rendered enabled control through its native Tab and pointer routes',
-		async () => {
+	it.each(
+		JOURNEY_PLACEMENTS.shared
+			.filter((variant) => variant === VARIANT)
+			.flatMap(() => [
+				'Overview',
+				'Board',
+				'Settings',
+				'Records',
+				'Reference',
+				...SECTIONS.map(({ title }) => title),
+			]),
+	)(
+		'reaches every rendered enabled control through its native Tab and pointer routes in %s',
+		async (destination) => {
 			try {
 				await buildJourney(OWN, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
-				const visited = new Set<string>()
-				for (const destination of [
-					'Overview',
-					'Board',
-					'Settings',
-					'Records',
-					'Reference',
-					...SECTIONS.map(({ title }) => title),
-				]) {
-					await clickContents(destination)
-					visited.add(destination)
-					const stops = collectShowcaseTabStops()
-					await traverseAccessible('Skip to content')
-					const reached = await walkShowcaseFocus()
-					expect(stops.length).toBeGreaterThan(0)
-					expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
-					const controls = collectShowcaseControls()
-					const withheld = controls.filter((control) =>
-						control.matches(':disabled, .disabled, [aria-disabled="true"]'),
-					)
-					expect(withheld.filter(isReachable).map(readName)).toEqual([])
-					const blocked: string[] = []
-					for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
-						if (getComputedStyle(control).pointerEvents === 'none') {
-							if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
-								assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
-								continue
-							}
-							assert.isNotNull(control.closest('#interactions'))
+				await clickContents(destination)
+				expect(document.title).toBe(`${destination} · ${TITLE}`)
+				const stops = collectShowcaseTabStops()
+				await traverseAccessible('Skip to content')
+				const reached = await walkShowcaseFocus()
+				expect(stops.length).toBeGreaterThan(0)
+				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
+				const controls = collectShowcaseControls()
+				const withheld = controls.filter((control) =>
+					control.matches(':disabled, .disabled, [aria-disabled="true"]'),
+				)
+				expect(withheld.filter(isReachable).map(readName)).toEqual([])
+				const blocked: string[] = []
+				for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
+					if (getComputedStyle(control).pointerEvents === 'none') {
+						if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
+							assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
 							continue
 						}
-						if (control.matches('.visually-hidden-focusable')) continue
-						if (!(await readShowcasePointer(control))) blocked.push(readName(control))
+						assert.isNotNull(control.closest('#interactions'))
+						continue
 					}
-					expect(blocked).toEqual([])
+					if (control.matches('.visually-hidden-focusable')) continue
+					if (!(await readShowcasePointer(control))) blocked.push(readName(control))
 				}
-				expect(visited).toEqual(
-					new Set([
-						'Overview',
-						'Board',
-						'Settings',
-						'Records',
-						'Reference',
-						...SECTIONS.map(({ title }) => title),
-					]),
-				)
+				expect(blocked).toEqual([])
 				proven.add('Refusal')
 			} finally {
 				await parkShowcasePointer()
 			}
 		},
-		300_000,
+		120_000,
 	)
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'keeps every shipped disabled engine route unchanged after activation',
