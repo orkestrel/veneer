@@ -2688,8 +2688,7 @@ the Settings task. Borders, Gutters, and Shadows therefore retain their fragment
 Fragment caption class lists pass through `createClassList`, and caption code receives
 `text-body-secondary text-nowrap`. A `Section` entry has no caption field, and an `Owner` row
 has no note field; explanatory content belongs to the retained fragments. See the
-[section factory](../app/browser/factories.ts), [fragment declaration](../app/browser/constants.ts),
-and [app types](../app/browser/types.ts).
+`app/browser/factories.ts`, `app/browser/constants.ts`, and `app/browser/types.ts`.
 
 The following cases pin the coverage:
 
