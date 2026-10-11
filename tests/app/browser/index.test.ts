@@ -5,6 +5,7 @@ describe('app browser entry', () => {
 	it('exports the showcase constants, templates, helpers, factories, and entity', () => {
 		expect(Object.keys(entry)).toStrictEqual([
 			'BOARD_COLUMNS',
+			'BOARD_MOVEMENTS',
 			'BOARD_TEMPLATE',
 			'BREAKPOINTS',
 			'Board',
@@ -18,8 +19,10 @@ describe('app browser entry', () => {
 			'FRAGMENTS',
 			'GROUPS',
 			'ICONS',
+			'MISSING_TEMPLATE',
 			'NAMED_TEMPLATES',
 			'NATIVE_GROUP',
+			'OVERVIEW_TEMPLATE',
 			'OWNERSHIP',
 			'PREFERENCES_DATABASE',
 			'PREFERENCES_ID',
@@ -31,6 +34,7 @@ describe('app browser entry', () => {
 			'RECORD_ROWS',
 			'RECORD_ROW_TEMPLATE',
 			'RECORD_SCHEMA',
+			'REFERENCE_TEMPLATE',
 			'Records',
 			'Reference',
 			'SECTIONS',

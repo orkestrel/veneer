@@ -25,16 +25,18 @@ import {
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
-import { parkShowcasePointer } from '../../setupBrowser.js'
+import { clickContents, parkShowcasePointer } from '../../setupBrowser.js'
 
 describe('application browser entry', () => {
 	it('keeps entry components through a persisted pagehide and destroys them on a later departure', async () => {
+		history.replaceState(null, '', location.pathname + location.search)
 		await requireValue(
 			import.meta.glob('../../../app/browser/main.ts', { query: '?persisted-entry' })[
 				'../../../app/browser/main.ts'
 			],
 		)()
 		try {
+			await clickContents('Live components')
 			const wake = createWake(requireValue(document.getElementById('dispatch-checklist')))
 			const fullscreen = createFullscreen(
 				requireValue(document.getElementById('fullscreen-preview')),
@@ -91,6 +93,7 @@ describe('application browser entry', () => {
 	})
 
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
+		history.replaceState(null, '', location.pathname + location.search)
 		await import('../../../app/browser/main.js')
 		const root = requireValue(document.getElementById('engine-demo'))
 		const main = requireValue(root.closest('main'))
@@ -108,10 +111,13 @@ describe('application browser entry', () => {
 			{ signal: listening.signal },
 		)
 		try {
+			await clickContents('Alerts')
+			const exportLink = page.getByRole('link', { name: 'Open the export', exact: true }).element()
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true]])
-			expect(document.title).toBe(TITLE)
-			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 })
+			await clickContents('Live components')
+			expect(document.title).toBe(`Live components · ${TITLE}`)
+			const heading = page.getByRole('heading', { name: 'Live components', exact: true, level: 1 })
 			expect(isRendered(heading.element())).toBe(true)
 			expect(document.getElementById('veneer-bootstrap')?.parentElement).toBe(document.head)
 			// A static specimen keeps its backdrop inside its frame; a page-wide backdrop on arrival shows
@@ -194,6 +200,7 @@ describe('application browser entry', () => {
 			// The departed showcase removes its page, so the controls are mounted again to prove that
 			// neither the engine nor the showcase still answers them.
 			document.body.append(main)
+			main.append(exportLink)
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true], [false]])
 			await page.getByRole('button', { name: 'Toggle selection', exact: true }).click()
