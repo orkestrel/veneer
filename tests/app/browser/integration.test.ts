@@ -2110,18 +2110,25 @@ describe('showcase statecharts', () => {
 					)
 					throw cause
 				} finally {
+					console.info(
+						'Statechart outcome',
+						JSON.stringify({
+							variant: VARIANT,
+							family: table.family,
+							status: harness.status,
+							total: harness.total,
+							passed: harness.passed,
+							failed: harness.failed,
+							rows: [...harness.root.querySelectorAll(`[${STATECHART_ATTRIBUTES.scenario}]`)].map(
+								(row) => ({
+									scenario: row.getAttribute(STATECHART_ATTRIBUTES.scenario) ?? undefined,
+									result: row.getAttribute(STATECHART_ATTRIBUTES.result) ?? undefined,
+								}),
+							),
+						}),
+					)
 					harness.destroy()
 				}
-				console.info(
-					'Header statechart',
-					JSON.stringify({
-						variant: VARIANT,
-						family: table.family,
-						total: harness.total,
-						passed: harness.passed,
-						rows: table.scenarios.map(({ transition }) => transition),
-					}),
-				)
 				proven.add('Statechart')
 			} finally {
 				const ended = performance.now()
@@ -2198,6 +2205,24 @@ describe('showcase statecharts', () => {
 					)
 					throw cause
 				} finally {
+					console.info(
+						'Statechart outcome',
+						JSON.stringify({
+							variant: VARIANT,
+							family: table.family,
+							motion: table.motion,
+							status: harness.status,
+							total: harness.total,
+							passed: harness.passed,
+							failed: harness.failed,
+							rows: [...harness.root.querySelectorAll(`[${STATECHART_ATTRIBUTES.scenario}]`)].map(
+								(row) => ({
+									scenario: row.getAttribute(STATECHART_ATTRIBUTES.scenario) ?? undefined,
+									result: row.getAttribute(STATECHART_ATTRIBUTES.result) ?? undefined,
+								}),
+							),
+						}),
+					)
 					harness.destroy()
 				}
 			} finally {
