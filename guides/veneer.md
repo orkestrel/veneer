@@ -302,80 +302,80 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
-| Name                     | Kind      | Summary                                                                                     |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------- |
-| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.                         |
-| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                                 |
-| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                               |
-| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                                  |
-| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                                       |
-| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                                |
-| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.                          |
-| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.                        |
-| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement.             |
-| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.                |
-| `DragOptions`            | interface | Configures sortable-list ownership and initial hooks.                                       |
-| `DragProposal`           | interface | Describes one proposed move of a stable keyed item between model-owned lists.               |
-| `DragCommitHandler`      | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order. |
-| `readDragKeys`           | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                |
-| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                                         |
-| `DragSlotInput`          | interface | Supplies ordered item geometry and a pointer for slot resolution.                           |
-| `DragSlotResult`         | interface | Describes an insertion among the remaining items and its adjacent physical edge.            |
-| `findSlot`               | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM.       |
-| `DragScrollInput`        | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.              |
-| `DragScrollResult`       | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                      |
-| `computeScroll`          | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.         |
-| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                              |
-| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                                       |
-| `DRAG_SLOP`              | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts.       |
-| `DRAG_SCROLL`            | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.           |
-| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.                      |
-| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.               |
-| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.                    |
-| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                             |
-| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                                    |
-| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                            |
-| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                                 |
-| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                                          |
-| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.                         |
-| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.                  |
-| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.                     |
-| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                                 |
-| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                                 |
-| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                                         |
-| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                              |
-| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                                       |
-| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.                      |
-| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.               |
-| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                            |
-| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.                         |
-| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                               |
-| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                                     |
-| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                            |
-| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                                     |
-| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.                    |
-| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners.             |
-| `Sorter`                 | class     | Owns a table document and projects its column order onto direct body rows.                  |
-| `SorterInterface`        | interface | Describes a table's column sorting controller.                                              |
-| `SorterDetail`           | interface | Describes the requested column and its optional direction.                                  |
-| `SorterEventMap`         | interface | Maps column sorting requests to their cancelable event.                                     |
-| `SorterOptions`          | interface | Configures sorting hooks and table error reporting.                                         |
-| `SORTER_EVENTS`          | const     | Maps column sorting hooks to their wire events.                                             |
-| `SORTER_DEFAULTS`        | const     | Supplies column sorting options with no initial hooks.                                      |
-| `SORTER_KEY`             | const     | Names the hidden column that holds minted row identities.                                   |
-| `SORTER_DECIMAL`         | const     | Matches signed decimal integers and fractions without exponent notation.                    |
-| `readSorterCell`         | function  | Reads a cell's data value, time datetime, or trimmed text, omitting blank values.           |
-| `readSorterColumns`      | function  | Reads positional column kinds from the first header row and first body.                     |
-| `createSorter`           | function  | Creates or returns the registered column sorting controller for a table.                    |
-| `createSorterPlugin`     | function  | Creates the column sorting plugin without registering components or listeners.              |
-| `Wake`                   | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                   |
-| `WakeInterface`          | interface | Describes a host's screen wake lock and retained intent.                                    |
-| `WakeOptions`            | interface | Configures the initial screen wake lock hooks.                                              |
-| `WakeEventMap`           | interface | Maps screen wake lock notifications to their payloads.                                      |
-| `WAKE_EVENTS`            | const     | Maps screen wake lock hooks to their wire events.                                           |
-| `WAKE_DEFAULTS`          | const     | Supplies screen wake lock options with no initial hooks.                                    |
-| `createWake`             | function  | Creates or returns the registered screen wake lock controller for a host.                   |
-| `createWakePlugin`       | function  | Creates the screen wake lock plugin without registering components or listeners.            |
+| Name                         | Kind      | Summary                                                                                     |
+| ---------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `Copier`                     | class     | Owns a host's cancelable clipboard writes and result notifications.                         |
+| `CopierInterface`            | interface | Describes a host whose text can be copied to the clipboard.                                 |
+| `CopierOptions`              | interface | Configures the initial copy and result hooks.                                               |
+| `CopierEventMap`             | interface | Maps copy notifications to their payloads.                                                  |
+| `COPIER_EVENTS`              | const     | Maps copy hooks to their wire events.                                                       |
+| `COPIER_DEFAULTS`            | const     | Supplies copy options with no initial hooks.                                                |
+| `createCopier`               | function  | Creates or returns the registered copy controller for a text host.                          |
+| `createCopierPlugin`         | function  | Creates the copy plugin without registering components or listeners.                        |
+| `Drag`                       | class     | Owns a list's native drag session, cancelable moves, and position announcement.             |
+| `DragInterface`              | interface | Describes a list controller that receives native pointer and keyboard input.                |
+| `DragOptions`                | interface | Configures sortable-list ownership and initial hooks.                                       |
+| `DragProposal`               | interface | Describes one proposed move of a stable keyed item between model-owned lists.               |
+| `DragCommitHandler`          | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order. |
+| `readDragKeys`               | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                |
+| `DragEventMap`               | interface | Maps sortable-list notifications to their payloads.                                         |
+| `DragSlotInput`              | interface | Supplies ordered item geometry and a pointer for slot resolution.                           |
+| `DragSlotResult`             | interface | Describes an insertion among the remaining items and its adjacent physical edge.            |
+| `findSlot`                   | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM.       |
+| `DragScrollInput`            | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.              |
+| `DragScrollResult`           | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                      |
+| `computeScroll`              | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.         |
+| `DRAG_EVENTS`                | const     | Maps sortable-list hooks to their wire events.                                              |
+| `DRAG_DEFAULTS`              | const     | Supplies sortable-list options with no initial hooks.                                       |
+| `DRAG_SLOP`                  | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts.       |
+| `DRAG_SCROLL`                | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.           |
+| `createDrag`                 | function  | Creates or returns the registered sortable-list controller for a host.                      |
+| `createDragPlugin`           | function  | Creates the sortable-list plugin without registering components or listeners.               |
+| `Fullscreen`                 | class     | Owns a host's cancelable fullscreen requests and platform notifications.                    |
+| `FullscreenInterface`        | interface | Describes a host's platform fullscreen session.                                             |
+| `FullscreenOptions`          | interface | Configures the initial fullscreen hooks.                                                    |
+| `FullscreenEventMap`         | interface | Maps fullscreen notifications to their payloads.                                            |
+| `FULLSCREEN_EVENTS`          | const     | Maps fullscreen hooks to their wire events.                                                 |
+| `FULLSCREEN_DEFAULTS`        | const     | Supplies fullscreen options with no initial hooks.                                          |
+| `createFullscreen`           | function  | Creates or returns the registered fullscreen controller for a host.                         |
+| `createFullscreenPlugin`     | function  | Creates the fullscreen plugin without registering components or listeners.                  |
+| `Time`                       | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.                     |
+| `TimeInterface`              | interface | Describes a host whose text follows its datetime attribute.                                 |
+| `TimeOptions`                | interface | Configures the initial relative-time hooks.                                                 |
+| `TimeEventMap`               | interface | Maps relative-time notifications to their payloads.                                         |
+| `TIME_EVENTS`                | const     | Maps relative-time hooks to their wire events.                                              |
+| `TIME_DEFAULTS`              | const     | Supplies relative-time options with no initial hooks.                                       |
+| `createTime`                 | function  | Creates or returns the registered relative-time controller for a host.                      |
+| `createTimePlugin`           | function  | Creates the relative-time plugin without registering components or listeners.               |
+| `VeneerForm`                 | class     | Presents a native form binding with Bootstrap feedback and unsaved departure protection.    |
+| `VeneerFormInterface`        | interface | Presents a borrowed form document through its native binding and Bootstrap feedback.        |
+| `VeneerFormOptions`          | interface | Configures native form binding, departure protection, and dirtiness notifications.          |
+| `VeneerFormEventMap`         | interface | Maps form dirtiness transitions to their notifications.                                     |
+| `VeneerFormDocumentHandler`  | type      | Resolves the explicit document borrowed by an admitted native form.                         |
+| `FORM_EVENTS`                | const     | Maps unsaved-changes hooks to their wire events.                                            |
+| `FORM_DEFAULTS`              | const     | Supplies unsaved-changes options with no initial hooks.                                     |
+| `createVeneerForm`           | function  | Creates or returns the registered Bootstrap adapter for a borrowed form document.           |
+| `createFormPlugin`           | function  | Creates the form presentation plugin with an explicit document resolver.                    |
+| `VeneerTable`                | class     | Presents a native table binding with Bootstrap selection and cancelable sort notifications. |
+| `VeneerTableInterface`       | interface | Presents a borrowed table document through its native binding and Bootstrap selection.      |
+| `VeneerTableEventMap`        | interface | Maps native sort requests, rendered selection, and failures to DOM notifications.           |
+| `VeneerTableOptions`         | interface | Configures native table binding and presentation notifications.                             |
+| `VeneerTableDocumentHandler` | type      | Resolves the explicit document borrowed by an admitted native table.                        |
+| `TABLE_EVENTS`               | const     | Maps native table hooks to their wire events.                                               |
+| `TABLE_DEFAULTS`             | const     | Supplies column sorting options with no initial hooks.                                      |
+| `createVeneerTable`          | function  | Creates or returns the registered Bootstrap adapter for a borrowed table document.          |
+| `createTablePlugin`          | function  | Creates the table presentation plugin with an explicit document resolver.                   |
+| `VeneerClassState`           | interface | Records authored and projected class membership without owning unrelated presentation.      |
+| `projectVeneerClasses`       | function  | Projects class membership while retaining the authored state of each owned class.           |
+| `restoreVeneerClasses`       | function  | Restores only class membership still carrying the adapter's last projection.                |
+| `Wake`                       | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                   |
+| `WakeInterface`              | interface | Describes a host's screen wake lock and retained intent.                                    |
+| `WakeOptions`                | interface | Configures the initial screen wake lock hooks.                                              |
+| `WakeEventMap`               | interface | Maps screen wake lock notifications to their payloads.                                      |
+| `WAKE_EVENTS`                | const     | Maps screen wake lock hooks to their wire events.                                           |
+| `WAKE_DEFAULTS`              | const     | Supplies screen wake lock options with no initial hooks.                                    |
+| `createWake`                 | function  | Creates or returns the registered screen wake lock controller for a host.                   |
+| `createWakePlugin`           | function  | Creates the screen wake lock plugin without registering components or listeners.            |
 
 ## Methods
 
@@ -391,16 +391,15 @@ property reports retained intent, including after a platform release. The contro
 | `toggle`  | `Promise<void>` | Acquires or releases according to the retained intent.                          |
 | `destroy` | `void`          | Tears the component down and releases every resource it owns.                   |
 
-#### `SorterInterface`
+#### `VeneerTableInterface`
 
-The controller's readonly `order` holds a `TableOrder` from `@orkestrel/table`, or `undefined` in store order.
-The inherited `element` and `destroyed` properties report its host and lifetime.
-The controller exposes the following methods.
+The readonly `element`, `document`, `binding`, and `destroyed` properties expose the native host,
+borrowed core document, upstream browser binding, and adapter lifetime. Use the upstream managers
+directly; the adapter adds no forwarding setters.
 
-| Method    | Returns | Summary                                                              |
-| --------- | ------- | -------------------------------------------------------------------- |
-| `sort`    | `void`  | Requests a column order through the cancelable sort event.           |
-| `destroy` | `void`  | Releases the table document and restores authored header attributes. |
+| Method    | Returns | Summary                                                                            |
+| --------- | ------- | ---------------------------------------------------------------------------------- |
+| `destroy` | `void`  | Releases presentation and binding resources while retaining the borrowed document. |
 
 #### `TimeInterface`
 
@@ -411,14 +410,15 @@ The controller exposes these methods; `active` reports whether a timeout is arme
 | `write`   | `void`  | Re-reads the instant, writes relative text, and re-arms its timeout. |
 | `destroy` | `void`  | Tears the component down and releases every resource it owns.        |
 
-#### `SentinelInterface`
+#### `VeneerFormInterface`
 
-The controller exposes the following methods.
+The readonly `element`, `document`, `binding`, and `destroyed` properties expose the native host,
+borrowed core document, upstream browser binding, and adapter lifetime. Use the upstream managers
+directly; the adapter adds no forwarding setters.
 
-| Method    | Returns | Summary                                                        |
-| --------- | ------- | -------------------------------------------------------------- |
-| `clean`   | `void`  | Adopts the controls' values as the saved baseline.             |
-| `destroy` | `void`  | Releases the form document, listeners, and registry ownership. |
+| Method    | Returns | Summary                                                                            |
+| --------- | ------- | ---------------------------------------------------------------------------------- |
+| `destroy` | `void`  | Releases presentation and binding resources while retaining the borrowed document. |
 
 #### `FullscreenInterface`
 
@@ -770,7 +770,7 @@ The options records group Bootstrap's config keys under one-word keys. `dismiss`
 
 The plugin families share these mechanics. `awaitTransition` waits on the element's own CSS transitions from `getAnimations()`, ignores descendant transitions, and resolves when the first own transition finishes, on cancellation, at its bound of the first computed duration plus delay plus 5 ms, or on abort; it waits for that padded bound when the element runs no transition (Bootstrap's sheet removes transitions under reduced motion), has no reduced-motion branch, and it dispatches no synthetic `transitionend`. When your own code awaits it, check your abort signal before the next write, because an aborted wait still resolves. `Backdrop` owns a backdrop node and its transitions. `Trap` owns the document's focus wrapping exclusively: the last activation replaces the previous trap, release affects only that owner, and closing the last trap restores no earlier trap. `Hold` counts owners of individual attributes, class tokens, and inline properties; the first acquisition records the value and the final release restores it. `Lock` owns a `Hold` and retains only scrollbar measurements, compensation targets, and participating locks. Joining locks acquire the recorded footprint without measuring or writing. The tip title follows the last-tip rule and reads the live `data-bs-original-title` on restoration. The `aria-describedby` and `anchor-name` lists keep per-owner tokens. The sheet owns overlay stacking; the engine adds no overlay stack. `Modal` removes `body.modal-open` on close, while destroy removes it only when no shown modal remains. `renderTip(document,options)` returns a detached tip root with sanitized template and content, moves element content under HTML mode, reads it as text otherwise, and removes falsy slots. `Tip` supplies the tooltip and popover profiles. See the [input and transition proofs](../tests/src/browser/helpers.test.ts), [backdrop proofs](../tests/src/browser/bootstrap/Backdrop.test.ts), [focus trap proofs](../tests/src/browser/bootstrap/Trap.test.ts), [scroll-lock proofs](../tests/src/browser/bootstrap/Lock.test.ts), and [template proofs](../tests/src/browser/helpers.test.ts).
 
-The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The `@orkestrel/form` document that the unsaved-changes sentinel creates calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
+The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The caller's `@orkestrel/form` document calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
 
 Run one copy of the browser entry per document. Independent entry copies do not share registries, holds, or traps. Placement names avoid the names inline `anchor-name` declarations carry, in any property spelling, and read a computed style only for an inline declaration that uses a substitution function such as `var()`, so a name that only a stylesheet declares is not reserved. `Registry.settle` writes a single tip's title back when it destroys that tip and migrates the title again when it constructs the replacement; the final state equals Bootstrap. See `avoids document anchor names allocated by another entry copy`, `reserves inline anchor names without scanning stylesheet names`, `reserves an inline anchor name supplied through a custom property`, and `reserves an inline anchor with CSS property spelling: %s` in the [placement proofs](../tests/src/browser/bootstrap/Placement.test.ts) and `restores and migrates a single replacement tip title with Bootstrap final state` in the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
@@ -1255,142 +1255,47 @@ ownership. The
 replacement. The [purity proof](../tests/src/browser/index.test.ts) pins the Bootstrap plugin
 collection and excludes wake imports and tokens from the Bootstrap implementation files.
 
-### Table column sort
+### Table presentation
 
-Compose `createSorterPlugin()` to bind `table.table[data-vn-sort]` hosts at boot and on a later
-click. The plugin uses the scope's capture-phase routing, so a table inserted after boot binds
-before its header button receives that click. An insertion alone binds nothing. The plugin skips
-a refused host and continues binding the others. A page's own control can call `createSorter(table)`
-without the marker or the `.table` class. The Bootstrap plugin collection stays unchanged.
+Call `createVeneerTable(table, document, options)` with an explicit `TableInterface` from
+`@orkestrel/table`. Compose `createTablePlugin(resolve, options)` to bind
+`table[data-vn-table]` at boot or its first later click. The resolver returns the caller-owned
+document for that native host. Blank nested scopes and unmarked tables remain unbound.
 
-The controller reads `table.tHead.rows[0]` and `table.tBodies[0].rows`. It leaves other header rows,
-footer rows, and nested tables in place. A header offers sorting through a native `button`; a click
-elsewhere in the header does nothing. Each button must belong to the host table. The controller adds
-no header tab stop or key handler, so the button retains its native Enter and Space activation.
-Use Bootstrap's `.table-striped`, `.table-hover`, and `.table-responsive` classes as needed.
-The Native specimen uses `.btn.btn-link.p-0` header buttons and a polite status output.
+Native mechanics belong to `@orkestrel/table/browser`. For authored rows, call `readTable(table)`
+and supply its schema and rows to `createTable`. Declare the identity column through the table's
+`data-table-key`, an explicit `data-table-key` on each row, and `data-table-column` plus
+`data-table-cell` on headers. Cells carry `data-table-column`; omitting a cell's metadata means
+the optional value is absent. The identity column needs a header declaration even when hidden.
+Native buttons use `data-table-sort="COLUMN"`, row checkboxes use `data-table-select`, and
+page selection uses `data-table-page`. Row expansion uses `data-table-expand`.
 
-The following mapping fixes the table document at binding.
+Pass native options through `binding`, including a row renderer for model-owned rows, a detail
+renderer, an optional control scope, native hooks, and listener error handling. Authored rows
+retain their nodes and focus during sorting and filtering. Cell edits and insertion reconcile
+through the native binding. Explicit metadata removes positional inference: unambiguous spanned
+cells are supported, while duplicate keys, duplicate cell declarations, mismatches, and unknown
+columns refuse before document mutation. Declare collation through core comparator options.
 
-| Markup                                         | Document value                                                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Each first-row header cell                     | Its decimal `cellIndex` string names the column. No `data-key` attribute is written.                                                 |
-| Each direct body row                           | A minted key identifies the `tr` element in a hidden text column and a key-to-element map. Its position never supplies its identity. |
-| A cell's own `data` element                    | Its trimmed `value` wins over the time key and visible text.                                                                         |
-| A cell's own `time` element without a data key | Its trimmed `datetime` wins over visible text.                                                                                       |
-| Other cells                                    | Trimmed `textContent` supplies the key.                                                                                              |
-| A blank or missing value                       | The row omits the column key. Absence sorts first ascending and last descending.                                                     |
-| Every present value matches `[+-]?\d+(\.\d+)?` | A number column holds `Number(value)`. Exponents, hexadecimal values, and incomplete fractions remain text.                          |
-| Every other column, including a time column    | A text column uses `Intl.Collator` with `numeric: true`, the nearest `lang` attribute, and the document language as fallback.        |
+Veneer adds `table-active` to selected visible keyed rows and `form-check-input` to native
+selection controls. The sort indicator stylesheet reads `data-vn-table` and native `aria-sort`.
+Core rows, sort, filter, selection, expansion, and pagination managers remain the state authority.
 
-Column kinds stay fixed for the controller lifetime. Collator ties retain store order in either
-direction. Time keys sort chronologically only with one offset, one precision, and normalized
-midnight spelling; the controller doesn't normalize timestamps.
+| Event             | Detail                                        | Effect                                                      |
+| ----------------- | --------------------------------------------- | ----------------------------------------------------------- |
+| `sort.vn.table`   | Readonly array of requested core sort orders. | Canceling prevents the native sort.                         |
+| `render.vn.table` | None.                                         | Announces an upstream render after presentation projection. |
+| `error.vn.table`  | `error: unknown`.                             | Forwards a native binding failure.                          |
 
-A header click cycles from no term to ascending, descending, and no term. The controller reads the
-table document's term to decide that request. `sort(column, direction)` requests a direction from
-script, and `sort(column)` clears the term. An undeclared index raises a table `COLUMN` error.
-A column change removes the previous term before setting the requested term; a direction change
-sets the existing term. Only one term remains. The following event precedes every request.
+Initial binding hooks are available through `binding.on`; subsequent native notifications also
+reach the DOM hooks. Existing upstream hooks are retained. Destroying the adapter releases its
+binding and restores only class membership still owned by its last projection. It never destroys
+the caller's document. A live registry entry refuses replacement with a different document.
 
-| Event            | Cancelable | Detail                                                                                                            | Effect of prevention                                         |
-| ---------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `sort.vn.sorter` | Yes        | `column` is the numeric header cell index; `direction` is `ascending` or `descending`, and is absent for a clear. | Leaves the term, row order, and header attributes unchanged. |
-
-`SorterOptions.on.sort` binds the same event. The specimen announces `Sorted by COLUMN, DIRECTION`,
-where `COLUMN` is the header text and `DIRECTION` is the requested direction, or `Unsorted` after a
-clear. Requests that destroy the controller stop before writing to the table document.
-
-Table sort notifications schedule one microtask redraw per synchronous batch. The redraw reads
-the document's `view` and calls `moveBefore()` only for rows out of place, preserving focus inside
-a moved row. Clearing the term restores store order: the original rows retain their markup order,
-removed rows leave it, and inserted rows join its end. The controller writes `aria-sort` only on
-sortable headers, with `ascending` or `descending` on the active column and no attribute on its
-sortable siblings. It never writes `none`, `aria-rowindex`, or `aria-rowcount`.
-
-The `./styles` sheet marks the sorted header through the `src/styles/composables/_sort.scss`
-partial, which writes the `composables` layer and keys on the `aria-sort` value the controller
-writes. Under `[data-vn-sort] th[aria-sort='ascending'] > button` and
-`[data-vn-sort] th[aria-sort='descending'] > button`, the button's `::after` pseudo-element draws a
-chevron after the column name. The chevron is an empty inline box with its right and bottom borders
-in `currentColor`, rotated to point up for `ascending` and down for `descending`. Its stroke is
-twice `--bs-border-width` and its box seven times that width, so the mark follows the theme's
-border width and takes the button's text color in both color modes. The sorted button takes
-`white-space: nowrap`, so the mark stays on the line of the column name. `none`, `other`, and an
-absent attribute draw no mark. The partial writes no literal color, no `box-shadow`, and no custom
-property.
-
-The pseudo-element's `content` is empty, so the button's accessible name stays the column name and
-`aria-sort` alone carries the state; a glyph in `content` joins the name. The mark is drawn with
-borders because a border keeps its width under `forced-colors: active`, where a `box-shadow` is
-dropped. The following cases pin the partial; see the
-[sort mark proofs](../tests/src/styles/composables/sort.test.ts):
-
-- The `writes the sort composable partial in one composables block, beside a planted bootstrap control`
-  case pins the layer.
-- The `points the mark up for ascending and down for descending in the button text color, and draws none for any other state`
-  case pins each direction, the stroke, the color, and the absent mark in both color modes.
-- The `keeps the column name as the button accessible name in every sort state, beside a planted glyph control`
-  case pins the accessible name.
-- The `keeps the mark in the button text color under forced colors, where a box-shadow mark vanishes`
-  case pins the forced-colors stroke.
-- The `keeps a sorted name and its mark on one line in a column sized to its content, beside a planted wrapping control`
-  case pins the line.
-
-In the showcase, every sortable column of the Dispatch table holds its rows out of both sort orders,
-so the first tap on any sortable header moves a row. The
-`reorders the dispatch table on the first tap of each sortable header, marks the sorted header, and restores its order`
-case drives each header through ascending, descending, and store order in every journey variant;
-see the [showcase journeys](../tests/app/browser/integration.test.ts).
-
-An author's `aria-sort="ascending"` or `aria-sort="descending"` seeds the initial term without a
-redraw. The first sortable header carrying either value supplies the seed. `none`, `other`, and
-an absent attribute supply no term. The initial header attributes are retained for teardown.
-
-A `MutationObserver` on the bound body reads inserted and removed rows, character data, and
-`value` and `datetime` attribute edits across its subtree. Reconciliation calls the document's
-row add, remove, and update methods. Because an update retains omitted cells, a cleared cell
-replaces the validated row store in its existing order through remove and add. Reconciliation
-redraws only while a term is set; redraw records are discarded with `takeRecords()`. Replacing the
-header or body requires a replacement controller.
-
-The following refusals leave construction without a bound controller.
-
-| Input                                                                                                         | Refusal                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| No first `thead` row, repeated `tbody` elements, or a direct header/body cell with either span greater than 1 | A `VeneerError` with code `REGISTRY_COMPONENT`.                                                              |
-| An unusable schema or too many columns                                                                        | The package's `TableError` with code `SCHEMA`.                                                               |
-| An unusable or repeated row identity                                                                          | The package's `TableError` with code `KEY`; minted identities don't derive from author text or row position. |
-| An overlong cell, a non-finite numeric value, or a live value incompatible with its fixed column kind         | The package's `TableError` with code `CELL`.                                                                 |
-
-The table package fixes the following budgets. The hidden identity column consumes a schema column,
-so at most 255 visible columns fit. The sorter generates short schema keys and supplies no labels,
-choices, or metadata; only the column and cell-string ceilings are reachable from authored markup.
-
-| Package budget | Limit                                    | Sorter use                                                      |
-| -------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| `COLUMN_LIMIT` | 256 columns                              | Includes the hidden identity column.                            |
-| `STRING_LIMIT` | 65536 UTF-16 code units per string       | Bounds cell keys, including numeric source strings.             |
-| `NAME_LIMIT`   | 128 UTF-16 code units                    | Generated schema keys stay within it.                           |
-| `TEXT_LIMIT`   | 1048576 UTF-16 code units per schema     | Generated keys stay within it under the column ceiling.         |
-| `NODE_LIMIT`   | 16384 schema records, arrays, and leaves | The positional schema stays within it under the column ceiling. |
-| `CHOICE_LIMIT` | 1024 choices per choice column           | The sorter declares no choice column.                           |
-
-Rows have no package count ceiling. During reconciliation, failures reach `SorterOptions.error`
-with event name `write`; a throwing error hook is contained. The same option is passed to the
-table document for listener failures. A later valid edit can reconcile again.
-
-`destroy()` removes listeners, disconnects the observer, cancels a pending redraw, and calls the
-table document's `destroy()` method. It restores authored sortable-header attributes, leaves
-other headers alone, and retains the last drawn row order. A later click or script request is inert.
-
-See the [controller proofs](../tests/src/browser/Sorter.test.ts) for the click cycle,
-single-column switch, batched redraw, blank and mixed values, locale, key precedence, nested tables,
-cancellation, authored attributes, focus, live edits, error recovery, and teardown. See the
-[factory proofs](../tests/src/browser/factories.test.ts) for registry identity and refusals,
-the [reader proofs](../tests/src/browser/helpers.test.ts) for cell precedence and column
-kinds, the [plugin proofs](../tests/src/browser/plugins.test.ts) for boot and interaction
-discovery, and the [purity proof](../tests/src/browser/index.test.ts) for the Bootstrap boundary.
+The [adapter proofs](../tests/src/browser/VeneerTable.test.ts) cover click cycles, cancellation,
+consumer collation, live edits, error recovery, focus, borrowed managers, selection presentation,
+metadata refusal, and teardown. [Plugin proofs](../tests/src/browser/plugins.test.ts) cover scope
+and lazy admission; [factory proofs](../tests/src/browser/factories.test.ts) cover registry identity.
 
 ### Relative time
 
@@ -1447,107 +1352,41 @@ opts in through composition or its factory. Nothing in the Bootstrap engine chan
 `createBootstrapPlugins()` keeps its plugins and their order, and markup alone enables no native
 behavior on a page that composes only those plugins.
 
-### Unsaved-changes sentinel
+### Form presentation
 
-Compose `createSentinelPlugin()` to guard `<form data-vn-sentinel>` hosts, or call `createSentinel(form)`
-for a form your page owns. Bootstrap's `.form-control`, `.form-select`, and `.form-check-input`
-controls and plain controls use the same binding. The module adds no styles. The plugin finds
-marked forms at boot. Like the sortable plugin, it discovers a later host on interaction:
-`focusin`, `pointerdown`, `beforeinput`, `input`, `change`, `reset`, or `submit`. The shared host
-has no insertion observer, so insertion alone doesn't create a controller. Call `createSentinel`
-after inserting a form when its baseline must precede any interaction.
+Call `createVeneerForm(form, document, options)` with an explicit `FormInterface` from
+`@orkestrel/form`. Compose `createFormPlugin(resolve, options)` for
+`form[data-vn-form]` hosts. Boot and later native form interactions use the resolver's document;
+the plugin never infers a schema from controls. Values, validation, touched state, disabled state,
+and dirtiness belong to the core document. Control discovery, parsing, native validation,
+feedback associations, submit, and reset belong to `@orkestrel/form/browser`.
 
-The controller constructs an `@orkestrel/form` document from the form's `elements` collection.
-A member is an input, select, or textarea whose `form` is this host and whose non-empty `name`
-is at most 128 UTF-16 code units. The controller filters members by name, never by `id`.
-Controls outside the host associated through `form="ID"` participate in the same document.
-The following table gives the mapping for each distinct name.
+Group native options under `binding`. Supplied feedback destinations receive
+`invalid-feedback` and visible feedback receives `d-block`; summary destinations receive
+`alert alert-danger` while their native summary is visible. Controls receive `is-invalid`
+only when the native binding exposes touched invalidity. Teardown restores owned presentation
+without removing unrelated authored or external classes.
 
-| Control              | Field control  | Value                                        |
-| -------------------- | -------------- | -------------------------------------------- |
-| One checkbox         | `confirm`      | Checked boolean                              |
-| Several checkboxes   | `checkbox`     | Checked values in document order             |
-| Radio group          | `select`, open | Checked member's value, or absence           |
-| Single select        | `select`, open | Selected option's value, or absence          |
-| Multiple select      | `checkbox`     | Selected values in option order              |
-| Other eligible input | `text`         | Value string, including numeric input values |
-| Textarea             | `text`         | Value string                                 |
+The adapter emits `dirty.vn.form` and `clean.vn.form` on transitions of
+`document.dirty`. Its departure guard defaults to enabled; `guard: false` omits that listener.
+These events describe comparison with the acknowledged baseline, never persistence by themselves.
 
-File, button, submit, reset, image, hidden, and nameless inputs are excluded. Buttons, fieldsets,
-outputs, objects, and form-associated custom elements aren't fields. Names shared across different
-control kinds are excluded. A repeated text name reads its first member. Disabled controls remain
-part of the baseline. Choice strings are deduplicated; answer lists retain document order.
-Control properties supply values directly; the guard constructs no `FormData`.
+Native submit prepares a receipt and prevents navigation. Subscribe through
+`binding.on.submit` or `adapter.binding.emitter`, persist the receipt's captured values, and
+call `document.accept(receipt)` only after persistence succeeds. On failure, the application can
+invalidate fields or abort the receipt. Acceptance leaves newer in-flight edits dirty and permits
+later saves. A canceled native submit does not acknowledge anything. Native reset synchronously
+restores the acknowledged baseline, and prior reset prevention is honored. Calling the platform's
+`form.submit()` bypasses submit events and cannot acknowledge application persistence.
 
-The form package caps names at 128 code units, strings at 65536, answer lists and choices at 1024,
-and fields at 512. The controller checks each value with `matchesField` before construction or a
-write; an unsupported value becomes absence, which differs from a baseline that held a value.
-`createSentinel` throws the package's `FormError` when it refuses a schema. The plugin skips that host
-and binds the others. A package refusal during a listener leaves the existing document in place.
+Both factory and plugin borrow the explicit document. Destroying a scope or adapter releases
+listeners, binding, and owned presentation while leaving that document available to its caller.
+There are no compatibility aliases, submit-time clean method, or retired marker support.
 
-The baseline is the controls' values at construction. Document-level `input` and `change` listeners
-filter each target through membership before filling its field. An excluded target causes no write
-or rebuild. The controller's readonly `dirty` getter reads the document's getter. The controller
-sends the following bubbling notifications, with no payload (`detail` is `null`). Each fires only
-when dirtiness changes.
-
-| Event               | Transition     |
-| ------------------- | -------------- |
-| `dirty.vn.sentinel` | Clean to dirty |
-| `clean.vn.sentinel` | Dirty to clean |
-
-The reset listener defers to a timer task because the browser fires `reset` before restoring
-control defaults; see the
-[HTML reset algorithm](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#resetting-a-form).
-A prevented reset keeps the document. Otherwise the controller fills every field from its current
-control properties after the browser resets them. Both a reset button and `form.reset()` use this
-path. A reset after a save becomes dirty when markup defaults differ from the saved baseline.
-
-Every submit event that reaches the host listener settles the document and rebuilds it from the
-controls, making those values the baseline, even when page code prevents navigation. A page which
-cancels a submit and then fails to save has no means to re-mark the form dirty. After a fetch save,
-call `clean()` to rebuild without submitting. The native `form.submit()` method fires no submit
-event: call `clean()` first, or the departure prompt applies to the page's own submission.
-
-The form package can't add or remove fields on an open document. On an input from an unknown member,
-or an input after a field's removal, the controller rebuilds with the old baseline entries for
-surviving names and the added controls' default states. It then fills every current value before
-announcing a transition. Existing dirtiness survives; a field whose members have all left the host
-is dropped at that reconcile, and its dirtiness goes with it. Changing an existing field's kind or
-its checkbox choices requires an explicit `clean()` call. Open single selects and radio groups
-accept added choice values.
-
-Each controller owns a window `beforeunload` listener from construction until destruction.
-While dirty, the listener calls `preventDefault()`; while clean, it does nothing. A browser prompt
-requires sticky activation from a prior real user interaction and remains subject to the browser's
-prompt policy; see the [HTML unload algorithm](https://html.spec.whatwg.org/multipage/browsing-the-web.html#fire-beforeunload).
-In-app navigation through `@orkestrel/router` is unguarded; router guards belong to that package.
-The controller doesn't write `returnValue`.
-
-The departure proof performs a real click and edit inside a same-origin iframe and verifies sticky
-activation. The following readings come from the Sentinel 1 module runs on 2026-10-08.
-
-| Build        | Dirty frame                                                          | Clean frame                              | Empty `returnValue` experiment |
-| ------------ | -------------------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
-| Chromium 141 | Navigates; no blocking dialog observed; `defaultPrevented` is `true` | Navigates; `defaultPrevented` is `false` | Same dirty result              |
-| Chromium 153 | Navigates; no blocking dialog observed; `defaultPrevented` is `true` | Navigates; `defaultPrevented` is `false` | Same dirty result              |
-
-The headless harness establishes event cancellation, not a visible confirmation dialog. The empty
-`returnValue` assignment doesn't change either build's reading, so the controller omits it.
-
-Destruction releases the document, transition hooks, host and document listeners, window listener,
-pending reset tasks, and registry ownership. A reset followed by destruction in the same task
-cannot write or notify. Later `clean()` and repeated `destroy()` calls do nothing.
-
-The [controller proofs](../tests/src/browser/Sentinel.test.ts) read typed edits and reversal,
-single and grouped checkboxes, radios, selects, multiple selects, textareas, external members,
-excluded controls, oversized pastes, reset order and prevention, prevented and native submits,
-fetch-save baselines, field insertion and removal, departure cancellation, and teardown. The
-[plugin proofs](../tests/src/browser/plugins.test.ts) read boot, interaction discovery,
-unmarked forms, refused schemas, blank scopes, and listener release. The
-[factory proof](../tests/src/browser/factories.test.ts) reads configured identity and
-replacement; the [purity proof](../tests/src/browser/index.test.ts) excludes guard and form
-tokens from the Bootstrap implementation files and pins its plugin names and order.
+The [adapter proofs](../tests/src/browser/VeneerForm.test.ts) cover editing, reversal, control kinds,
+external and replaced controls, native refusal, feedback, repeated acknowledgement, reset,
+departure, reentrant teardown, and borrowed lifetime. [Plugin proofs](../tests/src/browser/plugins.test.ts)
+cover admission and scope; [factory proofs](../tests/src/browser/factories.test.ts) cover identity.
 
 ### Copy button
 

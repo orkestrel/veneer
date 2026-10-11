@@ -1,4 +1,5 @@
 import { CLASS_NAMES } from '@src/core'
+import { readTable } from '@orkestrel/table/browser'
 import {
 	COLLAPSE_EVENTS,
 	Registry,
@@ -8,6 +9,8 @@ import {
 } from '@src/browser'
 import {
 	renderDragGroup,
+	createAdapterFormDocument,
+	createAdapterTableDocument,
 	buildEnginePlugin,
 	openContents,
 	clickContents,
@@ -80,6 +83,28 @@ import {
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+
+it('creates explicit caller-owned documents for form and table adapter proofs', () => {
+	const form = createAdapterFormDocument()
+	const root = render(
+		'<table><thead><tr><th>Name</th><th>Count</th></tr></thead><tbody><tr><td>B</td><td>2</td></tr><tr><td>A</td><td>1</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const table = createAdapterTableDocument(host, ['text', 'number'])
+	try {
+		expect(form.baseline).toEqual({ title: 'Dispatch' })
+		expect(form.dirty).toBe(false)
+		expect(readTable(host).rows).toEqual([
+			{ id: 'row-0', '0': 'B', '1': 2 },
+			{ id: 'row-1', '0': 'A', '1': 1 },
+		])
+		expect(table.rows.rows()).toEqual(readTable(host).rows)
+		expect(host.querySelector('button[data-table-sort]')).toBeNull()
+	} finally {
+		form.destroy()
+		table.destroy()
+	}
+})
 
 it('renders optional stable keys on direct drag fixture children without changing the keyless fixture', () => {
 	const keyed = renderDragGroup(undefined, '', true)

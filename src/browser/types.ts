@@ -1,5 +1,8 @@
 import type { Guard } from '@orkestrel/contract'
-import type { TableDirection, TableOptions, TableOrder } from '@orkestrel/table'
+import type { FormInterface } from '@orkestrel/form'
+import type { FormBindingInterface, FormBindingOptions } from '@orkestrel/form/browser'
+import type { TableInterface, TableOrder } from '@orkestrel/table'
+import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
 /**
  * Names the transition phase of a component that shows and hides.
@@ -2642,61 +2645,71 @@ export interface FullscreenOptions {
 	readonly on?: ComponentHooks<FullscreenEventMap>
 }
 
-/** Describes a form's unsaved changes and document departure sentinel. */
-export interface SentinelInterface extends ComponentInterface {
-	/** Reports whether the form document differs from its baseline. */
-	readonly dirty: boolean
-	/** Adopts the controls' values as the saved baseline. */
-	clean(): void
-	/** Releases the form document, listeners, and registry ownership. */
+/** Presents a borrowed form document through its native binding and Bootstrap feedback. */
+export interface VeneerFormInterface extends ComponentInterface {
+	readonly element: HTMLFormElement
+	readonly document: FormInterface
+	readonly binding: FormBindingInterface
+	/** Releases presentation and binding resources while retaining the borrowed document. */
 	destroy(): void
 }
 
 /** Maps form dirtiness transitions to their notifications. */
-export interface SentinelEventMap {
+export interface VeneerFormEventMap {
 	/** Announces that the form document differs from its baseline. */
 	readonly dirty: ComponentEvent
 	/** Announces that the form document matches its baseline. */
 	readonly clean: ComponentEvent
 }
 
-/** Configures the initial unsaved-changes hooks. */
-export interface SentinelOptions {
+/** Configures native form binding, departure protection, and dirtiness notifications. */
+export interface VeneerFormOptions {
+	readonly binding?: FormBindingOptions
+	/** Enables unsaved departure protection. Default: true. */
+	readonly guard?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<SentinelEventMap>
+	readonly on?: ComponentHooks<VeneerFormEventMap>
 }
 
-/** Describes a table's column sorting controller. */
-export interface SorterInterface extends ComponentInterface {
-	/** Returns the active column term, or undefined in store order. */
-	readonly order: TableOrder | undefined
-	/**
-	 * Requests a column order through the cancelable sort event.
-	 * @param column - Header cell index to sort.
-	 * @param direction - Requested direction; omitted to restore store order.
-	 */
-	sort(column: number, direction?: TableDirection): void
-	/** Releases the table document and restores authored header attributes. */
+/** Presents a borrowed table document through its native binding and Bootstrap selection. */
+export interface VeneerTableInterface extends ComponentInterface {
+	readonly element: HTMLTableElement
+	readonly document: TableInterface
+	readonly binding: TableBindingInterface
+	/** Releases presentation and binding resources while retaining the borrowed document. */
 	destroy(): void
 }
 
-/** Describes the requested column and its optional direction. */
-export interface SorterDetail {
-	readonly column: number
-	readonly direction?: TableDirection
+/** Maps native sort requests, rendered selection, and failures to DOM notifications. */
+export interface VeneerTableEventMap {
+	readonly sort: ComponentEvent<readonly TableOrder[]>
+	readonly render: ComponentEvent
+	readonly error: ComponentEvent<{ readonly error: unknown }>
 }
 
-/** Maps column sorting requests to their cancelable event. */
-export interface SorterEventMap {
-	readonly sort: ComponentEvent<SorterDetail>
-}
-
-/** Configures sorting hooks and table error reporting. */
-export interface SorterOptions {
+/** Configures native table binding and presentation notifications. */
+export interface VeneerTableOptions {
+	readonly binding?: TableBindingOptions
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<SorterEventMap>
-	/** Receives table listener and reconciliation failures. Default: none. */
-	readonly error?: TableOptions['error']
+	readonly on?: ComponentHooks<VeneerTableEventMap>
+}
+
+/** Resolves the explicit document borrowed by an admitted native form.
+ * @param element - The admitted native form.
+ * @returns The caller-owned form document.
+ */
+export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterface
+
+/** Resolves the explicit document borrowed by an admitted native table.
+ * @param element - The admitted native table.
+ * @returns The caller-owned table document.
+ */
+export type VeneerTableDocumentHandler = (element: HTMLTableElement) => TableInterface
+
+/** Records authored and projected class membership without owning unrelated presentation. */
+export interface VeneerClassState {
+	readonly original: Readonly<Record<string, boolean>>
+	readonly applied: Readonly<Record<string, boolean>>
 }
 
 /** Describes a host whose text follows its datetime attribute. */

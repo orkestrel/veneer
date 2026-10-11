@@ -811,7 +811,7 @@ export const SORT_VALUES = Object.freeze(['ascending', 'descending', 'none', 'ot
 /**
  * Builds a sortable Dispatch table in one color mode.
  * @param theme - The `data-bs-theme` value of the wrapper.
- * @returns Markup for a `table.table[data-vn-sort]` whose Reference, Service, and Parcels headers each hold a `.btn.btn-link.p-0` button and whose Destination header holds text.
+ * @returns Markup for a `table.table[data-vn-table]` whose Reference, Service, and Parcels headers each hold a `.btn.btn-link.p-0` button and whose Destination header holds text.
  * @remarks Every body cell is shorter than its header, so a column sized to its content takes the header's width.
  * @example
  * ```ts
@@ -824,7 +824,7 @@ export function buildSortTable(theme: string): string {
 	const headers = ['Reference', 'Service', 'Parcels']
 		.map((name) => `<th scope="col"><button type="button" class="${button}">${name}</button></th>`)
 		.join('')
-	return `<div data-bs-theme="${theme}"><table class="${table.base}" data-vn-sort><caption>Dispatch table</caption><thead><tr>${headers}<th scope="col">Destination</th></tr></thead><tbody><tr><td>Bay</td><td>Air</td><td>9</td><td>Oslo</td></tr><tr><td>Pier</td><td>Sea</td><td></td><td>Bergen</td></tr></tbody></table></div>`
+	return `<div data-bs-theme="${theme}"><table class="${table.base}" data-vn-table><caption>Dispatch table</caption><thead><tr>${headers}<th scope="col">Destination</th></tr></thead><tbody><tr><td>Bay</td><td>Air</td><td>9</td><td>Oslo</td></tr><tr><td>Pier</td><td>Sea</td><td></td><td>Bergen</td></tr></tbody></table></div>`
 }
 
 /** Carries the sort mark a header button draws on its `::after` pseudo-element. */

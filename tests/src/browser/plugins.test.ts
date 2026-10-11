@@ -1,3 +1,6 @@
+import { FormError } from '@orkestrel/form'
+import { createAdapterFormDocument, createAdapterTableDocument } from '../../setupBrowser.js'
+import type { TableInterface } from '@orkestrel/table'
 import type { FullscreenEventMap, WakeEventMap } from '@src/browser'
 import {
 	BOOTSTRAP_PLUGIN_SITES,
@@ -52,8 +55,8 @@ import {
 	FULLSCREEN_EVENTS,
 	createFullscreen,
 	createFullscreenPlugin,
-	createSentinelPlugin,
-	createSorterPlugin,
+	createFormPlugin,
+	createTablePlugin,
 	createTimePlugin,
 	TIME_EVENTS,
 	WAKE_EVENTS,
@@ -1631,27 +1634,27 @@ it('adds no platform listeners without composition and releases the composed con
 
 it('boots marked forms only and discovers inserted hosts on interaction', async () => {
 	const root = render(
-		'<form data-vn-sentinel><input name="title" value="Dispatch"></form><form><input name="other"></form>',
+		'<form data-vn-form><input name="title" value="Dispatch"></form><form><input name="other"></form>',
 	)
 	document.body.append(root)
-	const plugin = createSentinelPlugin()
+	const plugin = createFormPlugin(() => createAdapterFormDocument())
 	const registry = new Registry(document)
 	const host = requireValue(root.querySelector('form'))
-	const plain = requireValue(root.querySelector<HTMLFormElement>('form:not([data-vn-sentinel])'))
+	const plain = requireValue(root.querySelector<HTMLFormElement>('form:not([data-vn-form])'))
 	const scope = createVeneer(root, { plugins: [plugin] })
 	try {
-		expect(registry.component(plugin, host)?.dirty).toBe(false)
+		expect(registry.component(plugin, host)?.document.dirty).toBe(false)
 		expect(registry.component(plugin, plain)).toBeUndefined()
 		const added = document.createElement('form')
-		added.setAttribute('data-vn-sentinel', '')
+		added.setAttribute('data-vn-form', '')
 		const input = document.createElement('input')
-		input.name = 'destination'
+		input.name = 'title'
 		added.append(input)
 		root.append(added)
 		await waitForDelay()
 		expect(registry.component(plugin, added)).toBeUndefined()
 		await userEvent.type(input, 'Oslo')
-		expect(registry.component(plugin, added)?.dirty).toBe(true)
+		expect(registry.component(plugin, added)?.document.dirty).toBe(true)
 		scope.destroy()
 		expect(registry.component(plugin, host)).toBeUndefined()
 		expect(registry.component(plugin, added)).toBeUndefined()
@@ -1665,11 +1668,11 @@ it('boots marked forms only and discovers inserted hosts on interaction', async 
 })
 
 it('keeps bootstrap-only and nested blank scopes unguarded', async () => {
-	const root = render('<div><form data-vn-sentinel><input name="title"></form></div>')
+	const root = render('<div><form data-vn-form><input name="title"></form></div>')
 	document.body.append(root)
 	const host = requireValue(root.querySelector('form'))
 	const registry = new Registry(document)
-	const plugin = createSentinelPlugin()
+	const plugin = createFormPlugin(() => createAdapterFormDocument())
 	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
 	try {
 		await userEvent.type(requireValue(host.querySelector('input')), 'Dispatch')
@@ -1695,7 +1698,7 @@ it('keeps bootstrap-only and nested blank scopes unguarded', async () => {
 
 it('skips a refused schema at boot and on interaction while binding other hosts', async () => {
 	const root = render(
-		'<form data-vn-sentinel></form><form data-vn-sentinel><input name="title" value="Dispatch"></form>',
+		'<form data-vn-form></form><form data-vn-form><input name="title" value="Dispatch"></form>',
 	)
 	document.body.append(root)
 	const refused = requireValue(root.querySelector('form'))
@@ -1705,16 +1708,19 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 		refused.append(control)
 	}
 	const accepted = requireValue(root.querySelector<HTMLFormElement>('form:last-child'))
-	const plugin = createSentinelPlugin()
+	const plugin = createFormPlugin((element) => {
+		if (element === refused) throw new FormError('SCHEMA', 'The application refused this schema')
+		return createAdapterFormDocument()
+	})
 	const registry = new Registry(document)
 	const scope = createVeneer(root, { plugins: [plugin] })
 	try {
 		expect(registry.component(plugin, refused)).toBeUndefined()
-		expect(registry.component(plugin, accepted)?.dirty).toBe(false)
+		expect(registry.component(plugin, accepted)?.document.dirty).toBe(false)
 		await userEvent.type(requireValue(refused.querySelector('input')), 'ignored')
 		expect(registry.component(plugin, refused)).toBeUndefined()
 		await userEvent.type(requireValue(accepted.querySelector('input')), 'tracked')
-		expect(registry.component(plugin, accepted)?.dirty).toBe(true)
+		expect(registry.component(plugin, accepted)?.document.dirty).toBe(true)
 	} finally {
 		scope.destroy()
 		root.remove()
@@ -1723,13 +1729,20 @@ it('skips a refused schema at boot and on interaction while binding other hosts'
 
 it('boots marked tables and discovers inserted hosts on their first real click', async () => {
 	const root = render(
-		'<table class="table table-striped table-hover" data-vn-sort><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table><table class="table"><thead><tr><th><button>Plain</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+		'<table class="table table-striped table-hover" data-vn-table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table><table class="table"><thead><tr><th><button>Plain</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
 	)
 	document.body.append(root)
-	const plugin = createSorterPlugin()
+	const documents = new Map<HTMLTableElement, TableInterface>()
+	const plugin = createTablePlugin((element) => {
+		const existing = documents.get(element)
+		if (existing !== undefined) return existing
+		const model = createAdapterTableDocument(element)
+		documents.set(element, model)
+		return model
+	})
 	const registry = new Registry(document)
 	const host = requireValue(root.querySelector('table'))
-	const plain = requireValue(root.querySelector<HTMLTableElement>('table:not([data-vn-sort])'))
+	const plain = requireValue(root.querySelector<HTMLTableElement>('table:not([data-vn-table])'))
 	const scope = createVeneer(root, { plugins: [plugin] })
 	try {
 		expect(registry.component(plugin, host)).toBeDefined()
@@ -1741,7 +1754,7 @@ it('boots marked tables and discovers inserted hosts on their first real click',
 		await waitForDelay()
 		expect(registry.component(plugin, added)).toBeUndefined()
 		await userEvent.click(requireValue(added.querySelector('button')))
-		expect(registry.component(plugin, added)?.order).toEqual({
+		expect(registry.component(plugin, added)?.document.sort.orders()[0]).toEqual({
 			column: '0',
 			direction: 'ascending',
 		})
@@ -1756,6 +1769,7 @@ it('boots marked tables and discovers inserted hosts on their first real click',
 		expect(registry.component(plugin, added)).toBeUndefined()
 	} finally {
 		scope.destroy()
+		for (const model of documents.values()) model.destroy()
 		root.remove()
 	}
 })
@@ -1766,19 +1780,24 @@ it('skips refused structures and package cells while binding the valid table', a
 	const hosts: HTMLTableElement[] = []
 	for (const markup of [
 		'<thead><tr><th><button>Bodies</button></th></tr></thead><tbody></tbody><tbody></tbody>',
-		'<thead><tr><th colspan="2"><button>Header span</button></th></tr></thead><tbody></tbody>',
-		'<thead><tr><th><button>Body span</button></th></tr></thead><tbody><tr><td rowspan="2">Span</td></tr></tbody>',
 		`<thead><tr><th><button>Long cell</button></th></tr></thead><tbody><tr><td>${'x'.repeat(STRING_LIMIT + 1)}</td></tr></tbody>`,
 		'<thead><tr><th><button>Valid</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody>',
 	]) {
 		const host = document.createElement('table')
 		host.className = 'table'
-		host.setAttribute('data-vn-sort', '')
+		host.setAttribute('data-vn-table', '')
 		host.innerHTML = markup
 		root.append(host)
 		hosts.push(host)
 	}
-	const plugin = createSorterPlugin()
+	const documents = new Map<HTMLTableElement, TableInterface>()
+	const plugin = createTablePlugin((element) => {
+		const existing = documents.get(element)
+		if (existing !== undefined) return existing
+		const model = createAdapterTableDocument(element)
+		documents.set(element, model)
+		return model
+	})
 	const registry = new Registry(document)
 	const scope = createVeneer(root, { plugins: [plugin] })
 	try {
@@ -1790,21 +1809,31 @@ it('skips refused structures and package cells while binding the valid table', a
 		const valid = requireValue(hosts.at(-1))
 		expect(registry.component(plugin, valid)).toBeDefined()
 		await userEvent.click(requireValue(valid.querySelector('button')))
-		expect(registry.component(plugin, valid)?.order?.direction).toBe('ascending')
+		expect(registry.component(plugin, valid)?.document.sort.orders()[0]?.direction).toBe(
+			'ascending',
+		)
 	} finally {
 		scope.destroy()
+		for (const model of documents.values()) model.destroy()
 		root.remove()
 	}
 })
 
 it('leaves Bootstrap-only pages and nested blank scopes unbound', async () => {
 	const root = render(
-		'<div><table class="table" data-vn-sort><thead><tr><th><button>Value</button></th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table></div>',
+		'<div><table class="table" data-vn-table><thead><tr><th><button>Value</button></th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table></div>',
 	)
 	document.body.append(root)
 	const host = requireValue(root.querySelector('table'))
 	const registry = new Registry(document)
-	const plugin = createSorterPlugin()
+	const documents = new Map<HTMLTableElement, TableInterface>()
+	const plugin = createTablePlugin((element) => {
+		const existing = documents.get(element)
+		if (existing !== undefined) return existing
+		const model = createAdapterTableDocument(element)
+		documents.set(element, model)
+		return model
+	})
 	const bootstrap = createVeneer(root, { plugins: createBootstrapPlugins() })
 	try {
 		await userEvent.click(requireValue(host.querySelector('button')))

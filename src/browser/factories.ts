@@ -1,3 +1,5 @@
+import type { FormInterface } from '@orkestrel/form'
+import type { TableInterface } from '@orkestrel/table'
 import type {
 	AlertInterface,
 	AlertOptions,
@@ -31,10 +33,10 @@ import type {
 	DragOptions,
 	FullscreenInterface,
 	FullscreenOptions,
-	SentinelInterface,
-	SentinelOptions,
-	SorterInterface,
-	SorterOptions,
+	VeneerFormInterface,
+	VeneerFormOptions,
+	VeneerTableInterface,
+	VeneerTableOptions,
 	TimeInterface,
 	TimeOptions,
 	WakeInterface,
@@ -55,8 +57,8 @@ import {
 	COPIER_DEFAULTS,
 	DRAG_DEFAULTS,
 	FULLSCREEN_DEFAULTS,
-	SENTINEL_DEFAULTS,
-	SORTER_DEFAULTS,
+	FORM_DEFAULTS,
+	TABLE_DEFAULTS,
 	TIME_DEFAULTS,
 	WAKE_DEFAULTS,
 } from './constants.js'
@@ -79,17 +81,18 @@ import {
 	createCopierPlugin,
 	createDragPlugin,
 	createFullscreenPlugin,
-	createSentinelPlugin,
-	createSorterPlugin,
+	createFormPlugin,
+	createTablePlugin,
 	createTimePlugin,
 	createWakePlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
-import { Sentinel } from './Sentinel.js'
-import { Sorter } from './Sorter.js'
+import { VeneerForm } from './VeneerForm.js'
+import { VeneerTable } from './VeneerTable.js'
 import { Time } from './Time.js'
 import { Veneer } from './Veneer.js'
 import { Wake } from './Wake.js'
+import { VeneerError } from '../core/errors.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -414,48 +417,60 @@ export function createFullscreen(
 }
 
 /**
- * Creates or returns the registered unsaved-changes controller for a form.
- * @param element - Form whose controls supply the baseline.
- * @param options - Initial hooks, applied when configuring the lifetime.
- * @returns The form's live unsaved-changes controller.
- * @throws Thrown when the form package refuses the host's schema.
+ * Creates or returns the registered Bootstrap adapter for a borrowed form document.
+ * @param element - The native form host.
+ * @param document - The caller-owned form document.
+ * @param options - Native binding, departure guard, and DOM hooks.
+ * @returns The form's live presentation adapter.
+ * @throws Thrown when the native binding refuses the host or another document is registered.
  * @example
- * const sentinel = createSentinel(document.createElement('form'))
- * sentinel.dirty // false
+ * const adapter = createVeneerForm(formElement, formDocument)
+ * adapter.document.dirty
  */
-export function createSentinel(
+export function createVeneerForm(
 	element: HTMLFormElement,
-	options: SentinelOptions = SENTINEL_DEFAULTS,
-): SentinelInterface {
+	document: FormInterface,
+	options: VeneerFormOptions = FORM_DEFAULTS,
+): VeneerFormInterface {
 	const registry = new Registry(element.ownerDocument)
+	const plugin = createFormPlugin(() => document)
+	const existing = registry.component(plugin, element)
+	if (existing !== undefined && existing.document !== document)
+		throw new VeneerError('REGISTRY_CONFLICT', 'The form already borrows another document')
 	return registry.settle(
-		createSentinelPlugin(),
+		plugin,
 		element,
 		options,
-		(context) => new Sentinel(element, context, options),
+		(context) => new VeneerForm(element, document, context, options),
 	)
 }
 
 /**
- * Creates or returns the registered column sorting controller for a table.
- * @param element - Table whose direct rows supply the document.
- * @param options - Initial hooks and table error reporting.
- * @returns The table's live column sorting controller.
- * @throws Thrown when the host structure or the table package refuses the document.
+ * Creates or returns the registered Bootstrap adapter for a borrowed table document.
+ * @param element - The native table host.
+ * @param document - The caller-owned table document.
+ * @param options - Native binding and DOM hooks.
+ * @returns The table's live presentation adapter.
+ * @throws Thrown when the native binding refuses the host or another document is registered.
  * @example
- * const sorter = createSorter(table)
- * sorter.sort(0, 'ascending')
+ * const adapter = createVeneerTable(tableElement, tableDocument)
+ * adapter.document.sort.set({ column: 'name', direction: 'ascending' })
  */
-export function createSorter(
+export function createVeneerTable(
 	element: HTMLTableElement,
-	options: SorterOptions = SORTER_DEFAULTS,
-): SorterInterface {
+	document: TableInterface,
+	options: VeneerTableOptions = TABLE_DEFAULTS,
+): VeneerTableInterface {
 	const registry = new Registry(element.ownerDocument)
+	const plugin = createTablePlugin(() => document)
+	const existing = registry.component(plugin, element)
+	if (existing !== undefined && existing.document !== document)
+		throw new VeneerError('REGISTRY_CONFLICT', 'The table already borrows another document')
 	return registry.settle(
-		createSorterPlugin(),
+		plugin,
 		element,
 		options,
-		(context) => new Sorter(element, context, options),
+		(context) => new VeneerTable(element, document, context, options),
 	)
 }
 

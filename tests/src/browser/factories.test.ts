@@ -1,4 +1,4 @@
-import { COLUMN_LIMIT, STRING_LIMIT, TableError } from '@orkestrel/table'
+import { createAdapterFormDocument, createAdapterTableDocument } from '../../setupBrowser.js'
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
@@ -26,14 +26,14 @@ import {
 	Fullscreen,
 	createFullscreen,
 	createFullscreenPlugin,
-	Sentinel,
-	SENTINEL_EVENTS,
-	createSentinel,
-	createSentinelPlugin,
-	createSorter,
-	createSorterPlugin,
-	Sorter,
-	SORTER_EVENTS,
+	VeneerForm,
+	FORM_EVENTS,
+	createVeneerForm,
+	createFormPlugin,
+	createVeneerTable,
+	createTablePlugin,
+	VeneerTable,
+	TABLE_EVENTS,
 	Time,
 	createTime,
 	createTimePlugin,
@@ -42,7 +42,6 @@ import {
 	createWake,
 	createWakePlugin,
 } from '@src/browser'
-import { VeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
 
 describe('engine boot factory', () => {
@@ -357,116 +356,93 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 	replacement.destroy()
 })
 
-it('settles one configured lifetime and replaces it after destruction', () => {
+it('settles one configured form lifetime without transferring document ownership', () => {
 	const host = document.createElement('form')
-	const automatic = createSentinelPlugin().create(host, new Registry(document))
+	const model = createAdapterFormDocument()
+	const automatic = createFormPlugin(() => model).create(host, new Registry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const configured = createSentinel(host, { on: { dirty: first.handler } })
+	const configured = createVeneerForm(host, model, { on: { dirty: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(configured).toBeInstanceOf(Sentinel)
-		expect(createSentinel(host)).toBe(configured)
-		expect(createSentinel(host, { on: { dirty: second.handler } })).toBe(configured)
-		host.dispatchEvent(new Event(SENTINEL_EVENTS.dirty))
+		expect(configured).toBeInstanceOf(VeneerForm)
+		expect(createVeneerForm(host, model)).toBe(configured)
+		expect(createVeneerForm(host, model, { on: { dirty: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(FORM_EVENTS.dirty))
 		expect(first.count).toBe(1)
 		expect(second.count).toBe(0)
+		const other = createAdapterFormDocument()
+		try {
+			expect(() => createVeneerForm(host, other)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+			)
+		} finally {
+			other.destroy()
+		}
 	} finally {
 		configured.destroy()
 	}
-	const replacement = createSentinel(host)
+	const replacement = createVeneerForm(host, model)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
+	expect(model.status).toBe('editing')
 	expect(() =>
-		createSentinelPlugin().create(document.createElement('div'), new Registry(document)),
-	).toThrow('The sentinel host must be a form')
+		createFormPlugin(() => model).create(document.createElement('div'), new Registry(document)),
+	).toThrow('The form host must be a native form')
+	model.destroy()
 })
 
-it.each(['names', 'choices'])('throws the form package refusal for too many %s', (kind) => {
-	const host = document.createElement('form')
-	if (kind === 'names') {
-		for (let index = 0; index < 513; index += 1) {
-			const input = document.createElement('input')
-			input.name = `field${index}`
-			host.append(input)
-		}
-	} else {
-		const select = document.createElement('select')
-		select.name = 'choices'
-		for (let index = 0; index < 1025; index += 1)
-			select.append(new Option(String(index), String(index)))
-		host.append(select)
-	}
-	expect(() => createSentinel(host)).toThrow(expect.objectContaining({ code: 'SCHEMA' }))
-})
-
-it('settles a configured lifetime and replaces it after teardown', () => {
+it('settles a configured table lifetime and rejects another borrowed document', () => {
 	const root = render(
-		'<table><thead><tr><th><button>Reference</button></th></tr></thead><tbody><tr><td>Dispatch</td></tr></tbody></table>',
+		'<table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
 	)
 	const host = requireValue(root.querySelector('table'))
-	const automatic = createSorterPlugin().create(host, new Registry(document))
+	const model = createAdapterTableDocument(host)
+	const automatic = createTablePlugin(() => model).create(host, new Registry(document))
 	const first = createRecorder<readonly [Event]>()
 	const second = createRecorder<readonly [Event]>()
-	const sorter = createSorter(host, { on: { sort: first.handler } })
+	const configured = createVeneerTable(host, model, { on: { sort: first.handler } })
 	try {
 		expect(automatic.destroyed).toBe(true)
-		expect(sorter).toBeInstanceOf(Sorter)
-		expect(createSorter(host)).toBe(sorter)
-		expect(createSorter(host, { on: { sort: second.handler } })).toBe(sorter)
-		sorter.sort(0, 'ascending')
+		expect(configured).toBeInstanceOf(VeneerTable)
+		expect(createVeneerTable(host, model)).toBe(configured)
+		expect(createVeneerTable(host, model, { on: { sort: second.handler } })).toBe(configured)
+		requireValue(host.querySelector('button')).click()
 		expect(first.count).toBe(1)
-		expect(first.calls[0]?.[0].type).toBe(SORTER_EVENTS.sort)
+		expect(first.calls[0]?.[0].type).toBe(TABLE_EVENTS.sort)
 		expect(second.count).toBe(0)
+		const other = createAdapterTableDocument(host)
+		try {
+			expect(() => createVeneerTable(host, other)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+			)
+		} finally {
+			other.destroy()
+		}
 	} finally {
-		sorter.destroy()
+		configured.destroy()
 	}
-	const replacement = createSorter(host)
-	expect(replacement).not.toBe(sorter)
+	const replacement = createVeneerTable(host, model)
+	expect(replacement).not.toBe(configured)
 	replacement.destroy()
+	expect(() => model.sort.set({ column: '0', direction: 'ascending' })).not.toThrow()
 	expect(() =>
-		createSorterPlugin().create(document.createElement('div'), new Registry(document)),
-	).toThrow('The sorter host must be a table')
+		createTablePlugin(() => model).create(document.createElement('div'), new Registry(document)),
+	).toThrow('The table host must be a native table')
+	model.destroy()
 })
 
-it('refuses missing headers, repeated bodies, and spanning direct cells', () => {
+it('propagates explicit authored table structure and cell refusals', () => {
 	for (const markup of [
 		'<tbody><tr><td>Body</td></tr></tbody>',
 		'<thead><tr><th>Head</th></tr></thead><tbody></tbody><tbody></tbody>',
-		'<thead><tr><th colspan="2">Head</th></tr></thead><tbody></tbody>',
-		'<thead><tr><th>Head</th></tr></thead><tbody><tr><td rowspan="2">Body</td></tr></tbody>',
 	]) {
 		const host = document.createElement('table')
 		host.innerHTML = markup
-		expect(() => createSorter(host)).toThrow(VeneerError)
-		expect(() => createSorter(host)).toThrow(
-			expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+		expect(() => createAdapterTableDocument(host)).toThrow(
+			expect.objectContaining({ code: 'STRUCTURE' }),
 		)
 	}
-})
-
-it('propagates table refusals for overlong cells, overflowing numbers, and excess columns', () => {
-	const root = render(
-		'<table><thead><tr><th>Value</th></tr></thead><tbody><tr><td></td></tr></tbody></table>',
-	)
-	const host = requireValue(root.querySelector('table'))
-	const cell = requireValue(host.tBodies[0]?.rows[0]?.cells[0])
-	for (const value of [
-		'x'.repeat(STRING_LIMIT + 1),
-		'0'.repeat(STRING_LIMIT + 1),
-		'9'.repeat(400),
-	]) {
-		cell.textContent = value
-		expect(() => createSorter(host)).toThrow(TableError)
-		expect(() => createSorter(host)).toThrow(expect.objectContaining({ code: 'CELL' }))
-	}
-	cell.textContent = 'Valid'
-	const header = requireValue(host.tHead?.rows[0])
-	for (let index = 1; index < COLUMN_LIMIT; index += 1) header.append(document.createElement('th'))
-	expect(() => createSorter(host)).toThrow(expect.objectContaining({ code: 'SCHEMA' }))
-	header.lastElementChild?.remove()
-	const accepted = createSorter(host)
-	accepted.destroy()
 })
 
 it('settles a configured lifetime and replaces it after destruction', () => {

@@ -17,6 +17,8 @@ tests, and showcase for each surface:
   [tests/src/core](../tests/src/core), no showcase.
 - The `./browser` entry: [Browser entry](veneer.md#browser-entry), [src/browser](../src/browser),
   [tests/src/browser](../tests/src/browser), [Browser](../showcase/browser.html).
+- Form presentation: [Form presentation](veneer.md#form-presentation), [VeneerForm](../src/browser/VeneerForm.ts), [proofs](../tests/src/browser/VeneerForm.test.ts).
+- Table presentation: [Table presentation](veneer.md#table-presentation), [VeneerTable](../src/browser/VeneerTable.ts), [proofs](../tests/src/browser/VeneerTable.test.ts).
 - The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
   [tests/src/vue](../tests/src/vue), [Vue](../showcase/vue.html).
 - The `./bootstrap` sheet: [Bootstrap sheet](veneer.md#bootstrap-sheet),

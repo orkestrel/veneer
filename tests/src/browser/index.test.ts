@@ -34,7 +34,7 @@ describe('src browser entry', () => {
 			].map((name) => `../../../src/browser/bootstrap/${name}.ts`),
 		)
 		const additional =
-			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-sentinel|@orkestrel\/table|aria-sort|data-vn-sort|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake/u
+			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake/u
 		for (const source of Object.values(sources)) expect(source).not.toMatch(additional)
 		const control = import.meta.glob<string>('../../../src/browser/Drag.ts', {
 			query: '?raw',
@@ -64,20 +64,24 @@ describe('src browser entry', () => {
 			import: 'default',
 			eager: true,
 		})
-		expect(sources).toHaveProperty('../../../src/browser/Sorter.ts')
+		expect(sources).toHaveProperty('../../../src/browser/VeneerTable.ts')
 		for (const source of Object.values(sources)) expect(source).not.toContain('randomUUID')
-		expect(entry.SENTINEL_EVENTS).toEqual({
-			dirty: 'dirty.vn.sentinel',
-			clean: 'clean.vn.sentinel',
+		expect(entry.FORM_EVENTS).toEqual({
+			dirty: 'dirty.vn.form',
+			clean: 'clean.vn.form',
 		})
-		expect(entry.SORTER_EVENTS).toEqual({ sort: 'sort.vn.sorter' })
-		expect(entry.SENTINEL_DEFAULTS).toEqual({})
-		expect(entry.SORTER_DEFAULTS).toEqual({})
+		expect(entry.TABLE_EVENTS).toEqual({
+			sort: 'sort.vn.table',
+			render: 'render.vn.table',
+			error: 'error.vn.table',
+		})
+		expect(entry.FORM_DEFAULTS).toEqual({})
+		expect(entry.TABLE_DEFAULTS).toEqual({})
 		for (const value of [
-			entry.SENTINEL_EVENTS,
-			entry.SORTER_EVENTS,
-			entry.SENTINEL_DEFAULTS,
-			entry.SORTER_DEFAULTS,
+			entry.FORM_EVENTS,
+			entry.TABLE_EVENTS,
+			entry.FORM_DEFAULTS,
+			entry.TABLE_DEFAULTS,
 		]) {
 			expect(Object.isFrozen(value)).toBe(true)
 		}
@@ -91,25 +95,21 @@ describe('src browser entry', () => {
 				'Wake',
 				'createWake',
 				'createWakePlugin',
-				'SORTER_DEFAULTS',
-				'SORTER_EVENTS',
-				'SORTER_KEY',
-				'SORTER_DECIMAL',
-				'Sorter',
-				'createSorter',
-				'createSorterPlugin',
-				'readSorterCell',
-				'readSorterColumns',
+				'TABLE_DEFAULTS',
+				'TABLE_EVENTS',
+				'VeneerTable',
+				'createVeneerTable',
+				'createTablePlugin',
 				'TIME_DEFAULTS',
 				'TIME_EVENTS',
 				'Time',
 				'createTime',
 				'createTimePlugin',
-				'SENTINEL_DEFAULTS',
-				'SENTINEL_EVENTS',
-				'Sentinel',
-				'createSentinel',
-				'createSentinelPlugin',
+				'FORM_DEFAULTS',
+				'FORM_EVENTS',
+				'VeneerForm',
+				'createVeneerForm',
+				'createFormPlugin',
 				'FULLSCREEN_DEFAULTS',
 				'FULLSCREEN_EVENTS',
 				'Fullscreen',
@@ -217,6 +217,8 @@ describe('src browser entry', () => {
 				'createTooltip',
 				'createTooltipPlugin',
 				'emitEvent',
+				'projectVeneerClasses',
+				'restoreVeneerClasses',
 				'findFocusable',
 				'findNext',
 				'focusDropdownItem',

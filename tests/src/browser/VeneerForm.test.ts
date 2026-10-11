@@ -1,0 +1,437 @@
+import type { FormSubmission } from '@orkestrel/form'
+import type { PluginInterface, VeneerForm } from '@src/browser'
+import { createForm, STRING_LIMIT } from '@orkestrel/form'
+import { createAdapterFormDocument } from '../../setupBrowser.js'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { render } from '@orkestrel/test/browser'
+import { createVeneerForm, createFormPlugin, Registry, FORM_EVENTS } from '@src/browser'
+import { userEvent } from 'vitest/browser'
+import { expect, it } from 'vitest'
+import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
+
+it('releases a binding destroyed reentrantly from its initial native render hook', () => {
+	const root = render('<form><input name="title"></form>')
+	const host = requireValue(root.querySelector('form'))
+	const model = createAdapterFormDocument()
+	const registry = new Registry(document)
+	const plugin: PluginInterface<VeneerForm> = createFormPlugin(() => model, {
+		binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
+	})
+	const adapter = plugin.create(host, registry)
+	try {
+		expect(adapter.destroyed).toBe(true)
+		expect(adapter.binding.destroyed).toBe(true)
+		expect(registry.component(plugin, host)).toBeUndefined()
+		expect(model.status).toBe('editing')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('acknowledges repeated saves only after persistence and retains edits made in flight', async () => {
+	const root = render(
+		'<form><input name="title"><button type="submit">Save</button><button type="reset">Reset</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const model = createAdapterFormDocument()
+	const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+	const clean = createRecorder<readonly [Event]>()
+	const adapter = createVeneerForm(host, model, {
+		binding: { on: { submit: receipts.handler } },
+		on: { clean: clean.handler },
+	})
+	try {
+		await userEvent.type(input, ' saved')
+		const saved = input.value
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(receipts.count).toBe(1)
+		expect(model.dirty).toBe(true)
+		expect(clean.count).toBe(0)
+		const receipt = requireValue(receipts.calls[0]?.[0])
+		await userEvent.type(input, ' newer')
+		expect(model.accept(receipt)).toBe(true)
+		expect(model.baseline.title).toBe(saved)
+		expect(model.dirty).toBe(true)
+		expect(model.status).toBe('editing')
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(model.accept(requireValue(receipts.calls[1]?.[0]))).toBe(true)
+		expect(model.dirty).toBe(false)
+		expect(clean.count).toBe(1)
+		await userEvent.type(input, ' unsaved')
+		await userEvent.click(requireValue(host.querySelector('button[type="reset"]')))
+		await waitForCondition('reset restores the acknowledged baseline', () => !model.dirty)
+		expect(input.value).toBe(model.baseline.title)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('guards dirty departure and releases only its binding when destroyed', async () => {
+	const root = render('<form><input name="title"></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const model = createAdapterFormDocument()
+	const adapter = createVeneerForm(host, model)
+	try {
+		await userEvent.type(requireValue(host.querySelector('input')), ' revised')
+		const dirty = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(dirty)
+		expect(dirty.defaultPrevented).toBe(true)
+		adapter.destroy()
+		adapter.destroy()
+		expect(adapter.binding.destroyed).toBe(true)
+		expect(model.status).toBe('editing')
+		const released = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(released)
+		expect(released.defaultPrevented).toBe(false)
+		model.fill('title', 'Still owned')
+		expect(model.values.title).toBe('Still owned')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('projects touched validation feedback and restores authored presentation', async () => {
+	const root = render(
+		'<form><input name="title" class="form-control authored" aria-describedby="hint"><button type="submit">Save</button></form><small id="hint">Hint</small><div class="authored-feedback"></div><aside class="authored-summary"></aside>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const feedback = requireValue(root.querySelector<HTMLElement>('.authored-feedback'))
+	const summary = requireValue(root.querySelector('aside'))
+	const style = document.createElement('style')
+	style.textContent = stylesheet
+	root.prepend(style)
+	const model = createForm({
+		fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+	})
+	const adapter = createVeneerForm(host, model, {
+		binding: { feedback: new Map([['title', feedback]]), summary },
+		guard: false,
+	})
+	try {
+		expect(input.classList.contains('is-invalid')).toBe(false)
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(input.getAttribute('aria-invalid')).toBe('true')
+		expect(input.classList.contains('is-invalid')).toBe(true)
+		expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(false)
+		expect(feedback.classList.contains('invalid-feedback')).toBe(true)
+		expect(feedback.classList.contains('d-block')).toBe(true)
+		expect(getComputedStyle(feedback).display).toBe('block')
+		expect(summary.classList.contains('alert-danger')).toBe(true)
+		expect(feedback.textContent?.length).toBeGreaterThan(0)
+		await userEvent.type(input, 'Valid')
+		expect(input.classList.contains('is-invalid')).toBe(false)
+		expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(true)
+		expect(feedback.classList.contains('d-block')).toBe(false)
+		expect(getComputedStyle(feedback).display).toBe('none')
+		const event = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(event)
+		expect(event.defaultPrevented).toBe(false)
+		input.classList.add('external')
+		adapter.destroy()
+		expect(input.className).toBe('form-control authored external')
+		expect(input.getAttribute('aria-describedby')).toBe('hint')
+		expect(feedback.className).toBe('authored-feedback')
+		expect(summary.className).toBe('authored-summary')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('binds declared inserted and external controls while ignoring foreign form controls', async () => {
+	const root = render(
+		'<form id="adapter-settings"><input name="title"></form><input name="note" form="adapter-settings"><form><input name="title"></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const model = createForm({
+		fields: [
+			{ name: 'title', control: 'text', default: 'Dispatch' },
+			{ name: 'note', control: 'text' },
+		],
+	})
+	const adapter = createVeneerForm(host, model)
+	try {
+		await userEvent.type(requireValue(root.querySelector('input[form]')), 'External')
+		expect(model.values.note).toBe('External')
+		await userEvent.type(requireValue(root.querySelector('form:last-child input')), 'Foreign')
+		expect(model.values.title).toBe('Dispatch')
+		const original = requireValue(host.querySelector('input'))
+		original.remove()
+		const replacement = document.createElement('input')
+		replacement.name = 'title'
+		host.append(replacement)
+		await waitForCondition(
+			'replacement projects retained state',
+			() => replacement.value === 'Dispatch',
+		)
+		await userEvent.type(replacement, ' changed')
+		expect(model.values.title).toBe('Dispatch changed')
+		expect(model.baseline.title).toBe('Dispatch')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('forwards native read errors without adopting an oversized value', async () => {
+	const root = render('<form><input name="title"></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const errors = createRecorder<readonly [unknown]>()
+	const model = createAdapterFormDocument()
+	const adapter = createVeneerForm(host, model, { binding: { on: { error: errors.handler } } })
+	try {
+		input.value = 'x'.repeat(STRING_LIMIT + 1)
+		input.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(errors.count).toBeGreaterThan(0)
+		expect(model.values.title).toBe('Dispatch')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('honors canceled native submission and destruction inside a dirty notification', async () => {
+	const root = render('<form><input name="title"><button type="submit">Save</button></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const model = createAdapterFormDocument()
+	const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+	host.addEventListener('submit', (event) => event.preventDefault())
+	const adapter = createVeneerForm(host, model, { binding: { on: { submit: receipts.handler } } })
+	try {
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(receipts.count).toBe(0)
+		host.addEventListener(FORM_EVENTS.dirty, () => adapter.destroy(), { once: true })
+		await userEvent.type(requireValue(host.querySelector('input')), 'x')
+		expect(adapter.destroyed).toBe(true)
+		expect(adapter.binding.destroyed).toBe(true)
+		expect(model.dirty).toBe(true)
+		expect(model.status).toBe('editing')
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
+it('tracks a real text edit and its reversal with one notification per transition', async () => {
+	const root = render('<form><input class="form-control" name="title" value="Dispatch"></form>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const dirty = createRecorder<readonly [Event]>()
+	const clean = createRecorder<readonly [Event]>()
+	const sentinel = createVeneerForm(host, createAdapterFormDocument(), {
+		on: { dirty: dirty.handler, clean: clean.handler },
+	})
+	try {
+		expect(sentinel.document.dirty).toBe(false)
+		await userEvent.type(input, ' plan')
+		expect(sentinel.document.dirty).toBe(true)
+		expect(dirty.count).toBe(1)
+		expect(dirty.calls[0]?.[0]).toMatchObject({ type: FORM_EVENTS.dirty, detail: null })
+		await userEvent.keyboard('{Control>}a{/Control}Dispatch')
+		expect(input.value).toBe('Dispatch')
+		expect(sentinel.document.dirty).toBe(false)
+		expect(clean.count).toBe(1)
+		expect(clean.calls[0]?.[0]).toMatchObject({ type: FORM_EVENTS.clean, detail: null })
+		input.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(clean.count).toBe(1)
+		console.info(
+			'sentinel-text',
+			JSON.stringify({ browser: navigator.userAgent, dirty: dirty.count, clean: clean.count }),
+		)
+	} finally {
+		sentinel.destroy()
+		root.remove()
+	}
+})
+
+it('binds checkboxes, radio groups, selects, multiple selects, and textareas through real input', async () => {
+	const root = render(
+		'<form><input type="checkbox" name="notify"><input type="checkbox" name="days" value="Monday" checked><input type="checkbox" name="days" value="Tuesday"><input type="radio" name="route" value="road" checked><input type="radio" name="route" value="sea"><select name="service"><option>Standard</option><option>Express</option></select><select name="ports" multiple><option selected>Rotterdam</option><option>Oslo</option></select><textarea name="note">Ready</textarea><button type="reset">Reset</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const sentinel = createVeneerForm(
+		host,
+		createForm({
+			fields: [
+				{ name: 'notify', control: 'confirm' },
+				{
+					name: 'days',
+					control: 'checkbox',
+					choices: [
+						{ value: 'Monday', label: 'Monday' },
+						{ value: 'Tuesday', label: 'Tuesday' },
+					],
+					default: ['Monday'],
+				},
+				{
+					name: 'route',
+					control: 'select',
+					choices: [
+						{ value: 'road', label: 'Road' },
+						{ value: 'sea', label: 'Sea' },
+					],
+					default: 'road',
+				},
+				{
+					name: 'service',
+					control: 'select',
+					choices: [
+						{ value: 'Standard', label: 'Standard' },
+						{ value: 'Express', label: 'Express' },
+					],
+					default: 'Standard',
+				},
+				{
+					name: 'ports',
+					control: 'checkbox',
+					choices: [
+						{ value: 'Rotterdam', label: 'Rotterdam' },
+						{ value: 'Oslo', label: 'Oslo' },
+					],
+					default: ['Rotterdam'],
+				},
+				{ name: 'note', control: 'editor', default: 'Ready' },
+			],
+		}),
+	)
+	try {
+		for (const selector of [
+			'input[name="notify"]',
+			'input[value="Tuesday"]',
+			'input[value="sea"]',
+			'select[name="service"]',
+			'select[name="ports"]',
+			'textarea',
+		]) {
+			const control = requireValue(host.querySelector(selector))
+			await userEvent.click(control)
+			if (control instanceof HTMLSelectElement) await userEvent.keyboard('{ArrowDown}{Enter}')
+			if (control instanceof HTMLTextAreaElement) await userEvent.keyboard(' revised')
+			expect(sentinel.document.dirty).toBe(true)
+			await userEvent.click(requireValue(host.querySelector('button')))
+			await waitForCondition('reset restores the document baseline', () => !sentinel.document.dirty)
+			console.info(
+				'sentinel-control',
+				JSON.stringify({
+					browser: navigator.userAgent,
+					control: selector,
+					dirty: true,
+					reset: false,
+				}),
+			)
+		}
+	} finally {
+		sentinel.destroy()
+		root.remove()
+	}
+})
+
+it('restores the acknowledged baseline synchronously and respects prior reset prevention', async () => {
+	const root = render(
+		'<form><input name="title" value="Dispatch"><button type="reset">Reset</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const readings: string[] = []
+	const sentinel = createVeneerForm(host, createAdapterFormDocument(), {
+		on: { clean: () => readings.push(input.value) },
+	})
+	try {
+		await userEvent.type(input, ' changed')
+		const edited = input.value
+		host.addEventListener('reset', () => readings.push(input.value), { once: true })
+		await userEvent.click(requireValue(host.querySelector('button')))
+		await waitForCondition('clean follows reset', () => readings.length === 2)
+		expect(edited).not.toBe('Dispatch')
+		expect(readings).toEqual(['Dispatch', 'Dispatch'])
+		await userEvent.type(input, ' kept')
+		const retained = input.value
+		host.addEventListener('reset', (event) => event.preventDefault(), { once: true, capture: true })
+		await userEvent.click(requireValue(host.querySelector('button')))
+		await waitForDelay()
+		expect(sentinel.document.dirty).toBe(true)
+		expect(input.value).toBe(retained)
+		host.reset()
+		host.addEventListener('reset', (event) => event.preventDefault(), { once: true, capture: true })
+		host.reset()
+		await waitForCondition('script reset reads clean', () => !sentinel.document.dirty)
+		expect(readings).toHaveLength(3)
+		await userEvent.type(input, ' pending')
+		sentinel.destroy()
+		host.reset()
+		await waitForDelay()
+		expect(readings).toHaveLength(3)
+	} finally {
+		sentinel.destroy()
+		root.remove()
+	}
+})
+
+it('reads no submit event from the native submit method and requires an explicit acknowledgement', async () => {
+	const root = render(
+		'<form><input name="title" value="Dispatch"></form><iframe title="Native submission destination"></iframe>',
+	)
+	const host = requireValue(root.querySelector('form'))
+	const frame = requireValue(root.querySelector('iframe'))
+	frame.name = crypto.randomUUID()
+	host.target = frame.name
+	host.action = '/tests/fixtures/bootstrap/pass.json'
+	document.body.append(root)
+	const submits = createRecorder<readonly [Event]>()
+	const entries = createRecorder<readonly [FormDataEvent]>()
+	host.addEventListener('formdata', entries.handler)
+	const sentinel = createVeneerForm(host, createAdapterFormDocument())
+	host.addEventListener('submit', submits.handler)
+	try {
+		await userEvent.type(requireValue(host.querySelector('input')), 'saved')
+		expect(entries.count).toBe(0)
+		host.submit()
+		expect(entries.count).toBe(1)
+		expect(entries.calls[0]?.[0].formData.get('title')).toBe(host.querySelector('input')?.value)
+		expect(submits.count).toBe(0)
+		expect(sentinel.document.dirty).toBe(true)
+		const departure = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(departure)
+		expect(departure.defaultPrevented).toBe(true)
+		const prepared = sentinel.document.prepare()
+		if (!prepared.success) throw new Error('Expected a valid native submission')
+		sentinel.document.accept(prepared.value)
+		expect(sentinel.document.dirty).toBe(false)
+		expect(entries.count).toBe(1)
+		console.info(
+			'sentinel-native-submit',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				entries: entries.count,
+				submits: submits.count,
+				dirtyBeforeClean: true,
+				dirtyAfterClean: sentinel.document.dirty,
+			}),
+		)
+	} finally {
+		sentinel.destroy()
+		root.remove()
+	}
+})

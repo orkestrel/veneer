@@ -1,3 +1,8 @@
+import type { FormInterface } from '@orkestrel/form'
+import type { TableInterface } from '@orkestrel/table'
+import { createForm } from '@orkestrel/form'
+import { createTable } from '@orkestrel/table'
+import { readTable } from '@orkestrel/table/browser'
 import type {
 	ButtonInterface,
 	AlertInterface,
@@ -6837,3 +6842,56 @@ export const HELPER_SANITIZER_URLS = Object.freeze([
 	'jav&#x09;ascript:alert();',
 	'jav\u0000ascript:alert();',
 ])
+
+/** Creates the explicit title document used by adapter lifecycle proofs. */
+export function createAdapterFormDocument(): FormInterface {
+	return createForm({ fields: [{ name: 'title', control: 'text', default: 'Dispatch' }] })
+}
+
+/** Authors stable fixture metadata and creates its caller-owned table document.
+ * @param element - The fixture table, before adapter construction.
+ * @param kinds - Explicit cell kinds, in fixture header order.
+ * @param language - The consumer's collation language.
+ * @returns The document parsed from the declared fixture metadata.
+ */
+export function createAdapterTableDocument(
+	element: HTMLTableElement,
+	kinds: ReadonlyArray<'text' | 'number'> = ['text'],
+	language = 'en',
+): TableInterface {
+	element.setAttribute('data-table-key', 'id')
+	for (const [index, cell] of Array.from(element.tHead?.rows[0]?.cells ?? []).entries()) {
+		if (cell.getAttribute('data-table-column') === 'id') continue
+		cell.setAttribute('data-table-column', String(index))
+		cell.setAttribute('data-table-cell', kinds[index] ?? 'text')
+		cell.querySelector('button')?.setAttribute('data-table-sort', String(index))
+	}
+	for (const [index, row] of Array.from(element.tBodies[0]?.rows ?? []).entries()) {
+		row.setAttribute('data-table-key', `row-${index}`)
+		for (const [column, cell] of Array.from(row.cells).entries()) {
+			if (cell.textContent?.trim() !== '') cell.setAttribute('data-table-column', String(column))
+		}
+	}
+	if (element.tHead?.querySelector('[data-table-column="id"]') === null) {
+		const identity = element.ownerDocument.createElement('th')
+		identity.hidden = true
+		identity.setAttribute('data-table-column', 'id')
+		identity.setAttribute('data-table-cell', 'text')
+		identity.textContent = 'Identity'
+		element.tHead.rows[0]?.append(identity)
+	}
+	const projection = readTable(element)
+	const collator = new Intl.Collator(language, { numeric: true })
+	return createTable(projection.schema, {
+		rows: projection.rows,
+		comparators: Object.fromEntries(
+			projection.schema.columns
+				.filter((column) => column.cell === 'text')
+				.map((column) => [
+					column.key,
+					(left: unknown, right: unknown) =>
+						collator.compare(String(left ?? ''), String(right ?? '')),
+				]),
+		),
+	})
+}

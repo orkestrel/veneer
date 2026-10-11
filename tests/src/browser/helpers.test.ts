@@ -12,6 +12,7 @@ import {
 	ELEMENT_SELECTOR_SCENARIOS,
 	DRAG_SLOT_BOXES,
 	DRAG_SLOT_CASES,
+	isCDPSender,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -78,8 +79,8 @@ import {
 	DRAG_SCROLL,
 	computeScroll,
 	findSlot,
-	readSorterCell,
-	readSorterColumns,
+	projectVeneerClasses,
+	restoreVeneerClasses,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
@@ -1237,8 +1238,10 @@ describe('transition completion', () => {
 	it('waits out the padding under the browser reduced-motion preference, past the current task', async () => {
 		const host = build('div', { classes: 'fade', text: 'Reduced motion' })
 		document.body.append(host)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 		try {
-			await cdp().send('Emulation.setEmulatedMedia', {
+			await session.send('Emulation.setEmulatedMedia', {
 				features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
 			})
 			reflow(host)
@@ -1255,7 +1258,7 @@ describe('transition completion', () => {
 			await pending
 			expect(performance.now() - start).toBeGreaterThanOrEqual(4)
 		} finally {
-			await cdp().send('Emulation.setEmulatedMedia', { features: [] })
+			await session.send('Emulation.setEmulatedMedia', { features: [] })
 			host.remove()
 		}
 	})
@@ -2168,40 +2171,33 @@ it('returns no step for an empty box or a coordinate that is not a number', () =
 	expect(unknown.y).toBe(-DRAG_SCROLL.step)
 })
 
-it('reads data before time before trimmed text and omits missing or blank cells', () => {
-	const cell = document.createElement('td')
-	expect(readSorterCell(undefined)).toBeUndefined()
-	expect(readSorterCell(cell)).toBeUndefined()
-	cell.textContent = '  Cargo  '
-	expect(readSorterCell(cell)).toBe('Cargo')
-	cell.innerHTML = '<time datetime="2026-10-08">Today</time><data value=" 9 ">Nine</data>'
-	expect(readSorterCell(cell)).toBe('9')
-	requireValue(cell.querySelector('data')).remove()
-	expect(readSorterCell(cell)).toBe('2026-10-08')
-	cell.innerHTML = '<data value="  ">Visible text</data>'
-	expect(readSorterCell(cell)).toBeUndefined()
-	cell.innerHTML =
-		'<table><tbody><tr><td><data value="wrong">Nested</data></td></tr></tbody></table>'
-	expect(readSorterCell(cell)).toBe('Nested')
-})
-
-it('fixes numeric kinds by strict decimal grammar and keeps time keys as text', () => {
-	const root = render(
-		'<table><thead><tr><th>Number</th><th>Mixed</th><th>Year</th><th>Blank</th></tr></thead><tbody><tr><td>+9.5</td><td>1e3</td><td><time datetime="2026">Year</time></td><td> </td></tr><tr><td>-10</td><td>20</td><td><time datetime="2025">Earlier</time></td></tr></tbody></table>',
-	)
-	const table = requireValue(root.querySelector('table'))
-	expect(readSorterColumns(table)).toEqual([
-		{ key: '0', cell: 'number' },
-		{ key: '1', cell: 'text' },
-		{ key: '2', cell: 'text' },
-		{ key: '3', cell: 'number' },
-	])
-	expect(table.querySelector('[data-key]')).toBeNull()
-	requireValue(table.tBodies[0]?.rows[0]?.cells[0]).innerHTML =
-		'<data value="9">Nine</data><time datetime="2026">Year</time>'
-	expect(readSorterColumns(table)[0]?.cell).toBe('number')
-	for (const value of ['1e3', '0x10', '.5', '9.', 'Infinity', 'NaN']) {
-		requireValue(table.tBodies[0]?.rows[0]?.cells[0]).textContent = value
-		expect(readSorterColumns(table)[0]?.cell).toBe('text')
+it('projects owned classes idempotently and restores only the last owned membership', async () => {
+	const element = document.createElement('input')
+	element.className = 'authored is-invalid'
+	const records = createRecorder<readonly [readonly MutationRecord[]]>()
+	const observer = new MutationObserver(records.handler)
+	observer.observe(element, { attributes: true })
+	try {
+		const first = projectVeneerClasses(element, { 'is-invalid': false, 'form-check-input': true })
+		await waitForDelay()
+		records.clear()
+		const second = projectVeneerClasses(
+			element,
+			{ 'is-invalid': false, 'form-check-input': true },
+			first,
+		)
+		await waitForDelay()
+		expect(records.count).toBe(0)
+		expect(Object.isFrozen(second.original)).toBe(true)
+		expect(Object.isFrozen(second.applied)).toBe(true)
+		element.classList.add('external')
+		element.classList.remove('form-check-input')
+		restoreVeneerClasses(element, second)
+		expect(element.classList.contains('is-invalid')).toBe(true)
+		expect(element.classList.contains('form-check-input')).toBe(false)
+		expect(element.classList.contains('authored')).toBe(true)
+		expect(element.classList.contains('external')).toBe(true)
+	} finally {
+		observer.disconnect()
 	}
 })

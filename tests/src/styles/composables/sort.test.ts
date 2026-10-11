@@ -116,7 +116,7 @@ describe('sort composables', () => {
 			)
 		}
 		expect(named).toEqual([true, true, true, true, true])
-		const glyph = adoptSheet("[data-vn-sort] th[aria-sort] > button::after { content: '\\25B2' }")
+		const glyph = adoptSheet("[data-vn-table] th[aria-sort] > button::after { content: '\\25B2' }")
 		teardown.add(() => glyph.release())
 		header.setAttribute('aria-sort', 'ascending')
 		expect(readStyle(button, 'content', '::after')).toBe('"▲"')
@@ -130,7 +130,7 @@ describe('sort composables', () => {
 		for (const text of [
 			bootstrap,
 			styles,
-			"[data-vn-sort] th[aria-sort] > button::before { content: ''; box-shadow: 0 0 0 2px currentcolor }",
+			"[data-vn-table] th[aria-sort] > button::before { content: ''; box-shadow: 0 0 0 2px currentcolor }",
 		]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -182,7 +182,7 @@ describe('sort composables', () => {
 			[true, true],
 			[true, true],
 		])
-		const wrapping = adoptSheet('[data-vn-sort] th > button { white-space: normal }')
+		const wrapping = adoptSheet('[data-vn-table] th > button { white-space: normal }')
 		teardown.add(() => wrapping.release())
 		expect(button.getBoundingClientRect().height).toBeGreaterThan(rest.height)
 	})

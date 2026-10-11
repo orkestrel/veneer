@@ -4,6 +4,10 @@ import type {
 	PluginRouteInput,
 	PluginBootInterface,
 	DragOptions,
+	VeneerFormDocumentHandler,
+	VeneerFormOptions,
+	VeneerTableDocumentHandler,
+	VeneerTableOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -39,14 +43,16 @@ import {
 	focusDropdownItem,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
-import { Sentinel } from './Sentinel.js'
-import { Sorter } from './Sorter.js'
+import { VeneerForm } from './VeneerForm.js'
+import { VeneerTable } from './VeneerTable.js'
 import { Time } from './Time.js'
 import { isBrowserElement } from './validators.js'
 import { Wake } from './Wake.js'
 import { isInstance } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
 import { isTableError } from '@orkestrel/table'
+import { isFormBindingError } from '@orkestrel/form/browser'
+import { isTableBindingError } from '@orkestrel/table/browser'
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -588,31 +594,36 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 }
 
 /**
- * Creates the unsaved-changes plugin without registering components or listeners.
- * @returns The frozen unsaved-changes plugin.
+ * Creates the form presentation plugin with an explicit document resolver.
+ * @param resolve - Supplies the caller-owned document for each admitted native form.
+ * @param options - Native binding, departure guard, and DOM hooks.
+ * @returns The frozen form presentation plugin.
  * @example
- * createSentinelPlugin()
+ * createFormPlugin((element) => forms.get(element))
  */
-export function createSentinelPlugin(): PluginInterface<Sentinel> {
-	const plugin = buildPlugin<Sentinel>({
-		name: 'sentinel',
-		is: (value): value is Sentinel => isInstance(value, Sentinel),
+export function createFormPlugin(
+	resolve: VeneerFormDocumentHandler,
+	options?: VeneerFormOptions,
+): PluginInterface<VeneerForm> {
+	const plugin = buildPlugin<VeneerForm>({
+		name: 'form',
+		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLFormElement))
-				throw new VeneerError('REGISTRY_COMPONENT', 'The sentinel host must be a form')
-			return new Sentinel(element, context)
+				throw new VeneerError('REGISTRY_COMPONENT', 'The form host must be a native form')
+			return new VeneerForm(element, resolve(element), context, options)
 		},
 	})
 	const boot = Object.freeze<PluginBootInterface>({
-		selector: 'form[data-vn-sentinel]',
+		selector: 'form[data-vn-form]',
 		execute: (interaction) => {
 			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
 			try {
 				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
 					plugin.create(interaction.trigger, interaction.registry)
 			} catch (error) {
-				if (!isFormError(error)) throw error
+				if (!isFormError(error) && !isFormBindingError(error)) throw error
 			}
 		},
 	})
@@ -628,31 +639,40 @@ export function createSentinelPlugin(): PluginInterface<Sentinel> {
 }
 
 /**
- * Creates the column sorting plugin without registering components or listeners.
- * @returns The frozen column sorting plugin.
+ * Creates the table presentation plugin with an explicit document resolver.
+ * @param resolve - Supplies the caller-owned document for each admitted native table.
+ * @param options - Native binding and DOM hooks.
+ * @returns The frozen table presentation plugin.
  * @example
- * createSorterPlugin()
+ * createTablePlugin((element) => tables.get(element))
  */
-export function createSorterPlugin(): PluginInterface<Sorter> {
-	const plugin = buildPlugin<Sorter>({
-		name: 'sorter',
-		is: (value): value is Sorter => isInstance(value, Sorter),
+export function createTablePlugin(
+	resolve: VeneerTableDocumentHandler,
+	options?: VeneerTableOptions,
+): PluginInterface<VeneerTable> {
+	const plugin = buildPlugin<VeneerTable>({
+		name: 'table',
+		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
 		create: (element, context) => {
 			const realm = element.ownerDocument.defaultView ?? window
 			if (!(element instanceof realm.HTMLTableElement))
-				throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must be a table')
-			return new Sorter(element, context)
+				throw new VeneerError('REGISTRY_COMPONENT', 'The table host must be a native table')
+			return new VeneerTable(element, resolve(element), context, options)
 		},
 	})
 	const boot = Object.freeze<PluginBootInterface>({
-		selector: 'table.table[data-vn-sort]',
+		selector: 'table[data-vn-table]',
 		execute: (interaction) => {
 			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
 			try {
 				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
 					plugin.create(interaction.trigger, interaction.registry)
 			} catch (error) {
-				if (!isTableError(error) && !(isVeneerError(error) && error.code === 'REGISTRY_COMPONENT'))
+				if (
+					!isTableError(error) &&
+					!isTableBindingError(error) &&
+					!(isVeneerError(error) && error.code === 'REGISTRY_COMPONENT')
+				)
 					throw error
 			}
 		},

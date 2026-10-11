@@ -640,7 +640,7 @@ describe('sort mark instruments', () => {
 		const template = document.createElement('template')
 		const placed = ['light', 'dark'].map((theme) => {
 			template.innerHTML = buildSortTable(theme)
-			const table = requireValue(template.content.querySelector('table[data-vn-sort]'))
+			const table = requireValue(template.content.querySelector('table[data-vn-table]'))
 			return {
 				theme: template.content.firstElementChild?.getAttribute('data-bs-theme'),
 				table: [...table.classList],

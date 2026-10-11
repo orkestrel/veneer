@@ -29,14 +29,13 @@ import type {
 	TipSanitizeOptions,
 	ToastOptions,
 	TooltipOptions,
+	VeneerClassState,
 	DragScrollInput,
 	DragScrollResult,
 	DragSlotInput,
 	DragSlotResult,
 } from './types.js'
-import type { TableColumn } from '@orkestrel/table'
 import { CLASS_NAMES } from '../core/constants.js'
-import { VeneerError } from '../core/errors.js'
 import {
 	CAROUSEL_DEFAULTS,
 	COLLAPSE_DEFAULTS,
@@ -54,7 +53,6 @@ import {
 	PLACEMENT_NAMES,
 	TIP_TEMPLATES,
 	DRAG_SCROLL,
-	SORTER_DECIMAL,
 } from './constants.js'
 import { parsePopper } from './parsers.js'
 import {
@@ -66,6 +64,49 @@ import {
 	isInputAllowlist,
 } from './validators.js'
 import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+
+/** Projects class membership while retaining the authored state of each owned class.
+ * @param element - The presentation target.
+ * @param classes - Membership to project, without changing unrelated classes.
+ * @param previous - The previous projection for this element.
+ * @returns The owned authored and applied membership snapshots.
+ * @example
+ * projectVeneerClasses(document.createElement('input'), { 'is-invalid': true })
+ */
+export function projectVeneerClasses(
+	element: Element,
+	classes: Readonly<Record<string, boolean>>,
+	previous?: VeneerClassState,
+): VeneerClassState {
+	const original = { ...previous?.original }
+	const applied = { ...previous?.applied }
+	for (const [name, active] of Object.entries(classes)) {
+		if (!Object.hasOwn(original, name)) original[name] = element.classList.contains(name)
+		applied[name] = active
+		if (element.classList.contains(name) !== active) element.classList.toggle(name, active)
+	}
+	return { original: Object.freeze(original), applied: Object.freeze(applied) }
+}
+
+/** Restores only class membership still carrying the adapter's last projection.
+ * @param element - The presentation target.
+ * @param state - Authored and applied membership recorded by the adapter.
+ * @example
+ * const element = document.createElement('input')
+ * const state = projectVeneerClasses(element, { 'is-invalid': true })
+ * restoreVeneerClasses(element, state)
+ */
+export function restoreVeneerClasses(element: Element, state: VeneerClassState): void {
+	for (const [name, active] of Object.entries(state.applied)) {
+		const original = state.original[name]
+		if (
+			original !== undefined &&
+			element.classList.contains(name) === active &&
+			active !== original
+		)
+			element.classList.toggle(name, original)
+	}
+}
 
 /**
  * Binds typed plugin routes and boot work into executable descriptors.
@@ -1443,62 +1484,6 @@ export function computeScroll(input: DragScrollInput): DragScrollResult {
 		return 0
 	})
 	return { x, y }
-}
-
-/**
- * Reads a cell's data value, time datetime, or trimmed text, omitting blank values.
- * @param cell - Cell whose own content supplies the key.
- * @returns The trimmed value, or undefined for a missing or blank cell.
- * @example
- * readSorterCell(document.createElement('td')) // undefined
- */
-export function readSorterCell(cell: HTMLTableCellElement | undefined): string | undefined {
-	if (cell === undefined) return undefined
-	const data = Array.from(cell.querySelectorAll('data')).find(
-		(element) => element.closest('td, th') === cell,
-	)
-	const time = Array.from(cell.querySelectorAll('time')).find(
-		(element) => element.closest('td, th') === cell,
-	)
-	const value = (data?.value ?? time?.dateTime ?? cell.textContent).trim()
-	return value.length === 0 ? undefined : value
-}
-
-/**
- * Reads positional column kinds from the first header row and first body.
- * @param host - Table whose direct rows supply the schema.
- * @returns The visible columns, with numeric kinds fixed at binding.
- * @throws Thrown when the header is missing, bodies repeat, or cells span positions.
- * @example
- * readSorterColumns(table)
- */
-export function readSorterColumns(host: HTMLTableElement): readonly TableColumn[] {
-	const head = host.tHead?.rows[0]
-	if (head === undefined)
-		throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have a thead row')
-	if (host.tBodies.length > 1)
-		throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have at most one tbody')
-	const rows = Array.from(host.tBodies[0]?.rows ?? [])
-	for (const row of [head, ...rows])
-		for (const cell of row.cells)
-			if (cell.colSpan > 1 || cell.rowSpan > 1)
-				throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have unspanned cells')
-	return Array.from(head.cells, (header): TableColumn => {
-		const cells = rows.map((row) => row.cells[header.cellIndex])
-		const values = cells.map(readSorterCell).filter((value) => value !== undefined)
-		const temporal = cells.some(
-			(cell) =>
-				cell !== undefined &&
-				!Array.from(cell.querySelectorAll('data')).some(
-					(data) => data.closest('td, th') === cell,
-				) &&
-				Array.from(cell.querySelectorAll('time')).some((time) => time.closest('td, th') === cell),
-		)
-		return {
-			key: String(header.cellIndex),
-			cell: !temporal && values.every((value) => SORTER_DECIMAL.test(value)) ? 'number' : 'text',
-		}
-	})
 }
 
 /**

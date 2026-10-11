@@ -5,15 +5,15 @@ $extent: calc(var(--bs-border-width) * 7);
 
 @layer composables {
 	// A line can break before the mark's atomic inline box, so the sorted name keeps one line.
-	[data-vn-sort] th[aria-sort='ascending'] > button,
-	[data-vn-sort] th[aria-sort='descending'] > button {
+	[data-vn-table] th[aria-sort='ascending'] > button,
+	[data-vn-table] th[aria-sort='descending'] > button {
 		white-space: nowrap;
 	}
 
 	// Empty content keeps the button's accessible name the column name, and a border survives forced
 	// colors where a box-shadow does not. The borders are physical because the rotation is physical.
-	[data-vn-sort] th[aria-sort='ascending'] > button::after,
-	[data-vn-sort] th[aria-sort='descending'] > button::after {
+	[data-vn-table] th[aria-sort='ascending'] > button::after,
+	[data-vn-table] th[aria-sort='descending'] > button::after {
 		display: inline-block;
 		inline-size: $extent;
 		block-size: $extent;
@@ -27,11 +27,11 @@ $extent: calc(var(--bs-border-width) * 7);
 	}
 
 	// The chevron's center sits a quarter diagonal from the box center, so each shift centers it.
-	[data-vn-sort] th[aria-sort='ascending'] > button::after {
+	[data-vn-table] th[aria-sort='ascending'] > button::after {
 		transform: translateY(35%) rotate(-135deg);
 	}
 
-	[data-vn-sort] th[aria-sort='descending'] > button::after {
+	[data-vn-table] th[aria-sort='descending'] > button::after {
 		transform: translateY(-35%) rotate(45deg);
 	}
 }

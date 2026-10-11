@@ -18,10 +18,10 @@ import type {
 	DragOptions,
 	FullscreenEventMap,
 	FullscreenOptions,
-	SentinelEventMap,
-	SentinelOptions,
-	SorterEventMap,
-	SorterOptions,
+	VeneerFormEventMap,
+	VeneerFormOptions,
+	VeneerTableEventMap,
+	VeneerTableOptions,
 	TimeEventMap,
 	TimeOptions,
 	WakeEventMap,
@@ -364,27 +364,23 @@ export const FULLSCREEN_EVENTS: Readonly<Record<keyof FullscreenEventMap, string
 export const FULLSCREEN_DEFAULTS: FullscreenOptions = Object.freeze({})
 
 /** Maps unsaved-changes hooks to their wire events. */
-export const SENTINEL_EVENTS: Readonly<Record<keyof SentinelEventMap, string>> = Object.freeze({
-	dirty: 'dirty.vn.sentinel',
-	clean: 'clean.vn.sentinel',
+export const FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze({
+	dirty: 'dirty.vn.form',
+	clean: 'clean.vn.form',
 })
 
 /** Supplies unsaved-changes options with no initial hooks. */
-export const SENTINEL_DEFAULTS: SentinelOptions = Object.freeze({})
+export const FORM_DEFAULTS: VeneerFormOptions = Object.freeze({})
 
-/** Maps column sorting hooks to their wire events. */
-export const SORTER_EVENTS: Readonly<Record<keyof SorterEventMap, string>> = Object.freeze({
-	sort: 'sort.vn.sorter',
+/** Maps native table hooks to their wire events. */
+export const TABLE_EVENTS: Readonly<Record<keyof VeneerTableEventMap, string>> = Object.freeze({
+	sort: 'sort.vn.table',
+	render: 'render.vn.table',
+	error: 'error.vn.table',
 })
 
 /** Supplies column sorting options with no initial hooks. */
-export const SORTER_DEFAULTS: SorterOptions = Object.freeze({})
-
-/** Names the hidden column that holds minted row identities. */
-export const SORTER_KEY = 'row'
-
-/** Matches signed decimal integers and fractions without exponent notation. */
-export const SORTER_DECIMAL = /^[+-]?\d+(?:\.\d+)?$/u
+export const TABLE_DEFAULTS: VeneerTableOptions = Object.freeze({})
 
 /** Maps relative-time hooks to their wire events. */
 export const TIME_EVENTS: Readonly<Record<keyof TimeEventMap, string>> = Object.freeze({
