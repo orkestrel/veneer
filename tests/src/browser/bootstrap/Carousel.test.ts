@@ -7,9 +7,9 @@ import {
 	createVeneer,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { build, createPointerEvent, render } from '@orkestrel/test/browser'
+import { build, createPointerEvent, releasePointer, render } from '@orkestrel/test/browser'
 import { cdp } from 'vitest/browser'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { readDepartures } from '../../../setup.js'
 import {
 	readTargetEvents,
@@ -96,6 +96,8 @@ export async function compareCarousel(scenario: string, steps: readonly OracleSt
 }
 
 describe('Carousel oracle', () => {
+	beforeEach(releasePointer)
+
 	it('restores counted carousel tokens while preserving author changes', () => {
 		const fixture = buildCarousel(false)
 		document.body.append(fixture.element)
