@@ -106,7 +106,7 @@ export const RECORDS_TEMPLATE = `
 </div>
 <p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear filters to restore the sample records.</p>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
- <label class="d-flex align-items-center gap-2">Rows per page<select class="form-select form-select-sm" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
+ <label class="d-flex align-items-center gap-2 text-nowrap flex-shrink-0">Rows per page<select class="form-select form-select-sm w-auto" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
  <span class="small" data-record-page></span>
  <div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" data-record-previous>Previous</button><button type="button" class="btn btn-outline-secondary" data-record-next>Next</button></div>
 </div>

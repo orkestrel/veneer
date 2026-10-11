@@ -128,7 +128,9 @@ const STATES: readonly string[] = Object.freeze([
 	'contents-index',
 	'board',
 	'settings',
+	'settings-invalid',
 	'records',
+	'records-empty',
 	'settings-pending',
 	'settings-canceled',
 	'settings-conflict',
@@ -1129,6 +1131,12 @@ describe('showcase journeys', () => {
 			'Save invalid workspace preferences',
 			readPerception('Check your preferences'),
 		)
+		const invalid = page.getByRole('region', { name: 'Settings', exact: true }).element()
+		expect(document.activeElement).toBe(resolveAccessible('textbox', 'Contact email (required)'))
+		JOURNAL.record('observe', 'Settings invalid accessibility', describeTree(invalid))
+		JOURNAL.record('observe', 'Settings invalid focus order', describeFocus(invalid))
+		await PORTFOLIO.place('settings-invalid', invalid)
+		placed.add('settings-invalid')
 		await page
 			.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 			.fill('Release workspace')
@@ -1214,6 +1222,35 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
+		const comparison = page.getByRole('region', { name: 'Records', exact: true })
+		const theme = comparison.getByRole('row', { name: /Theme contrast/u })
+		expect(theme.element().getAttribute('data-table-key')).toBe('WK-106')
+		expect(theme.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent).toBe(
+			'Reviewed',
+		)
+		expect(theme.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			comparison
+				.getByRole('row', { name: /Release notes/u })
+				.getByRole('cell', { name: 'Open', exact: true })
+				.element().textContent,
+		).toBe('Open')
+		JOURNAL.record('observe', 'Reviewed Records page 2', readPerception('Work records'))
+		await clickAccessibleWithin('Records', 'button', 'Previous')
+		expect(pagination.textContent).toContain('Page 1')
+		const navigation = comparison.getByRole('row', { name: /Navigation labels/u })
+		expect(navigation.element().getAttribute('data-table-key')).toBe('WK-101')
+		expect(
+			navigation.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent,
+		).toBe('Reviewed')
+		expect(navigation.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			comparison
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		JOURNAL.record('observe', 'Reviewed Records page 1', readPerception('Work records'))
 		await clickAccessibleWithin('Records', 'button', 'Undo review')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
 		JOURNAL.record(
@@ -1225,8 +1262,41 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
+		expect(navigation.getByRole('cell', { name: 'Open', exact: true }).element().textContent).toBe(
+			'Open',
+		)
+		expect(navigation.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			comparison
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		JOURNAL.record('observe', 'Restored Records page 1', readPerception('Work records'))
+		await clickAccessibleWithin('Records', 'button', 'Next')
+		expect(pagination.textContent).toContain('Page 2')
+		expect(
+			theme.getByRole('cell', { name: 'In progress', exact: true }).element().textContent,
+		).toBe('In progress')
+		expect(theme.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			comparison
+				.getByRole('row', { name: /Release notes/u })
+				.getByRole('cell', { name: 'Open', exact: true })
+				.element().textContent,
+		).toBe('Open')
+		expect(selection.textContent).toBe('2 selected across pages')
+		JOURNAL.record('observe', 'Restored Records page 2', readPerception('Work records'))
 		await typeAccessible('Find by title', 'no such sample')
 		expect(readPerception('Records status')).toBe('0 matching records.')
+		expect(readPerception('Records')).toContain('No records match these filters.')
+		expect(readValue('searchbox', 'Find by title')).toBe('no such sample')
+		expect(isReachable(resolveAccessibleWithin('Records', 'button', 'Clear filters'))).toBe(true)
+		const empty = page.getByRole('region', { name: 'Records', exact: true }).element()
+		JOURNAL.record('observe', 'Records empty accessibility', describeTree(empty))
+		JOURNAL.record('observe', 'Records empty focus order', describeFocus(empty))
+		await PORTFOLIO.place('records-empty', empty)
+		placed.add('records-empty')
 		JOURNAL.record(
 			'filter',
 			'Find by title: no such sample',
@@ -1263,6 +1333,8 @@ describe('showcase journeys', () => {
 			['observe', 'Board accessibility'],
 			['observe', 'Board focus order'],
 			['refuse', 'Save invalid workspace preferences'],
+			['observe', 'Settings invalid accessibility'],
+			['observe', 'Settings invalid focus order'],
 			['save', 'Workspace preferences'],
 			['observe', 'Settings accessibility'],
 			['observe', 'Settings focus order'],
@@ -1271,13 +1343,30 @@ describe('showcase journeys', () => {
 			['page', 'Records Next'],
 			['select', 'Select Theme contrast'],
 			['review', 'Mark selected reviewed'],
+			['observe', 'Reviewed Records page 2'],
+			['observe', 'Reviewed Records page 1'],
 			['undo', 'Undo review'],
+			['observe', 'Restored Records page 1'],
+			['observe', 'Restored Records page 2'],
+			['observe', 'Records empty accessibility'],
+			['observe', 'Records empty focus order'],
 			['filter', 'Find by title: no such sample'],
 			['clear', 'Clear filters'],
 			['observe', 'Records accessibility'],
 			['observe', 'Records focus order'],
 		])
 		for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
+		expect(placed).toContain('settings-invalid')
+		expect(placed).toContain('records-empty')
+		for (const filename of expandCaptures(['settings-invalid', 'records-empty'], [OWN]))
+			expect(PORTFOLIO.files).toContain(filename)
+		await commands.writeFile(
+			`tmp/journey/${VARIANT}-working-examples.txt`,
+			JOURNAL.steps
+				.slice(start)
+				.map(({ action, trigger, result }) => `${action} ${trigger}: ${result}`)
+				.join('\n'),
+		)
 		proven.add('Journey')
 	}, 60_000)
 
@@ -2538,6 +2627,12 @@ describe('showcase portfolio', () => {
 			expect(new Set(files).size).toBe(files.length)
 			expect(files.length).toBe(STATES.length * VARIANTS.length)
 			expect(placed).toEqual(new Set(STATES))
+			const missingInvalid = new Set(placed)
+			missingInvalid.delete('settings-invalid')
+			expect(missingInvalid).not.toEqual(new Set(STATES))
+			const missingEmpty = new Set(placed)
+			missingEmpty.delete('records-empty')
+			expect(missingEmpty).not.toEqual(new Set(STATES))
 			const written = PORTFOLIO.paths.map((path) => path.replaceAll('\\', '/').split('/').at(-1))
 			expect(written).toEqual(CAPTURE ? [...expandCaptures(STATES, [OWN])] : [])
 			if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])

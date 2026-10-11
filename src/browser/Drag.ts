@@ -603,6 +603,7 @@ export class Drag implements DragInterface {
 			emitEvent(this.#element, DRAG_EVENTS.move, { item, source, from, to, by }).defaultPrevented ||
 			this.destroyed ||
 			owner.destroyed ||
+			(this.#commit && (!source.isConnected || !this.#element.isConnected)) ||
 			!this.#context.admits(source) ||
 			!owner.#context.admits(this.#element) ||
 			this.#commit !== owner.#commit ||
@@ -643,6 +644,8 @@ export class Drag implements DragInterface {
 				!accepted ||
 				this.destroyed ||
 				owner.destroyed ||
+				!source.isConnected ||
+				!this.#element.isConnected ||
 				!this.#context.admits(source) ||
 				!owner.#context.admits(this.#element) ||
 				owner.#item !== item ||

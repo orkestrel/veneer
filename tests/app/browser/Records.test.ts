@@ -1,5 +1,5 @@
 import { clickAccessibleWithin, readPerception, typeAccessible } from '@orkestrel/test/browser'
-import { waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { buildShowcase, destroyShowcase } from '../../setupBrowser.js'
@@ -14,6 +14,32 @@ describe('Records', () => {
 		expect(readPerception('Records status')).toBe('2 matching records.')
 		await clickAccessibleWithin('Records', 'checkbox', 'Select this page')
 		expect(region.element().textContent).toContain('2 selected across pages')
+		await clickAccessibleWithin('Records', 'button', 'Mark selected reviewed')
+		expect(
+			region
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		expect(
+			region
+				.getByRole('row', { name: /Reference inventory/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		await clickAccessibleWithin('Records', 'button', 'Undo review')
+		expect(
+			region
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		expect(
+			region
+				.getByRole('row', { name: /Reference inventory/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
 		await clickAccessibleWithin('Records', 'button', 'Clear filters')
 		expect(region.element().textContent).toContain('2 selected across pages')
 		for (const title of ['Title', 'Updated']) {
@@ -57,8 +83,55 @@ describe('Records', () => {
 		).toContain('2 selected across pages')
 		await clickAccessibleWithin('Records', 'button', 'Mark selected reviewed')
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
+		const region = page.getByRole('region', { name: 'Records', exact: true })
+		const theme = region.getByRole('row', { name: /Theme contrast/u })
+		expect(theme.element().getAttribute('data-table-key')).toBe('WK-106')
+		expect(theme.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent).toBe(
+			'Reviewed',
+		)
+		expect(theme.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			region
+				.getByRole('row', { name: /Release notes/u })
+				.getByRole('cell', { name: 'Open', exact: true })
+				.element().textContent,
+		).toBe('Open')
+		await clickAccessibleWithin('Records', 'button', 'Previous')
+		const navigation = region.getByRole('row', { name: /Navigation labels/u })
+		expect(navigation.element().getAttribute('data-table-key')).toBe('WK-101')
+		expect(
+			navigation.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent,
+		).toBe('Reviewed')
+		expect(navigation.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			region
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
 		await clickAccessibleWithin('Records', 'button', 'Undo review')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
+		expect(navigation.getByRole('cell', { name: 'Open', exact: true }).element().textContent).toBe(
+			'Open',
+		)
+		expect(navigation.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			region
+				.getByRole('row', { name: /Narrow layout review/u })
+				.getByRole('cell', { name: 'Reviewed', exact: true })
+				.element().textContent,
+		).toBe('Reviewed')
+		await clickAccessibleWithin('Records', 'button', 'Next')
+		expect(
+			theme.getByRole('cell', { name: 'In progress', exact: true }).element().textContent,
+		).toBe('In progress')
+		expect(theme.getByRole('checkbox').element()).toHaveProperty('checked', true)
+		expect(
+			region
+				.getByRole('row', { name: /Release notes/u })
+				.getByRole('cell', { name: 'Open', exact: true })
+				.element().textContent,
+		).toBe('Open')
 		await clickAccessibleWithin('Records', 'button', 'Reset example')
 		await waitForCondition(
 			'reset selection is projected',
@@ -73,6 +146,48 @@ describe('Records', () => {
 		expect(
 			page.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).element(),
 		).toHaveProperty('checked', false)
+	})
+
+	it('keeps the native page-size label and control together at narrow and declared widths', async () => {
+		await buildShowcase()
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			for (const width of [320, 390, 1280]) {
+				await page.viewport(width, 900)
+				for (const theme of ['light', 'dark']) {
+					document.documentElement.setAttribute('data-bs-theme', theme)
+					const select = page
+						.getByRole('combobox', { name: 'Rows per page', exact: true })
+						.element()
+					if (!(select instanceof HTMLSelectElement)) throw new Error('Rows per page is not native')
+					const label = requireValue(select.labels?.item(0))
+					const text = document.createRange()
+					text.selectNodeContents(requireValue(label.firstChild))
+					const lines = Array.from(text.getClientRects())
+					expect(lines, `${theme}/${width}: label line count`).toHaveLength(1)
+					const line = requireValue(lines[0])
+					const control = select.getBoundingClientRect()
+					expect(line.right).toBeLessThan(control.left)
+					expect(line.top).toBeGreaterThanOrEqual(control.top)
+					expect(line.bottom).toBeLessThanOrEqual(control.bottom)
+					expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(width)
+					expect(label.closest('.table-responsive')).toBeNull()
+					expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+					console.info(
+						'Records paging grouping',
+						JSON.stringify({
+							theme,
+							width,
+							label: label.getBoundingClientRect().toJSON(),
+							control: control.toJSON(),
+							lines: lines.map((rectangle) => rectangle.toJSON()),
+						}),
+					)
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
 	})
 
 	it('sorts stable rows, expands notes, filters to empty and recovers without losing controls', async () => {

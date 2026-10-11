@@ -1,4 +1,4 @@
-import type { DragEventMap, DragProposal } from '@src/browser'
+import type { DragEventMap, DragOptions, DragProposal } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createDragEvent, createPointerEvent, render } from '@orkestrel/test/browser'
 import {
@@ -34,6 +34,181 @@ import {
 	moveTouchDrag,
 	DRAG_CROSS_ENDINGS,
 } from '../../setupBrowser.js'
+
+it.each(['source', 'destination'])(
+	'refuses a model move when the move callback detaches its %s before commit and permits retry',
+	async (host) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.firstElementChild)
+		const detached = host === 'source' ? source : target
+		const initial = readDragKeys(source)
+		const proposals = createRecorder<readonly [DragProposal]>()
+		const endings = createRecorder<readonly [DragEventMap['end']]>()
+		let remove = true
+		const options = Object.freeze<DragOptions>({
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+				return true
+			},
+			on: { end: endings.handler },
+		})
+		const first = createDrag(source, options)
+		const second = createDrag(target, {
+			...options,
+			on: {
+				move: () => {
+					if (remove) detached.remove()
+				},
+				end: endings.handler,
+			},
+		})
+		const output = requireValue(detached.nextElementSibling)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(detached.isConnected).toBe(false)
+			expect(proposals.count).toBe(0)
+			expect(readDragKeys(source)).toEqual(initial)
+			expect(item.parentElement).toBe(source)
+			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
+				'',
+				'',
+			])
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+			root.insertBefore(detached, output)
+			remove = false
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(proposals.count).toBe(1)
+			expect(item.parentElement).toBe(target)
+			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+		} finally {
+			scope.destroy()
+			first.destroy()
+			second.destroy()
+			root.remove()
+			detached.remove()
+		}
+	},
+)
+
+it.each(['source', 'destination'])(
+	'refuses model success when the accepted commit detaches its %s without rolling back and permits retry',
+	async (host) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.firstElementChild)
+		const key = requireValue(item.getAttribute('data-vn-key'))
+		const detached = host === 'source' ? source : target
+		const initialSource = requireValue(readDragKeys(source))
+		const initialTarget = requireValue(readDragKeys(target))
+		const model = new Map([
+			[source, [...initialSource]],
+			[target, [...initialTarget]],
+		])
+		const proposals = createRecorder<readonly [DragProposal]>()
+		const endings = createRecorder<readonly [DragEventMap['end']]>()
+		let remove = true
+		const options = Object.freeze<DragOptions>({
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				requireValue(model.get(proposal.source)).splice(proposal.from, 1)
+				requireValue(model.get(proposal.target)).splice(proposal.to, 0, proposal.key)
+				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+				if (remove) detached.remove()
+				return true
+			},
+			on: { end: endings.handler },
+		})
+		const first = createDrag(source, options)
+		const second = createDrag(target, options)
+		const output = requireValue(detached.nextElementSibling)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+			expect(detached.isConnected).toBe(false)
+			expect(proposals.count).toBe(1)
+			expect(model.get(source)).toEqual(initialSource.slice(1))
+			expect(model.get(target)).toEqual([key, ...initialTarget])
+			expect(readDragKeys(source)).toEqual(model.get(source))
+			expect(readDragKeys(target)).toEqual(model.get(target))
+			expect(item.parentElement).toBe(target)
+			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
+				'',
+				'',
+			])
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+			root.insertBefore(detached, output)
+			remove = false
+			await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
+			expect(proposals.count).toBe(2)
+			expect(readDragKeys(source)).toEqual(initialSource)
+			expect(readDragKeys(target)).toEqual(initialTarget)
+			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+		} finally {
+			scope.destroy()
+			first.destroy()
+			second.destroy()
+			root.remove()
+			detached.remove()
+		}
+	},
+)
+
+it('constructs model peers before mounting and transfers connected standalone peers across routing scopes', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	root.remove()
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const proposals = createRecorder<readonly [DragProposal]>()
+	const endings = createRecorder<readonly [DragEventMap['end']]>()
+	const options = Object.freeze<DragOptions>({
+		commit: (proposal) => {
+			proposals.handler(proposal)
+			proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
+			return true
+		},
+		on: { end: endings.handler },
+	})
+	const first = createDrag(source, options)
+	const second = createDrag(target, options)
+	const connected = [source.isConnected, target.isConnected]
+	document.body.append(root)
+	const outer = createVeneer(root, { plugins: [createDragPlugin()] })
+	const inner = createVeneer(target, { plugins: [createDragPlugin()] })
+	try {
+		expect(connected).toEqual([false, false])
+		expect(first.destroyed).toBe(false)
+		expect(second.destroyed).toBe(false)
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(proposals.count).toBe(1)
+		expect(item.parentElement).toBe(target)
+		await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
+		expect(proposals.count).toBe(2)
+		expect(item.parentElement).toBe(source)
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([true, true])
+		inner.destroy()
+		outer.destroy()
+		expect(first.destroyed).toBe(false)
+		expect(second.destroyed).toBe(false)
+	} finally {
+		inner.destroy()
+		outer.destroy()
+		first.destroy()
+		second.destroy()
+		root.remove()
+	}
+})
 
 it('commits model-owned keyboard and command moves once and verifies the keyed projection', async () => {
 	const root = renderDragGroup(undefined, '', true)

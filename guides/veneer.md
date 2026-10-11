@@ -2874,8 +2874,9 @@ journeys and both refusal cases.
 
 The workflow journey moves a Board card into the empty Complete column, refuses invalid Settings,
 saves and reloads device preferences across a new app lifetime, reviews selected Records across
-pages, undoes the review, and recovers from filtered-empty. It registers the Board, Settings, and
-Records capture states. Settings transport journeys use real IndexedDB transaction blockers,
+pages, reads each selected row's status before and after Undo, and recovers from filtered-empty.
+It registers Board, saved and invalid Settings, and cleared and filtered-empty Records capture
+states. Settings transport journeys use real IndexedDB transaction blockers,
 a competing connection, an incompatible store key path, and malformed stored data. Visible
 Cancel saving, Reload saved preferences, Retry, and Reset saved preferences actions produce
 eight further capture states across both themes and viewport sizes; no storage operation is mocked.
@@ -3047,6 +3048,8 @@ the states and the case that places each:
 | `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
 | Each section id, such as `containers` | The section region                                                    | J3        |
 | `group-rhythm`                        | The Helpers group block, which holds more than one section            | J3        |
+| `settings-invalid`                    | Settings with refused input and associated validation feedback        | Workflow  |
+| `records-empty`                       | Records with no matching rows and reachable filter recovery           | Workflow  |
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the

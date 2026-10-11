@@ -2,6 +2,13 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import appSheet from '../../../app/browser/styles.css?raw'
 import { requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	buildContrast,
+	readContrast,
+	readLayers,
+	traverseAccessible,
+	waitForAnimations,
+} from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Settings } from '../../../app/browser/Settings.js'
@@ -364,6 +371,10 @@ describe('Settings', () => {
 		const database = `settings-${crypto.randomUUID()}`
 		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 		const host = document.createElement('section')
+		const style = document.createElement('style')
+		style.textContent = bootstrapSheet + stylesSheet + appSheet
+		document.head.append(style)
+		const prior = document.documentElement.getAttribute('data-bs-theme')
 		document.body.append(host)
 		const settings = new Settings(host, { database })
 		const reader = new Preferences(database)
@@ -372,6 +383,39 @@ describe('Settings', () => {
 			expect(host.textContent).toContain('Saved preferences are unreadable')
 			expect(settings.document).toBeUndefined()
 			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
+			const button = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-recover]'))
+			const control = buildContrast(4.5)
+			host.append(control.root)
+			try {
+				for (const theme of ['light', 'dark']) {
+					document.documentElement.setAttribute('data-bs-theme', theme)
+					expect(readContrast(control.refused)).toBeLessThan(4.5)
+					expect(readContrast(control.accepted)).toBeGreaterThanOrEqual(4.5)
+					await userEvent.click(requireValue(host.querySelector('[data-settings-status]')))
+					await userEvent.hover(requireValue(host.querySelector('[data-settings-status]')))
+					await waitForAnimations(button)
+					expect(button.disabled).toBe(false)
+					expect(button.checkVisibility()).toBe(true)
+					const normal = readContrast(button)
+					expect(normal, `${theme}: enabled normal`).toBeGreaterThanOrEqual(4.5)
+					await userEvent.hover(button)
+					await waitForAnimations(button)
+					const hover = readContrast(button)
+					expect(hover, `${theme}: hover`).toBeGreaterThanOrEqual(4.5)
+					await userEvent.hover(requireValue(host.querySelector('[data-settings-status]')))
+					await traverseAccessible('Reset saved preferences')
+					await waitForAnimations(button)
+					expect(button.matches(':focus-visible')).toBe(true)
+					const focus = readContrast(button)
+					expect(focus, `${theme}: keyboard focus`).toBeGreaterThanOrEqual(4.5)
+					console.info(
+						'Settings recovery contrast',
+						JSON.stringify({ theme, normal, hover, focus, layers: readLayers(button) }),
+					)
+				}
+			} finally {
+				control.root.remove()
+			}
 			await userEvent.click(
 				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-recover]')),
 			)
@@ -381,6 +425,9 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
+			style.remove()
+			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
+			else document.documentElement.setAttribute('data-bs-theme', prior)
 			await deletePreferenceFixture(database)
 		}
 	})
