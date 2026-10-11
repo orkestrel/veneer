@@ -59,3 +59,58 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 		]),
 	),
 )
+/** Holds the session board controls and Bootstrap edit dialog. */
+export const BOARD_TEMPLATE = `
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+ <p class="small text-body-secondary mb-0">Sample board · changes last for this page session</p>
+ <button type="button" class="btn btn-primary" data-board-add>Add card</button>
+</div>
+<p id="board-help" class="small text-body-secondary">Drag a handle, use Alt + arrow keys on it, or use the card's movement buttons.</p>
+<div class="row g-3" data-board-columns></div>
+<output aria-label="Board status" class="d-block small mt-3" aria-live="polite">Board ready.</output>
+<div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
+ <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close card editor"></button></div>
+  <form aria-label="Card editor" novalidate>
+   <div class="modal-body">
+    <div class="mb-3"><label class="form-label" for="board-card-title">Card title</label><input class="form-control" id="board-card-title" name="title" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
+    <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" rows="4" maxlength="800"></textarea></div>
+   </div>
+   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save card</button></div>
+  </form>
+ </div></div>
+</div>`
+/** Holds the records example's native table and external manager controls. */
+export const RECORDS_TEMPLATE = `
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><p class="small text-body-secondary mb-0">Sample records · changes last for this page session</p><button type="button" class="btn btn-sm btn-outline-secondary" data-record-reset>Reset example</button></div>
+<div class="row g-3 align-items-end mb-3">
+ <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><input id="records-search" type="search" class="form-control"></div>
+ <div class="col-12 col-sm-7 col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
+ <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear filters</button></div>
+</div>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+ <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
+ <span data-record-selected class="small">0 selected across pages</span>
+ <button type="button" class="btn btn-primary" data-record-review disabled>Mark selected reviewed</button>
+ <button type="button" class="btn btn-outline-secondary" data-record-undo hidden>Undo review</button>
+</div>
+<p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
+<div class="table-responsive border rounded" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
+ <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead><tr>
+  <th scope="col"><span class="visually-hidden">Selection</span></th>
+  <th scope="col"><button type="button" class="btn btn-sm btn-outline-secondary" data-table-sort="title">Title</button></th>
+  <th scope="col">Owner</th><th scope="col">Status</th>
+  <th scope="col"><button type="button" class="btn btn-sm btn-outline-secondary" data-table-sort="updated">Updated</button></th>
+  <th scope="col" class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-table-sort="effort">Effort</button></th><th scope="col">Details</th>
+ </tr></thead><tbody></tbody></table>
+</div>
+<p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear filters to restore the sample records.</p>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
+ <label class="d-flex align-items-center gap-2">Rows per page<select class="form-select form-select-sm" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
+ <span class="small" data-record-page></span>
+ <div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" data-record-previous>Previous</button><button type="button" class="btn btn-outline-secondary" data-record-next>Next</button></div>
+</div>
+<output aria-label="Records status" class="d-block small mt-3" aria-live="polite">Records ready.</output>`
+
+/** Holds retained row controls whose labels are filled from record values. */
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row" data-record-cell="title"></th><td data-record-cell="owner"></td><td><span class="badge bg-body-secondary border text-body" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand>Details</button></td>`

@@ -2520,27 +2520,24 @@ statement before it imports anything; see
 
 ## Showcase
 
-The `showcase/browser.html` page shows every Bootstrap class name on Bootstrap's own markup under
-the built `./bootstrap` sheet, in the light and dark color modes. The built `./styles` sheet follows
-it and paints the native modules' state attributes and the sortable's `drag-KEY` variant classes.
-The `app/browser` application builds it, and the
-[browser journeys](../tests/app/browser/integration.test.ts) prove it. The page's classes come
-from the `CLASS_NAMES` registry, which holds Bootstrap's classes and Veneer's own classes, such as
-the Returns queue's `drag-success` class, beside the slide marker and the icon tokens that the
-Class coverage subsection names. Its markup carries no stylesheet of its own and no `style`
-attribute at rest, as the
-`%s shows every class it owns and only admitted classes` case pins for each section; see the
-[section proofs](../tests/app/browser/sections/integration.test.ts). While a placed component is
-open, the engine's placement writes inline styles on the reference, the panel, and the arrow, as the
-`hides a stylesheet anchor with the inline list and reveals it after release` and
-`proves the anchor-placement and inline-arrow style departures in both implementations` cases read;
-see the [placement proofs](../tests/src/browser/bootstrap/Placement.test.ts). The Contents index reaches
-every section through a native hash link, as the `J3 browses every section through the contents`
-case pins. Under the `lg` breakpoint the index folds into a drawer that the header's `Contents`
-disclosure opens, and from `lg` it is the sticky sidebar, as the
-`folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure`
-case pins; the later Contents subsection states the drawer. The showcase writes three runtime styles
-from the header's measured height, which the later Header subsection states.
+The browser showcase is a working developer workbench followed by the complete Bootstrap reference.
+Board and Records hold sample data for one page session. Settings saves real workspace preferences
+on this device through versioned IndexedDB. The built Bootstrap and Veneer sheets precede the
+app-owned workbench stylesheet. [DESIGN.md](../DESIGN.md) records the visual and responsive decisions;
+[UX-CONTRACT.md](../UX-CONTRACT.md) records behavior and ownership.
+
+Board retains card identity through a shared synchronous Drag commit, cross-column moves, empty
+targets, keyboard movement, and visible movement buttons. Add and Edit use the Bootstrap modal.
+Settings borrows a Form document through the native binding and acknowledges a receipt only after
+its readwrite transaction completes. Concurrent revision conflicts preserve the draft and offer
+Reload saved preferences; newer edits made during Save stay dirty. Records delegates sorting,
+filtering, selection, expansion, and pagination to Table managers. Bulk review updates the session
+rows and offers Undo; Reset example restores the sample.
+
+The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise
+settles after device preferences load or report a visible load error. Teardown releases child
+bindings before their application-owned documents. A persisted pagehide retains the composition.
+Every reference hash, specimen, and utility family remains reachable in the searchable Contents.
 
 The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
 Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native. The
@@ -2579,89 +2576,30 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-The header choices and Contents disclosure use `btn btn-sm btn-outline-dark` in light mode and
-`btn btn-sm btn-outline-light` in dark mode. A color-mode change swaps the variant on every
-control. Selected choices and the open disclosure carry `active`; Bootstrap supplies their text
-colors at rest, on hover, and while pressed, without a text-color utility.
-
-The header is a sticky toolbar: it keeps the brand line and the Color mode group at the top of the
-viewport while the page scrolls, so a color mode switch is one click away from any section. Under
-the `lg` breakpoint the header also holds the `Contents` disclosure, a text control with no icon
-that the later Contents subsection states; from `lg` the disclosure does not render. The brand line
-reads `Veneer` beside `Bootstrap 5.3.8`, and the `Showcase state` sentence, which names the color
-mode, is visually hidden and announced as a live region. The `Bootstrap 5.3.8` span renders under
-768 px and from 992 px and yields its place between them. The
-`J1 arrives on the showcase and reads its header, state, and contents` case reads the header at or
-under 30 % of the viewport height at 390 px, with each header button one line box tall. The showcase reserves the toolbar's space from its measured height after every reflow: it writes the
-root's `scroll-padding-top` as the height plus 8 px, so a contents link lands its heading under the
-toolbar, writes the contents panel's `top` and `max-height`, which place the drawer under the header
-under `lg` and bound the sidebar from `lg`, and restores the root's inline style on `destroy`. The
-`lands first and deep contents headings below the sticky header after a viewport resize` case reads
-the first and the deepest contents heading landing 8 px under the header, within 1 px; see the
-[showcase proofs](../tests/app/browser/Showcase.test.ts).
-
-The `reads every header button at 4.5:1 or more, pressed or not, in both color modes` case reads
-each header button and the four contrast subjects the later Journey families subsection names at
-4.5:1 or more in both color modes; see the
-[showcase proofs](../tests/app/browser/Showcase.test.ts).
+The sticky toolbar holds the brand, Light and Dark choices, and the narrow-screen Contents button.
+Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
+rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
+anchor clearance and the wide sidebar's position and maximum height. Destroy restores the previous
+root attributes and inline style.
 
 ### Contents
 
-The Contents region `section#contents` holds one panel, `div#contents-panel`, with the classes
-`offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3`, and the
-panel wraps one navigation with one link per section. Under the `lg` breakpoint Bootstrap's
-`offcanvas-lg` rules make the panel a fixed drawer, hidden and translated off the start edge; from
-`lg` the panel is the sticky sidebar. The header's disclosure is a `details` element holding one
-`summary` that reads `Contents`: the summary has the role `button`, reads `collapsed` or
-`expanded`, and names the panel in its `aria-controls` attribute. The `open` attribute of the
-`details` element is the drawer's one state. The
-`builds the skip link, banner, controls, contents region, and main landmark` case pins the region,
-the panel's id and classes, the one navigation, and the disclosure; see the
-[factory proofs](../tests/app/browser/factories.test.ts).
+One searchable navigation includes Board, Settings, Records, and every reference section.
+Find a section filters only the navigation; Clear search restores it. Empty search results are
+announced without hiding the current task. Native hash links mark their destination with
+`aria-current="location"`.
 
-The `Showcase` entity opens and folds the panel with Bootstrap's `showing`, `show`, and `hiding`
-classes on the panel's `transform` transition, with no engine: opening adds `showing` and swaps it
-for `show` when the transition ends, and folding adds `hiding` and removes `show` and `hiding` when
-it ends. A step that starts no `transform` transition, under reduced motion or from `lg`, completes
-in the same task. The drawer folds on a link pick in the panel, which leaves the link's hash
-navigation to run; on Escape, which returns focus to the summary; on focus moving to an element
-outside the panel and the disclosure; on a click outside both; and when the viewport reaches `lg`.
-Opening leaves focus on the summary, and the panel follows the header in document order, so the
-next Tab reaches the first link, `Containers`. After a link pick, the next Tab lands on the first
-focusable control inside the picked section.
-
-The drawer declares no `role="dialog"` and no `aria-modal`, adds no backdrop, traps no focus, and
-locks no scrolling, so the
-`J8 drives the engine through the component sections and opens nothing on arrival` case reads no
-dialog and no window-wide backdrop on arrival. The engine never binds the panel, because the panel
-carries no `offcanvas` class and no `data-bs-*` attribute. The page carries no control that returns
-to the Contents index, because the index is one step away from any section: the header's
-disclosure under `lg`, and the sticky sidebar from `lg`.
-
-Every section except its group's last carries `pb-4 border-bottom` and ends on a rule, and every
-group heading adds `border-primary` to its `border-bottom`, so a chapter rule takes the primary
-color and a section rule the default border color.
-
-The
-`folds the contents into a drawer under the lg breakpoint and opens it from the Contents disclosure`
-case drives the disclosure and each fold route at 390 × 844, reads every
-Contents link reachable while the drawer is open, and reads the panel sticky with no transition
-class after a resize to 1280 × 800; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
-At 390 px the `J1 arrives on the showcase and reads its header, state, and contents` case opens the
-folded index before it reads it, the
-`J2 reaches the skip link, the color mode buttons, the contents, and a specimen field by keyboard`
-case opens and folds it by keyboard, and the `J3 browses every section through the contents` case
-opens it before each section's link and reads it folded after each pick; see the
-[browser journeys](../tests/app/browser/integration.test.ts). The later Journey families subsection
-states the J1 and J2 steps.
+The same `.offcanvas-lg` panel is a real Veneer Offcanvas below 992 px and a sticky sidebar from
+that breakpoint. The drawer owns its dialog role, focus trap, backdrop, body lock, Escape and
+dismiss controls. A link pick closes it and transfers focus to the destination section, so the
+next Tab reaches the section's first control. Crossing lg releases modal state. Focused proofs
+cover 320, 390, 991, 992, 993, and 1280 px.
 
 ### Color mode
 
-The page loads the built `./bootstrap` sheet alone and mounts in the light color mode. The Color
-mode buttons in the page header set the `data-bs-theme` attribute of the root element to `light` or
-`dark`, as the `writes the selected color mode to data-bs-theme on the root element` case pins; see
-the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The later Statecharts subsection
-covers the header table that drives the switch.
+Light and Dark update the root's `data-bs-theme` immediately and remember the choice in local
+storage. A storage refusal leaves the current mode usable and reports that it could not be
+remembered. Adaptive Bootstrap neutral tokens also supply app surfaces and scrollbar colors.
 
 ### Specimen geometry
 
@@ -2757,15 +2695,15 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen                 | Control                                                                                                                                                   | Result                                                                                                                                                                                                                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button              | The copy button, composed through `createCopierPlugin()` in `app/browser/main.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                |
-| Native sortable list     | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/main.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
-| Keep-screen-on toggle    | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/main.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                |
-| Fullscreen toggle        | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/main.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
-| Relative time            | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/main.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                       |
-| Unsaved-changes sentinel | The Dispatch preferences form, composed through `createSentinelPlugin()` in `app/browser/main.ts`                                                         | The polite Save status output reads Unsaved changes after an edit and All changes saved after a reset or submit. The specimen prevents submission navigation.                                                                                                                                       |
-| Table column sort        | The Dispatch table, composed through `createSorterPlugin()` in `app/browser/main.ts`                                                                      | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                              |
+| Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                |
+| Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
+| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                |
+| Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
+| Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                       |
+| Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                      |
+| Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                              |
 
 After a refused acquisition, the Keep-screen-on toggle's polite output names one reason, chosen
 in this order: the page isn't in a secure context; the browser has no screen lock, read from a
@@ -2863,8 +2801,8 @@ row; see the [constant proofs](../tests/app/browser/constants.test.ts).
 ### Live components
 
 The Live components section of the Interactions group gathers one example of each plugin in a
-scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity and then boots
-`createVeneer` over the same document. A `pagehide` event whose `persisted` value is false
+scrolling frame. The `app/browser/main.ts` entry starts the `Showcase` entity, which owns its reference
+Veneer scope on the mounted page element. A `pagehide` event whose `persisted` value is false
 destroys the engine scope and the mount, and a page that the back/forward cache stores and
 restores keeps both, as the `keeps the restored page interactive until a later departure` case
 pins in the [browser journeys](../tests/app/browser/integration.test.ts) and the
@@ -2923,21 +2861,28 @@ The `J1 arrives on the showcase and reads its header, state, and contents` case 
 `Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence, which
 names the variant's color mode, `light` or `dark`. It also reads the pressed state of the Color mode
 buttons and exactly one rendered navigation in the Contents region; at 390 px it opens the folded
-`Contents` disclosure before it reads the Contents region, and in every variant it places the
+`Contents` button before it reads the Contents region, and in every variant it places the
 `contents-drawer` state on the Contents panel. At 390 px it also reads the header at or under 30 %
 of the viewport height and each header button one line box tall. The J2 case tabs from the Skip to
-content link through the Light and Dark buttons to the Containers contents link; at 390 px the
-path passes the `Contents` disclosure between Dark and Containers, `{Enter}` opens the drawer
-before the next Tab, and after the walk `{Escape}` folds the drawer and returns focus to the
-disclosure. The J2 case also moves focus to the main region by `{Enter}` on the skip link. The J6
+content link through the Light and Dark buttons, navigation search, example links, and the
+Containers link. At 390 px, Enter on Contents opens the drawer; Tab reaches its close button
+and search before the links. Escape closes it and returns focus to Contents. The J2 case also
+moves focus to the main region by Enter on the skip link. The J6
 case reads the page text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
 The section lead and the Color mode, Interaction, and Engine states subsections cover the other
 journeys and both refusal cases.
 
+The workflow journey moves a Board card into the empty Complete column, refuses invalid Settings,
+saves and reloads device preferences across a new app lifetime, reviews selected Records across
+pages, undoes the review, and recovers from filtered-empty. It registers the Board, Settings, and
+Records capture states. Settings transport journeys use real IndexedDB transaction blockers,
+a competing connection, an incompatible store key path, and malformed stored data. Visible
+Cancel saving, Reload saved preferences, Retry, and Reset saved preferences actions produce
+eight further capture states across both themes and viewport sizes; no storage operation is mocked.
+
 The matrix case reads the viewport equal to the variant's size, and the `--bs-body-bg` token and the body background equal to `#fff` under `light` and `#212529` under
 `dark`, never the other mode's value. It also proves the page's lack of `style` attributes at rest,
-which the Showcase introduction states, admitting only the contents panel's `top` and `max-height` that the Header subsection
-states, and reads no `style` element in the body, with a planted inline attribute and planted
+which the Showcase introduction states, with the measured header token held on the document root as the Header subsection states, and reads no `style` element in the body, with a planted inline attribute and planted
 `style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the Containers lead, the Container widths caption title, and the
 Containers contents link, with one fixture under 4.5 and one at or over it as the control.
 

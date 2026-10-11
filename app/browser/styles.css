@@ -1,0 +1,113 @@
+:root {
+	--workbench-header: 0px;
+	--workbench-sidebar: 19rem;
+	--workbench-form: 44rem;
+	--workbench-target: 8rem;
+	--workbench-scroll-thumb: var(--bs-secondary-color);
+	--workbench-scroll-track: var(--bs-tertiary-bg);
+	--workbench-scroll-hover: var(--bs-emphasis-color);
+	scroll-padding-top: calc(var(--workbench-header) + 0.5rem);
+}
+
+:root,
+.workbench,
+.workbench * {
+	scrollbar-color: var(--workbench-scroll-thumb) var(--workbench-scroll-track);
+	scrollbar-width: auto;
+}
+
+:root::-webkit-scrollbar-thumb,
+.workbench ::-webkit-scrollbar-thumb {
+	background: var(--workbench-scroll-thumb);
+}
+
+:root::-webkit-scrollbar-track,
+.workbench ::-webkit-scrollbar-track {
+	background: var(--workbench-scroll-track);
+}
+
+:root::-webkit-scrollbar-thumb:hover,
+:root::-webkit-scrollbar-thumb:active,
+.workbench ::-webkit-scrollbar-thumb:hover,
+.workbench ::-webkit-scrollbar-thumb:active {
+	background: var(--workbench-scroll-hover);
+}
+
+.workbench .btn-outline-secondary {
+	--bs-btn-color: var(--bs-emphasis-color);
+}
+
+.workbench-main,
+.workbench-column {
+	min-inline-size: 0;
+}
+
+.workbench-navigation {
+	--bs-offcanvas-width: var(--workbench-sidebar);
+}
+
+.workbench-navigation a[aria-current='location'] {
+	background: var(--bs-primary-bg-subtle);
+	font-weight: 600;
+}
+
+.workbench-navigation a:hover {
+	background: var(--bs-tertiary-bg);
+}
+
+.workbench-form {
+	max-inline-size: var(--workbench-form);
+}
+
+.workbench textarea {
+	resize: none;
+}
+
+.board-target {
+	min-block-size: var(--workbench-target);
+}
+
+.board-target:empty::before {
+	content: 'Drop a card here, or move one with its buttons.';
+	display: block;
+	padding: 1rem;
+	color: var(--bs-secondary-color);
+}
+
+.board-card {
+	overflow-wrap: anywhere;
+}
+
+/* Settings reserves ordinary inline feedback without clipping longer platform messages. */
+[data-settings-content] .settings-feedback {
+	display: flow-root;
+	min-block-size: 2lh;
+	overflow-wrap: anywhere;
+}
+
+[data-settings-summary] {
+	overflow-wrap: anywhere;
+}
+
+[data-settings-content] .settings-feedback-email {
+	min-block-size: 4lh;
+}
+
+[data-settings-content] textarea {
+	resize: none;
+}
+
+@media (min-width: 992px) {
+	.workbench-navigation {
+		top: var(--workbench-header);
+		max-block-size: calc(100dvh - var(--workbench-header));
+	}
+}
+
+@media (forced-colors: active) {
+	:root,
+	.workbench,
+	.workbench * {
+		scrollbar-color: auto;
+	}
+}

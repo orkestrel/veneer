@@ -1,3 +1,4 @@
+import type { TableRow } from '@orkestrel/table'
 import type {
 	Breakpoint,
 	CopyReading,
@@ -10,6 +11,30 @@ import type {
 } from './types.js'
 import { isError } from '@orkestrel/contract'
 import { BREAKPOINTS, COPY_STATUS, THEMES, WAKE_STATUS } from './constants.js'
+import { RECORD_ROW_TEMPLATE } from './templates.js'
+
+/** Patches a retained record row without replacing its focusable controls.
+ * @param element - Binding-owned row.
+ * @param row - Current document values.
+ */
+export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): void {
+	if (element.cells.length === 0) element.innerHTML = RECORD_ROW_TEMPLATE
+	for (const cell of element.querySelectorAll<HTMLElement>('[data-record-cell]')) {
+		const column = cell.getAttribute('data-record-cell')
+		if (column !== null) cell.textContent = String(row[column] ?? '')
+	}
+	element.querySelector('input')?.setAttribute('aria-label', `Select ${row.title}`)
+	element.querySelector('button')?.setAttribute('aria-label', `Details ${row.title}`)
+}
+
+/** Patches the binding-owned detail cell from the record's full notes.
+ * @param element - Generated detail row with its spanning cell.
+ * @param row - Current document values.
+ */
+export function renderRecordDetail(element: HTMLTableRowElement, row: TableRow): void {
+	const cell = element.cells[0]
+	if (cell !== undefined) cell.textContent = `${row.id} · ${row.notes}`
+}
 
 /**
  * Collects every class name at the leaves of a registry tree, in key order.

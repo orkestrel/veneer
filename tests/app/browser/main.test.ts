@@ -16,8 +16,9 @@ import {
 	createTooltip,
 	createWake,
 	createFullscreen,
-	createSentinel,
-	createSorter,
+	createFormPlugin,
+	Registry,
+	createTablePlugin,
 	createTime,
 	TIME_EVENTS,
 } from '@src/browser'
@@ -38,11 +39,24 @@ describe('application browser entry', () => {
 			const fullscreen = createFullscreen(
 				requireValue(document.getElementById('fullscreen-preview')),
 			)
-			const sentinel = createSentinel(
-				requireValue(document.querySelector('form[data-vn-sentinel]')),
+			const registry = new Registry(document)
+			const sentinel = requireValue(
+				registry.component(
+					createFormPlugin(() => {
+						throw new Error('Lookup only')
+					}),
+					requireValue(
+						document.querySelector<HTMLFormElement>('#unsaved-changes form[data-vn-form]'),
+					),
+				),
 			)
-			const table = requireValue(document.querySelector<HTMLTableElement>('table[data-vn-sort]'))
-			const sorter = createSorter(table)
+			const table = requireValue(
+				document.querySelector<HTMLTableElement>('#column-sort table[data-vn-table]'),
+			)
+			const plugin = createTablePlugin(() => {
+				throw new Error('Lookup only')
+			})
+			const sorter = requireValue(registry.component(plugin, table))
 			const section = requireValue(document.getElementById('relative-time'))
 			const time = createTime(requireValue(section.querySelector('time')))
 			const output = requireValue(section.querySelector('output'))
@@ -57,7 +71,7 @@ describe('application browser entry', () => {
 			expect(button.active).toBe(true)
 			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
 			expect(createWake(wake.element)).toBe(wake)
-			expect(createSorter(table)).toBe(sorter)
+			expect(registry.component(plugin, table)).toBe(sorter)
 			const count = Number.parseInt(output.value, 10)
 			time.element.setAttribute('datetime', '2000-01-01T00:00:00Z')
 			time.write()

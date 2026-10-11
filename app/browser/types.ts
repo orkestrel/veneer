@@ -1,3 +1,39 @@
+import type { FormValues } from '@orkestrel/form'
+
+/** Names the database used by one Settings section. */
+export interface SettingsOptions {
+	readonly database?: string
+}
+
+/** Carries one saved, validated device preference snapshot. */
+export interface PreferenceRecord {
+	readonly id: 'workspace'
+	readonly version: 1
+	readonly revision: number
+	readonly values: FormValues
+}
+
+/** Carries the expected revision and immutable values for an atomic save. */
+export interface PreferenceWrite {
+	readonly id: 'workspace'
+	readonly revision: number | undefined
+	readonly values: FormValues
+}
+
+/** Names the observable storage refusals. */
+export type PreferenceFailure = 'invalid' | 'conflict' | 'storage' | 'canceled' | 'destroyed'
+
+/** Names the Settings feedback states outside the form document. */
+export type SettingsState =
+	| 'loading'
+	| 'ready'
+	| 'saving'
+	| 'saved'
+	| 'failed'
+	| 'conflict'
+	| 'invalid'
+	| 'canceled'
+
 /**
  * Names the Bootstrap color mode the document root carries in `data-bs-theme`.
  *
@@ -7,6 +43,20 @@
  * ```
  */
 export type Theme = 'light' | 'dark'
+
+/** Describes a session board card with stable identity. */
+export interface BoardCard {
+	readonly id: string
+	readonly title: string
+	readonly notes: string
+}
+
+/** Describes an ordered board column. */
+export interface BoardColumn {
+	readonly id: string
+	readonly title: string
+	readonly cards: readonly BoardCard[]
+}
 
 /**
  * Names one Bootstrap class infix a matrix column shows.

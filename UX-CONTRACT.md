@@ -1,0 +1,31 @@
+# Workbench behavior
+
+## Ownership
+
+Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. The app owns example policy and persistence.
+
+## Navigation and feedback
+
+Keep every reference hash stable. Examples precede the reference. Contents search filters local navigation only, offers Clear search, reports no results, and never removes the current example or its draft. Hash navigation marks the current destination. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+
+Light and Dark act immediately and persist locally when storage is available. A storage refusal preserves the usable current mode and reports that it could not be remembered. English is the interface locale. Native select popups use operating-system presentation.
+
+Use native links for navigation and buttons for actions. Keep visible focus and labels. Each task owns a stable polite output for success or recoverable failure. Invalid fields retain input, expose associated text errors, and receive focus after a rejected submission. No browser alert, confirm, or prompt is used.
+
+## Board
+
+Board is sample data for this page session. Stable card keys survive edits and movements. One synchronous commit owns cross-list order and rerenders the accepted keyed order. Drag and visible movement buttons share that path. Empty columns remain drop targets. Add/edit uses the Bootstrap modal, validates a nonblank title, preserves focus by card identity, and never announces a refused move as successful.
+
+## Settings
+
+Workspace preferences persist only on this device in a versioned IndexedDB store. Save acknowledges the submitted Form receipt after the transaction completes. Edits during a save remain dirty. A concurrent saved revision refuses the write in the same readwrite transaction, retains the draft, and offers Reload saved preferences. Invalid, pending, failed, canceled, repeated, and reloaded operations remain distinguishable. Cancel save aborts the active transaction. Discard changes restores the last acknowledged baseline. The page unload guard applies only while the document is dirty.
+
+Save remains editable while pending; repeated submission is disabled and Cancel saving stays reachable. Failed storage preserves the draft with Retry. Revision conflicts disable Save and explain that Reload replaces the draft. Invalid stored data remains untouched until the explicitly labelled Reset saved preferences action, beside its replacement consequence. Required labels, linked help, inline validation, and a focusable summary identify refused input.
+
+## Records
+
+Records is session sample data with stable IDs. Search by title, status filter, sorting, page selection, details, and paging use Table's managers. Selection persists across pages and the selected count states that scope. Mark selected reviewed updates the session rows and offers Undo. Reset example restores sample rows. Filtered-empty retains search, filter, and clear controls. Search/filter/page state remains transient because this is a resettable page-session demonstration, overriding URL persistence.
+
+## Proof limits
+
+Journeys drive rendered controls through the real application composition. Storage tests use real IndexedDB blockers and transaction refusal. Captures and resolved styles cover the declared theme/viewport variants. Desktop Chromium does not establish real-device touch, virtual-keyboard, or another browser engine behavior.

@@ -8,6 +8,10 @@ import {
 	createToast,
 } from '@src/browser'
 import {
+	openPreferenceFixture,
+	writePreferenceFixture,
+	deletePreferenceFixture,
+	holdPreferenceFixture,
 	renderDragGroup,
 	createAdapterFormDocument,
 	createAdapterTableDocument,
@@ -104,6 +108,33 @@ it('creates explicit caller-owned documents for form and table adapter proofs', 
 		form.destroy()
 		table.destroy()
 	}
+})
+
+describe('preference fixtures', () => {
+	it('writes native records and holds a transaction until explicitly released', async () => {
+		const name = `preference-fixture-${crypto.randomUUID()}`
+		await writePreferenceFixture(name, { id: 'workspace', value: 7 })
+		const block = await holdPreferenceFixture(name)
+		const connection = await openPreferenceFixture(name)
+		try {
+			const pending = new Promise<unknown>((resolve, reject) => {
+				const request = connection
+					.transaction('preferences')
+					.objectStore('preferences')
+					.get('workspace')
+				request.addEventListener('success', () => resolve(request.result))
+				request.addEventListener('error', () => reject(request.error))
+			})
+			block.release()
+			await block.done
+			expect(await pending).toEqual({ id: 'workspace', value: 7 })
+		} finally {
+			block.release()
+			await block.done
+			connection.close()
+			await deletePreferenceFixture(name)
+		}
+	})
 })
 
 it('renders optional stable keys on direct drag fixture children without changing the keyless fixture', () => {
@@ -302,7 +333,6 @@ import {
 	buildAlert,
 	buildJourney,
 	indexByName,
-	startJourneyVeneer,
 	buildComponent,
 	buildModal,
 	buildShowcase,
@@ -353,9 +383,7 @@ describe('showcase mount', () => {
 		const href = location.href
 		try {
 			await buildShowcase()
-			const summary = requireValue(
-				document.querySelector('summary[aria-controls="contents-panel"]'),
-			)
+			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 			const panel = requireValue(document.getElementById('contents-panel'))
 			await openContents()
 			expect(readStates(summary)).toContain('expanded')
@@ -409,7 +437,7 @@ describe('showcase mount', () => {
 			try {
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
 				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
-				startJourneyVeneer()
+				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 				const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
 				const panel = requireValue(
 					document.getElementById(requireValue(button.getAttribute('aria-controls'))),
@@ -536,7 +564,7 @@ describe('component statechart setup', () => {
 		try {
 			await stageMedia({ motion })
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			startJourneyVeneer()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await row.arrange(row.specimen, 'Feedback')
@@ -568,7 +596,7 @@ describe('component statechart setup', () => {
 			try {
 				await stageMedia({ motion })
 				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-				startJourneyVeneer()
+				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 				const table = requireValue(
 					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
 				)
@@ -603,7 +631,7 @@ describe('component statechart setup', () => {
 	it('settles a boundary End through the outer page and leaves Escape unchanged', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			startJourneyVeneer()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await row.arrange(row.specimen, 'Motion')
@@ -635,7 +663,7 @@ describe('component statechart setup', () => {
 		const controller = new AbortController()
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			startJourneyVeneer()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await row.arrange(row.specimen, 'Motion')
@@ -1692,7 +1720,7 @@ describe('statechart tables', () => {
 	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the outer page', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			startJourneyVeneer()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			for (const row of table.scenarios.slice(0, 3)) {
 				await row.arrange(row.specimen, row.transition.from)
@@ -1742,7 +1770,7 @@ describe('statechart tables', () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			try {
-				startJourneyVeneer()
+				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 				const stops = collectShowcaseTabStops()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
@@ -1833,7 +1861,7 @@ describe('statechart tables', () => {
 	it('detects missing leaves, global duplicate ids, and dangling inserted-tip references', async () => {
 		try {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
-			startJourneyVeneer()
+			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			expect(await collectMissingShowcaseClasses()).toEqual([])
 			expect(collectShowcaseReferences()).toEqual([])
 			for (const element of [...document.getElementsByClassName('alert-dismissible')])

@@ -12,6 +12,7 @@ import type {
 import { CLASS_NAMES } from '@src/core'
 import {
 	ENGINE_ROWS,
+	EXAMPLE_SECTIONS,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
@@ -677,7 +678,7 @@ export function createContents(
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
-	const columns = buildElement(document, 'div', 'row row-cols-2 row-cols-lg-1 g-3 gx-lg-0')
+	const columns = buildElement(document, 'div', 'row row-cols-1 gy-3 gx-0')
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
@@ -687,7 +688,7 @@ export function createContents(
 			const link = buildElement(
 				document,
 				'a',
-				'd-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+				'd-block rounded px-2 py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
 				section.title,
 			)
 			link.href = `#${section.id}`
@@ -766,8 +767,8 @@ export function createChoices<TValue extends string>(
  * The Color mode group comes from `createChoices`, and the status line reads
  * `describeState(theme)`. The contents region `section#contents` renders one navigation inside
  * `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below the `lg` breakpoint it is a
- * hidden fixed drawer that the header's `Contents` disclosure controls, and from `lg` it is a sticky
- * sidebar that scrolls within the viewport height, where the disclosure does not render. Every
+ * hidden fixed drawer that the header's `Contents` button controls, and from `lg` it is a sticky
+ * sidebar that scrolls within the viewport height, where that button does not render. Every
  * section but its group's last ends on a rule, and every group heading on a primary rule.
  *
  * @example
@@ -777,7 +778,7 @@ export function createChoices<TValue extends string>(
  * ```
  */
 export function createShell(document: Document, theme: Theme): HTMLElement {
-	const page = buildElement(document, 'div')
+	const page = buildElement(document, 'div', 'workbench')
 	const skip = buildElement(
 		document,
 		'a',
@@ -809,14 +810,18 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		'div',
 		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 	)
-	const disclosure = buildElement(document, 'details', 'd-lg-none ms-auto')
+	const disclosure = buildElement(document, 'div', 'd-lg-none ms-auto')
 	const summary = buildElement(
 		document,
-		'summary',
+		'button',
 		`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
 		'Contents',
 	)
 	summary.setAttribute('aria-controls', 'contents-panel')
+	summary.setAttribute('aria-expanded', 'false')
+	summary.setAttribute('type', 'button')
+	summary.setAttribute('data-bs-toggle', 'offcanvas')
+	summary.setAttribute('data-bs-target', '#contents-panel')
 	disclosure.append(summary)
 	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme))
 	status.setAttribute('role', 'status')
@@ -825,23 +830,83 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	bar.append(brand, controls)
 	header.append(bar)
 
-	const body = buildElement(document, 'div', 'container-xxl px-4 py-5')
-	const row = buildElement(document, 'div', 'row gx-5')
+	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4')
+	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
 	const contents = buildElement(document, 'section', 'col-lg-3')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
 	const panel = buildElement(
 		document,
 		'div',
-		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3',
+		'workbench-navigation offcanvas-lg offcanvas-start sticky-lg-top overflow-y-auto p-3 p-lg-0',
 	)
 	panel.id = 'contents-panel'
-	panel.append(createContents(document, GROUPS, SECTIONS))
+	panel.tabIndex = -1
+	panel.setAttribute('aria-labelledby', 'contents-title')
+	const panelHeader = buildElement(document, 'div', 'offcanvas-header px-0 pt-0')
+	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h5', 'Contents')
+	panelTitle.id = 'contents-title'
+	const close = buildElement(document, 'button', 'btn-close')
+	close.type = 'button'
+	close.setAttribute('data-bs-dismiss', 'offcanvas')
+	close.setAttribute('data-bs-target', '#contents-panel')
+	close.setAttribute('aria-label', 'Close contents')
+	panelHeader.append(panelTitle, close)
+	const searchLabel = buildElement(document, 'label', 'form-label small', 'Find a section')
+	searchLabel.htmlFor = 'contents-search'
+	const search = buildElement(document, 'input', 'form-control form-control-sm')
+	search.id = 'contents-search'
+	search.type = 'search'
+	const clear = buildElement(
+		document,
+		'button',
+		'btn btn-sm btn-outline-secondary mt-2',
+		'Clear search',
+	)
+	clear.type = 'button'
+	clear.id = 'contents-clear'
+	clear.hidden = true
+	const results = buildElement(document, 'output', 'd-block small my-3')
+	results.id = 'contents-results'
+	results.setAttribute('aria-live', 'polite')
+	panel.append(
+		panelHeader,
+		searchLabel,
+		search,
+		clear,
+		results,
+		createContents(
+			document,
+			[{ id: 'examples', title: 'Examples' }, ...GROUPS],
+			[...EXAMPLE_SECTIONS, ...SECTIONS],
+		),
+	)
 	contents.append(panel)
 
-	const main = buildElement(document, 'main', 'col-lg-9')
+	const main = buildElement(document, 'main', 'workbench-main col-lg-9')
 	main.id = 'content'
 	main.tabIndex = -1
+	const introduction = buildElement(document, 'article', 'mb-4')
+	introduction.append(
+		buildElement(document, 'p', 'small fw-semibold text-body-secondary mb-2', 'WORKING EXAMPLES'),
+		buildElement(document, 'h2', 'h3 mb-2', 'Build with Bootstrap. Try it here.'),
+		buildElement(
+			document,
+			'p',
+			'text-body-secondary mb-0',
+			'Explore working tasks, then inspect every component and utility in the reference.',
+		),
+	)
+	main.append(introduction)
+	for (const example of EXAMPLE_SECTIONS) {
+		const section = buildElement(document, 'section', 'mb-5 pb-4 border-bottom')
+		section.id = example.id
+		section.setAttribute('aria-labelledby', `${example.id}-title`)
+		const heading = buildElement(document, 'h3', 'h4 mb-2', example.title)
+		heading.id = `${example.id}-title`
+		section.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', example.lead))
+		main.append(section)
+	}
 	const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
 	for (const group of GROUPS) {
 		const members = SECTIONS.filter((section) => section.group === group.id)
@@ -849,7 +914,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		const heading = buildElement(
 			document,
 			'h2',
-			main.childElementCount === 0
+			group === GROUPS[0]
 				? 'h3 mb-4 pb-2 border-bottom border-primary'
 				: 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom border-primary',
 			group.title,

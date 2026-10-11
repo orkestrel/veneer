@@ -174,7 +174,7 @@ describe('SECTIONS', () => {
 			['sortable-list', 'Sortable list'],
 			['fullscreen-toggle', 'Fullscreen toggle'],
 			['relative-time', 'Relative time'],
-			['unsaved-changes', 'Unsaved-changes sentinel'],
+			['unsaved-changes', 'Form changes'],
 			['column-sort', 'Table column sort'],
 			['keep-screen-on', 'Keep-screen-on toggle'],
 			['clipboard-copy', 'Clipboard copy'],

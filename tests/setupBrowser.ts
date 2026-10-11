@@ -3,6 +3,8 @@ import type { TableInterface } from '@orkestrel/table'
 import { createForm } from '@orkestrel/form'
 import { createTable } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
+import type { PreferenceBlock } from './types.js'
+
 import type {
 	ButtonInterface,
 	AlertInterface,
@@ -13,7 +15,6 @@ import type {
 	CarouselInterface,
 	ModalInterface,
 	OffcanvasInterface,
-	VeneerInterface,
 	ComponentInterface,
 	PluginInput,
 	PluginInteraction,
@@ -43,7 +44,6 @@ import {
 	build,
 	clickAccessible,
 	clickAccessibleWithin,
-	clickDisclosure,
 	driveHold,
 	releasePointer,
 	hoverAccessible,
@@ -950,10 +950,10 @@ export function collectContrastSubjects(): readonly Element[] {
  * ```
  */
 export async function openContents(): Promise<void> {
-	const summary = document.querySelector('summary[aria-controls="contents-panel"]')
-	if (summary === null || !isRendered(summary) || summary.parentElement?.hasAttribute('open'))
+	const summary = document.querySelector('button[aria-controls="contents-panel"]')
+	if (summary === null || !isRendered(summary) || summary.getAttribute('aria-expanded') === 'true')
 		return
-	await clickDisclosure('Contents')
+	await clickAccessible('button', 'Contents')
 	const panel = requireValue(document.getElementById('contents-panel'))
 	await waitForCondition(
 		'the Contents drawer settles open',
@@ -984,7 +984,7 @@ export async function clickContents(name: string): Promise<void> {
 		.getByRole('region', { name: 'Contents', exact: true })
 		.getByRole('link', { name, exact: true })
 		.click()
-	const summary = requireValue(document.querySelector('summary[aria-controls="contents-panel"]'))
+	const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 	if (!isRendered(summary)) return
 	const panel = requireValue(document.getElementById('contents-panel'))
 	await waitForCondition(
@@ -1021,6 +1021,7 @@ export async function buildShowcase(): Promise<Showcase> {
 	const showcase = new Showcase(document)
 	showcase.start()
 	mounted = showcase
+	await showcase.ready
 	return showcase
 }
 
@@ -1113,8 +1114,6 @@ export async function traverseFocus(role: string, name: string): Promise<HTMLEle
  */
 export function destroyShowcase(): void {
 	componentRegions.clear()
-	journeyVeneer?.destroy()
-	journeyVeneer = undefined
 	mounted?.destroy()
 	mounted = undefined
 }
@@ -1256,7 +1255,9 @@ export const LEAKED_VALUES = /\bundefined\b|\bNaN\b|\[object |\bnull\b/u
  */
 export function collectBootstrapGroups(): readonly Element[] {
 	const main = page.getByRole('main').element()
-	return Object.freeze([...main.children].flatMap((group) => [...group.children]))
+	return Object.freeze(
+		[...main.querySelectorAll(':scope > div')].flatMap((group) => [...group.children]),
+	)
 }
 
 // Puts the showcase under the arranged color mode; a person reaches it by one button press.
@@ -1929,25 +1930,8 @@ export async function executeShowcaseHarness(
 	}
 }
 
-let journeyVeneer: VeneerInterface | undefined
 const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
 const disclosureBursts = new WeakMap<ComponentSpecimen, number>()
-
-/**
- * Boots the page's engine and releases the preceding journey scope.
- * @returns The engine owned by showcase cleanup.
- */
-export function startJourneyVeneer(): VeneerInterface {
-	journeyVeneer?.destroy()
-	journeyVeneer = createVeneer(document, {
-		plugins: [
-			...createBootstrapPlugins(),
-			createTooltipPlugin({ boot: true }),
-			createPopoverPlugin({ boot: true }),
-		],
-	})
-	return journeyVeneer
-}
 
 /**
  * Reuses the mounted showcase, restoring a specimen removed by alert dismissal.
@@ -1968,7 +1952,6 @@ export async function buildComponent(
 	) {
 		await buildJourney(variant, !matchMedia('(prefers-reduced-motion: reduce)').matches)
 	}
-	if (journeyVeneer === undefined) startJourneyVeneer()
 	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
 		await openComponentDialog(scenario.specimen)
 	const regionKey = `${scenario.specimen.region}:${scenario.specimen.navigation ?? scenario.specimen.opener ?? ''}`
@@ -6893,5 +6876,82 @@ export function createAdapterTableDocument(
 						collator.compare(String(left ?? ''), String(right ?? '')),
 				]),
 		),
+	})
+}
+
+/** Opens a real isolated preferences store; a foreign key path tests platform refusal. */
+export function openPreferenceFixture(
+	name: string,
+	keyPath = 'id',
+	version = 1,
+): Promise<IDBDatabase> {
+	return new Promise((resolve, reject) => {
+		const request = indexedDB.open(name, version)
+		request.addEventListener('upgradeneeded', () =>
+			request.result.objectStoreNames.contains('preferences')
+				? undefined
+				: request.result.createObjectStore('preferences', { keyPath }),
+		)
+		request.addEventListener('success', () => resolve(request.result))
+		request.addEventListener('error', () => reject(request.error))
+	})
+}
+
+/** Removes a test-owned database after every owner has closed its connection. */
+export function deletePreferenceFixture(name: string): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const request = indexedDB.deleteDatabase(name)
+		request.addEventListener('success', () => resolve())
+		request.addEventListener('error', () => reject(request.error))
+		request.addEventListener('blocked', () =>
+			reject(new Error('Preference fixture still has an open connection')),
+		)
+	})
+}
+
+/** Stores untrusted fixture data through the browser's actual structured-clone boundary. */
+export async function writePreferenceFixture(name: string, value: unknown): Promise<void> {
+	const database = await openPreferenceFixture(name)
+	try {
+		await new Promise<void>((resolve, reject) => {
+			const transaction = database.transaction('preferences', 'readwrite')
+			transaction.addEventListener('complete', () => resolve())
+			transaction.addEventListener('abort', () => reject(transaction.error))
+			transaction.objectStore('preferences').put(value)
+		})
+	} finally {
+		database.close()
+	}
+}
+
+/** Keeps one real transaction active by queuing requests until its release signal. */
+export function pulsePreferenceFixture(store: IDBObjectStore, signal: AbortSignal): void {
+	if (signal.aborted) return
+	store.get('workspace').addEventListener('success', () => pulsePreferenceFixture(store, signal))
+}
+
+/** Acquires an actual write lock before returning the test-controlled release. */
+export async function holdPreferenceFixture(name: string): Promise<PreferenceBlock> {
+	const database = await openPreferenceFixture(name)
+	const transaction = database.transaction('preferences', 'readwrite')
+	const release = new AbortController()
+	const done = new Promise<void>((resolve, reject) => {
+		transaction.addEventListener('complete', () => {
+			database.close()
+			resolve()
+		})
+		transaction.addEventListener('abort', () => {
+			database.close()
+			reject(transaction.error)
+		})
+	})
+	return new Promise((resolve, reject) => {
+		const store = transaction.objectStore('preferences')
+		const request = store.get('workspace')
+		request.addEventListener('success', () => {
+			pulsePreferenceFixture(store, release.signal)
+			resolve({ done, release: () => release.abort() })
+		})
+		request.addEventListener('error', () => reject(request.error))
 	})
 }

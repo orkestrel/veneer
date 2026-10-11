@@ -2,6 +2,10 @@
 
 The indexes connect the package contract to its source, proofs, and application showcases.
 
+The [browser workbench](veneer.md#showcase) combines a session Board, device-local Settings,
+session Records, and the complete Bootstrap reference. Its [design context](../DESIGN.md) and
+[behavior contract](../UX-CONTRACT.md) describe the shared composition.
+
 ## By concept
 
 The Veneer guide documents the union of the published TypeScript faces:

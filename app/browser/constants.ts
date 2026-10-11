@@ -1,4 +1,8 @@
+import { cloneFormSchema } from '@orkestrel/form'
+import type { TableRow, TableSchema } from '@orkestrel/table'
+import type { FormSchema } from '@orkestrel/form'
 import type {
+	BoardColumn,
 	Breakpoint,
 	Choice,
 	EngineRow,
@@ -9,6 +13,41 @@ import type {
 	Theme,
 } from './types.js'
 
+/** Declares values and choices for the retained dispatch form specimen. */
+export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
+	fields: [
+		{
+			control: 'text',
+			name: 'reference',
+			label: 'Dispatch reference',
+			default: 'Northbound parcels',
+		},
+		{
+			control: 'select',
+			name: 'service',
+			label: 'Dispatch service',
+			default: 'standard',
+			choices: [
+				{ value: 'standard', label: 'Standard' },
+				{ value: 'express', label: 'Express' },
+			],
+		},
+		{ control: 'confirm', name: 'notify', label: 'Send dispatch updates', default: true },
+	],
+})
+
+/** Declares authored workbench classes outside the preserved Bootstrap inventory. */
+export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
+	'workbench',
+	'workbench-main',
+	'workbench-navigation',
+	'workbench-column',
+	'board-card',
+	'board-target',
+	'settings-feedback',
+	'settings-feedback-email',
+])
+
 /**
  * Holds the document title the showcase sets.
  *
@@ -18,6 +57,162 @@ import type {
  * ```
  */
 export const TITLE = 'Veneer showcase'
+
+/** Holds the locally remembered color-mode key. */
+export const THEME_STORAGE = 'veneer.workbench.theme'
+
+/** Declares the working examples before the reference navigation. */
+export const EXAMPLE_SECTIONS: readonly Section[] = Object.freeze([
+	{
+		id: 'board',
+		title: 'Board',
+		group: 'examples',
+		lead: 'Plan a small release. Move cards between stages, or add your own.',
+	},
+	{
+		id: 'settings',
+		title: 'Settings',
+		group: 'examples',
+		lead: 'Edit workspace preferences and save them on this device.',
+	},
+	{
+		id: 'records',
+		title: 'Records',
+		group: 'examples',
+		lead: 'Find, compare, and review a session of sample work.',
+	},
+])
+
+/** Supplies the session board's initial order and stable card identities. */
+export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
+	{
+		id: 'planned',
+		title: 'Planned',
+		cards: [
+			{
+				id: 'navigation',
+				title: 'Review navigation labels',
+				notes: 'Check that each destination names the task clearly.',
+			},
+			{
+				id: 'keyboard',
+				title: 'Walk the keyboard flow',
+				notes: 'Reach every action with Tab and Enter.',
+			},
+		],
+	},
+	{
+		id: 'progress',
+		title: 'In progress',
+		cards: [
+			{
+				id: 'preferences',
+				title: 'Test preference recovery',
+				notes: 'Keep the draft when a save is refused.',
+			},
+		],
+	},
+	{ id: 'complete', title: 'Complete', cards: [] },
+])
+
+/** Declares the records example's typed columns and stable identity. */
+export const RECORD_SCHEMA: TableSchema = Object.freeze<TableSchema>({
+	key: 'id',
+	columns: [
+		{ key: 'id', cell: 'text', hidden: true },
+		{ key: 'title', cell: 'text', label: 'Title' },
+		{ key: 'owner', cell: 'text', label: 'Owner' },
+		{
+			key: 'status',
+			cell: 'choice',
+			label: 'Status',
+			choices: [
+				{ value: 'Open', label: 'Open' },
+				{ value: 'In progress', label: 'In progress' },
+				{ value: 'Reviewed', label: 'Reviewed' },
+			],
+		},
+		{ key: 'updated', cell: 'text', label: 'Updated' },
+		{ key: 'effort', cell: 'number', label: 'Effort' },
+		{ key: 'notes', cell: 'text', hidden: true },
+	],
+})
+
+/** Supplies resettable page-session work records. */
+export const RECORD_ROWS: readonly TableRow[] = Object.freeze([
+	{
+		id: 'WK-101',
+		title: 'Navigation labels',
+		owner: 'Avery',
+		status: 'Open',
+		updated: '2026-10-09',
+		effort: 2,
+		notes: 'Review destination names with the task vocabulary.',
+	},
+	{
+		id: 'WK-102',
+		title: 'Keyboard walkthrough',
+		owner: 'Morgan',
+		status: 'In progress',
+		updated: '2026-10-10',
+		effort: 3,
+		notes: 'Check focus order, dialogs, and every visible action.',
+	},
+	{
+		id: 'WK-103',
+		title: 'Preference recovery',
+		owner: 'Casey',
+		status: 'Open',
+		updated: '2026-10-08',
+		effort: 5,
+		notes: 'Keep edits after a refused save and recover the saved revision.',
+	},
+	{
+		id: 'WK-104',
+		title: 'Narrow layout review',
+		owner: 'Avery',
+		status: 'Reviewed',
+		updated: '2026-10-07',
+		effort: 2,
+		notes: 'Inspect the board, form, and comparison table at narrow widths.',
+	},
+	{
+		id: 'WK-105',
+		title: 'Empty state copy',
+		owner: 'Riley',
+		status: 'Open',
+		updated: '2026-10-06',
+		effort: 1,
+		notes: 'Retain a clear recovery action when filters match nothing.',
+	},
+	{
+		id: 'WK-106',
+		title: 'Theme contrast',
+		owner: 'Morgan',
+		status: 'In progress',
+		updated: '2026-10-11',
+		effort: 3,
+		notes: 'Measure selected and unselected controls in both modes.',
+	},
+	{
+		id: 'WK-107',
+		title: 'Release notes',
+		owner: 'Casey',
+		status: 'Open',
+		updated: '2026-10-05',
+		effort: 2,
+		notes: 'Describe the observable behavior and its verification limits.',
+	},
+	{
+		id: 'WK-108',
+		title: 'Reference inventory',
+		owner: 'Riley',
+		status: 'Reviewed',
+		updated: '2026-10-04',
+		effort: 4,
+		notes: 'Preserve every Bootstrap specimen and section destination.',
+	},
+])
 
 /**
  * Lists the color modes in button order, each with the label of the button that selects it.
@@ -535,9 +730,9 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 	}),
 	Object.freeze({
 		id: 'unsaved-changes',
-		title: 'Unsaved-changes sentinel',
+		title: 'Form changes',
 		group: NATIVE_GROUP,
-		lead: 'Edit dispatch preferences, then save or reset them; the status reports unsaved changes.',
+		lead: 'Page-session sample. Edit dispatch preferences, then save or reset them; saving acknowledges this session without storing preferences on your device.',
 	}),
 	Object.freeze({
 		id: 'column-sort',
@@ -1341,7 +1536,7 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
 export const FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
 		Object.entries(
-			import.meta.glob<string>('./sections/*.html', {
+			import.meta.glob<string>(['./sections/*.html', '!./sections/settings.html'], {
 				eager: true,
 				query: '?raw',
 				import: 'default',
@@ -1409,4 +1604,51 @@ export const COPY_STATUS = Object.freeze({
 	insecure: "Copy refused: this page isn't in a secure context",
 	unsupported: 'Copy unavailable: this browser has no clipboard API',
 	refused: 'Copy refused by the browser',
+})
+
+/** Names the device-local database, object store, and singleton record. */
+export const PREFERENCES_DATABASE = 'veneer-workspace-preferences'
+export const PREFERENCES_STORE = 'preferences'
+export const PREFERENCES_ID = 'workspace'
+
+/** Owns the workspace preference controls and their validation. */
+export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({
+	label: 'Workspace preferences',
+	fields: [
+		{
+			name: 'name',
+			label: 'Workspace display name',
+			control: 'text',
+			default: 'My workspace',
+			rule: { required: true, minimum: 1, maximum: 80 },
+		},
+		{
+			name: 'email',
+			label: 'Contact email',
+			control: 'text',
+			rule: { required: true, email: true, maximum: 254 },
+		},
+		{ name: 'summary', label: 'Summary', control: 'editor', rule: { maximum: 500 } },
+		{
+			name: 'cadence',
+			label: 'Digest cadence',
+			control: 'select',
+			default: 'weekly',
+			choices: [
+				{ value: 'daily', label: 'Daily' },
+				{ value: 'weekly', label: 'Weekly' },
+				{ value: 'never', label: 'No digest' },
+			],
+		},
+		{
+			name: 'notifications',
+			label: 'Notifications',
+			control: 'checkbox',
+			default: [],
+			choices: [
+				{ value: 'assignments', label: 'Assignments' },
+				{ value: 'mentions', label: 'Mentions' },
+			],
+		},
+	],
 })

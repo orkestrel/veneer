@@ -1,52 +1,41 @@
-import type { ToastInterface } from '@src/browser'
+import type { ToastInterface, OffcanvasInterface } from '@src/browser'
+import workbench from './styles.css?raw'
+import { Board } from './Board.js'
+import { Reference } from './Reference.js'
+import { Records } from './Records.js'
+import { Settings } from './Settings.js'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
-import { COPIER_EVENTS, MODAL_EVENTS, Registry, createToast, createToastPlugin } from '@src/browser'
+import {
+	COPIER_EVENTS,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
+	Registry,
+	createOffcanvas,
+	createToast,
+	createToastPlugin,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { isObject } from '@orkestrel/contract'
-import { COPY_STATUS, DIALOG_STATUS, THEMES, TITLE } from './constants.js'
+import { COPY_STATUS, DIALOG_STATUS, THEMES, TITLE, THEME_STORAGE } from './constants.js'
 import { createShell } from './factories.js'
 import { describeCopyFailure, describeState } from './helpers.js'
 
-/**
- * Mounts the showcase page into a document and switches its color mode.
- *
- * @remarks
- * The page holds the built Bootstrap sheet as `style#veneer-bootstrap` and the built styles sheet as
- * `style#veneer-styles` immediately after it, appended to the head. The styles sheet paints the
- * native sortable's state attributes. The Color mode buttons select the `data-bs-theme` value of
- * the root element. Inside the main region, a click on a link whose `href` is exactly `#` and the
- * submission of a form do not navigate, as on Bootstrap's documentation pages; every other link
- * keeps its default. A button whose
- * `aria-controls` names a toast shows that toast through the engine, because Bootstrap's data API
- * has no route that shows a toast. The dialog status sentence of the Live components section follows
- * the example dialog as it opens and closes, and the status in each Clipboard copy specimen reports
- * that specimen's copy result and, after a failure, its reason.
- * Every header control uses `btn btn-sm btn-outline-dark` in light mode and
- * `btn btn-sm btn-outline-light` in dark mode, with `active` on selected choices and the open
- * Contents disclosure. Bootstrap owns their rest, hover, and pressed colors.
- *
- * Below the `lg` breakpoint the Contents panel is a drawer, and the `open` attribute of the
- * header's `Contents` disclosure is its one state. The panel follows that attribute through
- * Bootstrap's offcanvas classes and transition, with no engine: opening adds `showing` and swaps it
- * for `show` when the `transform` transition ends, and folding adds `hiding` and removes `show`
- * and `hiding` when it ends. A step with no transition to run, under reduced motion or from `lg`,
- * completes in the same task. The drawer folds on a link pick in the panel, on Escape, which returns
- * focus to the summary, on focus or a click outside the panel and the disclosure, and when the
- * viewport reaches `lg`. It traps no focus, declares no dialog role, and locks no scrolling.
- *
- * @example
- * ```ts
- * const showcase = new Showcase(document)
- * showcase.start()
- * document.title // 'Veneer showcase'
- * showcase.destroy()
- * ```
+/** Mounts the workbench, reference controllers, and persisted color mode.
+ * Owns one responsive Offcanvas navigation scope and releases every child on departure.
  */
 export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
 	readonly #styles: HTMLStyleElement
+	readonly #workbench: HTMLStyleElement
+	#board: Board | undefined
+	#reference: Reference | undefined
+	#records: Records | undefined
+	#settings: Settings | undefined
+
+	#navigation: OffcanvasInterface | undefined
+	#destination: HTMLElement | undefined
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
 	#observer: ResizeObserver | undefined
@@ -68,17 +57,24 @@ export class Showcase {
 		this.#styles = document.createElement('style')
 		this.#styles.id = 'veneer-styles'
 		this.#styles.textContent = styles
+		this.#workbench = document.createElement('style')
+		this.#workbench.id = 'veneer-workbench'
+		this.#workbench.textContent = workbench
+	}
+
+	/** Settles when the current device preferences have loaded or reported their load error. */
+	get ready(): Promise<void> {
+		return this.#settings?.ready ?? Promise.resolve()
 	}
 
 	/**
-	 * Mounts the page under the light color mode, restarting a mounted page.
+	 * Mounts the page under its remembered color mode, restarting a mounted page.
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet and then the styles sheet to the head, sets the document title and
-	 * `data-bs-theme="light"`, appends the page to the body, and listens to the header's buttons, to
+	 * root color mode, appends the page to the body, and listens to the header's buttons, to
 	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
-	 * Drives the contents drawer from the disclosure's `toggle` event, the panel's transitions, link
-	 * clicks, and focus, and the document's clicks and Escape key. A `pagehide` event on the
+	 * Composes real Offcanvas navigation and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false. Observes the header's
 	 * height to reserve its space for anchor scrolling and to place the contents panel under it.
 	 * The title and the root element's `data-bs-theme` and inline
@@ -96,10 +92,16 @@ export class Showcase {
 		this.#title = document.title
 		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
-		document.head.append(this.#bootstrap, this.#styles)
+		document.head.append(this.#bootstrap, this.#styles, this.#workbench)
 		document.title = TITLE
-		document.documentElement.setAttribute('data-bs-theme', 'light')
-		const page = createShell(document, 'light')
+		let theme: 'light' | 'dark' = 'light'
+		try {
+			if (document.defaultView?.localStorage.getItem(THEME_STORAGE) === 'dark') theme = 'dark'
+		} catch {
+			// Storage refusal leaves the selected mode usable for this lifetime.
+		}
+		document.documentElement.setAttribute('data-bs-theme', theme)
+		const page = createShell(document, theme)
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
@@ -112,28 +114,34 @@ export class Showcase {
 		main?.addEventListener(COPIER_EVENTS.result, (event) => this.#announce(event), { signal })
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
-		const disclosure = page.querySelector('header details')
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
-		if (disclosure instanceof HTMLDetailsElement && panel !== null) {
-			disclosure.addEventListener('toggle', () => this.#drive(disclosure, panel), { signal })
-			disclosure.addEventListener(
-				'focusout',
-				(event) => this.#leave(disclosure, panel, event.relatedTarget),
-				{ signal },
-			)
-			for (const name of ['transitionend', 'transitioncancel'])
-				panel.addEventListener(name, (event) => this.#finish(panel, event), { signal })
-			panel.addEventListener('click', (event) => this.#pick(disclosure, event.target), { signal })
-			panel.addEventListener(
-				'focusout',
-				(event) => this.#leave(disclosure, panel, event.relatedTarget),
-				{ signal },
-			)
-			document.addEventListener('click', (event) => this.#leave(disclosure, panel, event.target), {
-				signal,
-			})
-			document.addEventListener('keydown', (event) => this.#escape(disclosure, event), { signal })
-		}
+		page
+			.querySelector('#contents-search')
+			?.addEventListener('input', () => this.#search(), { signal })
+		page.querySelector('#contents-clear')?.addEventListener(
+			'click',
+			() => {
+				const input = page.querySelector<HTMLInputElement>('#contents-search')
+				if (input === null) return
+				input.value = ''
+				this.#search()
+				input.focus()
+			},
+			{ signal },
+		)
+		panel?.addEventListener(
+			'click',
+			(event) => {
+				if (!(event.target instanceof Element)) return
+				const link = event.target.closest('a')
+				if (link === null) return
+				this.#destination = document.getElementById(link.hash.slice(1)) ?? undefined
+				if (this.#navigation?.visible) this.#navigation.hide()
+				else queueMicrotask(() => this.#arrive())
+			},
+			{ signal },
+		)
+		document.defaultView?.addEventListener('hashchange', () => this.#locate(), { signal })
 		document.defaultView?.addEventListener(
 			'pagehide',
 			(event) => {
@@ -144,6 +152,30 @@ export class Showcase {
 		document.body.append(page)
 		this.#page = page
 		this.#controller = controller
+		if (panel !== null) {
+			this.#navigation = createOffcanvas(panel)
+			for (const name of [OFFCANVAS_EVENTS.open, OFFCANVAS_EVENTS.close])
+				panel.addEventListener(
+					name,
+					() => {
+						const trigger = page.querySelector('[data-bs-target="#contents-panel"]')
+						trigger?.setAttribute('aria-expanded', String(this.#navigation?.visible ?? false))
+						trigger?.classList.toggle('active', this.#navigation?.visible ?? false)
+						if (name === OFFCANVAS_EVENTS.close && this.#destination !== undefined) {
+							queueMicrotask(() => this.#arrive())
+						}
+					},
+					{ signal },
+				)
+		}
+		const board = page.querySelector<HTMLElement>('#board')
+		if (board !== null) this.#board = new Board(board)
+		const records = page.querySelector<HTMLElement>('#records')
+		if (records !== null) this.#records = new Records(records)
+		const settings = page.querySelector<HTMLElement>('#settings')
+		if (settings !== null) this.#settings = new Settings(settings)
+		this.#reference = new Reference(page)
+		this.#locate()
 		const header = page.querySelector('header')
 		if (header !== null) {
 			this.#observer = new ResizeObserver(() => this.#offset())
@@ -175,6 +207,17 @@ export class Showcase {
 		this.#controller = undefined
 		this.#observer?.disconnect()
 		this.#observer = undefined
+		this.#reference?.destroy()
+		this.#reference = undefined
+		this.#board?.destroy()
+		this.#board = undefined
+		this.#records?.destroy()
+		this.#records = undefined
+		this.#settings?.destroy()
+		this.#settings = undefined
+		this.#navigation?.destroy()
+		this.#navigation = undefined
+		this.#destination = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
@@ -182,6 +225,7 @@ export class Showcase {
 		this.#page = undefined
 		this.#bootstrap.remove()
 		this.#styles.remove()
+		this.#workbench.remove()
 		const document = this.#document
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
@@ -190,101 +234,56 @@ export class Showcase {
 		else document.documentElement.setAttribute('style', this.#style)
 	}
 
-	// The contents panel and native anchors reserve the toolbar's measured space after every reflow:
-	// the panel's top and height place the drawer under the header and bound the sticky sidebar. A
-	// panel that is no longer fixed has left the drawer's breakpoint, so an open drawer folds at once.
 	#offset(): void {
 		const header = this.#page?.querySelector('header')
 		if (header === undefined || header === null) return
-		const height = header.getBoundingClientRect().height
-		this.#document.documentElement.style.scrollPaddingTop = `${height + 8}px`
-		const sticky = this.#page?.querySelector<HTMLElement>('.sticky-lg-top')
-		if (sticky === undefined || sticky === null) return
-		sticky.style.top = `${height}px`
-		sticky.style.maxHeight = `calc(100vh - ${height}px)`
-		const disclosure = this.#page?.querySelector('header details')
-		if (
-			!(disclosure instanceof HTMLDetailsElement) ||
-			!disclosure.open ||
-			getComputedStyle(sticky).position === 'fixed'
+		this.#document.documentElement.style.setProperty(
+			'--workbench-header',
+			`${header.getBoundingClientRect().height}px`,
 		)
-			return
-		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
-		sticky.classList.remove(show, showing, hiding)
-		disclosure.open = false
 	}
 
-	// The disclosure's open attribute is the drawer's one state; the summary and the panel follow it.
-	#drive(disclosure: HTMLDetailsElement, panel: HTMLElement): void {
-		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
-		const open = disclosure.open
-		const summary = disclosure.querySelector('summary')
-		summary?.classList.toggle('active', open)
-		const classes = panel.classList
-		if (open) {
-			if (classes.contains(showing) || (classes.contains(show) && !classes.contains(hiding))) return
-			classes.remove(hiding)
-			classes.add(showing)
-		} else {
-			if (classes.contains(hiding) || !(classes.contains(show) || classes.contains(showing))) return
-			classes.remove(showing)
-			classes.add(hiding)
+	#arrive(): void {
+		const destination = this.#destination
+		this.#destination = undefined
+		if (this.#controller?.signal.aborted !== false || destination?.isConnected !== true) return
+		destination.tabIndex = -1
+		destination.focus({ preventScroll: true })
+		destination.scrollIntoView({ block: 'start' })
+	}
+
+	#search(): void {
+		const page = this.#page
+		const input = page?.querySelector<HTMLInputElement>('#contents-search')
+		if (page === undefined || input === undefined || input === null) return
+		const query = input.value.trim().toLocaleLowerCase('en')
+		let count = 0
+		for (const link of page.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a')) {
+			const matches = link.textContent.toLocaleLowerCase('en').includes(query)
+			if (link.parentElement !== null) link.parentElement.hidden = !matches
+			if (matches) count += 1
 		}
-		if (!this.#moving(panel)) this.#settle(panel)
+		for (const group of page.querySelectorAll<HTMLElement>('#contents-panel nav .col'))
+			group.hidden = !Array.from(group.querySelectorAll('li')).some((entry) => !entry.hidden)
+		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
+		if (clear !== null) clear.hidden = query === ''
+		const output = page.querySelector<HTMLOutputElement>('#contents-results')
+		if (output !== null)
+			output.value =
+				query === ''
+					? ''
+					: count === 0
+						? 'No matching sections. Clear your search to see all sections.'
+						: `${count} matching sections`
 	}
 
-	// A reversed transition cancels the one it replaces, so an end or a cancel that leaves a transform
-	// transition running belongs to the step a later route superseded.
-	#finish(panel: HTMLElement, event: Event): void {
-		if (
-			event.target !== panel ||
-			!(event instanceof TransitionEvent) ||
-			event.propertyName !== 'transform' ||
-			this.#moving(panel)
-		)
-			return
-		this.#settle(panel)
-	}
-
-	// Completes the pending step the panel's classes name, as Bootstrap's offcanvas completes it.
-	#settle(panel: HTMLElement): void {
-		const { hiding, show, showing } = CLASS_NAMES.bootstrap.composables
-		const classes = panel.classList
-		if (classes.contains(hiding)) classes.remove(show, hiding)
-		else if (classes.contains(showing)) classes.replace(showing, show)
-	}
-
-	// A zero transition-duration, under reduced motion or from lg, starts no transition to wait for.
-	#moving(panel: HTMLElement): boolean {
-		return panel
-			.getAnimations()
-			.some(
-				(animation) =>
-					animation instanceof CSSTransition && animation.transitionProperty === 'transform',
-			)
-	}
-
-	// A link pick folds the drawer and leaves its hash navigation to run.
-	#pick(disclosure: HTMLDetailsElement, target: EventTarget | null): void {
-		if (target instanceof Element && target.closest('a') !== null) disclosure.open = false
-	}
-
-	// Focus that moves to no element, as when the focused link blurs or hides, keeps the drawer open.
-	#leave(disclosure: HTMLDetailsElement, panel: HTMLElement, target: EventTarget | null): void {
-		if (
-			disclosure.open &&
-			target instanceof Element &&
-			!panel.contains(target) &&
-			!disclosure.contains(target)
-		)
-			disclosure.open = false
-	}
-
-	// Escape returns focus to the summary, because the folded panel takes its focused link with it.
-	#escape(disclosure: HTMLDetailsElement, event: KeyboardEvent): void {
-		if (event.key !== 'Escape' || !disclosure.open) return
-		disclosure.open = false
-		disclosure.querySelector('summary')?.focus()
+	#locate(): void {
+		const hash = this.#document.defaultView?.location.hash || '#board'
+		for (const link of this.#page?.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a') ??
+			[]) {
+			if (link.hash === hash) link.setAttribute('aria-current', 'location')
+			else link.removeAttribute('aria-current')
+		}
 	}
 
 	// A placeholder href would jump to the top and rewrite the URL; Bootstrap's docs stop both.
@@ -345,20 +344,30 @@ export class Showcase {
 		const button = target.closest('button')
 		if (button === null) return
 		const theme = THEMES.find((choice) => choice.value === button.value)?.value
-		if (theme !== undefined) this.#document.documentElement.setAttribute('data-bs-theme', theme)
+		if (theme === undefined) return
+		this.#document.documentElement.setAttribute('data-bs-theme', theme)
+		let remembered = true
+		try {
+			this.#document.defaultView?.localStorage.setItem(THEME_STORAGE, theme)
+		} catch {
+			remembered = false
+		}
 		const mode =
 			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
 		for (const control of page.querySelectorAll('header .btn')) {
 			control.classList.toggle('btn-outline-dark', mode === 'light')
 			control.classList.toggle('btn-outline-light', mode === 'dark')
 		}
-		for (const choice of page.querySelectorAll('header button')) {
+		for (const choice of page.querySelectorAll('header button[value]')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
 			const pressed = choice.value === mode
 			choice.classList.toggle('active', pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = page.querySelector('header [role="status"]')
-		if (status !== null) status.textContent = describeState(mode)
+		if (status !== null)
+			status.textContent = remembered
+				? describeState(mode)
+				: `${describeState(mode)}. This browser could not remember the choice.`
 	}
 }

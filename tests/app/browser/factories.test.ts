@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { page as browserPage } from 'vitest/browser'
 import {
 	ENGINE_ROWS,
+	EXAMPLE_SECTIONS,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	GROUPS,
@@ -911,18 +912,18 @@ describe('createShell', () => {
 					[...group.querySelectorAll('button')].map((button) => readName(button)),
 				]),
 			).toStrictEqual([['Color mode', ['Light', 'Dark']]])
-			expect(header.querySelectorAll('button')).toHaveLength(2)
-			const summary = requireValue(header.querySelector('summary'))
+			expect(header.querySelectorAll('button')).toHaveLength(3)
+			const summary = requireValue(header.querySelector('button[aria-controls]'))
 			expect(readRole(summary)).toBe('button')
 			expect(readName(summary)).toBe('Contents')
 			expect(summary.getAttribute('aria-controls')).toBe('contents-panel')
 			expect(summary.className).toBe('btn btn-sm btn-outline-dark')
 			expect(readStates(summary)).toContain('collapsed')
-			const disclosure = requireValue(header.querySelector('details'))
+			const disclosure = requireValue(summary.parentElement)
 			expect(summary.parentElement).toBe(disclosure)
 			expect(disclosure.className).toBe('d-lg-none ms-auto')
 			expect([...disclosure.children]).toStrictEqual([summary])
-			expect(disclosure.open).toBe(false)
+			expect(summary.getAttribute('aria-expanded')).toBe('false')
 			expect(disclosure.previousElementSibling).toBe(
 				header.querySelector('[aria-label="Color mode"]'),
 			)
@@ -934,10 +935,12 @@ describe('createShell', () => {
 			const panel = requireValue(navigations[0]?.parentElement)
 			expect(panel.id).toBe('contents-panel')
 			expect(panel.className).toBe(
-				'offcanvas-lg offcanvas-start sticky-lg-top vh-100 overflow-y-auto px-4 px-lg-0 py-3',
+				'workbench-navigation offcanvas-lg offcanvas-start sticky-lg-top overflow-y-auto p-3 p-lg-0',
 			)
 			expect([...contents.children]).toStrictEqual([panel])
-			expect(navigations[0]?.querySelectorAll('a')).toHaveLength(SECTIONS.length)
+			expect(navigations[0]?.querySelectorAll('a')).toHaveLength(
+				SECTIONS.length + EXAMPLE_SECTIONS.length,
+			)
 			const main = requireValue(page.querySelector('main'))
 			expect(readRole(main)).toBe('main')
 			expect(main.id).toBe('content')
@@ -958,6 +961,14 @@ describe('createShell', () => {
 				host.querySelector('section[aria-label="Contents"] > .sticky-lg-top'),
 			)
 			expect(sticky.clientWidth).toBeGreaterThan(0)
+			expect(
+				[...sticky.querySelectorAll('*')]
+					.filter(
+						(element) =>
+							element.getBoundingClientRect().right > sticky.getBoundingClientRect().right + 1,
+					)
+					.map((element) => element.outerHTML.slice(0, 100)),
+			).toEqual([])
 			expect(sticky.scrollWidth).toBeLessThanOrEqual(sticky.clientWidth)
 		} finally {
 			host.remove()
@@ -1014,7 +1025,14 @@ describe('createShell', () => {
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
 		const page = createShell(document, 'dark')
-		const admitted = new Set([...REGISTRY, UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS])
+		const admitted = new Set([
+			...REGISTRY,
+			UNDECLARED_CLASS_NAMES.slide,
+			...ICON_TOKENS,
+			'workbench',
+			'workbench-main',
+			'workbench-navigation',
+		])
 		expect(
 			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])
