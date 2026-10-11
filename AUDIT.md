@@ -2,7 +2,23 @@
 
 Direct Veneer's next work toward useful Bootstrap compositions for organizing work, editing records, and finding information. Keep the compatible Bootstrap foundation and the existing sortable mechanisms. Choose additions by the task they complete; stop treating the native browser API catalog as the delivery order.
 
-This audit records the dependency repair, the Elements/Mailbox comparison, and the 2026-10-11 pivot. The browser layout change and roadmap alignment are implemented; expanded engines, examples, and semantic styles remain proposals. `ROADMAP.md` is the plan of record.
+This audit preserves the dependency repair, the Elements/Mailbox comparison, and the structural phase of the 2026-10-11 pivot. The dated status section that follows supersedes their proposal and implementation status without replacing their historical measurements. `ROADMAP.md` is the plan of record.
+
+## Local implementation status — 2026-10-11
+
+The Bootstrap-faithful pivot is implemented locally. Bootstrap engines and support classes are nested under `src/browser/bootstrap`; additional classes and centralized types, constants, helpers, validators, parsers, factories, and plugins remain flat at the browser root. The structural-only account later in this audit retains the source layout, dependency capabilities, and failures measured at that checkpoint. Its proposal statements and standing drag failures are historical evidence, not the status of the completed local implementation.
+
+Form core owns repeatable submitted receipts and acknowledged baselines while retaining terminal submission. Its browser face owns native DOM binding and validation. `VeneerForm` replaces Sentinel with Bootstrap presentation over that binding; Settings owns device persistence and acknowledges captured values after an IndexedDB transaction completes. Table managers own record state, its browser face owns keyed native projection and focus, and `VeneerTable` replaces Sorter with Bootstrap presentation. Records owns domain actions over those managers.
+
+Board uses stable card keys and one synchronous model commit owner. Drag proposes a move, and the application commits and renders the accepted keyed order before the controller restores focus or announces success. DOM-owned lists retain their separate ordering path. Element-local defaults style admitted ordinary controls without inferring component or page structure; table cells, rows, input groups, floating labels, and validation layouts retain explicit Bootstrap classes.
+
+The showcase redesign delivers an Overview opening and focused Board, Settings, Records, and Reference destinations. Native hash navigation preserves mounted models and drafts. Board and Records remain page-session examples; Settings saves preferences on this device. Searchable Contents preserves reference destinations and interactions, including the Bootstrap specimens and native examples. App treatment remains separate from published specimen styling. See the [Veneer guide](guides/veneer.md) for behavior and the [roadmap](ROADMAP.md) for delivery obligations.
+
+Independent rendered review accepted the repaired showcase against the successor capture run: 336 passed, 4 applicability skips, and 436 images covering 109 states across 4 variants. The independent local build chain completed format, lint, type checking, library/application builds, and both standalone showcase builds. These supplied results establish separate rendered and build evidence.
+
+The complete default test run passed on 2026-10-11: 2,745 passed, 2 skipped, and no failures, uncapped in 1,711,353 ms. Its browser journey project passed all 340 tests. Independent verification read the complete build and test logs; local showcase acceptance is complete. API Extractor's compiler-version notices and the browser bundle-size warning remain recorded.
+
+The canonical skill's field acceptance remains open. Publication is deferred under the instruction to continue locally and publish later; registry-served installation and release gates remain delivery obligations. Installed local candidates establish local integration, not registry reproducibility. Earlier dependency findings, comparisons, physical-input limits, and structural-phase measurements remain intact.
 
 ## Dependency repair
 

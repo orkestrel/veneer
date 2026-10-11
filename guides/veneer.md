@@ -2559,8 +2559,8 @@ restores its committed fragment. Reference releases acquired fullscreen and wake
 departure, pauses cycling carousels while hidden, and refreshes Scrollspy on reveal. Superseded
 arrivals cannot apply their focus change. See the
 [navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
-fullscreen, and offscreen-save cases. Rendered acceptance and coordinated gates for the
-2026-10-11 redesign remain pending.
+fullscreen, and offscreen-save cases. The 2026-10-11 redesign passed independent rendered review
+and the complete local project gates. Registry publication remains deferred.
 
 The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
 Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
