@@ -14,6 +14,65 @@ import {
 afterEach(destroyShowcase)
 
 describe('workbench styles', () => {
+	it.each([
+		{ width: 992, height: 480 },
+		{ width: 992, height: 844 },
+		{ width: 1280, height: 480 },
+		{ width: 1280, height: 844 },
+	])('fits the reference rail inside its padded viewport at $width × $height', async (viewport) => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(viewport.width, viewport.height)
+			await buildShowcase()
+			await clickContents('Tooltips')
+			const workbench = requireValue(document.querySelector('.workbench'))
+			const header = requireValue(workbench.querySelector('header'))
+			const rail = requireValue(workbench.querySelector<HTMLElement>('.workbench-navigation'))
+			const shell = requireValue(rail.closest('.workbench-sidebar')?.parentElement?.parentElement)
+			const screen = requireValue(workbench.querySelector('[data-workbench-screen]:not([hidden])'))
+			const padding =
+				Number.parseFloat(readStyle(shell, 'padding-top')) +
+				Number.parseFloat(readStyle(shell, 'padding-bottom'))
+			const height = rail.getBoundingClientRect().height
+			const chrome = header.getBoundingClientRect().height + padding
+			const content =
+				screen.getBoundingClientRect().height +
+				Number.parseFloat(readStyle(screen, 'margin-top')) +
+				Number.parseFloat(readStyle(screen, 'margin-bottom')) +
+				Number.parseFloat(readStyle(requireValue(screen.lastElementChild), 'margin-bottom'))
+			console.info(
+				'Reference rail geometry',
+				JSON.stringify({
+					...viewport,
+					header: header.getBoundingClientRect().height,
+					padding,
+					rail: height,
+					content,
+					workbench: workbench.getBoundingClientRect().height,
+				}),
+			)
+			expect(height).toBeGreaterThan(0)
+			expect(height + chrome).toBeLessThanOrEqual(viewport.height + 1)
+			expect(workbench.getBoundingClientRect().height).toBeLessThanOrEqual(
+				Math.max(viewport.height, content + chrome) + 1,
+			)
+			expect(readStyle(rail, 'overflow-y')).toBe('auto')
+			expect(rail.scrollHeight).toBeGreaterThan(rail.clientHeight)
+			const last = requireValue(Array.from(rail.querySelectorAll('a')).at(-1))
+			const name = requireValue(last.textContent)
+			await clickContents(name)
+			expect(rail.scrollTop).toBeGreaterThan(0)
+			expect(last.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				rail.getBoundingClientRect().top,
+			)
+			expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				rail.getBoundingClientRect().bottom + 1,
+			)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it.each(['light', 'dark'])(
 		'keeps current example links readable through interaction in %s',
 		async (theme) => {

@@ -1,5 +1,6 @@
 :root {
 	--workbench-header: 0px;
+	--workbench-padding: 3rem;
 	--workbench-sidebar: 19rem;
 	--workbench-form: 44rem;
 	--workbench-reading: 44rem;
@@ -135,7 +136,7 @@
 
 	.workbench-navigation {
 		top: var(--workbench-header);
-		max-block-size: calc(100dvh - var(--workbench-header));
+		max-block-size: calc(100dvh - var(--workbench-header) - var(--workbench-padding));
 	}
 }
 
