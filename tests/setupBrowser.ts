@@ -7079,6 +7079,9 @@ export function renderIntakeFixture(root: Document = document): {
 	return Object.freeze({ host, input })
 }
 
+/** Names the application actions that retire an active native pane capture. */
+export const FILE_CAPTURE_ACTIONS = Object.freeze(['Reset files', 'axis change'] as const)
+
 /** Assigns real DataTransfer files and dispatches a fixture change without claiming chooser activation. */
 export function dispatchIntakeSelection(input: HTMLInputElement, files: readonly File[]): void {
 	const transfer = new DataTransfer()

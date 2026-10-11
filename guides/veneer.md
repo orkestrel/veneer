@@ -2718,7 +2718,10 @@ Reset example restores the sample.
 Files composes Intake and Splitter in a full-width destination. Add files is a visible native
 multiple file input for PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch.
 The application vetoes a valid batch when adding it would exceed 10 held files. Every rejected
-batch adds no files and reports its validation issues in Files status. Empty changes preserve
+batch adds no files and reports its validation issues in Files status. When an indexed unreadable
+drop entry breaks filename correspondence, per-file constraints use an unnamed subject; picker
+and wholly readable drop batches retain filenames. Issue order and Add files recovery remain intact.
+Empty changes preserve
 the list and status. File references stay on this page; reloading, resetting, or final destruction
 clears the list. There is no upload, storage, content read, object URL, or preview processing.
 
@@ -2734,7 +2737,9 @@ separator's accessible name. Expanded list size starts at 45%, with 25–70% bou
 Smaller list and Larger list call the engine API. They retain focus at bounds through Bootstrap's
 disabled treatment and aria-disabled, with guarded actions; collapse and active dragging disable
 them through that same path. Hide list and Show list remain outside the collapsing pane. Reset
-files clears attachments and restores the expanded 45% ratio.
+files clears attachments and restores the expanded 45% ratio. During a captured drag, Reset files
+destroys and recreates the application-owned splitter on the same axis before restoring the empty
+list and Add files focus. A late release from the retired capture changes no pane state.
 
 Below Bootstrap md, the engine's vertical option stacks the panes. Media-query changes recreate
 only the splitter, preserve its last expanded ratio and collapse state, and retain attachments,

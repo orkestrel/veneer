@@ -59,10 +59,16 @@ export class Files {
 						`${entries.length} ${entries.length === 1 ? 'file' : 'files'} added. ${this.#entries.length} held on this page.`,
 					)
 				},
-				refuse: (event) =>
+				refuse: (event) => {
+					const files = event.detail.issues.some(
+						(issue) => issue.reason === 'payload' && issue.index !== undefined,
+					)
+						? []
+						: event.detail.files
 					this.#announce(
-						`No files added. ${event.detail.issues.map((issue) => describeFileRefusal(issue, event.detail.files)).join(' ')}`,
-					),
+						`No files added. ${event.detail.issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
+					)
+				},
 			},
 		})
 		this.#compose()
@@ -141,6 +147,11 @@ export class Files {
 			if (this.#splitter?.collapsed) this.#splitter.expand()
 			else this.#splitter?.collapse()
 		} else if (button.hasAttribute('data-files-reset')) {
+			if (this.#splitter?.resizing) {
+				this.#splitter.destroy()
+				this.#expanded = FILE_PANES.size
+				this.#compose()
+			}
 			this.#entries = []
 			this.#selected = undefined
 			this.#splitter?.expand()

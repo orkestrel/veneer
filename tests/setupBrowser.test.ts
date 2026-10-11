@@ -1474,6 +1474,7 @@ describe('population readings', () => {
 				'board',
 				'settings',
 				'records',
+				'files',
 				'reference',
 				...SECTIONS.map(({ id }) => id),
 				'missing',

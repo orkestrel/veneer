@@ -44,6 +44,17 @@ describe('file metadata descriptions', () => {
 			'A dropped entry could not be read as a file. Choose files with Add files instead.',
 		)
 	})
+	it('uses unnamed constraint subjects when the batch supplies no aligned name source', () => {
+		expect(describeFileRefusal({ reason: 'format', index: 1 }, [])).toBe(
+			'A file must be PDF, PNG, JPEG, or plain text.',
+		)
+		expect(describeFileRefusal({ reason: 'size', index: 3 }, [])).toBe('A file exceeds 5 MiB.')
+		const bad = new File(['bad'], 'bad.exe')
+		const good = new File(['good'], 'good.txt')
+		expect(describeFileRefusal({ reason: 'format', index: 0 }, [bad, good])).toBe(
+			'bad.exe must be PDF, PNG, JPEG, or plain text.',
+		)
+	})
 })
 
 describe('renderRecordRow', () => {

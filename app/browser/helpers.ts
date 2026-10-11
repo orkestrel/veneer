@@ -28,7 +28,7 @@ export function describeFileSize(size: number): string {
 
 /** Translates an intake issue into a plain-language refusal.
  * @param issue - Engine-owned validation issue.
- * @param files - Borrowed files of the rejected batch.
+ * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
  * @returns A sentence naming the refused constraint.
  * @example
  * describeFileRefusal({ reason: 'count' }, []) // 'Choose up to 5 files per batch.'

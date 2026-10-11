@@ -1,8 +1,21 @@
 import { Files } from '@app/browser'
-import { createSplitterPlugin, Registry } from '@src/browser'
-import { requireValue, waitForCondition } from '@orkestrel/test'
-import { clickAccessible, readPerception, readStates } from '@orkestrel/test/browser'
-import { page } from 'vitest/browser'
+import {
+	createSplitterPlugin,
+	emitEngineEvent,
+	INTAKE_EVENTS,
+	Registry,
+	SPLITTER_EVENTS,
+} from '@src/browser'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	clickAccessible,
+	pressKeys,
+	readPerception,
+	readStates,
+	traverseAccessibleWithin,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import { cdp, page } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	buildShowcase,
@@ -10,6 +23,10 @@ import {
 	destroyShowcase,
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
+	FILE_CAPTURE_ACTIONS,
+	isCDPSender,
+	readCDPPoint,
+	releaseNativeDrag,
 } from '../../setupBrowser.js'
 
 afterEach(() => {
@@ -18,6 +35,173 @@ afterEach(() => {
 })
 
 describe('Files', () => {
+	it('translates sparse refusal event fixtures without blaming good.txt after unreadable gaps', async () => {
+		await buildShowcase()
+		await clickContents('Files')
+		const input = page.getByLabelText('Add files', { exact: true }).element()
+		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
+		const bad = new File(['bad'], 'bad.exe')
+		const good = new File(['good'], 'good.txt')
+		// Event fixtures prove application translation; they do not fabricate unreadable native items.
+		emitEngineEvent(
+			intake,
+			INTAKE_EVENTS.refuse,
+			{
+				by: 'drop',
+				files: [bad, good],
+				issues: [
+					{ reason: 'payload', index: 0 },
+					{ reason: 'format', index: 1 },
+				],
+			},
+			false,
+		)
+		expect(readPerception('Files status')).not.toContain('good.txt')
+		expect(readPerception('Files status')).toBe(
+			'No files added. A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text.',
+		)
+		expect(readPerception('File list')).toContain('0 files')
+		emitEngineEvent(
+			intake,
+			INTAKE_EVENTS.refuse,
+			{
+				by: 'drop',
+				files: [bad, good],
+				issues: [
+					{ reason: 'count' },
+					{ reason: 'payload', index: 0 },
+					{ reason: 'format', index: 1 },
+					{ reason: 'size', index: 1 },
+					{ reason: 'payload', index: 2 },
+				],
+			},
+			false,
+		)
+		expect(readPerception('Files status')).toBe(
+			'No files added. Choose up to 5 files per batch. A dropped entry could not be read as a file. Choose files with Add files instead. A file must be PDF, PNG, JPEG, or plain text. A file exceeds 5 MiB. A dropped entry could not be read as a file. Choose files with Add files instead.',
+		)
+		expect(readPerception('File list')).toContain('0 files')
+		dispatchFilesDrop(intake, [bad, good])
+		expect(readPerception('Files status')).toBe(
+			'No files added. bad.exe must be PDF, PNG, JPEG, or plain text.',
+		)
+		dispatchIntakeSelection(input, [bad, good])
+		expect(readPerception('Files status')).toBe(
+			'No files added. bad.exe must be PDF, PNG, JPEG, or plain text.',
+		)
+	})
+
+	it.each(FILE_CAPTURE_ACTIONS)(
+		'%s retires native capture without late movement or completion',
+		async (action) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const session: unknown = cdp()
+			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+			try {
+				await page.viewport(1280, 844)
+				await buildShowcase()
+				await clickContents('Files')
+				const input = page.getByLabelText('Add files', { exact: true }).element()
+				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
+				dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
+				await traverseAccessibleWithin('Files', 'button', 'Reset files')
+				const reset = page.getByRole('button', { name: 'Reset files', exact: true }).element()
+				const separator = page
+					.getByRole('separator', { name: 'File list size', exact: true })
+					.element()
+				const panes = requireValue(separator.parentElement)
+				const registry = new Registry(document)
+				const engine = requireValue(registry.component(createSplitterPlugin(), panes))
+				const ends = createRecorder<[Event]>()
+				panes.addEventListener(SPLITTER_EVENTS.end, ends.handler)
+				separator.scrollIntoView({ block: 'center', behavior: 'instant' })
+				const rect = separator.getBoundingClientRect()
+				const point = readCDPPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+				const destination = readCDPPoint(separator, { x: rect.width / 2 + 90, y: rect.height / 2 })
+				let pointer = 0
+				separator.addEventListener(
+					'pointerdown',
+					(event) => {
+						if (event instanceof PointerEvent) pointer = event.pointerId
+					},
+					{ once: true },
+				)
+				await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+				await session.send('Input.dispatchMouseEvent', {
+					type: 'mousePressed',
+					...point,
+					button: 'left',
+					buttons: 1,
+					clickCount: 1,
+				})
+				await session.send('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					...destination,
+					button: 'left',
+					buttons: 1,
+				})
+				await waitForCondition('Files native drag moves the expanded ratio', () => engine.size > 45)
+				const moved = engine.size
+				expect(engine.resizing).toBe(true)
+				expect(separator.hasPointerCapture(pointer)).toBe(true)
+				expect(document.activeElement).toBe(reset)
+				if (action === 'Reset files') await pressKeys('{Enter}')
+				else await page.viewport(390, 844)
+				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
+				const current = requireValue(registry.component(createSplitterPlugin(), panes))
+				expect(current).not.toBe(engine)
+				expect(engine.resizing).toBe(false)
+				expect(separator.hasPointerCapture(pointer)).toBe(false)
+				expect(current.destroyed).toBe(false)
+				expect(current.resizing).toBe(false)
+				expect(current.collapsed).toBe(false)
+				expect(current.size).toBe(action === 'Reset files' ? 45 : moved)
+				expect(separator.getAttribute('aria-orientation')).toBe(
+					action === 'Reset files' ? 'vertical' : 'horizontal',
+				)
+				expect(separator.getAttribute('aria-valuenow')).toBe(String(current.size))
+				expect(readPerception('File list')).toContain(
+					action === 'Reset files' ? '0 files' : '1 file retained.txt',
+				)
+				expect(readPerception('File details')).toContain(
+					action === 'Reset files'
+						? 'File details Select a file to review its details.'
+						: 'retained.txt',
+				)
+				expect(readPerception('Files status')).toBe(
+					action === 'Reset files'
+						? 'Files reset. No files added.'
+						: '1 file added. 1 held on this page.',
+				)
+				expect(document.activeElement).toBe(action === 'Reset files' ? input : reset)
+				const changes = createRecorder<[Event]>()
+				panes.addEventListener(SPLITTER_EVENTS.change, changes.handler)
+				await session.send('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					...destination,
+					button: 'left',
+					buttons: 1,
+				})
+				await session.send('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					...destination,
+					button: 'left',
+					buttons: 0,
+					clickCount: 1,
+				})
+				await waitForFrame()
+				expect(current.size).toBe(action === 'Reset files' ? 45 : moved)
+				expect(current.resizing).toBe(false)
+				expect(changes.count).toBe(0)
+				expect(ends.count).toBe(0)
+			} finally {
+				await releaseNativeDrag(session)
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('admits equivalent picker and drop handler fixtures, preserving empty selections', async () => {
 		await buildShowcase()
 		await clickContents('Files')

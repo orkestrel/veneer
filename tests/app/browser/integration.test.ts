@@ -420,6 +420,44 @@ describe('showcase journeys', () => {
 						...portfolio.paths,
 					].join('\n'),
 				)
+				const list = page.getByRole('region', { name: 'File list', exact: true }).element()
+				const clippedRemove = resolveRendered('button', `Remove ${name}, file-1`)
+				expect(clippedRemove.getBoundingClientRect().bottom).toBeGreaterThan(innerHeight)
+				await traverseAccessibleWithin('Files', 'button', `Remove ${name}, file-1`)
+				const remove = resolveRendered('button', `Remove ${name}, file-1`)
+				await waitForCondition('Files 320 Remove reaches viewport and list scroller', () => {
+					const bounds = remove.getBoundingClientRect()
+					const frame = list.getBoundingClientRect()
+					return (
+						bounds.top >= Math.max(0, frame.top) &&
+						bounds.bottom <= Math.min(innerHeight, frame.bottom)
+					)
+				})
+				expect(document.activeElement).toBe(remove)
+				expect(list.scrollTop).toBeGreaterThan(0)
+				await pressKeys('{Tab}')
+				expect(readName(requireValue(document.activeElement))).toBe('File list size')
+				await pressKeys('{Tab}')
+				const details = page.getByRole('region', { name: 'File details', exact: true }).element()
+				expect(document.activeElement).toBe(details)
+				await pressKeys('{End}')
+				const modified = page
+					.getByRole('definition')
+					.elements()
+					.find((node) => node.previousElementSibling?.textContent === 'Last modified')
+				const value = requireValue(modified)
+				await waitForCondition(
+					'Files 320 Last modified reaches viewport and details scroller',
+					() => {
+						const bounds = value.getBoundingClientRect()
+						const frame = details.getBoundingClientRect()
+						return (
+							bounds.top >= Math.max(0, frame.top) &&
+							bounds.bottom <= Math.min(innerHeight, frame.bottom)
+						)
+					},
+				)
+				expect(details.scrollTop).toBeGreaterThan(0)
 			} finally {
 				await page.viewport(OWN.width, OWN.height)
 			}
