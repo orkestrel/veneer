@@ -12,6 +12,20 @@ import type {
 	TooltipEventMap,
 	TipProfile,
 	FloatingPlacement,
+	CopierEventMap,
+	CopierOptions,
+	DragEventMap,
+	DragOptions,
+	FullscreenEventMap,
+	FullscreenOptions,
+	SentinelEventMap,
+	SentinelOptions,
+	SorterEventMap,
+	SorterOptions,
+	TimeEventMap,
+	TimeOptions,
+	WakeEventMap,
+	WakeOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -309,3 +323,85 @@ export const PLACEMENT_PROPERTIES = Object.freeze({
 	]),
 	arrow: Object.freeze(['position', 'top', 'left', 'translate']),
 })
+
+/** Maps copy hooks to their wire events. */
+export const COPIER_EVENTS: Readonly<Record<keyof CopierEventMap, string>> = Object.freeze({
+	copy: 'copy.vn.copier',
+	result: 'result.vn.copier',
+})
+
+/** Supplies copy options with no initial hooks. */
+export const COPIER_DEFAULTS: CopierOptions = Object.freeze({})
+
+/** Maps sortable-list hooks to their wire events. */
+export const DRAG_EVENTS: Readonly<Record<keyof DragEventMap, string>> = Object.freeze({
+	start: 'start.vn.drag',
+	move: 'move.vn.drag',
+	end: 'end.vn.drag',
+})
+
+/** Supplies sortable-list options with no initial hooks. */
+export const DRAG_DEFAULTS: DragOptions = Object.freeze({})
+
+/** Sets the CSS pixel distance that a touch or pen press travels before its drag starts. */
+export const DRAG_SLOP = 15
+
+/** Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels. */
+export const DRAG_SCROLL: Readonly<{ zone: number; step: number }> = Object.freeze({
+	zone: 48,
+	step: 24,
+})
+
+/** Maps fullscreen hooks to their wire events. */
+export const FULLSCREEN_EVENTS: Readonly<Record<keyof FullscreenEventMap, string>> = Object.freeze({
+	enter: 'enter.vn.fullscreen',
+	exit: 'exit.vn.fullscreen',
+	change: 'change.vn.fullscreen',
+	error: 'error.vn.fullscreen',
+})
+
+/** Supplies fullscreen options with no initial hooks. */
+export const FULLSCREEN_DEFAULTS: FullscreenOptions = Object.freeze({})
+
+/** Maps unsaved-changes hooks to their wire events. */
+export const SENTINEL_EVENTS: Readonly<Record<keyof SentinelEventMap, string>> = Object.freeze({
+	dirty: 'dirty.vn.sentinel',
+	clean: 'clean.vn.sentinel',
+})
+
+/** Supplies unsaved-changes options with no initial hooks. */
+export const SENTINEL_DEFAULTS: SentinelOptions = Object.freeze({})
+
+/** Maps column sorting hooks to their wire events. */
+export const SORTER_EVENTS: Readonly<Record<keyof SorterEventMap, string>> = Object.freeze({
+	sort: 'sort.vn.sorter',
+})
+
+/** Supplies column sorting options with no initial hooks. */
+export const SORTER_DEFAULTS: SorterOptions = Object.freeze({})
+
+/** Names the hidden column that holds minted row identities. */
+export const SORTER_KEY = 'row'
+
+/** Matches signed decimal integers and fractions without exponent notation. */
+export const SORTER_DECIMAL = /^[+-]?\d+(?:\.\d+)?$/u
+
+/** Maps relative-time hooks to their wire events. */
+export const TIME_EVENTS: Readonly<Record<keyof TimeEventMap, string>> = Object.freeze({
+	change: 'change.vn.time',
+	error: 'error.vn.time',
+})
+
+/** Supplies relative-time options with no initial hooks. */
+export const TIME_DEFAULTS: TimeOptions = Object.freeze({})
+
+/** Maps screen wake lock hooks to their wire events. */
+export const WAKE_EVENTS: Readonly<Record<keyof WakeEventMap, string>> = Object.freeze({
+	acquire: 'acquire.vn.wake',
+	release: 'release.vn.wake',
+	change: 'change.vn.wake',
+	error: 'error.vn.wake',
+})
+
+/** Supplies screen wake lock options with no initial hooks. */
+export const WAKE_DEFAULTS: WakeOptions = Object.freeze({})

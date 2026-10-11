@@ -1985,10 +1985,10 @@ describe('Bootstrap oracle', () => {
 			bootstrap: 'Before',
 			engine: 'After',
 			reason: 'Control',
-			proof: 'Tip.test.ts: ledger control',
+			proof: 'bootstrap/Tip.test.ts: ledger control',
 		}
 		const foreign = { ...row, proof: 'Veneer.test.ts: foreign control' }
-		const cited = { ...row, proof: `Tip.test.ts: ${task.name}` }
+		const cited = { ...row, proof: `bootstrap/Tip.test.ts: ${task.name}` }
 		const ledger = new DepartureLedger([row, cited, foreign], 'Tip')
 		const separate = new DepartureLedger([row], 'Tip')
 		const expected = [

@@ -1,4 +1,5 @@
 import type { Guard } from '@orkestrel/contract'
+import type { TableDirection, TableOptions, TableOrder } from '@orkestrel/table'
 
 /**
  * Names the transition phase of a component that shows and hides.
@@ -2480,4 +2481,242 @@ export interface SwipeOptions {
 export interface SwipeInterface extends ComponentInterface {
 	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
 	destroy(): void
+}
+
+/** Describes a host whose text can be copied to the clipboard. */
+export interface CopierInterface extends ComponentInterface {
+	/** Copies the current host text after a cancelable notification and reports the settled write. */
+	copy(): Promise<void>
+}
+
+/** Maps copy notifications to their payloads. */
+export interface CopierEventMap {
+	/** Carries the text before the write; preventing the event cancels the operation. */
+	readonly copy: ComponentEvent<{ readonly text: string }>
+	/** Carries the attempted text and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
+	readonly result: ComponentEvent<{ readonly text: string; readonly error?: DOMException }>
+}
+
+/** Configures the initial copy and result hooks. */
+export interface CopierOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<CopierEventMap>
+}
+
+/** Supplies ordered item geometry and a pointer for slot resolution. */
+export interface DragSlotInput {
+	/** Supplies item rectangles in DOM order, including the source. */
+	readonly boxes: ReadonlyArray<{
+		readonly top: number
+		readonly left: number
+		readonly width: number
+		readonly height: number
+	}>
+	/** Supplies viewport coordinates in the rectangles' coordinate space. */
+	readonly point: { readonly x: number; readonly y: number }
+	/** Describes the physical axis and whether DOM order runs backward along it. */
+	readonly axis: { readonly horizontal: boolean; readonly reversed: boolean }
+	/** Identifies the source's zero-based index in the rectangles, or undefined for an item from another list. */
+	readonly source: number | undefined
+}
+
+/** Describes an insertion among the remaining items and its adjacent physical edge. */
+export interface DragSlotResult {
+	/** Gives the insertion index after removing the source. */
+	readonly index: number
+	/** Names the next item's leading edge, or the last item's trailing edge at the end. */
+	readonly edge: 'top' | 'right' | 'bottom' | 'left'
+}
+
+/** Supplies a scroll container's visible rectangle and a pointer for auto-scroll. */
+export interface DragScrollInput {
+	/** Supplies the container's visible rectangle in viewport coordinates. */
+	readonly box: DragSlotInput['boxes'][number]
+	/** Supplies the pointer in the rectangle's coordinate space. */
+	readonly point: DragSlotInput['point']
+}
+
+/** Describes one auto-scroll step in CSS pixels along each physical axis. */
+export interface DragScrollResult {
+	/** Gives the horizontal step; a negative step scrolls toward the left edge. */
+	readonly x: number
+	/** Gives the vertical step; a negative step scrolls toward the top edge. */
+	readonly y: number
+}
+
+/** Describes a list controller that receives native pointer and keyboard input. */
+export interface DragInterface extends ComponentInterface {
+	/** Routes native input for a direct child or drag target input for the host. */
+	receive(event: Event, item: HTMLElement): void
+	/**
+	 * Ends an outstanding drag without moving its item.
+	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
+	 */
+	end(native?: boolean): void
+}
+
+/** Maps sortable-list notifications to their payloads. */
+export interface DragEventMap {
+	/** Carries the item before a grab; prevention refuses the grab. */
+	readonly start: ComponentEvent<{ readonly item: HTMLElement }>
+	/** Carries the source host, its index, and the target index before a move; prevention leaves the DOM unchanged. */
+	readonly move: ComponentEvent<{
+		readonly item: HTMLElement
+		readonly source: HTMLElement
+		readonly from: number
+		readonly to: number
+		readonly by: 'pointer' | 'keyboard' | 'command'
+	}>
+	/** Carries the item and whether the controller moved it. */
+	readonly end: ComponentEvent<{ readonly item: HTMLElement; readonly moved: boolean }>
+}
+
+/** Configures the initial sortable-list hooks. */
+export interface DragOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<DragEventMap>
+}
+
+/** Describes a host's platform fullscreen session. */
+export interface FullscreenInterface extends ComponentInterface {
+	/** Reports whether this host is the document's fullscreen element. */
+	readonly active: boolean
+	/** Requests fullscreen after a cancelable notification and reports any rejection. */
+	enter(): Promise<void>
+	/** Exits this host's fullscreen session after a cancelable notification. */
+	exit(): Promise<void>
+	/** Enters or exits according to the platform's current fullscreen element. */
+	toggle(): Promise<void>
+}
+
+/** Maps fullscreen notifications to their payloads. */
+export interface FullscreenEventMap {
+	/** Announces an entry request; prevention cancels it. */
+	readonly enter: ComponentEvent
+	/** Announces an exit request; prevention cancels it. */
+	readonly exit: ComponentEvent
+	/** Carries the host's active state after a platform change. */
+	readonly change: ComponentEvent<{ readonly active: boolean }>
+	/** Carries the unchanged rejection value, or undefined for an external native error event. */
+	readonly error: ComponentEvent<{ readonly error: unknown }>
+}
+
+/** Configures the initial fullscreen hooks. */
+export interface FullscreenOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<FullscreenEventMap>
+}
+
+/** Describes a form's unsaved changes and document departure sentinel. */
+export interface SentinelInterface extends ComponentInterface {
+	/** Reports whether the form document differs from its baseline. */
+	readonly dirty: boolean
+	/** Adopts the controls' values as the saved baseline. */
+	clean(): void
+	/** Releases the form document, listeners, and registry ownership. */
+	destroy(): void
+}
+
+/** Maps form dirtiness transitions to their notifications. */
+export interface SentinelEventMap {
+	/** Announces that the form document differs from its baseline. */
+	readonly dirty: ComponentEvent
+	/** Announces that the form document matches its baseline. */
+	readonly clean: ComponentEvent
+}
+
+/** Configures the initial unsaved-changes hooks. */
+export interface SentinelOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<SentinelEventMap>
+}
+
+/** Describes a table's column sorting controller. */
+export interface SorterInterface extends ComponentInterface {
+	/** Returns the active column term, or undefined in store order. */
+	readonly order: TableOrder | undefined
+	/**
+	 * Requests a column order through the cancelable sort event.
+	 * @param column - Header cell index to sort.
+	 * @param direction - Requested direction; omitted to restore store order.
+	 */
+	sort(column: number, direction?: TableDirection): void
+	/** Releases the table document and restores authored header attributes. */
+	destroy(): void
+}
+
+/** Describes the requested column and its optional direction. */
+export interface SorterDetail {
+	readonly column: number
+	readonly direction?: TableDirection
+}
+
+/** Maps column sorting requests to their cancelable event. */
+export interface SorterEventMap {
+	readonly sort: ComponentEvent<SorterDetail>
+}
+
+/** Configures sorting hooks and table error reporting. */
+export interface SorterOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<SorterEventMap>
+	/** Receives table listener and reconciliation failures. Default: none. */
+	readonly error?: TableOptions['error']
+}
+
+/** Describes a host whose text follows its datetime attribute. */
+export interface TimeInterface extends ComponentInterface {
+	/** Reports whether a timeout is armed. */
+	readonly active: boolean
+	/** Re-reads the instant, writes relative text, and re-arms its timeout. */
+	write(): void
+}
+
+/** Maps relative-time notifications to their payloads. */
+export interface TimeEventMap {
+	/** Carries the signed value and unit written to the host. */
+	readonly change: ComponentEvent<{
+		readonly value: number
+		readonly unit: Intl.RelativeTimeFormatUnit
+	}>
+	/** Carries a refusal naming the datetime attribute. */
+	readonly error: ComponentEvent<{ readonly error: RangeError }>
+}
+
+/** Configures the initial relative-time hooks. */
+export interface TimeOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<TimeEventMap>
+}
+
+/** Describes a host's screen wake lock and retained intent. */
+export interface WakeInterface extends ComponentInterface {
+	/** Reports whether a live sentinel is held. */
+	readonly active: boolean
+	/** Reports whether the screen lock remains requested after a platform release. */
+	readonly pressed: boolean
+	/** Requests a screen wake lock after a cancelable notification. */
+	acquire(): Promise<void>
+	/** Clears the intent and releases a held sentinel after a cancelable notification. */
+	release(): Promise<void>
+	/** Acquires or releases according to the retained intent. */
+	toggle(): Promise<void>
+}
+
+/** Maps screen wake lock notifications to their payloads. */
+export interface WakeEventMap {
+	/** Announces an acquisition request; prevention cancels it. */
+	readonly acquire: ComponentEvent
+	/** Announces a held sentinel's release request; prevention keeps it. */
+	readonly release: ComponentEvent
+	/** Carries the sentinel's active state after a platform change. */
+	readonly change: ComponentEvent<{ readonly active: boolean }>
+	/** Carries the unchanged platform rejection value, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError` DOMException when a secure context has no wake lock API. */
+	readonly error: ComponentEvent<{ readonly error: unknown }>
+}
+
+/** Configures the initial screen wake lock hooks. */
+export interface WakeOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<WakeEventMap>
 }

@@ -1283,16 +1283,26 @@ for (const entry of STAGE?.entries ?? []) {
 				expect(
 					graph.some((id) => id.replaceAll('\\', '/').endsWith('/dist/src/browser/index.js')),
 				).toBe(true)
-				const forbidden = /(?:^|[/\\])(?:bootstrap|@popperjs[/\\]core|vue|@vue)(?:[/\\]|$)/u
-				expect([...graph, ...map.sources].filter((id) => forbidden.test(id))).toEqual([])
-				for (const dependency of ['bootstrap', '@popperjs/core', 'vue']) {
+				// The npm consumer identifies dependencies by their package boundary.
+				// Veneer's own src/browser/bootstrap sources are not the bootstrap package.
+				const forbidden =
+					/(?:^(?:node_modules\/)?|\/node_modules\/)(?:bootstrap|@popperjs\/core|vue|@vue)(?:\/|$)/u
+				expect(
+					[...graph, ...map.sources].filter((id) => forbidden.test(id.replaceAll('\\', '/'))),
+				).toEqual([])
+				for (const dependency of ['bootstrap', '@popperjs/core', 'vue', '@vue/runtime-core']) {
 					const path = join(bundle, 'planted-graph.json')
-					writeFileSync(path, JSON.stringify([...graph, `/node_modules/${dependency}/index.js`]))
+					const controls = [
+						`${dependency}/index.js`,
+						`node_modules/${dependency}/index.js`,
+						`../../../node_modules/${dependency}/index.js`,
+						`/node_modules/.pnpm/fixture/node_modules/${dependency}/index.js`,
+						`C:\\consumer\\node_modules\\${dependency.replaceAll('/', '\\')}\\index.js`,
+					]
+					writeFileSync(path, JSON.stringify([...graph, ...map.sources, ...controls]))
 					const planted = readJson(path)
 					if (!isNames(planted)) throw new Error('Expected planted module graph')
-					expect(planted.filter((id) => forbidden.test(id))).toEqual([
-						`/node_modules/${dependency}/index.js`,
-					])
+					expect(planted.filter((id) => forbidden.test(id.replaceAll('\\', '/')))).toEqual(controls)
 				}
 			},
 		)

@@ -1,3 +1,6 @@
+import { COLUMN_LIMIT, STRING_LIMIT, TableError } from '@orkestrel/table'
+import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
+import { build, render } from '@orkestrel/test/browser'
 import {
 	createButtonPlugin,
 	createPopoverPlugin,
@@ -11,9 +14,35 @@ import {
 	buildPlugin,
 	createBootstrapPlugins,
 	createModalPlugin,
+	COPIER_EVENTS,
+	Copier,
+	createCopier,
+	createCopierPlugin,
+	DRAG_EVENTS,
+	Drag,
+	createDrag,
+	createDragPlugin,
+	FULLSCREEN_EVENTS,
+	Fullscreen,
+	createFullscreen,
+	createFullscreenPlugin,
+	Sentinel,
+	SENTINEL_EVENTS,
+	createSentinel,
+	createSentinelPlugin,
+	createSorter,
+	createSorterPlugin,
+	Sorter,
+	SORTER_EVENTS,
+	Time,
+	createTime,
+	createTimePlugin,
+	WAKE_EVENTS,
+	Wake,
+	createWake,
+	createWakePlugin,
 } from '@src/browser'
-import { build } from '@orkestrel/test/browser'
-import { createRecorder, waitForCondition } from '@orkestrel/test'
+import { VeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
 
 describe('engine boot factory', () => {
@@ -248,4 +277,235 @@ describe('engine boot factory', () => {
 			second.destroy()
 		}
 	})
+})
+
+it('settles one configured lifetime and replaces it after destruction', () => {
+	const host = document.createElement('pre')
+	const plugin = createCopierPlugin()
+	const automatic = plugin.create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createCopier(host, { on: { copy: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Copier)
+		expect(createCopier(host)).toBe(configured)
+		expect(createCopier(host, { on: { copy: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(COPIER_EVENTS.copy))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createCopier(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+})
+
+it('settles one configured lifetime and removes only its owned output on destruction', () => {
+	const host = document.createElement('div')
+	host.innerHTML = '<div draggable="true" tabindex="0">First</div><output>Authored</output>'
+	document.body.append(host)
+	const automatic = createDragPlugin().create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createDrag(host, { on: { start: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Drag)
+		expect(createDrag(host)).toBe(configured)
+		expect(createDrag(host, { on: { start: second.handler } })).toBe(configured)
+		expect(host.querySelectorAll('output')).toHaveLength(1)
+		expect(host.nextElementSibling?.tagName).toBe('OUTPUT')
+		host.dispatchEvent(new Event(DRAG_EVENTS.start))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	configured.destroy()
+	expect(host.querySelectorAll('output')).toHaveLength(1)
+	expect(host.nextElementSibling).toBeNull()
+	host.remove()
+	expect(host.querySelector('[draggable]')?.getAttribute('draggable')).toBe('true')
+	expect(new Registry(document).component(createDragPlugin(), host)).toBeUndefined()
+	const replacement = createDrag(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+})
+
+it('settles one configured lifetime and replaces it after destruction', () => {
+	const host = document.createElement('pre')
+	const plugin = createFullscreenPlugin()
+	const automatic = plugin.create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createFullscreen(host, { on: { enter: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Fullscreen)
+		expect(createFullscreen(host)).toBe(configured)
+		expect(createFullscreen(host, { on: { enter: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(FULLSCREEN_EVENTS.enter))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createFullscreen(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+})
+
+it('settles one configured lifetime and replaces it after destruction', () => {
+	const host = document.createElement('form')
+	const automatic = createSentinelPlugin().create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createSentinel(host, { on: { dirty: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Sentinel)
+		expect(createSentinel(host)).toBe(configured)
+		expect(createSentinel(host, { on: { dirty: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(SENTINEL_EVENTS.dirty))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createSentinel(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+	expect(() =>
+		createSentinelPlugin().create(document.createElement('div'), new Registry(document)),
+	).toThrow('The sentinel host must be a form')
+})
+
+it.each(['names', 'choices'])('throws the form package refusal for too many %s', (kind) => {
+	const host = document.createElement('form')
+	if (kind === 'names') {
+		for (let index = 0; index < 513; index += 1) {
+			const input = document.createElement('input')
+			input.name = `field${index}`
+			host.append(input)
+		}
+	} else {
+		const select = document.createElement('select')
+		select.name = 'choices'
+		for (let index = 0; index < 1025; index += 1)
+			select.append(new Option(String(index), String(index)))
+		host.append(select)
+	}
+	expect(() => createSentinel(host)).toThrow(expect.objectContaining({ code: 'SCHEMA' }))
+})
+
+it('settles a configured lifetime and replaces it after teardown', () => {
+	const root = render(
+		'<table><thead><tr><th><button>Reference</button></th></tr></thead><tbody><tr><td>Dispatch</td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const automatic = createSorterPlugin().create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const sorter = createSorter(host, { on: { sort: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(sorter).toBeInstanceOf(Sorter)
+		expect(createSorter(host)).toBe(sorter)
+		expect(createSorter(host, { on: { sort: second.handler } })).toBe(sorter)
+		sorter.sort(0, 'ascending')
+		expect(first.count).toBe(1)
+		expect(first.calls[0]?.[0].type).toBe(SORTER_EVENTS.sort)
+		expect(second.count).toBe(0)
+	} finally {
+		sorter.destroy()
+	}
+	const replacement = createSorter(host)
+	expect(replacement).not.toBe(sorter)
+	replacement.destroy()
+	expect(() =>
+		createSorterPlugin().create(document.createElement('div'), new Registry(document)),
+	).toThrow('The sorter host must be a table')
+})
+
+it('refuses missing headers, repeated bodies, and spanning direct cells', () => {
+	for (const markup of [
+		'<tbody><tr><td>Body</td></tr></tbody>',
+		'<thead><tr><th>Head</th></tr></thead><tbody></tbody><tbody></tbody>',
+		'<thead><tr><th colspan="2">Head</th></tr></thead><tbody></tbody>',
+		'<thead><tr><th>Head</th></tr></thead><tbody><tr><td rowspan="2">Body</td></tr></tbody>',
+	]) {
+		const host = document.createElement('table')
+		host.innerHTML = markup
+		expect(() => createSorter(host)).toThrow(VeneerError)
+		expect(() => createSorter(host)).toThrow(
+			expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+		)
+	}
+})
+
+it('propagates table refusals for overlong cells, overflowing numbers, and excess columns', () => {
+	const root = render(
+		'<table><thead><tr><th>Value</th></tr></thead><tbody><tr><td></td></tr></tbody></table>',
+	)
+	const host = requireValue(root.querySelector('table'))
+	const cell = requireValue(host.tBodies[0]?.rows[0]?.cells[0])
+	for (const value of [
+		'x'.repeat(STRING_LIMIT + 1),
+		'0'.repeat(STRING_LIMIT + 1),
+		'9'.repeat(400),
+	]) {
+		cell.textContent = value
+		expect(() => createSorter(host)).toThrow(TableError)
+		expect(() => createSorter(host)).toThrow(expect.objectContaining({ code: 'CELL' }))
+	}
+	cell.textContent = 'Valid'
+	const header = requireValue(host.tHead?.rows[0])
+	for (let index = 1; index < COLUMN_LIMIT; index += 1) header.append(document.createElement('th'))
+	expect(() => createSorter(host)).toThrow(expect.objectContaining({ code: 'SCHEMA' }))
+	header.lastElementChild?.remove()
+	const accepted = createSorter(host)
+	accepted.destroy()
+})
+
+it('settles a configured lifetime and replaces it after destruction', () => {
+	const host = document.createElement('time')
+	host.dateTime = new Date().toISOString()
+	const automatic = createTimePlugin().create(host, new Registry(document))
+	const changes = createRecorder<readonly [Event]>()
+	const configured = createTime(host, { on: { change: changes.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Time)
+		expect(createTime(host)).toBe(configured)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createTime(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+})
+
+it('settles one configured lifetime and replaces it after destruction', () => {
+	const host = document.createElement('pre')
+	const plugin = createWakePlugin()
+	const automatic = plugin.create(host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createWake(host, { on: { acquire: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Wake)
+		expect(createWake(host)).toBe(configured)
+		expect(createWake(host, { on: { acquire: second.handler } })).toBe(configured)
+		host.dispatchEvent(new Event(WAKE_EVENTS.acquire))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	const replacement = createWake(host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
 })

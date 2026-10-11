@@ -29,9 +29,14 @@ import type {
 	TipSanitizeOptions,
 	ToastOptions,
 	TooltipOptions,
+	DragScrollInput,
+	DragScrollResult,
+	DragSlotInput,
+	DragSlotResult,
 } from './types.js'
-import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+import type { TableColumn } from '@orkestrel/table'
 import { CLASS_NAMES } from '../core/constants.js'
+import { VeneerError } from '../core/errors.js'
 import {
 	CAROUSEL_DEFAULTS,
 	COLLAPSE_DEFAULTS,
@@ -48,6 +53,8 @@ import {
 	HTML_URI_PATTERN,
 	PLACEMENT_NAMES,
 	TIP_TEMPLATES,
+	DRAG_SCROLL,
+	SORTER_DECIMAL,
 } from './constants.js'
 import { parsePopper } from './parsers.js'
 import {
@@ -58,6 +65,7 @@ import {
 	isFloatingSide,
 	isInputAllowlist,
 } from './validators.js'
+import { isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
 /**
  * Binds typed plugin routes and boot work into executable descriptors.
@@ -1380,4 +1388,115 @@ export function isDisabled(value: Element): boolean {
 	} catch {
 		return true
 	}
+}
+
+/**
+ * Resolves a pointer to an insertion index and a physical edge without reading the DOM.
+ * @param input - Ordered rectangles, pointer coordinates, resolved axis, and source index.
+ * @returns The slot among items without the source, or undefined for its own position or a source index outside the rectangles. A source from another list counts every slot, and an empty list resolves to index 0.
+ * @example
+ * findSlot({
+ *   boxes: [{ top: 0, left: 0, width: 80, height: 40 }, { top: 60, left: 0, width: 80, height: 40 }],
+ *   point: { x: 10, y: 110 },
+ *   axis: { horizontal: false, reversed: false },
+ *   source: 0,
+ * }) // { index: 1, edge: 'bottom' }
+ */
+export function findSlot(input: DragSlotInput): DragSlotResult | undefined {
+	const { source } = input
+	if (source !== undefined && !input.boxes[source]) return undefined
+	const { horizontal, reversed } = input.axis
+	const remaining = input.boxes.filter((_, index) => index !== source)
+	const coordinate = horizontal ? input.point.x : input.point.y
+	const next = remaining.findIndex((box) => {
+		const midpoint = horizontal ? box.left + box.width / 2 : box.top + box.height / 2
+		return coordinate < midpoint !== reversed
+	})
+	const index = next === -1 ? remaining.length : next
+	if (index === source) return undefined
+	const leading = index < remaining.length !== reversed
+	return { index, edge: horizontal ? (leading ? 'left' : 'right') : leading ? 'top' : 'bottom' }
+}
+
+/**
+ * Computes one auto-scroll step from a pointer's depth into a container's edge zones.
+ * @param input - The container's visible rectangle and the pointer.
+ * @returns The step along each axis. It grows with the depth into an edge zone up to `DRAG_SCROLL.step` and is 0 outside both zones of that axis. A pointer beyond an edge takes the full step, and an axis shorter than two zones splits its extent between them.
+ * @example
+ * computeScroll({
+ *   box: { top: 0, left: 0, width: 300, height: 400 },
+ *   point: { x: 150, y: 388 },
+ * }) // { x: 0, y: 18 }
+ */
+export function computeScroll(input: DragScrollInput): DragScrollResult {
+	const { box, point } = input
+	const [x = 0, y = 0] = [
+		{ coordinate: point.x, start: box.left, size: box.width },
+		{ coordinate: point.y, start: box.top, size: box.height },
+	].map(({ coordinate, start, size }) => {
+		const zone = Math.min(DRAG_SCROLL.zone, size / 2)
+		const leading = zone - (coordinate - start)
+		const trailing = zone - (start + size - coordinate)
+		if (!(zone > 0)) return 0
+		if (leading > 0) return -Math.ceil((DRAG_SCROLL.step * Math.min(leading, zone)) / zone)
+		if (trailing > 0) return Math.ceil((DRAG_SCROLL.step * Math.min(trailing, zone)) / zone)
+		return 0
+	})
+	return { x, y }
+}
+
+/**
+ * Reads a cell's data value, time datetime, or trimmed text, omitting blank values.
+ * @param cell - Cell whose own content supplies the key.
+ * @returns The trimmed value, or undefined for a missing or blank cell.
+ * @example
+ * readSorterCell(document.createElement('td')) // undefined
+ */
+export function readSorterCell(cell: HTMLTableCellElement | undefined): string | undefined {
+	if (cell === undefined) return undefined
+	const data = Array.from(cell.querySelectorAll('data')).find(
+		(element) => element.closest('td, th') === cell,
+	)
+	const time = Array.from(cell.querySelectorAll('time')).find(
+		(element) => element.closest('td, th') === cell,
+	)
+	const value = (data?.value ?? time?.dateTime ?? cell.textContent).trim()
+	return value.length === 0 ? undefined : value
+}
+
+/**
+ * Reads positional column kinds from the first header row and first body.
+ * @param host - Table whose direct rows supply the schema.
+ * @returns The visible columns, with numeric kinds fixed at binding.
+ * @throws Thrown when the header is missing, bodies repeat, or cells span positions.
+ * @example
+ * readSorterColumns(table)
+ */
+export function readSorterColumns(host: HTMLTableElement): readonly TableColumn[] {
+	const head = host.tHead?.rows[0]
+	if (head === undefined)
+		throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have a thead row')
+	if (host.tBodies.length > 1)
+		throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have at most one tbody')
+	const rows = Array.from(host.tBodies[0]?.rows ?? [])
+	for (const row of [head, ...rows])
+		for (const cell of row.cells)
+			if (cell.colSpan > 1 || cell.rowSpan > 1)
+				throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must have unspanned cells')
+	return Array.from(head.cells, (header): TableColumn => {
+		const cells = rows.map((row) => row.cells[header.cellIndex])
+		const values = cells.map(readSorterCell).filter((value) => value !== undefined)
+		const temporal = cells.some(
+			(cell) =>
+				cell !== undefined &&
+				!Array.from(cell.querySelectorAll('data')).some(
+					(data) => data.closest('td, th') === cell,
+				) &&
+				Array.from(cell.querySelectorAll('time')).some((time) => time.closest('td, th') === cell),
+		)
+		return {
+			key: String(header.cellIndex),
+			cell: !temporal && values.every((value) => SORTER_DECIMAL.test(value)) ? 'number' : 'text',
+		}
+	})
 }

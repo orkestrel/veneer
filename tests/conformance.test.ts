@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
-import { requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 import maps from './fixtures/bootstrap/maps.json'
 import {
 	LAYER_STATEMENT,
@@ -43,6 +44,36 @@ import {
 	diffStatements,
 	readStyleSources,
 } from './setupServer.js'
+
+describe('single-file dependency compatibility', () => {
+	it('inlines matching scripts and styles while preserving excluded assets', async () => {
+		const plugin = viteSingleFile({ inlinePattern: ['app-{one,two}.@(js|css)'] })
+		if (typeof plugin !== 'object' || plugin === null || !('generateBundle' in plugin))
+			throw new Error('Expected a bundle plugin')
+		const hook = plugin.generateBundle
+		if (typeof hook !== 'function') throw new Error('Expected a generateBundle hook')
+		const messages = createRecorder<[string]>()
+		const html = {
+			source:
+				'<script type="module" src="app-one.js"></script><link rel="stylesheet" href="app-two.css"><script src="external.js"></script>',
+		}
+		const script = { fileName: 'app-one.js', code: 'globalThis.inlineMarker = true;' }
+		const style = { fileName: 'app-two.css', source: '.inline-marker { color: red; }' }
+		const external = { fileName: 'external.js', code: 'globalThis.externalMarker = true;' }
+		const bundle = {
+			'index.html': html,
+			'app-one.js': script,
+			'app-two.css': style,
+			'external.js': external,
+		}
+		await Reflect.apply(hook, { info: messages.handler }, [{}, bundle])
+		expect(html.source).toContain('<script type="module">globalThis.inlineMarker = true;</script>')
+		expect(html.source).toContain('<style rel="stylesheet">.inline-marker { color: red; }</style>')
+		expect(html.source).toContain('<script src="external.js"></script>')
+		expect(html.source).not.toContain('globalThis.externalMarker')
+		expect(Object.keys(bundle)).toEqual(['index.html', 'external.js'])
+	})
+})
 
 describe('Bootstrap artifact conformance', () => {
 	it.each([
@@ -740,7 +771,7 @@ describe('bootstrap maps', () => {
 				),
 			)
 			const changed = compileEntry(
-				`@use '${control}' as maps; .probe { @each $key, $value in maps.$theme-colors { --#{$key}: #{$value}; } }`,
+				`@use '${relative(WORKSPACE_ROOT, control).replaceAll('\\', '/')}' as maps; .probe { @each $key, $value in maps.$theme-colors { --#{$key}: #{$value}; } }`,
 			)
 			expect(
 				[...changed.matchAll(/var\((--bs-[\w-]+)\)/gu)].every((match) =>

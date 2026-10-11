@@ -1,3 +1,37 @@
+import type { FullscreenEventMap, WakeEventMap } from '@src/browser'
+import {
+	BOOTSTRAP_PLUGIN_SITES,
+	createOracle,
+	recordTranscript,
+	DepartureLedger,
+	countCDPListeners,
+	DRAG_POINTER_ENDINGS,
+	readDragListeners,
+	renderTouchList,
+	sendTouch,
+	releaseTouch,
+	isCDPSender,
+	readCDPField,
+	DRAG_HOST_CASES,
+	readCDPPoint,
+	startNativeDrag,
+	moveNativeDrag,
+	releaseNativeDrag,
+	DRAG_COMMAND_CASES,
+	DRAG_COMMAND_REFUSALS,
+	DRAG_COMMAND_STAGES,
+	renderDragCommands,
+	DRAG_GROUP_REFUSALS,
+	DRAG_TRANSFER_AXES,
+	readDragNames,
+	renderDragGroup,
+	renderTouchGroup,
+	startTouchDrag,
+	moveTouchDrag,
+} from '../../setupBrowser.js'
+import { STRING_LIMIT } from '@orkestrel/table'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { build, render, createDragEvent } from '@orkestrel/test/browser'
 import {
 	Alert,
 	Button,
@@ -8,16 +42,27 @@ import {
 	createTooltipPlugin,
 	createPopoverPlugin,
 	createVeneer,
+	COPIER_EVENTS,
+	createCopier,
+	createCopierPlugin,
+	createDrag,
+	createDragPlugin,
+	DRAG_EVENTS,
+	DRAG_SLOP,
+	FULLSCREEN_EVENTS,
+	createFullscreen,
+	createFullscreenPlugin,
+	createSentinelPlugin,
+	createSorterPlugin,
+	createTimePlugin,
+	TIME_EVENTS,
+	WAKE_EVENTS,
+	createWake,
+	createWakePlugin,
 } from '@src/browser'
-import { build, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { createRecorder, requireValue } from '@orkestrel/test'
-import {
-	BOOTSTRAP_PLUGIN_SITES,
-	createOracle,
-	recordTranscript,
-	DepartureLedger,
-} from '../../setupBrowser.js'
+import { userEvent, cdp } from 'vitest/browser'
+import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
 
 describe('plugin factories', () => {
 	it.each(['modal', 'offcanvas'])(
@@ -248,4 +293,1987 @@ describe('plugin factories', () => {
 			toggle.remove()
 		}
 	})
+})
+
+it('routes the native command to its host only when composed', async () => {
+	const root = render(
+		'<button type="button" commandfor="copy-host" command="--copy">Copy</button><pre id="copy-host">  command text  </pre><textarea aria-label="Paste command"></textarea>',
+	)
+	document.body.append(root)
+	const button = requireValue(root.querySelector('button'))
+	const host = requireValue(root.querySelector('pre'))
+	const paste = requireValue(root.querySelector('textarea'))
+	const commands = createRecorder<readonly [CommandEvent]>()
+	const results = createRecorder<readonly [Event]>()
+	host.addEventListener('command', (event) => {
+		if (event instanceof CommandEvent) commands.handler(event)
+	})
+	host.addEventListener(COPIER_EVENTS.result, results.handler)
+	const bootstrap = createVeneer(root, { plugins: createBootstrapPlugins() })
+	try {
+		await userEvent.click(button)
+		expect(commands.count).toBe(1)
+		expect(commands.calls[0]?.[0].command).toBe('--copy')
+		expect(commands.calls[0]?.[0].source).toBe(button)
+		expect(results.count).toBe(0)
+		expect(new Registry(document).component(createCopierPlugin(), host)).toBeUndefined()
+	} finally {
+		bootstrap.destroy()
+	}
+	const scope = createVeneer(root, { plugins: [createCopierPlugin()] })
+	try {
+		await userEvent.click(button)
+		await waitForCondition('copy result arrives', () => results.count === 1)
+		expect(results.count).toBe(1)
+		await userEvent.click(paste)
+		await userEvent.keyboard('{Control>}v{/Control}')
+		expect(paste.value).toBe('command text')
+		const copier = createCopier(host)
+		expect(copier.element).toBe(host)
+		scope.destroy()
+		expect(copier.destroyed).toBe(true)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ignores other commands and keeps a nested blank scope inert', async () => {
+	const root = render(
+		'<div><button type="button" commandfor="nested-copy" command="--copy">Nested copy</button><pre id="nested-copy">nested</pre></div><button type="button" commandfor="other-command" command="--other">Other command</button><pre id="other-command">other</pre>',
+	)
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createCopierPlugin()] })
+	const nested = createVeneer(requireValue(root.querySelector('div')))
+	const copies = createRecorder<readonly [Event]>()
+	root.addEventListener(COPIER_EVENTS.copy, copies.handler)
+	try {
+		for (const button of root.querySelectorAll('button')) await userEvent.click(button)
+		expect(copies.count).toBe(0)
+		const other = requireValue(root.querySelector<HTMLElement>('#other-command'))
+		expect(new Registry(document).component(createCopierPlugin(), other)).toBeUndefined()
+	} finally {
+		nested.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on a host of another group', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup(['parcels', 'orders'])
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(item.parentElement).toBe(source)
+		expect(moves.calls).toEqual([])
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on an element covering a group host', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	const cover = document.createElement('div')
+	cover.style.cssText = 'position:fixed;top:200px;left:20px;width:300px;height:80px;z-index:1'
+	root.append(cover)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		expect(document.elementFromPoint(140, 230)).toBe(cover)
+		await moveTouchDrag(session, cover, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(item.parentElement).toBe(source)
+		expect(moves.calls).toEqual([])
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on a group host nested inside the moved item', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup()
+	target.style.top = '400px'
+	item.append(target)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(source.firstElementChild).toBe(item)
+		expect(moves.calls).toEqual([])
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a touch drop on a host of another group nested in a sibling item', async () => {
+	const { root, source, target, item, grip } = renderTouchGroup(['parcels', 'orders'])
+	target.style.top = '400px'
+	requireValue(source.lastElementChild).append(target)
+	document.body.append(root)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 120, y: 30 })
+		expect(target.hasAttribute('data-vn-over')).toBe(false)
+		await sendTouch(session, 'touchEnd')
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(source.firstElementChild).toBe(item)
+		expect(moves.calls).toEqual([])
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_POINTER_ENDINGS)(
+	'adds four document pointer listeners for a touch session and removes them when it ends by %s',
+	async (ending) => {
+		const root = renderTouchList()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const grip = requireValue(first.querySelector('button'))
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const drag = createDrag(host)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			const before = await readDragListeners(host)
+			await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			await sendTouch(session, 'touchStart', grip)
+			expect(await readDragListeners(host)).toEqual(before.map((count) => count + 1))
+			await sendTouch(session, 'touchMove', grip, { x: 20, y: 20 + DRAG_SLOP + 1 })
+			await waitForCondition('the touch session starts', () =>
+				first.hasAttribute('data-vn-dragging'),
+			)
+			if (ending === 'release') await sendTouch(session, 'touchEnd')
+			else if (ending === 'Escape') await userEvent.keyboard('{Escape}')
+			else drag.destroy()
+			expect(await readDragListeners(host)).toEqual(before)
+		} finally {
+			await releaseTouch(session)
+			drag.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_GROUP_REFUSALS)(
+	'refuses the crossing keys and the transfer commands between hosts with $name',
+	async ({ values }) => {
+		const root = renderDragGroup(values)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const item = requireValue(source.firstElementChild)
+		const children = [...source.children, ...destination.children]
+		const events = createRecorder<readonly [Event]>()
+		const keys = createRecorder<readonly [KeyboardEvent]>()
+		for (const name of Object.values(DRAG_EVENTS)) root.addEventListener(name, events.handler)
+		root.addEventListener('keydown', keys.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(item.querySelector('[draggable]')))
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			await userEvent.click(requireValue(item.querySelector('[command="--forward"]')))
+			expect([...source.children, ...destination.children]).toEqual(children)
+			expect(events.count).toBe(0)
+			expect(source.nextElementSibling?.textContent).toBe('')
+			expect(destination.nextElementSibling?.textContent).toBe('')
+			const crossing = requireValue(keys.calls.find(([event]) => event.key === 'ArrowRight'))[0]
+			expect(crossing.defaultPrevented).toBe(false)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('skips a group host nested inside the moved item for crossing keys, --forward, and a native drop', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const after = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector('[draggable]'))
+	const inner = document.createElement('ul')
+	inner.id = 'inner'
+	inner.setAttribute('data-vn-drag', 'parcels')
+	inner.style.cssText =
+		'position:fixed;top:400px;left:20px;width:300px;height:60px;margin:0;padding:0'
+	inner.innerHTML = '<li style="height:60px">Nested parcel</li>'
+	item.append(inner)
+	const moves = createRecorder<readonly [Event]>()
+	const ends = createRecorder<readonly [Event]>()
+	const errors = createRecorder<readonly [unknown]>()
+	const overs = createRecorder<readonly [DragEvent]>()
+	root.addEventListener(DRAG_EVENTS.move, moves.handler)
+	root.addEventListener(DRAG_EVENTS.end, ends.handler)
+	inner.addEventListener('dragover', overs.handler)
+	const reporting = new AbortController()
+	window.addEventListener(
+		'error',
+		(event) => {
+			errors.handler(event.error)
+			event.preventDefault()
+		},
+		{ signal: reporting.signal },
+	)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect.soft(moves.calls.map(([event]) => event.target)).toEqual([after])
+		expect.soft(item.parentElement).toBe(after)
+		expect.soft(errors.calls).toEqual([])
+		source.prepend(item)
+		moves.clear()
+		errors.clear()
+		await userEvent.click(requireValue(item.querySelector('[command="--forward"]')))
+		expect.soft(moves.calls.map(([event]) => event.target)).toEqual([after])
+		expect.soft(item.parentElement).toBe(after)
+		expect.soft(errors.calls).toEqual([])
+		source.prepend(item)
+		moves.clear()
+		ends.clear()
+		errors.clear()
+		await startNativeDrag(session, grip)
+		const child = requireValue(inner.firstElementChild)
+		await moveNativeDrag(session, child, { x: 120, y: 30 })
+		await waitForCondition('the native drag reaches the nested host', () => overs.count > 0)
+		expect.soft(overs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(child, { x: 120, y: 30 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		await waitForCondition('the native session ends', () => ends.count > 0)
+		expect.soft(item.parentElement).toBe(source)
+		expect.soft(moves.calls).toEqual([])
+		expect.soft(errors.calls).toEqual([])
+	} finally {
+		await releaseNativeDrag(session)
+		scope.destroy()
+		reporting.abort()
+		root.remove()
+	}
+})
+
+it('crosses into a group host inserted after boot by Alt+ArrowRight and --forward', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const shipped = document.createElement('ul')
+	shipped.setAttribute('data-vn-drag', 'parcels')
+	shipped.setAttribute('aria-label', 'Shipped')
+	try {
+		destination.before(shipped)
+		await userEvent.click(requireValue(item.querySelector('[draggable]')))
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect.soft(item.parentElement).toBe(shipped)
+		expect.soft(shipped.nextElementSibling?.textContent).toBe('Moved to Shipped, position 1 of 1')
+		const last = shipped.cloneNode(false)
+		root.append(last)
+		const parcel = requireValue(destination.lastElementChild)
+		await userEvent.click(requireValue(parcel.querySelector('[command="--forward"]')))
+		expect.soft(parcel.parentElement).toBe(last)
+		expect.soft(last.nextSibling?.textContent).toBe('Moved to Shipped, position 1 of 1')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_COMMAND_CASES)(
+	'command $command moves in DOM order with detail, live text, and retained focus',
+	async ({ command, from, to, order }) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const item = requireValue(host.children[from])
+		const button = requireValue(item.querySelector<HTMLButtonElement>(`[command="${command}"]`))
+		const events = createRecorder<readonly [Event]>()
+		const clicks = createRecorder<readonly [MouseEvent]>()
+		const blurs = createRecorder<readonly [FocusEvent]>()
+		button.addEventListener('click', clicks.handler)
+		button.addEventListener('blur', blurs.handler)
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			host.style.cssText =
+				'display:flex;flex-direction:row-reverse;direction:rtl;writing-mode:vertical-rl'
+			await userEvent.click(requireValue(button.firstElementChild))
+			expect(Array.from(host.children, (child) => child.getAttribute('aria-label'))).toEqual(order)
+			expect(events.calls.map(([event]) => event.type)).toEqual(Object.values(DRAG_EVENTS))
+			expect(events.calls[0]?.[0]).toMatchObject({ detail: { item } })
+			expect(events.calls[1]?.[0]).toMatchObject({
+				cancelable: true,
+				detail: { item, from, to, by: 'command' },
+			})
+			expect(events.calls[2]?.[0]).toMatchObject({ detail: { item, moved: true } })
+			expect(root.querySelector('output')?.value).toBe(`Moved to position ${to + 1} of 4`)
+			expect(document.activeElement).toBe(button)
+			expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
+			expect(blurs.count).toBe(0)
+			expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_COMMAND_REFUSALS)(
+	'command refuses %s without events beside an admitted click',
+	async (refusal) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const children = Array.from(host.children)
+		const item = requireValue(refusal.startsWith('last') ? children.at(-1) : children[0])
+		const button = requireValue(item.querySelector<HTMLButtonElement>('button'))
+		const events = createRecorder<readonly [Event]>()
+		const clicks = createRecorder<readonly [MouseEvent]>()
+		button.addEventListener('click', clicks.handler)
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			button.setAttribute('command', '--next')
+			if (refusal === 'first previous') button.setAttribute('command', '--previous')
+			if (refusal === 'first first') button.setAttribute('command', '--first')
+			if (refusal === 'last last') button.setAttribute('command', '--last')
+			if (refusal === 'disabled item') item.setAttribute('aria-disabled', 'true')
+			if (refusal === 'unknown command') button.setAttribute('command', '--Next')
+			if (refusal === 'outside item') root.append(button)
+			if (refusal === 'non-host') {
+				root.id = 'command-nonhost'
+				button.setAttribute('commandfor', root.id)
+			}
+			if (refusal === 'missing host') button.setAttribute('commandfor', 'absent-command-host')
+			// Deliver the real click so the controller, rather than Playwright, refuses the disabled row.
+			await userEvent.click(button, { force: refusal === 'disabled item' })
+			expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
+			expect(Array.from(host.children)).toEqual(children)
+			expect(events.count).toBe(0)
+			expect(root.querySelector('output')?.value).toBe('')
+			expect(document.activeElement).toBe(button)
+			item.removeAttribute('aria-disabled')
+			await userEvent.click(requireValue(children[1]?.querySelector('[command="--next"]')))
+			expect(host.children[2]).toBe(children[1])
+			expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_COMMAND_STAGES)(
+	'command prevention at %s preserves order and button focus',
+	async (stage) => {
+		const root = renderDragCommands()
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const children = Array.from(host.children)
+		const button = requireValue(host.querySelector<HTMLButtonElement>('[command="--next"]'))
+		const events = createRecorder<readonly [Event]>()
+		for (const name of Object.values(DRAG_EVENTS)) host.addEventListener(name, events.handler)
+		host.addEventListener(DRAG_EVENTS[stage], (event) => event.preventDefault(), { once: true })
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(button)
+			expect(Array.from(host.children)).toEqual(children)
+			expect(document.activeElement).toBe(button)
+			expect(root.querySelector('output')?.value).toBe('')
+			expect(events.calls.map(([event]) => event.type)).toEqual(
+				stage === 'start' ? [DRAG_EVENTS.start] : Object.values(DRAG_EVENTS),
+			)
+			expect(events.calls.at(-1)?.[0]).toMatchObject(
+				stage === 'start' ? { defaultPrevented: true } : { detail: { moved: false } },
+			)
+			events.clear()
+			await userEvent.click(button)
+			expect(host.children[1]).toBe(children[0])
+			expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'command' } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('command host resolution reads the native element reference when available', async () => {
+	const root = renderDragCommands()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const button = requireValue(first.querySelector<HTMLButtonElement>('[command="--next"]'))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		const available = 'commandForElement' in button
+		const browser = await session.send('Browser.getVersion')
+		console.info(
+			'Command host reading',
+			JSON.stringify({
+				browser: readCDPField(browser, ['product']),
+				commandForElement: available,
+				resolution: available ? 'element reference' : 'ownerDocument.getElementById',
+				moveBefore: typeof host.moveBefore,
+			}),
+		)
+		if (available) button.commandForElement = host
+		expect(button.getAttribute('commandfor')).toBe(available ? '' : 'command-priorities')
+		expect(
+			available ? button.commandForElement : document.getElementById('command-priorities'),
+		).toBe(host)
+		await userEvent.click(button)
+		expect(host.children[1]).toBe(first)
+		expect(document.activeElement).toBe(button)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_HOST_CASES)(
+	'drops on host $name through native mouse input',
+	async ({ y, disabled, order, edge, neighbor }) => {
+		const root = render(
+			`<div data-vn-drag class="list-group" style="position:fixed;left:20px;top:20px;width:300px;padding:20px;gap:20px"><div class="list-group-item" draggable="true" style="height:60px">First</div><div class="list-group-item${disabled ? ' disabled' : ''}" style="height:60px">Second</div><div class="list-group-item" style="height:60px">Third</div></div>`,
+		)
+		const sheet = document.createElement('style')
+		sheet.textContent = stylesheet
+		root.prepend(sheet)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const first = requireValue(host.firstElementChild)
+		const adjacent = requireValue(host.children[neighbor])
+		const drops = createRecorder<readonly [Event]>()
+		const ends = createRecorder<readonly [Event]>()
+		host.addEventListener('drop', drops.handler)
+		host.addEventListener(DRAG_EVENTS.end, ends.handler)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			const bounds = host.getBoundingClientRect()
+			expect(document.elementFromPoint(bounds.left + 30, bounds.top + y)).toBe(host)
+			await startNativeDrag(session, first)
+			await moveNativeDrag(session, host, { x: 30, y })
+			await waitForCondition('host drag has an insertion edge', () =>
+				adjacent.hasAttribute('data-vn-insert'),
+			)
+			expect(adjacent.getAttribute('data-vn-insert')).toBe(edge)
+			expect(host.hasAttribute('data-vn-over')).toBe(true)
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(host, { x: 30, y }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('host drop ends the session', () => ends.count === 1)
+			expect(drops.calls[0]?.[0].target).toBe(host)
+			expect(drops.calls[0]?.[0].isTrusted).toBe(true)
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual(order)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+			expect(host.querySelector('[data-vn-insert], [data-vn-dragging]')).toBeNull()
+		} finally {
+			await releaseNativeDrag(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('writes insertion state only on change and clears over state on native leave and drop', async () => {
+	const root = render(
+		'<div data-vn-drag style="position:fixed;left:20px;top:20px;width:300px;padding:20px"><div draggable="true" style="height:60px">First</div><div style="height:60px">Second</div><div style="height:60px">Third</div></div><div data-outside style="position:fixed;left:400px;top:20px;width:100px;height:200px">Outside</div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const second = requireValue(host.children[1])
+	const third = requireValue(host.lastElementChild)
+	const outside = requireValue(root.querySelector('[data-outside]'))
+	const mutations: MutationRecord[] = []
+	const observer = new MutationObserver((records) => mutations.push(...records))
+	observer.observe(host, { attributes: true, subtree: true, attributeFilter: ['data-vn-insert'] })
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startNativeDrag(session, first)
+		await moveNativeDrag(session, second, { x: 10, y: 50 })
+		await waitForCondition(
+			'native hover sets the leading edge',
+			() => third.getAttribute('data-vn-insert') === 'top',
+		)
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		expect(mutations.length).toBeGreaterThan(0)
+		mutations.length = 0
+		await moveNativeDrag(session, second, { x: 12, y: 52 })
+		expect(mutations).toEqual([])
+		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		expect(third.getAttribute('data-vn-insert')).toBe('bottom')
+		expect(mutations.length).toBeGreaterThan(0)
+		await moveNativeDrag(session, first, { x: 10, y: 10 })
+		expect(host.querySelector('[data-vn-insert]')).toBeNull()
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		await moveNativeDrag(session, outside, { x: 10, y: 10 })
+		expect(host.hasAttribute('data-vn-over')).toBe(false)
+		await moveNativeDrag(session, third, { x: 10, y: 50 })
+		expect(host.hasAttribute('data-vn-over')).toBe(true)
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(third, { x: 10, y: 50 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		expect(host.lastElementChild).toBe(first)
+		expect(host.hasAttribute('data-vn-over')).toBe(false)
+		expect(host.querySelector('[data-vn-insert]')).toBeNull()
+	} finally {
+		await releaseNativeDrag(session)
+		observer.disconnect()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses external host input and keeps grab and keyboard routes item-only', () => {
+	const root = render('<div data-vn-drag draggable="true" tabindex="0"></div>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const events = createRecorder<readonly [Event]>()
+	host.addEventListener(DRAG_EVENTS.start, events.handler)
+	const plugin = createDragPlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		for (const name of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+			const route = requireValue(plugin.routes.find((entry) => entry.event === name))
+			expect(host.matches(route.selector)).toBe(true)
+			const event = createDragEvent(name)
+			host.dispatchEvent(event)
+			expect(event.defaultPrevented).toBe(false)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+		}
+		for (const name of ['pointerdown', 'dragstart', 'dragend', 'keydown']) {
+			const route = requireValue(plugin.routes.find((entry) => entry.event === name))
+			expect(host.matches(route.selector)).toBe(false)
+		}
+		host.dispatchEvent(createDragEvent('dragstart'))
+		expect(events.count).toBe(0)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('accepts a native drop beside an authored SVG child', async () => {
+	const root = render(
+		'<div data-vn-drag><div draggable="true" style="height:60px">First</div><svg width="200" height="80" aria-label="Diagram"><rect width="200" height="80" /></svg></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.firstElementChild)
+	const target = requireValue(host.querySelector('rect'))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.dragAndDrop(first, target, { targetPosition: { x: 10, y: 70 } })
+		expect(host.lastElementChild).toBe(first)
+		expect(host.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('command and drag listeners require composition and are released on destroy', async () => {
+	const root = renderDragCommands()
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const marker = crypto.randomUUID()
+	host.id = marker
+	for (const button of host.querySelectorAll('button')) button.setAttribute('commandfor', marker)
+	const first = requireValue(host.firstElementChild)
+	const button = requireValue(first.querySelector('[command="--next"]'))
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	await session.send('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await session.send('DOM.performSearch', {
+		query: `[id="${marker}"]`,
+		includeUserAgentShadowDOM: true,
+	})
+	const searchId = readCDPField(search, ['searchId'])
+	if (typeof searchId !== 'string') throw new Error('Missing search id')
+	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const ids = readCDPField(nodes, ['nodeIds'])
+	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+	if (typeof nodeId !== 'number') throw new Error('Missing node id')
+	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Missing host object')
+	const owner = await session.send('Runtime.callFunctionOn', {
+		objectId: hostId,
+		functionDeclaration: 'function () { return this.ownerDocument }',
+	})
+	const objectId = readCDPField(owner, ['result', 'objectId'])
+	if (typeof objectId !== 'string') throw new Error('Missing document object')
+	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const blank = createVeneer(root)
+	try {
+		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		expect(countCDPListeners(idle, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
+		expect(countCDPListeners(idle, 'click')).toBe(countCDPListeners(before, 'click'))
+		expect(root.querySelector('output')).toBeNull()
+		expect(new Registry(document).component(createDragPlugin(), host)).toBeUndefined()
+		await userEvent.click(button)
+		expect(host.firstElementChild).toBe(first)
+		blank.destroy()
+		const composed = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			expect(countCDPListeners(active, 'click')).toBe(countCDPListeners(before, 'click') + 1)
+			expect(countCDPListeners(active, 'dragstart')).toBe(
+				countCDPListeners(before, 'dragstart') + 1,
+			)
+			expect(root.querySelectorAll('output')).toHaveLength(1)
+			await userEvent.click(button)
+			expect(host.children[1]).toBe(first)
+		} finally {
+			composed.destroy()
+		}
+		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		expect(countCDPListeners(after, 'dragstart')).toBe(countCDPListeners(before, 'dragstart'))
+		expect(countCDPListeners(after, 'click')).toBe(countCDPListeners(before, 'click'))
+		await userEvent.click(button)
+		expect(host.children[1]).toBe(first)
+		expect(root.querySelector('output')).toBeNull()
+	} finally {
+		blank.destroy()
+		await session.send('Runtime.releaseObject', { objectId })
+		await session.send('Runtime.releaseObject', { objectId: hostId })
+		await session.send('DOM.discardSearchResults', { searchId })
+		root.remove()
+	}
+})
+
+it('refuses external text and files on a group host with no grabbed item', () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const hose = requireValue(destination.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		const transfer = new DataTransfer()
+		transfer.setData('text/plain', 'Courier manifest')
+		transfer.items.add(new File(['Courier manifest'], 'manifest.txt'))
+		for (const target of [destination, hose]) {
+			for (const name of ['dragenter', 'dragover', 'drop']) {
+				const event = createDragEvent(name, { dataTransfer: transfer })
+				target.dispatchEvent(event)
+				expect(event.defaultPrevented).toBe(false)
+			}
+		}
+		expect(destination.hasAttribute('data-vn-over')).toBe(false)
+		expect(destination.firstElementChild).toBe(hose)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['none', 'move'])(
+	'transfers between group hosts by a real native drag with %s prevention, the source in the detail, and move on the target',
+	async (prevention) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const lamp = requireValue(source.firstElementChild)
+		const hose = requireValue(destination.firstElementChild)
+		const bundle = requireValue(destination.lastElementChild)
+		const events = createRecorder<readonly [string, Event]>()
+		const types: string[][] = []
+		for (const host of [source, destination])
+			for (const name of Object.values(DRAG_EVENTS))
+				host.addEventListener(name, (event) => events.handler(host.id, event))
+		root.addEventListener('dragstart', (event) => {
+			types.push(Array.from(event.dataTransfer?.types ?? []))
+		})
+		if (prevention === 'move')
+			destination.addEventListener(DRAG_EVENTS.move, (event) => event.preventDefault())
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await waitForCondition(
+				'group drag marks the target slot',
+				() => bundle.getAttribute('data-vn-insert') === 'top',
+			)
+			expect(destination.hasAttribute('data-vn-over')).toBe(true)
+			expect(source.hasAttribute('data-vn-over')).toBe(false)
+			expect(source.querySelector('[data-vn-insert]')).toBeNull()
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(hose, { x: 200, y: 30 }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('group drop ends the source session', () =>
+				events.calls.some(([, event]) => event.type === DRAG_EVENTS.end),
+			)
+			const moved = prevention === 'none'
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, source.id],
+				[DRAG_EVENTS.move, destination.id],
+				[DRAG_EVENTS.end, source.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				cancelable: true,
+				detail: { item: lamp, source, from: 0, to: 1, by: 'pointer' },
+			})
+			expect(events.calls[2]?.[1]).toMatchObject({ detail: { item: lamp, moved } })
+			expect(readDragNames(source)).toEqual(
+				moved ? ['Trail boots', 'Gift wrap'] : ['Desk lamp', 'Trail boots', 'Gift wrap'],
+			)
+			expect(readDragNames(destination)).toEqual(
+				moved ? ['Garden hose', 'Desk lamp', 'Book bundle'] : ['Garden hose', 'Book bundle'],
+			)
+			expect(destination.nextElementSibling?.textContent).toBe(
+				moved ? 'Moved to Loading dock, position 2 of 3' : '',
+			)
+			expect(source.nextElementSibling?.textContent).toBe('')
+			expect(types).toEqual([[]])
+			expect(root.querySelector('[data-vn-over], [data-vn-insert], [data-vn-dragging]')).toBeNull()
+		} finally {
+			await releaseNativeDrag(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('drops into an empty group host through native mouse input', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	destination.replaceChildren()
+	const boots = requireValue(source.children[1])
+	const moves = createRecorder<readonly [Event]>()
+	destination.addEventListener(DRAG_EVENTS.move, moves.handler)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startNativeDrag(session, requireValue(boots.querySelector('[draggable]')))
+		await moveNativeDrag(session, destination, { x: 20, y: 40 })
+		await waitForCondition('empty group host takes the over state', () =>
+			destination.hasAttribute('data-vn-over'),
+		)
+		expect(root.querySelector('[data-vn-insert]')).toBeNull()
+		await session.send('Input.dispatchMouseEvent', {
+			type: 'mouseReleased',
+			...readCDPPoint(destination, { x: 20, y: 40 }),
+			button: 'left',
+			buttons: 0,
+			clickCount: 1,
+		})
+		await waitForCondition('empty group host receives the item', () => moves.count === 1)
+		expect(Array.from(destination.children)).toEqual([boots])
+		expect(moves.calls[0]?.[0]).toMatchObject({
+			detail: { item: boots, source, from: 1, to: 0, by: 'pointer' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe(
+			'Moved to Loading dock, position 1 of 1',
+		)
+		expect(destination.hasAttribute('data-vn-over')).toBe(false)
+	} finally {
+		await releaseNativeDrag(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(DRAG_GROUP_REFUSALS)(
+	'refuses a native drag between hosts with $name',
+	async ({ values }) => {
+		const root = renderDragGroup(values)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const lamp = requireValue(source.firstElementChild)
+		const hose = requireValue(destination.firstElementChild)
+		const order = [...Array.from(source.children), ...Array.from(destination.children)]
+		const ends = createRecorder<readonly [Event]>()
+		const targets = createRecorder<readonly [Event]>()
+		const overs = createRecorder<readonly [Event]>()
+		hose.addEventListener('dragover', overs.handler)
+		source.addEventListener(DRAG_EVENTS.end, ends.handler)
+		for (const name of Object.values(DRAG_EVENTS))
+			destination.addEventListener(name, targets.handler)
+		const mutations: MutationRecord[] = []
+		const observer = new MutationObserver((records) => mutations.push(...records))
+		observer.observe(destination, {
+			attributes: true,
+			subtree: true,
+			attributeFilter: ['data-vn-over', 'data-vn-insert'],
+		})
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await startNativeDrag(session, requireValue(lamp.querySelector('[draggable]')))
+			await moveNativeDrag(session, hose, { x: 200, y: 30 })
+			await waitForCondition('native dragover reaches the destination', () => overs.count > 0)
+			expect(overs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
+			await waitForCondition('refused drag still grabs the source', () =>
+				lamp.hasAttribute('data-vn-dragging'),
+			)
+			await session.send('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readCDPPoint(hose, { x: 200, y: 30 }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			await waitForCondition('refused drag ends the source session', () => ends.count === 1)
+			expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: lamp, moved: false } })
+			expect([...Array.from(source.children), ...Array.from(destination.children)]).toEqual(order)
+			expect(targets.count).toBe(0)
+			expect(mutations).toEqual([])
+			expect(destination.nextElementSibling?.textContent).toBe('')
+		} finally {
+			await releaseNativeDrag(session)
+			observer.disconnect()
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_TRANSFER_AXES)(
+	'moves to the adjacent group host by the keys crossing $name hosts and keeps the grip focused',
+	async ({ style, backward, forward, previous }) => {
+		const root = renderDragGroup(['parcels', 'parcels'], style)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		requireValue(destination.lastElementChild).remove()
+		const wrap = requireValue(source.lastElementChild)
+		const grip = requireValue(wrap.querySelector<HTMLElement>('[draggable]'))
+		const events = createRecorder<readonly [string, Event]>()
+		for (const host of [source, destination])
+			for (const name of Object.values(DRAG_EVENTS))
+				host.addEventListener(name, (event) => events.handler(host.id, event))
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(grip)
+			await userEvent.keyboard(`{Alt>}{${backward}}{/Alt}`)
+			expect(events.count).toBe(0)
+			await userEvent.keyboard(`{Alt>}{${forward}}{/Alt}`)
+			expect(readDragNames(destination)).toEqual(['Garden hose', 'Gift wrap'])
+			expect(readDragNames(source)).toEqual(['Desk lamp', 'Trail boots'])
+			expect(document.activeElement).toBe(grip)
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, source.id],
+				[DRAG_EVENTS.move, destination.id],
+				[DRAG_EVENTS.end, source.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				detail: { item: wrap, source, from: 2, to: 1, by: 'keyboard' },
+			})
+			expect(destination.nextElementSibling?.textContent).toBe(
+				'Moved to Loading dock, position 2 of 2',
+			)
+			events.clear()
+			await userEvent.keyboard(`{Alt>}{${forward}}{/Alt}`)
+			expect(events.count).toBe(0)
+			await userEvent.keyboard(`{Alt>}{${backward}}{/Alt}`)
+			expect(readDragNames(source)).toEqual(['Desk lamp', 'Gift wrap', 'Trail boots'])
+			expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+				[DRAG_EVENTS.start, destination.id],
+				[DRAG_EVENTS.move, source.id],
+				[DRAG_EVENTS.end, destination.id],
+			])
+			expect(events.calls[1]?.[1]).toMatchObject({
+				detail: { item: wrap, source: destination, from: 1, to: 1, by: 'keyboard' },
+			})
+			expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 2 of 3')
+			expect(document.activeElement).toBe(grip)
+			events.clear()
+			await userEvent.keyboard(`{Alt>}{${previous}}{/Alt}`)
+			expect(readDragNames(source)).toEqual(['Gift wrap', 'Desk lamp', 'Trail boots'])
+			expect(source.nextElementSibling?.textContent).toBe('Moved to position 1 of 3')
+			expect(events.calls[1]?.[1]).toMatchObject({ detail: { source, from: 1, to: 0 } })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('moves to the adjacent group host by --forward and --backward and names the list from its label text', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const destination = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const caption = document.createElement('p')
+	caption.id = 'dock-caption'
+	caption.innerHTML = 'Dock <b>bay</b>\n  two'
+	root.append(caption)
+	destination.setAttribute('aria-labelledby', 'dock-caption absent-caption')
+	source.removeAttribute('aria-label')
+	const lamp = requireValue(source.firstElementChild)
+	const next = requireValue(lamp.querySelector('[command="--next"]'))
+	const backward = requireValue(lamp.querySelector('[command="--backward"]'))
+	const forward = requireValue(lamp.querySelector('[command="--forward"]'))
+	const events = createRecorder<readonly [string, Event]>()
+	for (const host of [source, destination])
+		for (const name of Object.values(DRAG_EVENTS))
+			host.addEventListener(name, (event) => events.handler(host.id, event))
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.click(backward)
+		expect(events.count).toBe(0)
+		await userEvent.click(forward)
+		expect(readDragNames(destination)).toEqual(['Desk lamp', 'Garden hose', 'Book bundle'])
+		expect(document.activeElement).toBe(forward)
+		expect(events.calls.map(([id, event]) => [event.type, id])).toEqual([
+			[DRAG_EVENTS.start, source.id],
+			[DRAG_EVENTS.move, destination.id],
+			[DRAG_EVENTS.end, source.id],
+		])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { item: lamp, source, from: 0, to: 0, by: 'command' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe(
+			'Moved to Dock bay two, position 1 of 3',
+		)
+		events.clear()
+		expect(next.getAttribute('commandfor')).toBe(source.id)
+		await userEvent.click(next)
+		expect(readDragNames(destination)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { source: destination, from: 0, to: 1, by: 'command' },
+		})
+		expect(destination.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		events.clear()
+		await userEvent.click(forward)
+		expect(events.count).toBe(0)
+		await userEvent.click(backward)
+		expect(readDragNames(source)).toEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
+		expect(events.calls[1]?.[1]).toMatchObject({
+			detail: { item: lamp, source: destination, from: 1, to: 1, by: 'command' },
+		})
+		expect(source.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
+		expect(document.activeElement).toBe(backward)
+		events.clear()
+		await userEvent.click(backward)
+		expect(events.count).toBe(0)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation', async () => {
+	const root = render(
+		'<div data-vn-drag style="position:fixed;left:20px;top:20px;width:300px"><div draggable="true" tabindex="0" style="height:60px">First</div><div style="height:60px">Middle</div><div style="height:100px"><span style="display:block;height:40px">Nested target</span><span style="display:block;height:60px">Other child</span></div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+	const first = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+	const second = requireValue(host.lastElementChild)
+	const nested = requireValue(second.firstElementChild)
+	const keys = createRecorder<readonly [KeyboardEvent]>()
+	const ends = createRecorder<readonly [Event]>()
+	const leaves: Array<{ readonly retained: string | null; readonly related: EventTarget | null }> =
+		[]
+	const lifetime = new AbortController()
+	const trace: unknown[] = []
+	for (const name of [
+		'pointerdown',
+		'dragstart',
+		'dragenter',
+		'dragover',
+		'dragleave',
+		'drop',
+		'dragend',
+	]) {
+		host.addEventListener(
+			name,
+			(event) => {
+				trace.push({
+					name,
+					target: event.target instanceof Element ? event.target.textContent : null,
+					prevented: event.defaultPrevented,
+					source: first.hasAttribute('data-vn-dragging'),
+					insert: second.getAttribute('data-vn-insert'),
+					point: event instanceof MouseEvent ? [event.clientX, event.clientY] : [],
+				})
+			},
+			{ signal: lifetime.signal },
+		)
+	}
+	document.addEventListener('keydown', keys.handler, { signal: lifetime.signal })
+	host.addEventListener(DRAG_EVENTS.end, ends.handler)
+	host.addEventListener('dragleave', (event) => {
+		leaves.push({ retained: second.getAttribute('data-vn-insert'), related: event.relatedTarget })
+	})
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const browser = await session.send('Browser.getVersion')
+	let escapeEnds = 0
+	try {
+		await userEvent.click(first)
+		await userEvent.keyboard('{Escape}')
+		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(1)
+		keys.clear()
+		const points = [first, second, nested].map((element) => {
+			return readCDPPoint(element, { x: 10, y: element === second ? 45 : 10 })
+		})
+		await startNativeDrag(session, first)
+		await moveNativeDrag(session, second, { x: 10, y: 45 })
+		await waitForCondition('native drag reaches target', () =>
+			second.hasAttribute('data-vn-insert'),
+		)
+		leaves.length = 0
+		await moveNativeDrag(session, nested, { x: 10, y: 10 })
+		await waitForCondition('native drag crosses nested child', () =>
+			leaves.some((entry) => entry.related === nested),
+		)
+		expect(
+			leaves.filter((entry) => entry.related === nested).map((entry) => entry.retained),
+		).toEqual(['top'])
+		expect(second.getAttribute('data-vn-insert')).toBe('top')
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'rawKeyDown',
+			key: 'Escape',
+			code: 'Escape',
+			windowsVirtualKeyCode: 27,
+		})
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'keyUp',
+			key: 'Escape',
+			code: 'Escape',
+			windowsVirtualKeyCode: 27,
+		})
+		await waitForDelay(100)
+		escapeEnds = ends.count
+		expect(keys.calls.filter(([event]) => event.key === 'Escape')).toHaveLength(0)
+		expect(escapeEnds).toBe(0)
+		await session.send('Input.dispatchDragEvent', {
+			type: 'dragCancel',
+			...requireValue(points[2]),
+			data: { items: [], dragOperationsMask: 65535 },
+		})
+		await waitForCondition('native cancellation ends the drag', () => ends.count === 1)
+		expect(host.firstElementChild).toBe(first)
+		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: first, moved: false } })
+		expect(second.hasAttribute('data-vn-insert')).toBe(false)
+	} finally {
+		await releaseNativeDrag(session)
+		console.info(
+			'Native drag Escape reading',
+			JSON.stringify({
+				browser: readCDPField(browser, ['product']),
+				trace,
+				escapeKeys: keys.calls.filter(([event]) => event.key === 'Escape').length,
+				escapeEnds,
+				ends: ends.count,
+			}),
+		)
+		lifetime.abort()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('writes active state only onto --fullscreen buttons', async () => {
+	const root = render(
+		'<section id="fullscreen-recipe"><button commandfor="fullscreen-recipe" command="--fullscreen">Fullscreen</button><button commandfor="fullscreen-recipe" command="--wake">Keep screen on</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(root.querySelector('button[command="--fullscreen"]'))
+	const wake = requireValue(root.querySelector('button[command="--wake"]'))
+	const changes = createRecorder<readonly [FullscreenEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+	const fullscreen = createFullscreen(host, { on: { change: changes.handler } })
+	try {
+		await userEvent.click(button)
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		expect(fullscreen.active).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		expect(wake.hasAttribute('aria-pressed')).toBe(false)
+		await userEvent.click(button)
+		await waitForCondition('fullscreen exit arrives', () => changes.count === 2)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+		expect(wake.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		fullscreen.destroy()
+		scope.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
+it('routes real clicks through commandForElement and updates every button at change time', async () => {
+	const root = render(
+		'<section id="fullscreen-host"><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Fullscreen</button></section><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Outside toggle</button>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(host.querySelector('button'))
+	const events: string[] = []
+	const changes = createRecorder<readonly [FullscreenEventMap['change']]>()
+	const native = createRecorder<readonly [CommandEvent]>()
+	host.addEventListener('command', (event) => {
+		if (event instanceof CommandEvent) native.handler(event)
+	})
+	const scope = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+	const fullscreen = createFullscreen(host, {
+		on: {
+			enter: () => events.push('enter'),
+			exit: () => events.push('exit'),
+			change: (event) => {
+				events.push('change')
+				changes.handler(event)
+			},
+		},
+	})
+	try {
+		await userEvent.click(button)
+		await waitForCondition('entry reaches all buttons', () =>
+			Array.from(root.querySelectorAll('button')).every(
+				(bound) => bound.getAttribute('aria-pressed') === 'true',
+			),
+		)
+		expect(document.fullscreenElement).toBe(host)
+		expect(host.matches(':fullscreen')).toBe(true)
+		expect(events).toEqual(['enter', 'change'])
+		expect(changes.calls[0]?.[0].detail).toEqual({ active: true })
+		expect(native.calls[0]?.[0].command).toBe('--fullscreen')
+		expect(native.calls[0]?.[0].source).toBe(button)
+		const added = button.cloneNode(true)
+		root.append(added)
+		await userEvent.click(button)
+		await waitForCondition(
+			'exit reaches added button',
+			() => added instanceof Element && added.getAttribute('aria-pressed') === 'false',
+		)
+		expect(document.fullscreenElement).toBeNull()
+		expect(events).toEqual(['enter', 'change', 'exit', 'change'])
+		expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
+		expect(
+			Array.from(root.querySelectorAll('button'), (bound) => bound.getAttribute('aria-pressed')),
+		).toEqual(['false', 'false', 'false'])
+		expect(native.count).toBe(2)
+		console.log(
+			'fullscreen-toggle',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				events,
+				pressed: ['false', 'false', 'false'],
+				native: native.count,
+			}),
+		)
+	} finally {
+		fullscreen.destroy()
+		scope.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
+it('ignores other commands and a nested blank scope', async () => {
+	const root = render(
+		'<div><button type="button" commandfor="nested-fullscreen" command="--fullscreen">Nested</button><section id="nested-fullscreen"></section></div><button type="button" commandfor="other-fullscreen" command="--other">Other</button><section id="other-fullscreen"></section>',
+	)
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+	const nested = createVeneer(requireValue(root.querySelector('div')))
+	try {
+		for (const button of root.querySelectorAll('button')) await userEvent.click(button)
+		for (const host of root.querySelectorAll('section'))
+			expect(new Registry(document).component(createFullscreenPlugin(), host)).toBeUndefined()
+		expect(document.fullscreenElement).toBeNull()
+	} finally {
+		nested.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('adds no platform listeners without composition and releases the composed controller listeners', async () => {
+	const root = render(
+		'<section><button type="button" command="--fullscreen">Fullscreen</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	host.id = crypto.randomUUID()
+	const button = requireValue(host.querySelector('button'))
+	button.setAttribute('commandfor', host.id)
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	await session.send('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await session.send('DOM.performSearch', {
+		query: `[id="${host.id}"]`,
+		includeUserAgentShadowDOM: true,
+	})
+	const searchId = readCDPField(search, ['searchId'])
+	if (typeof searchId !== 'string') throw new Error('Missing search id')
+	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const ids = readCDPField(nodes, ['nodeIds'])
+	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+	if (typeof nodeId !== 'number') throw new Error('Missing node id')
+	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Missing host object')
+	const owner = await session.send('Runtime.callFunctionOn', {
+		objectId: hostId,
+		functionDeclaration: 'function () { return this.ownerDocument }',
+	})
+	const objectId = readCDPField(owner, ['result', 'objectId'])
+	if (typeof objectId !== 'string') throw new Error('Missing document object')
+	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
+	try {
+		await userEvent.click(button)
+		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		for (const name of ['fullscreenchange', 'fullscreenerror'])
+			expect(countCDPListeners(idle, name)).toBe(countCDPListeners(before, name))
+		expect(new Registry(document).component(createFullscreenPlugin(), host)).toBeUndefined()
+		blank.destroy()
+		const composed = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+		host.addEventListener(FULLSCREEN_EVENTS.enter, (event) => event.preventDefault(), {
+			once: true,
+		})
+		try {
+			await userEvent.click(button)
+			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			for (const name of ['fullscreenchange', 'fullscreenerror'])
+				expect(countCDPListeners(active, name)).toBe(countCDPListeners(before, name) + 1)
+		} finally {
+			composed.destroy()
+		}
+		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		for (const name of ['fullscreenchange', 'fullscreenerror'])
+			expect(countCDPListeners(after, name)).toBe(countCDPListeners(before, name))
+	} finally {
+		blank.destroy()
+		await session.send('Runtime.releaseObject', { objectId })
+		await session.send('Runtime.releaseObject', { objectId: hostId })
+		await session.send('DOM.discardSearchResults', { searchId })
+		root.remove()
+	}
+})
+
+it('boots marked forms only and discovers inserted hosts on interaction', async () => {
+	const root = render(
+		'<form data-vn-sentinel><input name="title" value="Dispatch"></form><form><input name="other"></form>',
+	)
+	document.body.append(root)
+	const plugin = createSentinelPlugin()
+	const registry = new Registry(document)
+	const host = requireValue(root.querySelector('form'))
+	const plain = requireValue(root.querySelector<HTMLFormElement>('form:not([data-vn-sentinel])'))
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		expect(registry.component(plugin, host)?.dirty).toBe(false)
+		expect(registry.component(plugin, plain)).toBeUndefined()
+		const added = document.createElement('form')
+		added.setAttribute('data-vn-sentinel', '')
+		const input = document.createElement('input')
+		input.name = 'destination'
+		added.append(input)
+		root.append(added)
+		await waitForDelay()
+		expect(registry.component(plugin, added)).toBeUndefined()
+		await userEvent.type(input, 'Oslo')
+		expect(registry.component(plugin, added)?.dirty).toBe(true)
+		scope.destroy()
+		expect(registry.component(plugin, host)).toBeUndefined()
+		expect(registry.component(plugin, added)).toBeUndefined()
+		const event = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(event)
+		expect(event.defaultPrevented).toBe(false)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps bootstrap-only and nested blank scopes unguarded', async () => {
+	const root = render('<div><form data-vn-sentinel><input name="title"></form></div>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const registry = new Registry(document)
+	const plugin = createSentinelPlugin()
+	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
+	try {
+		await userEvent.type(requireValue(host.querySelector('input')), 'Dispatch')
+		expect(registry.component(plugin, host)).toBeUndefined()
+		const event = new Event('beforeunload', { cancelable: true })
+		window.dispatchEvent(event)
+		expect(event.defaultPrevented).toBe(false)
+		blank.destroy()
+		const nested = createVeneer(requireValue(root.querySelector('div')))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			await userEvent.type(requireValue(host.querySelector('input')), ' revised')
+			expect(registry.component(plugin, host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			nested.destroy()
+		}
+	} finally {
+		blank.destroy()
+		root.remove()
+	}
+})
+
+it('skips a refused schema at boot and on interaction while binding other hosts', async () => {
+	const root = render(
+		'<form data-vn-sentinel></form><form data-vn-sentinel><input name="title" value="Dispatch"></form>',
+	)
+	document.body.append(root)
+	const refused = requireValue(root.querySelector('form'))
+	for (let index = 0; index < 513; index += 1) {
+		const control = document.createElement('input')
+		control.name = `field${index}`
+		refused.append(control)
+	}
+	const accepted = requireValue(root.querySelector<HTMLFormElement>('form:last-child'))
+	const plugin = createSentinelPlugin()
+	const registry = new Registry(document)
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		expect(registry.component(plugin, refused)).toBeUndefined()
+		expect(registry.component(plugin, accepted)?.dirty).toBe(false)
+		await userEvent.type(requireValue(refused.querySelector('input')), 'ignored')
+		expect(registry.component(plugin, refused)).toBeUndefined()
+		await userEvent.type(requireValue(accepted.querySelector('input')), 'tracked')
+		expect(registry.component(plugin, accepted)?.dirty).toBe(true)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('boots marked tables and discovers inserted hosts on their first real click', async () => {
+	const root = render(
+		'<table class="table table-striped table-hover" data-vn-sort><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table><table class="table"><thead><tr><th><button>Plain</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+	)
+	document.body.append(root)
+	const plugin = createSorterPlugin()
+	const registry = new Registry(document)
+	const host = requireValue(root.querySelector('table'))
+	const plain = requireValue(root.querySelector<HTMLTableElement>('table:not([data-vn-sort])'))
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		expect(registry.component(plugin, host)).toBeDefined()
+		expect(registry.component(plugin, plain)).toBeUndefined()
+		const added = host.cloneNode(true)
+		root.append(added)
+		expect(added).toBeInstanceOf(HTMLTableElement)
+		if (!(added instanceof HTMLTableElement)) throw new Error('The table clone is not a table')
+		await waitForDelay()
+		expect(registry.component(plugin, added)).toBeUndefined()
+		await userEvent.click(requireValue(added.querySelector('button')))
+		expect(registry.component(plugin, added)?.order).toEqual({
+			column: '0',
+			direction: 'ascending',
+		})
+		expect(Array.from(requireValue(added.tBodies[0]).rows, (row) => row.textContent)).toEqual([
+			'A',
+			'B',
+		])
+		await userEvent.click(requireValue(plain.querySelector('button')))
+		expect(registry.component(plugin, plain)).toBeUndefined()
+		scope.destroy()
+		expect(registry.component(plugin, host)).toBeUndefined()
+		expect(registry.component(plugin, added)).toBeUndefined()
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('skips refused structures and package cells while binding the valid table', async () => {
+	const root = render('<div></div>')
+	document.body.append(root)
+	const hosts: HTMLTableElement[] = []
+	for (const markup of [
+		'<thead><tr><th><button>Bodies</button></th></tr></thead><tbody></tbody><tbody></tbody>',
+		'<thead><tr><th colspan="2"><button>Header span</button></th></tr></thead><tbody></tbody>',
+		'<thead><tr><th><button>Body span</button></th></tr></thead><tbody><tr><td rowspan="2">Span</td></tr></tbody>',
+		`<thead><tr><th><button>Long cell</button></th></tr></thead><tbody><tr><td>${'x'.repeat(STRING_LIMIT + 1)}</td></tr></tbody>`,
+		'<thead><tr><th><button>Valid</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody>',
+	]) {
+		const host = document.createElement('table')
+		host.className = 'table'
+		host.setAttribute('data-vn-sort', '')
+		host.innerHTML = markup
+		root.append(host)
+		hosts.push(host)
+	}
+	const plugin = createSorterPlugin()
+	const registry = new Registry(document)
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		for (const host of hosts.slice(0, -1)) {
+			expect(registry.component(plugin, host)).toBeUndefined()
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(registry.component(plugin, host)).toBeUndefined()
+		}
+		const valid = requireValue(hosts.at(-1))
+		expect(registry.component(plugin, valid)).toBeDefined()
+		await userEvent.click(requireValue(valid.querySelector('button')))
+		expect(registry.component(plugin, valid)?.order?.direction).toBe('ascending')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('leaves Bootstrap-only pages and nested blank scopes unbound', async () => {
+	const root = render(
+		'<div><table class="table" data-vn-sort><thead><tr><th><button>Value</button></th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('table'))
+	const registry = new Registry(document)
+	const plugin = createSorterPlugin()
+	const bootstrap = createVeneer(root, { plugins: createBootstrapPlugins() })
+	try {
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(registry.component(plugin, host)).toBeUndefined()
+		bootstrap.destroy()
+		const nested = createVeneer(requireValue(root.querySelector('div')))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(registry.component(plugin, host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			nested.destroy()
+		}
+	} finally {
+		bootstrap.destroy()
+		root.remove()
+	}
+})
+
+it('boots time hosts and leaves unmarked time elements untouched', async () => {
+	const root = document.createElement('section')
+	root.innerHTML =
+		'<time datetime="2020-01-01T00:00:00Z" data-vn-time></time><time datetime="2020-01-01T00:00:00Z">Author date</time>'
+	document.body.append(root)
+	const changes = createRecorder<readonly [Event]>()
+	root.addEventListener(TIME_EVENTS.change, changes.handler)
+	const plugin = createTimePlugin()
+	const scope = createVeneer(root, { plugins: [plugin] })
+	try {
+		await waitForCondition('boot writes relative time', () => changes.count === 1)
+		const marked = requireValue(root.querySelector<HTMLTimeElement>('time[data-vn-time]'))
+		const unmarked = requireValue(root.querySelector<HTMLTimeElement>('time:not([data-vn-time])'))
+		expect(new Registry(document).component(plugin, marked)?.active).toBe(true)
+		expect(new Registry(document).component(plugin, unmarked)).toBeUndefined()
+		expect(unmarked.textContent).toBe('Author date')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('writes pressed intent only onto --wake buttons on a host that other commands target', async () => {
+	const root = render(
+		'<dialog id="wake-recipe"><button commandfor="wake-recipe" command="close">Close</button></dialog><button commandfor="wake-recipe" command="show-modal">Show recipe</button><button commandfor="wake-recipe" command="--wake">Keep screen on</button>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('dialog'))
+	const button = requireValue(root.querySelector('button[command="--wake"]'))
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const wake = createWake(host, { on: { change: changes.handler } })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	try {
+		await session.send('Browser.grantPermissions', {
+			permissions: ['wakeLockScreen'],
+			origin: location.origin,
+			browserContextId,
+		})
+		await userEvent.click(button)
+		await waitForCondition('acquisition arrives', () => changes.count === 1)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+		for (const other of root.querySelectorAll('button:not([command="--wake"])'))
+			expect(other.hasAttribute('aria-pressed')).toBe(false)
+		await userEvent.click(button)
+		await waitForCondition('release arrives', () => changes.count === 2)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+		for (const other of root.querySelectorAll('button:not([command="--wake"])'))
+			expect(other.hasAttribute('aria-pressed')).toBe(false)
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Browser.resetPermissions', { browserContextId })
+	}
+})
+
+it('routes real clicks through commandForElement and updates every bound button at change time', async () => {
+	const root = render(
+		'<section id="wake-host"><button type="button" commandfor="wake-host" command="--wake" aria-pressed="false">Wake</button></section><button type="button" commandfor="wake-host" command="--wake" aria-pressed="false">Outside toggle</button>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(host.querySelector('button'))
+	const events: string[] = []
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const native = createRecorder<readonly [CommandEvent]>()
+	host.addEventListener('command', (event) => {
+		if (event instanceof CommandEvent) native.handler(event)
+	})
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const wake = createWake(host, {
+		on: {
+			acquire: () => events.push('acquire'),
+			release: () => events.push('release'),
+			change: (event) => {
+				events.push('change')
+				changes.handler(event)
+			},
+		},
+	})
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const grant = {
+		permissions: ['wakeLockScreen'],
+		origin: location.origin,
+		browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+			'targetInfo',
+			'browserContextId',
+		]),
+	}
+	try {
+		await session.send('Browser.grantPermissions', grant)
+		console.log(
+			'wake-grant',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				command: 'Browser.grantPermissions',
+				version: readCDPField(await session.send('Browser.getVersion'), ['product']),
+				...grant,
+			}),
+		)
+		await userEvent.click(button)
+		await waitForCondition('acquisition arrives', () => changes.count === 1)
+		expect(wake.active).toBe(true)
+		expect(events).toEqual(['acquire', 'change'])
+		expect(changes.calls[0]?.[0].detail.active).toBe(true)
+		expect(
+			Array.from(root.querySelectorAll('button'), (bound) => bound.getAttribute('aria-pressed')),
+		).toEqual(['true', 'true'])
+		expect(native.calls[0]?.[0].command).toBe('--wake')
+		expect(native.calls[0]?.[0].source).toBe(button)
+		const added = button.cloneNode(true)
+		root.append(added)
+		await userEvent.click(button)
+		await waitForCondition('release arrives', () => changes.count === 2)
+		expect(wake.active).toBe(false)
+		expect(events).toEqual(['acquire', 'change', 'release', 'change'])
+		expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
+		expect(
+			Array.from(root.querySelectorAll('button'), (bound) => bound.getAttribute('aria-pressed')),
+		).toEqual(['false', 'false', 'false'])
+		expect(native.count).toBe(2)
+		console.log(
+			'wake-toggle',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				events,
+				changes: [true, false],
+				pressed: ['false', 'false', 'false'],
+				native: native.count,
+			}),
+		)
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Browser.resetPermissions', {
+			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+				'targetInfo',
+				'browserContextId',
+			]),
+		})
+	}
+})
+
+it('projects retained intent onto a button inserted after acquisition when the platform releases the sentinel', async () => {
+	const root = render('<section><button command="--wake">Keep screen on</button></section>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	host.id = crypto.randomUUID()
+	const button = requireValue(host.querySelector('button'))
+	button.setAttribute('commandfor', host.id)
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const wake = createWake(host, { on: { change: changes.handler } })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	const browserContextId = readCDPField(await session.send('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	const objectGroup = crypto.randomUUID()
+	try {
+		await session.send('Browser.grantPermissions', {
+			permissions: ['wakeLockScreen'],
+			origin: location.origin,
+			browserContextId,
+		})
+		await userEvent.click(button)
+		await waitForCondition('acquisition arrives', () => changes.count === 1)
+		expect(wake.active).toBe(true)
+		const added = document.createElement('button')
+		added.setAttribute('command', '--wake')
+		added.setAttribute('commandfor', host.id)
+		added.setAttribute('aria-pressed', 'false')
+		added.textContent = 'Keep screen on outside'
+		root.append(added)
+		expect(added.getAttribute('aria-pressed')).toBe('false')
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', { query: `[id="${host.id}"]` })
+		const searchId = readCDPField(search, ['searchId'])
+		if (typeof searchId !== 'string') throw new Error('Missing search id')
+		try {
+			const nodes = await session.send('DOM.getSearchResults', {
+				searchId,
+				fromIndex: 0,
+				toIndex: 1,
+			})
+			const ids = readCDPField(nodes, ['nodeIds'])
+			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+			if (typeof nodeId !== 'number') throw new Error('Missing node id')
+			const resolved = await session.send('DOM.resolveNode', { nodeId, objectGroup })
+			const hostId = readCDPField(resolved, ['object', 'objectId'])
+			if (typeof hostId !== 'string') throw new Error('Missing host object')
+			const prototype = await session.send('Runtime.callFunctionOn', {
+				objectId: hostId,
+				objectGroup,
+				functionDeclaration:
+					'function () { return this.ownerDocument.defaultView.WakeLockSentinel.prototype }',
+			})
+			const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
+			if (typeof prototypeObjectId !== 'string') throw new Error('Missing sentinel prototype')
+			const sentinels = await session.send('Runtime.queryObjects', {
+				prototypeObjectId,
+				objectGroup,
+			})
+			const objectId = readCDPField(sentinels, ['objects', 'objectId'])
+			if (typeof objectId !== 'string') throw new Error('Missing sentinel references')
+			const released = await session.send('Runtime.callFunctionOn', {
+				objectId,
+				functionDeclaration:
+					'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
+				awaitPromise: true,
+				returnByValue: true,
+			})
+			expect(readCDPField(released, ['result', 'value'])).toBe(1)
+		} finally {
+			await session.send('DOM.discardSearchResults', { searchId })
+		}
+		await waitForCondition('platform release arrives', () => changes.count === 2)
+		expect(wake.pressed).toBe(true)
+		expect(wake.active).toBe(false)
+		expect(added.getAttribute('aria-pressed')).toBe('true')
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Runtime.releaseObjectGroup', { objectGroup })
+		await session.send('Browser.resetPermissions', { browserContextId })
+	}
+})
+
+it('records acquisition under the harness default permission without a wake grant', async () => {
+	const root = render(
+		'<section id="wake-refused"><button type="button" commandfor="wake-refused" command="--wake" aria-pressed="false">Wake</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(host.querySelector('button'))
+	const errors = createRecorder<readonly [WakeEventMap['error']]>()
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const requests = createRecorder<readonly [Event]>()
+	const wake = createWake(host, {
+		on: { acquire: requests.handler, error: errors.handler, change: changes.handler },
+	})
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await session.send('Browser.resetPermissions', {
+			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+				'targetInfo',
+				'browserContextId',
+			]),
+		})
+		await userEvent.click(button)
+		console.log(
+			'wake-ungranted-reading',
+			JSON.stringify({
+				active: wake.active,
+				pressed: wake.pressed,
+				errors: errors.count,
+				changes: changes.count,
+				permission: (await navigator.permissions.query({ name: 'screen-wake-lock' })).state,
+			}),
+		)
+
+		await waitForCondition('default permission acquires', () => changes.count === 1)
+		expect(requests.count).toBe(1)
+		expect(errors.count).toBe(0)
+		expect(wake.active).toBe(true)
+		expect(wake.pressed).toBe(true)
+		expect(button.getAttribute('aria-pressed')).toBe('true')
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('ignores other commands and a nested blank scope', async () => {
+	const root = render(
+		'<div><button type="button" commandfor="wake-nested" command="--wake">Nested</button><section id="wake-nested"></section></div><button type="button" commandfor="wake-other" command="--other">Other</button><section id="wake-other"></section>',
+	)
+	document.body.append(root)
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const nested = createVeneer(requireValue(root.querySelector('div')))
+	try {
+		for (const button of root.querySelectorAll('button')) await userEvent.click(button)
+		for (const host of root.querySelectorAll('section'))
+			expect(new Registry(document).component(createWakePlugin(), host)).toBeUndefined()
+	} finally {
+		nested.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('adds no platform listeners without composition and releases the composed controller listeners', async () => {
+	const root = render('<section><button type="button" command="--wake">Wake</button></section>')
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	host.id = crypto.randomUUID()
+	const button = requireValue(host.querySelector('button'))
+	button.setAttribute('commandfor', host.id)
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	await session.send('DOM.getDocument', { depth: -1, pierce: true })
+	const search = await session.send('DOM.performSearch', {
+		query: `[id="${host.id}"]`,
+		includeUserAgentShadowDOM: true,
+	})
+	const searchId = readCDPField(search, ['searchId'])
+	if (typeof searchId !== 'string') throw new Error('Missing search id')
+	const nodes = await session.send('DOM.getSearchResults', { searchId, fromIndex: 0, toIndex: 1 })
+	const ids = readCDPField(nodes, ['nodeIds'])
+	const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+	if (typeof nodeId !== 'number') throw new Error('Missing node id')
+	const resolved = await session.send('DOM.resolveNode', { nodeId })
+	const hostId = readCDPField(resolved, ['object', 'objectId'])
+	if (typeof hostId !== 'string') throw new Error('Missing host object')
+	const owner = await session.send('Runtime.callFunctionOn', {
+		objectId: hostId,
+		functionDeclaration: 'function () { return this.ownerDocument }',
+	})
+	const objectId = readCDPField(owner, ['result', 'objectId'])
+	if (typeof objectId !== 'string') throw new Error('Missing document object')
+	const before = await session.send('DOMDebugger.getEventListeners', { objectId })
+	const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
+	try {
+		await userEvent.click(button)
+		const idle = await session.send('DOMDebugger.getEventListeners', { objectId })
+		for (const name of ['visibilitychange'])
+			expect(countCDPListeners(idle, name)).toBe(countCDPListeners(before, name))
+		expect(new Registry(document).component(createWakePlugin(), host)).toBeUndefined()
+		blank.destroy()
+		const composed = createVeneer(root, { plugins: [createWakePlugin()] })
+		host.addEventListener(WAKE_EVENTS.acquire, (event) => event.preventDefault(), {
+			once: true,
+		})
+		try {
+			await userEvent.click(button)
+			const active = await session.send('DOMDebugger.getEventListeners', { objectId })
+			for (const name of ['visibilitychange'])
+				expect(countCDPListeners(active, name)).toBe(countCDPListeners(before, name) + 1)
+		} finally {
+			composed.destroy()
+		}
+		const after = await session.send('DOMDebugger.getEventListeners', { objectId })
+		for (const name of ['visibilitychange'])
+			expect(countCDPListeners(after, name)).toBe(countCDPListeners(before, name))
+	} finally {
+		blank.destroy()
+		await session.send('Runtime.releaseObject', { objectId })
+		await session.send('Runtime.releaseObject', { objectId: hostId })
+		await session.send('DOM.discardSearchResults', { searchId })
+		root.remove()
+	}
+})
+
+it('relays a denied platform rejection unchanged and clears the pressed intent', async () => {
+	const root = render(
+		'<section id="wake-refused"><button type="button" commandfor="wake-refused" command="--wake" aria-pressed="false">Wake</button></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const button = requireValue(host.querySelector('button'))
+	const errors = createRecorder<readonly [WakeEventMap['error']]>()
+	const changes = createRecorder<readonly [WakeEventMap['change']]>()
+	const requests = createRecorder<readonly [Event]>()
+	const wake = createWake(host, {
+		on: { acquire: requests.handler, error: errors.handler, change: changes.handler },
+	})
+	const scope = createVeneer(root, { plugins: [createWakePlugin()] })
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await session.send('Browser.setPermission', {
+			permission: { name: 'screen-wake-lock' },
+			setting: 'denied',
+			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+				'targetInfo',
+				'browserContextId',
+			]),
+			origin: location.origin,
+		})
+		await userEvent.click(button)
+		console.log(
+			'wake-denied-reading',
+			JSON.stringify({
+				active: wake.active,
+				pressed: wake.pressed,
+				errors: errors.count,
+				changes: changes.count,
+				permission: (await navigator.permissions.query({ name: 'screen-wake-lock' })).state,
+			}),
+		)
+		await waitForCondition('request is refused', () => errors.count === 1)
+		const error = errors.calls[0]?.[0].detail.error
+		const realm = requireValue(host.ownerDocument.defaultView)
+		expect(error).toBeInstanceOf(realm.DOMException)
+		if (!(error instanceof realm.DOMException)) throw new Error('Missing platform rejection')
+		expect(error.name).toBe('NotAllowedError')
+		console.log(
+			'wake-refusal',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				name: error.name,
+				message: error.message,
+				errors: errors.count,
+				requests: requests.count,
+				changes: changes.count,
+				active: wake.active,
+				pressed: button.getAttribute('aria-pressed'),
+			}),
+		)
+		expect(requests.count).toBe(1)
+		expect(changes.count).toBe(0)
+		expect(wake.active).toBe(false)
+		expect(wake.pressed).toBe(false)
+		expect(button.getAttribute('aria-pressed')).toBe('false')
+		const pending = wake.acquire()
+		wake.destroy()
+		await pending
+		expect(errors.count).toBe(1)
+		expect(changes.count).toBe(0)
+		console.log(
+			'wake-pending-refusal-teardown',
+			JSON.stringify({
+				browser: navigator.userAgent,
+				errors: errors.count,
+				changes: changes.count,
+			}),
+		)
+	} finally {
+		wake.destroy()
+		scope.destroy()
+		root.remove()
+		await session.send('Browser.resetPermissions', {
+			browserContextId: readCDPField(await session.send('Target.getTargetInfo'), [
+				'targetInfo',
+				'browserContextId',
+			]),
+		})
+	}
 })

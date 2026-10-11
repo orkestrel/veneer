@@ -25,20 +25,44 @@ import type {
 	ToastOptions,
 	TooltipInterface,
 	TooltipOptions,
+	CopierInterface,
+	CopierOptions,
+	DragInterface,
+	DragOptions,
+	FullscreenInterface,
+	FullscreenOptions,
+	SentinelInterface,
+	SentinelOptions,
+	SorterInterface,
+	SorterOptions,
+	TimeInterface,
+	TimeOptions,
+	WakeInterface,
+	WakeOptions,
 } from './types.js'
-import { Alert } from './Alert.js'
-import { Button } from './Button.js'
-import { Carousel } from './Carousel.js'
-import { Collapse } from './Collapse.js'
-import { Veneer } from './Veneer.js'
-import { Dropdown } from './Dropdown.js'
-import { Modal } from './Modal.js'
-import { Offcanvas } from './Offcanvas.js'
-import { Scrollspy } from './Scrollspy.js'
-import { Tab } from './Tab.js'
-import { Toast } from './Toast.js'
-import { Tip } from './Tip.js'
-import { Registry } from './Registry.js'
+import { Alert } from './bootstrap/Alert.js'
+import { Button } from './bootstrap/Button.js'
+import { Carousel } from './bootstrap/Carousel.js'
+import { Collapse } from './bootstrap/Collapse.js'
+import { Dropdown } from './bootstrap/Dropdown.js'
+import { Modal } from './bootstrap/Modal.js'
+import { Offcanvas } from './bootstrap/Offcanvas.js'
+import { Scrollspy } from './bootstrap/Scrollspy.js'
+import { Tab } from './bootstrap/Tab.js'
+import { Tip } from './bootstrap/Tip.js'
+import { Toast } from './bootstrap/Toast.js'
+import {
+	COPIER_DEFAULTS,
+	DRAG_DEFAULTS,
+	FULLSCREEN_DEFAULTS,
+	SENTINEL_DEFAULTS,
+	SORTER_DEFAULTS,
+	TIME_DEFAULTS,
+	WAKE_DEFAULTS,
+} from './constants.js'
+import { Copier } from './Copier.js'
+import { Drag } from './Drag.js'
+import { Fullscreen } from './Fullscreen.js'
 import {
 	createAlertPlugin,
 	createButtonPlugin,
@@ -52,7 +76,20 @@ import {
 	createTabPlugin,
 	createToastPlugin,
 	createTooltipPlugin,
+	createCopierPlugin,
+	createDragPlugin,
+	createFullscreenPlugin,
+	createSentinelPlugin,
+	createSorterPlugin,
+	createTimePlugin,
+	createWakePlugin,
 } from './plugins.js'
+import { Registry } from './Registry.js'
+import { Sentinel } from './Sentinel.js'
+import { Sorter } from './Sorter.js'
+import { Time } from './Time.js'
+import { Veneer } from './Veneer.js'
+import { Wake } from './Wake.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -307,5 +344,161 @@ export function createOffcanvas(
 		element,
 		options,
 		(context) => new Offcanvas(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered copy controller for a text host.
+ * @param element - Host whose value or trimmed text is copied.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The host's live copy controller.
+ * @example
+ * const copier = createCopier(document.createElement('pre'))
+ * await copier.copy()
+ */
+export function createCopier(
+	element: HTMLElement,
+	options: CopierOptions = COPIER_DEFAULTS,
+): CopierInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createCopierPlugin(),
+		element,
+		options,
+		(context) => new Copier(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered sortable-list controller for a host.
+ * @param element - List whose direct children are sortable items.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The host's live sortable-list controller.
+ * @example
+ * const drag = createDrag(document.createElement('div'))
+ * drag.end()
+ */
+export function createDrag(
+	element: HTMLElement,
+	options: DragOptions = DRAG_DEFAULTS,
+): DragInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createDragPlugin(),
+		element,
+		options,
+		(context) => new Drag(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered fullscreen controller for a host.
+ * @param element - Fullscreen host.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The host's live fullscreen controller.
+ * @example
+ * const fullscreen = createFullscreen(document.createElement('section'))
+ * fullscreen.active // false
+ */
+export function createFullscreen(
+	element: HTMLElement,
+	options: FullscreenOptions = FULLSCREEN_DEFAULTS,
+): FullscreenInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createFullscreenPlugin(),
+		element,
+		options,
+		(context) => new Fullscreen(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered unsaved-changes controller for a form.
+ * @param element - Form whose controls supply the baseline.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The form's live unsaved-changes controller.
+ * @throws Thrown when the form package refuses the host's schema.
+ * @example
+ * const sentinel = createSentinel(document.createElement('form'))
+ * sentinel.dirty // false
+ */
+export function createSentinel(
+	element: HTMLFormElement,
+	options: SentinelOptions = SENTINEL_DEFAULTS,
+): SentinelInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createSentinelPlugin(),
+		element,
+		options,
+		(context) => new Sentinel(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered column sorting controller for a table.
+ * @param element - Table whose direct rows supply the document.
+ * @param options - Initial hooks and table error reporting.
+ * @returns The table's live column sorting controller.
+ * @throws Thrown when the host structure or the table package refuses the document.
+ * @example
+ * const sorter = createSorter(table)
+ * sorter.sort(0, 'ascending')
+ */
+export function createSorter(
+	element: HTMLTableElement,
+	options: SorterOptions = SORTER_DEFAULTS,
+): SorterInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createSorterPlugin(),
+		element,
+		options,
+		(context) => new Sorter(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered relative-time controller for a host.
+ * @param element - Time host carrying an ISO datetime attribute.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The host's live relative-time controller.
+ * @example
+ * const time = createTime(document.createElement('time'))
+ * time.destroy()
+ */
+export function createTime(
+	element: HTMLElement,
+	options: TimeOptions = TIME_DEFAULTS,
+): TimeInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createTimePlugin(),
+		element,
+		options,
+		(context) => new Time(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered screen wake lock controller for a host.
+ * @param element - Wake host.
+ * @param options - Initial hooks, applied when configuring the lifetime.
+ * @returns The host's live screen wake lock controller.
+ * @example
+ * const wake = createWake(document.createElement('section'))
+ * wake.active // false
+ */
+export function createWake(
+	element: HTMLElement,
+	options: WakeOptions = WAKE_DEFAULTS,
+): WakeInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createWakePlugin(),
+		element,
+		options,
+		(context) => new Wake(element, context, options),
 	)
 }

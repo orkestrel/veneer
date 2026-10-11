@@ -1,0 +1,181 @@
+import type { ComponentContext } from './types.js'
+import type { TimeInterface, TimeOptions } from './types.js'
+import { bindEventMap, emitEvent } from './helpers.js'
+import { TIME_DEFAULTS, TIME_EVENTS } from './constants.js'
+
+/** Owns a host's relative text, boundary timeout, and visibility lifetime. */
+export class Time implements TimeInterface {
+	#element: HTMLElement
+	#context: ComponentContext<Time>
+	#lifetime = new AbortController()
+	#unbind: () => void
+	#timeout: number | undefined
+	#revision = 0
+	#invalid: string | undefined
+
+	/**
+	 * Registers a host, binds its hooks, and writes its initial relative text.
+	 * @param element - Time host carrying an ISO datetime attribute.
+	 * @param context - Registry ownership for this component kind.
+	 * @param options - Initial notification hooks.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Time>,
+		options: TimeOptions = TIME_DEFAULTS,
+	) {
+		this.#element = element
+		this.#context = context
+		context.own(this)
+		this.#unbind = bindEventMap(element, TIME_EVENTS, options.on)
+		element.ownerDocument.addEventListener(
+			'visibilitychange',
+			() => {
+				if (element.ownerDocument.visibilityState === 'hidden') this.#release()
+				else this.write()
+			},
+			{ signal: this.#lifetime.signal },
+		)
+		this.write()
+	}
+
+	/** Returns the time host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Reports whether a timeout is armed. */
+	get active(): boolean {
+		return this.#timeout !== undefined
+	}
+
+	/** Re-reads the instant, writes relative text, and re-arms its timeout. */
+	write(): void {
+		if (this.destroyed) return
+		this.#release()
+		const revision = ++this.#revision
+		const attribute = this.#element.getAttribute('datetime') ?? ''
+		const instant = new Date(attribute)
+		if (Number.isNaN(instant.getTime())) {
+			if (this.#invalid !== attribute) {
+				this.#invalid = attribute
+				emitEvent(this.#element, TIME_EVENTS.error, {
+					error: new RangeError('The datetime attribute must contain a parseable ISO date-time'),
+				})
+			}
+			return
+		}
+		this.#invalid = undefined
+		const clock = new Date()
+		const difference = instant.getTime() - clock.getTime()
+		const direction = difference < 0 ? -1 : 1
+		const earlier = difference < 0 ? instant : clock
+		const later = difference < 0 ? clock : instant
+		const months =
+			(later.getFullYear() - earlier.getFullYear()) * 12 +
+			later.getMonth() -
+			earlier.getMonth() -
+			Number(later.getDate() < earlier.getDate())
+		let unit: Intl.RelativeTimeFormatUnit = 'second'
+		let value = 0
+		let span = 60000
+		if (months >= 12) {
+			unit = 'year'
+			value = direction * Math.floor(months / 12)
+		} else if (months >= 1) {
+			unit = 'month'
+			value = direction * months
+		} else {
+			for (const [candidate, duration] of [
+				['week', 604800000],
+				['day', 86400000],
+				['hour', 3600000],
+				['minute', 60000],
+			] as const) {
+				if (Math.abs(difference) < duration) continue
+				unit = candidate
+				value = Math.trunc(difference / duration)
+				span = duration
+				break
+			}
+		}
+		const language =
+			this.#element.closest('[lang]')?.getAttribute('lang') ||
+			this.#element.ownerDocument.defaultView?.navigator.language ||
+			navigator.language
+		const text = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'long' }).format(
+			value,
+			unit,
+		)
+		if (revision === 1 || this.#element.textContent !== text) {
+			this.#element.textContent = text
+			emitEvent(this.#element, TIME_EVENTS.change, { value, unit })
+		}
+		if (
+			this.destroyed ||
+			revision !== this.#revision ||
+			this.#element.ownerDocument.visibilityState === 'hidden'
+		)
+			return
+		let deadline =
+			unit === 'second'
+				? instant.getTime() + 60000
+				: difference < 0
+					? instant.getTime() + (Math.abs(value) + 1) * span
+					: instant.getTime() - value * span + 1
+		const midnight = new Date(clock)
+		midnight.setHours(24, 0, 0, 0)
+		if (unit === 'day') deadline = midnight.getTime()
+		if (unit === 'month' || unit === 'year') deadline = Infinity
+		// Calendar units change at local day boundaries, including short months and leap days.
+		while (midnight.getTime() < deadline) {
+			const before = instant < midnight ? instant : midnight
+			const after = instant < midnight ? midnight : instant
+			const count =
+				(after.getFullYear() - before.getFullYear()) * 12 +
+				after.getMonth() -
+				before.getMonth() -
+				Number(after.getDate() < before.getDate())
+			const next = unit === 'year' ? Math.floor(count / 12) : count
+			if (unit === 'month' || unit === 'year' ? next !== Math.abs(value) : count >= 1) {
+				deadline = midnight.getTime()
+				break
+			}
+			midnight.setDate(midnight.getDate() + 1)
+		}
+		this.#arm(deadline)
+	}
+
+	/** Releases the timeout, listeners, and registry ownership. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#release()
+		this.#context.release(this)
+		this.#unbind()
+	}
+
+	#release(): void {
+		if (this.#timeout === undefined) return
+		;(this.#element.ownerDocument.defaultView ?? window).clearTimeout(this.#timeout)
+		this.#timeout = undefined
+	}
+
+	#arm(deadline: number): void {
+		if (this.destroyed || this.#element.ownerDocument.visibilityState === 'hidden') return
+		// Browser timers accept only signed 32-bit delays; retain the calendar deadline across chunks.
+		this.#timeout = (this.#element.ownerDocument.defaultView ?? window).setTimeout(
+			() => {
+				this.#timeout = undefined
+				if (Date.now() < deadline) this.#arm(deadline)
+				else this.write()
+			},
+			Math.min(2147483647, Math.max(1, deadline - Date.now())),
+		)
+	}
+}

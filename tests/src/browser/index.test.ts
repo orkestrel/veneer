@@ -7,6 +7,82 @@ import carousel from 'bootstrap/js/src/carousel.js?raw'
 import * as entry from '@src/browser'
 
 describe('src browser entry', () => {
+	it('keeps additional engine behavior outside Bootstrap implementations and composition', () => {
+		const sources = import.meta.glob<string>('../../../src/browser/bootstrap/*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		expect(Object.keys(sources).sort()).toEqual(
+			[
+				'Alert',
+				'Backdrop',
+				'Button',
+				'Carousel',
+				'Collapse',
+				'Dropdown',
+				'Lock',
+				'Modal',
+				'Offcanvas',
+				'Placement',
+				'Scrollspy',
+				'Swipe',
+				'Tab',
+				'Tip',
+				'Toast',
+				'Trap',
+			].map((name) => `../../../src/browser/bootstrap/${name}.ts`),
+		)
+		const additional =
+			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-sentinel|@orkestrel\/table|aria-sort|data-vn-sort|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake/u
+		for (const source of Object.values(sources)) expect(source).not.toMatch(additional)
+		const control = import.meta.glob<string>('../../../src/browser/Drag.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		expect(requireValue(control['../../../src/browser/Drag.ts'])).toMatch(additional)
+		expect(entry.createBootstrapPlugins().map(({ name }) => name)).toEqual([
+			'alert',
+			'button',
+			'carousel',
+			'collapse',
+			'dropdown',
+			'modal',
+			'offcanvas',
+			'popover',
+			'scrollspy',
+			'tab',
+			'toast',
+			'tooltip',
+		])
+	})
+
+	it('retains the frozen form and table contracts and keys without a secure-context API', () => {
+		const sources = import.meta.glob<string>('../../../src/browser/*.ts', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		expect(sources).toHaveProperty('../../../src/browser/Sorter.ts')
+		for (const source of Object.values(sources)) expect(source).not.toContain('randomUUID')
+		expect(entry.SENTINEL_EVENTS).toEqual({
+			dirty: 'dirty.vn.sentinel',
+			clean: 'clean.vn.sentinel',
+		})
+		expect(entry.SORTER_EVENTS).toEqual({ sort: 'sort.vn.sorter' })
+		expect(entry.SENTINEL_DEFAULTS).toEqual({})
+		expect(entry.SORTER_DEFAULTS).toEqual({})
+		for (const value of [
+			entry.SENTINEL_EVENTS,
+			entry.SORTER_EVENTS,
+			entry.SENTINEL_DEFAULTS,
+			entry.SORTER_DEFAULTS,
+		]) {
+			expect(Object.isFrozen(value)).toBe(true)
+		}
+	})
+
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[

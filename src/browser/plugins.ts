@@ -1,7 +1,32 @@
-import type { PluginInterface, TipPluginOptions } from './types.js'
-import { isInstance } from '@orkestrel/contract'
+import type {
+	PluginInterface,
+	TipPluginOptions,
+	PluginRouteInput,
+	PluginBootInterface,
+} from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
-import { DROPDOWN_TOGGLE, MODAL_EVENTS, OFFCANVAS_EVENTS } from './constants.js'
+import { VeneerError, isVeneerError } from '../core/errors.js'
+import { Alert } from './bootstrap/Alert.js'
+import { Button } from './bootstrap/Button.js'
+import { Carousel } from './bootstrap/Carousel.js'
+import { Collapse } from './bootstrap/Collapse.js'
+import { Dropdown } from './bootstrap/Dropdown.js'
+import { Modal } from './bootstrap/Modal.js'
+import { Offcanvas } from './bootstrap/Offcanvas.js'
+import { Scrollspy } from './bootstrap/Scrollspy.js'
+import { Tab } from './bootstrap/Tab.js'
+import { Tip } from './bootstrap/Tip.js'
+import { Toast } from './bootstrap/Toast.js'
+import {
+	DROPDOWN_TOGGLE,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
+	FULLSCREEN_EVENTS,
+	WAKE_EVENTS,
+} from './constants.js'
+import { Copier } from './Copier.js'
+import { Drag } from './Drag.js'
+import { Fullscreen } from './Fullscreen.js'
 import {
 	buildPlugin,
 	resolveTargets,
@@ -12,18 +37,14 @@ import {
 	focusDropdownItem,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
+import { Sentinel } from './Sentinel.js'
+import { Sorter } from './Sorter.js'
+import { Time } from './Time.js'
 import { isBrowserElement } from './validators.js'
-import { Alert } from './Alert.js'
-import { Button } from './Button.js'
-import { Carousel } from './Carousel.js'
-import { Collapse } from './Collapse.js'
-import { Dropdown } from './Dropdown.js'
-import { Modal } from './Modal.js'
-import { Offcanvas } from './Offcanvas.js'
-import { Scrollspy } from './Scrollspy.js'
-import { Tab } from './Tab.js'
-import { Toast } from './Toast.js'
-import { Tip } from './Tip.js'
+import { Wake } from './Wake.js'
+import { isInstance } from '@orkestrel/contract'
+import { isFormError } from '@orkestrel/form'
+import { isTableError } from '@orkestrel/table'
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -395,4 +416,311 @@ export function createBootstrapPlugins(): readonly PluginInterface[] {
 		createToastPlugin(),
 		createTooltipPlugin(),
 	])
+}
+
+/**
+ * Creates the copy plugin without registering components or listeners.
+ * @remarks
+ * Routes the click of a `--copy` button to the element its `commandfor` attribute names, so a host
+ * that receives any other command gains no copier; the browser still dispatches the native
+ * `command` event on the host for the page's own listeners.
+ * @returns The frozen copy plugin.
+ * @example
+ * createCopierPlugin()
+ */
+export function createCopierPlugin(): PluginInterface<Copier> {
+	return buildPlugin<Copier>({
+		name: 'copier',
+		is: (value): value is Copier => isInstance(value, Copier),
+		create: (element, context) => new Copier(element, context),
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--copy"][commandfor]',
+				hosts: (trigger) => {
+					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
+					return host instanceof HTMLElement ? [host] : []
+				},
+				execute: (component) => {
+					void component.copy()
+				},
+			},
+		],
+	})
+}
+
+/**
+ * Creates the sortable-list plugin without registering components or listeners.
+ * @returns The frozen sortable-list plugin.
+ * @example
+ * createDragPlugin()
+ */
+export function createDragPlugin(): PluginInterface<Drag> {
+	return buildPlugin<Drag>({
+		name: 'drag',
+		is: (value): value is Drag => isInstance(value, Drag),
+		create: (element, context) => new Drag(element, context),
+		boot: { selector: '[data-vn-drag]' },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command][commandfor]',
+				hosts: (trigger) => {
+					const realm = trigger.ownerDocument.defaultView ?? window
+					if (!(trigger instanceof realm.HTMLButtonElement)) return []
+					const host = Reflect.has(trigger, 'commandForElement')
+						? trigger.commandForElement
+						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
+					if (!(host instanceof realm.HTMLElement) || !host.matches('[data-vn-drag]')) return []
+					// A transfer leaves the button naming the host the item left, so any host of the
+					// named group that holds the button's item serves the command.
+					const group = host.getAttribute('data-vn-drag')
+					let item = trigger.parentElement
+					while (item?.parentElement && !item.parentElement.matches('[data-vn-drag]'))
+						item = item.parentElement
+					const holder = item?.parentElement
+					return group &&
+						holder instanceof realm.HTMLElement &&
+						holder.getAttribute('data-vn-drag') === group
+						? [holder]
+						: [host]
+				},
+				execute: (component, interaction) => {
+					let item = interaction.trigger.parentElement
+					while (item && item.parentElement !== component.element) item = item.parentElement
+					if (interaction.event && isBrowserElement(item))
+						component.receive(interaction.event, item)
+				},
+			},
+			...[
+				'pointerdown',
+				'dragstart',
+				'dragenter',
+				'dragover',
+				'dragleave',
+				'drop',
+				'dragend',
+				'keydown',
+			].map<PluginRouteInput<Drag>>((event) => ({
+				event,
+				selector: ['dragenter', 'dragover', 'dragleave', 'drop'].includes(event)
+					? '[data-vn-drag], [data-vn-drag] > *'
+					: '[data-vn-drag] > *',
+				hosts: (trigger) => {
+					const host = trigger.matches('[data-vn-drag]') ? trigger : trigger.parentElement
+					return isBrowserElement(host) ? [host] : []
+				},
+				execute: (component, interaction) => {
+					if (interaction.event)
+						component.receive(
+							interaction.event,
+							isBrowserElement(interaction.trigger) ? interaction.trigger : component.element,
+						)
+				},
+			})),
+		],
+		clear: {
+			events: ['drop', 'dragend', 'keydown'],
+			execute: (event, context) => {
+				if (
+					event.type === 'keydown' &&
+					(!(event instanceof KeyboardEvent) || event.key !== 'Escape')
+				)
+					return
+				const target = event.target
+				const document =
+					target instanceof Node
+						? (target.ownerDocument ?? (target instanceof Document ? target : undefined))
+						: undefined
+				for (const host of document?.querySelectorAll<HTMLElement>('[data-vn-drag]') ?? [])
+					context.component(host)?.end(event.type !== 'keydown')
+			},
+		},
+	})
+}
+
+/**
+ * Creates the fullscreen plugin without registering components or listeners.
+ * @remarks
+ * Routes a --fullscreen button through commandForElement, preserves its native command event,
+ * and discovers every bound button in the host document after each change.
+ * @returns The frozen fullscreen plugin.
+ * @example
+ * createFullscreenPlugin()
+ */
+export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
+	return buildPlugin<Fullscreen>({
+		name: 'fullscreen',
+		is: (value): value is Fullscreen => isInstance(value, Fullscreen),
+		create: (element, context) => new Fullscreen(element, context),
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--fullscreen"][commandfor]',
+				hosts: (trigger) => {
+					const host = trigger instanceof HTMLButtonElement ? trigger.commandForElement : null
+					return host instanceof HTMLElement ? [host] : []
+				},
+				execute: (component) => {
+					void component.toggle()
+				},
+			},
+		],
+		clear: {
+			events: [FULLSCREEN_EVENTS.change],
+			execute: (event, context) => {
+				const host = event.target
+				if (!(host instanceof HTMLElement)) return
+				const component = context.component(host)
+				if (component === undefined) return
+				for (const button of host.ownerDocument.querySelectorAll(
+					'button[command="--fullscreen"][commandfor]',
+				)) {
+					if (button instanceof HTMLButtonElement && button.commandForElement === host)
+						button.setAttribute('aria-pressed', String(component.active))
+				}
+			},
+		},
+	})
+}
+
+/**
+ * Creates the unsaved-changes plugin without registering components or listeners.
+ * @returns The frozen unsaved-changes plugin.
+ * @example
+ * createSentinelPlugin()
+ */
+export function createSentinelPlugin(): PluginInterface<Sentinel> {
+	const plugin = buildPlugin<Sentinel>({
+		name: 'sentinel',
+		is: (value): value is Sentinel => isInstance(value, Sentinel),
+		create: (element, context) => {
+			const realm = element.ownerDocument.defaultView ?? window
+			if (!(element instanceof realm.HTMLFormElement))
+				throw new VeneerError('REGISTRY_COMPONENT', 'The sentinel host must be a form')
+			return new Sentinel(element, context)
+		},
+	})
+	const boot = Object.freeze<PluginBootInterface>({
+		selector: 'form[data-vn-sentinel]',
+		execute: (interaction) => {
+			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
+			try {
+				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
+					plugin.create(interaction.trigger, interaction.registry)
+			} catch (error) {
+				if (!isFormError(error)) throw error
+			}
+		},
+	})
+	return Object.freeze({
+		...plugin,
+		boot,
+		routes: Object.freeze(
+			['focusin', 'pointerdown', 'beforeinput', 'input', 'change', 'reset', 'submit'].map((event) =>
+				Object.freeze({ event, selector: boot.selector, execute: boot.execute }),
+			),
+		),
+	})
+}
+
+/**
+ * Creates the column sorting plugin without registering components or listeners.
+ * @returns The frozen column sorting plugin.
+ * @example
+ * createSorterPlugin()
+ */
+export function createSorterPlugin(): PluginInterface<Sorter> {
+	const plugin = buildPlugin<Sorter>({
+		name: 'sorter',
+		is: (value): value is Sorter => isInstance(value, Sorter),
+		create: (element, context) => {
+			const realm = element.ownerDocument.defaultView ?? window
+			if (!(element instanceof realm.HTMLTableElement))
+				throw new VeneerError('REGISTRY_COMPONENT', 'The sorter host must be a table')
+			return new Sorter(element, context)
+		},
+	})
+	const boot = Object.freeze<PluginBootInterface>({
+		selector: 'table.table[data-vn-sort]',
+		execute: (interaction) => {
+			if (interaction.signal?.aborted || !isBrowserElement(interaction.trigger)) return
+			try {
+				if (interaction.registry.component(plugin, interaction.trigger) === undefined)
+					plugin.create(interaction.trigger, interaction.registry)
+			} catch (error) {
+				if (!isTableError(error) && !(isVeneerError(error) && error.code === 'REGISTRY_COMPONENT'))
+					throw error
+			}
+		},
+	})
+	return Object.freeze({
+		...plugin,
+		boot,
+		routes: Object.freeze([
+			Object.freeze({ event: 'click', selector: boot.selector, execute: boot.execute }),
+		]),
+	})
+}
+
+/**
+ * Creates the relative-time plugin without registering components or listeners.
+ * @returns The frozen relative-time plugin.
+ * @example
+ * createTimePlugin()
+ */
+export function createTimePlugin(): PluginInterface<Time> {
+	return buildPlugin<Time>({
+		name: 'time',
+		is: (value): value is Time => isInstance(value, Time),
+		create: (element, context) => new Time(element, context),
+		boot: { selector: 'time[data-vn-time]' },
+	})
+}
+
+/**
+ * Creates the screen wake lock plugin without registering components or listeners.
+ * @remarks
+ * Routes --wake clicks through commandForElement and preserves native command delivery.
+ * @returns The frozen screen wake lock plugin.
+ * @example
+ * createWakePlugin()
+ */
+export function createWakePlugin(): PluginInterface<Wake> {
+	return buildPlugin<Wake>({
+		name: 'wake',
+		is: (value): value is Wake => isInstance(value, Wake),
+		create: (element, context) => new Wake(element, context),
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--wake"][commandfor]',
+				hosts: (trigger) => {
+					if (!isBrowserElement(trigger)) return []
+					const realm = trigger.ownerDocument.defaultView ?? window
+					const host = trigger instanceof realm.HTMLButtonElement ? trigger.commandForElement : null
+					return isBrowserElement(host) ? [host] : []
+				},
+				execute: (component) => {
+					void component.toggle()
+				},
+			},
+		],
+		clear: {
+			events: [WAKE_EVENTS.change, WAKE_EVENTS.error],
+			execute: (event, context) => {
+				const host = event.target
+				if (!isBrowserElement(host)) return
+				const component = context.component(host)
+				if (component === undefined) return
+				const realm = host.ownerDocument.defaultView ?? window
+				for (const button of host.ownerDocument.querySelectorAll(
+					'button[command="--wake"][commandfor]',
+				)) {
+					if (button instanceof realm.HTMLButtonElement && button.commandForElement === host)
+						button.setAttribute('aria-pressed', String(component.pressed))
+				}
+			},
+		},
+	})
 }

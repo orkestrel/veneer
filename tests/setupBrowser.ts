@@ -20,7 +20,7 @@ import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test
 import type { HarnessInterface } from '@orkestrel/test/browser'
 import type { Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
-import type { DragSlotInput, DragSlotResult } from '../src/browser/drags/types.js'
+import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
 import {
@@ -72,7 +72,7 @@ import manipulatorURL from 'bootstrap/js/src/dom/manipulator.js?url'
 import templateURL from 'bootstrap/js/src/util/template-factory.js?url'
 import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
-import { Placement } from '../src/browser/Placement.js'
+import { Placement } from '../src/browser/bootstrap/Placement.js'
 import {
 	Alert,
 	Button,
@@ -645,7 +645,7 @@ export const DRAG_HOST_CASES = Object.freeze([
 
 /** Supplies authored family proof text, including the composition proof itself. */
 export const BROWSER_PROOFS = Object.freeze(
-	import.meta.glob('./src/browser/*.test.ts', { eager: true, query: '?raw', import: 'default' }),
+	import.meta.glob('./src/browser/**/*.test.ts', { eager: true, query: '?raw', import: 'default' }),
 )
 
 /** Records update requests while executing the real placement lifetime. */

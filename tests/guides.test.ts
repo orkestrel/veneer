@@ -150,7 +150,7 @@ await new GuideCommand({
 	describe('guide claims', () => {
 		it('veneer guide copier result row names every error the copier reports', () => {
 			const guide = requireValue(files['guides/veneer.md'])
-			const source = requireValue(files['src/browser/copiers/Copier.ts'])
+			const source = requireValue(files['src/browser/Copier.ts'])
 			const row = requireValue(/^\| `result\.vn\.copier` .*$/mu.exec(guide)?.[0])
 			const names = [...source.matchAll(/'(\w+Error)',?\s*\)/gu)].map((match) => match[1])
 			expect(names).toEqual(['NotAllowedError', 'NotSupportedError', 'UnknownError'])
