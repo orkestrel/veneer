@@ -410,6 +410,9 @@ describe('showcase mount', () => {
 		}
 		expect(await readReferenceIsolation(field)).toEqual([])
 		expect(document.querySelector('iframe[title="Published sheet isolation"]')).toBeNull()
+		await clickContents('Tables')
+		const cell = requireValue(page.getByRole('cell').elements().find(isRendered))
+		expect(await readReferenceIsolation(cell)).toEqual([])
 	})
 
 	it('opens Contents idempotently and folds it after a section pick', async () => {

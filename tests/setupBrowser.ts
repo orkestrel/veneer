@@ -995,7 +995,7 @@ export async function clickContents(name: string): Promise<void> {
 	await page
 		.getByRole('region', { name: 'Contents', exact: true })
 		.getByRole('link', { name, exact: true })
-		.click()
+		.click({ timeout: COMPONENT_WAIT.budget })
 	await waitForCondition(
 		'the destination is active',
 		() => document.title.includes(name),
@@ -1034,6 +1034,11 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 	document.body.append(frame)
 	try {
 		const isolated = requireValue(frame.contentDocument)
+		isolated.open()
+		isolated.write('<!doctype html><html><head></head><body></body></html>')
+		isolated.close()
+		if (isolated.compatMode !== 'CSS1Compat')
+			throw new Error('Isolation document is not in standards mode')
 		isolated.documentElement.setAttribute(
 			'data-bs-theme',
 			requireValue(document.documentElement.getAttribute('data-bs-theme')),
@@ -2018,6 +2023,27 @@ export async function executeShowcaseHarness(
 const componentRegions = new Map<string, Pick<ComponentSpecimen, 'buttons' | 'tabs'>>()
 const disclosureBursts = new WeakMap<ComponentSpecimen, number>()
 
+/** Dismisses preceding live dialogs through their visible controls before a specimen changes.
+ * @param except - The current specimen dialog to leave in its declared state.
+ */
+export async function closeComponentDialogs(except?: Element): Promise<void> {
+	for (const open of page.getByRole('dialog').elements()) {
+		if (open === except || !isRendered(open)) continue
+		const dismiss = page
+			.getByRole('dialog', { name: readName(open), exact: true })
+			.getByRole('button')
+			.elements()
+			.find((button) => button.hasAttribute('data-bs-dismiss') && isReachable(button))
+		await clickDialogControl(readName(open), readName(requireValue(dismiss)))
+		await waitForCondition('the preceding dialog closes', () => !isRendered(open), COMPONENT_WAIT)
+		await waitForCondition(
+			'the preceding backdrop closes',
+			() => collectOverlays().length === 0,
+			COMPONENT_WAIT,
+		)
+	}
+}
+
 /**
  * Reuses the mounted showcase, restoring a specimen removed by alert dismissal.
  * @param scenario - The table row whose specimen is required.
@@ -2028,7 +2054,17 @@ export async function buildComponent(
 	scenario: ComponentScenario,
 	variant: JourneyVariant,
 ): Promise<ComponentSpecimen> {
-	if (mounted !== undefined) await enterShowcaseRegion(scenario.specimen.region)
+	if (mounted !== undefined) {
+		const title =
+			scenario.specimen.region === 'Live examples' ? 'Live components' : scenario.specimen.region
+		if (
+			document
+				.querySelector('[data-workbench-screen]:not([hidden])')
+				?.getAttribute('data-workbench-title') !== title
+		)
+			await closeComponentDialogs()
+		await enterShowcaseRegion(scenario.specimen.region)
+	}
 	if (
 		mounted === undefined ||
 		((scenario.arrange === arrangeAlertVisibility ||
@@ -2686,7 +2722,7 @@ async function actOnDropdownControl(context: ComponentSpecimen, event: string): 
 	try {
 		if (event === 'outside') {
 			if (context.dialog !== undefined) await clickDialogControl(context.dialog, 'Done')
-			else await page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).click()
+			else await page.getByRole('heading', { name: context.region, exact: true, level: 1 }).click()
 		} else if (requireValue(context.options).includes(event))
 			await clickAccessibleWithin(context.region, context.role ?? 'link', event)
 		else await actOnComponentButton(context, event)
@@ -2809,7 +2845,7 @@ async function assertTipVisibility(context: ComponentSpecimen, state: string): P
 }
 
 async function arrangeTooltipVisibility(context: ComponentSpecimen, state: string): Promise<void> {
-	await page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).click()
+	await page.getByRole('heading', { name: context.region, exact: true, level: 1 }).click()
 	await assertTipVisibility(context, 'hidden')
 	if (state === 'shown') {
 		if (context.focused) {
@@ -2832,7 +2868,7 @@ async function actOnTipControl(context: ComponentSpecimen, event: string): Promi
 	try {
 		if (event === 'hover') await hoverAccessible('button', context.control)
 		else if (event === 'leave')
-			await page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).hover()
+			await page.getByRole('heading', { name: context.region, exact: true, level: 1 }).hover()
 		else if (event === 'focus') {
 			await clickContents('Tooltips')
 			await traverseAccessibleWithin(context.region, 'button', context.control)
@@ -3477,21 +3513,7 @@ async function assertOverlayVisibility(context: ComponentSpecimen, state: string
 
 async function arrangeOverlayVisibility(context: ComponentSpecimen, state: string): Promise<void> {
 	const host = readOverlayHost(context)
-	for (const open of page.getByRole('dialog').elements()) {
-		if (open === host || !isRendered(open)) continue
-		const dismiss = page
-			.getByRole('dialog', { name: readName(open), exact: true })
-			.getByRole('button')
-			.elements()
-			.find((button) => button.hasAttribute('data-bs-dismiss') && isReachable(button))
-		await clickDialogControl(readName(open), readName(requireValue(dismiss)))
-		await waitForCondition('the preceding dialog closes', () => !isRendered(open), COMPONENT_WAIT)
-		await waitForCondition(
-			'the preceding backdrop closes',
-			() => collectOverlays().length === 0,
-			COMPONENT_WAIT,
-		)
-	}
+	await closeComponentDialogs(host)
 	if (readOverlayVisibility(context) !== state) {
 		if (state === 'shown') await clickAccessibleWithin(context.region, 'button', context.control)
 		else await clickDialogControl(requireValue(context.dialog), requireValue(context.options?.[0]))

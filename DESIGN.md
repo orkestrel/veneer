@@ -22,6 +22,6 @@ From md, the primary header links appear. At Bootstrap lg (992 px), the same nav
 
 Visual acceptance requires captured light/dark, 1280/390 states plus focused 320 and lg-boundary readings. Source inspection alone does not establish acceptance.
 
-Settings uses Workspace and Updates groups, an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. A short local-device explanation precedes the form. Ordinary feedback reserves a line and expands for longer errors without clipping. Native digest popup geometry remains platform-owned.
+Settings uses Workspace and Updates groups, an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. A short local-device explanation precedes the form. Ordinary feedback reserves a line; email reserves room for the combined model and native messages so validation keeps the first Save click stable. Longer errors expand without clipping. Native digest popup geometry remains platform-owned.
 
 Board separates Move/Edit from joined Order and Stage arrow groups. Complete accessible movement names include the card title. Disabled edges remain visible; column counts derive from accepted card arrays. Records shows the stable WK identity under each title, text-bearing status pills, and an always-present Undo control in a separate bulk strip.
