@@ -166,7 +166,7 @@ Publication stays a separate decision.
 
 ## Next
 
-The earlier 2026-10-11 pivot replaced the browser-API catalog as the delivery order. That implementation and integrated audit are complete; independent release gates and registry publication remain open. The user reopened showcase design on 2026-10-11. Its Overview opening, focused task destinations, retained reference destinations, native hash navigation, and mounted-state continuity are implemented; coordinated journey/capture runs, independent rendered review, and gates remain pending. See the [audit](AUDIT.md) for prior-art research and verification limits, the [guide](guides/veneer.md) for implemented behavior, and the [design](DESIGN.md) and [behavior contract](UX-CONTRACT.md) for the reopened showcase contract.
+The earlier 2026-10-11 pivot replaced the browser-API catalog as the delivery order. That implementation and integrated audit are complete; independent release gates and registry publication remain open. The user reopened showcase design on 2026-10-11. Its Overview opening, focused task destinations, retained reference destinations, native hash navigation, and mounted-state continuity are implemented. The complete journey/capture replay passed. Independent review identified descendant-arrival and narrow Records layout repairs; arrival is corrected, while Records, repair captures, rendered acceptance and final gates remain pending. See the [audit](AUDIT.md) for prior-art research and verification limits, the [guide](guides/veneer.md) for implemented behavior, and the [design](DESIGN.md) and [behavior contract](UX-CONTRACT.md) for the reopened showcase contract.
 
 The earlier pivot's completed implementation units are:
 

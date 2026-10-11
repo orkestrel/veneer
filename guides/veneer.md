@@ -2916,7 +2916,7 @@ traversal establishes reachability separately from the retained population's cen
 Statechart families retain their disabled, frozen, accepted, and refused outcomes.
 
 When the portfolio case runs and its placement checks pass, it writes the
-`tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the banner and the Contents region, the focus
+`tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the whole screen, the focus
 order of the banner, the matrix case's resolved values, the journal of journey steps and the
 page's console output and uncaught errors, and the names of the captures the run wrote.
 
@@ -3012,8 +3012,8 @@ The shared cases run a single time at each width, in opposite color modes. The
 color mode its variant sets, so the pair reads both modes. The `touch` entry of the
 `JOURNEY_PLACEMENTS` constant runs the `moves a parcel across the board by touch at phone width`
 case in `light-390` alone; that case sets its own 384 × 854 viewport and reads no color mode. The
-`reaches every rendered enabled control through its native Tab and pointer routes` case is the
-control reach case, and the
+`reaches every rendered enabled control through its native Tab and pointer routes in %s` cases
+check control reach separately for each destination. The
 `keeps every shipped disabled engine route unchanged after activation` case is the disabled route
 case. The component tables read no color mode and spread over the variants to balance run
 time. The `offcanvas` table runs at 1280 px because its 400 px start panel covers a 390 px viewport

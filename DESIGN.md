@@ -1,6 +1,6 @@
 # Veneer workbench
 
-Veneer is a developer workbench for trying working Bootstrap compositions and inspecting the complete component and utility reference. The Board is the arrival task. Settings and Records demonstrate editing and comparison without implying a server or an account.
+Veneer is a developer workbench for trying working Bootstrap compositions and inspecting the complete component and utility reference. Overview is the arrival, with the shared Board beneath its opening. Settings and Records demonstrate editing and comparison without implying a server or an account.
 
 ## Visual direction
 
