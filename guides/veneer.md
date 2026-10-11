@@ -2536,7 +2536,15 @@ Bootstrap modal. Settings' Workspace preferences task borrows a Form document th
 binding. Form owns values, validation, touched and dirty state, reset, and submitted receipts;
 Settings owns device persistence and acknowledges a receipt only after its readwrite transaction
 completes. Concurrent revision conflicts preserve the draft and offer Reload saved preferences;
-newer edits made during Save stay dirty. Records' Review the work task delegates row data, sorting,
+newer edits made during Save stay dirty. If initial storage access fails, Settings opens an editable
+default Form, disables Save, and reports that changes cannot be saved and will be lost when the
+page closes. Typing and Discard retain that status. Retry checks storage with the fields editable
+and Save, Retry, and Discard disabled. A successful Retry adopts saved values for a pristine draft;
+for a dirty draft it preserves the latest edits, cleared answers, and touched feedback against the
+loaded baseline without acknowledging a save. Reload explicitly replaces the draft. Malformed
+stored preferences remain protected until Reset saved preferences; recovery preserves an existing
+fallback draft. A failed save retains its draft and Retry submits its current values.
+Records' Review the work task delegates row data, sorting,
 filtering, selection, expansion, and pagination to Table managers. Stable record IDs remain visible,
 and selection persists across pages. Bulk review updates the session rows and enables Undo;
 Reset example restores the sample.

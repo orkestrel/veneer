@@ -26,6 +26,7 @@ export type PreferenceFailure = 'invalid' | 'conflict' | 'storage' | 'canceled' 
 /** Names the Settings feedback states outside the form document. */
 export type SettingsState =
 	| 'loading'
+	| 'unavailable'
 	| 'ready'
 	| 'saving'
 	| 'saved'

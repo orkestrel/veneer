@@ -22,6 +22,7 @@ export class Settings {
 	#saving: FormSubmission | undefined
 	#state: SettingsState = 'loading'
 	#canceling = false
+	#reading = false
 	#destroyed = false
 	#listeners = new AbortController()
 	#ready: Promise<void>
@@ -53,7 +54,8 @@ export class Settings {
 				if (event.target.closest('[data-settings-reload]') !== null) void this.#load()
 				if (event.target.closest('[data-settings-recover]') !== null) void this.#recover()
 				if (event.target.closest('[data-settings-retry]') !== null) {
-					if (this.#document === undefined) void this.#load()
+					if (this.#state === 'unavailable') void this.#load(true)
+					else if (this.#document === undefined) void this.#load()
 					else this.#form.requestSubmit()
 				}
 			},
@@ -66,7 +68,7 @@ export class Settings {
 	get element(): HTMLElement {
 		return this.#element
 	}
-	/** Exposes the loaded form document; absent before a successful load. */
+	/** Exposes the editable document after loading or a device-storage refusal. */
 	get document(): FormInterface | undefined {
 		return this.#document
 	}
@@ -91,57 +93,84 @@ export class Settings {
 		this.#content.remove()
 	}
 
-	async #load(): Promise<void> {
-		if (this.#destroyed || this.#saving !== undefined) return
+	async #load(retain = false): Promise<void> {
+		if (this.#destroyed || this.#saving !== undefined || this.#reading) return
+		this.#reading = true
 		this.#state = 'loading'
 		this.#render()
+		let record: PreferenceRecord | undefined
 		try {
-			const record = await this.#preferences.read()
-			if (this.#destroyed) return
-			this.#adapter?.destroy()
-			this.#document?.destroy()
-			this.#record = record
-			this.#fields.disabled = false
-			this.#document = new Form(PREFERENCES_SCHEMA, {
-				...(record === undefined ? {} : { values: record.values }),
-				messages: {
-					required: 'Enter a value for this field.',
-					email: 'Enter a valid email address.',
-				},
-				on: {
-					fill: () => this.#render(),
-					clear: () => {
-						if (this.#state !== 'conflict' && this.#state !== 'invalid') this.#state = 'ready'
-						this.#render()
-					},
-				},
-			})
-			const feedback = new Map<string, HTMLElement>()
-			for (const destination of this.#content.querySelectorAll<HTMLElement>(
-				'[data-settings-feedback]',
-			)) {
-				const name = destination.dataset.settingsFeedback
-				if (name !== undefined) feedback.set(name, destination)
-			}
-			const summary = this.#content.querySelector<HTMLElement>('[data-settings-summary]')
-			this.#adapter = createVeneerForm(this.#form, this.#document, {
-				binding: {
-					feedback,
-					...(summary === null ? {} : { summary }),
-					on: {
-						submit: (receipt) => {
-							void this.#save(receipt)
-						},
-					},
-				},
-			})
-			this.#state = 'ready'
+			record = await this.#preferences.read()
 		} catch (error) {
 			if (this.#destroyed) return
 			this.#state =
-				error instanceof PreferenceError && error.code === 'invalid' ? 'invalid' : 'failed'
+				error instanceof PreferenceError && error.code === 'invalid' ? 'invalid' : 'unavailable'
+			if (this.#state === 'unavailable' && this.#document === undefined) this.#compose(undefined)
+			this.#render()
+			return
+		} finally {
+			this.#reading = false
 		}
+		if (this.#destroyed) return
+		this.#compose(record, retain)
+		this.#state = 'ready'
 		this.#render()
+	}
+
+	#compose(record: PreferenceRecord | undefined, retain = false): void {
+		const values = retain && this.#document?.dirty === true ? this.#document.values : undefined
+		const touched = retain ? this.#document?.touched : undefined
+		this.#adapter?.destroy()
+		this.#document?.destroy()
+		this.#adapter = undefined
+		this.#document = undefined
+		this.#record = record
+		this.#fields.disabled = false
+		const document = new Form(PREFERENCES_SCHEMA, {
+			...(record === undefined ? {} : { values: record.values }),
+			messages: {
+				required: 'Enter a value for this field.',
+				email: 'Enter a valid email address.',
+			},
+			on: {
+				fill: () => this.#render(),
+				clear: () => {
+					if (
+						this.#state !== 'conflict' &&
+						this.#state !== 'invalid' &&
+						this.#state !== 'unavailable' &&
+						this.#state !== 'loading'
+					)
+						this.#state = 'ready'
+					this.#render()
+				},
+			},
+		})
+		this.#document = document
+		if (values !== undefined)
+			for (const field of document.schema.fields) document.fill(field.name, values[field.name])
+		if (touched !== undefined) for (const name of touched) document.touch(name)
+		const feedback = new Map<string, HTMLElement>()
+		for (const destination of this.#content.querySelectorAll<HTMLElement>(
+			'[data-settings-feedback]',
+		)) {
+			const name = destination.dataset.settingsFeedback
+			if (name !== undefined) feedback.set(name, destination)
+		}
+		const summary = this.#content.querySelector<HTMLElement>('[data-settings-summary]')
+		try {
+			this.#adapter = createVeneerForm(this.#form, document, {
+				binding: {
+					feedback,
+					...(summary === null ? {} : { summary }),
+					on: { submit: (receipt) => void this.#save(receipt) },
+				},
+			})
+		} catch (error) {
+			document.destroy()
+			this.#document = undefined
+			throw error
+		}
 	}
 
 	async #save(receipt: FormSubmission): Promise<void> {
@@ -154,7 +183,12 @@ export class Settings {
 			this.#saving !== undefined
 		)
 			return
-		if (this.#state === 'loading' || this.#state === 'conflict' || this.#state === 'invalid') {
+		if (
+			this.#state === 'loading' ||
+			this.#state === 'unavailable' ||
+			this.#state === 'conflict' ||
+			this.#state === 'invalid'
+		) {
 			document.abort(receipt)
 			return
 		}
@@ -202,13 +236,14 @@ export class Settings {
 		this.#render()
 		try {
 			await this.#preferences.recover()
-			await this.#load()
 		} catch (error) {
 			if (this.#destroyed) return
 			this.#state =
 				error instanceof PreferenceError && error.code === 'conflict' ? 'conflict' : 'invalid'
 			this.#render()
+			return
 		}
+		await this.#load(true)
 	}
 
 	#render(): void {
@@ -216,35 +251,38 @@ export class Settings {
 		const pending = this.#saving !== undefined
 		this.#status.textContent =
 			this.#state === 'loading'
-				? 'Loading preferences…'
-				: pending
-					? this.#canceling
-						? 'Canceling save…'
-						: 'Saving on this device… You can keep editing.'
-					: this.#state === 'failed'
-						? this.#document === undefined
-							? 'Preferences could not be loaded on this device. Retry to try again.'
-							: 'Changes could not be saved on this device. Your draft is unchanged.'
-						: this.#state === 'invalid'
-							? 'Saved preferences are unreadable. They have not been changed.'
-							: this.#state === 'conflict'
-								? 'Saved preferences changed while you were editing. Your draft is unchanged. Reload to use the saved preferences.'
-								: this.#state === 'canceled'
-									? 'Saving canceled. Your changes are still here.'
-									: this.#state === 'saved'
-										? dirty
-											? 'Saved on this device. Newer changes are not saved.'
-											: 'Saved on this device'
-										: dirty
-											? 'Unsaved changes'
-											: this.#record === undefined
-												? 'No saved preferences on this device yet.'
-												: 'No unsaved changes'
+				? this.#document === undefined
+					? 'Loading preferences…'
+					: 'Checking device storage… You can keep editing.'
+				: this.#state === 'unavailable'
+					? 'Device storage is unavailable. You can edit, but changes cannot be saved and will be lost when this page closes.'
+					: pending
+						? this.#canceling
+							? 'Canceling save…'
+							: 'Saving on this device… You can keep editing.'
+						: this.#state === 'failed'
+							? 'Changes could not be saved on this device. Your draft is unchanged.'
+							: this.#state === 'invalid'
+								? 'Saved preferences are unreadable. They have not been changed.'
+								: this.#state === 'conflict'
+									? 'Saved preferences changed while you were editing. Your draft is unchanged. Reload to use the saved preferences.'
+									: this.#state === 'canceled'
+										? 'Saving canceled. Your changes are still here.'
+										: this.#state === 'saved'
+											? dirty
+												? 'Saved on this device. Newer changes are not saved.'
+												: 'Saved on this device'
+											: dirty
+												? 'Unsaved changes'
+												: this.#record === undefined
+													? 'No saved preferences on this device yet.'
+													: 'No unsaved changes'
 		for (const button of this.#content.querySelectorAll<HTMLButtonElement>('button')) {
 			if (button.hasAttribute('data-settings-save')) {
 				button.disabled =
 					pending ||
 					this.#state === 'loading' ||
+					this.#state === 'unavailable' ||
 					this.#state === 'invalid' ||
 					this.#state === 'conflict'
 				button.setAttribute('aria-busy', String(pending))
@@ -255,7 +293,13 @@ export class Settings {
 				button.hidden = !pending
 				button.disabled = this.#canceling
 			}
-			if (button.hasAttribute('data-settings-retry')) button.hidden = this.#state !== 'failed'
+			if (button.hasAttribute('data-settings-retry')) {
+				button.hidden =
+					this.#state !== 'failed' &&
+					this.#state !== 'unavailable' &&
+					!(this.#state === 'loading' && this.#document !== undefined)
+				button.disabled = pending || this.#state === 'loading'
+			}
 			if (button.hasAttribute('data-settings-reload')) {
 				button.hidden = this.#record === undefined && this.#state !== 'conflict'
 				button.disabled = pending || this.#state === 'loading'

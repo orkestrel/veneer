@@ -1952,6 +1952,60 @@ describe('showcase journeys', () => {
 		}
 	}, 60_000)
 
+	it('transports unavailable Settings through native editing, save refusal and Retry without losing the draft', async () => {
+		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		const foreign = await openPreferenceFixture(PREFERENCES_DATABASE, 'id', 2)
+		foreign.close()
+		const reader = new Preferences(PREFERENCES_DATABASE)
+		try {
+			await buildJourney(OWN, false)
+			await clickContents('Settings')
+			expect(readPerception('Workspace preferences')).toContain(
+				'Device storage is unavailable. You can edit, but changes cannot be saved and will be lost when this page closes.',
+			)
+			await traverseAccessible('Workspace display name (required)')
+			await typeAccessible('Workspace display name (required)', 'Preview draft')
+			await typeAccessible('Contact email (required)', 'preview@example.test')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
+			expect(readRefusal('button', 'Save changes')).toBe(
+				'Interactive target "Save changes" is not visible and focus-reachable',
+			)
+			await pressKeys('{Enter}')
+			expect(readPerception('Workspace preferences')).toContain('Device storage is unavailable.')
+			await clickAccessible('Retry')
+			await waitForText(
+				'refused Retry retains unavailable editing',
+				() => readPerception('Workspace preferences'),
+				'Device storage is unavailable.',
+			)
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
+			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await clickAccessible('Retry')
+			await waitForText(
+				'storage Retry preserves the unsaved draft',
+				() => readPerception('Workspace preferences'),
+				'Unsaved changes',
+				{ absent: 'Device storage is unavailable.' },
+			)
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
+			expect(readValue('textbox', 'Contact email (required)')).toBe('preview@example.test')
+			expect(await reader.read()).toBeUndefined()
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+			await waitForText(
+				'recovered storage acknowledges the real save',
+				() => readPerception('Workspace preferences'),
+				'Saved on this device',
+				{ absent: 'Unsaved changes' },
+			)
+			expect((await reader.read())?.values.name).toBe('Preview draft')
+			proven.add('Transport')
+		} finally {
+			reader.destroy()
+			destroyShowcase()
+			await deletePreferenceFixture(PREFERENCES_DATABASE)
+		}
+	}, 60_000)
+
 	it('transports Settings through actual transaction failure and visible Retry', async () => {
 		const start = JOURNAL.steps.length
 		await deletePreferenceFixture(PREFERENCES_DATABASE)

@@ -1,13 +1,19 @@
+import type { FormSubmission } from '@orkestrel/form'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import appSheet from '../../../app/browser/styles.css?raw'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
+	clickAccessible,
+	pressKeys,
+	readRefusal,
+	readValue,
 	readContrast,
 	readLayers,
 	readStyle,
 	traverseAccessible,
+	typeAccessible,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
@@ -95,7 +101,7 @@ describe('Settings', () => {
 		},
 	)
 
-	it('settles a real load failure visibly and Retry loads after storage is repaired', async () => {
+	it('keeps unavailable storage editable and refuses Save, Enter and repeated Retry without losing the draft', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const foreign = await openPreferenceFixture(database, 'id', 2)
 		foreign.close()
@@ -104,15 +110,203 @@ describe('Settings', () => {
 		const settings = new Settings(host, { database })
 		try {
 			await expect(settings.ready).resolves.toBeUndefined()
-			expect(settings.document).toBeUndefined()
-			expect(host.textContent).toContain('Preferences could not be loaded on this device')
-			expect(host.querySelector('[data-settings-fields]')?.hasAttribute('disabled')).toBe(true)
-			await deletePreferenceFixture(database)
-			await userEvent.click(
-				requireValue(host.querySelector<HTMLButtonElement>('[data-settings-retry]')),
+			const document = requireValue(settings.document)
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const unavailable =
+				'Device storage is unavailable. You can edit, but changes cannot be saved and will be lost when this page closes.'
+			expect(status.textContent).toBe(unavailable)
+			expect(host.querySelector('[data-settings-fields]')?.hasAttribute('disabled')).toBe(false)
+			await typeAccessible('Workspace display name (required)', 'Unsaved draft')
+			await typeAccessible('Contact email (required)', 'draft@example.test')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Unsaved draft')
+			expect(document.values.name).toBe('Unsaved draft')
+			expect(document.dirty).toBe(true)
+			expect(readRefusal('button', 'Save changes')).toBe(
+				'Interactive target "Save changes" is not visible and focus-reachable',
 			)
-			await waitForCondition('load recovery', () => settings.document !== undefined)
+			await pressKeys('{Enter}')
+			expect(document.pending).toBeUndefined()
+			const preparations = createRecorder<readonly [FormSubmission]>()
+			document.emitter.on('prepare', preparations.handler)
+			requireValue(host.querySelector<HTMLFormElement>('form')).requestSubmit()
+			expect(preparations.count).toBe(1)
+			expect(requireValue(preparations.calls[0]?.[0]).signal.aborted).toBe(true)
+			expect(document.pending).toBeUndefined()
+			expect(document.baseline.name).toBe('My workspace')
+			expect(status.textContent).toBe(unavailable)
+			await clickAccessible('Discard changes')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
+			expect(document.dirty).toBe(false)
+			expect(status.textContent).toBe(unavailable)
+			await typeAccessible('Workspace display name (required)', 'Retained retry draft')
+			for (const attempt of ['first', 'repeated']) {
+				await clickAccessible('Retry')
+				await waitForCondition(`${attempt} refused read`, () => status.textContent === unavailable)
+				expect(settings.document).toBe(document)
+				expect(document.values.name).toBe('Retained retry draft')
+				expect(readValue('textbox', 'Workspace display name (required)')).toBe(
+					'Retained retry draft',
+				)
+			}
+			await deletePreferenceFixture(database)
+			const reader = new Preferences(database)
+			try {
+				expect(await reader.read()).toBeUndefined()
+			} finally {
+				reader.destroy()
+			}
+		} finally {
+			settings.destroy()
+			host.remove()
+			await deletePreferenceFixture(database)
+		}
+	})
+
+	it('recovers unavailable storage against the saved baseline while preserving cleared answers and edits during Retry', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'id', 2)
+		foreign.close()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const original = requireValue(settings.document)
+			await typeAccessible('Workspace display name (required)', 'Draft before Retry')
+			await typeAccessible('Contact email (required)', '')
+			await clickAccessible('Digest cadence')
+			expect(original.values.email).toBeUndefined()
+			expect(original.touched.has('email')).toBe(true)
+			await deletePreferenceFixture(database)
+			await writePreferenceFixture(database, {
+				id: 'workspace',
+				version: 1,
+				revision: 1,
+				values: {
+					name: 'Saved workspace',
+					email: 'saved@example.test',
+					summary: 'Saved summary',
+					cadence: 'daily',
+					notifications: ['mentions'],
+				},
+			})
+			const block = await holdPreferenceFixture(database)
+			try {
+				await clickAccessible('Retry')
+				expect(host.querySelector('[data-settings-status]')?.textContent).toBe(
+					'Checking device storage… You can keep editing.',
+				)
+				for (const name of ['Save changes', 'Retry', 'Discard changes'])
+					expect(readRefusal('button', name)).toBe(
+						`Interactive target "${name}" is not visible and focus-reachable`,
+					)
+				await typeAccessible('Workspace display name (required)', 'Edited during Retry')
+				await typeAccessible('Contact email (required)', 'pending@example.test')
+				await pressKeys('{Enter}')
+				requireValue(host.querySelector<HTMLFormElement>('form')).requestSubmit()
+				expect(original.pending).toBeUndefined()
+				await typeAccessible('Contact email (required)', '')
+				await clickAccessible('Digest cadence')
+				block.release()
+				await block.done
+				await waitForCondition('Retry replaces the baseline', () => settings.document !== original)
+				const recovered = requireValue(settings.document)
+				expect(original.status).toBe('abandoned')
+				expect(recovered.baseline.name).toBe('Saved workspace')
+				expect(recovered.baseline.email).toBe('saved@example.test')
+				expect(recovered.values.name).toBe('Edited during Retry')
+				expect(recovered.values.email).toBeUndefined()
+				expect(recovered.values.summary).toBeUndefined()
+				expect(recovered.values.cadence).toBe('weekly')
+				expect(recovered.values.notifications).toEqual([])
+				expect(recovered.dirty).toBe(true)
+				expect(recovered.touched.has('email')).toBe(true)
+				expect(host.querySelector('[name=email]')?.getAttribute('aria-invalid')).toBe('true')
+				expect(readValue('textbox', 'Contact email (required)')).toBe('')
+				expect(readValue('textbox', 'Summary (optional)')).toBe('')
+				expect(host.querySelector('[data-settings-status]')?.textContent).toBe('Unsaved changes')
+				await clickAccessible('Discard changes')
+				expect(readValue('textbox', 'Contact email (required)')).toBe('saved@example.test')
+				expect(recovered.dirty).toBe(false)
+			} finally {
+				block.release()
+				await block.done
+			}
+		} finally {
+			settings.destroy()
+			host.remove()
+			await deletePreferenceFixture(database)
+		}
+	})
+
+	it('retains an unavailable fallback draft through malformed storage and explicit recovery', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'id', 2)
+		foreign.close()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		const reader = new Preferences(database)
+		try {
+			await settings.ready
+			const fallback = requireValue(settings.document)
+			await typeAccessible('Workspace display name (required)', 'Recovery draft')
+			await deletePreferenceFixture(database)
+			await writePreferenceFixture(database, { id: 'workspace', version: 99 })
+			await clickAccessible('Retry')
+			await waitForCondition(
+				'malformed storage is protected',
+				() => host.textContent?.includes('Saved preferences are unreadable') === true,
+			)
+			expect(settings.document).toBe(fallback)
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Recovery draft')
+			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
+			await clickAccessible('Reset saved preferences')
+			await waitForCondition('recovery replaces the baseline', () => settings.document !== fallback)
+			expect(settings.document?.values.name).toBe('Recovery draft')
+			expect(settings.document?.dirty).toBe(true)
+			expect(await reader.read()).toBeUndefined()
+		} finally {
+			settings.destroy()
+			reader.destroy()
+			host.remove()
+			await deletePreferenceFixture(database)
+		}
+	})
+
+	it('adopts the saved values after pristine unavailable Retry without acknowledging a submission', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		const foreign = await openPreferenceFixture(database, 'id', 2)
+		foreign.close()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const fallback = requireValue(settings.document)
+			expect(fallback.dirty).toBe(false)
+			await deletePreferenceFixture(database)
+			await writePreferenceFixture(database, {
+				id: 'workspace',
+				version: 1,
+				revision: 1,
+				values: {
+					name: 'Saved workspace',
+					email: 'saved@example.test',
+					cadence: 'daily',
+					notifications: ['mentions'],
+				},
+			})
+			await clickAccessible('Retry')
+			await waitForCondition(
+				'pristine Retry loads the baseline',
+				() => settings.document !== fallback,
+			)
+			expect(settings.document?.values).toEqual(settings.document?.baseline)
 			expect(settings.document?.dirty).toBe(false)
+			expect(settings.document?.pending).toBeUndefined()
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Saved workspace')
+			expect(host.querySelector('[data-settings-status]')?.textContent).toBe('No unsaved changes')
 		} finally {
 			settings.destroy()
 			host.remove()
