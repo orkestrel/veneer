@@ -92,6 +92,7 @@ import {
 	THEME_LABELS,
 	THEME_SCENARIOS,
 	buildJourney,
+	buildShowcase,
 	buildComponent,
 	collectContrastSubjects,
 	enterShowcaseRegion,
@@ -124,6 +125,9 @@ const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
+	'overview-descendant',
+	'modal-descendant',
+	'editor-descendant',
 	'contents-drawer',
 	'contents-index',
 	'board',
@@ -193,6 +197,77 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('arrives through native descendant entry with visible focus and closed component ownership', async () => {
+		await buildJourney(OWN, CAPTURE)
+		for (const id of ['overview-title', 'example-modal', 'board-editor']) {
+			destroyShowcase()
+			// The initial fragment is the entry fixture, before the real application mounts.
+			history.replaceState(null, '', `#${id}`)
+			await buildShowcase()
+			const owner =
+				id === 'overview-title' ? 'overview' : id === 'example-modal' ? 'live-components' : 'board'
+			const name =
+				id === 'overview-title'
+					? 'Bootstrap. Put to work.'
+					: id === 'example-modal'
+						? 'Live components'
+						: 'Plan a release'
+			const state =
+				id === 'overview-title'
+					? 'overview-descendant'
+					: id === 'example-modal'
+						? 'modal-descendant'
+						: 'editor-descendant'
+			await waitForCondition(
+				'native descendant arrival focuses its visible heading',
+				() => document.activeElement?.id === `${owner}-title`,
+			)
+			const heading = page.getByRole('heading', { name, exact: true }).element()
+			expect(document.activeElement).toBe(heading)
+			expect(readRole(heading)).toBe('heading')
+			expect(readFocus()).toBe(id === 'overview-title' ? 'Bootstrap.\nPut to work.' : name)
+			expect(isRendered(heading)).toBe(true)
+			expect(location.hash).toBe(`#${id}`)
+			expect(document.title).toBe(
+				`${id === 'overview-title' ? 'Overview' : id === 'example-modal' ? 'Live components' : 'Board'} · ${TITLE}`,
+			)
+			expect(document.querySelector(`a[href="#${owner}"][aria-current="location"]`)).not.toBeNull()
+			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
+			if (id === 'overview-title') {
+				assert.include(readPerception('Plan a release'), 'Board ready.')
+			} else {
+				assert.isFalse(isRendered(requireValue(document.getElementById(id))))
+				assert.equal(
+					readRefusal('button', id === 'example-modal' ? 'Close dialog' : 'Close card editor'),
+					`Interactive target "${id === 'example-modal' ? 'Close dialog' : 'Close card editor'}" is not visible and focus-reachable`,
+				)
+				assert.deepEqual(collectOverlays(), [])
+			}
+			await settleShowcaseScroll()
+			expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				page.getByRole('banner').element().getBoundingClientRect().bottom,
+			)
+			JOURNAL.record(
+				'arrive',
+				`#${id}`,
+				`${document.title}; focus=${readRole(heading)} ${readName(heading)}`,
+			)
+			JOURNAL.record(
+				'observe',
+				`${state} accessibility`,
+				describeTree(page.getByRole('main').element()),
+			)
+			JOURNAL.record(
+				'observe',
+				`${state} focus order`,
+				describeFocus(page.getByRole('main').element()),
+			)
+			placed.add(state)
+			await PORTFOLIO.place(state)
+		}
+		proven.add('Journey')
+	})
+
 	it('retains a keyed Board card through editing and repeated destinations', async () => {
 		await buildJourney(OWN, false)
 		await clickContents('Board')

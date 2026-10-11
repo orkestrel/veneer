@@ -241,11 +241,22 @@ export class Showcase {
 		)
 	}
 
-	#arrive(destination: HTMLElement, carrier: HTMLElement = destination): void {
-		if (this.#controller?.signal.aborted !== false || !destination.isConnected) return
+	#arrive(destination: HTMLElement, carrier: HTMLElement = destination): boolean {
+		if (
+			this.#controller?.signal.aborted !== false ||
+			!destination.isConnected ||
+			!destination.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
+			destination.closest('[hidden], [aria-hidden="true"], [inert]') !== null ||
+			destination.matches(':disabled, [aria-disabled="true"]')
+		)
+			return false
+		const box = destination.getBoundingClientRect()
+		if (box.width === 0 || box.height === 0) return false
 		destination.tabIndex = -1
 		destination.focus({ preventScroll: true })
+		if (this.#document.activeElement !== destination) return false
 		carrier.scrollIntoView({ block: 'start' })
+		return true
 	}
 
 	#search(): void {
@@ -347,10 +358,14 @@ export class Showcase {
 		}
 		if (id === 'content') id = 'overview'
 		const target = this.#document.getElementById(id === 'overview' ? 'board' : id)
+		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
+		const overview = id === 'overview' || (target !== null && opening?.contains(target) === true)
 		const screen =
-			(target !== null && page.contains(target)
-				? target.closest<HTMLElement>('[data-workbench-screen]')
-				: null) ?? page.querySelector<HTMLElement>('[data-workbench-screen="missing"]')
+			(overview
+				? page.querySelector<HTMLElement>('[data-workbench-screen="board"]')
+				: target !== null && page.contains(target)
+					? target.closest<HTMLElement>('[data-workbench-screen]')
+					: null) ?? page.querySelector<HTMLElement>('[data-workbench-screen="missing"]')
 		if (screen === null) return
 		const current = page.querySelector<HTMLElement>('[data-workbench-screen]:not([hidden])')
 		if (current !== null && current !== screen && !(await this.#leave(current, signal))) {
@@ -373,10 +388,8 @@ export class Showcase {
 		}
 		if (signal.aborted || this.#document.defaultView?.location.hash !== hash) return
 		const name = screen.dataset.workbenchScreen ?? 'missing'
-		const overview = id === 'overview'
 		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			entry.hidden = entry !== screen
-		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
 		if (opening !== null) opening.hidden = !overview
 		const examples = ['board', 'settings', 'records'].includes(name)
 		page.dataset.workbenchArea =
@@ -395,8 +408,12 @@ export class Showcase {
 			else link.removeAttribute('aria-current')
 		}
 		this.#reference?.reveal(screen)
-		if (!overview && target !== null && target.id !== name && screen.contains(target)) {
+		if (
+			target !== null &&
+			target.id !== name &&
+			(screen.contains(target) || (overview && opening?.contains(target) === true)) &&
 			this.#arrive(target)
+		) {
 			return
 		}
 		const heading = this.#document.getElementById(`${overview ? 'overview' : name}-title`)

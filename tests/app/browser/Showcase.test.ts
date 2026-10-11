@@ -58,6 +58,90 @@ beforeEach(() => {
 })
 
 describe('Showcase', () => {
+	it('arrives at an Overview descendant from Board with the same mounted task and header clearance', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 844)
+				history.replaceState(null, '', '#board')
+				showcase.start()
+				const board = requireValue(document.getElementById('board'))
+				location.hash = '#overview-title'
+				await waitForCondition(
+					'Overview descendant receives focus',
+					() => document.activeElement?.id === 'overview-title',
+				)
+				expect(location.hash).toBe('#overview-title')
+				expect(document.title).toBe(`Overview · ${TITLE}`)
+				expect(document.getElementById('overview')?.hidden).toBe(false)
+				expect(document.getElementById('board')).toBe(board)
+				expect(isRendered(board)).toBe(true)
+				expect(
+					document.querySelector('header a[aria-current="location"]')?.getAttribute('href'),
+				).toBe('#overview')
+				await settleShowcaseScroll()
+				expect(
+					requireValue(document.activeElement).getBoundingClientRect().top,
+				).toBeGreaterThanOrEqual(page.getByRole('banner').element().getBoundingClientRect().bottom)
+				showcase.destroy()
+			}
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('arrives at visible owner headings for closed component descendants without opening them', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 844)
+				showcase.start()
+				for (const id of ['example-modal', 'board-editor', 'collapse-hidden-panel']) {
+					const target = requireValue(document.getElementById(id))
+					const owner =
+						id === 'example-modal'
+							? 'live-components'
+							: id === 'board-editor'
+								? 'board'
+								: 'collapse'
+					location.hash = `#${id}`
+					await waitForCondition(
+						'closed descendant falls back to its owner heading',
+						() => document.activeElement?.id === `${owner}-title`,
+					)
+					expect(location.hash).toBe(`#${id}`)
+					expect(document.title).toBe(
+						`${id === 'example-modal' ? 'Live components' : id === 'board-editor' ? 'Board' : 'Collapse'} · ${TITLE}`,
+					)
+					expect(
+						document
+							.querySelector(`#contents-panel a[href="#${owner}"]`)
+							?.getAttribute('aria-current'),
+					).toBe('location')
+					expect(isRendered(target)).toBe(false)
+					expect(readStyle(target, 'display')).toBe('none')
+					expect(target.hasAttribute('aria-modal')).toBe(false)
+					expect(collectOverlays()).toEqual([])
+					if (id === 'collapse-hidden-panel')
+						assert.include(readStates(resolveRendered('button', 'Delivery details')), 'collapsed')
+					await settleShowcaseScroll()
+					expect(
+						requireValue(document.activeElement).getBoundingClientRect().top,
+					).toBeGreaterThanOrEqual(
+						page.getByRole('banner').element().getBoundingClientRect().bottom,
+					)
+				}
+				showcase.destroy()
+			}
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('uses the same Board from Overview through the wide and narrow example links', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
