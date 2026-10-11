@@ -1,5 +1,6 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
+import appSheet from '../../../app/browser/styles.css?raw'
 import { requireValue } from '@orkestrel/test'
 import {
 	mount,
@@ -24,6 +25,7 @@ import {
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	THEMES,
+	WORKBENCH_CLASS_NAMES,
 } from '../../../app/browser/constants.js'
 import {
 	createChoices,
@@ -178,6 +180,8 @@ describe('createSpecimen', () => {
 		await browserPage.viewport(390, 844)
 		const host = mount(createShell(document, 'light'))
 		try {
+			requireValue(host.querySelector<HTMLElement>(`[data-workbench-screen="${section}"]`)).hidden =
+				false
 			const chips = [...host.querySelectorAll(`#${section} td .row > div > div`)]
 			expect(chips.length).toBeGreaterThan(100)
 			const crowded = chips.filter((chip) => {
@@ -618,9 +622,12 @@ describe('createSection', () => {
 	it('keeps overflow visible outside its frame and hints before the specimen scrollers', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			const adopted = adoptSheet(sheet)
+			const adopted = adoptSheet(sheet + appSheet)
 			const host = mount(createShell(document, 'light'))
+			host.setAttribute('data-workbench-area', 'reference')
 			try {
+				requireValue(host.querySelector<HTMLElement>('[data-workbench-screen="overflow"]')).hidden =
+					false
 				for (const width of [390, 1280]) {
 					await browserPage.viewport(width, 844)
 					const visible = requireValue(host.querySelector('#overflow .overflow-visible'))
@@ -664,8 +671,8 @@ describe('createSection', () => {
 			expect(host.id).toBe('display')
 			expect(readRole(host)).toBe('region')
 			expect(readName(host)).toBe('Display')
-			expect(host.querySelector('h3')?.textContent).toBe('Display')
-			expect(host.querySelector('h3 + p')?.textContent).toBe(display.lead)
+			expect(host.querySelector('h1')?.textContent).toBe('Display')
+			expect(host.querySelector('h1 + p')?.textContent).toBe(display.lead)
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
@@ -773,7 +780,7 @@ describe('createSection', () => {
 			{ id: 'veneer-absent', title: 'Absent', group: 'helpers', lead: 'Nothing renders here.' },
 			FAMILIES,
 		)
-		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H3', 'P'])
+		expect([...element.children].map((child) => child.tagName)).toStrictEqual(['H1', 'P'])
 	})
 })
 
@@ -868,94 +875,53 @@ describe('createShell', () => {
 		}
 	})
 
-	it('builds the skip link, banner, controls, contents region, and main landmark', () => {
-		const page = mount(createShell(document, 'light'))
+	it('builds native navigation, theme controls, skip, and destination carriers', () => {
+		const host = mount(createShell(document, 'light'))
 		try {
-			const skip = requireValue(page.firstElementChild)
-			expect(readRole(skip)).toBe('link')
+			const skip = requireValue(host.querySelector('a'))
 			expect(readName(skip)).toBe('Skip to content')
 			expect(skip.getAttribute('href')).toBe('#content')
 			expect(skip.classList.contains('visually-hidden-focusable')).toBe(true)
-			const header = requireValue(page.querySelector('header'))
+			const header = requireValue(host.querySelector('header'))
 			expect(readRole(header)).toBe('banner')
-			expect(header.className).toBe('position-sticky top-0 z-3 bg-body border-bottom')
-			expect(header.firstElementChild?.className).toBe(
-				'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
-			)
-			expect(header.querySelector('[aria-label="Color mode"]')?.parentElement?.className).toBe(
-				'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
-			)
-			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([])
-			header.classList.add('gap-2')
-			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([
-				'gap-2',
-			])
-			header.classList.remove('gap-2')
-			expect([...readClasses(header)].filter((name) => name.startsWith('gap-'))).toStrictEqual([])
-			const title = requireValue(header.querySelector('h1'))
-			expect(readName(title)).toBe('Veneer')
-			expect(title.querySelector('svg.bi.bi-box-seam')).not.toBeNull()
-			expect(title.nextElementSibling?.textContent).toBe('Bootstrap 5.3.8')
-			expect(title.nextElementSibling?.className).toBe(
-				'small text-body-secondary d-md-none d-lg-inline',
-			)
-			expect(title.parentElement?.className).toBe(
-				'd-flex align-items-center column-gap-2 text-nowrap',
-			)
-			const status = requireValue(header.querySelector('[role="status"]'))
-			expect(readName(status)).toBe('Showcase state')
-			expect(status.className).toBe('visually-hidden')
-			expect(status.textContent).toBe('Light color mode')
+			expect(readName(requireValue(header.querySelector('a')))).toBe('Veneer')
+			expect(header.querySelector('svg.bi-box-seam')).not.toBeNull()
 			expect(
-				[...header.querySelectorAll('[role="group"]')].map((group) => [
-					readName(group),
-					[...group.querySelectorAll('button')].map((button) => readName(button)),
-				]),
-			).toStrictEqual([['Color mode', ['Light', 'Dark']]])
-			expect(header.querySelectorAll('button')).toHaveLength(3)
-			const summary = requireValue(header.querySelector('button[aria-controls]'))
-			expect(readRole(summary)).toBe('button')
-			expect(readName(summary)).toBe('Contents')
-			expect(summary.getAttribute('aria-controls')).toBe('contents-panel')
-			expect(summary.className).toBe('btn btn-sm btn-outline-dark')
-			expect(readStates(summary)).toContain('collapsed')
-			const disclosure = requireValue(summary.parentElement)
-			expect(summary.parentElement).toBe(disclosure)
-			expect(disclosure.className).toBe('d-lg-none ms-auto')
-			expect([...disclosure.children]).toStrictEqual([summary])
-			expect(summary.getAttribute('aria-expanded')).toBe('false')
-			expect(disclosure.previousElementSibling).toBe(
-				header.querySelector('[aria-label="Color mode"]'),
-			)
-			const contents = requireValue(page.querySelector('section[aria-label="Contents"]'))
-			expect(readRole(contents)).toBe('region')
-			expect(contents.id).toBe('contents')
-			const navigations = [...contents.querySelectorAll('nav')]
-			expect(navigations).toHaveLength(1)
-			const panel = requireValue(navigations[0]?.parentElement)
-			expect(panel.id).toBe('contents-panel')
-			expect(panel.className).toBe(
-				'workbench-navigation offcanvas-lg offcanvas-start sticky-lg-top overflow-y-auto p-3 p-lg-0',
-			)
-			expect([...contents.children]).toStrictEqual([panel])
-			expect(navigations[0]?.querySelectorAll('a')).toHaveLength(
-				SECTIONS.length + EXAMPLE_SECTIONS.length,
-			)
-			const main = requireValue(page.querySelector('main'))
-			expect(readRole(main)).toBe('main')
+				[...header.querySelectorAll('[aria-label="Color mode"] button')].map((button) =>
+					readName(button),
+				),
+			).toStrictEqual(['Light', 'Dark'])
+			expect(header.querySelector('[role=status]')?.textContent).toBe('Light color mode')
+			const trigger = requireValue(header.querySelector('[data-bs-toggle=offcanvas]'))
+			expect(readName(trigger)).toBe('Contents')
+			expect(trigger.getAttribute('data-bs-target')).toBe('#contents-panel')
+			expect(readStates(trigger)).toContain('collapsed')
+			const panel = requireValue(host.querySelector('#contents-panel'))
+			expect(panel.classList.contains('offcanvas-lg')).toBe(true)
+			expect(
+				[...panel.querySelectorAll('nav a')].map((link) => link.getAttribute('href')),
+			).toStrictEqual([
+				'#overview',
+				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
+				'#reference',
+				...SECTIONS.map((section) => '#' + section.id),
+			])
+			const main = requireValue(host.querySelector('main'))
 			expect(main.id).toBe('content')
 			expect(main.tabIndex).toBe(-1)
-			expect(contents.nextElementSibling).toBe(main)
+			expect(host.querySelectorAll('#board')).toHaveLength(1)
+			expect(host.querySelector('[data-workbench-overview] h1')?.id).toBe('overview-title')
 		} finally {
-			page.remove()
+			host.remove()
 		}
 	})
 
 	it('keeps the sticky contents inside its scrolling box from the lg breakpoint', async () => {
 		const original = { width: innerWidth, height: innerHeight }
-		const adopted = adoptSheet(sheet)
+		const adopted = adoptSheet(sheet + appSheet)
 		await browserPage.viewport(1280, 800)
 		const host = mount(createShell(document, 'light'))
+		host.setAttribute('data-workbench-area', 'reference')
 		try {
 			const sticky = requireValue(
 				host.querySelector('section[aria-label="Contents"] > .sticky-lg-top'),
@@ -977,50 +943,33 @@ describe('createShell', () => {
 		}
 	})
 
-	it('heads every group and renders every section in page order', () => {
-		const page = createShell(document, 'light')
-		const main = requireValue(page.querySelector('main'))
-		expect(main.querySelectorAll(':scope > div')).toHaveLength(GROUPS.length)
+	it('mounts the complete destination population with hidden carriers outside specimens', () => {
+		const host = createShell(document, 'light')
+		const screens = [...host.querySelectorAll<HTMLElement>('[data-workbench-screen]')]
+		expect(screens.map((screen) => screen.dataset.workbenchScreen)).toStrictEqual([
+			...EXAMPLE_SECTIONS.map((section) => section.id),
+			'reference',
+			...SECTIONS.map((section) => section.id),
+			'missing',
+		])
 		expect(
-			[...main.querySelectorAll(':scope > div > h2:first-child')].map(
-				(heading) => heading.textContent,
-			),
+			screens.filter((screen) => !screen.hidden).map((screen) => screen.dataset.workbenchScreen),
+		).toStrictEqual(['board'])
+		for (const section of SECTIONS) {
+			const screen = requireValue(
+				screens.find((candidate) => candidate.dataset.workbenchScreen === section.id),
+			)
+			expect(screen.dataset.workbenchTitle).toBe(section.title)
+			expect(screen.querySelector('section')?.id).toBe(section.id)
+			expect(screen.querySelector('h1')?.textContent).toBe(section.title)
+			expect(screen.querySelector('section')?.hasAttribute('hidden')).toBe(false)
+		}
+		expect(
+			[...host.querySelectorAll('#reference h2')].map((heading) => heading.textContent),
 		).toStrictEqual(GROUPS.map((group) => group.title))
-		expect(
-			[...main.querySelectorAll(':scope > div > section')].map((section) => section.id),
-		).toStrictEqual(SECTIONS.map((section) => section.id))
-		expect(main.querySelector(':scope > div > h2')?.className).toBe(
-			'h3 mb-4 pb-2 border-bottom border-primary',
+		expect(host.querySelector('[data-workbench-examples]')?.classList.contains('d-flex')).toBe(
+			false,
 		)
-		expect(main.querySelectorAll(':scope > div > h2.mt-5')).toHaveLength(GROUPS.length - 1)
-		expect(
-			[...main.querySelectorAll(':scope > div > h2.mt-5')].filter(
-				(heading) => heading.className !== 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom border-primary',
-			),
-		).toStrictEqual([])
-		expect(
-			[...main.querySelectorAll(':scope > div')].map((block) =>
-				[...block.querySelectorAll(':scope > section')].map((section) => [
-					section.classList.contains('pb-4'),
-					section.classList.contains('border-bottom'),
-				]),
-			),
-		).toStrictEqual(
-			GROUPS.map((group) =>
-				SECTIONS.filter((section) => section.group === group.id).map((_section, index, members) =>
-					index < members.length - 1 ? [true, true] : [false, false],
-				),
-			),
-		)
-		const sections = [...main.querySelectorAll(':scope > div > section')]
-		expect(
-			sections.filter((section) => [...section.classList].some((token) => token.startsWith('pt-'))),
-		).toStrictEqual([])
-		const planted = requireValue(sections[1])
-		planted.classList.add('pt-4')
-		expect(
-			sections.filter((section) => [...section.classList].some((token) => token.startsWith('pt-'))),
-		).toStrictEqual([planted])
 	})
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
@@ -1029,9 +978,7 @@ describe('createShell', () => {
 			...REGISTRY,
 			UNDECLARED_CLASS_NAMES.slide,
 			...ICON_TOKENS,
-			'workbench',
-			'workbench-main',
-			'workbench-navigation',
+			...WORKBENCH_CLASS_NAMES,
 		])
 		expect(
 			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),

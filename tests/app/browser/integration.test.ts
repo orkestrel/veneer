@@ -54,7 +54,6 @@ import { CLASS_NAMES } from '@src/core'
 import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import {
-	GROUPS,
 	PREFERENCES_DATABASE,
 	SECTIONS,
 	THEMES,
@@ -93,10 +92,10 @@ import {
 	THEME_LABELS,
 	THEME_SCENARIOS,
 	buildJourney,
-	indexByName,
 	buildComponent,
-	collectBootstrapGroups,
 	collectContrastSubjects,
+	enterShowcaseRegion,
+	readReferenceIsolation,
 	openContents,
 	clickContents,
 	collectOverlays,
@@ -140,10 +139,19 @@ const STATES: readonly string[] = Object.freeze([
 	'settings-recovery',
 	'settings-recovered',
 	...SECTIONS.map(({ id }) => id),
-	'group-rhythm',
+	'reference-composition',
+	'board-screen',
+	'card-editor-screen',
+	'settings-screen',
+	'records-screen',
+	'records-selected',
+	'records-reviewed',
+	'records-undo',
+	'records-details',
+	'utility-screen',
+	'native-screen',
+	'overlay-screen',
 ])
-// The Helpers group runs many short sections back to back, so its block shows the page's rhythm.
-const RHYTHM_GROUP = 'Helpers'
 const PORTFOLIO = createPortfolio({
 	states: STATES,
 	variants: VARIANTS,
@@ -184,6 +192,215 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('retains a keyed Board card through editing and repeated destinations', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Board')
+		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
+		await waitForCondition('card title receives focus', () => readFocus() === 'Card title')
+		await typeAccessible('Card title', 'Check route continuity')
+		expect(readValue('textbox', 'Card title')).toBe('Check route continuity')
+		await PORTFOLIO.place('card-editor-screen')
+		placed.add('card-editor-screen')
+		await clickAccessible('button', 'Save card')
+		await waitForText(
+			'card is added',
+			() => readPerception('Board status'),
+			'Check route continuity added.',
+			{ exact: true },
+		)
+		const card = page
+			.getByRole('listitem', { name: 'Check route continuity', exact: true })
+			.element()
+		await clickAccessible('button', 'Edit Check route continuity')
+		await waitForCondition('editor receives focus', () => readFocus() === 'Card title')
+		await page
+			.getByRole('textbox', { name: 'Card title', exact: true })
+			.fill('Verify route continuity')
+		await clickAccessible('button', 'Save card')
+		await waitForCondition(
+			'edited card restores focus',
+			() => readFocus() === 'Edit Verify route continuity',
+		)
+		await clickAccessible('button', 'Next stage Verify route continuity')
+		await clickAccessible('button', 'Next stage Verify route continuity')
+		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
+		for (const destination of ['Settings', 'Records', 'Reference', 'Overview', 'Board', 'Board']) {
+			await clickContents(destination)
+			expect(document.title).toContain(destination)
+		}
+		expect(
+			page.getByRole('listitem', { name: 'Verify route continuity', exact: true }).element(),
+		).toBe(card)
+		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
+		expect(readRefusal('button', 'Save changes')).toBe(
+			'Interactive target "Save changes" is not visible and focus-reachable',
+		)
+		expect(readRefusal('searchbox', 'Find by title')).toBe(
+			'Interactive target "Find by title" is not visible and focus-reachable',
+		)
+		await clickContents('Settings')
+		expect(readRefusal('button', 'Add card')).toBe(
+			'Interactive target "Add card" is not visible and focus-reachable',
+		)
+		JOURNAL.record(
+			'navigate',
+			'Board continuity and inactive controls',
+			describeTree(page.getByRole('main').element()),
+		)
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 60_000)
+
+	it('keeps navigation search reversible without changing the Settings draft', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Settings')
+		await page
+			.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+			.fill('Draft through search')
+		await openContents()
+		await typeAccessible('Find a section', 'no matching destination')
+		expect(requireValue(document.getElementById('contents-results')).textContent).toContain(
+			'No matching sections',
+		)
+		await clickAccessible('button', 'Clear search')
+		expect(readValue('searchbox', 'Find a section')).toBe('')
+		await clickContents('Settings')
+		expect(readValue('textbox', 'Workspace display name (required)')).toBe('Draft through search')
+		proven.add('Journey')
+	})
+
+	it('retains Records details, filter, sort, page size, and selection across destinations', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Records')
+		await clickAccessible('checkbox', 'Select Navigation labels')
+		await clickAccessible('button', 'Details Navigation labels')
+		await waitForState('button', 'Details Navigation labels', 'expanded')
+		const row = page.getByRole('row', { name: /Navigation labels/u }).element()
+		await PORTFOLIO.place('records-details')
+		placed.add('records-details')
+		await clickContents('Settings')
+		await clickContents('Records')
+		expect(page.getByRole('row', { name: /Navigation labels/u }).element()).toBe(row)
+		expect(readStates(resolveAccessible('button', 'Details Navigation labels'))).toContain(
+			'expanded',
+		)
+		expect(resolveAccessible('checkbox', 'Select Navigation labels')).toHaveProperty(
+			'checked',
+			true,
+		)
+		await typeAccessible('Find by title', 'Navigation')
+		await traverseAccessible('Rows per page')
+		await pressKeys('{ArrowDown}')
+		expect(readValue('combobox', 'Rows per page')).toBe('10')
+		await clickAccessibleWithin('Review the work', 'button', 'Title')
+		await clickContents('Board')
+		await clickContents('Records')
+		expect(readValue('searchbox', 'Find by title')).toBe('Navigation')
+		expect(readValue('combobox', 'Rows per page')).toBe('10')
+		expect(
+			page
+				.getByRole('columnheader', { name: 'Title', exact: true })
+				.element()
+				.getAttribute('aria-sort'),
+		).toBe('ascending')
+		expect(resolveAccessible('checkbox', 'Select Navigation labels')).toHaveProperty(
+			'checked',
+			true,
+		)
+		JOURNAL.record(
+			'navigate',
+			'Records retained projection',
+			describeTree(page.getByRole('main').element()),
+		)
+		proven.add('Journey')
+	})
+
+	it('completes a pending Settings receipt offscreen without acknowledging newer edits or taking focus', async () => {
+		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await buildJourney(OWN, false)
+		await clickContents('Settings')
+		const block = await holdPreferenceFixture(PREFERENCES_DATABASE)
+		try {
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Captured receipt')
+			await clickAccessible('button', 'Save changes')
+			await waitForText(
+				'save is pending',
+				() => readPerception('Workspace preferences'),
+				'Saving on this device',
+			)
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Unacknowledged draft')
+			await clickContents('Records')
+			await clickAccessible('searchbox', 'Find by title')
+			const focus = document.activeElement
+			block.release()
+			await block.done
+			await waitForCondition(
+				'captured receipt completes offscreen',
+				() =>
+					document
+						.querySelector('[data-settings-status]')
+						?.textContent?.includes('Saving on this device') === false,
+			)
+			expect(document.activeElement).toBe(focus)
+			expect(document.title).toContain('Records')
+			await clickContents('Settings')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Unacknowledged draft')
+			expect(readPerception('Workspace preferences')).toContain('Unsaved changes')
+			await buildJourney(OWN, false)
+			await clickContents('Settings')
+			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Captured receipt')
+			JOURNAL.record('transport', 'offscreen save receipt', readPerception('Workspace preferences'))
+			proven.add('Transport')
+		} finally {
+			block.release()
+			await block.done
+			destroyShowcase()
+			await deletePreferenceFixture(PREFERENCES_DATABASE)
+		}
+	}, 60_000)
+
+	it('keeps mounted reference controls, cells, and a live overlay isolated from app styling', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Form controls')
+		const field = resolveAccessible('textbox', 'Email address')
+		expect(await readReferenceIsolation(field)).toEqual([])
+		await clickContents('Buttons')
+		const outline = page
+			.getByRole('figure', { name: 'Outline variants', exact: true })
+			.getByRole('button', { name: 'Secondary', exact: true })
+			.element()
+		expect(await readReferenceIsolation(outline)).toEqual([])
+		await clickContents('Tables')
+		const cell = requireValue(page.getByRole('cell').elements().find(isRendered))
+		expect(await readReferenceIsolation(cell)).toEqual([])
+		await clickContents('Tooltips')
+		await hoverAccessible('button', 'Hint above')
+		await waitForState('button', 'Hint above', 'described')
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		const tip = page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()
+		expect(await readReferenceIsolation(tip)).toEqual([])
+		await PORTFOLIO.place('overlay-screen')
+		placed.add('overlay-screen')
+		JOURNAL.record('observe', 'Live overlay accessibility', describeTree(document.body))
+		await clickContents('Form controls')
+		const leak = document.createElement('style')
+		leak.textContent = '.workbench #form-controls input { letter-spacing: 7px !important; }'
+		document.head.append(leak)
+		try {
+			expect(await readReferenceIsolation(resolveAccessible('textbox', 'Email address'))).toContain(
+				'letter-spacing: 7px != normal',
+			)
+		} finally {
+			leak.remove()
+		}
+		expect(await readReferenceIsolation(resolveAccessible('textbox', 'Email address'))).toEqual([])
+		proven.add('Matrix')
+	}, 60_000)
+
 	it('keeps the restored page interactive until a later departure', async () => {
 		await page.viewport(OWN.width, OWN.height)
 		await requireValue(
@@ -202,6 +419,7 @@ describe('showcase journeys', () => {
 			await clickAccessible('button', 'Returns and exchanges')
 			await waitForState('button', 'Returns and exchanges', 'expanded')
 			await waitForState('button', 'Shipping and delivery', 'collapsed')
+			await clickContents('Sortable list')
 			await clickAccessible('button', 'Move Review orders down')
 			await waitForText(
 				'the restored page announces the move',
@@ -259,6 +477,18 @@ describe('showcase journeys', () => {
 			)
 			expect(detail.childElementCount).toBe(0)
 			expect(detail.textContent).toBe('')
+			await clickContents('Records')
+			const focus = document.activeElement
+			await waitForCondition('departing releases the acquired screen lock', () =>
+				readStates(button).includes('pressed=false'),
+			)
+			expect(document.activeElement).toBe(focus)
+			await clickContents('Keep-screen-on toggle')
+			expect(readPerception('Screen lock status')).toBe('Screen can sleep')
+			await clickAccessible('button', 'Keep screen on')
+			await waitForState('button', 'Keep screen on', 'pressed=true')
+			await clickAccessible('button', 'Keep screen on')
+			await waitForState('button', 'Keep screen on', 'pressed=false')
 		} finally {
 			window.dispatchEvent(new PageTransitionEvent('pagehide'))
 		}
@@ -528,6 +758,7 @@ describe('showcase journeys', () => {
 			)
 			expect(loaded.type).toBe('load')
 			await applyTheme(VARIANT)
+			await clickContents('Form changes')
 			expect(readPerception('Save status')).toBe('All changes saved')
 			await typeAccessible('Dispatch reference', 'Revised dispatch')
 			await waitForText(
@@ -568,6 +799,7 @@ describe('showcase journeys', () => {
 		await import('../../../app/browser/main.js')
 		try {
 			await applyTheme(VARIANT)
+			await clickContents('Fullscreen toggle')
 			expect(readPerception('Fullscreen status')).toBe('Windowed')
 			await clickAccessible('button', 'Fullscreen')
 			await waitForState('button', 'Fullscreen', 'pressed=true')
@@ -597,6 +829,7 @@ describe('showcase journeys', () => {
 
 	it('reorders dispatch priorities by clicking the move buttons only', async () => {
 		await buildJourney(OWN, CAPTURE)
+		await clickContents('Sortable list')
 		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 		try {
 			await clickAccessible('button', 'Move Review orders down')
@@ -709,6 +942,7 @@ describe('showcase journeys', () => {
 
 	it('reorders the native sortable list by pointer and keyboard', async () => {
 		await buildJourney(OWN, CAPTURE)
+		await clickContents('Sortable list')
 		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
 		expect(list.tagName).toBe('UL')
@@ -865,6 +1099,7 @@ describe('showcase journeys', () => {
 
 	it('moves a parcel across the board by pointer, keyboard, and command', async () => {
 		await buildJourney(OWN, CAPTURE)
+		await clickContents('Sortable list')
 		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 		const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
 		const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
@@ -918,6 +1153,7 @@ describe('showcase journeys', () => {
 
 	it('copies a text block, an edited field value, and a note through the copy buttons', async () => {
 		await buildJourney(OWN, CAPTURE)
+		await clickContents('Clipboard copy')
 		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste copy')
@@ -964,6 +1200,7 @@ describe('showcase journeys', () => {
 
 	it('names a missing clipboard API in the copy status when the page also cancels the selection copy', async () => {
 		await buildJourney(OWN, CAPTURE)
+		await clickContents('Clipboard copy')
 		const descriptor = requireValue(
 			Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard'),
 		)
@@ -997,9 +1234,9 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-			const heading = page.getByRole('heading', { name: 'Veneer', exact: true, level: 1 }).element()
+			const heading = requireValue(document.getElementById('overview-title'))
 			expect(isRendered(heading)).toBe(true)
-			expect(document.title).toBe(TITLE)
+			expect(document.title).toContain('Overview')
 			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
 			expect(readStates(resolveRendered('button', THEME_LABELS[THEME]))).toContain('pressed=true')
 			expect(
@@ -1015,9 +1252,11 @@ describe('showcase journeys', () => {
 					() => resolveRendered('link', 'Containers'),
 					'Interactive target "Containers" is not visible and focus-reachable',
 				)
-				await openContents()
 				JOURNAL.record('open', 'Contents', 'expanded')
 			}
+			placed.add('arrival')
+			await PORTFOLIO.place('arrival')
+			await openContents()
 			// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
 			const panel = requireValue(document.getElementById('contents-panel'))
 			expect(isRendered(panel)).toBe(true)
@@ -1070,8 +1309,6 @@ describe('showcase journeys', () => {
 				)
 			}
 			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
-			placed.add('arrival')
-			await PORTFOLIO.place('arrival', page.getByRole('banner').element())
 			await openContents()
 			placed.add('contents-drawer')
 			await PORTFOLIO.place(
@@ -1097,20 +1334,22 @@ describe('showcase journeys', () => {
 		const start = JOURNAL.steps.length
 		await buildJourney(OWN, false)
 		await clickContents('Board')
-		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
-		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to Complete')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
-		const board = page.getByRole('region', { name: 'Board', exact: true }).element()
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
 		JOURNAL.record('observe', 'Board accessibility', describeTree(board))
 		JOURNAL.record('observe', 'Board focus order', describeFocus(board))
 		await PORTFOLIO.place(
 			'board',
-			page.getByRole('region', { name: 'Board', exact: true }).element(),
+			page.getByRole('region', { name: 'Plan a release', exact: true }).element(),
 		)
 		placed.add('board')
+		await PORTFOLIO.place('board-screen')
+		placed.add('board-screen')
 		await clickContents('Settings')
 		await waitForCondition(
 			'preferences are loaded',
@@ -1119,7 +1358,7 @@ describe('showcase journeys', () => {
 		await page
 			.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			.fill('invalid')
-		await clickAccessibleWithin('Settings', 'button', 'Save changes')
+		await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
 		expect(
 			page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
@@ -1131,7 +1370,9 @@ describe('showcase journeys', () => {
 			'Save invalid workspace preferences',
 			readPerception('Check your preferences'),
 		)
-		const invalid = page.getByRole('region', { name: 'Settings', exact: true }).element()
+		const invalid = page
+			.getByRole('region', { name: 'Workspace preferences', exact: true })
+			.element()
 		expect(document.activeElement).toBe(resolveAccessible('textbox', 'Contact email (required)'))
 		JOURNAL.record('observe', 'Settings invalid accessibility', describeTree(invalid))
 		JOURNAL.record('observe', 'Settings invalid focus order', describeFocus(invalid))
@@ -1143,7 +1384,7 @@ describe('showcase journeys', () => {
 		await page
 			.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			.fill('release@example.test')
-		await clickAccessibleWithin('Settings', 'button', 'Save changes')
+		await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
 		await waitForCondition(
 			'transaction completion is visible',
 			() =>
@@ -1154,14 +1395,18 @@ describe('showcase journeys', () => {
 			'Workspace preferences',
 			requireValue(document.querySelector('[data-settings-status]')?.textContent),
 		)
-		const settings = page.getByRole('region', { name: 'Settings', exact: true }).element()
+		const settings = page
+			.getByRole('region', { name: 'Workspace preferences', exact: true })
+			.element()
 		JOURNAL.record('observe', 'Settings accessibility', describeTree(settings))
 		JOURNAL.record('observe', 'Settings focus order', describeFocus(settings))
 		await PORTFOLIO.place(
 			'settings',
-			page.getByRole('region', { name: 'Settings', exact: true }).element(),
+			page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 		)
 		placed.add('settings')
+		await PORTFOLIO.place('settings-screen')
+		placed.add('settings-screen')
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
 		await waitForCondition(
@@ -1177,7 +1422,7 @@ describe('showcase journeys', () => {
 		await clickContents('Records')
 		const selection = requireValue(document.querySelector('[data-record-selected]'))
 		const pagination = requireValue(document.querySelector('[data-record-page]'))
-		await clickAccessibleWithin('Records', 'checkbox', 'Select Navigation labels')
+		await clickAccessibleWithin('Review the work', 'checkbox', 'Select Navigation labels')
 		expect(selection.textContent).toBe('1 selected across pages')
 		JOURNAL.record(
 			'select',
@@ -1188,7 +1433,7 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Records', 'button', 'Next')
+		await clickAccessibleWithin('Review the work', 'button', 'Next')
 		expect(pagination.textContent).toContain('Page 2')
 		expect(selection.textContent).toBe('1 selected across pages')
 		JOURNAL.record(
@@ -1200,7 +1445,7 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Records', 'checkbox', 'Select Theme contrast')
+		await clickAccessibleWithin('Review the work', 'checkbox', 'Select Theme contrast')
 		expect(selection.textContent).toBe('2 selected across pages')
 		JOURNAL.record(
 			'select',
@@ -1211,7 +1456,14 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Records', 'button', 'Mark selected reviewed')
+		await PORTFOLIO.place('records-selected')
+		placed.add('records-selected')
+		await clickContents('Board')
+		await clickContents('Records')
+		expect(selection.textContent).toBe('2 selected across pages')
+		expect(pagination.textContent).toContain('Page 2')
+		expect(resolveAccessible('checkbox', 'Select Theme contrast')).toHaveProperty('checked', true)
+		await clickAccessibleWithin('Review the work', 'button', 'Mark selected reviewed')
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
 		JOURNAL.record(
 			'review',
@@ -1222,7 +1474,7 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		const comparison = page.getByRole('region', { name: 'Records', exact: true })
+		const comparison = page.getByRole('region', { name: 'Review the work', exact: true })
 		const theme = comparison.getByRole('row', { name: /Theme contrast/u })
 		expect(theme.element().getAttribute('data-table-key')).toBe('WK-106')
 		expect(theme.getByRole('cell', { name: 'Reviewed', exact: true }).element().textContent).toBe(
@@ -1236,7 +1488,7 @@ describe('showcase journeys', () => {
 				.element().textContent,
 		).toBe('Open')
 		JOURNAL.record('observe', 'Reviewed Records page 2', readPerception('Work records'))
-		await clickAccessibleWithin('Records', 'button', 'Previous')
+		await clickAccessibleWithin('Review the work', 'button', 'Previous')
 		expect(pagination.textContent).toContain('Page 1')
 		const navigation = comparison.getByRole('row', { name: /Navigation labels/u })
 		expect(navigation.element().getAttribute('data-table-key')).toBe('WK-101')
@@ -1251,7 +1503,9 @@ describe('showcase journeys', () => {
 				.element().textContent,
 		).toBe('Reviewed')
 		JOURNAL.record('observe', 'Reviewed Records page 1', readPerception('Work records'))
-		await clickAccessibleWithin('Records', 'button', 'Undo review')
+		await PORTFOLIO.place('records-reviewed')
+		placed.add('records-reviewed')
+		await clickAccessibleWithin('Review the work', 'button', 'Undo review')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
 		JOURNAL.record(
 			'undo',
@@ -1273,7 +1527,7 @@ describe('showcase journeys', () => {
 				.element().textContent,
 		).toBe('Reviewed')
 		JOURNAL.record('observe', 'Restored Records page 1', readPerception('Work records'))
-		await clickAccessibleWithin('Records', 'button', 'Next')
+		await clickAccessibleWithin('Review the work', 'button', 'Next')
 		expect(pagination.textContent).toContain('Page 2')
 		expect(
 			theme.getByRole('cell', { name: 'In progress', exact: true }).element().textContent,
@@ -1287,12 +1541,16 @@ describe('showcase journeys', () => {
 		).toBe('Open')
 		expect(selection.textContent).toBe('2 selected across pages')
 		JOURNAL.record('observe', 'Restored Records page 2', readPerception('Work records'))
+		await PORTFOLIO.place('records-undo')
+		placed.add('records-undo')
 		await typeAccessible('Find by title', 'no such sample')
 		expect(readPerception('Records status')).toBe('0 matching records.')
-		expect(readPerception('Records')).toContain('No records match these filters.')
+		expect(readPerception('Review the work')).toContain('No records match these filters.')
 		expect(readValue('searchbox', 'Find by title')).toBe('no such sample')
-		expect(isReachable(resolveAccessibleWithin('Records', 'button', 'Clear filters'))).toBe(true)
-		const empty = page.getByRole('region', { name: 'Records', exact: true }).element()
+		expect(isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear filters'))).toBe(
+			true,
+		)
+		const empty = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records empty accessibility', describeTree(empty))
 		JOURNAL.record('observe', 'Records empty focus order', describeFocus(empty))
 		await PORTFOLIO.place('records-empty', empty)
@@ -1306,7 +1564,7 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Records', 'button', 'Clear filters')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
 		expect(readValue('searchbox', 'Find by title')).toBe('')
 		expect(pagination.textContent).toContain('Page 1')
 		expect(readPerception('Records status')).not.toBe('0 matching records.')
@@ -1319,14 +1577,16 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		const records = page.getByRole('region', { name: 'Records', exact: true }).element()
+		const records = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records accessibility', describeTree(records))
 		JOURNAL.record('observe', 'Records focus order', describeFocus(records))
 		await PORTFOLIO.place(
 			'records',
-			page.getByRole('region', { name: 'Records', exact: true }).element(),
+			page.getByRole('region', { name: 'Review the work', exact: true }).element(),
 		)
 		placed.add('records')
+		await PORTFOLIO.place('records-screen')
+		placed.add('records-screen')
 		expect(JOURNAL.steps.slice(start).map(({ action, trigger }) => [action, trigger])).toEqual([
 			['move', 'Next stage Review navigation labels'],
 			['move', 'Next stage Review navigation labels'],
@@ -1380,7 +1640,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('draft@example.test')
-			await clickAccessibleWithin('Settings', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
 			await waitForCondition(
 				'pending transaction is visible',
 				() =>
@@ -1399,19 +1659,23 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings pending accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings pending focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-pending',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-pending')
-			await clickAccessibleWithin('Settings', 'button', 'Cancel saving')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Cancel saving')
 			block.release()
 			await block.done
 			await waitForCondition(
@@ -1425,16 +1689,20 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings canceled accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings canceled focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-canceled',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-canceled')
 			JOURNAL.record(
@@ -1479,7 +1747,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('draft@example.test')
-			await clickAccessibleWithin('Settings', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
 			await waitForCondition(
 				'revision conflict is visible',
 				() =>
@@ -1496,19 +1764,23 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings conflict accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings conflict focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-conflict',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-conflict')
-			await clickAccessibleWithin('Settings', 'button', 'Reload saved preferences')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Reload saved preferences')
 			await waitForCondition(
 				'other connection revision is visible',
 				() => readValue('textbox', 'Workspace display name (required)') === 'Another tab',
@@ -1517,16 +1789,20 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings reloaded accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings reloaded focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-reloaded',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-reloaded')
 			JOURNAL.record(
@@ -1561,7 +1837,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('retry@example.test')
-			await clickAccessibleWithin('Settings', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
 			await waitForCondition(
 				'transaction failure is visible',
 				() =>
@@ -1578,23 +1854,27 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings error accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings error focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-error',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-error')
 			await deletePreferenceFixture(PREFERENCES_DATABASE)
 			await page
 				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 				.fill('Current retry')
-			await clickAccessibleWithin('Settings', 'button', 'Retry')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Retry')
 			await waitForCondition(
 				'retry commits the current draft',
 				() =>
@@ -1604,16 +1884,20 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings retried accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings retried focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-retried',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-retried')
 			JOURNAL.record(
@@ -1654,19 +1938,23 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings recovery accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings recovery focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-recovery',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-recovery')
-			await clickAccessibleWithin('Settings', 'button', 'Reset saved preferences')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Reset saved preferences')
 			await waitForCondition(
 				'recovered preferences can be edited',
 				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
@@ -1675,16 +1963,20 @@ describe('showcase journeys', () => {
 			JOURNAL.record(
 				'observe',
 				'Settings recovered accessibility',
-				describeTree(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeTree(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			JOURNAL.record(
 				'observe',
 				'Settings recovered focus order',
-				describeFocus(page.getByRole('region', { name: 'Settings', exact: true }).element()),
+				describeFocus(
+					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
+				),
 			)
 			await PORTFOLIO.place(
 				'settings-recovered',
-				page.getByRole('region', { name: 'Settings', exact: true }).element(),
+				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-recovered')
 			JOURNAL.record(
@@ -1708,84 +2000,46 @@ describe('showcase journeys', () => {
 		}
 	}, 60_000)
 
-	it('J2 reaches the skip link, the color mode buttons, the contents, and a specimen field by keyboard', async () => {
-		try {
-			await buildJourney(OWN, false)
-			// Theme selection focuses its header button; real reverse traversal returns to the entry.
-			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 1 : 2)}{/Shift}`)
-			for (const [role, name] of [
-				['link', 'Skip to content'],
-				['button', 'Light'],
-				['button', 'Dark'],
-				...(OWN.width === 390 ? [['button', 'Contents'] as const] : []),
-				...(OWN.width === 390 ? [['button', 'Close contents'] as const] : []),
-				['searchbox', 'Find a section'],
-				['link', 'Board'],
-				['link', 'Settings'],
-				['link', 'Records'],
-				['link', 'Containers'],
-			] as const) {
-				const focused = requireValue(document.activeElement)
-				expect(isReachable(focused)).toBe(true)
-				expect(isRendered(focused)).toBe(true)
-				expect([readRole(focused), readName(focused)]).toEqual([role, name])
-				JOURNAL.record('tab', name, readFocus() ?? '')
-				if (name === 'Contents') {
-					assert.include(readStates(focused), 'collapsed')
-					await pressKeys('{Enter}')
-					const panel = requireValue(document.getElementById('contents-panel'))
-					await waitForCondition(
-						'the Contents drawer settles open after Enter',
-						() =>
-							readStyle(panel, 'visibility') === 'visible' &&
-							panel.classList.contains('show') &&
-							!panel.classList.contains('showing') &&
-							!panel.classList.contains('hiding'),
-						COMPONENT_WAIT,
-					)
-					assert.include(readStates(focused), 'expanded')
-					JOURNAL.record('press', 'Enter on Contents', 'expanded')
-				}
-				if (name !== 'Containers') await pressKeys('{Tab}')
-			}
-			if (OWN.width === 390) {
-				await pressKeys('{Escape}')
-				const panel = requireValue(document.getElementById('contents-panel'))
-				await waitForCondition(
-					'the Contents drawer settles folded after Escape',
-					() =>
-						readStyle(panel, 'visibility') === 'hidden' &&
-						!['show', 'showing', 'hiding'].some((name) => panel.classList.contains(name)),
-					COMPONENT_WAIT,
-				)
-				const summary = requireValue(
-					document.querySelector('button[aria-controls="contents-panel"]'),
-				)
-				assert.equal(document.activeElement, summary)
-				assert.include(readStates(summary), 'collapsed')
-				JOURNAL.record('press', 'Escape on Contents', 'collapsed')
-			}
-			const field = await traverseFocus('textbox', 'Email address')
-			expect(document.activeElement).toBe(field)
-			expect(readRole(field)).toBe('textbox')
-			JOURNAL.record('tab', 'Email address', readRole(field) ?? '')
-			await buildJourney(OWN, false)
-			await pressKeys(`{Shift>}${'{Tab}'.repeat(THEME === 'light' ? 1 : 2)}{/Shift}`)
-			expect(readFocus()).toBe('Skip to content')
+	it('J2 reaches the skip link, themes, navigation, and a specimen field by keyboard', async () => {
+		await buildJourney(OWN, false)
+		await traverseAccessible('Skip to content')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'skip focuses main',
+			() => readRole(requireValue(document.activeElement)) === 'main',
+			COMPONENT_WAIT,
+		)
+		expect(document.title).toContain('Overview')
+		for (const name of ['Light', 'Dark']) {
+			await traverseAccessible(name)
+			JOURNAL.record('tab', name, readFocus() ?? '')
+		}
+		if (OWN.width < 992) {
+			await traverseAccessible('Contents')
+			await pressKeys('{Enter}')
+			await waitForState('button', 'Contents', 'expanded')
+		} else {
+			await traverseAccessible('Reference')
 			await pressKeys('{Enter}')
 			await waitForCondition(
-				'focus lands on the main region',
-				() => {
-					const focused = document.activeElement
-					return focused !== null && readRole(focused) === 'main'
-				},
+				'Reference is active',
+				() => document.title.includes('Reference'),
 				COMPONENT_WAIT,
 			)
-			JOURNAL.record('press', 'Enter on Skip to content', 'main')
-			proven.add('Journey')
-		} finally {
-			await parkShowcasePointer()
 		}
+		await traverseAccessible('Find a section')
+		await typeAccessible('Find a section', 'Form controls')
+		await traverseFocus('link', 'Form controls')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'Form controls is active',
+			() => document.title.includes('Form controls'),
+			COMPONENT_WAIT,
+		)
+		const field = await traverseFocus('textbox', 'Email address')
+		expect(document.activeElement).toBe(field)
+		JOURNAL.record('tab', 'Email address', readFocus() ?? '')
+		proven.add('Journey')
 	}, 120_000)
 
 	it('J3 browses every section through the contents', async () => {
@@ -1794,14 +2048,16 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
-			const headings = indexByName('heading', { level: 3 })
-			const regions = indexByName('region')
-			const margins: number[] = []
-			const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
+			const visited = new Set<string>()
+			const census = new Set<string>()
+			await openContents()
+			const contents = page.getByRole('region', { name: 'Contents', exact: true })
 			for (const section of SECTIONS) {
 				await openContents()
-				expect(contents.contains(resolveRendered('link', section.title))).toBe(true)
-				const heading = headings(section.title)
+				expect(
+					isReachable(contents.getByRole('link', { name: section.title, exact: true }).element()),
+				).toBe(true)
+				const heading = requireValue(document.getElementById(`${section.id}-title`))
 				if (!CAPTURE && section === SECTIONS.at(-1)) {
 					if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 				}
@@ -1810,12 +2066,11 @@ describe('showcase journeys', () => {
 						section !== SECTIONS.at(-1) ||
 						getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
 				).toBe(true)
-				const before = heading.getBoundingClientRect().top
-				expect(CAPTURE || section === SECTIONS[0] || before >= innerHeight / 4).toBe(true)
-				if (!CAPTURE && section !== SECTIONS[0]) {
-					margins.push(before - innerHeight / 4)
-				}
 				await clickContents(section.title)
+				visited.add(section.id)
+				expect(document.title).toContain(section.title)
+				expect(document.activeElement).toBe(heading)
+				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
 				if (OWN.width === 390) {
 					assert.include(
 						readStates(
@@ -1828,18 +2083,22 @@ describe('showcase journeys', () => {
 						'hidden',
 					)
 				}
-				// A section at a fractional offset scrolls its heading up to a pixel above the viewport edge.
 				await waitForCondition(
-					`the ${section.title} heading lands in the upper quarter of the viewport`,
+					`the ${section.title} heading lands clear of the header`,
 					() => {
 						const top = heading.getBoundingClientRect().top
-						return isRendered(heading) && top > -1 && top < innerHeight / 4
+						return (
+							isRendered(heading) &&
+							top >= page.getByRole('banner').element().getBoundingClientRect().bottom - 1 &&
+							top < innerHeight / 3
+						)
 					},
 					{ budget: 5000 },
 				)
 				JOURNAL.record('click', section.title, location.hash)
 				await settleShowcaseScroll()
-				const region = regions(section.title)
+				const region = page.getByRole('region', { name: section.title, exact: true }).element()
+				for (const token of readCensus(region).tokens) census.add(token)
 				const scrollers = collectShowcaseScrollers(region)
 				if (section.id === 'overflow' && OWN.width === 390)
 					assert.include(
@@ -1857,15 +2116,33 @@ describe('showcase journeys', () => {
 				expect(unhinted).toEqual([])
 				placed.add(section.id)
 				await PORTFOLIO.place(section.id, region)
+				if (section.id === 'display') {
+					await PORTFOLIO.place('utility-screen')
+					placed.add('utility-screen')
+				}
+				if (section.id === 'form-controls') {
+					await typeAccessible('Email address', 'reference@example.test')
+					assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
+					await PORTFOLIO.place('native-screen')
+					placed.add('native-screen')
+				}
 			}
-			if (!CAPTURE)
-				JOURNAL.record('measure', 'minimum heading margin', String(Math.min(...margins)))
-			const rhythm = page
-				.getByRole('heading', { name: RHYTHM_GROUP, exact: true, level: 2 })
-				.element().parentElement
-			expect(rhythm?.querySelectorAll(':scope > section').length).toBeGreaterThan(1)
-			placed.add('group-rhythm')
-			await PORTFOLIO.place('group-rhythm', requireValue(rhythm))
+			expect(visited).toEqual(new Set(SECTIONS.map(({ id }) => id)))
+			expect(
+				REGISTRY.filter(
+					(token) =>
+						!collectNames(CLASS_NAMES.veneer.modifiers).includes(token) && !census.has(token),
+				),
+			).toEqual([])
+			await clickContents('Reference')
+			expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
+			placed.add('reference-composition')
+			await PORTFOLIO.place('reference-composition')
+			JOURNAL.record(
+				'observe',
+				'Reference accessibility',
+				describeTree(page.getByRole('main').element()),
+			)
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()
@@ -1891,15 +2168,18 @@ describe('showcase journeys', () => {
 		async () => {
 			try {
 				await buildJourney(OWN, false)
+				await clickContents('Form controls')
 				await typeAccessible('Email address', 'ines@larkspur.example')
 				expect(readValue('textbox', 'Email address')).toBe('ines@larkspur.example')
 				await typeAccessible('Delivery notes', 'Ring the gate bell')
 				expect(readValue('textbox', 'Delivery notes')).toBe('Ring the gate bell')
 
+				await clickContents('Select')
 				await traverseAccessible('Destination port')
 				await pressKeys('{ArrowDown}')
 				expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
 
+				await clickContents('Checks and radios')
 				await clickAccessible('checkbox', 'Require a signature')
 				await waitForState('checkbox', 'Require a signature', 'checked')
 				expect(readStates(resolveRendered('checkbox', 'Insure the shipment'))).toContain('checked')
@@ -1914,25 +2194,30 @@ describe('showcase journeys', () => {
 				await waitForState('checkbox', 'Refrigerated', 'checked')
 				expect(readStates(resolveRendered('checkbox', 'Fragile'))).toContain('checked')
 
+				await clickContents('Range')
 				await traverseAccessible('Pallet count')
 				await pressKeys('{ArrowRight}')
 				expect(readValue('slider', 'Pallet count')).toBe('19')
 
+				await clickContents('Floating labels')
 				await typeAccessible('Work email', 'ops@larkspur.example')
 				expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
 				JOURNAL.record('type', 'Work email', readValue('textbox', 'Work email'))
 
+				await clickContents('Alerts')
 				resolveAccessible('link', 'Open the export')
 				const linked = { x: scrollX, y: scrollY, href: location.href }
 				await clickAccessible('link', 'Open the export')
 				await waitForFrame()
 				expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(linked)
 
+				await clickContents('Form layout')
 				resolveAccessible('button', 'Book shipment')
 				const submitted = { x: scrollX, y: scrollY, href: location.href }
 				await clickAccessible('button', 'Book shipment')
 				await waitForFrame()
 				expect({ x: scrollX, y: scrollY, href: location.href }).toEqual(submitted)
+				await clickContents('Floating labels')
 				expect(readValue('textbox', 'Work email')).toBe('ops@larkspur.example')
 				JOURNAL.record('submit', 'Book shipment', location.href)
 				proven.add('Journey')
@@ -1954,6 +2239,7 @@ describe('showcase journeys', () => {
 					expect(collectOverlays()).toEqual([])
 					expect(countDialogs()).toBe(0)
 
+					await clickContents('Alerts')
 					expect(readPerception('Alerts')).toContain('Unsaved changes.')
 					await clickAccessibleWithin('Alerts', 'button', 'Close')
 					await waitForCondition(
@@ -1962,6 +2248,7 @@ describe('showcase journeys', () => {
 						COMPONENT_WAIT,
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
+					await clickContents('Live components')
 					await clickAccessibleWithin('Live examples', 'button', 'Dismiss notice')
 					await waitForCondition(
 						'the live notice leaves',
@@ -1970,15 +2257,18 @@ describe('showcase journeys', () => {
 					)
 					expect(await collectMissingShowcaseClasses()).toEqual([])
 
+					await clickContents('Buttons')
 					await clickAccessible('button', 'Desktop alerts')
 					await waitForState('button', 'Desktop alerts', 'pressed=true')
 					expect(readStates(resolveRendered('button', 'Email updates'))).toContain('pressed=true')
 
+					await clickContents('Carousel')
 					await clickAccessible('button', 'Next route')
 					await waitForState('button', 'Route 2', 'current')
 					await waitForState('button', 'Route 1', 'current', { absent: true })
 					await waitForPaint()
 
+					await clickContents('Accordion')
 					await clickAccessible('button', 'Returns and exchanges')
 					await waitForState('button', 'Returns and exchanges', 'expanded')
 					await waitForState('button', 'Shipping and delivery', 'collapsed')
@@ -1988,6 +2278,7 @@ describe('showcase journeys', () => {
 					await waitForState('button', 'Returns and exchanges', 'collapsed')
 					await waitForPaint()
 
+					await clickContents('Dropdowns')
 					const before = location.href
 					await clickAccessible('button', 'Export')
 					await waitForState('button', 'Export', 'expanded')
@@ -1995,6 +2286,7 @@ describe('showcase journeys', () => {
 					await waitForState('button', 'Export', 'collapsed')
 					expect(location.href).toBe(before)
 
+					await clickContents('Modal')
 					await clickAccessible('button', 'Open the archive dialog')
 					await waitForCondition(
 						'the archive dialog opens',
@@ -2041,6 +2333,7 @@ describe('showcase journeys', () => {
 						['Route', '{ArrowRight}', 'Customs'],
 						['Stock', '{ArrowDown}', 'Inbound'],
 					] as const) {
+						await clickContents(selected === 'Stock' ? 'List group' : 'Navs and tabs')
 						await clickAccessible('tab', selected)
 						await pressKeys(key)
 						await waitForState('tab', next, 'selected=true')
@@ -2050,8 +2343,10 @@ describe('showcase journeys', () => {
 						).toContain('selected=false')
 						await waitForPaint()
 					}
+					await clickContents('Navs and tabs')
 					expect(readPerception('History')).toBe('Created on 2026-09-29 and paid on 2026-09-30.')
 
+					await clickContents('Toasts')
 					await clickAccessible('button', 'Show the upload toast')
 					await waitForCondition(
 						'the upload toast finishes showing',
@@ -2078,6 +2373,7 @@ describe('showcase journeys', () => {
 						COMPONENT_WAIT,
 					)
 
+					await clickContents('Tooltips')
 					await hoverAccessible('button', 'Hint above')
 					await waitForState('button', 'Hint above', 'described')
 					expect(
@@ -2087,6 +2383,7 @@ describe('showcase journeys', () => {
 					await waitForState('button', 'Hint above', 'described', { absent: true })
 					await waitForState('button', 'Hint below', 'described')
 
+					await clickContents('Popovers')
 					await clickAccessible('button', 'Delivery status')
 					await waitForState('button', 'Delivery status', 'described')
 					expect(page.getByRole('tooltip', { name: /^Out for delivery/ }).elements()).toHaveLength(
@@ -2095,6 +2392,7 @@ describe('showcase journeys', () => {
 					await clickAccessible('button', 'Delivery status')
 					await waitForState('button', 'Delivery status', 'described', { absent: true })
 
+					await clickContents('Offcanvas')
 					await clickAccessible('button', 'Open the end panel')
 					await waitForCondition(
 						'the end panel opens',
@@ -2144,38 +2442,58 @@ describe('showcase refusals', () => {
 			try {
 				await buildJourney(OWN, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
-				const stops = collectShowcaseTabStops()
-				await clickAccessible('button', 'Light')
-				await pressKeys('{Shift>}{Tab}{/Shift}')
-				const reached = await walkShowcaseFocus()
-				expect(stops.length).toBeGreaterThan(0)
-				expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
-				const controls = collectShowcaseControls()
-				const withheld = controls.filter((control) =>
-					control.matches(':disabled, .disabled, [aria-disabled="true"]'),
-				)
-				expect(withheld.length).toBeGreaterThan(0)
-				expect(withheld.filter(isReachable).map(readName)).toEqual([])
-				const blocked: string[] = []
-				for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
-					if (getComputedStyle(control).pointerEvents === 'none') {
-						if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
-							assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
+				const visited = new Set<string>()
+				for (const destination of [
+					'Overview',
+					'Board',
+					'Settings',
+					'Records',
+					'Reference',
+					...SECTIONS.map(({ title }) => title),
+				]) {
+					await clickContents(destination)
+					visited.add(destination)
+					const stops = collectShowcaseTabStops()
+					await traverseAccessible('Skip to content')
+					const reached = await walkShowcaseFocus()
+					expect(stops.length).toBeGreaterThan(0)
+					expect(stops.filter((control) => !reached.includes(control)).map(readName)).toEqual([])
+					const controls = collectShowcaseControls()
+					const withheld = controls.filter((control) =>
+						control.matches(':disabled, .disabled, [aria-disabled="true"]'),
+					)
+					expect(withheld.filter(isReachable).map(readName)).toEqual([])
+					const blocked: string[] = []
+					for (const control of controls.filter((candidate) => !withheld.includes(candidate))) {
+						if (getComputedStyle(control).pointerEvents === 'none') {
+							if (control instanceof HTMLInputElement && control.classList.contains('btn-check')) {
+								assert.equal(await readShowcasePointer(requireValue(control.labels?.[0])), true)
+								continue
+							}
+							assert.isNotNull(control.closest('#interactions'))
 							continue
 						}
-						assert.isNotNull(control.closest('#interactions'))
-						continue
+						if (control.matches('.visually-hidden-focusable')) continue
+						if (!(await readShowcasePointer(control))) blocked.push(readName(control))
 					}
-					if (control.matches('.visually-hidden-focusable')) continue
-					if (!(await readShowcasePointer(control))) blocked.push(readName(control))
+					expect(blocked).toEqual([])
 				}
-				expect(blocked).toEqual([])
+				expect(visited).toEqual(
+					new Set([
+						'Overview',
+						'Board',
+						'Settings',
+						'Records',
+						'Reference',
+						...SECTIONS.map(({ title }) => title),
+					]),
+				)
 				proven.add('Refusal')
 			} finally {
 				await parkShowcasePointer()
 			}
 		},
-		120_000,
+		300_000,
 	)
 	it.each(JOURNEY_PLACEMENTS.shared.filter((variant) => variant === VARIANT))(
 		'keeps every shipped disabled engine route unchanged after activation',
@@ -2185,6 +2503,7 @@ describe('showcase refusals', () => {
 					for (const specimen of DISABLED_SPECIMENS) {
 						await buildJourney(OWN, false)
 						createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+						await enterShowcaseRegion(specimen.region)
 						if ('opener' in specimen) {
 							await clickAccessible('button', specimen.opener)
 							await waitForAnimations(
@@ -2240,13 +2559,21 @@ describe('showcase refusals', () => {
 	it('refuses disabled and aria-disabled controls and the fieldset-disabled form', async () => {
 		try {
 			await buildJourney(OWN, false)
-			expect(REFUSED_CONTROLS.map(([role, name]) => readRefusal(role, name))).toEqual(
-				REFUSED_CONTROLS.map(
-					([, name]) => `Interactive target "${name}" is not visible and focus-reachable`,
-				),
-			)
+			for (const [role, name] of REFUSED_CONTROLS) {
+				await clickContents(
+					name === 'Manifest LF-0412'
+						? 'Interaction utilities'
+						: ['Submit order', 'Open invoice'].includes(name)
+							? 'Buttons'
+							: 'Form layout',
+				)
+				expect(readRefusal(role, name)).toBe(
+					`Interactive target "${name}" is not visible and focus-reachable`,
+				)
+			}
 			expect(readRefusal('button', 'Light')).toBeUndefined()
 			expect(readRefusal('button', 'Dark')).toBeUndefined()
+			await clickContents('Form controls')
 			expect(readRefusal('textbox', 'Email address')).toBeUndefined()
 			proven.add('Refusal')
 		} finally {
@@ -2268,6 +2595,8 @@ describe('showcase refusals', () => {
 				try {
 					expect(readFrozenShowcase(frozen)).toEqual(before)
 					for (const root of frozen) {
+						const owner = requireValue(root.closest('[data-workbench-screen]'))
+						await clickContents(requireValue(owner.getAttribute('data-workbench-title')))
 						const controls = [root, ...root.querySelectorAll('button, a[href], [tabindex]')].filter(
 							(element) => isReachable(element),
 						)
@@ -2293,6 +2622,7 @@ describe('showcase refusals', () => {
 					await waitForPaint()
 					expect(readFrozenShowcase(frozen)).toEqual(before)
 					for (const [region, name, states] of FROZEN_CONTROLS) {
+						await enterShowcaseRegion(region)
 						expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
 						await clickAccessibleWithin(region, 'button', name)
 						await waitForPaint()
@@ -2335,13 +2665,6 @@ describe('showcase matrix', () => {
 				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
 			).toBe(true)
 
-			const blocks = collectBootstrapGroups()
-			expect(blocks.map(({ id }) => id)).toEqual(
-				GROUPS.flatMap((group) => [
-					`group-${group.id}`,
-					...SECTIONS.filter((section) => section.group === group.id).map(({ id }) => id),
-				]),
-			)
 			const control = buildCensus()
 			mount(control.root)
 			try {
@@ -2370,7 +2693,8 @@ describe('showcase matrix', () => {
 				control.root.remove()
 			}
 
-			const sticky = requireValue(document.querySelector<HTMLElement>('.sticky-lg-top'))
+			await clickContents('Reference')
+			const sticky = requireValue(document.getElementById('contents-panel'))
 			const height = page.getByRole('banner').element().getBoundingClientRect().height
 			expect([...sticky.style]).toEqual([])
 			expect(readRootToken('--workbench-header')).toBe(`${height}px`)
@@ -2390,6 +2714,7 @@ describe('showcase matrix', () => {
 				escapes.root.remove()
 			}
 
+			await clickContents('Containers')
 			await openContents()
 			const subjects = collectContrastSubjects()
 			const ratios = subjects.map((subject) => readContrast(subject))
@@ -2613,7 +2938,7 @@ describe('showcase portfolio', () => {
 	it.skipIf(CAPTURE)('writes no capture when the isolated output is disabled', async () => {
 		try {
 			await buildJourney(OWN, false)
-			await PORTFOLIO.place('arrival', page.getByRole('banner').element())
+			await PORTFOLIO.place('arrival')
 			expect(await commands.showcaseFiles()).toEqual([])
 		} finally {
 			await parkShowcasePointer()
@@ -2642,9 +2967,8 @@ describe('showcase portfolio', () => {
 				[
 					`# ${VARIANT}`,
 					'',
-					'## Accessible tree of the banner and the contents',
-					describeTree(page.getByRole('banner').element()),
-					describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element()),
+					'## Accessible tree of the whole screen',
+					describeTree(document.body),
 					'',
 					'## Focus order of the banner',
 					describeFocus(page.getByRole('banner').element()),

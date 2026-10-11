@@ -38,10 +38,19 @@ describe('Board', () => {
 		const card = page
 			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
 			.element()
-		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+		expect(
+			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
+		).toStrictEqual(['2', '1', '0'])
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('In progress')
-		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+		expect(
+			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
+		).toStrictEqual(['1', '2', '0'])
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
+		expect(
+			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
+		).toStrictEqual(['1', '1', '1'])
 		expect(document.activeElement).toBe(card.querySelector('[draggable]'))
 		expect(readPerception('Board status')).toContain('Review navigation labels moved to Complete.')
 		await pressKeys('{Alt>}{ArrowLeft}{/Alt}')
@@ -52,13 +61,13 @@ describe('Board', () => {
 
 	it('preserves keyed order and withholds success when movement is refused', async () => {
 		await buildShowcase()
-		const board = page.getByRole('region', { name: 'Board', exact: true }).element()
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
 		const lifetime = new AbortController()
 		board.addEventListener(DRAG_EVENTS.move, (event) => event.preventDefault(), {
 			signal: lifetime.signal,
 		})
 		try {
-			await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 			expect(
 				page
 					.getByRole('listitem', { name: 'Review navigation labels', exact: true })
@@ -69,13 +78,13 @@ describe('Board', () => {
 		} finally {
 			lifetime.abort()
 		}
-		await clickAccessibleWithin('Board', 'button', 'Next stage Review navigation labels')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
 	})
 
 	it('adds and edits a card through the dialog, rejects blank titles, and releases its controllers', async () => {
 		await buildShowcase()
-		await clickAccessibleWithin('Board', 'button', 'Add card')
+		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
 		await waitForCondition(
 			'card editor opens',
 			() => document.activeElement?.id === 'board-card-title',
@@ -90,7 +99,7 @@ describe('Board', () => {
 		)
 		expect(readPerception('Board status')).toBe('Check recovery copy added.')
 		const card = page.getByRole('listitem', { name: 'Check recovery copy', exact: true }).element()
-		await clickAccessibleWithin('Board', 'button', 'Edit Check recovery copy')
+		await clickAccessibleWithin('Plan a release', 'button', 'Edit Check recovery copy')
 		await waitForCondition(
 			'card editor refocuses title',
 			() => document.activeElement?.id === 'board-card-title',

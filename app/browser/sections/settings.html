@@ -1,4 +1,5 @@
 <div data-settings-content class="row g-4">
+	<p class="col-12 mb-0 text-body-secondary">Preferences you save stay in this browser.</p>
 	<div class="col-12 col-lg-8">
 		<p data-settings-status role="status" aria-live="polite" aria-atomic="true">
 			Loading preferences…
@@ -12,9 +13,9 @@
 				Reset saved preferences
 			</button>
 		</div>
-		<form data-vn-form aria-label="Workspace preferences" novalidate>
+		<form class="workbench-form" data-vn-form aria-label="Workspace preferences" novalidate>
 			<fieldset data-settings-fields disabled>
-				<legend class="visually-hidden">Workspace preferences</legend>
+				<legend class="h5 mb-3">Workspace</legend>
 				<div class="row g-3">
 					<div class="col-12 col-md-6">
 						<label class="form-label" for="settings-name">Workspace display name (required)</label>
@@ -46,7 +47,7 @@
 						<div id="settings-email-help" class="form-text">
 							Stored here as a preference. No email is sent.
 						</div>
-						<div class="settings-feedback settings-feedback-email">
+						<div class="settings-feedback">
 							<div data-settings-feedback="email"></div>
 						</div>
 					</div>
@@ -67,6 +68,9 @@
 						</div>
 						<div class="settings-feedback"><div data-settings-feedback="summary"></div></div>
 					</div>
+				</div>
+				<h2 class="h5 border-top pt-4 mt-3 mb-3">Updates</h2>
+				<div class="row g-3">
 					<div class="col-12 col-md-6">
 						<label class="form-label" for="settings-cadence">Digest cadence</label>
 						<select class="form-select" id="settings-cadence" name="cadence">
@@ -131,7 +135,7 @@
 	</div>
 	<aside class="col-12 col-lg-4" aria-label="About device preferences">
 		<div class="bg-body-tertiary rounded p-3">
-			<h4 class="h6">Local to this device</h4>
+			<h2 class="h6">Saved on this device</h2>
 			<p>
 				These preferences stay in this browser. They are not synced to an account or another device.
 			</p>
@@ -139,6 +143,7 @@
 				Save when you are ready. You can keep editing during a save; newer changes remain unsaved.
 				Discard changes returns to your last saved preferences.
 			</p>
+			<p class="small mt-3 mb-0"><a href="#form-controls">Explore form controls</a></p>
 		</div>
 	</aside>
 </div>

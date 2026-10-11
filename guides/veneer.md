@@ -2520,30 +2520,53 @@ statement before it imports anything; see
 
 ## Showcase
 
-The browser showcase is a working developer workbench followed by the complete Bootstrap reference.
+The browser showcase opens on Overview with “Bootstrap. Put to work.” and the actual Board.
+An empty hash or `#overview` shows that opening; `#board` shows the same mounted Board without it.
+Settings, Records, Reference, and each retained reference section have focused destinations.
 Board and Records hold sample data for one page session. Settings saves real workspace preferences
 on this device through versioned IndexedDB. The built Bootstrap and Veneer sheets precede the
-app-owned workbench stylesheet. [DESIGN.md](../DESIGN.md) records the visual and responsive decisions;
-[UX-CONTRACT.md](../UX-CONTRACT.md) records behavior and ownership.
+app-owned workbench stylesheet, which treats the app shell and tasks while published specimens
+retain their own cascade. See [design decisions](../DESIGN.md) and the
+[behavior contract](../UX-CONTRACT.md) for composition and ownership.
 
-Board retains card identity through a shared synchronous Drag commit, cross-column moves, empty
-targets, keyboard movement, and visible movement buttons. Add and Edit use the Bootstrap modal.
-Settings borrows a Form document through the native binding and acknowledges a receipt only after
-its readwrite transaction completes. Concurrent revision conflicts preserve the draft and offer
-Reload saved preferences; newer edits made during Save stay dirty. Records delegates sorting,
-filtering, selection, expansion, and pagination to Table managers. Bulk review updates the session
-rows and offers Undo; Reset example restores the sample.
+Board's Plan a release task retains card identity through a shared synchronous Drag commit,
+cross-column moves, empty targets, keyboard movement, and grouped Order and Stage buttons. Column
+counts derive from accepted cards; disabled boundary commands remain visible. Add and Edit use the
+Bootstrap modal. Settings' Workspace preferences task borrows a Form document through its native
+binding. Form owns values, validation, touched and dirty state, reset, and submitted receipts;
+Settings owns device persistence and acknowledges a receipt only after its readwrite transaction
+completes. Concurrent revision conflicts preserve the draft and offer Reload saved preferences;
+newer edits made during Save stay dirty. Records' Review the work task delegates row data, sorting,
+filtering, selection, expansion, and pagination to Table managers. Stable record IDs remain visible,
+and selection persists across pages. Bulk review updates the session rows and enables Undo;
+Reset example restores the sample.
 
 The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise
 settles after device preferences load or report a visible load error. Teardown releases child
 bindings before their application-owned documents. A persisted pagehide retains the composition.
-Every reference hash, specimen, and utility family remains reachable in the searchable Contents.
+Native hash links, repeated links, and Back/Forward select mounted destinations without recreating
+their models. Board order, Settings drafts and pending receipts, and Records filters, selection,
+and details survive in-app navigation. Inactive outer wrappers use `hidden` to withhold their
+rendering, accessibility, and Tab stops. The destination title precedes “Veneer showcase” in the
+document title. Section-local anchors reveal their owning destination; the skip link focuses the
+active main region without changing routes. Unknown or malformed fragments show Destination not
+found with Overview and Reference recovery links. Every reference hash, specimen, and utility
+family remains reachable in the searchable Contents.
 
-The `GROUPS` constant in the `app/browser/constants.ts` file orders the page in these groups: Layout,
-Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native. The
-`SECTIONS` constant lists every section of those groups in page order, and the matrix case that
-the later Journey families subsection names reads the rendered groups and their sections in that
-order.
+Before hiding a departing owner, Showcase dismisses its live dropdown, modal, offcanvas, toast,
+tooltip, and popover through their public controllers. A refused dismissal retains the owner and
+restores its committed fragment. Reference releases acquired fullscreen and wake resources before
+departure, pauses cycling carousels while hidden, and refreshes Scrollspy on reveal. Superseded
+arrivals cannot apply their focus change. See the
+[navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
+fullscreen, and offscreen-save cases. Rendered acceptance and coordinated gates for the
+2026-10-11 redesign remain pending.
+
+The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
+Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
+The `SECTIONS` constant declares their complete retained section population. J3 traverses those
+destinations through Contents, reads their headings and specimens, and compares the visited set
+with that declaration; the Matrix family retains the registry census.
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
 class and each figure the `flex-fill` class. The
@@ -2576,7 +2599,9 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-The sticky toolbar holds the brand, Light and Dark choices, and the narrow-screen Contents button.
+The sticky toolbar holds the Overview brand link, Light and Dark choices, and the narrow-screen
+Contents button. From `md`, its Overview, Examples, and Reference links appear; Examples targets
+Board. Exact destination links receive `aria-current="location"`.
 Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
 rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
 anchor clearance and the wide sidebar's position and maximum height. Destroy restores the previous
@@ -2584,13 +2609,17 @@ root attributes and inline style.
 
 ### Contents
 
-One searchable navigation includes Board, Settings, Records, and every reference section.
+One searchable navigation includes Overview, Board, Settings, Records, Reference, and every
+retained reference section. Task destinations also expose their example links and links into the
+reference.
 Find a section filters only the navigation; Clear search restores it. Empty search results are
 announced without hiding the current task. Native hash links mark their destination with
 `aria-current="location"`.
 
-The same `.offcanvas-lg` panel is a real Veneer Offcanvas below 992 px and a sticky sidebar from
-that breakpoint. The drawer owns its dialog role, focus trap, backdrop, body lock, Escape and
+The same `.offcanvas-lg` panel is a real Veneer Offcanvas below 992 px and a sticky sidebar on
+reference destinations from that breakpoint. Overview and task destinations use the complete
+container width. The narrow trigger keeps the label Contents. The drawer owns its dialog role,
+focus trap, backdrop, body lock, Escape and
 dismiss controls. A link pick closes it and transfers focus to the destination section, so the
 next Tab reaches the section's first control. Crossing lg releases modal state. Focused proofs
 cover 320, 390, 991, 992, 993, and 1280 px.
@@ -2652,23 +2681,19 @@ the [constant proofs](../tests/app/browser/constants.test.ts). A row without a t
 `app/browser/sections/ID.html`. Every general engine-set name, such as `show` or `fade`, belongs to
 the Engine-set states section.
 
-A section that generates its matrices can carry a caption fragment in the optional `caption` field
-of its `Section` entry, an HTML string that states a departure the matrices show. The
-`createSection` function renders a hand-written fragment in its place when `FRAGMENTS` holds one,
-and otherwise places the caption after the matrix grid, except in the Shadows section, where it
-follows the class list inside the Shadow sizes figure's caption; each `code` element in the
-caption takes the class list's `text-body-secondary text-nowrap` classes. The Borders section
-reads its caption from `app/browser/sections/borders.html`, the Gutters section from
-`app/browser/sections/gutters.html`, and the Shadows section from
-`app/browser/sections/shadows.html`, and the `FRAGMENTS` glob excludes the three files, so none
-reads as a hand-written fragment. A templated `OWNERSHIP` row can carry the optional `note` field,
-one sentence that the `createFigure` function renders after the matrix figure's class list as a
-`span.d-block.text-body-secondary.mt-1` element, each backticked span of the note a `code` element
-in the class list's tone; the Fixed text colors row carries one.
+The `createSection` function renders the heading and lead, the engine table where applicable,
+and the generated matrix grid before appending the section's retained HTML fragment. The
+`FRAGMENTS` glob includes `app/browser/sections/*.html` except `settings.html`, which belongs to
+the Settings task. Borders, Gutters, and Shadows therefore retain their fragment composition.
+Fragment caption class lists pass through `createClassList`, and caption code receives
+`text-body-secondary text-nowrap`. A `Section` entry has no caption field, and an `Owner` row
+has no note field; explanatory content belongs to the retained fragments. See the
+[section factory](../app/browser/factories.ts), [fragment declaration](../app/browser/constants.ts),
+and [app types](../app/browser/types.ts).
 
-The following cases pin the coverage at three levels:
+The following cases pin the coverage:
 
-- The `routes every registry leaf to a first-matching row` case reads 2025 registry names, each
+- The `routes every registry leaf to a first-matching row` case reads every registry name, each
   with an owner, and a planted unknown name without one. The
   `gives every row at least one leaf it wins` case refuses a dead prefix and a row that a broader
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
@@ -2677,7 +2702,7 @@ The following cases pin the coverage at three levels:
   and the icon tokens, no `style` attribute, and no `hidden` attribute. The
   `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
   its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
-- The matrix case reads the class tokens of the whole rendered page equal to the registry, the
+- The matrix case reads the class tokens of the complete mounted population equal to the registry, the
   `UNDECLARED_CLASS_NAMES.slide` marker, and the icon tokens, with a planted census fixture as the
   control;
   see the [browser journeys](../tests/app/browser/integration.test.ts).
@@ -2747,7 +2772,7 @@ change, links and buttons show their hover, active, and focus states, scrolling 
 text selects, with no script involved. The
 `J7 fills, checks, picks, slides, follows, and submits specimen controls with no engine` case drives
 those controls through the interface, and the
-`J2 reaches the skip link, the color mode buttons, the contents, and a specimen field by keyboard`
+`J2 reaches the skip link, themes, navigation, and a specimen field by keyboard`
 case reaches a specimen field by Tab; see the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
@@ -2844,31 +2869,29 @@ a proven set. The `places every registered state and writes the variant artifact
 portfolio case, requires that set to equal the declared families, as the following table states;
 see the [browser journeys](../tests/app/browser/integration.test.ts):
 
-| Family     | Cases                                                                                                                                                         | What the family proves                                                | Declared when                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
-| Journey    | The J1, J2, J3, J6, J7, and J8 cases                                                                                                                          | A person reaches, reads, and operates the page by role, name, and key | Always                                         |
-| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                | Always                                         |
-| Matrix     | The matrix case                                                                                                                                               | The variant resolves its color mode, values, census, and contrast     | The journey config declares 2 or more variants |
-| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                          | Every row of a transition table passes through the interface          | Always                                         |
-| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                   | The `CAPTURE` environment variable is `1`      |
+| Family     | Cases                                                                                                                                                         | What the family proves                                                                                                 | Declared when                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Journey    | The J1, J2, J3, J6, J7, and J8 cases                                                                                                                          | A person reaches, reads, and operates the page by role, name, and key                                                  | Always                                         |
+| Transport  | The Board/Settings/Records workflow and Settings transport cases                                                                                              | Session state survives destination changes; device preferences follow real transaction receipts, refusal, and recovery | Always                                         |
+| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                                                                 | Always                                         |
+| Matrix     | The matrix case                                                                                                                                               | The variant resolves its color mode, values, census, and contrast                                                      | The journey config declares 2 or more variants |
+| Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                          | Every row of a transition table passes through the interface                                                           | Always                                         |
+| Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                                                                    | The `CAPTURE` environment variable is `1`      |
 
 In a statechart case title, Vitest replaces the `$family` placeholder with each table's family name, so the
 `modal` table's case is `drives the modal table through its controls with motion=false`. Because each project reads
 every declared variant, a `--project` run of one variant still declares the Matrix family. The
 later Capture portfolio subsection states what the `CAPTURE` environment variable writes.
 
-The `J1 arrives on the showcase and reads its header, state, and contents` case reads the level-1
-`Veneer` heading, the `Veneer showcase` document title, and the `Showcase state` sentence, which
-names the variant's color mode, `light` or `dark`. It also reads the pressed state of the Color mode
-buttons and exactly one rendered navigation in the Contents region; at 390 px it opens the folded
-`Contents` button before it reads the Contents region, and in every variant it places the
-`contents-drawer` state on the Contents panel. At 390 px it also reads the header at or under 30 %
-of the viewport height and each header button one line box tall. The J2 case tabs from the Skip to
-content link through the Light and Dark buttons, navigation search, example links, and the
-Containers link. At 390 px, Enter on Contents opens the drawer; Tab reaches its close button
-and search before the links. Escape closes it and returns focus to Contents. The J2 case also
-moves focus to the main region by Enter on the skip link. The J6
-case reads the page text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
+The `J1 arrives on the showcase and reads its header, state, and contents` case reads the Overview
+opening, an Overview document title, the Color mode buttons' pressed states, and the Showcase state
+sentence. It places `arrival` before opening Contents, then places `contents-drawer` and
+`contents-index`. The J2 case activates Skip to content, reaches Light and Dark, opens Contents
+at narrow width or follows Reference at wide width, searches for Form controls, and tabs to its
+Email address field. J3 visits every declared reference destination, reads its focused heading,
+checks its visible scroll hints, and places its detail capture. It places `reference-composition`
+on the Reference index. The J6 case reads page
+text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
 The section lead and the Color mode, Interaction, and Engine states subsections cover the other
 journeys and both refusal cases.
 
@@ -2878,14 +2901,20 @@ pages, reads each selected row's status before and after Undo, and recovers from
 It registers Board, saved and invalid Settings, and cleared and filtered-empty Records capture
 states. Settings transport journeys use real IndexedDB transaction blockers,
 a competing connection, an incompatible store key path, and malformed stored data. Visible
-Cancel saving, Reload saved preferences, Retry, and Reset saved preferences actions produce
-eight further capture states across both themes and viewport sizes; no storage operation is mocked.
+Cancel saving, Reload saved preferences, Retry, and Reset saved preferences actions place the
+declared pending, canceled, conflict, reloaded, error, retried, recovery, and recovered Settings
+captures; no storage operation is mocked. Continuity cases retain keyed Board edits, reversible
+navigation search, Records details and manager state, and a pending Settings receipt that completes
+offscreen without acknowledging newer edits or taking focus. The style-isolation case compares
+mounted reference controls, table cells, and a live overlay with the app sheet enabled and disabled,
+then plants a leaking rule as its control. These declarations require the coordinated journey and
+capture runs before rendered acceptance.
 
-The matrix case reads the viewport equal to the variant's size, and the `--bs-body-bg` token and the body background equal to `#fff` under `light` and `#212529` under
-`dark`, never the other mode's value. It also proves the page's lack of `style` attributes at rest,
-which the Showcase introduction states, with the measured header token held on the document root as the Header subsection states, and reads no `style` element in the body, with a planted inline attribute and planted
-`style` elements as the control. It reads a contrast ratio of at least 4.5 for the page heading, the Containers lead, the Container widths caption title, and the
-Containers contents link, with one fixture under 4.5 and one at or over it as the control.
+The Matrix family reads the declared viewport, theme tokens, body background, complete mounted
+class census, and resolved contrast. Its at-rest markup checks exclude the measured header token
+on the document root and use planted inline paint and body style elements as controls. Destination
+traversal establishes reachability separately from the retained population's census. Refusal and
+Statechart families retain their disabled, frozen, accepted, and refused outcomes.
 
 When the portfolio case runs and its placement checks pass, it writes the
 `tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the banner and the Contents region, the focus
@@ -3041,15 +3070,24 @@ and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`
 the state name. Without that setting, the journeys write no PNG capture. The following table lists
 the states and the case that places each:
 
-| State                                 | Element captured                                                      | Placed by |
-| ------------------------------------- | --------------------------------------------------------------------- | --------- |
-| `arrival`                             | The page banner                                                       | J1        |
-| `contents-drawer`                     | The open Contents panel: the drawer under `lg`, the sidebar from `lg` | J1        |
-| `contents-index`                      | The rendered navigation of the Contents region                        | J1        |
-| Each section id, such as `containers` | The section region                                                    | J3        |
-| `group-rhythm`                        | The Helpers group block, which holds more than one section            | J3        |
-| `settings-invalid`                    | Settings with refused input and associated validation feedback        | Workflow  |
-| `records-empty`                       | Records with no matching rows and reachable filter recovery           | Workflow  |
+| State                                                                                                                                                                  | Element captured                                                      | Placed by          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
+| `arrival`                                                                                                                                                              | The complete Overview screen before Contents opens                    | J1                 |
+| `contents-drawer`                                                                                                                                                      | The open Contents panel: the drawer under `lg`, the sidebar from `lg` | J1                 |
+| `contents-index`                                                                                                                                                       | The rendered navigation of the Contents region                        | J1                 |
+| Each section id, such as `containers`                                                                                                                                  | The section region                                                    | J3                 |
+| `reference-composition`                                                                                                                                                | The complete Reference index screen                                   | J3                 |
+| `board` and `board-screen`                                                                                                                                             | Board detail and the complete task screen                             | Workflow           |
+| `card-editor-screen`                                                                                                                                                   | The complete screen with the card editor open                         | Board continuity   |
+| `settings` and `settings-screen`                                                                                                                                       | Saved Settings detail and the complete task screen                    | Workflow           |
+| `settings-invalid`                                                                                                                                                     | Settings with refused input and associated validation feedback        | Workflow           |
+| `settings-pending`, `settings-canceled`, `settings-conflict`, `settings-reloaded`, `settings-error`, `settings-retried`, `settings-recovery`, and `settings-recovered` | Settings transaction and explicit recovery details                    | Settings transport |
+| `records` and `records-screen`                                                                                                                                         | Records detail and the complete task screen                           | Workflow           |
+| `records-empty`                                                                                                                                                        | Records with no matching rows and reachable filter recovery           | Workflow           |
+| `records-selected`, `records-reviewed`, and `records-undo`                                                                                                             | Complete Records screens before review, after review, and after Undo  | Workflow           |
+| `records-details`                                                                                                                                                      | The complete screen with retained record details                      | Records continuity |
+| `utility-screen` and `native-screen`                                                                                                                                   | Complete Display and edited Form controls reference screens           | J3                 |
+| `overlay-screen`                                                                                                                                                       | The complete reference screen with a live tooltip                     | Style isolation    |
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the

@@ -355,3 +355,8 @@ export interface CopyReading {
 	readonly secure: boolean
 	readonly missing: boolean
 }
+/** Names one visible board command group and its movement controls. */
+export interface BoardMovement {
+	readonly label: string
+	readonly commands: ReadonlyArray<readonly [command: string, label: string, glyph: string]>
+}

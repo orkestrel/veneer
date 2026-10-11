@@ -4,13 +4,13 @@ Veneer is a developer workbench for trying working Bootstrap compositions and in
 
 ## Visual direction
 
-Use restrained Bootstrap blue, adaptive neutral surfaces, system sans for interface text and the Bootstrap monospace stack for code. Preserve Bootstrap's component geometry, visible focus, and light/dark contracts. The signature is a compact workbench frame with a searchable reference rail and working examples before the specimen inventory.
+The Overview opening pairs “Bootstrap. Put to work.” display typography with a fixed Bootstrap primary surface and the actual Board beneath it. Focused examples use the full container width. The searchable reference rail belongs to reference destinations. Use adaptive neutral task surfaces, system sans for interface text, and the Bootstrap monospace stack for code. Preserve Bootstrap component geometry, visible focus, and light/dark contracts.
 
-Use body text at the Bootstrap default, small text for secondary labels, h2 for group titles, and h3 for example titles. Use the Bootstrap spacing scale: gap-2 within controls, gap-3 within groups, and py-4 between tasks. Panels use Bootstrap border-radius and body/tertiary surfaces. Primary actions use btn-primary; secondary actions use btn-outline-secondary with the emphasis foreground extension for dark contrast. Avoid decorative imagery and additional motion.
+The opening uses display-2, fw-bold, and lh-1. Destination titles use the h2 scale, group titles h5, and card titles h6. Body text keeps the Bootstrap default, with one small layer for supporting text. Use gap-2 within controls, gap-3 within groups, and p-3/p-lg-4 around working stages. Panels use Bootstrap radius and body/tertiary surfaces. Primary task actions use btn-primary; secondary task actions use btn-outline-secondary with an emphasis foreground extension. The opening uses btn-light and btn-outline-light on its fixed primary surface. Avoid decorative imagery and additional motion.
 
 ## Runtime ownership
 
-The built Bootstrap sheet owns --bs-* color, type, border, radius, and component tokens. The built Veneer styles sheet owns interaction state paint. app/browser/styles.css owns only workbench gaps: minimum-inline-size, bounded sidebar/form geometry, empty drag target height, navigation current-location treatment, and global scrollbar appearance. It aliases colors to the existing adaptive Bootstrap tokens rather than defining another palette.
+The built Bootstrap sheet owns --bs-* color, type, border, radius, and component tokens. The built Veneer styles sheet owns interaction state paint. app/browser/styles.css owns workbench geometry: minimum inline size, the 19rem drawer, 44rem form and reading bounds, empty drag target height, navigation current-location treatment, feedback reservation, and global scrollbar appearance. The quiet-button extension applies to task stages, example links, and navigation only. Reference specimen descendants receive no application control repaint. Application colors alias the existing adaptive Bootstrap tokens.
 
 Showcase's ResizeObserver produces --workbench-header on the root from the rendered header height; the stylesheet consumes it for anchor clearance and wide-sidebar height. Bootstrap component engines retain their existing runtime positioning and compensation styles. No authored markup carries inline paint.
 
@@ -18,8 +18,10 @@ Showcase's ResizeObserver produces --workbench-header on the root from the rende
 
 At 320 and 390 CSS px the navigation is a real modal Offcanvas drawer, Board columns stack, form fields form one reading column, and Records retains a named horizontal comparison scroller. Search, filters, page controls, and bulk actions remain outside the scroller. The page uses ordinary document scrolling.
 
-At Bootstrap lg (992 px), the same navigation becomes a persistent sidebar. Opening the drawer and crossing lg must release its backdrop, focus trap, and body lock. Board columns expand at xl (1200 px), when the remaining main region can fit readable cards. Forms stay bounded independently of the wide comparison table. Long names wrap; native controls and action labels retain their font size.
+From md, the primary header links appear. At Bootstrap lg (992 px), the same navigation becomes a persistent sidebar on reference destinations; examples retain the complete container and Board columns expand. Opening the drawer and crossing lg must release its backdrop, focus trap, and body lock. Forms stay bounded independently of the comparison table. Long names wrap; native controls and action labels retain their font size.
 
 Visual acceptance requires captured light/dark, 1280/390 states plus focused 320 and lg-boundary readings. Source inspection alone does not establish acceptance.
 
-Settings uses an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. Its adaptive tertiary aside explains local storage and receipt behavior. Native digest popup geometry remains platform-owned.
+Settings uses Workspace and Updates groups, an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. A short local-device explanation precedes the form. Ordinary feedback reserves a line and expands for longer errors without clipping. Native digest popup geometry remains platform-owned.
+
+Board separates Move/Edit from joined Order and Stage arrow groups. Complete accessible movement names include the card title. Disabled edges remain visible; column counts derive from accepted card arrays. Records shows the stable WK identity under each title, text-bearing status pills, and an always-present Undo control in a separate bulk strip.

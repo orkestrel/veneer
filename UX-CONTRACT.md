@@ -6,7 +6,9 @@ Showcase mounts and destroys the production composition used by browser proofs. 
 
 ## Navigation and feedback
 
-Keep every reference hash stable. Examples precede the reference. Contents search filters local navigation only, offers Clear search, reports no results, and never removes the current example or its draft. Hash navigation marks the current destination. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Settings, Records, the Reference index, and every retained reference section occupy separate destinations. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable. Contents search filters navigation only, offers Clear search, reports no results, and preserves the active task and draft. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+
+The skip link focuses the active main region without changing destinations. A section-local anchor resolves its owning destination. Malformed or unknown fragments show an explicit missing-destination page with Overview and Reference recovery links. Route projection settles departing overlays before hiding their owners and releases acquired fullscreen or wake resources through their controllers. In-app navigation preserves mounted drafts and session models without an unsaved-loss prompt.
 
 Light and Dark act immediately and persist locally when storage is available. A storage refusal preserves the usable current mode and reports that it could not be remembered. English is the interface locale. Native select popups use operating-system presentation.
 

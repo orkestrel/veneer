@@ -2,6 +2,7 @@
 	--workbench-header: 0px;
 	--workbench-sidebar: 19rem;
 	--workbench-form: 44rem;
+	--workbench-reading: 44rem;
 	--workbench-target: 8rem;
 	--workbench-scroll-thumb: var(--bs-secondary-color);
 	--workbench-scroll-track: var(--bs-tertiary-bg);
@@ -33,7 +34,9 @@
 	background: var(--workbench-scroll-hover);
 }
 
-.workbench .btn-outline-secondary {
+.workbench-stage .btn-outline-secondary,
+.workbench-navigation .btn-outline-secondary,
+.workbench-examples .btn-outline-secondary {
 	--bs-btn-color: var(--bs-emphasis-color);
 }
 
@@ -51,6 +54,11 @@
 	font-weight: 600;
 }
 
+.workbench-examples a[aria-current='location'] {
+	--bs-btn-bg: var(--bs-primary-bg-subtle);
+	font-weight: 600;
+}
+
 .workbench-navigation a:hover {
 	background: var(--bs-tertiary-bg);
 }
@@ -59,7 +67,20 @@
 	max-inline-size: var(--workbench-form);
 }
 
-.workbench textarea {
+.workbench-reading {
+	max-inline-size: var(--workbench-reading);
+}
+
+.workbench-primary a {
+	text-decoration: none;
+}
+
+.workbench-primary a[aria-current='location'] {
+	text-decoration: underline;
+	text-underline-offset: 0.5rem;
+}
+
+.workbench-stage textarea {
 	resize: none;
 }
 
@@ -81,7 +102,7 @@
 /* Settings reserves ordinary inline feedback without clipping longer platform messages. */
 [data-settings-content] .settings-feedback {
 	display: flow-root;
-	min-block-size: 2lh;
+	min-block-size: 1.5rem;
 	overflow-wrap: anywhere;
 }
 
@@ -89,8 +110,8 @@
 	overflow-wrap: anywhere;
 }
 
-[data-settings-content] .settings-feedback-email {
-	min-block-size: 4lh;
+.records-bulk {
+	min-block-size: 5rem;
 }
 
 [data-settings-content] textarea {
@@ -98,6 +119,15 @@
 }
 
 @media (min-width: 992px) {
+	.workbench-menu,
+	.workbench:not([data-workbench-area='reference']) .workbench-sidebar {
+		display: none;
+	}
+
+	.workbench[data-workbench-area='reference'] .workbench-main {
+		inline-size: 75%;
+	}
+
 	.workbench-navigation {
 		top: var(--workbench-header);
 		max-block-size: calc(100dvh - var(--workbench-header));

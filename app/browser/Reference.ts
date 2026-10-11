@@ -1,4 +1,5 @@
 import type { WakeReading } from './types.js'
+import type { CarouselInterface } from '@src/browser'
 import {
 	createVeneer,
 	createWake,
@@ -14,6 +15,9 @@ import {
 	createTimePlugin,
 	createVeneerTable,
 	TIME_EVENTS,
+	Registry,
+	createCarouselPlugin,
+	createScrollspyPlugin,
 } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -25,11 +29,14 @@ import { buildElement, describeWakeRefusal, renderWakeReading } from './helpers.
 /** Composes the retained reference specimens through their production controllers. */
 export class Reference {
 	readonly #lifetime = new AbortController()
+	readonly #root: HTMLElement
+	readonly #cycling = new Set<CarouselInterface>()
 
 	/** Binds the reference within its owned page scope.
 	 * @param root - The mounted showcase page.
 	 */
 	constructor(root: HTMLElement) {
+		this.#root = root
 		const document = root.ownerDocument
 		const lifetime = this.#lifetime
 		for (const section of root.querySelectorAll<HTMLElement>('#relative-time')) {
@@ -204,10 +211,69 @@ export class Reference {
 			},
 			{ signal: lifetime.signal },
 		)
+		const registry = new Registry(document)
+		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
+			const carousel = registry.component(createCarouselPlugin(), element)
+			if (carousel?.cycling && element.closest('[hidden]') !== null) {
+				this.#cycling.add(carousel)
+				carousel.pause()
+			}
+		}
+	}
+
+	/** Refreshes visibility-sensitive reference engines after their destination is revealed.
+	 * @param root - The revealed destination wrapper.
+	 */
+	reveal(root: HTMLElement): void {
+		if (this.#lifetime.signal.aborted) return
+		const registry = new Registry(root.ownerDocument)
+		for (const element of root.querySelectorAll<HTMLElement>('[data-bs-spy="scroll"]'))
+			registry.component(createScrollspyPlugin(), element)?.refresh()
+		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
+			const carousel = registry.component(createCarouselPlugin(), element)
+			if (carousel !== undefined && this.#cycling.delete(carousel)) carousel.start()
+		}
+	}
+
+	/** Releases acquired platform resources before their destination becomes hidden.
+	 * @param root - The departing destination wrapper.
+	 * @param signal - Cancellation for a superseded arrival.
+	 * @returns True if resources were released; false if a release was refused or teardown ran.
+	 */
+	async depart(root: HTMLElement, signal: AbortSignal): Promise<boolean> {
+		const registry = new Registry(root.ownerDocument)
+		for (const element of root.querySelectorAll<HTMLElement>('[id]')) {
+			if (this.#lifetime.signal.aborted || signal.aborted) return false
+			const wake = registry.component(createWakePlugin(), element)
+			if (wake !== undefined && (wake.active || wake.pressed)) {
+				await wake.release()
+				if (wake.active || wake.pressed) return false
+			}
+			const fullscreen = registry.component(createFullscreenPlugin(), element)
+			if (fullscreen?.active) {
+				await fullscreen.exit()
+				if (fullscreen.active) return false
+			}
+		}
+		if (this.#lifetime.signal.aborted || signal.aborted) return false
+		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
+			const carousel = registry.component(createCarouselPlugin(), element)
+			if (carousel?.cycling) {
+				this.#cycling.add(carousel)
+				carousel.pause()
+			}
+		}
+		return !this.#lifetime.signal.aborted
 	}
 
 	/** Releases every reference controller and listener. */
 	destroy(): void {
+		const registry = new Registry(this.#root.ownerDocument)
+		for (const element of this.#root.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
+			const fullscreen = registry.component(createFullscreenPlugin(), element)
+			if (fullscreen?.active) void fullscreen.exit()
+		}
 		this.#lifetime.abort()
+		this.#cycling.clear()
 	}
 }

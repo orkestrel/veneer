@@ -1,6 +1,6 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
 	mount,
@@ -22,12 +22,18 @@ import {
 	createBootstrapPlugins,
 	createVeneer,
 	createModal,
+	createModalPlugin,
 	createToast,
 	createToastPlugin,
+	createCarousel,
+	createScrollspyPlugin,
+	createFullscreenPlugin,
+	FULLSCREEN_EVENTS,
+	MODAL_EVENTS,
 } from '@src/browser'
 import { assert, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
+import { DIALOG_STATUS, TITLE, PREFERENCES_DATABASE } from '../../../app/browser/constants.js'
 import {
 	COMPONENT_WAIT,
 	collectContrastSubjects,
@@ -42,17 +48,401 @@ import {
 	parkShowcasePointer,
 	readOutlineColors,
 	settleShowcaseScroll,
+	holdPreferenceFixture,
 } from '../../setupBrowser.js'
 import { Showcase } from '../../../app/browser/Showcase.js'
 
-beforeEach(() => localStorage.removeItem('veneer.workbench.theme'))
+beforeEach(() => {
+	localStorage.removeItem('veneer.workbench.theme')
+	history.replaceState(null, '', location.pathname + location.search)
+})
 
 describe('Showcase', () => {
+	it('uses the same Board from Overview through the wide and narrow example links', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			for (const width of [1280, 390]) {
+				await page.viewport(width, 844)
+				history.replaceState(null, '', '#overview')
+				showcase.start()
+				const board = requireValue(document.getElementById('board'))
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Board', exact: true })
+					.click()
+				await waitForCondition(
+					'Board arrives from the visible example link',
+					() => document.activeElement?.id === 'board-title',
+				)
+				expect(location.hash).toBe('#board')
+				expect(document.getElementById('board')).toBe(board)
+				expect(document.getElementById('overview')?.hidden).toBe(true)
+				expect(isRendered(board)).toBe(true)
+				for (const name of ['Board', 'Settings', 'Records']) {
+					await page
+						.getByRole('navigation', { name: 'Examples', exact: true })
+						.getByRole('link', { name, exact: true })
+						.click()
+					await waitForCondition(
+						'the example heading receives focus',
+						() => document.activeElement?.id === `${name.toLowerCase()}-title`,
+					)
+					await settleShowcaseScroll()
+					const navigation = page
+						.getByRole('navigation', { name: 'Examples', exact: true })
+						.element()
+						.getBoundingClientRect()
+					const header = page.getByRole('banner').element().getBoundingClientRect()
+					expect(
+						navigation.top,
+						`${name} navigation clears the header at ${width}`,
+					).toBeGreaterThanOrEqual(header.bottom)
+					expect(navigation.bottom).toBeLessThanOrEqual(innerHeight)
+				}
+				showcase.destroy()
+			}
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+	it('projects direct, repeated, descendant, missing, and malformed destinations with truthful focus and titles', async () => {
+		const showcase = new Showcase(document)
+		try {
+			history.replaceState(null, '', '#settings')
+			showcase.start()
+			await showcase.ready
+			expect(document.activeElement?.id).toBe('settings-title')
+			expect(document.title).toBe(`Settings · ${TITLE}`)
+			expect(
+				document.querySelector('[data-workbench-screen="board"]')?.hasAttribute('hidden'),
+			).toBe(true)
+			expect(() => resolveRendered('button', 'Add card')).toThrow(
+				'Interactive target "Add card" is not visible and focus-reachable',
+			)
+			const inactive = requireValue(
+				document.querySelector<HTMLElement>('[data-workbench-screen="board"]'),
+			)
+			inactive.hidden = false
+			try {
+				expect(resolveRendered('button', 'Add card')).toBe(
+					document.querySelector('#board [data-board-add]'),
+				)
+			} finally {
+				inactive.hidden = true
+			}
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Settings', exact: true })
+				.click()
+			expect(document.activeElement?.id).toBe('settings-title')
+			await pressKeys('{Tab}')
+			expect(
+				document.activeElement
+					?.closest('[data-workbench-screen]')
+					?.getAttribute('data-workbench-screen'),
+			).toBe('settings')
+			location.hash = '#example-carousel'
+			await waitForCondition(
+				'the descendant reveals its owner',
+				() => document.activeElement?.id === 'example-carousel',
+			)
+			expect(document.title).toBe(`Live components · ${TITLE}`)
+			expect(
+				document.querySelector('#contents-panel a[aria-current="location"]')?.getAttribute('href'),
+			).toBe('#live-components')
+			location.hash = '#unlisted-destination'
+			await waitForCondition(
+				'the missing destination is named',
+				() => document.activeElement?.id === 'missing-title',
+			)
+			expect(document.title).toBe(`Destination not found · ${TITLE}`)
+			expect(location.hash).toBe('#unlisted-destination')
+			location.hash = '#%E0%A4%A'
+			await waitForCondition(
+				'the malformed fragment is retained',
+				() => location.hash === '#%E0%A4%A',
+			)
+			await waitForFrame()
+			expect(document.activeElement?.id).toBe('missing-title')
+			await clickAccessible('link', 'Go to Overview')
+			await waitForCondition(
+				'Overview recovers the task',
+				() => document.activeElement?.id === 'overview-title',
+			)
+			expect(document.getElementById('overview')?.hidden).toBe(false)
+			expect(isRendered(requireValue(document.getElementById('board')))).toBe(true)
+			await clickAccessible('link', 'Try the board')
+			await waitForCondition(
+				'Board focuses the same mounted task',
+				() => document.activeElement?.id === 'board-title',
+			)
+			expect(document.getElementById('overview')?.hidden).toBe(true)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('preserves mounted drafts through native history and skips to the active main without routing', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Settings', exact: true })
+				.click()
+			await waitForCondition(
+				'Settings arrives',
+				() => document.activeElement?.id === 'settings-title',
+			)
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Preserved draft')
+			const input = requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]'))
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Records', exact: true })
+				.click()
+			await waitForCondition(
+				'Records arrives',
+				() => document.activeElement?.id === 'records-title',
+			)
+			history.back()
+			await waitForCondition(
+				'Back restores Settings',
+				() => document.activeElement?.id === 'settings-title',
+			)
+			expect(document.querySelector('#settings [name=name]')).toBe(input)
+			expect(input.value).toBe('Preserved draft')
+			history.forward()
+			await waitForCondition(
+				'Forward restores Records',
+				() => document.activeElement?.id === 'records-title',
+			)
+			const skip = requireValue(document.querySelector<HTMLAnchorElement>('a[href="#content"]'))
+			skip.focus()
+			await pressKeys('{Enter}')
+			expect(location.hash).toBe('#records')
+			expect(document.activeElement?.id).toBe('content')
+			expect(input.value).toBe('Preserved draft')
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('keeps the owner and committed fragment when dismissal is refused and cancels stale arrivals', async () => {
+		const showcase = new Showcase(document)
+		const refusal = new AbortController()
+		const lifetime = new AbortController()
+		try {
+			history.replaceState(null, '', '#live-components')
+			showcase.start()
+			const host = requireValue(document.getElementById('example-modal'))
+			await clickAccessible('button', 'Open dialog')
+			const modal = requireValue(new Registry(document).component(createModalPlugin(), host))
+			await waitForCondition(
+				'the modal settles open',
+				() => modal.phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			host.addEventListener(MODAL_EVENTS.hide, (event) => event.preventDefault(), {
+				signal: refusal.signal,
+			})
+			location.hash = '#records'
+			await waitForCondition(
+				'refusal restores the committed fragment',
+				() => location.hash === '#live-components',
+			)
+			expect(document.title).toBe(`Live components · ${TITLE}`)
+			expect(isRendered(host)).toBe(true)
+			expect(modal.phase).toBe('shown')
+			refusal.abort()
+			const arrivals = createRecorder<readonly [string]>()
+			document.addEventListener(
+				'focusin',
+				(event) => {
+					if (
+						event.target instanceof HTMLElement &&
+						['settings-title', 'records-title'].includes(event.target.id)
+					)
+						arrivals.handler(event.target.id)
+				},
+				{ signal: lifetime.signal },
+			)
+			host.addEventListener(
+				MODAL_EVENTS.hide,
+				() => {
+					location.hash = '#records'
+				},
+				{ once: true },
+			)
+			location.hash = '#settings'
+			await waitForCondition(
+				'only the latest destination arrives',
+				() => document.activeElement?.id === 'records-title',
+				COMPONENT_WAIT,
+			)
+			expect(arrivals.calls).toEqual([['records-title']])
+			expect(modal.phase).toBe('hidden')
+			expect(collectOverlays()).toEqual([])
+			expect(document.body.style.overflow).not.toBe('hidden')
+			location.hash = '#live-components'
+			await waitForCondition(
+				'the owner returns',
+				() => document.activeElement?.id === 'live-components-title',
+			)
+			modal.show()
+			location.hash = '#settings'
+			showcase.destroy()
+			showcase.start()
+			await waitForCondition(
+				'the restarted mount owns arrival',
+				() => document.activeElement?.id === 'settings-title',
+			)
+			expect(document.querySelectorAll('main#content')).toHaveLength(1)
+			expect(modal.destroyed).toBe(true)
+		} finally {
+			lifetime.abort()
+			refusal.abort()
+			showcase.destroy()
+		}
+	})
+
+	it('refreshes hidden Scrollspy on reveal and preserves the carousel instance and selection', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			const registry = new Registry(document)
+			const host = requireValue(document.getElementById('engine-demo'))
+			const spy = requireValue(registry.component(createScrollspyPlugin(), host))
+			expect(spy.current).toBeUndefined()
+			await clickContents('Live components')
+			await waitForCondition(
+				'revealed Scrollspy observes its sections',
+				() => spy.current !== undefined,
+			)
+			const carousel = createCarousel(requireValue(document.getElementById('example-carousel')))
+			carousel.select(1)
+			await waitForCondition(
+				'the real slide settles',
+				() => carousel.index === 1 && !carousel.sliding,
+			)
+			await clickContents('Board')
+			expect(carousel.cycling).toBe(false)
+			await clickContents('Live components')
+			expect(createCarousel(carousel.element)).toBe(carousel)
+			expect(carousel.index).toBe(1)
+			expect(registry.component(createScrollspyPlugin(), host)).toBe(spy)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('settles acquired fullscreen through its public exit before hiding the destination', async () => {
+		const showcase = new Showcase(document)
+		const refusal = new AbortController()
+		try {
+			history.replaceState(null, '', '#fullscreen-toggle')
+			showcase.start()
+			const host = requireValue(document.getElementById('fullscreen-preview'))
+			const fullscreen = requireValue(
+				new Registry(document).component(createFullscreenPlugin(), host),
+			)
+			await clickAccessible('button', 'Fullscreen')
+			await waitForCondition('the real browser acquires fullscreen', () => fullscreen.active)
+			expect(document.fullscreenElement).toBe(host)
+			expect(host.querySelector('button')?.getAttribute('aria-pressed')).toBe('true')
+			host.addEventListener(FULLSCREEN_EVENTS.exit, (event) => event.preventDefault(), {
+				signal: refusal.signal,
+			})
+			location.hash = '#records'
+			await waitForCondition(
+				'refused fullscreen exit retains its route',
+				() => location.hash === '#fullscreen-toggle',
+			)
+			expect(fullscreen.active).toBe(true)
+			expect(isRendered(host)).toBe(true)
+			refusal.abort()
+			location.hash = '#records'
+			await waitForCondition(
+				'successful exit admits Records',
+				() => document.activeElement?.id === 'records-title',
+			)
+			expect(fullscreen.active).toBe(false)
+			expect(document.fullscreenElement).toBeNull()
+			expect(host.querySelector('button')?.getAttribute('aria-pressed')).toBe('false')
+			expect(isRendered(host)).toBe(false)
+		} finally {
+			refusal.abort()
+			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			showcase.destroy()
+		}
+	})
+
+	it('acknowledges a pending captured save while inactive without replacing newer input or stealing focus', async () => {
+		const showcase = new Showcase(document)
+		history.replaceState(null, '', '#settings')
+		showcase.start()
+		await showcase.ready
+		const block = await holdPreferenceFixture(PREFERENCES_DATABASE)
+		try {
+			await page
+				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+				.fill('navigation@example.com')
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Snapshot A')
+			await clickAccessible('button', 'Save changes')
+			await page
+				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+				.fill('Draft B')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Board', exact: true })
+				.click()
+			await waitForCondition(
+				'Board arrives during the save',
+				() => document.activeElement?.id === 'board-title',
+			)
+			block.release()
+			await block.done
+			await waitForCondition(
+				'the captured receipt is acknowledged',
+				() =>
+					document
+						.querySelector('#settings [data-settings-status]')
+						?.textContent?.includes('Newer changes are not saved') === true,
+			)
+			expect(document.activeElement?.id).toBe('board-title')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Settings', exact: true })
+				.click()
+			await waitForCondition(
+				'Settings returns',
+				() => document.activeElement?.id === 'settings-title',
+			)
+			expect(
+				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
+			).toBe('Draft B')
+			await clickAccessible('button', 'Discard changes')
+			expect(
+				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
+			).toBe('Snapshot A')
+		} finally {
+			block.release()
+			await block.done
+			showcase.destroy()
+		}
+	})
 	it('holds each z-index panel at half its stage', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
+			await clickContents('Z-index')
 			await applyTheme('dark')
 			for (const width of [1280, 390]) {
 				await page.viewport(width, 800)
@@ -106,6 +496,10 @@ describe('Showcase', () => {
 		const engine = createVeneer(document, { plugins: [createToastPlugin()] })
 		try {
 			showcase.start()
+			// Short destinations need scroll runway to place each painted layer behind the header.
+			const runway = document.createElement('div')
+			runway.className = 'min-vh-100'
+			document.querySelector('main')?.append(runway)
 			const header = requireValue(document.querySelector('header'))
 			const body = requireValue(
 				document.querySelector('figure[aria-labelledby="tooltips-placements-title"] > .card-body'),
@@ -124,6 +518,11 @@ describe('Showcase', () => {
 					for (const removed of [false, true]) {
 						if (removed) body.classList.remove('z-0')
 						for (const element of removed ? [tooltip] : layers) {
+							const screen = element.closest<HTMLElement>('[data-workbench-screen]')
+							if (screen !== null && screen.hidden) {
+								location.hash = `#${screen.dataset.workbenchScreen}`
+								await waitForCondition('the layer destination is visible', () => !screen.hidden)
+							}
 							// Hidden panels paint nothing; the viewport toast is proved while shown.
 							if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
 								continue
@@ -151,6 +550,7 @@ describe('Showcase', () => {
 							assert.isTrue((removed ? tooltip : header).contains(hit), message)
 						}
 						if (!removed) {
+							await clickContents('Toasts')
 							await clickAccessible('button', 'Show the upload toast')
 							const toast = requireValue(document.getElementById('toasts-live-toast'))
 							await waitForCondition(
@@ -195,6 +595,7 @@ describe('Showcase', () => {
 		let main: HTMLElement | undefined
 		try {
 			showcase.start()
+			await clickContents('Live components')
 			main = requireValue(document.querySelector('main'))
 			const element = requireValue(document.getElementById('example-toast'))
 			const slot = document.createComment('borrowed toast')
@@ -208,6 +609,7 @@ describe('Showcase', () => {
 			await clickAccessible('button', 'Show notification')
 			expect(registry.component(createToastPlugin(), element)).toBe(existing)
 			expect(existing.visible).toBe(true)
+			await clickContents('Toasts')
 			await clickAccessible('button', 'Show the upload toast')
 			const owned = requireValue(
 				registry.component(
@@ -216,6 +618,7 @@ describe('Showcase', () => {
 				),
 			)
 			await clickAccessible('button', 'Show the upload toast')
+			await clickContents('Live components')
 			showcase.destroy()
 			expect(owned.destroyed).toBe(true)
 			expect(existing.destroyed).toBe(false)
@@ -231,13 +634,13 @@ describe('Showcase', () => {
 			main?.remove()
 		}
 	})
-	it('mounts the page with the Bootstrap sheet and then the styles sheet under the light color mode', () => {
+	it('mounts the page with the Bootstrap sheet and then the styles sheet under the light color mode', async () => {
 		const showcase = new Showcase(document)
 		try {
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			expect(document.getElementById('veneer-styles')).toBeNull()
 			showcase.start()
-			expect(document.title).toBe(TITLE)
+			expect(document.title).toBe(`Overview · ${TITLE}`)
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
 			const first = requireValue(document.getElementById('veneer-bootstrap'))
 			const second = requireValue(document.getElementById('veneer-styles'))
@@ -248,6 +651,7 @@ describe('Showcase', () => {
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
 			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-workbench'])
+			await clickContents('Sortable list')
 			const handle = resolveRendered('button', 'Move Review orders')
 			expect([readStyle(handle, 'cursor'), readStyle(handle, 'touch-action')]).toStrictEqual([
 				'grab',
@@ -331,6 +735,7 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
+			await clickContents('Containers')
 			for (const theme of ['Light', 'Dark']) {
 				await clickAccessible('button', theme)
 				await parkShowcasePointer()
@@ -433,6 +838,7 @@ describe('Showcase', () => {
 				...document.querySelectorAll<HTMLElement>('main .btn[class*="btn-outline-"]'),
 			].filter(
 				(button) =>
+					button.closest('[data-workbench-screen]') !== null &&
 					!button.closest('#board, #settings, #records') &&
 					!button.matches(':disabled, .disabled, [aria-disabled="true"]') &&
 					!button.previousElementSibling?.matches('.btn-check'),
@@ -445,6 +851,8 @@ describe('Showcase', () => {
 			]
 			expect(choices).toHaveLength(1)
 			for (const button of [...specimens, ...choices]) {
+				const screen = button.closest<HTMLElement>('[data-workbench-screen]')
+				if (screen?.hidden) await clickContents(requireValue(screen.dataset.workbenchTitle))
 				const colors = await readOutlineColors(button)
 				expect(colors.hover, `${readName(button)} hover`).not.toBe(colors.rest)
 				expect(colors.press, `${readName(button)} press`).not.toBe(colors.rest)
@@ -467,6 +875,7 @@ describe('Showcase', () => {
 			const planted = requireValue(
 				document.querySelector<HTMLElement>('#engine-states .btn-outline-secondary'),
 			)
+			await clickContents('Engine-set states')
 			planted.classList.add('text-body-emphasis')
 			try {
 				const colors = await readOutlineColors(planted)
@@ -560,7 +969,6 @@ describe('Showcase', () => {
 				await page.viewport(width, width === 390 ? 844 : 800)
 				for (const theme of ['Light', 'Dark']) {
 					await clickAccessible('button', theme)
-					await page.getByRole('heading', { name: 'Veneer', exact: true }).click()
 					await parkShowcasePointer()
 					await waitForFrame()
 					const box = header.getBoundingClientRect()
@@ -622,7 +1030,10 @@ describe('Showcase', () => {
 			expect(document.activeElement?.id).toBe('contents-search')
 			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('Board')
 			expect(document.getElementById('contents-results')?.textContent).toBe('2 matching sections')
-			await clickAccessible('link', 'Board')
+			await page
+				.getByRole('region', { name: 'Contents', exact: true })
+				.getByRole('link', { name: 'Board', exact: true })
+				.click()
 			await waitForCondition(
 				'Board is the current destination',
 				() =>
@@ -680,7 +1091,7 @@ describe('Showcase', () => {
 			expect(document.activeElement).toBe(trigger)
 			await clickContents('Accordion')
 			expect(location.hash).toBe('#accordion')
-			expect(document.activeElement).toBe(document.getElementById('accordion'))
+			expect(document.activeElement).toBe(document.getElementById('accordion-title'))
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(resolveRendered('button', 'Shipping and delivery'))
 			for (const name of ['Tooltips', 'Popovers']) {
@@ -756,19 +1167,29 @@ describe('Showcase', () => {
 							),
 							'collapsed',
 						)
-					const heading = page.getByRole('heading', { name, exact: true, level: 3 }).element()
+					const heading = page.getByRole('heading', { name, exact: true }).element()
+					const carrier = requireValue(heading.closest('[data-workbench-screen]'))
 					await waitForCondition(
 						'the contents heading settles below the toolbar',
 						() =>
-							Math.abs(
-								heading.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 8,
-							) < 1,
+							carrier.getBoundingClientRect().top >= header.getBoundingClientRect().bottom + 7 &&
+							carrier.getBoundingClientRect().top <=
+								header.getBoundingClientRect().bottom +
+									Number.parseFloat(
+										getComputedStyle(requireValue(header.nextElementSibling)).paddingTop,
+									) +
+									1,
 						COMPONENT_WAIT,
 					)
 					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 						header.getBoundingClientRect().bottom,
 					)
 					if (width === 1280) {
+						scrollBy({
+							top: sticky.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+							behavior: 'instant',
+						})
+						await waitForFrame()
 						assert.equal(sticky.getBoundingClientRect().top, header.getBoundingClientRect().bottom)
 						assert.equal(sticky.getBoundingClientRect().bottom, innerHeight)
 					}
@@ -784,13 +1205,12 @@ describe('Showcase', () => {
 					)
 				}
 				document.documentElement.style.scrollPaddingTop = '0px'
-				await clickContents('Live components')
-				const heading = page
-					.getByRole('heading', { name: 'Live components', exact: true, level: 3 })
-					.element()
+				await clickContents('Sortable list')
+				const heading = page.getByRole('heading', { name: 'Sortable list', exact: true }).element()
+				const carrier = requireValue(heading.closest('[data-workbench-screen]'))
 				await waitForCondition(
 					'the removed offset exposes the covered heading',
-					() => Math.abs(heading.getBoundingClientRect().top) < 1,
+					() => Math.abs(carrier.getBoundingClientRect().top) < 1,
 					COMPONENT_WAIT,
 				)
 				expect(heading.getBoundingClientRect().top).toBeLessThan(
@@ -843,7 +1263,7 @@ describe('Showcase', () => {
 			expect(document.querySelectorAll('main#content')).toHaveLength(0)
 
 			showcase.start()
-			expect(document.title).toBe(TITLE)
+			expect(document.title).toBe(`Overview · ${TITLE}`)
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
@@ -884,6 +1304,7 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
+			await clickContents('Live components')
 			const status = requireValue(document.getElementById('dialog-status'))
 			expect(status.textContent).toBe(DIALOG_STATUS.close)
 			const modal = createModal(requireValue(document.getElementById('example-modal')))
@@ -908,9 +1329,11 @@ describe('Showcase', () => {
 			toast.hide()
 			expect(toast.visible).toBe(false)
 			const upload = createToast(requireValue(document.getElementById('toasts-live-toast')))
+			await clickContents('Toasts')
 			await clickAccessible('button', 'Show the upload toast')
 			expect(upload.visible).toBe(true)
 			upload.hide()
+			await clickContents('Collapse')
 			await clickAccessible('button', 'Delivery details')
 			expect([toast.visible, upload.visible]).toStrictEqual([false, false])
 			showcase.destroy()
@@ -928,14 +1351,16 @@ describe('Showcase', () => {
 		const href = location.href
 		try {
 			showcase.start()
+			await clickContents('Alerts')
 			resolveAccessible('link', 'Open the export')
 			await settleShowcaseScroll()
-			const linked = { x: scrollX, y: scrollY, href }
+			const linked = { x: scrollX, y: scrollY, href: location.href }
 			await clickAccessible('link', 'Open the export')
 			expect({ x: scrollX, y: scrollY, href: location.href }).toStrictEqual(linked)
+			await clickContents('Form layout')
 			resolveAccessible('button', 'Book shipment')
 			await settleShowcaseScroll()
-			const submitted = { x: scrollX, y: scrollY, href }
+			const submitted = { x: scrollX, y: scrollY, href: location.href }
 			await clickAccessible('button', 'Book shipment')
 			expect({ x: scrollX, y: scrollY, href: location.href }).toStrictEqual(submitted)
 			await clickContents('Accordion')

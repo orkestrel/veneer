@@ -931,7 +931,7 @@ export function collectContrastSubjects(): readonly Element[] {
 	const region = page.getByRole('region', { name: 'Containers', exact: true }).element()
 	const figure = requireValue(region.querySelector('figure'), 'Containers holds no specimen')
 	return Object.freeze([
-		page.getByRole('banner').getByRole('heading', { level: 1 }).element(),
+		page.getByRole('heading', { name: 'Containers', exact: true }).element(),
 		requireValue(region.querySelector(':scope > p'), 'Containers carries no lead'),
 		requireValue(figure.querySelector('figcaption > span'), 'The specimen carries no title'),
 		resolveRendered('link', 'Containers'),
@@ -950,6 +950,18 @@ export function collectContrastSubjects(): readonly Element[] {
  * ```
  */
 export async function openContents(): Promise<void> {
+	if (
+		innerWidth >= 992 &&
+		document.querySelector('.workbench')?.getAttribute('data-workbench-area') === 'examples'
+	) {
+		await page.getByRole('banner').getByRole('link', { name: 'Reference', exact: true }).click()
+		await waitForCondition(
+			'Reference navigation becomes visible',
+			() =>
+				document.querySelector('.workbench')?.getAttribute('data-workbench-area') === 'reference',
+			COMPONENT_WAIT,
+		)
+	}
 	const summary = document.querySelector('button[aria-controls="contents-panel"]')
 	if (summary === null || !isRendered(summary) || summary.getAttribute('aria-expanded') === 'true')
 		return
@@ -984,6 +996,11 @@ export async function clickContents(name: string): Promise<void> {
 		.getByRole('region', { name: 'Contents', exact: true })
 		.getByRole('link', { name, exact: true })
 		.click()
+	await waitForCondition(
+		'the destination is active',
+		() => document.title.includes(name),
+		COMPONENT_WAIT,
+	)
 	const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 	if (!isRendered(summary)) return
 	const panel = requireValue(document.getElementById('contents-panel'))
@@ -995,6 +1012,76 @@ export async function clickContents(name: string): Promise<void> {
 		COMPONENT_WAIT,
 	)
 }
+
+/** Enters a reference region through the visible navigation when its destination is inactive.
+ * @param name - The specimen's accessible region name.
+ */
+export async function enterShowcaseRegion(name: string): Promise<void> {
+	const title = name === 'Live examples' ? 'Live components' : name
+	const active = document.querySelector('[data-workbench-screen]:not([hidden])')
+	if (active?.getAttribute('data-workbench-title') !== title) await clickContents(title)
+}
+
+/** Compares a mounted specimen with its published-sheet counterpart in an isolated document.
+ * @param element - The mounted reference control, cell, or live overlay.
+ * @returns Differing inherited paint and intrinsic geometry properties.
+ */
+export async function readReferenceIsolation(element: Element): Promise<readonly string[]> {
+	const frame = document.createElement('iframe')
+	frame.title = 'Published sheet isolation'
+	frame.width = String(innerWidth)
+	frame.height = String(innerHeight)
+	document.body.append(frame)
+	try {
+		const isolated = requireValue(frame.contentDocument)
+		isolated.documentElement.setAttribute(
+			'data-bs-theme',
+			requireValue(document.documentElement.getAttribute('data-bs-theme')),
+		)
+		for (const id of ['veneer-bootstrap', 'veneer-styles'])
+			isolated.head.append(requireValue(document.getElementById(id)).cloneNode(true))
+		const root = element.closest('section') ?? element
+		const clone = root.cloneNode(true)
+		if (!(clone instanceof Element)) throw new Error('Reference clone is not an element')
+		isolated.body.append(clone)
+		const originals = [root, ...root.querySelectorAll('*')]
+		const copies = [clone, ...clone.querySelectorAll('*')]
+		const specimen = requireValue(copies[originals.indexOf(element)])
+		await waitForFrame()
+		const actual = getComputedStyle(element)
+		const expected = requireValue(frame.contentWindow).getComputedStyle(specimen)
+		return REFERENCE_PROPERTIES.filter(
+			(property) => actual.getPropertyValue(property) !== expected.getPropertyValue(property),
+		).map(
+			(property) =>
+				`${property}: ${actual.getPropertyValue(property)} != ${expected.getPropertyValue(property)}`,
+		)
+	} finally {
+		frame.remove()
+	}
+}
+
+/** Properties whose inherited paint and intrinsic geometry app CSS must leave to published sheets. */
+export const REFERENCE_PROPERTIES = Object.freeze([
+	'font-family',
+	'font-size',
+	'font-weight',
+	'line-height',
+	'letter-spacing',
+	'color',
+	'background-color',
+	'padding-top',
+	'padding-right',
+	'padding-bottom',
+	'padding-left',
+	'border-top-width',
+	'border-right-width',
+	'border-bottom-width',
+	'border-left-width',
+	'border-top-left-radius',
+	'min-height',
+	'box-shadow',
+])
 
 // A second mount would put every control on the page twice, so each build takes the last one out.
 let mounted: Showcase | undefined
@@ -1255,9 +1342,7 @@ export const LEAKED_VALUES = /\bundefined\b|\bNaN\b|\[object |\bnull\b/u
  */
 export function collectBootstrapGroups(): readonly Element[] {
 	const main = page.getByRole('main').element()
-	return Object.freeze(
-		[...main.querySelectorAll(':scope > div')].flatMap((group) => [...group.children]),
-	)
+	return Object.freeze([...main.querySelectorAll('[data-workbench-screen] > section')])
 }
 
 // Puts the showcase under the arranged color mode; a person reaches it by one button press.
@@ -1943,6 +2028,7 @@ export async function buildComponent(
 	scenario: ComponentScenario,
 	variant: JourneyVariant,
 ): Promise<ComponentSpecimen> {
+	if (mounted !== undefined) await enterShowcaseRegion(scenario.specimen.region)
 	if (
 		mounted === undefined ||
 		((scenario.arrange === arrangeAlertVisibility ||
@@ -1952,6 +2038,7 @@ export async function buildComponent(
 	) {
 		await buildJourney(variant, !matchMedia('(prefers-reduced-motion: reduce)').matches)
 	}
+	await enterShowcaseRegion(scenario.specimen.region)
 	if (scenario.specimen.dialog !== undefined && scenario.specimen.opener !== undefined)
 		await openComponentDialog(scenario.specimen)
 	const regionKey = `${scenario.specimen.region}:${scenario.specimen.navigation ?? scenario.specimen.opener ?? ''}`

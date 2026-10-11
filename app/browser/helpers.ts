@@ -22,6 +22,14 @@ export function renderRecordRow(element: HTMLTableRowElement, row: TableRow): vo
 	for (const cell of element.querySelectorAll<HTMLElement>('[data-record-cell]')) {
 		const column = cell.getAttribute('data-record-cell')
 		if (column !== null) cell.textContent = String(row[column] ?? '')
+		if (column === 'status') {
+			cell.classList.toggle('bg-success-subtle', row.status === 'Reviewed')
+			cell.classList.toggle('bg-primary-subtle', row.status === 'In progress')
+			cell.classList.toggle(
+				'bg-body-secondary',
+				row.status !== 'Reviewed' && row.status !== 'In progress',
+			)
+		}
 	}
 	element.querySelector('input')?.setAttribute('aria-label', `Select ${row.title}`)
 	element.querySelector('button')?.setAttribute('aria-label', `Details ${row.title}`)

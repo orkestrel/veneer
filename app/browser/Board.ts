@@ -1,7 +1,7 @@
 import type { DragCommitHandler, DragProposal, DragInterface, ModalInterface } from '@src/browser'
 import type { BoardColumn } from './types.js'
 import { createDrag, createModal, MODAL_EVENTS } from '@src/browser'
-import { BOARD_COLUMNS } from './constants.js'
+import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { buildElement } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
@@ -32,9 +32,17 @@ export class Board {
 		this.#dialog = createModal(dialog)
 
 		for (const column of this.#columns) {
-			const frame = buildElement(document, 'div', 'col-12 col-xl-4 workbench-column')
+			const frame = buildElement(document, 'div', 'col-12 col-lg-4 workbench-column')
 			const panel = buildElement(document, 'div', 'bg-body-tertiary rounded p-3 h-100')
-			const heading = buildElement(document, 'h4', 'h6 mb-3', column.title)
+			const heading = buildElement(
+				document,
+				'h2',
+				'h6 d-flex align-items-center justify-content-between gap-2 mb-3',
+				column.title,
+			)
+			const count = buildElement(document, 'span', 'badge bg-body-secondary text-body rounded-pill')
+			count.setAttribute('data-board-count', column.id)
+			heading.append(count)
 			const list = buildElement(
 				document,
 				'ul',
@@ -117,6 +125,11 @@ export class Board {
 		const document = this.#host.ownerDocument
 		const focused = document.activeElement
 		for (const [columnIndex, column] of this.#columns.entries()) {
+			const count = this.#host.querySelector(`[data-board-count="${column.id}"]`)
+			if (count !== null) {
+				count.textContent = String(column.cards.length)
+				count.setAttribute('aria-label', `${column.cards.length} cards`)
+			}
 			const list = this.#lists.get(column.id)
 			if (list === undefined) continue
 			for (const [index, card] of column.cards.entries()) {
@@ -125,7 +138,7 @@ export class Board {
 					node = buildElement(document, 'li', 'board-card card')
 					node.setAttribute('data-vn-key', card.id)
 					const body = buildElement(document, 'div', 'card-body p-3')
-					const title = buildElement(document, 'h5', 'h6 mb-2')
+					const title = buildElement(document, 'h3', 'h6 mb-2')
 					title.setAttribute('data-card-title', '')
 					const notes = buildElement(document, 'p', 'small text-body-secondary mb-3')
 					notes.setAttribute('data-card-notes', '')
@@ -133,28 +146,39 @@ export class Board {
 					const grip = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Move')
 					grip.type = 'button'
 					grip.draggable = true
-					const edit = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Edit')
+					const edit = buildElement(document, 'button', 'btn btn-sm btn-link', 'Edit')
 					edit.type = 'button'
 					edit.setAttribute('data-board-edit', card.id)
 					actions.append(grip, edit)
-					for (const [command, label] of [
-						['--previous', 'Up'],
-						['--next', 'Down'],
-						['--backward', 'Previous stage'],
-						['--forward', 'Next stage'],
-					]) {
-						if (command === undefined || label === undefined) continue
-						const button = buildElement(
-							document,
-							'button',
-							'btn btn-sm btn-outline-secondary',
-							label,
-						)
-						button.type = 'button'
-						button.setAttribute('command', command)
-						actions.append(button)
+					const movements = buildElement(
+						document,
+						'div',
+						'd-flex flex-wrap gap-3 border-top pt-2 mt-3',
+					)
+					for (const group of BOARD_MOVEMENTS) {
+						const cluster = buildElement(document, 'div', 'd-flex align-items-center gap-2')
+						cluster.append(buildElement(document, 'span', 'small text-body-secondary', group.label))
+						const buttons = buildElement(document, 'div', 'btn-group btn-group-sm')
+						buttons.setAttribute('role', 'group')
+						buttons.setAttribute('aria-label', group.label)
+						for (const [command, label, glyph] of group.commands) {
+							if (command === undefined || label === undefined) continue
+							const button = buildElement(
+								document,
+								'button',
+								'btn btn-sm btn-outline-secondary',
+								glyph,
+							)
+							button.type = 'button'
+							button.setAttribute('command', command)
+							button.setAttribute('data-board-label', label)
+							button.title = label
+							buttons.append(button)
+						}
+						cluster.append(buttons)
+						movements.append(cluster)
 					}
-					body.append(title, notes, actions)
+					body.append(title, notes, actions, movements)
 					node.append(body)
 					this.#nodes.set(card.id, node)
 				}
@@ -164,7 +188,10 @@ export class Board {
 				if (title !== null) title.textContent = card.title
 				if (notes !== null) notes.textContent = card.notes
 				for (const button of node.querySelectorAll('button')) {
-					button.setAttribute('aria-label', `${button.textContent} ${card.title}`)
+					button.setAttribute(
+						'aria-label',
+						`${button.getAttribute('data-board-label') ?? button.textContent} ${card.title}`,
+					)
 					const command = button.getAttribute('command')
 					if (command === null) continue
 					button.setAttribute('commandfor', list.id)

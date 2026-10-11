@@ -1,3 +1,4 @@
+import { SECTIONS } from '../app/browser/constants.js'
 import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import {
@@ -19,6 +20,8 @@ import {
 	buildEnginePlugin,
 	openContents,
 	clickContents,
+	enterShowcaseRegion,
+	readReferenceIsolation,
 	readPanelLengths,
 	buildConflict,
 	buildOverlayHolds,
@@ -67,6 +70,7 @@ import {
 	MEDIA_STAGE,
 	stageMedia,
 	pressKeys,
+	traverseAccessible,
 	releaseMedia,
 	build,
 	clickAccessible,
@@ -373,16 +377,46 @@ afterEach(async () => {
 	try {
 		await teardown.destroy()
 		destroyShowcase()
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+		if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 	} finally {
 		await parkShowcasePointer()
 	}
 })
 
 describe('showcase mount', () => {
+	it('enters a specimen through visible navigation and leaves an active region mounted', async () => {
+		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+		await enterShowcaseRegion('Live examples')
+		expect(location.hash).toBe('#live-components')
+		const region = page.getByRole('region', { name: 'Live examples', exact: true }).element()
+		await enterShowcaseRegion('Live examples')
+		expect(page.getByRole('region', { name: 'Live examples', exact: true }).element()).toBe(region)
+		await enterShowcaseRegion('Form controls')
+		expect(location.hash).toBe('#form-controls')
+		expect(isRendered(region)).toBe(false)
+	})
+
+	it('compares reference inheritance and intrinsic geometry with the published sheets and detects a leak', async () => {
+		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+		await clickContents('Form controls')
+		const field = page.getByRole('textbox', { name: 'Email address', exact: true }).element()
+		expect(await readReferenceIsolation(field)).toEqual([])
+		const leak = adoptSheet('.workbench #form-controls input { letter-spacing: 7px !important }')
+		try {
+			expect(await readReferenceIsolation(field)).toContain('letter-spacing: 7px != normal')
+		} finally {
+			leak.release()
+		}
+		expect(await readReferenceIsolation(field)).toEqual([])
+		expect(document.querySelector('iframe[title="Published sheet isolation"]')).toBeNull()
+	})
+
 	it('opens Contents idempotently and folds it after a section pick', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const href = location.href
 		try {
+			await page.viewport(390, 844)
 			await buildShowcase()
 			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 			const panel = requireValue(document.getElementById('contents-panel'))
@@ -439,6 +473,7 @@ describe('showcase mount', () => {
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
 				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				await clickContents('Collapse')
 				const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
 				const panel = requireValue(
 					document.getElementById(requireValue(button.getAttribute('aria-controls'))),
@@ -496,7 +531,7 @@ describe('showcase mount', () => {
 		try {
 			const first = await buildShowcase()
 			expect(document.querySelectorAll('main')).toHaveLength(1)
-			expect(document.title).toBe('Veneer showcase')
+			expect(document.title).toContain('Overview')
 			const second = await buildShowcase()
 			expect(second).not.toBe(first)
 			expect(document.querySelectorAll('main')).toHaveLength(1)
@@ -568,6 +603,7 @@ describe('component statechart setup', () => {
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
+			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Feedback')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
 			const before = region.scrollTop
@@ -602,6 +638,7 @@ describe('component statechart setup', () => {
 					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
 				)
 				const row = requireValue(table.scenarios[0])
+				await enterShowcaseRegion(row.specimen.region)
 				await row.arrange(row.specimen, 'Feedback')
 				const region = page
 					.getByRole('region', { name: row.specimen.region, exact: true })
@@ -631,10 +668,14 @@ describe('component statechart setup', () => {
 	)
 	it('settles a boundary End through the outer page and leaves Escape unchanged', async () => {
 		try {
+			const tail = render('<div style="height: 120vh" aria-label="Outer scrolling fixture"></div>')
+			teardown.add(() => tail.remove())
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			document.body.append(tail)
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
+			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Motion')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
 			const navigation = requireValue(row.specimen.navigation)
@@ -667,6 +708,7 @@ describe('component statechart setup', () => {
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
+			await enterShowcaseRegion(row.specimen.region)
 			await row.arrange(row.specimen, 'Motion')
 			const region = page.getByRole('region', { name: row.specimen.region, exact: true }).element()
 			const top = region.scrollTop
@@ -935,6 +977,7 @@ describe('component statechart setup', () => {
 	it('records Bootstrap accepting rapid sibling activations after both panels were initialized', async () => {
 		try {
 			await buildShowcase()
+			await clickContents('Accordion')
 			const markup = page
 				.getByRole('region', { name: 'Accordion', exact: true })
 				.element().innerHTML
@@ -1136,6 +1179,24 @@ describe('component statechart setup', () => {
 			)
 			expect(table.scenarios.some(({ transition }) => transition.from === transition.to)).toBe(true)
 		}
+	})
+	it('retains the complete baseline component transition membership', async () => {
+		const membership = COMPONENT_TABLES.flatMap(({ family, scenarios }) =>
+			scenarios.map(({ transition }) => [
+				family,
+				transition.name,
+				transition.from,
+				transition.event,
+				transition.to,
+			]),
+		).sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+		const digest = await crypto.subtle.digest(
+			'SHA-256',
+			new TextEncoder().encode(JSON.stringify(membership)),
+		)
+		expect(
+			Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(''),
+		).toBe('3dd5cbf7a46ced337213586ded2702fe0595e37d0ceb88e586e588c085033bcc')
 	})
 	it('keeps wide navbar and drawer availability with an unchanged row in each table', () => {
 		expect(
@@ -1349,6 +1410,7 @@ describe('specimen readings', () => {
 	it('resolves a specimen figure by its caption title and refuses an absent or doubled one', async () => {
 		try {
 			await buildShowcase()
+			await clickContents('Z-index')
 			expect(resolveSpecimen('Index over source order').localName).toBe('figure')
 			expect(() => resolveSpecimen('Shipping manifest')).toThrow(
 				'Specimen "Shipping manifest" names 0 figures',
@@ -1400,10 +1462,17 @@ describe('population readings', () => {
 			)
 			await buildShowcase()
 			const blocks = collectBootstrapGroups()
-			expect(blocks[0]?.id).toBe('group-layout')
+			expect(blocks.map(({ id }) => id)).toEqual([
+				'board',
+				'settings',
+				'records',
+				'reference',
+				...SECTIONS.map(({ id }) => id),
+				'missing',
+			])
 			expect(blocks.map(({ id }) => id)).toContain('engine-states')
-			expect(blocks.map(({ id }) => id)).toContain('group-native')
-			expect(blocks.at(-1)?.id).toBe('clipboard-copy')
+			expect(blocks.at(-1)?.id).toBe('missing')
+			await clickContents('Containers')
 			await openContents()
 			expect(collectContrastSubjects().map(({ localName }) => localName)).toEqual([
 				'h1',
@@ -1724,6 +1793,7 @@ describe('statechart tables', () => {
 			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			for (const row of table.scenarios.slice(0, 3)) {
+				await enterShowcaseRegion(row.specimen.region)
 				await row.arrange(row.specimen, row.transition.from)
 				const region = page.getByRole('region', { name: 'Live examples', exact: true }).element()
 				expect(document.activeElement).toBe(region)
@@ -1739,6 +1809,7 @@ describe('statechart tables', () => {
 	it('reads outline states, restores the active specimen, and detects a pinned foreground', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			await clickContents('Engine-set states')
 			const button = requireValue(document.querySelector<HTMLElement>('#engine-states .btn.active'))
 			const classes = button.className
 			const colors = await readOutlineColors(button)
@@ -1775,8 +1846,7 @@ describe('statechart tables', () => {
 				const stops = collectShowcaseTabStops()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
-				await clickAccessible('button', 'Light')
-				await pressKeys('{Shift>}{Tab}{/Shift}')
+				await traverseAccessible('Skip to content')
 				const reached = await walkShowcaseFocus()
 				expect(stops.filter((control) => !reached.includes(control))).toEqual([])
 				const control = page.getByRole('button', { name: 'Light', exact: true }).element()
@@ -1791,12 +1861,11 @@ describe('statechart tables', () => {
 				expect(control.matches(':hover')).toBe(true)
 				await parkShowcasePointer()
 				expect(control.matches(':hover')).toBe(false)
+				await clickContents('Images')
 				const destination = page
-					.getByRole('heading', { name: 'Images', exact: true, level: 3 })
+					.getByRole('heading', { name: 'Images', exact: true, level: 1 })
 					.element()
-				const initial = scrollY
 				destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
-				await waitForCondition('smooth scrolling begins', () => scrollY !== initial)
 				await settleShowcaseScroll()
 				expect(
 					Math.abs(
@@ -1886,6 +1955,7 @@ describe('statechart tables', () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			try {
+				await clickContents('Overflow')
 				const overflow = requireValue(document.getElementById('overflow'))
 				const scroller = requireValue(collectShowcaseScrollers(overflow)[0])
 				scroller.removeAttribute('role')

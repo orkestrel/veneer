@@ -1,4 +1,4 @@
-import type { ToastInterface, OffcanvasInterface } from '@src/browser'
+import type { ToastInterface, OffcanvasInterface, ModalInterface, TipInterface } from '@src/browser'
 import workbench from './styles.css?raw'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
@@ -10,7 +10,14 @@ import {
 	COPIER_EVENTS,
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
+	TOAST_EVENTS,
+	TIP_EVENTS,
 	Registry,
+	createModalPlugin,
+	createOffcanvasPlugin,
+	createDropdownPlugin,
+	createTooltipPlugin,
+	createPopoverPlugin,
 	createOffcanvas,
 	createToast,
 	createToastPlugin,
@@ -35,7 +42,8 @@ export class Showcase {
 	#settings: Settings | undefined
 
 	#navigation: OffcanvasInterface | undefined
-	#destination: HTMLElement | undefined
+	#arrival: AbortController | undefined
+	#location = ''
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
 	#observer: ResizeObserver | undefined
@@ -104,6 +112,7 @@ export class Showcase {
 		const page = createShell(document, theme)
 		const controller = new AbortController()
 		const signal = controller.signal
+		page.addEventListener('click', (event) => this.#follow(event), { signal })
 		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
 			signal,
 		})
@@ -129,18 +138,6 @@ export class Showcase {
 			},
 			{ signal },
 		)
-		panel?.addEventListener(
-			'click',
-			(event) => {
-				if (!(event.target instanceof Element)) return
-				const link = event.target.closest('a')
-				if (link === null) return
-				this.#destination = document.getElementById(link.hash.slice(1)) ?? undefined
-				if (this.#navigation?.visible) this.#navigation.hide()
-				else queueMicrotask(() => this.#arrive())
-			},
-			{ signal },
-		)
 		document.defaultView?.addEventListener('hashchange', () => this.#locate(), { signal })
 		document.defaultView?.addEventListener(
 			'pagehide',
@@ -161,9 +158,6 @@ export class Showcase {
 						const trigger = page.querySelector('[data-bs-target="#contents-panel"]')
 						trigger?.setAttribute('aria-expanded', String(this.#navigation?.visible ?? false))
 						trigger?.classList.toggle('active', this.#navigation?.visible ?? false)
-						if (name === OFFCANVAS_EVENTS.close && this.#destination !== undefined) {
-							queueMicrotask(() => this.#arrive())
-						}
 					},
 					{ signal },
 				)
@@ -174,14 +168,17 @@ export class Showcase {
 		if (records !== null) this.#records = new Records(records)
 		const settings = page.querySelector<HTMLElement>('#settings')
 		if (settings !== null) this.#settings = new Settings(settings)
+		for (const screen of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
+			screen.hidden = true
+		this.#location = document.defaultView?.location.hash ?? ''
 		this.#reference = new Reference(page)
-		this.#locate()
 		const header = page.querySelector('header')
 		if (header !== null) {
 			this.#observer = new ResizeObserver(() => this.#offset())
 			this.#observer.observe(header, { box: 'border-box' })
 			this.#offset()
 		}
+		this.#locate()
 	}
 
 	/**
@@ -204,6 +201,8 @@ export class Showcase {
 		const page = this.#page
 		if (page === undefined) return
 		this.#controller?.abort()
+		this.#arrival?.abort()
+		this.#arrival = undefined
 		this.#controller = undefined
 		this.#observer?.disconnect()
 		this.#observer = undefined
@@ -217,7 +216,6 @@ export class Showcase {
 		this.#settings = undefined
 		this.#navigation?.destroy()
 		this.#navigation = undefined
-		this.#destination = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
@@ -243,13 +241,11 @@ export class Showcase {
 		)
 	}
 
-	#arrive(): void {
-		const destination = this.#destination
-		this.#destination = undefined
-		if (this.#controller?.signal.aborted !== false || destination?.isConnected !== true) return
+	#arrive(destination: HTMLElement, carrier: HTMLElement = destination): void {
+		if (this.#controller?.signal.aborted !== false || !destination.isConnected) return
 		destination.tabIndex = -1
 		destination.focus({ preventScroll: true })
-		destination.scrollIntoView({ block: 'start' })
+		carrier.scrollIntoView({ block: 'start' })
 	}
 
 	#search(): void {
@@ -278,12 +274,229 @@ export class Showcase {
 	}
 
 	#locate(): void {
-		const hash = this.#document.defaultView?.location.hash || '#board'
-		for (const link of this.#page?.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a') ??
-			[]) {
-			if (link.hash === hash) link.setAttribute('aria-current', 'location')
+		this.#arrival?.abort()
+		const arrival = new AbortController()
+		this.#arrival = arrival
+		void this.#navigate(this.#document.defaultView?.location.hash ?? '', arrival.signal)
+	}
+
+	#follow(event: MouseEvent): void {
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		)
+			return
+		if (!(event.target instanceof Element)) return
+		const link = event.target.closest('a[href]')
+		if (
+			!(link instanceof HTMLAnchorElement) ||
+			link.hasAttribute('download') ||
+			(link.target !== '' && link.target !== '_self')
+		)
+			return
+		if (link.matches('[data-bs-toggle], [data-bs-dismiss], [data-bs-slide], [data-bs-slide-to]'))
+			return
+		const realm = this.#document.defaultView
+		if (
+			realm === null ||
+			link.origin !== realm.location.origin ||
+			link.pathname !== realm.location.pathname ||
+			link.search !== realm.location.search
+		)
+			return
+		if (link.getAttribute('href') === '#') {
+			event.preventDefault()
+			return
+		}
+		if (link.hash === '#content') {
+			event.preventDefault()
+			const main = this.#page?.querySelector<HTMLElement>('#content')
+			if (main !== undefined && main !== null) this.#arrive(main)
+			return
+		}
+		if (link.hash === '') return
+		if (link.hash === realm.location.hash) {
+			event.preventDefault()
+			this.#locate()
+		}
+	}
+
+	async #navigate(hash: string, signal: AbortSignal): Promise<void> {
+		const page = this.#page
+		if (page === undefined) return
+		let id: string
+		try {
+			id = decodeURIComponent(hash.slice(1)) || 'overview'
+		} catch {
+			id = 'missing'
+		}
+		if (id === 'content' && page.querySelector('[data-workbench-screen]:not([hidden])') !== null) {
+			this.#document.defaultView?.history.replaceState(
+				null,
+				'',
+				this.#location ||
+					this.#document.defaultView.location.pathname + this.#document.defaultView.location.search,
+			)
+			const main = page.querySelector<HTMLElement>('#content')
+			if (main !== null) this.#arrive(main)
+			return
+		}
+		if (id === 'content') id = 'overview'
+		const target = this.#document.getElementById(id === 'overview' ? 'board' : id)
+		const screen =
+			(target !== null && page.contains(target)
+				? target.closest<HTMLElement>('[data-workbench-screen]')
+				: null) ?? page.querySelector<HTMLElement>('[data-workbench-screen="missing"]')
+		if (screen === null) return
+		const current = page.querySelector<HTMLElement>('[data-workbench-screen]:not([hidden])')
+		if (current !== null && current !== screen && !(await this.#leave(current, signal))) {
+			if (!signal.aborted && this.#document.defaultView?.location.hash === hash) this.#restore()
+			return
+		}
+		if (signal.aborted || this.#document.defaultView?.location.hash !== hash) return
+		if (
+			this.#navigation !== undefined &&
+			this.#navigation.phase !== 'hidden' &&
+			!(await this.#dismiss(
+				this.#navigation,
+				OFFCANVAS_EVENTS.open,
+				OFFCANVAS_EVENTS.close,
+				signal,
+			))
+		) {
+			if (!signal.aborted && this.#document.defaultView?.location.hash === hash) this.#restore()
+			return
+		}
+		if (signal.aborted || this.#document.defaultView?.location.hash !== hash) return
+		const name = screen.dataset.workbenchScreen ?? 'missing'
+		const overview = id === 'overview'
+		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
+			entry.hidden = entry !== screen
+		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
+		if (opening !== null) opening.hidden = !overview
+		const examples = ['board', 'settings', 'records'].includes(name)
+		page.dataset.workbenchArea =
+			name === 'missing' ? 'missing' : examples ? 'examples' : 'reference'
+		const navigation = page.querySelector<HTMLElement>('[data-workbench-examples]')
+		if (navigation !== null) navigation.hidden = !examples
+		this.#location = hash
+		this.#document.title = overview
+			? `Overview · ${TITLE}`
+			: `${screen.dataset.workbenchTitle ?? name} · ${TITLE}`
+		for (const link of page.querySelectorAll<HTMLAnchorElement>(
+			'header a, [data-workbench-examples] a, #contents-panel nav a',
+		)) {
+			if (link.hash === `#${overview ? 'overview' : name}`)
+				link.setAttribute('aria-current', 'location')
 			else link.removeAttribute('aria-current')
 		}
+		this.#reference?.reveal(screen)
+		if (!overview && target !== null && target.id !== name && screen.contains(target)) {
+			this.#arrive(target)
+			return
+		}
+		const heading = this.#document.getElementById(`${overview ? 'overview' : name}-title`)
+		if (heading !== null)
+			this.#arrive(
+				heading,
+				overview && opening !== null
+					? opening
+					: examples && navigation !== null
+						? navigation
+						: screen,
+			)
+	}
+
+	#restore(): void {
+		const realm = this.#document.defaultView
+		if (realm !== null)
+			realm.history.replaceState(
+				null,
+				'',
+				this.#location || realm.location.pathname + realm.location.search,
+			)
+	}
+
+	async #leave(screen: HTMLElement, signal: AbortSignal): Promise<boolean> {
+		const registry = new Registry(this.#document)
+		for (const element of screen.querySelectorAll<HTMLElement>('*')) {
+			const dropdown = registry.component(createDropdownPlugin(), element)
+			if (dropdown?.visible) {
+				dropdown.hide()
+				if (dropdown.visible) return false
+			}
+			for (const entry of [
+				{ component: registry.component(createModalPlugin(), element), events: MODAL_EVENTS },
+				{
+					component: registry.component(createOffcanvasPlugin(), element),
+					events: OFFCANVAS_EVENTS,
+				},
+				{ component: registry.component(createToastPlugin(), element), events: TOAST_EVENTS },
+				{
+					component: registry.component(createTooltipPlugin(), element),
+					events: TIP_EVENTS.tooltip,
+				},
+				{
+					component: registry.component(createPopoverPlugin(), element),
+					events: TIP_EVENTS.popover,
+				},
+			]) {
+				if (signal.aborted) return false
+				if (
+					entry.component !== undefined &&
+					entry.component.phase !== 'hidden' &&
+					!(await this.#dismiss(entry.component, entry.events.open, entry.events.close, signal))
+				)
+					return false
+			}
+		}
+		return !signal.aborted && ((await this.#reference?.depart(screen, signal)) ?? true)
+	}
+
+	async #dismiss(
+		component: ModalInterface | OffcanvasInterface | ToastInterface | TipInterface,
+		open: string,
+		close: string,
+		signal: AbortSignal,
+	): Promise<boolean> {
+		if (component.phase === 'showing' && !(await this.#wait(component.element, open, signal)))
+			return false
+		if (signal.aborted) return false
+		if (component.phase === 'shown') component.hide()
+		if (component.phase === 'hidden') return true
+		if (component.phase !== 'hiding') return false
+		return (await this.#wait(component.element, close, signal)) && !component.visible
+	}
+
+	#wait(element: HTMLElement, name: string, signal: AbortSignal): Promise<boolean> {
+		return new Promise((resolve) => {
+			if (signal.aborted) {
+				resolve(false)
+				return
+			}
+			const lifetime = new AbortController()
+			element.addEventListener(
+				name,
+				(event) => {
+					if (event.target !== element) return
+					lifetime.abort()
+					resolve(true)
+				},
+				{ signal: lifetime.signal },
+			)
+			signal.addEventListener(
+				'abort',
+				() => {
+					lifetime.abort()
+					resolve(false)
+				},
+				{ signal: lifetime.signal, once: true },
+			)
+		})
 	}
 
 	// A placeholder href would jump to the top and rewrite the URL; Bootstrap's docs stop both.

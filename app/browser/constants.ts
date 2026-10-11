@@ -3,6 +3,7 @@ import type { TableRow, TableSchema } from '@orkestrel/table'
 import type { FormSchema } from '@orkestrel/form'
 import type {
 	BoardColumn,
+	BoardMovement,
 	Breakpoint,
 	Choice,
 	EngineRow,
@@ -42,10 +43,18 @@ export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
 	'workbench-main',
 	'workbench-navigation',
 	'workbench-column',
+	'workbench-sidebar',
+	'workbench-examples',
+	'workbench-opening',
+	'workbench-reading',
+	'workbench-stage',
+	'workbench-menu',
+	'workbench-primary',
+	'workbench-form',
+	'records-bulk',
 	'board-card',
 	'board-target',
 	'settings-feedback',
-	'settings-feedback-email',
 ])
 
 /**
@@ -80,6 +89,24 @@ export const EXAMPLE_SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Records',
 		group: 'examples',
 		lead: 'Find, compare, and review a session of sample work.',
+	},
+])
+
+/** Declares grouped movement commands with their visible glyphs and complete labels. */
+export const BOARD_MOVEMENTS: readonly BoardMovement[] = Object.freeze([
+	{
+		label: 'Order',
+		commands: [
+			['--previous', 'Up', '↑'],
+			['--next', 'Down', '↓'],
+		],
+	},
+	{
+		label: 'Stage',
+		commands: [
+			['--backward', 'Previous stage', '←'],
+			['--forward', 'Next stage', '→'],
+		],
 	},
 ])
 

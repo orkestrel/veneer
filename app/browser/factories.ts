@@ -32,7 +32,7 @@ import {
 	renderPattern,
 	selectSurface,
 } from './helpers.js'
-import { ICONS } from './templates.js'
+import { ICONS, OVERVIEW_TEMPLATE, REFERENCE_TEMPLATE, MISSING_TEMPLATE } from './templates.js'
 
 /**
  * Creates one inline Bootstrap Icons glyph from the shipped icon templates.
@@ -552,7 +552,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * @param section - The section to render.
  * @param families - Every ownership row with the registry names it owns, as `collectFamilies`
  * returns them.
- * @returns A `section.mb-5` labelled by its `h3` heading.
+ * @returns A `section.mb-5` labelled by its destination heading.
  *
  * @remarks
  * The engine section opens with the engine table. Each templated row the section owns adds one
@@ -578,7 +578,7 @@ export function createSection(
 	const element = buildElement(document, 'section', 'mb-5')
 	element.id = section.id
 	element.setAttribute('aria-labelledby', `${section.id}-title`)
-	const heading = buildElement(document, 'h3', 'h5 mb-1', section.title)
+	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', section.title)
 	heading.id = `${section.id}-title`
 	const lead = buildElement(document, 'p', 'text-body-secondary mb-4')
 	if (section.id === ENGINE_SECTION) {
@@ -756,8 +756,7 @@ export function createChoices<TValue extends string>(
 }
 
 /**
- * Creates the whole showcase page: skip link, header with controls and status, contents, and every
- * group of sections, each group a `div` holding its `h2` heading and its sections.
+ * Creates the showcase shell, shared Board opening, and mounted destination carriers.
  *
  * @param document - The document that owns the page.
  * @param theme - The selected color mode, pressed in the Color mode group.
@@ -767,9 +766,9 @@ export function createChoices<TValue extends string>(
  * The Color mode group comes from `createChoices`, and the status line reads
  * `describeState(theme)`. The contents region `section#contents` renders one navigation inside
  * `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below the `lg` breakpoint it is a
- * hidden fixed drawer that the header's `Contents` button controls, and from `lg` it is a sticky
- * sidebar that scrolls within the viewport height, where that button does not render. Every
- * section but its group's last ends on a rule, and every group heading on a primary rule.
+ * hidden fixed drawer that the header's `Contents` button controls. From `lg` it is a sticky
+ * sidebar on reference destinations. Example destinations use the complete container width.
+ * Native hidden wrappers keep inactive destinations mounted while withholding their controls.
  *
  * @example
  * ```ts
@@ -779,6 +778,7 @@ export function createChoices<TValue extends string>(
  */
 export function createShell(document: Document, theme: Theme): HTMLElement {
 	const page = buildElement(document, 'div', 'workbench')
+	page.setAttribute('data-workbench-area', 'examples')
 	const skip = buildElement(
 		document,
 		'a',
@@ -794,14 +794,19 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
 	)
 	const brand = buildElement(document, 'div', 'd-flex align-items-center column-gap-2 text-nowrap')
-	const title = buildElement(document, 'h1', 'h6 mb-0 d-flex align-items-center column-gap-2')
+	const title = buildElement(
+		document,
+		'a',
+		'h5 mb-0 d-flex align-items-center column-gap-2 link-body-emphasis text-decoration-none',
+	)
+	title.href = '#overview'
 	title.append(createIcon(document, 'box-seam'), 'Veneer')
 	brand.append(
 		title,
 		buildElement(
 			document,
 			'span',
-			'small text-body-secondary d-md-none d-lg-inline',
+			'small text-body-secondary d-none d-lg-inline',
 			'Bootstrap 5.3.8',
 		),
 	)
@@ -810,7 +815,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		'div',
 		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 	)
-	const disclosure = buildElement(document, 'div', 'd-lg-none ms-auto')
+	const disclosure = buildElement(document, 'div', 'workbench-menu ms-auto')
 	const summary = buildElement(
 		document,
 		'button',
@@ -827,12 +832,27 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(createChoices(document, 'Color mode', THEMES, theme, theme), disclosure, status)
-	bar.append(brand, controls)
+	const primary = buildElement(
+		document,
+		'nav',
+		'workbench-primary d-none d-md-flex flex-wrap gap-3 mx-md-auto',
+	)
+	primary.setAttribute('aria-label', 'Primary')
+	for (const [id, label] of [
+		['overview', 'Overview'],
+		['board', 'Examples'],
+		['reference', 'Reference'],
+	]) {
+		const link = buildElement(document, 'a', 'link-body-emphasis py-2', label)
+		link.href = `#${id}`
+		primary.append(link)
+	}
+	bar.append(brand, primary, controls)
 	header.append(bar)
 
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4')
 	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
-	const contents = buildElement(document, 'section', 'col-lg-3')
+	const contents = buildElement(document, 'section', 'workbench-sidebar col-lg-3')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
 	const panel = buildElement(
@@ -878,60 +898,120 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		createContents(
 			document,
 			[{ id: 'examples', title: 'Examples' }, ...GROUPS],
-			[...EXAMPLE_SECTIONS, ...SECTIONS],
+			[
+				{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
+				...EXAMPLE_SECTIONS,
+				{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
+				...SECTIONS,
+			],
 		),
 	)
 	contents.append(panel)
 
-	const main = buildElement(document, 'main', 'workbench-main col-lg-9')
+	const main = buildElement(document, 'main', 'workbench-main col-12')
 	main.id = 'content'
 	main.tabIndex = -1
-	const introduction = buildElement(document, 'article', 'mb-4')
-	introduction.append(
-		buildElement(document, 'p', 'small fw-semibold text-body-secondary mb-2', 'WORKING EXAMPLES'),
-		buildElement(document, 'h2', 'h3 mb-2', 'Build with Bootstrap. Try it here.'),
-		buildElement(
-			document,
-			'p',
-			'text-body-secondary mb-0',
-			'Explore working tasks, then inspect every component and utility in the reference.',
-		),
+	const introduction = buildElement(
+		document,
+		'section',
+		'workbench-opening text-bg-primary rounded-3 p-4 p-lg-5 mb-4',
 	)
-	main.append(introduction)
+	introduction.id = 'overview'
+	introduction.setAttribute('data-workbench-overview', '')
+	introduction.setAttribute('aria-labelledby', 'overview-title')
+	introduction.innerHTML = OVERVIEW_TEMPLATE
+	const examples = buildElement(document, 'nav', 'workbench-examples mb-4')
+	const exampleLinks = buildElement(document, 'div', 'd-flex flex-wrap gap-2')
+	examples.setAttribute('data-workbench-examples', '')
+	examples.setAttribute('aria-label', 'Examples')
 	for (const example of EXAMPLE_SECTIONS) {
-		const section = buildElement(document, 'section', 'mb-5 pb-4 border-bottom')
+		const link = buildElement(document, 'a', 'btn btn-outline-secondary', example.title)
+		link.href = `#${example.id}`
+		exampleLinks.append(link)
+	}
+	examples.append(exampleLinks)
+	main.append(introduction, examples)
+	for (const example of EXAMPLE_SECTIONS) {
+		const screen = buildElement(document, 'div')
+		screen.setAttribute('data-workbench-screen', example.id)
+		screen.setAttribute('data-workbench-title', example.title)
+		screen.hidden = example.id !== 'board'
+		const section = buildElement(
+			document,
+			'section',
+			'workbench-stage border rounded-3 p-3 p-lg-4 mb-4',
+		)
 		section.id = example.id
 		section.setAttribute('aria-labelledby', `${example.id}-title`)
-		const heading = buildElement(document, 'h3', 'h4 mb-2', example.title)
+		const heading = buildElement(
+			document,
+			'h1',
+			'h2 fw-semibold mb-2',
+			example.id === 'board'
+				? 'Plan a release'
+				: example.id === 'settings'
+					? 'Workspace preferences'
+					: 'Review the work',
+		)
 		heading.id = `${example.id}-title`
 		section.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', example.lead))
-		main.append(section)
+		screen.append(section)
+		main.append(screen)
 	}
+	const reference = buildElement(document, 'div')
+	reference.setAttribute('data-workbench-screen', 'reference')
+	reference.setAttribute('data-workbench-title', 'Reference')
+	reference.hidden = true
+	reference.innerHTML = REFERENCE_TEMPLATE
+	const index = reference.querySelector('section')
+	for (const group of GROUPS) {
+		const block = buildElement(document, 'div', 'border-top py-4')
+		block.append(buildElement(document, 'h2', 'h5 mb-3', group.title))
+		const links = buildElement(document, 'div', 'd-flex flex-wrap column-gap-4 row-gap-2')
+		for (const section of SECTIONS.filter((candidate) => candidate.group === group.id)) {
+			const link = buildElement(document, 'a', '', section.title)
+			link.href = `#${section.id}`
+			links.append(link)
+		}
+		block.append(links)
+		index?.append(block)
+	}
+	main.append(reference)
 	const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
 	for (const group of GROUPS) {
 		const members = SECTIONS.filter((section) => section.group === group.id)
-		if (members.length === 0) continue
-		const heading = buildElement(
-			document,
-			'h2',
-			group === GROUPS[0]
-				? 'h3 mb-4 pb-2 border-bottom border-primary'
-				: 'h3 mt-5 pt-4 mb-4 pb-2 border-bottom border-primary',
-			group.title,
-		)
-		heading.id = `group-${group.id}`
-		const block = buildElement(document, 'div')
-		const last = members.length - 1
-		block.append(
-			heading,
-			...members.map((section, index) => {
-				const element = createSection(document, section, families)
-				if (index < last) element.classList.add('pb-4', 'border-bottom')
-				return element
-			}),
-		)
-		main.append(block)
+		for (const section of members) {
+			const screen = buildElement(document, 'div')
+			screen.setAttribute('data-workbench-screen', section.id)
+			screen.setAttribute('data-workbench-title', section.title)
+			screen.hidden = true
+			screen.append(
+				buildElement(document, 'p', 'small fw-semibold text-body-secondary mb-2', group.title),
+				createSection(document, section, families),
+			)
+			const neighbors = buildElement(
+				document,
+				'nav',
+				'd-flex flex-wrap justify-content-between gap-3 border-top pt-3 mb-4',
+			)
+			neighbors.setAttribute('aria-label', `${section.title} reference navigation`)
+			const position = SECTIONS.indexOf(section)
+			for (const neighbor of [SECTIONS[position - 1], SECTIONS[position + 1]]) {
+				if (neighbor === undefined) continue
+				const link = buildElement(document, 'a', '', neighbor.title)
+				link.href = `#${neighbor.id}`
+				neighbors.append(link)
+			}
+			screen.append(neighbors)
+			main.append(screen)
+		}
 	}
+	const missing = buildElement(document, 'div')
+	missing.setAttribute('data-workbench-screen', 'missing')
+	missing.setAttribute('data-workbench-title', 'Destination not found')
+	missing.hidden = true
+	missing.innerHTML = MISSING_TEMPLATE
+	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
 	page.append(skip, header, body)

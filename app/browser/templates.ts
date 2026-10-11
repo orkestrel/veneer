@@ -68,6 +68,7 @@ export const BOARD_TEMPLATE = `
 <p id="board-help" class="small text-body-secondary">Drag a handle, use Alt + arrow keys on it, or use the card's movement buttons.</p>
 <div class="row g-3" data-board-columns></div>
 <output aria-label="Board status" class="d-block small mt-3" aria-live="polite">Board ready.</output>
+<p class="small mt-3 mb-0"><a href="#sortable-list">Explore sortable interactions</a></p>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
   <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close card editor"></button></div>
@@ -88,11 +89,11 @@ export const RECORDS_TEMPLATE = `
  <div class="col-12 col-sm-7 col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
  <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear filters</button></div>
 </div>
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+<div class="records-bulk d-flex flex-wrap align-items-center gap-3 bg-body-tertiary border rounded p-3 mb-3">
  <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
  <span data-record-selected class="small">0 selected across pages</span>
  <button type="button" class="btn btn-primary" data-record-review disabled>Mark selected reviewed</button>
- <button type="button" class="btn btn-outline-secondary" data-record-undo hidden>Undo review</button>
+ <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo review</button>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive border rounded" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
@@ -110,7 +111,17 @@ export const RECORDS_TEMPLATE = `
  <span class="small" data-record-page></span>
  <div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" data-record-previous>Previous</button><button type="button" class="btn btn-outline-secondary" data-record-next>Next</button></div>
 </div>
-<output aria-label="Records status" class="d-block small mt-3" aria-live="polite">Records ready.</output>`
+<output aria-label="Records status" class="d-block small mt-3" aria-live="polite">Records ready.</output>
+<p class="small mt-3 mb-0"><a href="#tables">Explore table components</a></p>`
 
 /** Holds retained row controls whose labels are filled from record values. */
-export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row" data-record-cell="title"></th><td data-record-cell="owner"></td><td><span class="badge bg-body-secondary border text-body" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand>Details</button></td>`
+export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="d-inline-block rounded-pill px-2 py-1 small text-nowrap" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-table-expand>Details</button></td>`
+
+/** Holds the typographic opening and its working destination links. */
+export const OVERVIEW_TEMPLATE = `<div class="row g-4 align-items-end"><div class="col-12 col-lg-8"><p class="fw-semibold mb-3">Veneer / Bootstrap, working together</p><h1 id="overview-title" class="display-2 fw-bold lh-1 mb-0">Bootstrap.<br>Put to work.</h1></div><div class="col-12 col-lg-4"><p class="lead mb-4">Move a card. Save a preference. Review the work. See familiar components in action.</p><div class="d-flex flex-wrap gap-2"><a class="btn btn-light" href="#board">Try the board</a><a class="btn btn-outline-light" href="#reference">Browse reference</a></div></div></div>`
+
+/** Holds the reference index introduction. */
+export const REFERENCE_TEMPLATE = `<section id="reference" aria-labelledby="reference-title"><p class="small text-body-secondary fw-semibold mb-2">COMPONENTS & UTILITIES</p><h1 id="reference-title" class="h2 fw-semibold mb-3">Find the part you need</h1><p class="workbench-reading lead mb-4">Inspect the components, compare the utilities, and try the interactions. Each reference keeps its Bootstrap anatomy.</p></section>`
+
+/** Holds unknown-destination recovery links. */
+export const MISSING_TEMPLATE = `<section id="missing" aria-labelledby="missing-title"><h1 id="missing-title" class="h2 mb-3">Destination not found</h1><p>This address does not match an example or reference section.</p><div class="d-flex flex-wrap gap-3"><a href="#overview">Go to Overview</a><a href="#reference">Browse reference</a></div></section>`

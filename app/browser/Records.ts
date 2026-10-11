@@ -145,7 +145,7 @@ export class Records {
 		const review = this.#host.querySelector<HTMLButtonElement>('[data-record-review]')
 		if (review !== null) review.disabled = table.selection.keys.size === 0
 		const undo = this.#host.querySelector<HTMLButtonElement>('[data-record-undo]')
-		if (undo !== null) undo.hidden = this.#undo === undefined
+		if (undo !== null) undo.disabled = this.#undo === undefined
 		const empty = this.#host.querySelector<HTMLElement>('[data-record-empty]')
 		if (empty !== null) empty.hidden = table.count !== 0
 		const page = this.#host.querySelector('[data-record-page]')

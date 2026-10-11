@@ -13,10 +13,35 @@ import {
 	matchOwner,
 	parseUtility,
 	renderPattern,
+	renderRecordRow,
 	renderWakeReading,
 	selectSurface,
 } from '../../../app/browser/helpers.js'
 import { collectLeaves } from '../../setup.js'
+
+describe('renderRecordRow', () => {
+	it('projects stable visible identity and status while retaining controls across updates', () => {
+		const row = document.createElement('tr')
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Open' })
+		const checkbox = row.querySelector('input')
+		const detail = row.querySelector('button')
+		expect(row.querySelector('[data-record-cell=id]')?.textContent).toBe('WK-101')
+		expect(row.querySelector('[data-record-cell=title]')?.textContent).toBe('Navigation labels')
+		expect(
+			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-body-secondary'),
+		).toBe(true)
+		renderRecordRow(row, { id: 'WK-101', title: 'Navigation labels', status: 'Reviewed' })
+		expect(row.querySelector('input')).toBe(checkbox)
+		expect(row.querySelector('button')).toBe(detail)
+		expect(row.querySelector('[data-record-cell=status]')?.textContent).toBe('Reviewed')
+		expect(
+			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-success-subtle'),
+		).toBe(true)
+		expect(
+			row.querySelector('[data-record-cell=status]')?.classList.contains('bg-body-secondary'),
+		).toBe(false)
+	})
+})
 
 describe('collectNames', () => {
 	it('reads every registry leaf in the order a second walk reads them', () => {

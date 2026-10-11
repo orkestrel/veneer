@@ -78,7 +78,6 @@ describe('Settings', () => {
 					await userEvent.fill(email, 'invalid')
 					const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
 					const positions = {
-						save: save.getBoundingClientRect().top + scrollY,
 						name: name.getBoundingClientRect().top + scrollY,
 						email: email.getBoundingClientRect().top + scrollY,
 					}
@@ -86,9 +85,6 @@ describe('Settings', () => {
 						requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]')),
 					)
 					expect(settings.document?.errors, `${theme}/${width}`).not.toEqual([])
-					expect(
-						Math.abs(save.getBoundingClientRect().top + scrollY - positions.save),
-					).toBeLessThan(1)
 					expect(
 						Math.abs(name.getBoundingClientRect().top + scrollY - positions.name),
 					).toBeLessThan(1)
@@ -102,6 +98,10 @@ describe('Settings', () => {
 						host.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
 					)
 					expect(feedback.hidden).toBe(false)
+					expect(feedback.scrollHeight).toBeLessThanOrEqual(feedback.clientHeight)
+					expect(save.getBoundingClientRect().top).toBeGreaterThan(
+						feedback.getBoundingClientRect().bottom,
+					)
 					expect(getComputedStyle(feedback.parentElement ?? feedback).display).not.toBe('none')
 					expect(email.getAttribute('aria-describedby')).toContain(feedback.id)
 					await userEvent.click(
@@ -145,7 +145,10 @@ describe('Settings', () => {
 			await userEvent.click(save)
 			await waitForCondition(
 				'Settings outcome',
-				() => host.textContent?.includes('Saved on this device') === true,
+				() =>
+					host
+						.querySelector('[data-settings-status]')
+						?.textContent?.includes('Saved on this device') === true,
 			)
 			expect((await reader.read())?.values.name).toBe('Delivery workspace')
 			expect(settings.document?.dirty).toBe(false)
