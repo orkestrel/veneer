@@ -84,16 +84,20 @@ export const BOARD_TEMPLATE = `
 /** Holds the records example's native table and external manager controls. */
 export const RECORDS_TEMPLATE = `
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><p class="small text-body-secondary mb-0">Sample records · changes last for this page session</p><button type="button" class="btn btn-sm btn-outline-secondary" data-record-reset>Reset example</button></div>
-<div class="row g-3 align-items-end mb-3">
+<div class="row g-2 g-md-3 align-items-end mb-3">
  <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><input id="records-search" type="search" class="form-control"></div>
- <div class="col-12 col-sm-7 col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
+ <div class="col-auto col-sm-7 col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
  <div class="col-auto"><button type="button" class="btn btn-outline-secondary" data-record-clear>Clear filters</button></div>
 </div>
-<div class="records-bulk d-flex flex-wrap align-items-center gap-3 bg-body-tertiary border rounded p-3 mb-3">
- <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
- <span data-record-selected class="small">0 selected across pages</span>
- <button type="button" class="btn btn-primary" data-record-review disabled>Mark selected reviewed</button>
- <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo review</button>
+<div class="records-bulk d-flex flex-wrap align-items-center gap-2 gap-md-3 bg-body-tertiary border rounded p-3 mb-3">
+ <div class="d-flex flex-wrap align-items-center gap-1 gap-md-3">
+  <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
+  <span data-record-selected class="small">0 selected across pages</span>
+ </div>
+ <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+  <button type="button" class="btn btn-primary" data-record-review disabled>Mark selected reviewed</button>
+  <button type="button" class="btn btn-outline-secondary" data-record-undo disabled>Undo review</button>
+ </div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive border rounded" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
