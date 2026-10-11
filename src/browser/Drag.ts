@@ -5,16 +5,18 @@ import type {
 	DragOptions,
 	DragSlotInput,
 	DragSlotResult,
+	DragCommitHandler,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from './helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS, DRAG_SLOP } from './constants.js'
-import { computeScroll, findSlot } from './helpers.js'
+import { computeScroll, findSlot, readDragKeys } from './helpers.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class Drag implements DragInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Drag>
+	#commit: DragCommitHandler | undefined
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#output: HTMLOutputElement
@@ -39,6 +41,7 @@ export class Drag implements DragInterface {
 	) {
 		this.#element = element
 		this.#context = context
+		this.#commit = options.commit
 		context.own(this)
 		this.#unbind = bindEventMap(element, DRAG_EVENTS, options.on)
 		this.#output = element.ownerDocument.createElement('output')
@@ -129,11 +132,20 @@ export class Drag implements DragInterface {
 		for (const host of this.#element.ownerDocument.querySelectorAll('[data-vn-drag]')) {
 			const controller =
 				host instanceof realm.HTMLElement && host.getAttribute('data-vn-drag') === group
-					? (this.#context.component(host) ?? new Drag(host, this.#context))
+					? this.#peer(host)
 					: undefined
 			if (controller) controllers.push(controller)
 		}
 		return controllers
+	}
+
+	#peer(host: HTMLElement): Drag | undefined {
+		if (!this.#context.admits(host)) return undefined
+		const peer =
+			this.#context.component(host) ?? (this.#commit ? undefined : new Drag(host, this.#context))
+		return peer && peer.#commit === this.#commit && peer.#context.admits(this.#element)
+			? peer
+			: undefined
 	}
 
 	// The grabbed attribute identifies a transferred item, so no payload or shared record carries it.
@@ -150,7 +162,7 @@ export class Drag implements DragInterface {
 				host.getAttribute('data-vn-drag') !== group
 			)
 				continue
-			const owner = this.#context.component(host)
+			const owner = this.#peer(host)
 			if (owner && !owner.#touch && owner.#item === item) return owner
 		}
 		return undefined
@@ -304,7 +316,7 @@ export class Drag implements DragInterface {
 		if (host === this.#element) return this
 		const group = this.#element.getAttribute('data-vn-drag')
 		if (!group || host.getAttribute('data-vn-drag') !== group) return undefined
-		return this.#context.component(host) ?? new Drag(host, this.#context)
+		return this.#peer(host)
 	}
 
 	#leave(): void {
@@ -575,9 +587,25 @@ export class Drag implements DragInterface {
 		if (from < 0 || (owner === this && from === to)) return false
 		const children = this.#children()
 		const snapshot = this.#snapshot(owner)
+		const sourceKeys = this.#commit ? readDragKeys(source) : undefined
+		const targetKeys = this.#commit ? readDragKeys(this.#element) : undefined
+		const key = sourceKeys?.[from]
+		if (
+			this.#commit &&
+			(!sourceKeys ||
+				!targetKeys ||
+				key === undefined ||
+				(owner !== this &&
+					new Set([...sourceKeys, ...targetKeys]).size !== sourceKeys.length + targetKeys.length))
+		)
+			return false
 		if (
 			emitEvent(this.#element, DRAG_EVENTS.move, { item, source, from, to, by }).defaultPrevented ||
 			this.destroyed ||
+			owner.destroyed ||
+			!this.#context.admits(source) ||
+			!owner.#context.admits(this.#element) ||
+			this.#commit !== owner.#commit ||
 			owner.#item !== item
 		)
 			return false
@@ -590,7 +618,50 @@ export class Drag implements DragInterface {
 			return false
 		const remaining = children.filter((child) => child !== item)
 		const reference = remaining[to] ?? null
-		if (typeof this.#element.moveBefore === 'function') {
+		if (this.#commit && sourceKeys && targetKeys && key !== undefined) {
+			const sourceCurrent = readDragKeys(source)
+			const targetCurrent = readDragKeys(this.#element)
+			if (
+				!sourceCurrent ||
+				!targetCurrent ||
+				sourceCurrent.some((value, index) => value !== sourceKeys[index]) ||
+				targetCurrent.some((value, index) => value !== targetKeys[index])
+			)
+				return false
+			const targetOrder = targetKeys.filter((value) => value !== key)
+			const before = targetOrder[to]
+			targetOrder.splice(to, 0, key)
+			const sourceOrder = owner === this ? targetOrder : sourceKeys.filter((value) => value !== key)
+			const focus = source.ownerDocument.activeElement
+			const focused = focus !== null && item.contains(focus)
+			const accepted = this.#commit(
+				Object.freeze({ key, source, target: this.#element, before, from, to, by }),
+			)
+			const sourceResult = readDragKeys(source)
+			const targetResult = readDragKeys(this.#element)
+			if (
+				!accepted ||
+				this.destroyed ||
+				owner.destroyed ||
+				!this.#context.admits(source) ||
+				!owner.#context.admits(this.#element) ||
+				owner.#item !== item ||
+				!sourceResult ||
+				!targetResult ||
+				sourceResult.length !== sourceOrder.length ||
+				targetResult.length !== targetOrder.length ||
+				sourceResult.some((value, index) => value !== sourceOrder[index]) ||
+				targetResult.some((value, index) => value !== targetOrder[index])
+			)
+				return false
+			const realm = source.ownerDocument.defaultView ?? window
+			if (focused && focus instanceof realm.HTMLElement && !focus.matches(':focus')) {
+				const replacement = this.#element.children[to]
+				if (focus.isConnected) focus.focus({ preventScroll: true })
+				else if (replacement instanceof realm.HTMLElement)
+					replacement.focus({ preventScroll: true })
+			}
+		} else if (typeof this.#element.moveBefore === 'function') {
 			const result = attempt(() => this.#element.moveBefore(item, reference))
 			if (!result.success) {
 				const realm = this.#element.ownerDocument.defaultView ?? window

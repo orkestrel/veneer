@@ -1980,6 +1980,12 @@ export interface VeneerInteraction {
 /** Carries a component's view of its own kind in the document registry. */
 export interface ComponentContext<T extends ComponentInterface> {
 	/**
+	 * Reports whether a peer host belongs to this context's live scope.
+	 * @param element - Proposed peer host.
+	 * @returns True for the same document in an unscoped registry, or the nearest owning scope.
+	 */
+	admits(element: HTMLElement): boolean
+	/**
 	 * Returns a live sibling on the host, or undefined.
 	 * @param element - Component host.
 	 * @returns The live sibling, or undefined.
@@ -2571,8 +2577,37 @@ export interface DragEventMap {
 	readonly end: ComponentEvent<{ readonly item: HTMLElement; readonly moved: boolean }>
 }
 
-/** Configures the initial sortable-list hooks. */
+/** Describes one proposed move of a stable keyed item between model-owned lists. */
+export interface DragProposal {
+	/** Names the item's nonempty data-vn-key, unique across the participating lists. */
+	readonly key: string
+	/** Identifies the host that contains the item before the move. */
+	readonly source: HTMLElement
+	/** Identifies the host that will contain the item. */
+	readonly target: HTMLElement
+	/** Names the following item in the target, or undefined when appending. */
+	readonly before: string | undefined
+	/** Gives the current zero-based source position. */
+	readonly from: number
+	/** Gives the proposed zero-based target position after removing the item. */
+	readonly to: number
+	/** Names the input that proposed the move. */
+	readonly by: DragEventMap['move']['detail']['by']
+}
+
+/** Commits a proposal synchronously and returns true after rendering the accepted keyed order. */
+export type DragCommitHandler = (proposal: DragProposal) => boolean
+
+/** Configures sortable-list ownership and initial hooks. */
 export interface DragOptions {
+	/**
+	 * Owns model mutation and synchronous rendering after an unprevented move. Default: DOM ownership.
+	 * @remarks
+	 * All model-owned peers share this callback and use unique nonempty data-vn-key values on direct
+	 * children. A false return refuses the move. A true return succeeds only when both lists render
+	 * the proposed keyed order. The controller never rolls back application-owned changes.
+	 */
+	readonly commit?: DragCommitHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<DragEventMap>
 }

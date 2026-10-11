@@ -122,6 +122,7 @@ describe('src browser entry', () => {
 				'Drag',
 				'createDrag',
 				'createDragPlugin',
+				'readDragKeys',
 				'findSlot',
 				'computeScroll',
 				'COPIER_DEFAULTS',

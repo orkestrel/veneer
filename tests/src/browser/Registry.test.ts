@@ -14,6 +14,13 @@ import { build } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('document component contexts', () => {
+	it('admits peers only from the registry document', () => {
+		const context = new Registry(document).context(createButtonPlugin())
+		expect(context.admits(document.createElement('div'))).toBe(true)
+		expect(context.admits(document.implementation.createHTMLDocument().createElement('div'))).toBe(
+			false,
+		)
+	})
 	it('refuses foreign components and null before reading them', () => {
 		const host = build('button')
 		const alert = createAlert(host)

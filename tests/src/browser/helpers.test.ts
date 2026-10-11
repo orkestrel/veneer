@@ -17,6 +17,7 @@ import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
+	readDragKeys,
 	parseInput,
 	parseAttributes,
 	createVeneer,
@@ -2062,6 +2063,24 @@ it.each(DRAG_SLOT_CASES)(
 		expect(input.boxes).toEqual(reversed ? [...DRAG_SLOT_BOXES].reverse() : DRAG_SLOT_BOXES)
 	},
 )
+
+it('reads model drag keys from direct children and refuses missing, blank and repeated identity', () => {
+	const host = render(
+		'<div data-vn-key="a"><span data-vn-key="a"></span></div><div data-vn-key="b"></div>',
+	)
+	expect(readDragKeys(host)).toEqual(['a', 'b'])
+	const second = requireValue(host.lastElementChild)
+	second.removeAttribute('data-vn-key')
+	expect(readDragKeys(host)).toBeUndefined()
+	second.setAttribute('data-vn-key', ' ')
+	expect(readDragKeys(host)).toBeUndefined()
+	second.setAttribute('data-vn-key', 'a')
+	expect(readDragKeys(host)).toBeUndefined()
+	second.remove()
+	requireValue(host.firstElementChild).remove()
+	expect(readDragKeys(host)).toEqual([])
+	host.remove()
+})
 
 it('returns no slot without a source or another item', () => {
 	expect(

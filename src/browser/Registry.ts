@@ -16,12 +16,14 @@ export class Registry implements RegistryInterface {
 	static #registries = new WeakMap<Document, Map<HTMLElement, Map<string, ComponentInterface>>>()
 	static #configured = new WeakSet<ComponentInterface>()
 	#entries: Map<HTMLElement, Map<string, ComponentInterface>>
+	#document: Document
 
 	/**
 	 * Creates a view of a document's component storage without booting a scope.
 	 * @param document - Document whose component identities are shared.
 	 */
 	constructor(document: Document) {
+		this.#document = document
 		this.#entries = Registry.#registries.get(document) ?? new Map()
 		Registry.#registries.set(document, this.#entries)
 	}
@@ -53,6 +55,7 @@ export class Registry implements RegistryInterface {
 	 */
 	context<T extends ComponentInterface>(plugin: PluginInterface<T>): ComponentContext<T> {
 		return Object.freeze<ComponentContext<T>>({
+			admits: (element) => element.ownerDocument === this.#document,
 			component: (element) => this.component(plugin, element),
 			own: (component) => {
 				if (!plugin.is(component))

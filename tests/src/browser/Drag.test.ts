@@ -1,7 +1,14 @@
-import type { DragEventMap } from '@src/browser'
+import type { DragEventMap, DragProposal } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { createDragEvent, createPointerEvent, render } from '@orkestrel/test/browser'
-import { DRAG_EVENTS, DRAG_SLOP, createDrag, createDragPlugin, createVeneer } from '@src/browser'
+import {
+	DRAG_EVENTS,
+	DRAG_SLOP,
+	createDrag,
+	createDragPlugin,
+	createVeneer,
+	readDragKeys,
+} from '@src/browser'
 import { cdp, userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
 import {
@@ -27,6 +34,308 @@ import {
 	moveTouchDrag,
 	DRAG_CROSS_ENDINGS,
 } from '../../setupBrowser.js'
+
+it('commits model-owned keyboard and command moves once and verifies the keyed projection', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const key = requireValue(item.getAttribute('data-vn-key'))
+	const model = new Map([
+		[source, [...requireValue(readDragKeys(source))]],
+		[target, [...requireValue(readDragKeys(target))]],
+	])
+	const proposals = createRecorder<readonly [DragProposal]>()
+	const endings = createRecorder<readonly [DragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					const from = requireValue(model.get(proposal.source))
+					const to = requireValue(model.get(proposal.target))
+					from.splice(proposal.from, 1)
+					to.splice(proposal.to, 0, proposal.key)
+					const moving = requireValue(
+						Array.from(proposal.source.children).find(
+							(child) => child.getAttribute('data-vn-key') === proposal.key,
+						),
+					)
+					const before = Array.from(proposal.target.children).find(
+						(child) => child.getAttribute('data-vn-key') === proposal.before,
+					)
+					proposal.target.insertBefore(moving, before ?? null)
+					return true
+				},
+				on: { end: endings.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(1)
+		expect(proposals.calls[0]?.[0]).toMatchObject({
+			key,
+			source,
+			target: source,
+			from: 0,
+			to: 1,
+			by: 'keyboard',
+		})
+		expect(Object.isFrozen(proposals.calls[0]?.[0])).toBe(true)
+		expect(readDragKeys(source)).toEqual(model.get(source))
+		expect(document.activeElement).toBe(grip)
+		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
+		expect(proposals.count).toBe(2)
+		expect(proposals.calls[1]?.[0]).toMatchObject({
+			key,
+			source,
+			target,
+			from: 1,
+			to: 1,
+			by: 'command',
+		})
+		expect(readDragKeys(source)).toEqual(model.get(source))
+		expect(readDragKeys(target)).toEqual(model.get(target))
+		expect(target.children[1]).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([true, true])
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses a model-owned move when vetoed, rejected, or not rendered and permits retry', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const initial = readDragKeys(source)
+	let veto = true
+	let accept = false
+	let renderMove = false
+	const proposals = createRecorder<readonly [DragProposal]>()
+	const endings = createRecorder<readonly [DragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					if (renderMove)
+						proposal.target.insertBefore(
+							item,
+							Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
+								null,
+						)
+					return accept
+				},
+				on: {
+					move: (event) => {
+						if (veto) event.preventDefault()
+					},
+					end: endings.handler,
+				},
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		veto = false
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(1)
+		accept = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(2)
+		expect(readDragKeys(source)).toEqual(initial)
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, false, false])
+		renderMove = true
+		await userEvent.click(requireValue(item.querySelector('button[command="--next"]')))
+		expect(endings.calls.at(-1)?.[0].detail.moved).toBe(true)
+		expect(source.children[1]).toBe(item)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('refuses model-owned key drift and duplicate keys before invoking the commit callback', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const first = requireValue(source.firstElementChild)
+	const second = requireValue(first.nextElementSibling)
+	const grip = requireValue(first.querySelector<HTMLElement>('[draggable]'))
+	const original = requireValue(first.getAttribute('data-vn-key'))
+	const proposals = createRecorder<readonly [DragProposal]>()
+	let change = false
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					return true
+				},
+				on: {
+					move: () => {
+						if (change) first.setAttribute('data-vn-key', 'changed')
+					},
+				},
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		first.removeAttribute('data-vn-key')
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		first.setAttribute('data-vn-key', requireValue(second.getAttribute('data-vn-key')))
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		first.setAttribute('data-vn-key', original)
+		change = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(source.firstElementChild).toBe(first)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('keeps grouped drag peers inside the nearest live scope including an inert nested scope', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const nested = createVeneer(target, { plugins: [] })
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(item.parentElement).toBe(source)
+		expect(root.querySelectorAll('output')).toHaveLength(1)
+		nested.destroy()
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(item.parentElement).toBe(target)
+	} finally {
+		scope.destroy()
+		nested.destroy()
+		root.remove()
+	}
+})
+
+it('contains a throwing model commit, releases the session and permits a later accepted move', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const item = requireValue(host.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const failure = new Error('The application commit failed')
+	const errors = createRecorder<readonly [unknown]>()
+	const endings = createRecorder<readonly [DragEventMap['end']]>()
+	const lifetime = new AbortController()
+	window.addEventListener(
+		'error',
+		(event) => {
+			errors.handler(event.error)
+			event.preventDefault()
+			event.stopImmediatePropagation()
+		},
+		{ capture: true, signal: lifetime.signal },
+	)
+	let refuse = true
+	let destroy = false
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				commit: (proposal) => {
+					if (refuse) throw failure
+					proposal.target.insertBefore(
+						item,
+						Array.from(proposal.target.children).filter((child) => child !== item)[proposal.to] ??
+							null,
+					)
+					if (destroy) scope.destroy()
+					return true
+				},
+				on: { end: endings.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(errors.calls).toEqual([[failure]])
+		expect(host.firstElementChild).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+		refuse = false
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(host.children[1]).toBe(item)
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+		destroy = true
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(scope.destroyed).toBe(true)
+		expect(root.querySelectorAll('output')).toHaveLength(0)
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+	} finally {
+		scope.destroy()
+		lifetime.abort()
+		root.remove()
+	}
+})
+
+it('refuses model transfers into a differently owned peer and duplicate cross-list keys', async () => {
+	const root = renderDragGroup(undefined, '', true)
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const item = requireValue(source.firstElementChild)
+	const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+	const proposals = createRecorder<readonly [DragProposal]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				commit: (proposal) => {
+					proposals.handler(proposal)
+					return true
+				},
+			}),
+		],
+	})
+	let peer = createDrag(target)
+	try {
+		requireValue(target.firstElementChild).setAttribute(
+			'data-vn-key',
+			requireValue(item.getAttribute('data-vn-key')),
+		)
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		peer.destroy()
+		peer = createDrag(target)
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(item.parentElement).toBe(source)
+		peer.destroy()
+		peer = createDrag(target, { commit: () => true })
+		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+		expect(proposals.count).toBe(0)
+		expect(item.parentElement).toBe(source)
+	} finally {
+		peer.destroy()
+		scope.destroy()
+		root.remove()
+	}
+})
 
 it('moves an item into a group host by touch with the native event contract', async () => {
 	const { root, source, target, item, grip } = renderTouchGroup()
@@ -257,7 +566,7 @@ it('scrolls the page outside every host while a scrollable source column keeps s
 	}
 })
 
-it('moves an item into another group host by pen and prevents every native dragstart the pen raises', async () => {
+it('moves an item into another group host by pen and prevents a competing native dragstart', async () => {
 	const { root, source, target, item, grip } = renderTouchGroup()
 	document.body.append(root)
 	const events = createRecorder<readonly [Event]>()
@@ -271,6 +580,10 @@ it('moves an item into another group host by pen and prevents every native drags
 	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		await sendPen(session, 'mousePressed', grip, { x: 10, y: 10 })
+		// Chromium can deliver pen pointers without a native dragstart; exercise the collision explicitly.
+		const native = createDragEvent('dragstart')
+		grip.dispatchEvent(native)
+		expect(native.defaultPrevented).toBe(true)
 		for (const step of [4, 10, DRAG_SLOP + 1])
 			await sendPen(session, 'mouseMoved', grip, { x: 10, y: 10 + step })
 		await sendPen(session, 'mouseMoved', target, { x: 120, y: 30 })
@@ -1696,7 +2009,7 @@ it('prevents a native dragstart while a touch session is armed and then complete
 	}
 })
 
-it('reorders by pen and prevents every native dragstart the pen raises', async () => {
+it('reorders by pen and prevents a competing native dragstart', async () => {
 	const root = renderTouchList()
 	document.body.append(root)
 	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
@@ -1723,6 +2036,10 @@ it('reorders by pen and prevents every native dragstart the pen raises', async (
 	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 	try {
 		await sendPen(session, 'mousePressed', grip)
+		// Keep refusal non-vacuous on hosts whose pen gesture emits only pointer events.
+		const native = createDragEvent('dragstart')
+		grip.dispatchEvent(native)
+		expect(native.defaultPrevented).toBe(true)
 		for (const step of [4, 10, DRAG_SLOP + 1])
 			await sendPen(session, 'mouseMoved', grip, { x: 20, y: 20 + step })
 		await waitForCondition('a pen past the slop starts the session', () =>
@@ -1743,11 +2060,16 @@ it('reorders by pen and prevents every native dragstart the pen raises', async (
 			to: 2,
 			by: 'pointer',
 		})
-		expect(natives.calls.map(([event]) => event.defaultPrevented)).toEqual([true])
+		expect(natives.count).toBeGreaterThan(0)
+		expect(natives.calls.every(([event]) => event.defaultPrevented)).toBe(true)
 		const browser = await session.send('Browser.getVersion')
 		console.info(
 			'Pen dragstart reading',
-			JSON.stringify({ browser: readCDPField(browser, ['product']), dragstarts: natives.count }),
+			JSON.stringify({
+				browser: readCDPField(browser, ['product']),
+				trusted: natives.calls.filter(([event]) => event.isTrusted).length,
+				competing: natives.calls.filter(([event]) => !event.isTrusted).length,
+			}),
 		)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 	} finally {

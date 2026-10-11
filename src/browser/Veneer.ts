@@ -134,6 +134,7 @@ export class Veneer implements VeneerInterface {
 	): ComponentContext<T> {
 		const context = registry.context(plugin)
 		return Object.freeze<ComponentContext<T>>({
+			admits: (element) => !this.destroyed && this.#nearest(element) === this,
 			component: (element) => context.component(element),
 			own: (component) => {
 				if (this.destroyed)

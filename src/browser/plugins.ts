@@ -3,6 +3,7 @@ import type {
 	TipPluginOptions,
 	PluginRouteInput,
 	PluginBootInterface,
+	DragOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -23,6 +24,7 @@ import {
 	OFFCANVAS_EVENTS,
 	FULLSCREEN_EVENTS,
 	WAKE_EVENTS,
+	DRAG_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
 import { Drag } from './Drag.js'
@@ -451,15 +453,16 @@ export function createCopierPlugin(): PluginInterface<Copier> {
 
 /**
  * Creates the sortable-list plugin without registering components or listeners.
+ * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
  * createDragPlugin()
  */
-export function createDragPlugin(): PluginInterface<Drag> {
+export function createDragPlugin(options: DragOptions = DRAG_DEFAULTS): PluginInterface<Drag> {
 	return buildPlugin<Drag>({
 		name: 'drag',
 		is: (value): value is Drag => isInstance(value, Drag),
-		create: (element, context) => new Drag(element, context),
+		create: (element, context) => new Drag(element, context, options),
 		boot: { selector: '[data-vn-drag]' },
 		routes: [
 			{

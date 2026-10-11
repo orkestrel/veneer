@@ -302,77 +302,80 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
-| Name                     | Kind      | Summary                                                                               |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------- |
-| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.                   |
-| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                           |
-| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                         |
-| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                            |
-| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                                 |
-| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                          |
-| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.                    |
-| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.                  |
-| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement.       |
-| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.          |
-| `DragOptions`            | interface | Configures the initial sortable-list hooks.                                           |
-| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                                   |
-| `DragSlotInput`          | interface | Supplies ordered item geometry and a pointer for slot resolution.                     |
-| `DragSlotResult`         | interface | Describes an insertion among the remaining items and its adjacent physical edge.      |
-| `findSlot`               | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM. |
-| `DragScrollInput`        | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.        |
-| `DragScrollResult`       | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                |
-| `computeScroll`          | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.   |
-| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                        |
-| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                                 |
-| `DRAG_SLOP`              | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts. |
-| `DRAG_SCROLL`            | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.     |
-| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.                |
-| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.         |
-| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.              |
-| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                       |
-| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                              |
-| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                      |
-| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                           |
-| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                                    |
-| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.                   |
-| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.            |
-| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.               |
-| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                           |
-| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                           |
-| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                                   |
-| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                        |
-| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                                 |
-| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.                |
-| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.         |
-| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                      |
-| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.                   |
-| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                         |
-| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                               |
-| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                      |
-| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                               |
-| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.              |
-| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners.       |
-| `Sorter`                 | class     | Owns a table document and projects its column order onto direct body rows.            |
-| `SorterInterface`        | interface | Describes a table's column sorting controller.                                        |
-| `SorterDetail`           | interface | Describes the requested column and its optional direction.                            |
-| `SorterEventMap`         | interface | Maps column sorting requests to their cancelable event.                               |
-| `SorterOptions`          | interface | Configures sorting hooks and table error reporting.                                   |
-| `SORTER_EVENTS`          | const     | Maps column sorting hooks to their wire events.                                       |
-| `SORTER_DEFAULTS`        | const     | Supplies column sorting options with no initial hooks.                                |
-| `SORTER_KEY`             | const     | Names the hidden column that holds minted row identities.                             |
-| `SORTER_DECIMAL`         | const     | Matches signed decimal integers and fractions without exponent notation.              |
-| `readSorterCell`         | function  | Reads a cell's data value, time datetime, or trimmed text, omitting blank values.     |
-| `readSorterColumns`      | function  | Reads positional column kinds from the first header row and first body.               |
-| `createSorter`           | function  | Creates or returns the registered column sorting controller for a table.              |
-| `createSorterPlugin`     | function  | Creates the column sorting plugin without registering components or listeners.        |
-| `Wake`                   | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.             |
-| `WakeInterface`          | interface | Describes a host's screen wake lock and retained intent.                              |
-| `WakeOptions`            | interface | Configures the initial screen wake lock hooks.                                        |
-| `WakeEventMap`           | interface | Maps screen wake lock notifications to their payloads.                                |
-| `WAKE_EVENTS`            | const     | Maps screen wake lock hooks to their wire events.                                     |
-| `WAKE_DEFAULTS`          | const     | Supplies screen wake lock options with no initial hooks.                              |
-| `createWake`             | function  | Creates or returns the registered screen wake lock controller for a host.             |
-| `createWakePlugin`       | function  | Creates the screen wake lock plugin without registering components or listeners.      |
+| Name                     | Kind      | Summary                                                                                     |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------- |
+| `Copier`                 | class     | Owns a host's cancelable clipboard writes and result notifications.                         |
+| `CopierInterface`        | interface | Describes a host whose text can be copied to the clipboard.                                 |
+| `CopierOptions`          | interface | Configures the initial copy and result hooks.                                               |
+| `CopierEventMap`         | interface | Maps copy notifications to their payloads.                                                  |
+| `COPIER_EVENTS`          | const     | Maps copy hooks to their wire events.                                                       |
+| `COPIER_DEFAULTS`        | const     | Supplies copy options with no initial hooks.                                                |
+| `createCopier`           | function  | Creates or returns the registered copy controller for a text host.                          |
+| `createCopierPlugin`     | function  | Creates the copy plugin without registering components or listeners.                        |
+| `Drag`                   | class     | Owns a list's native drag session, cancelable moves, and position announcement.             |
+| `DragInterface`          | interface | Describes a list controller that receives native pointer and keyboard input.                |
+| `DragOptions`            | interface | Configures sortable-list ownership and initial hooks.                                       |
+| `DragProposal`           | interface | Describes one proposed move of a stable keyed item between model-owned lists.               |
+| `DragCommitHandler`      | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order. |
+| `readDragKeys`           | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                |
+| `DragEventMap`           | interface | Maps sortable-list notifications to their payloads.                                         |
+| `DragSlotInput`          | interface | Supplies ordered item geometry and a pointer for slot resolution.                           |
+| `DragSlotResult`         | interface | Describes an insertion among the remaining items and its adjacent physical edge.            |
+| `findSlot`               | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM.       |
+| `DragScrollInput`        | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.              |
+| `DragScrollResult`       | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                      |
+| `computeScroll`          | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.         |
+| `DRAG_EVENTS`            | const     | Maps sortable-list hooks to their wire events.                                              |
+| `DRAG_DEFAULTS`          | const     | Supplies sortable-list options with no initial hooks.                                       |
+| `DRAG_SLOP`              | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts.       |
+| `DRAG_SCROLL`            | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.           |
+| `createDrag`             | function  | Creates or returns the registered sortable-list controller for a host.                      |
+| `createDragPlugin`       | function  | Creates the sortable-list plugin without registering components or listeners.               |
+| `Fullscreen`             | class     | Owns a host's cancelable fullscreen requests and platform notifications.                    |
+| `FullscreenInterface`    | interface | Describes a host's platform fullscreen session.                                             |
+| `FullscreenOptions`      | interface | Configures the initial fullscreen hooks.                                                    |
+| `FullscreenEventMap`     | interface | Maps fullscreen notifications to their payloads.                                            |
+| `FULLSCREEN_EVENTS`      | const     | Maps fullscreen hooks to their wire events.                                                 |
+| `FULLSCREEN_DEFAULTS`    | const     | Supplies fullscreen options with no initial hooks.                                          |
+| `createFullscreen`       | function  | Creates or returns the registered fullscreen controller for a host.                         |
+| `createFullscreenPlugin` | function  | Creates the fullscreen plugin without registering components or listeners.                  |
+| `Time`                   | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.                     |
+| `TimeInterface`          | interface | Describes a host whose text follows its datetime attribute.                                 |
+| `TimeOptions`            | interface | Configures the initial relative-time hooks.                                                 |
+| `TimeEventMap`           | interface | Maps relative-time notifications to their payloads.                                         |
+| `TIME_EVENTS`            | const     | Maps relative-time hooks to their wire events.                                              |
+| `TIME_DEFAULTS`          | const     | Supplies relative-time options with no initial hooks.                                       |
+| `createTime`             | function  | Creates or returns the registered relative-time controller for a host.                      |
+| `createTimePlugin`       | function  | Creates the relative-time plugin without registering components or listeners.               |
+| `Sentinel`               | class     | Owns a form document and its unsaved-changes departure listener.                            |
+| `SentinelInterface`      | interface | Describes a form's unsaved changes and document departure sentinel.                         |
+| `SentinelOptions`        | interface | Configures the initial unsaved-changes hooks.                                               |
+| `SentinelEventMap`       | interface | Maps form dirtiness transitions to their notifications.                                     |
+| `SENTINEL_EVENTS`        | const     | Maps unsaved-changes hooks to their wire events.                                            |
+| `SENTINEL_DEFAULTS`      | const     | Supplies unsaved-changes options with no initial hooks.                                     |
+| `createSentinel`         | function  | Creates or returns the registered unsaved-changes controller for a form.                    |
+| `createSentinelPlugin`   | function  | Creates the unsaved-changes plugin without registering components or listeners.             |
+| `Sorter`                 | class     | Owns a table document and projects its column order onto direct body rows.                  |
+| `SorterInterface`        | interface | Describes a table's column sorting controller.                                              |
+| `SorterDetail`           | interface | Describes the requested column and its optional direction.                                  |
+| `SorterEventMap`         | interface | Maps column sorting requests to their cancelable event.                                     |
+| `SorterOptions`          | interface | Configures sorting hooks and table error reporting.                                         |
+| `SORTER_EVENTS`          | const     | Maps column sorting hooks to their wire events.                                             |
+| `SORTER_DEFAULTS`        | const     | Supplies column sorting options with no initial hooks.                                      |
+| `SORTER_KEY`             | const     | Names the hidden column that holds minted row identities.                                   |
+| `SORTER_DECIMAL`         | const     | Matches signed decimal integers and fractions without exponent notation.                    |
+| `readSorterCell`         | function  | Reads a cell's data value, time datetime, or trimmed text, omitting blank values.           |
+| `readSorterColumns`      | function  | Reads positional column kinds from the first header row and first body.                     |
+| `createSorter`           | function  | Creates or returns the registered column sorting controller for a table.                    |
+| `createSorterPlugin`     | function  | Creates the column sorting plugin without registering components or listeners.              |
+| `Wake`                   | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                   |
+| `WakeInterface`          | interface | Describes a host's screen wake lock and retained intent.                                    |
+| `WakeOptions`            | interface | Configures the initial screen wake lock hooks.                                              |
+| `WakeEventMap`           | interface | Maps screen wake lock notifications to their payloads.                                      |
+| `WAKE_EVENTS`            | const     | Maps screen wake lock hooks to their wire events.                                           |
+| `WAKE_DEFAULTS`          | const     | Supplies screen wake lock options with no initial hooks.                                    |
+| `createWake`             | function  | Creates or returns the registered screen wake lock controller for a host.                   |
+| `createWakePlugin`       | function  | Creates the screen wake lock plugin without registering components or listeners.            |
 
 ## Methods
 
@@ -657,9 +660,10 @@ The registry shares identities across views of one document.
 
 The context supplies lookup and readonly `own` and `release` function properties for creator ownership of one component kind.
 
-| Method      | Returns          | Summary                                           |
-| ----------- | ---------------- | ------------------------------------------------- |
-| `component` | `T or undefined` | Returns a live sibling on the host, or undefined. |
+| Method      | Returns          | Summary                                                           |
+| ----------- | ---------------- | ----------------------------------------------------------------- |
+| `component` | `T or undefined` | Returns a live sibling on the host, or undefined.                 |
+| `admits`    | `boolean`        | Reports whether a peer host belongs to this context's live scope. |
 
 ## Examples
 
@@ -1855,14 +1859,32 @@ owns routing.
 Pass the host itself for `dragenter`, `dragover`, `dragleave`, and `drop` events on host space;
 grab, end, pointer press, keyboard, and command routes take a direct child.
 
+For application-owned ordering, pass a shared `commit` callback to `createDragPlugin` before
+booting the scope. Every direct child carries a unique nonempty `data-vn-key`. The callback
+receives a frozen `DragProposal` after the cancelable move event. Update the model and render
+the proposed source and target orders synchronously, then return true. Returning false refuses
+the move. A true return only produces a successful end and announcement when the resulting
+keys match the proposal. Preserve keyed nodes to retain control state; the controller restores
+focus to a retained descendant, or the replacement moved row when that row can receive focus.
+The callback owns its changes, including recovery after rejection or an exception; Drag does
+not roll them back. Async persistence follows the application commit rather than becoming
+another ordering owner.
+
+Model-owned peers must share the same callback. They never transfer to a DOM-owned list or an
+uninitialized model peer. A scoped controller discovers peers only within its nearest live
+scope, including when a nested scope has no drag plugin. An explicit factory remains an
+unscoped controller whose consumer owns routing. Missing, repeated, or observer-changed keys
+refuse the proposal before the callback. DOM-owned lists do not require keys.
+
 The module exposes these data attributes, and the `./styles` sheet paints each one.
 
-| Attribute          | Location                  | Values and behavior                                                                                                                                                                                           |
-| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-drag`     | Host                      | Presence boots the composed plugin; equal non-empty values form a group.                                                                                                                                      |
-| `data-vn-dragging` | Source item               | Empty while the item is grabbed; removed when the session ends.                                                                                                                                               |
-| `data-vn-insert`   | Item adjacent to the slot | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot.                                                                                                      |
-| `data-vn-over`     | Host                      | Empty while an admitted drag is over the host; removed on an outside leave or session end. Sessions share it: when two hover one host, the end or departure of either removes it until the other's next move. |
+| Attribute          | Location                        | Values and behavior                                                                                                                                                                                           |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-drag`     | Host                            | Presence boots the composed plugin; equal non-empty values form a group.                                                                                                                                      |
+| `data-vn-key`      | Direct child in model ownership | Stable nonempty identity, unique across the participating lists.                                                                                                                                              |
+| `data-vn-dragging` | Source item                     | Empty while the item is grabbed; removed when the session ends.                                                                                                                                               |
+| `data-vn-insert`   | Item adjacent to the slot       | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot.                                                                                                      |
+| `data-vn-over`     | Host                            | Empty while an admitted drag is over the host; removed on an outside leave or session end. Sessions share it: when two hover one host, the end or departure of either removes it until the other's next move. |
 
 An empty host refuses external drags and drags from outside its group. An empty group host accepts
 an item from its group at index 0 on either path, as the
@@ -2076,14 +2098,17 @@ holding still while the touch rests. The
 `keeps host capture and withholds pointer events from other elements when a listener re-renders the items`
 case reads the host capture. The
 `prevents a native dragstart while a touch session is armed and then completes the touch move` and
-`reorders by pen and prevents every native dragstart the pen raises` cases read the one-engine
-rule; a pen drag raises one `dragstart` event under Chromium 141 and 153, and the controller
-prevents it. The
+`reorders by pen and prevents a competing native dragstart` cases read the one-engine
+rule. Chrome 153.0.8010.12 produced no trusted native dragstart from the pen in the 2026-10-11
+managed and unmanaged probes; the mouse positive control did. The pen cases inject a competing
+native DragEvent after a trusted pen press, assert its prevention, then complete the real pen
+movement and cleanup. They prove arbitration without requiring a browser-generated pen dragstart.
+The
 `leaves the mouse on the native drag path without pointer capture` case reads the mouse path.
 
 The crossing cases in the module proofs drive the touch and pen path between two hosts of one
 group. The `moves an item into a group host by touch with the native event contract` and
-`moves an item into another group host by pen and prevents every native dragstart the pen raises`
+`moves an item into another group host by pen and prevents a competing native dragstart`
 cases read the event order and detail, the target's announcement, and the released capture. The
 `moves the over state and insert edge to the group host under the touch and clears the host it left`
 case reads the hover moving between hosts, and the

@@ -194,11 +194,13 @@ export const DRAG_TRANSFER_AXES = Object.freeze([
  * Renders two labeled sortable hosts, one above the other, each item with a grip and command buttons.
  * @param values - The `data-vn-drag` value of each host, in document order.
  * @param style - Extra inline style for both hosts.
+ * @param keyed - If true, supplies stable keys from the fixture labels. Default: false.
  * @returns The detached fixture root.
  */
 export function renderDragGroup(
 	values: readonly string[] = ['parcels', 'parcels'],
 	style = '',
+	keyed = false,
 ): HTMLElement {
 	return render(
 		DRAG_GROUP_LISTS.map(
@@ -206,7 +208,7 @@ export function renderDragGroup(
 				`<ul id="${id}" data-vn-drag="${values[index] ?? ''}" aria-label="${label}" style="position:fixed;top:${20 + index * 180}px;left:20px;width:300px;min-height:80px;margin:0;padding:0;list-style:none;${style}">${items
 					.map(
 						(name) =>
-							`<li aria-label="${name}" style="height:40px;flex:0 0 auto"><button type="button" draggable="true" aria-label="Move ${name}">Grip</button>${Object.entries(
+							`<li ${keyed ? `data-vn-key="${name}"` : ''} aria-label="${name}" style="height:40px;flex:0 0 auto"><button type="button" draggable="true" aria-label="Move ${name}">Grip</button>${Object.entries(
 								DRAG_GROUP_COMMANDS,
 							)
 								.map(
@@ -635,7 +637,8 @@ export const DRAG_HOST_CASES = Object.freeze([
 	},
 	{
 		name: 'disabled Bootstrap neighbor',
-		y: 130,
+		// Target the lower half, away from native drag coordinate rounding at the midpoint.
+		y: 140,
 		disabled: true,
 		order: ['Second', 'First', 'Third'],
 		edge: 'top',

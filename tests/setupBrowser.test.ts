@@ -7,6 +7,7 @@ import {
 	createToast,
 } from '@src/browser'
 import {
+	renderDragGroup,
 	buildEnginePlugin,
 	openContents,
 	clickContents,
@@ -79,6 +80,23 @@ import {
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
+
+it('renders optional stable keys on direct drag fixture children without changing the keyless fixture', () => {
+	const keyed = renderDragGroup(undefined, '', true)
+	const plain = renderDragGroup()
+	try {
+		expect(
+			Array.from(keyed.querySelectorAll('[data-vn-key]'), (element) =>
+				element.getAttribute('data-vn-key'),
+			),
+		).toEqual(['Desk lamp', 'Trail boots', 'Gift wrap', 'Garden hose', 'Book bundle'])
+		expect(plain.querySelector('[data-vn-key]')).toBeNull()
+		expect(keyed.querySelectorAll('[draggable="true"]')).toHaveLength(5)
+	} finally {
+		keyed.remove()
+		plain.remove()
+	}
+})
 
 describe('Scrollspy delivery witness', () => {
 	it('waits for each realm at initial, changed, and unchanged intersections', async () => {

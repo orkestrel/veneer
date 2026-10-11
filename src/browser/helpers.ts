@@ -1500,3 +1500,22 @@ export function readSorterColumns(host: HTMLTableElement): readonly TableColumn[
 		}
 	})
 }
+
+/**
+ * Reads the unique nonempty keys of a model-owned drag host's direct children.
+ * @param element - Host whose direct children carry data-vn-key.
+ * @returns The ordered keys, or undefined when a child has a missing or repeated key.
+ * @example
+ * readDragKeys(document.createElement('div')) // []
+ */
+export function readDragKeys(element: HTMLElement): readonly string[] | undefined {
+	const keys: string[] = []
+	const seen = new Set<string>()
+	for (const child of element.children) {
+		const key = child.getAttribute('data-vn-key')
+		if (!key || !key.trim() || seen.has(key)) return undefined
+		keys.push(key)
+		seen.add(key)
+	}
+	return keys
+}
