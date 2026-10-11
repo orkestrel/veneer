@@ -1,11 +1,12 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import appSheet from '../../../app/browser/styles.css?raw'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
 	readContrast,
 	readLayers,
+	readStyle,
 	traverseAccessible,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
@@ -14,6 +15,9 @@ import { page, userEvent } from 'vitest/browser'
 import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
+	buildShowcase,
+	clickContents,
+	destroyShowcase,
 	deletePreferenceFixture,
 	holdPreferenceFixture,
 	openPreferenceFixture,
@@ -21,6 +25,76 @@ import {
 } from '../../setupBrowser.js'
 
 describe('Settings', () => {
+	it.each([1280, 390, 320])(
+		'keeps Save changes stationary through invalid email blur at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const listening = new AbortController()
+			const submissions = createRecorder<readonly []>()
+			try {
+				await page.viewport(width, 844)
+				await buildShowcase()
+				await clickContents('Settings')
+				const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+				const save = page.getByRole('button', { name: 'Save changes', exact: true })
+				const form = requireValue(document.querySelector<HTMLFormElement>('#settings form'))
+				form.addEventListener('submit', () => submissions.handler(), { signal: listening.signal })
+				await email.fill('invalid')
+				const before = save.element().getBoundingClientRect().top + scrollY
+				await save.click()
+				const feedback = requireValue(
+					document.querySelector<HTMLElement>(
+						'[data-settings-feedback=email] [data-form-feedback]',
+					),
+				)
+				const destination = requireValue(feedback.parentElement)
+				const wrapper = requireValue(destination.parentElement)
+				const after = save.element().getBoundingClientRect().top + scrollY
+				console.info(
+					'Settings blur geometry',
+					JSON.stringify({
+						width,
+						before,
+						after,
+						submissions: submissions.count,
+						feedback: [wrapper, destination, feedback].map((element) => ({
+							tag: element.tagName,
+							classes: element.className,
+							message: element.textContent,
+							font: readStyle(element, 'font-size'),
+							line: readStyle(element, 'line-height'),
+							margin: readStyle(element, 'margin-top'),
+							display: readStyle(element, 'display'),
+							whitespace: readStyle(element, 'white-space'),
+							box: element.getBoundingClientRect().toJSON(),
+						})),
+					}),
+				)
+				expect(Math.abs(after - before)).toBeLessThan(1)
+				expect(submissions.count).toBe(1)
+				expect(document.activeElement).toBe(email.element())
+				expect(email.element().getAttribute('aria-invalid')).toBe('true')
+				expect(feedback.hidden).toBe(false)
+				expect(destination.clientHeight).toBeGreaterThan(0)
+				expect(destination.scrollHeight).toBeLessThanOrEqual(destination.clientHeight)
+				await email.fill('a'.repeat(200))
+				await page.getByRole('combobox', { name: 'Digest cadence', exact: true }).click()
+				expect(wrapper.getBoundingClientRect().height).toBeGreaterThan(
+					Number.parseFloat(readStyle(wrapper, 'min-block-size')),
+				)
+				expect(destination.scrollHeight).toBeLessThanOrEqual(destination.clientHeight)
+				expect(save.element().getBoundingClientRect().top).toBeGreaterThan(
+					feedback.getBoundingClientRect().bottom,
+				)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+			} finally {
+				listening.abort()
+				destroyShowcase()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('settles a real load failure visibly and Retry loads after storage is repaired', async () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const foreign = await openPreferenceFixture(database, 'id', 2)
