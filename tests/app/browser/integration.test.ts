@@ -416,7 +416,19 @@ describe('showcase journeys', () => {
 				(property) => `${VARIANT} live tooltip ${property}: ${readStyle(tip, property)}`,
 			),
 		)
+		await traverseAccessible('Hint above')
+		await waitForState('button', 'Hint above', 'described')
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+		expect(
+			isRendered(page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()),
+			'the live tooltip renders before capture',
+		).toBe(true)
 		await PORTFOLIO.place('overlay-screen')
+		expect(
+			isRendered(page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()),
+			'the live tooltip survives capture',
+		).toBe(true)
+		expect(readStates(resolveAccessible('button', 'Hint above'))).toContain('described')
 		placed.add('overlay-screen')
 		JOURNAL.record('observe', 'Live overlay accessibility', describeTree(document.body))
 		await clickContents('Form controls')
@@ -904,6 +916,7 @@ describe('showcase journeys', () => {
 		"paints the returns queue's insertion line in its drag-success class",
 		async () => {
 			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
 			const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const queue = page.getByRole('list', { name: 'Returns queue', exact: true }).element()
 			const color = readToken(queue, '--bs-success-text-emphasis')
@@ -1077,6 +1090,7 @@ describe('showcase journeys', () => {
 		'moves a parcel across the board by touch at phone width',
 		async () => {
 			await buildJourney(OWN, CAPTURE)
+			await clickContents('Sortable list')
 			const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
 			const session: unknown = cdp()
 			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
@@ -2054,7 +2068,17 @@ describe('showcase journeys', () => {
 		if (OWN.width < 992) {
 			await traverseAccessible('Contents')
 			await pressKeys('{Enter}')
-			await waitForState('button', 'Contents', 'expanded')
+			await waitForCondition(
+				'the Contents opener announces expansion',
+				() =>
+					readStates(
+						page.getByRole('button', { name: 'Contents', exact: true }).element(),
+					).includes('expanded'),
+				COMPONENT_WAIT,
+			)
+			const contents = page.getByRole('dialog', { name: 'Contents', exact: true }).element()
+			assert.isTrue(isRendered(contents))
+			assert.equal(contents.getAttribute('aria-modal'), 'true')
 		} else {
 			await traverseAccessible('Reference')
 			await pressKeys('{Enter}')
@@ -2738,10 +2762,14 @@ describe('showcase matrix', () => {
 			await clickContents('Reference')
 			const sticky = requireValue(document.getElementById('contents-panel'))
 			const height = page.getByRole('banner').element().getBoundingClientRect().height
+			const shell = requireValue(sticky.closest('.workbench-sidebar')?.parentElement?.parentElement)
+			const padding =
+				Number.parseFloat(readStyle(shell, 'padding-top')) +
+				Number.parseFloat(readStyle(shell, 'padding-bottom'))
 			expect([...sticky.style]).toEqual([])
 			expect(readRootToken('--workbench-header')).toBe(`${height}px`)
 			expect(readStyle(sticky, 'max-height')).toBe(
-				OWN.width >= 992 ? `${innerHeight - height}px` : 'none',
+				OWN.width >= 992 ? `${innerHeight - height - padding}px` : 'none',
 			)
 			expect(extractStyles(document.body)).toEqual([])
 			const escapes = buildEscapes('veneer-bootstrap')
