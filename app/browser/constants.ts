@@ -45,7 +45,6 @@ export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
 	'workbench-column',
 	'workbench-sidebar',
 	'workbench-examples',
-	'workbench-opening',
 	'workbench-reading',
 	'workbench-stage',
 	'workbench-menu',

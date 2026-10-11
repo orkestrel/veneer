@@ -914,7 +914,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	const introduction = buildElement(
 		document,
 		'section',
-		'workbench-opening text-bg-primary rounded-3 p-4 p-lg-5 mb-4',
+		'text-bg-primary rounded-3 p-4 p-lg-5 mb-4',
 	)
 	introduction.id = 'overview'
 	introduction.setAttribute('data-workbench-overview', '')
