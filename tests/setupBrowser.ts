@@ -1485,7 +1485,7 @@ export interface ComponentTable {
 // keeps 5,000 ms, 5.6 times that settle: a measured figure raises a bound and
 // never lowers one that passes, because the suites also run on hosts no reading
 // covers.
-export const COMPONENT_WAIT: WaitOptions = Object.freeze({ budget: 5_000 })
+export const COMPONENT_WAIT = Object.freeze({ budget: 5_000 }) satisfies WaitOptions
 
 /** Names the shipped disabled routes, their sections, targets, and optional opener. */
 export const DISABLED_SPECIMENS = Object.freeze([
