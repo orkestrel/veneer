@@ -6,6 +6,7 @@ import {
 	createButtonPlugin,
 	createCollapse,
 	createToast,
+	createVeneer,
 } from '@src/browser'
 import {
 	openPreferenceFixture,
