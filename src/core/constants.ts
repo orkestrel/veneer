@@ -4015,6 +4015,12 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 	}),
 	veneer: /* @__PURE__ */ Object.freeze({
+		components: /* @__PURE__ */ Object.freeze({
+			tab: /* @__PURE__ */ Object.freeze({
+				content: 'tab-content' as const,
+				pane: 'tab-pane' as const,
+			}),
+		}),
 		composables: /* @__PURE__ */ Object.freeze({
 			active: 'active' as const,
 		}),
@@ -4029,6 +4035,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				light: 'drag-light' as const,
 				dark: 'drag-dark' as const,
 			}),
+			level: 'level' as const,
 		}),
 	}),
 })

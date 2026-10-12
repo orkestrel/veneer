@@ -1,0 +1,23 @@
+@layer components {
+	// Every pane of a level tab content shares the content's one grid cell, so the content keeps the
+	// tallest pane's height at every tab and switching tabs moves nothing below it. The zero track
+	// minimum keeps a pane's wide content, such as a scrolling table, from widening the cell past
+	// the content's own inline size, which an `auto` track would do.
+	.tab-content.level {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	// Visibility, not display, hides an inactive pane: a hidden pane still sizes the cell, and it
+	// stays out of the tab order and the accessibility tree. Bootstrap's `fade` keeps its own
+	// opacity transition, and the Tab engine keeps toggling `active` and `show`.
+	.tab-content.level > .tab-pane {
+		display: block;
+		grid-area: 1 / 1;
+		visibility: hidden;
+	}
+
+	.tab-content.level > .tab-pane.active {
+		visibility: visible;
+	}
+}

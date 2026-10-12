@@ -2506,14 +2506,17 @@ The sheet holds the following partials:
 | Partial                   | Layer         | Rules                                                                 |
 | ------------------------- | ------------- | --------------------------------------------------------------------- |
 | `elements/_controls.scss` | `elements`    | Neutral defaults on admitted individual controls                      |
+| `components/_tabs.scss`   | `components`  | The `level` tab content's shared pane cell and pane visibility        |
 | `surfaces/_drag.scss`     | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
 | `composables/_drag.scss`  | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
 | `composables/_sort.scss`  | `composables` | The sorted table header's direction mark                              |
 | `modifiers/_drag.scss`    | `modifiers`   | The sortable's `drag-KEY` variant classes                             |
 
-§ Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs, and
-§ Table column sort states the sort mark and its proofs. Each partial writes its folder's layer a
-single time, as the
+§ Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
+§ Table column sort states the sort mark and its proofs, and § Level tab panes states the `level`
+class and its proofs. Each partial writes its folder's layer a single time, as the
+`writes the tabs component partial in one components block, beside a planted bootstrap control`
+case, the
 `writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case,
 the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
 case, the
@@ -2599,6 +2602,31 @@ Your overrides over the sheet resolve as the following table states:
 | A rule in a layer later in the order                                         | Wins over an earlier layer at any specificity                                                                                                   | `resolves the same cascade in all 6 sheet permutations`                                                                                                |
 | A Bootstrap utility on the same element and property                         | Wins over the sheet's declaration, because the utility is `!important` outside every layer                                                      | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`                           |
 | An unlayered `--vn-drag-color` declaration on a host with a `drag-KEY` class | Wins over the class on the host and on every item without its own `data-bs-theme`; an item with its own `data-bs-theme` keeps the class's color | `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors` |
+
+### Level tab panes
+
+Add the `level` class to a Bootstrap `tab-content` to hold the content at its tallest pane's height
+at every tab, with no script. Bootstrap removes an inactive pane from layout with `display: none`,
+so without the class the content's height follows the active pane. The `components/_tabs.scss`
+partial writes three rules in the `components` layer: `.tab-content.level` is a one-column grid
+whose track has a zero minimum, every `.tab-pane` child shares that one cell and stays displayed
+under `visibility: hidden`, and the `.active` pane is `visibility: visible`. A hidden pane still
+sizes the cell, and it stays out of the tab order and the accessibility tree. The Tab engine keeps
+toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity transition. The zero
+track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
+size. The `CLASS_NAMES.veneer.modifiers.level` member names the class.
+
+With three panes of 100px, 300px, and 200px, the
+`holds a level content at its tallest pane at every tab and moves no pane, beside an unlevelled Bootstrap control`
+case reads a 300px content and an unmoved pane at every tab, where the unlevelled control follows
+the active pane. The
+`keeps inactive level panes out of the tab order and the accessibility tree, beside a planted visible control`
+case walks the Tab key and reads the tab panels, the
+`runs the pane fade on show inside a level content, where an immediate pane runs none` case reads
+the incoming pane's opacity transition, and the
+`keeps a wide scrolling pane inside the level content inline size, beside an unlevelled Bootstrap control`
+case reads the scrolling pane's width; see the
+[tabs proofs](../tests/src/styles/components/tabs.test.ts).
 
 ### Element-local control defaults
 
