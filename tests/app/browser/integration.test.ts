@@ -3259,11 +3259,16 @@ describe('showcase matrix', () => {
 			expect(readStyle(sticky, 'max-height')).toBe(
 				OWN.width >= 992 ? `${innerHeight - height - padding}px` : 'none',
 			)
-			expect(extractStyles(document.body)).toEqual([])
+			const panes = requireValue(document.querySelector<HTMLElement>('[data-vn-splitter]'))
+			expect([...panes.style]).toEqual(['--vn-splitter-size'])
+			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
+			expect(panes.style.getPropertyPriority('--vn-splitter-size')).toBe('')
+			expect(extractStyles(document.body)).toEqual([panes.outerHTML])
 			const escapes = buildEscapes('veneer-bootstrap')
 			mount(escapes.root)
 			try {
 				expect(extractStyles(document.body)).toEqual([
+					panes.outerHTML,
 					escapes.inline.outerHTML,
 					escapes.embedded.outerHTML,
 					escapes.permitted.outerHTML,
