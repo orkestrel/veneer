@@ -586,11 +586,16 @@ export class Showcase {
 		component.show()
 	}
 
-	// A copier specimen's figure holds the one status that reports that copier's result, and the
-	// host's window holds the facts that name why a copy failed.
+	// A copy button's result goes to the output that follows it, so the sentence sits beside the
+	// control it reports on; a copier specimen without one keeps its figure's output. The host's
+	// window holds the facts that name why a copy failed.
 	#announce(event: Event): void {
 		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const output = event.target.closest('figure')?.querySelector('output')
+		const next = event.target.nextElementSibling
+		const output =
+			next instanceof HTMLOutputElement
+				? next
+				: event.target.closest('figure')?.querySelector('output')
 		if (!output) return
 		const detail: unknown = event.detail
 		const realm = event.target.ownerDocument.defaultView ?? window
