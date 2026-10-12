@@ -36,6 +36,7 @@ import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE, PREFERENCES_DATABASE } from '../../../app/browser/constants.js'
 import {
 	COMPONENT_WAIT,
+	PANE_TERMS,
 	collectContrastSubjects,
 	openContents,
 	clickContents,
@@ -91,33 +92,30 @@ describe('Showcase', () => {
 			showcase.destroy()
 		}
 	})
-	it.each(['panes', 'resizable', 'collapsible'])(
-		'discovers Files panes through Contents search for %s',
-		async (query) => {
-			const showcase = new Showcase(document)
-			try {
-				showcase.start()
-				await openContents()
-				await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
-				expect(document.getElementById('contents-results')?.textContent).toBe('1 matching sections')
-				const link = page.getByRole('region', { name: 'Contents', exact: true }).getByRole('link', {
-					name: 'Files Resizable and collapsible panes',
-					exact: true,
-				})
-				expect(link.element().getAttribute('href')).toBe('#files')
-				await link.click()
-				await waitForCondition(
-					'Files heading receives focus',
-					() => document.activeElement?.id === 'files-title',
-				)
-				expect(
-					document.getElementById('files')?.closest<HTMLElement>('[data-workbench-screen]')?.hidden,
-				).toBe(false)
-			} finally {
-				showcase.destroy()
-			}
-		},
-	)
+	it.each(PANE_TERMS)('discovers Files panes through Contents search for %s', async (query) => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await openContents()
+			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
+			expect(document.getElementById('contents-results')?.textContent).toBe('1 matching sections')
+			const link = page.getByRole('region', { name: 'Contents', exact: true }).getByRole('link', {
+				name: 'Files Resizable and collapsible panes',
+				exact: true,
+			})
+			expect(link.element().getAttribute('href')).toBe('#files')
+			await link.click()
+			await waitForCondition(
+				'Files heading receives focus',
+				() => document.activeElement?.id === 'files-title',
+			)
+			expect(
+				document.getElementById('files')?.closest<HTMLElement>('[data-workbench-screen]')?.hidden,
+			).toBe(false)
+		} finally {
+			showcase.destroy()
+		}
+	})
 
 	it('arrives at an Overview descendant from Board with the same mounted task and header clearance', async () => {
 		const original = { width: innerWidth, height: innerHeight }

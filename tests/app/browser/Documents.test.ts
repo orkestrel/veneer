@@ -19,6 +19,7 @@ import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { DOCUMENT_WIDTHS } from '../../setupBrowser.js'
 
 let documents: Documents | undefined
 let host: HTMLElement | undefined
@@ -381,7 +382,7 @@ describe('Documents', () => {
 		expect(search.element()).toHaveProperty('value', '')
 	})
 
-	it.each([1280, 390, 320])(
+	it.each(DOCUMENT_WIDTHS)(
 		'keeps long text, names, expansion, and navigation usable at %s',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }

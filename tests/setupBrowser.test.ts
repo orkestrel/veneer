@@ -22,6 +22,8 @@ import {
 	openContents,
 	clickContents,
 	enterShowcaseRegion,
+	DOCUMENT_WIDTHS,
+	PANE_TERMS,
 	readReferenceIsolation,
 	readPanelLengths,
 	buildConflict,
@@ -413,6 +415,36 @@ afterEach(async () => {
 })
 
 describe('showcase mount', () => {
+	it('declares document layout widths and visible pane discovery queries', () => {
+		expect(DOCUMENT_WIDTHS).toEqual([1280, 390, 320])
+		expect(PANE_TERMS).toEqual(['panes', 'resizable', 'collapsible'])
+		expect(Object.isFrozen(DOCUMENT_WIDTHS)).toBe(true)
+		expect(Object.isFrozen(PANE_TERMS)).toBe(true)
+	})
+	it('follows hinted Contents links with unchanged titles and enters Files by region name', async () => {
+		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+		await clickContents('Files Resizable and collapsible panes')
+		expect(location.hash).toBe('#files')
+		expect(document.title).toBe('Files · Veneer showcase')
+		expect(isRendered(page.getByRole('region', { name: 'Files', exact: true }).element())).toBe(
+			true,
+		)
+		expect(readPerception('Files')).toContain('Add files')
+		await clickContents('Form controls')
+		expect(location.hash).toBe('#form-controls')
+		expect(document.title).toBe('Form controls · Veneer showcase')
+		expect(
+			isRendered(page.getByRole('region', { name: 'Form controls', exact: true }).element()),
+		).toBe(true)
+		await enterShowcaseRegion('Files')
+		expect(location.hash).toBe('#files')
+		expect(document.title).toBe('Files · Veneer showcase')
+		expect(readPerception('Files')).toContain('Add files')
+		const region = page.getByRole('region', { name: 'Files', exact: true }).element()
+		await enterShowcaseRegion('Files')
+		expect(page.getByRole('region', { name: 'Files', exact: true }).element()).toBe(region)
+	})
+
 	it('enters a specimen through visible navigation and leaves an active region mounted', async () => {
 		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
 		await enterShowcaseRegion('Live examples')
@@ -1498,6 +1530,7 @@ describe('population readings', () => {
 				'settings',
 				'records',
 				'files',
+				'workspace',
 				'reference',
 				...SECTIONS.map(({ id }) => id),
 				'missing',

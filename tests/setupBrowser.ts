@@ -29,6 +29,7 @@ import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
+import { EXAMPLE_SECTIONS } from '@app/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -1007,13 +1008,16 @@ export async function openContents(): Promise<void> {
 export async function clickContents(name: string): Promise<void> {
 	await openContents()
 	// The shared scoped helper uses substring matching (Background also matches Color and background).
-	await page
+	const link = page
 		.getByRole('region', { name: 'Contents', exact: true })
 		.getByRole('link', { name, exact: true })
-		.click({ timeout: COMPONENT_WAIT.budget })
+	const href = requireValue(link.element().getAttribute('href'))
+	await link.click({ timeout: COMPONENT_WAIT.budget })
 	await waitForCondition(
 		'the destination is active',
-		() => document.title.includes(name),
+		() =>
+			document.querySelector('#contents-panel a[aria-current="location"]')?.getAttribute('href') ===
+			href,
 		COMPONENT_WAIT,
 	)
 	const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
@@ -1033,9 +1037,17 @@ export async function clickContents(name: string): Promise<void> {
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
 	const title = name === 'Live examples' ? 'Live components' : name
+	const section = EXAMPLE_SECTIONS.find((candidate) => candidate.title === title)
+	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
 	const active = document.querySelector('[data-workbench-screen]:not([hidden])')
-	if (active?.getAttribute('data-workbench-title') !== title) await clickContents(title)
+	if (active?.getAttribute('data-workbench-title') !== title) await clickContents(label)
 }
+
+/** Supplies the document workspace's desktop and narrow layout proof widths. */
+export const DOCUMENT_WIDTHS = Object.freeze([1280, 390, 320])
+
+/** Supplies the visible pane hint's Contents discovery queries. */
+export const PANE_TERMS = Object.freeze(['panes', 'resizable', 'collapsible'])
 
 /** Compares a mounted specimen with its published-sheet counterpart in an isolated document.
  * @param element - The mounted reference control, cell, or live overlay.
