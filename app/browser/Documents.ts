@@ -319,7 +319,6 @@ export class Documents {
 		const name = input.value.trim()
 		if (name === '' || name.includes('/') || name.includes('\\')) {
 			this.#error(dialog, 'Enter a name without slash or backslash.')
-			input.focus()
 			return undefined
 		}
 		return name
@@ -333,6 +332,7 @@ export class Documents {
 		input.setAttribute('aria-invalid', String(message !== ''))
 		feedback.textContent = message
 		feedback.classList.toggle('d-block', message !== '')
+		if (message !== '') input.focus()
 	}
 
 	#create(event: Event): void {

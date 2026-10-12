@@ -214,7 +214,18 @@ describe('Documents', () => {
 			await input.fill(name)
 			await dialog.getByRole('button', { name: 'Create document', exact: true }).click()
 			expect(input.element().getAttribute('aria-invalid')).toBe('true')
+			expect(input.element()).toHaveProperty('value', name)
+			expect(document.activeElement).toBe(input.element())
+			expect(dialog.element().textContent).toContain(
+				name === 'release-notes.txt'
+					? 'A document with this name already exists. Choose another name.'
+					: 'Enter a name without slash or backslash.',
+			)
 			expect(composition.workspace?.count).toBe(3)
+			expect(composition.workspace?.read('release-notes.txt')).toBe(
+				DOCUMENT_SEEDS['release-notes.txt'],
+			)
+			expect(composition.workspace?.read('handoff.txt')).toBe(DOCUMENT_SEEDS['handoff.txt'])
 		}
 		await input.fill('  Release-notes.txt  ')
 		await dialog.getByRole('button', { name: 'Create document', exact: true }).click()
@@ -244,6 +255,11 @@ describe('Documents', () => {
 		expect(workspace.read('release-notes.txt')).toBe(DOCUMENT_SEEDS['release-notes.txt'])
 		expect(workspace.read('handoff.txt')).toBe(DOCUMENT_SEEDS['handoff.txt'])
 		expect(input.element().getAttribute('aria-invalid')).toBe('true')
+		expect(input.element()).toHaveProperty('value', 'handoff.txt')
+		expect(document.activeElement).toBe(input.element())
+		expect(dialog.element().textContent).toContain(
+			'A document with this name already exists. Choose another name.',
+		)
 		await input.fill('  final-notes.txt  ')
 		await dialog.getByRole('button', { name: 'Rename document', exact: true }).click()
 		await waitForCondition(
