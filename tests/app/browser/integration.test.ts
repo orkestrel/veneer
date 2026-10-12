@@ -58,13 +58,7 @@ import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
-import {
-	PREFERENCES_DATABASE,
-	SECTIONS,
-	THEMES,
-	TITLE,
-	WORKBENCH_CLASS_NAMES,
-} from '../../../app/browser/constants.js'
+import { PREFERENCES_DATABASE, SECTIONS, THEMES, TITLE } from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
@@ -4087,7 +4081,6 @@ describe('showcase matrix', () => {
 						UNDECLARED_CLASS_NAMES.slide,
 						...ICON_TOKENS,
 						'bi',
-						...WORKBENCH_CLASS_NAMES,
 						control.mark,
 						control.token,
 					]),

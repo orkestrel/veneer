@@ -1,0 +1,209 @@
+<nav
+	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	aria-label="Harborline Accounts"
+	data-accounts-bar
+>
+	<div class="container-fluid gap-2">
+		<a class="navbar-brand d-flex align-items-center gap-2 text-wrap" href="#accounts"
+			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+				><span data-workbench-icon="people"></span></span
+			>Harborline Accounts</a
+		><button class="btn btn-sm btn-primary" type="button" data-accounts-new disabled>
+			New account
+		</button>
+	</div>
+</nav>
+<div class="p-3 p-lg-4">
+	<h2 class="h4">Customer accounts</h2>
+	<ul class="nav nav-pills gap-1 mb-3" aria-label="Account stages" data-accounts-stages></ul>
+	<div class="row g-2 align-items-end mb-3" data-accounts-toolbar>
+		<div class="col-12 col-md">
+			<label class="form-label" for="accounts-search">Find account</label
+			><input
+				class="form-control"
+				type="search"
+				id="accounts-search"
+				data-accounts-search
+				disabled
+			/>
+		</div>
+		<div class="col-12 col-md">
+			<label class="form-label" for="accounts-owner">Owner</label
+			><select class="form-select" id="accounts-owner" data-accounts-owner disabled>
+				<option value="">All owners</option>
+			</select>
+		</div>
+		<div class="col-12 col-md-auto">
+			<button class="btn btn-secondary" type="button" data-accounts-clear disabled>
+				Clear filters
+			</button>
+		</div>
+	</div>
+	<div class="d-flex flex-wrap gap-2 mb-2" data-accounts-bulk>
+		<button class="btn btn-secondary" type="button" data-accounts-assign disabled>
+			Assign to me
+		</button>
+		<div class="dropdown">
+			<button
+				class="btn btn-secondary dropdown-toggle"
+				type="button"
+				data-bs-toggle="dropdown"
+				aria-expanded="false"
+				data-accounts-move
+				disabled
+			>
+				Move to stage
+			</button>
+			<ul class="dropdown-menu" data-accounts-moves></ul>
+		</div>
+	</div>
+	<div class="position-relative mb-3">
+		<span class="d-block invisible" aria-hidden="true" data-accounts-sizer
+			>12 accounts selected across all pages.</span
+		><output
+			class="position-absolute top-0 start-0 w-100"
+			aria-live="polite"
+			data-accounts-status
+		></output>
+	</div>
+	<p class="form-text d-xl-none" id="accounts-table-hint">
+		Scroll sideways to compare all columns.
+	</p>
+	<div
+		class="table-responsive"
+		role="region"
+		aria-label="Customer accounts"
+		aria-describedby="accounts-table-hint"
+		tabindex="0"
+	>
+		<table class="table table-hover align-middle" id="accounts-table" data-accounts-table>
+			<thead data-accounts-columns></thead>
+			<tbody data-accounts-rows></tbody>
+		</table>
+	</div>
+	<p class="mb-0" data-accounts-empty hidden>
+		No accounts match these filters. Clear filters to see every account.
+	</p>
+	<nav aria-label="Account pages" data-accounts-pager></nav>
+</div>
+<div
+	class="offcanvas offcanvas-end"
+	id="accounts-detail"
+	tabindex="-1"
+	aria-labelledby="accounts-detail-title"
+	data-accounts-detail
+>
+	<div class="offcanvas-header">
+		<h2 class="offcanvas-title h5" id="accounts-detail-title" data-accounts-name>
+			Account details
+		</h2>
+		<button
+			class="btn-close"
+			type="button"
+			data-bs-dismiss="offcanvas"
+			aria-label="Close account"
+		></button>
+	</div>
+	<div class="offcanvas-body">
+		<ul class="nav nav-tabs" role="tablist">
+			<li class="nav-item" role="presentation">
+				<button
+					class="nav-link active"
+					id="accounts-overview-tab"
+					type="button"
+					role="tab"
+					data-bs-toggle="tab"
+					data-bs-target="#accounts-overview"
+					aria-controls="accounts-overview"
+					aria-selected="true"
+				>
+					Overview
+				</button>
+			</li>
+			<li class="nav-item" role="presentation">
+				<button
+					class="nav-link"
+					id="accounts-contacts-tab"
+					type="button"
+					role="tab"
+					data-bs-toggle="tab"
+					data-bs-target="#accounts-contacts"
+					aria-controls="accounts-contacts"
+					aria-selected="false"
+				>
+					Contacts
+				</button>
+			</li>
+			<li class="nav-item" role="presentation">
+				<button
+					class="nav-link"
+					id="accounts-activity-tab"
+					type="button"
+					role="tab"
+					data-bs-toggle="tab"
+					data-bs-target="#accounts-activity"
+					aria-controls="accounts-activity"
+					aria-selected="false"
+				>
+					Activity
+				</button>
+			</li>
+		</ul>
+		<div class="tab-content pt-3">
+			<div
+				class="tab-pane fade show active"
+				id="accounts-overview"
+				role="tabpanel"
+				aria-labelledby="accounts-overview-tab"
+				tabindex="0"
+			>
+				<dl class="row" data-accounts-overview></dl>
+			</div>
+			<div
+				class="tab-pane fade"
+				id="accounts-contacts"
+				role="tabpanel"
+				aria-labelledby="accounts-contacts-tab"
+				tabindex="0"
+			>
+				<ul class="list-group" data-accounts-contacts></ul>
+			</div>
+			<div
+				class="tab-pane fade"
+				id="accounts-activity"
+				role="tabpanel"
+				aria-labelledby="accounts-activity-tab"
+				tabindex="0"
+			>
+				<ul class="list-group list-group-flush" data-accounts-activity></ul>
+			</div>
+		</div>
+	</div>
+	<div class="d-flex flex-wrap gap-2 p-3 border-top">
+		<button class="btn btn-primary" type="button" data-accounts-edit disabled>Edit account</button
+		><button class="btn btn-secondary" type="button" data-bs-dismiss="offcanvas">Close</button>
+	</div>
+</div>
+<div
+	class="modal fade"
+	id="accounts-editor"
+	tabindex="-1"
+	aria-labelledby="accounts-editor-title"
+	data-accounts-modal
+>
+	<div class="modal-dialog modal-dialog-scrollable">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title h5" id="accounts-editor-title">Edit account</h2>
+				<button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="modal"
+					aria-label="Close editor"
+				></button>
+			</div>
+			<div class="modal-body" data-accounts-form></div>
+		</div>
+	</div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-accounts-notifications></div>

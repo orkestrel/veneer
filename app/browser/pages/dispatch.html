@@ -1,0 +1,340 @@
+<nav
+	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	aria-label="Harborline Dispatch"
+	data-dispatch-bar
+>
+	<div class="container-fluid gap-2">
+		<a class="navbar-brand d-flex align-items-center gap-2 text-wrap" href="#dispatch"
+			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+				><span data-workbench-icon="truck"></span></span
+			>Harborline Dispatch</a
+		>
+		<button
+			class="btn btn-sm btn-secondary d-lg-none ms-auto"
+			type="button"
+			data-bs-toggle="offcanvas"
+			data-bs-target="#dispatch-sidebar"
+			aria-controls="dispatch-sidebar"
+		>
+			Menu
+		</button>
+		<div class="dropdown ms-lg-auto" data-dispatch-goto>
+			<button
+				class="btn btn-sm btn-secondary dropdown-toggle"
+				type="button"
+				data-bs-toggle="dropdown"
+				aria-expanded="false"
+			>
+				Go to
+			</button>
+			<ul class="dropdown-menu dropdown-menu-end">
+				<li><a class="dropdown-item" href="#mail">Mail</a></li>
+				<li><a class="dropdown-item" href="#accounts">Accounts</a></li>
+				<li><a class="dropdown-item" href="#article">Article</a></li>
+			</ul>
+		</div>
+	</div>
+</nav>
+<div class="row g-0">
+	<div class="col-lg-3 col-xl-2 border-end">
+		<div
+			class="offcanvas-lg offcanvas-start"
+			id="dispatch-sidebar"
+			tabindex="-1"
+			aria-labelledby="dispatch-menu-title"
+			data-dispatch-sidebar
+		>
+			<div class="offcanvas-header">
+				<h2 class="offcanvas-title h5" id="dispatch-menu-title">Dispatch menu</h2>
+				<button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="offcanvas"
+					data-bs-target="#dispatch-sidebar"
+					aria-label="Close menu"
+				></button>
+			</div>
+			<div class="offcanvas-body d-block p-0">
+				<div class="list-group list-group-flush" role="tablist" aria-label="Dispatch views">
+					<button
+						class="list-group-item list-group-item-action active"
+						id="dispatch-overview-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="list"
+						data-bs-target="#dispatch-overview"
+						aria-controls="dispatch-overview"
+						aria-selected="true"
+						data-dispatch-tab="overview"
+					>
+						Overview
+					</button>
+					<button
+						class="list-group-item list-group-item-action"
+						id="dispatch-shipments-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="list"
+						data-bs-target="#dispatch-shipments"
+						aria-controls="dispatch-shipments"
+						aria-selected="false"
+						data-dispatch-tab="shipments"
+					>
+						Shipments
+					</button>
+					<button
+						class="list-group-item list-group-item-action"
+						id="dispatch-exceptions-tab"
+						type="button"
+						role="tab"
+						data-bs-toggle="list"
+						data-bs-target="#dispatch-exceptions"
+						aria-controls="dispatch-exceptions"
+						aria-selected="false"
+						data-dispatch-tab="exceptions"
+					>
+						Exceptions
+					</button>
+				</div>
+				<div class="p-3">
+					<button
+						class="btn btn-sm btn-link"
+						type="button"
+						data-bs-toggle="collapse"
+						data-bs-target="#dispatch-saved"
+						aria-expanded="false"
+						aria-controls="dispatch-saved"
+					>
+						Saved views
+					</button>
+					<div class="collapse" id="dispatch-saved">
+						<div class="list-group list-group-flush" data-dispatch-views>
+							<button
+								class="list-group-item list-group-item-action"
+								type="button"
+								data-dispatch-view="delayed"
+								disabled
+							>
+								Delayed</button
+							><button
+								class="list-group-item list-group-item-action"
+								type="button"
+								data-dispatch-view="due"
+								disabled
+							>
+								Due today</button
+							><button
+								class="list-group-item list-group-item-action"
+								type="button"
+								data-dispatch-view="all"
+								disabled
+							>
+								All
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="col-lg-9 col-xl-10 p-3 p-lg-4">
+		<div class="tab-content">
+			<section
+				class="tab-pane fade show active"
+				id="dispatch-overview"
+				role="tabpanel"
+				aria-labelledby="dispatch-overview-tab"
+				tabindex="0"
+			>
+				<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+					<h2 class="h4 mb-0">Dispatch overview</h2>
+					<div class="d-flex align-items-center gap-2">
+						<label for="dispatch-period">Period</label
+						><select
+							class="form-select form-select-sm w-auto"
+							id="dispatch-period"
+							data-dispatch-period
+							disabled
+						>
+							<option value="today">Today</option>
+							<option value="week">This week</option>
+							<option value="month">This month</option>
+						</select>
+					</div>
+				</div>
+				<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4" data-dispatch-metrics>
+					<div class="col">
+						<div class="card h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center gap-2 mb-2">
+									<h3 class="h6 mb-0">Shipments out</h3>
+									<button
+										class="btn btn-link p-0 d-inline-flex"
+										type="button"
+										data-bs-toggle="tooltip"
+										data-bs-title="Shipments that left a Harborline dock in the period."
+										aria-label="About shipments out"
+									>
+										<span data-workbench-icon="info-circle"></span>
+									</button>
+								</div>
+								<p class="fs-2 fw-semibold mb-1" data-dispatch-metric="shipments"></p>
+								<p class="small mb-0" data-dispatch-change="shipments"></p>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="card h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center gap-2 mb-2">
+									<h3 class="h6 mb-0">On time</h3>
+									<button
+										class="btn btn-link p-0 d-inline-flex"
+										type="button"
+										data-bs-toggle="tooltip"
+										data-bs-title="Delivered shipments that arrived by their ETA."
+										aria-label="About on time"
+									>
+										<span data-workbench-icon="info-circle"></span>
+									</button>
+								</div>
+								<p class="fs-2 fw-semibold mb-1" data-dispatch-metric="punctuality"></p>
+								<p class="small mb-0" data-dispatch-change="punctuality"></p>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="card h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center gap-2 mb-2">
+									<h3 class="h6 mb-0">Open exceptions</h3>
+									<button
+										class="btn btn-link p-0 d-inline-flex"
+										type="button"
+										data-bs-toggle="tooltip"
+										data-bs-title="Exceptions waiting for someone to resolve them."
+										aria-label="About open exceptions"
+									>
+										<span data-workbench-icon="info-circle"></span>
+									</button>
+								</div>
+								<p class="fs-2 fw-semibold mb-1" data-dispatch-metric="exceptions"></p>
+								<p class="small mb-0" data-dispatch-change="exceptions"></p>
+							</div>
+						</div>
+					</div>
+					<div class="col">
+						<div class="card h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center gap-2 mb-2">
+									<h3 class="h6 mb-0">Parcels</h3>
+									<button
+										class="btn btn-link p-0 d-inline-flex"
+										type="button"
+										data-bs-toggle="tooltip"
+										data-bs-title="Parcels carried by the shipments in the period."
+										aria-label="About parcels"
+									>
+										<span data-workbench-icon="info-circle"></span>
+									</button>
+								</div>
+								<p class="fs-2 fw-semibold mb-1" data-dispatch-metric="parcels"></p>
+								<p class="small mb-0" data-dispatch-change="parcels"></p>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="row g-4">
+					<section class="col-md-6" aria-labelledby="dispatch-routes-title">
+						<h3 class="h5" id="dispatch-routes-title">Route performance</h3>
+						<table class="table table-sm">
+							<caption>
+								Sample on-time arrivals by route
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Route</th>
+									<th scope="col">On time</th>
+								</tr>
+							</thead>
+							<tbody data-dispatch-routes></tbody>
+						</table>
+					</section>
+					<section class="col-md-6" aria-labelledby="dispatch-activity-title">
+						<h3 class="h5" id="dispatch-activity-title">Activity</h3>
+						<ul class="list-group list-group-flush" data-dispatch-activity></ul>
+					</section>
+				</div>
+			</section>
+			<section
+				class="tab-pane fade"
+				id="dispatch-shipments"
+				role="tabpanel"
+				aria-labelledby="dispatch-shipments-tab"
+				tabindex="0"
+			>
+				<h2 class="h4">Shipments</h2>
+				<div class="row g-2 align-items-end mb-3" data-dispatch-toolbar>
+					<div class="col-12 col-md">
+						<label class="form-label" for="dispatch-search">Find shipment</label
+						><input
+							class="form-control"
+							id="dispatch-search"
+							type="search"
+							data-dispatch-search
+							disabled
+						/>
+					</div>
+					<div class="col-12 col-md">
+						<label class="form-label" for="dispatch-status">Status</label
+						><select class="form-select" id="dispatch-status" data-dispatch-status disabled>
+							<option value="">All statuses</option>
+							<option>In transit</option>
+							<option>Delayed</option>
+							<option>At customs</option>
+							<option>Delivered</option>
+						</select>
+					</div>
+					<div class="col-12 col-md-auto">
+						<button class="btn btn-secondary" type="button" data-dispatch-clear disabled>
+							Clear filters
+						</button>
+					</div>
+				</div>
+				<button class="btn btn-secondary mb-2" type="button" data-dispatch-deliver disabled>
+					Mark delivered</button
+				><output class="d-block small mb-2" aria-live="polite" data-dispatch-statusline></output>
+				<p class="form-text d-xl-none" id="dispatch-table-hint">
+					Scroll sideways to compare all columns.
+				</p>
+				<div
+					class="table-responsive"
+					role="region"
+					aria-label="Shipments"
+					aria-describedby="dispatch-table-hint"
+					tabindex="0"
+				>
+					<table class="table table-hover align-middle" id="dispatch-table" data-dispatch-table>
+						<thead data-dispatch-columns></thead>
+						<tbody data-dispatch-rows></tbody>
+					</table>
+				</div>
+				<nav aria-label="Shipment pages" data-dispatch-pager></nav>
+			</section>
+			<section
+				class="tab-pane fade"
+				id="dispatch-exceptions"
+				role="tabpanel"
+				aria-labelledby="dispatch-exceptions-tab"
+				tabindex="0"
+			>
+				<h2 class="h4">Exceptions</h2>
+				<div class="vstack gap-3" data-dispatch-exceptions></div>
+				<p class="mb-0" data-dispatch-resolved hidden>
+					No open exceptions. Resolved items stay in Activity.
+				</p>
+			</section>
+		</div>
+	</div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-dispatch-notifications></div>

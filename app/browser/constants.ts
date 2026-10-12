@@ -2,6 +2,22 @@ import { cloneFormSchema } from '@orkestrel/form'
 import type { TableRow, TableSchema } from '@orkestrel/table'
 import type { FormSchema } from '@orkestrel/form'
 import type {
+	PageSection,
+	DispatchShipment,
+	DispatchPeriod,
+	DispatchMetrics,
+	DispatchRoute,
+	PageActivity,
+	DispatchException,
+	MailFolderEntry,
+	MailMessage,
+	AccountRow,
+	LaunchPlan,
+	LaunchQuote,
+	LaunchQuestion,
+	AccessParameters,
+	AccessAccount,
+	ArticleSection,
 	BoardColumn,
 	BoardMovement,
 	Breakpoint,
@@ -15,6 +31,1465 @@ import type {
 	Theme,
 } from './types.js'
 import { createBootstrapPlugins } from '@src/browser'
+
+/** Declares the mounted page destinations and their engine disclosures. */
+export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
+	Object.freeze({
+		id: 'dispatch',
+		title: 'Dispatch',
+		heading: "Run today's dispatch",
+		lead: 'Watch shipments, clear exceptions, and see how the week is going.',
+		icon: 'truck',
+		note: 'Sample shipments for this page session. Nothing is sent.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createOffcanvasPlugin',
+				label: 'Offcanvas',
+				source: 'veneer',
+				role: 'The menu drawer.',
+			}),
+			Object.freeze({
+				name: 'createTabPlugin',
+				label: 'Tab',
+				source: 'veneer',
+				role: 'The dispatch views.',
+			}),
+			Object.freeze({
+				name: 'createTooltipPlugin',
+				label: 'Tooltip',
+				source: 'veneer',
+				role: 'The metric explanations.',
+			}),
+			Object.freeze({
+				name: 'createDropdownPlugin',
+				label: 'Dropdown',
+				source: 'veneer',
+				role: 'Shipment actions and destinations.',
+			}),
+			Object.freeze({
+				name: 'createToast',
+				label: 'Toast',
+				source: 'veneer',
+				role: 'Delivery receipts and Undo.',
+			}),
+			Object.freeze({
+				name: 'createVeneerTable',
+				label: 'Table binding',
+				source: 'veneer',
+				role: 'The shipment table controls.',
+			}),
+			Object.freeze({
+				name: 'createTable',
+				label: 'Table',
+				source: 'table',
+				role: 'Shipment filtering, selection, sorting, and paging.',
+			}),
+			Object.freeze({
+				name: 'createTimePlugin',
+				label: 'Relative time',
+				source: 'veneer',
+				role: 'The activity timestamps.',
+			}),
+			Object.freeze({
+				name: 'createCopierPlugin',
+				label: 'Copy',
+				source: 'veneer',
+				role: 'Tracking numbers on the clipboard.',
+			}),
+		]),
+		links: Object.freeze([
+			'offcanvas',
+			'list-group',
+			'tooltips',
+			'column-sort',
+			'relative-time',
+			'clipboard-copy',
+			'toasts',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'mail',
+		title: 'Mail',
+		heading: 'Work through the dispatch inbox',
+		lead: 'Read, file, and answer messages about shipments.',
+		icon: 'envelope-open',
+		note: 'Sample messages for this page session. Nothing is sent or received.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createOffcanvas',
+				label: 'Offcanvas',
+				source: 'veneer',
+				role: 'Folders and the message reader.',
+			}),
+			Object.freeze({
+				name: 'createDropdownPlugin',
+				label: 'Dropdown',
+				source: 'veneer',
+				role: 'Message actions.',
+			}),
+			Object.freeze({
+				name: 'createModal',
+				label: 'Modal',
+				source: 'veneer',
+				role: 'The compose dialog.',
+			}),
+			Object.freeze({
+				name: 'createToast',
+				label: 'Toast',
+				source: 'veneer',
+				role: 'Archive and Sent receipts.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'The compose fields and feedback.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form',
+				source: 'form',
+				role: 'Compose validation.',
+			}),
+			Object.freeze({
+				name: 'createTimePlugin',
+				label: 'Relative time',
+				source: 'veneer',
+				role: 'The message timestamps.',
+			}),
+			Object.freeze({
+				name: 'createCopierPlugin',
+				label: 'Copy',
+				source: 'veneer',
+				role: 'Tracking numbers on the clipboard.',
+			}),
+		]),
+		links: Object.freeze([
+			'offcanvas',
+			'list-group',
+			'dropdowns',
+			'modal',
+			'toasts',
+			'validation',
+			'relative-time',
+			'clipboard-copy',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'accounts',
+		title: 'Accounts',
+		heading: 'Keep customer accounts moving',
+		lead: 'Find an account, update its stage, and review its contacts.',
+		icon: 'people',
+		note: 'Sample accounts for this page session.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createTable',
+				label: 'Table',
+				source: 'table',
+				role: 'Account filtering, sorting, selection, and paging.',
+			}),
+			Object.freeze({
+				name: 'createVeneerTable',
+				label: 'Table binding',
+				source: 'veneer',
+				role: 'The account table controls.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'The editor fields and feedback.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form',
+				source: 'form',
+				role: 'Account validation.',
+			}),
+			Object.freeze({
+				name: 'createOffcanvasPlugin',
+				label: 'Offcanvas',
+				source: 'veneer',
+				role: 'Account details.',
+			}),
+			Object.freeze({
+				name: 'createTabPlugin',
+				label: 'Tab',
+				source: 'veneer',
+				role: 'Overview, contacts, and activity.',
+			}),
+			Object.freeze({
+				name: 'createModal',
+				label: 'Modal',
+				source: 'veneer',
+				role: 'The account editor.',
+			}),
+			Object.freeze({
+				name: 'createToast',
+				label: 'Toast',
+				source: 'veneer',
+				role: 'Saved account receipts.',
+			}),
+			Object.freeze({
+				name: 'createTimePlugin',
+				label: 'Relative time',
+				source: 'veneer',
+				role: 'The account activity timestamps.',
+			}),
+		]),
+		links: Object.freeze([
+			'column-sort',
+			'tables',
+			'navs-tabs',
+			'offcanvas',
+			'modal',
+			'validation',
+			'badge',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'launch',
+		title: 'Launch',
+		heading: 'Launch Harborline Track',
+		lead: 'A product page with plans, answers, and a way to reach sales.',
+		icon: 'rocket-takeoff',
+		note: 'Sample product copy. Contact requests stay on this page.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createCollapsePlugin',
+				label: 'Collapse',
+				source: 'veneer',
+				role: 'The menu and questions.',
+			}),
+			Object.freeze({
+				name: 'createCarouselPlugin',
+				label: 'Carousel',
+				source: 'veneer',
+				role: 'The sample customer quotes.',
+			}),
+			Object.freeze({
+				name: 'createPopoverPlugin',
+				label: 'Popover',
+				source: 'veneer',
+				role: 'Plan terms.',
+			}),
+			Object.freeze({
+				name: 'createModal',
+				label: 'Modal',
+				source: 'veneer',
+				role: 'The contact dialog.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'Contact fields and feedback.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form',
+				source: 'form',
+				role: 'Contact validation.',
+			}),
+		]),
+		links: Object.freeze([
+			'navbar',
+			'carousel',
+			'popovers',
+			'accordion',
+			'checks-radios',
+			'modal',
+			'validation',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'sign-in',
+		title: 'Sign in',
+		heading: 'Sign in to Harborline',
+		lead: 'Check a sign-in form against a sample account, with real validation and a busy state.',
+		icon: 'box-arrow-in-right',
+		note: 'Use the sample account on this page. No password leaves this page.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createTabPlugin',
+				label: 'Tab',
+				source: 'veneer',
+				role: 'Sign in and Create account.',
+			}),
+			Object.freeze({
+				name: 'createButtonPlugin',
+				label: 'Button',
+				source: 'veneer',
+				role: 'Password visibility.',
+			}),
+			Object.freeze({
+				name: 'createCollapsePlugin',
+				label: 'Collapse',
+				source: 'veneer',
+				role: 'The password reset note.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'Account fields and feedback.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form',
+				source: 'form',
+				role: 'Sign-in and account validation.',
+			}),
+			Object.freeze({
+				name: 'createCopierPlugin',
+				label: 'Copy',
+				source: 'veneer',
+				role: 'The sample account details.',
+			}),
+		]),
+		links: Object.freeze([
+			'navs-tabs',
+			'input-group',
+			'validation',
+			'spinners',
+			'collapse',
+			'clipboard-copy',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'article',
+		title: 'Article',
+		heading: 'Read the engineering journal',
+		lead: 'A long article with a live table of contents, footnotes, and copyable samples.',
+		icon: 'newspaper',
+		note: 'Sample article. Copy buttons write to your clipboard only.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createScrollspyPlugin',
+				label: 'Scrollspy',
+				source: 'veneer',
+				role: 'The article contents.',
+			}),
+			Object.freeze({
+				name: 'createPopoverPlugin',
+				label: 'Popover',
+				source: 'veneer',
+				role: 'The footnotes.',
+			}),
+			Object.freeze({
+				name: 'createTimePlugin',
+				label: 'Relative time',
+				source: 'veneer',
+				role: 'The publication timestamp.',
+			}),
+			Object.freeze({
+				name: 'createCopierPlugin',
+				label: 'Copy',
+				source: 'veneer',
+				role: 'The snippet and article link.',
+			}),
+			Object.freeze({
+				name: 'createFullscreenPlugin',
+				label: 'Fullscreen',
+				source: 'veneer',
+				role: 'The carrier event figure.',
+			}),
+		]),
+		links: Object.freeze([
+			'list-group',
+			'popovers',
+			'relative-time',
+			'clipboard-copy',
+			'fullscreen-toggle',
+			'typography',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+])
+
+/** Names the Pages group in Contents. */
+export const PAGE_GROUP: Group = Object.freeze({
+	id: 'pages',
+	title: 'Pages',
+	lead: 'Full pages for a sample freight company.',
+	icon: 'window-stack',
+})
+
+/** Supplies resettable Harborline shipments keyed by tracking number. */
+export const DISPATCH_SHIPMENTS: readonly DispatchShipment[] = Object.freeze([
+	Object.freeze({
+		id: 'HL-24071',
+		destination: 'Gdańsk',
+		carrier: 'Baltic Cargo',
+		status: 'In transit',
+		ship: '2026-10-10',
+		eta: '2026-10-12T10:00:00Z',
+		parcels: 24,
+	}),
+	Object.freeze({
+		id: 'HL-24072',
+		destination: 'Rotterdam',
+		carrier: 'North Sea Lines',
+		status: 'Delayed',
+		ship: '2026-10-11',
+		eta: '2026-10-13T11:00:00Z',
+		parcels: 31,
+	}),
+	Object.freeze({
+		id: 'HL-24073',
+		destination: 'Hamburg',
+		carrier: 'Harbor Express',
+		status: 'At customs',
+		ship: '2026-10-12',
+		eta: '2026-10-14T12:00:00Z',
+		parcels: 38,
+	}),
+	Object.freeze({
+		id: 'HL-24074',
+		destination: 'Antwerp',
+		carrier: 'Baltic Cargo',
+		status: 'Delivered',
+		ship: '2026-10-10',
+		eta: '2026-10-15T13:00:00Z',
+		parcels: 45,
+	}),
+	Object.freeze({
+		id: 'HL-24075',
+		destination: 'Gothenburg',
+		carrier: 'North Sea Lines',
+		status: 'In transit',
+		ship: '2026-10-11',
+		eta: '2026-10-16T14:00:00Z',
+		parcels: 52,
+	}),
+	Object.freeze({
+		id: 'HL-24076',
+		destination: 'Helsinki',
+		carrier: 'Harbor Express',
+		status: 'Delayed',
+		ship: '2026-10-12',
+		eta: '2026-10-12T15:00:00Z',
+		parcels: 59,
+	}),
+	Object.freeze({
+		id: 'HL-24077',
+		destination: 'Tallinn',
+		carrier: 'Baltic Cargo',
+		status: 'At customs',
+		ship: '2026-10-10',
+		eta: '2026-10-13T16:00:00Z',
+		parcels: 66,
+	}),
+	Object.freeze({
+		id: 'HL-24078',
+		destination: 'Riga',
+		carrier: 'North Sea Lines',
+		status: 'Delivered',
+		ship: '2026-10-11',
+		eta: '2026-10-14T17:00:00Z',
+		parcels: 73,
+	}),
+	Object.freeze({
+		id: 'HL-24079',
+		destination: 'Klaipėda',
+		carrier: 'Harbor Express',
+		status: 'In transit',
+		ship: '2026-10-12',
+		eta: '2026-10-15T10:00:00Z',
+		parcels: 80,
+	}),
+	Object.freeze({
+		id: 'HL-24080',
+		destination: 'Aarhus',
+		carrier: 'Baltic Cargo',
+		status: 'Delayed',
+		ship: '2026-10-10',
+		eta: '2026-10-16T11:00:00Z',
+		parcels: 87,
+	}),
+	Object.freeze({
+		id: 'HL-24081',
+		destination: 'Oslo',
+		carrier: 'North Sea Lines',
+		status: 'At customs',
+		ship: '2026-10-11',
+		eta: '2026-10-12T12:00:00Z',
+		parcels: 94,
+	}),
+	Object.freeze({
+		id: 'HL-24082',
+		destination: 'Bremen',
+		carrier: 'Harbor Express',
+		status: 'Delivered',
+		ship: '2026-10-12',
+		eta: '2026-10-13T13:00:00Z',
+		parcels: 101,
+	}),
+])
+
+/** Pins sample reporting totals and signed changes for each period. */
+export const DISPATCH_METRICS: Readonly<Record<DispatchPeriod, DispatchMetrics>> = Object.freeze({
+	today: Object.freeze({
+		shipments: 128,
+		punctuality: 96,
+		exceptions: 3,
+		parcels: 1840,
+		changes: Object.freeze({
+			shipments: 12,
+			punctuality: 2,
+			exceptions: -2,
+			parcels: 8,
+		}),
+	}),
+	week: Object.freeze({
+		shipments: 842,
+		punctuality: 94,
+		exceptions: 11,
+		parcels: 12340,
+		changes: Object.freeze({
+			shipments: 8,
+			punctuality: -1,
+			exceptions: 3,
+			parcels: 11,
+		}),
+	}),
+	month: Object.freeze({
+		shipments: 3480,
+		punctuality: 95,
+		exceptions: 28,
+		parcels: 50960,
+		changes: Object.freeze({
+			shipments: 14,
+			punctuality: 1,
+			exceptions: -6,
+			parcels: 16,
+		}),
+	}),
+})
+
+/** Supplies on-time route percentages for the text table. */
+export const DISPATCH_ROUTES: readonly DispatchRoute[] = Object.freeze([
+	Object.freeze({
+		id: 'baltic',
+		title: 'Baltic ports',
+		punctuality: 98,
+	}),
+	Object.freeze({
+		id: 'north-sea',
+		title: 'North Sea ports',
+		punctuality: 94,
+	}),
+	Object.freeze({
+		id: 'nordic',
+		title: 'Nordic ports',
+		punctuality: 89,
+	}),
+])
+
+/** Supplies activity offsets relative to the mount time. */
+export const DISPATCH_ACTIVITY: readonly PageActivity[] = Object.freeze([
+	Object.freeze({
+		id: 'arrival',
+		minutes: 4,
+		text: 'HL-24074 arrived in Antwerp.',
+	}),
+	Object.freeze({
+		id: 'customs',
+		minutes: 18,
+		text: 'Customs documents received for HL-24073.',
+	}),
+	Object.freeze({
+		id: 'loading',
+		minutes: 37,
+		text: 'The Gdańsk morning load left the warehouse.',
+	}),
+	Object.freeze({
+		id: 'delay',
+		minutes: 62,
+		text: 'Carrier reported a delay for HL-24072.',
+	}),
+])
+
+/** Supplies exceptions that Dispatch can resolve during the session. */
+export const DISPATCH_EXCEPTIONS: readonly DispatchException[] = Object.freeze([
+	Object.freeze({
+		id: 'customs',
+		shipment: 'HL-24073',
+		title: 'Customs document check',
+		description: 'Confirm the signed packing list with the Hamburg broker.',
+	}),
+	Object.freeze({
+		id: 'delay',
+		shipment: 'HL-24072',
+		title: 'Carrier delay',
+		description: 'Rotterdam arrival needs a revised unloading slot.',
+	}),
+	Object.freeze({
+		id: 'address',
+		shipment: 'HL-24079',
+		title: 'Delivery contact missing',
+		description: 'Confirm the Klaipėda receiving desk contact before departure.',
+	}),
+])
+
+/** Declares stored folders and the derived flagged view. */
+export const MAIL_FOLDERS: readonly MailFolderEntry[] = Object.freeze([
+	Object.freeze({
+		id: 'inbox',
+		title: 'Inbox',
+		icon: 'inbox',
+	}),
+	Object.freeze({
+		id: 'flagged',
+		title: 'Flagged',
+		icon: 'flag',
+	}),
+	Object.freeze({
+		id: 'sent',
+		title: 'Sent',
+		icon: 'send',
+	}),
+	Object.freeze({
+		id: 'archive',
+		title: 'Archive',
+		icon: 'archive',
+	}),
+])
+
+/** Supplies sample messages with stable identities and session filing state. */
+export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
+	Object.freeze({
+		id: 'mail-message-1',
+		sender: 'Marta Nowak',
+		email: 'marta@balticbroker.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: true,
+		flagged: false,
+		minutes: 8,
+		subject: 'Customs documents for Hamburg',
+		body: Object.freeze([
+			'The signed packing list is ready.',
+			'Please confirm the customs reference before the afternoon handover.',
+		]),
+		tracking: 'HL-24071',
+	}),
+	Object.freeze({
+		id: 'mail-message-2',
+		sender: 'Elias Berg',
+		email: 'desk@northsea.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: true,
+		flagged: true,
+		minutes: 51,
+		subject: 'Revised Rotterdam arrival',
+		body: Object.freeze([
+			'The carrier expects a later berth this afternoon.',
+			'Please reserve the next available unloading slot.',
+		]),
+		tracking: 'HL-24072',
+	}),
+	Object.freeze({
+		id: 'mail-message-3',
+		sender: 'Gdańsk terminal',
+		email: 'terminal@gdansk.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: true,
+		flagged: false,
+		minutes: 94,
+		subject: 'Morning load received',
+		body: Object.freeze([
+			'The morning load reached the terminal.',
+			'The receiving team counted every parcel against the manifest.',
+		]),
+		tracking: 'HL-24073',
+	}),
+	Object.freeze({
+		id: 'mail-message-4',
+		sender: 'Leah Chen',
+		email: 'leah@northwind.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: true,
+		flagged: false,
+		minutes: 137,
+		subject: 'Tracking for our delivery',
+		body: Object.freeze([
+			'Could you share the tracking number for our shipment?',
+			'Our receiving desk is available until 18:00.',
+		]),
+		tracking: 'HL-24074',
+	}),
+	Object.freeze({
+		id: 'mail-message-5',
+		sender: 'Ravi Patel',
+		email: 'ravi@harborline.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: false,
+		flagged: false,
+		minutes: 180,
+		subject: 'Warehouse handover',
+		body: Object.freeze([
+			'The warehouse has prepared the Nordic route pallets.',
+			'The handover notes include the temperature checks.',
+		]),
+	}),
+	Object.freeze({
+		id: 'mail-message-6',
+		sender: 'Dana Ortiz',
+		email: 'dana@harborline.test',
+		recipient: 'dana@harborline.test',
+		folder: 'sent',
+		unread: false,
+		flagged: false,
+		minutes: 223,
+		subject: 'Antwerp delivery confirmed',
+		body: Object.freeze([
+			'The delivery receipt is attached to this sample message.',
+			'Thank you for confirming the receiving contact.',
+		]),
+		attachment: 'delivery-receipt.pdf',
+	}),
+	Object.freeze({
+		id: 'mail-message-7',
+		sender: 'Sofia Lind',
+		email: 'sofia@balticreefer.test',
+		recipient: 'dana@harborline.test',
+		folder: 'inbox',
+		unread: false,
+		flagged: true,
+		minutes: 266,
+		subject: 'Cold-chain instructions',
+		body: Object.freeze([
+			'Keep the reefer load within its agreed temperature range.',
+			'The customer contact will meet the driver at the gate.',
+		]),
+	}),
+	Object.freeze({
+		id: 'mail-message-8',
+		sender: 'Harbor Express desk',
+		email: 'desk@harborexpress.test',
+		recipient: 'dana@harborline.test',
+		folder: 'archive',
+		unread: false,
+		flagged: false,
+		minutes: 309,
+		subject: 'Last week’s route review',
+		body: Object.freeze([
+			'The route review is complete.',
+			'The dispatch team can use the notes for the next planning session.',
+		]),
+	}),
+])
+
+/** Names the sample account owners; Assign to me selects Dana Ortiz. */
+export const ACCOUNT_OWNERS: readonly string[] = Object.freeze([
+	'Dana Ortiz',
+	'Alex Morgan',
+	'Samira Khan',
+])
+
+/** Supplies customer records, contacts, and relative activity for the session. */
+export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
+	Object.freeze({
+		id: 'AC-1001',
+		name: 'Northwind Freight',
+		region: 'Baltic',
+		stage: 'Lead',
+		owner: 'Dana Ortiz',
+		value: 24000,
+		contacted: '2026-10-12',
+		notes:
+			'Sample account for Northwind Freight. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Logistics lead',
+				email: 'contact1@account1001.test',
+				phone: '+1 202 555 0100',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1001.test',
+				phone: '+1 202 555 0101',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-1-contact',
+				minutes: 60,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-1-review',
+				minutes: 1440,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1002',
+		name: 'Baltic Reefer Lines',
+		region: 'Central Europe',
+		stage: 'Proposal',
+		owner: 'Alex Morgan',
+		value: 31500,
+		contacted: '2026-10-11',
+		notes:
+			'Sample account for Baltic Reefer Lines. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Logistics lead',
+				email: 'contact1@account1002.test',
+				phone: '+1 202 555 0103',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1002.test',
+				phone: '+1 202 555 0104',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Finance contact',
+				email: 'contact3@account1002.test',
+				phone: '+1 202 555 0105',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-2-contact',
+				minutes: 180,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-2-review',
+				minutes: 1500,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1003',
+		name: 'Kestrel Produce',
+		region: 'Nordic',
+		stage: 'Contract',
+		owner: 'Samira Khan',
+		value: 39000,
+		contacted: '2026-10-10',
+		notes:
+			'Sample account for Kestrel Produce. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Logistics lead',
+				email: 'contact1@account1003.test',
+				phone: '+1 202 555 0106',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1003.test',
+				phone: '+1 202 555 0107',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-3-contact',
+				minutes: 300,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-3-review',
+				minutes: 1560,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1004',
+		name: 'Ostrava Steelworks',
+		region: 'Western Europe',
+		stage: 'Customer',
+		owner: 'Dana Ortiz',
+		value: 46500,
+		contacted: '2026-10-09',
+		notes:
+			'Sample account for Ostrava Steelworks. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Logistics lead',
+				email: 'contact1@account1004.test',
+				phone: '+1 202 555 0109',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1004.test',
+				phone: '+1 202 555 0110',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Finance contact',
+				email: 'contact3@account1004.test',
+				phone: '+1 202 555 0111',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-4-contact',
+				minutes: 420,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-4-review',
+				minutes: 1620,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1005',
+		name: 'Nordic Paper',
+		region: 'Baltic',
+		stage: 'Lead',
+		owner: 'Alex Morgan',
+		value: 54000,
+		contacted: '2026-10-08',
+		notes: 'Sample account for Nordic Paper. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Logistics lead',
+				email: 'contact1@account1005.test',
+				phone: '+1 202 555 0112',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1005.test',
+				phone: '+1 202 555 0113',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-5-contact',
+				minutes: 540,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-5-review',
+				minutes: 1680,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1006',
+		name: 'Vistula Foods',
+		region: 'Central Europe',
+		stage: 'Proposal',
+		owner: 'Samira Khan',
+		value: 61500,
+		contacted: '2026-10-07',
+		notes: 'Sample account for Vistula Foods. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Logistics lead',
+				email: 'contact1@account1006.test',
+				phone: '+1 202 555 0115',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1006.test',
+				phone: '+1 202 555 0116',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Finance contact',
+				email: 'contact3@account1006.test',
+				phone: '+1 202 555 0117',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-6-contact',
+				minutes: 660,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-6-review',
+				minutes: 1740,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1007',
+		name: 'Amber Textiles',
+		region: 'Nordic',
+		stage: 'Contract',
+		owner: 'Dana Ortiz',
+		value: 69000,
+		contacted: '2026-10-06',
+		notes: 'Sample account for Amber Textiles. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Logistics lead',
+				email: 'contact1@account1007.test',
+				phone: '+1 202 555 0118',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1007.test',
+				phone: '+1 202 555 0119',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-7-contact',
+				minutes: 780,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-7-review',
+				minutes: 1800,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1008',
+		name: 'Hansa Components',
+		region: 'Western Europe',
+		stage: 'Customer',
+		owner: 'Alex Morgan',
+		value: 76500,
+		contacted: '2026-10-05',
+		notes:
+			'Sample account for Hansa Components. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Logistics lead',
+				email: 'contact1@account1008.test',
+				phone: '+1 202 555 0121',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1008.test',
+				phone: '+1 202 555 0122',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Finance contact',
+				email: 'contact3@account1008.test',
+				phone: '+1 202 555 0123',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-8-contact',
+				minutes: 900,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-8-review',
+				minutes: 1860,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1009',
+		name: 'Fjord Equipment',
+		region: 'Baltic',
+		stage: 'Lead',
+		owner: 'Samira Khan',
+		value: 84000,
+		contacted: '2026-10-04',
+		notes:
+			'Sample account for Fjord Equipment. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Logistics lead',
+				email: 'contact1@account1009.test',
+				phone: '+1 202 555 0124',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1009.test',
+				phone: '+1 202 555 0125',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-9-contact',
+				minutes: 1020,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-9-review',
+				minutes: 1920,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1010',
+		name: 'Elbe Packaging',
+		region: 'Central Europe',
+		stage: 'Proposal',
+		owner: 'Dana Ortiz',
+		value: 91500,
+		contacted: '2026-10-12',
+		notes: 'Sample account for Elbe Packaging. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Logistics lead',
+				email: 'contact1@account1010.test',
+				phone: '+1 202 555 0127',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1010.test',
+				phone: '+1 202 555 0128',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Finance contact',
+				email: 'contact3@account1010.test',
+				phone: '+1 202 555 0129',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-10-contact',
+				minutes: 1140,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-10-review',
+				minutes: 1980,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1011',
+		name: 'Seaport Medical',
+		region: 'Nordic',
+		stage: 'Contract',
+		owner: 'Alex Morgan',
+		value: 99000,
+		contacted: '2026-10-11',
+		notes:
+			'Sample account for Seaport Medical. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Logistics lead',
+				email: 'contact1@account1011.test',
+				phone: '+1 202 555 0130',
+			}),
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1011.test',
+				phone: '+1 202 555 0131',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-11-contact',
+				minutes: 1260,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-11-review',
+				minutes: 2040,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+	Object.freeze({
+		id: 'AC-1012',
+		name: 'Adriatic Glass',
+		region: 'Western Europe',
+		stage: 'Customer',
+		owner: 'Samira Khan',
+		value: 106500,
+		contacted: '2026-10-10',
+		notes: 'Sample account for Adriatic Glass. Coordinate receiving slots with its logistics team.',
+		contacts: Object.freeze([
+			Object.freeze({
+				name: 'Anika Sørensen',
+				role: 'Logistics lead',
+				email: 'contact1@account1012.test',
+				phone: '+1 202 555 0133',
+			}),
+			Object.freeze({
+				name: 'Leah Chen',
+				role: 'Receiving coordinator',
+				email: 'contact2@account1012.test',
+				phone: '+1 202 555 0134',
+			}),
+			Object.freeze({
+				name: 'Tomas Weber',
+				role: 'Finance contact',
+				email: 'contact3@account1012.test',
+				phone: '+1 202 555 0135',
+			}),
+		]),
+		activity: Object.freeze([
+			Object.freeze({
+				id: 'account-12-contact',
+				minutes: 1380,
+				text: 'Confirmed the next receiving window.',
+			}),
+			Object.freeze({
+				id: 'account-12-review',
+				minutes: 2100,
+				text: 'Reviewed the sample service proposal.',
+			}),
+		]),
+	}),
+])
+
+/** Declares the account table columns and stable identity. */
+export const ACCOUNT_SCHEMA: TableSchema = Object.freeze({
+	key: 'id',
+	columns: Object.freeze([
+		Object.freeze({
+			key: 'id',
+			cell: 'text',
+			hidden: true,
+		}),
+		Object.freeze({
+			key: 'name',
+			cell: 'text',
+			label: 'Account',
+		}),
+		Object.freeze({
+			key: 'region',
+			cell: 'text',
+			label: 'Region',
+		}),
+		Object.freeze({
+			key: 'stage',
+			cell: 'choice',
+			label: 'Stage',
+			choices: Object.freeze([
+				Object.freeze({
+					value: 'Lead',
+					label: 'Lead',
+				}),
+				Object.freeze({
+					value: 'Proposal',
+					label: 'Proposal',
+				}),
+				Object.freeze({
+					value: 'Contract',
+					label: 'Contract',
+				}),
+				Object.freeze({
+					value: 'Customer',
+					label: 'Customer',
+				}),
+			]),
+		}),
+		Object.freeze({
+			key: 'owner',
+			cell: 'text',
+			label: 'Owner',
+		}),
+		Object.freeze({
+			key: 'value',
+			cell: 'number',
+			label: 'Annual value',
+		}),
+		Object.freeze({
+			key: 'contacted',
+			cell: 'text',
+			label: 'Last contact',
+		}),
+		Object.freeze({
+			key: 'notes',
+			cell: 'text',
+			hidden: true,
+		}),
+	]),
+})
+
+/** Supplies monthly plan prices; annual monthly equivalents derive as Math.round(monthly * 10 / 12). */
+export const LAUNCH_PLANS: readonly LaunchPlan[] = Object.freeze([
+	Object.freeze({
+		id: 'starter',
+		title: 'Starter',
+		monthly: 29,
+		featured: false,
+		features: Object.freeze(['One dispatch workspace', 'Shipment timelines', 'Email summaries']),
+		terms:
+			'Sample price per workspace. Annual billing charges ten monthly payments for twelve months.',
+	}),
+	Object.freeze({
+		id: 'team',
+		title: 'Team',
+		monthly: 79,
+		featured: true,
+		features: Object.freeze([
+			'Shared dispatch workspaces',
+			'Carrier event history',
+			'Account handovers',
+		]),
+		terms:
+			'Sample price per workspace. Annual billing charges ten monthly payments for twelve months.',
+	}),
+	Object.freeze({
+		id: 'enterprise',
+		title: 'Enterprise',
+		featured: false,
+		features: Object.freeze([
+			'Coordinated fleet planning',
+			'Regional workspaces',
+			'A named onboarding contact',
+		]),
+		terms: 'Custom sample pricing discussed through Contact sales.',
+	}),
+])
+
+/** Records the sample quotations printed in the Launch fragment. */
+export const LAUNCH_QUOTES: readonly LaunchQuote[] = Object.freeze([
+	Object.freeze({
+		id: 'handover',
+		text: 'Our next shift can read the whole shipment story in one place.',
+		name: 'Leah Chen',
+		company: 'Northwind Freight',
+	}),
+	Object.freeze({
+		id: 'arrival',
+		text: 'We spend less time asking which arrival update is the right one.',
+		name: 'Sofia Lind',
+		company: 'Baltic Reefer Lines',
+	}),
+	Object.freeze({
+		id: 'planning',
+		text: 'A shared timeline makes the morning dispatch meeting shorter.',
+		name: 'Tomas Weber',
+		company: 'Kestrel Produce',
+	}),
+])
+
+/** Records the sample questions printed in the Launch fragment. */
+export const LAUNCH_QUESTIONS: readonly LaunchQuestion[] = Object.freeze([
+	Object.freeze({
+		id: 'carriers',
+		question: 'Which carriers can I follow?',
+		answer:
+			'This sample describes a shared timeline for carrier events. It connects to no carrier service.',
+	}),
+	Object.freeze({
+		id: 'annual',
+		question: 'How does annual billing work?',
+		answer:
+			'The sample annual price charges ten monthly payments for twelve months. Displayed monthly equivalents are rounded.',
+	}),
+	Object.freeze({
+		id: 'change',
+		question: 'Can I change plans?',
+		answer:
+			'The sample plans describe different workspace needs. No subscription is created on this page.',
+	}),
+	Object.freeze({
+		id: 'setup',
+		question: 'What does setup involve?',
+		answer:
+			'Choose the routes and handovers your team needs to follow. These examples use fictional Harborline records.',
+	}),
+	Object.freeze({
+		id: 'contact',
+		question: 'Will sales contact me?',
+		answer: 'No. Contact requests stay in this page session and are sent to nobody.',
+	}),
+])
+
+/** Pins the Web Crypto PBKDF2 inputs for the sample credential. */
+export const ACCESS_PARAMETERS: AccessParameters = Object.freeze({
+	salt: 'harborline-showcase-2026',
+	iterations: 120000,
+	hash: 'SHA-256',
+	length: 256,
+})
+
+/** Supplies the sample identity and its pinned hexadecimal PBKDF2 digest. */
+export const ACCESS_ACCOUNT: AccessAccount = Object.freeze({
+	name: 'Dana Ortiz',
+	email: 'dana@harborline.test',
+	digest: 'c7094cc84be0445d9e433ede2ecc407ffe707343f044fab9195ee0f601363622',
+})
+
+/** Names the article headings for both contents views and scrollspy. */
+export const ARTICLE_SECTIONS: readonly ArticleSection[] = Object.freeze([
+	Object.freeze({
+		id: 'article-intake',
+		title: 'Intake',
+	}),
+	Object.freeze({
+		id: 'article-timeline',
+		title: 'Timeline',
+	}),
+	Object.freeze({
+		id: 'article-handover',
+		title: 'Handover',
+	}),
+	Object.freeze({
+		id: 'article-lessons',
+		title: 'Lessons',
+	}),
+])
+
+/** Maps page ids to their bundled full-page fragments. */
+export const PAGE_FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
+	Object.fromEntries(
+		Object.entries(
+			import.meta.glob<string>('./pages/*.html', {
+				eager: true,
+				query: '?raw',
+				import: 'default',
+			}),
+		).map(([path, markup]): readonly [string, string] => [
+			path.slice('./pages/'.length, -'.html'.length),
+			markup,
+		]),
+	),
+)
 
 /** Declares values and choices for the retained dispatch form specimen. */
 export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
@@ -38,33 +1513,6 @@ export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
 		{ control: 'confirm', name: 'notify', label: 'Send dispatch updates', default: true },
 	],
 })
-
-/** Declares authored workbench classes outside the preserved Bootstrap inventory. */
-export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
-	'workbench',
-	'workbench-main',
-	'workbench-navigation',
-	'workbench-column',
-	'workbench-sidebar',
-	'workbench-examples',
-	'workbench-reading',
-	'workbench-stage',
-	'workbench-menu',
-	'workbench-primary',
-	'workbench-form',
-	'workbench-overview',
-	'workbench-display',
-	'workbench-plates',
-	'workbench-runs',
-	'workbench-footer',
-	'records-bulk',
-	'board-card',
-	'board-target',
-	'settings-feedback',
-	'files-panes',
-	'files-content',
-	'documents-navigation',
-])
 
 /**
  * Holds the document title the showcase sets.

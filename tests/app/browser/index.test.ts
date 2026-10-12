@@ -1,9 +1,11 @@
+import type { ExampleRun, ExampleSection, Group, Scope } from '@app/browser'
 import * as entry from '@app/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('app browser entry', () => {
 	it('exports the showcase constants, templates, helpers, factories, and entity', () => {
 		expect(Object.keys(entry)).toStrictEqual([
+			'BEHAVIORS',
 			'BOARD_COLUMNS',
 			'BOARD_MOVEMENTS',
 			'BOARD_TEMPLATE',
@@ -29,7 +31,6 @@ describe('app browser entry', () => {
 			'MISSING_TEMPLATE',
 			'NAMED_TEMPLATES',
 			'NATIVE_GROUP',
-			'OVERVIEW_TEMPLATE',
 			'OWNERSHIP',
 			'PREFERENCES_DATABASE',
 			'PREFERENCES_ID',
@@ -41,7 +42,6 @@ describe('app browser entry', () => {
 			'RECORD_ROWS',
 			'RECORD_ROW_TEMPLATE',
 			'RECORD_SCHEMA',
-			'REFERENCE_TEMPLATE',
 			'Records',
 			'Reference',
 			'SECTIONS',
@@ -51,23 +51,31 @@ describe('app browser entry', () => {
 			'THEMES',
 			'THEME_STORAGE',
 			'TITLE',
+			'VERSIONS',
 			'WAKE_STATUS',
 			'WORKBENCH_CLASS_NAMES',
 			'buildElement',
 			'collectFamilies',
+			'collectFigures',
 			'collectMatrix',
 			'collectNames',
 			'createChoices',
 			'createClassList',
 			'createContents',
 			'createEngineTable',
+			'createExample',
 			'createFigure',
+			'createFooter',
 			'createIcon',
 			'createMatrix',
+			'createNeighbors',
+			'createOverview',
+			'createReferenceIndex',
 			'createSection',
 			'createShape',
 			'createShell',
 			'createSpecimen',
+			'createStrip',
 			'describeCopyFailure',
 			'describeFileRefusal',
 			'describeFileSize',
@@ -82,5 +90,12 @@ describe('app browser entry', () => {
 			'renderWakeReading',
 			'selectSurface',
 		])
+		const examples: readonly ExampleSection[] = entry.EXAMPLE_SECTIONS
+		const groups: readonly Group[] = entry.GROUPS
+		const scopes: readonly Scope[] = examples.map((example) => example.scope)
+		const runs: readonly ExampleRun[] = examples.flatMap((example) => example.runs)
+		expect(groups.every((group) => group.lead.trim() !== '')).toBe(true)
+		expect(scopes).toContain('device')
+		expect(runs.length).toBeGreaterThan(0)
 	})
 })

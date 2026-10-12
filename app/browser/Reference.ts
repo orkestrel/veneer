@@ -221,7 +221,7 @@ export class Reference {
 		}
 	}
 
-	/** Refreshes visibility-sensitive reference engines after their destination is revealed.
+	/** Refreshes visibility-sensitive engines for example, page, and reference destinations.
 	 * @param root - The revealed destination wrapper.
 	 */
 	reveal(root: HTMLElement): void {
@@ -242,7 +242,7 @@ export class Reference {
 	 */
 	async depart(root: HTMLElement, signal: AbortSignal): Promise<boolean> {
 		const registry = new Registry(root.ownerDocument)
-		for (const element of root.querySelectorAll<HTMLElement>('[id]')) {
+		for (const element of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
 			if (this.#lifetime.signal.aborted || signal.aborted) return false
 			const wake = registry.component(createWakePlugin(), element)
 			if (wake !== undefined && (wake.active || wake.pressed)) {
@@ -269,9 +269,11 @@ export class Reference {
 	/** Releases every reference controller and listener. */
 	destroy(): void {
 		const registry = new Registry(this.#root.ownerDocument)
-		for (const element of this.#root.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
+		for (const element of [this.#root, ...this.#root.querySelectorAll<HTMLElement>('*')]) {
 			const fullscreen = registry.component(createFullscreenPlugin(), element)
 			if (fullscreen?.active) void fullscreen.exit()
+			const wake = registry.component(createWakePlugin(), element)
+			if (wake !== undefined && (wake.active || wake.pressed)) void wake.release()
 		}
 		this.#lifetime.abort()
 		this.#cycling.clear()

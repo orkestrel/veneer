@@ -1,7 +1,13 @@
 import engineSource from '../../fixtures/bootstrap/engine.json?raw'
+import * as veneer from '@src/browser'
+import * as form from '@orkestrel/form'
+import * as table from '@orkestrel/table'
+import * as workspace from '@orkestrel/workspace'
+import { requireValue } from '@orkestrel/test'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
+	BEHAVIORS,
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
 	FILE_LIMITS,
@@ -15,7 +21,9 @@ import {
 	SECTIONS,
 	THEMES,
 	TITLE,
+	VERSIONS,
 } from '../../../app/browser/constants.js'
+import { ICONS } from '../../../app/browser/templates.js'
 import { collectFamilies, matchOwner } from '../../../app/browser/helpers.js'
 import { collectLeaves, isEngineRecord } from '../../setup.js'
 
@@ -317,6 +325,31 @@ describe('choices', () => {
 			title: 'Workspace',
 			group: 'examples',
 			lead: 'Write session documents, save your changes, and find text in saved documents.',
+			heading: 'Write session documents',
+			icon: 'journal-text',
+			scope: 'session',
+			note: 'Documents live in this page session. Closing the page clears them.',
+			runs: [
+				{
+					name: 'createWorkspace',
+					label: 'Workspace',
+					source: 'workspace',
+					role: 'Saved text for this page session.',
+				},
+				{
+					name: 'createVeneerForm',
+					label: 'Form binding',
+					source: 'veneer',
+					role: 'The draft and its last saved text.',
+				},
+				{
+					name: 'createModal',
+					label: 'Modal',
+					source: 'veneer',
+					role: 'New, rename, and remove dialogs.',
+				},
+			],
+			links: ['modal', 'unsaved-changes'],
 		})
 	})
 	it('declares the Files destination and its independent file and pane policy', () => {
@@ -326,6 +359,25 @@ describe('choices', () => {
 			group: 'examples',
 			lead: 'Choose files, review their details, and resize your workspace.',
 			hint: 'Resizable and collapsible panes',
+			heading: 'Files',
+			icon: 'layout-split',
+			scope: 'session',
+			note: 'Files stay on this page. Nothing is uploaded.',
+			runs: [
+				{
+					name: 'createIntake',
+					label: 'Intake',
+					source: 'veneer',
+					role: 'Checks chosen and dropped files before any are added.',
+				},
+				{
+					name: 'createSplitter',
+					label: 'Splitter',
+					source: 'veneer',
+					role: 'Resizes and collapses the panes by pointer and keyboard.',
+				},
+			],
+			links: ['form-controls'],
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 70, step: 5 })
@@ -338,5 +390,60 @@ describe('choices', () => {
 		expect(TITLE).toBe('Veneer showcase')
 		expect(DIALOG_STATUS).toStrictEqual({ open: 'Dialog is open.', close: 'Dialog is closed.' })
 		expect(Object.isFrozen(DIALOG_STATUS)).toBe(true)
+	})
+})
+
+describe('showcase metadata', () => {
+	it('gives every group a nonblank lead and a shipped icon', () => {
+		for (const group of GROUPS) {
+			expect(group.lead.trim(), group.id).not.toBe('')
+			expect(Object.hasOwn(ICONS, group.icon), group.id).toBe(true)
+		}
+		expect(() => expect(Object.hasOwn(ICONS, 'veneer-absent')).toBe(true)).toThrow()
+	})
+
+	it('names real example exports, section links, icons, and storage boundaries', () => {
+		const sources = { veneer, form, table, workspace }
+		const ids = SECTIONS.map((section) => section.id)
+		for (const example of EXAMPLE_SECTIONS) {
+			expect(Object.hasOwn(ICONS, example.icon), example.id).toBe(true)
+			expect(example.scope).toBe(example.id === 'settings' ? 'device' : 'session')
+			expect(example.runs.length).toBeGreaterThan(0)
+			for (const run of example.runs) {
+				expect(Object.hasOwn(sources[run.source], run.name), run.name).toBe(true)
+				expect(Reflect.get(sources[run.source], run.name)).toBeTypeOf('function')
+			}
+			expect(example.links.length).toBeGreaterThan(0)
+			expect(example.links.filter((id) => !ids.includes(id))).toStrictEqual([])
+		}
+		expect(() => expect(Object.hasOwn(sources.veneer, 'veneerAbsent')).toBe(true)).toThrow()
+		expect(() => expect(ids).toContain('veneer-absent')).toThrow()
+	})
+
+	it('pins the visible versions to the installed manifests', () => {
+		const bootstrap = import.meta.glob<string>('../../../node_modules/bootstrap/package.json', {
+			eager: true,
+			import: 'version',
+		})
+		const icons = import.meta.glob<string>('../../../node_modules/bootstrap-icons/package.json', {
+			eager: true,
+			import: 'version',
+		})
+		expect(Object.keys(bootstrap)).toStrictEqual(['../../../node_modules/bootstrap/package.json'])
+		expect(Object.keys(icons)).toStrictEqual(['../../../node_modules/bootstrap-icons/package.json'])
+		expect(VERSIONS).toStrictEqual({
+			bootstrap: requireValue(bootstrap['../../../node_modules/bootstrap/package.json']),
+			icons: requireValue(icons['../../../node_modules/bootstrap-icons/package.json']),
+		})
+		expect(() => expect({ ...VERSIONS, bootstrap: '0.0.0' }).toStrictEqual(VERSIONS)).toThrow()
+	})
+
+	it('lists the declared engine behaviors in module order without Backdrop or Swipe', () => {
+		const modules = ENGINE_ROWS.filter(
+			(row) => row.module !== 'Backdrop' && row.module !== 'Swipe',
+		).map((row) => row.module.toLowerCase())
+		expect(BEHAVIORS).toStrictEqual(modules)
+		expect(Object.isFrozen(BEHAVIORS)).toBe(true)
+		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow()
 	})
 })

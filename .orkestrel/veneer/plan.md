@@ -34,8 +34,23 @@ The campaign ends when all of the following hold, in this order:
 | Design round 3, subjective | planner | Opus 5.5 | Workflow `wf_762abb0c-15b`, 1,617,455 ms, brief `tmp/units/showcase-design-brief-3.md` | `tmp/units/showcase-design-planner-3.md` |
 | Design round 3, objective | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design-3.jsonl`, 854,822 ms, wrapper `tmp/codex/showcase-design-3-brief.md` | `tmp/units/showcase-design-analyst-3.md`; tree unchanged |
 | Design round 3, reconciliation | Orchestrator | — | — | `tmp/units/showcase-design-3.md`: 18 rulings, names, units in seven waves |
-| Wave 1 writer S | astra | GPT-6 Astra | `codex exec` journal `tmp/codex/S.jsonl`, cap 7,200 s | pending |
+| Wave 1 writer S | astra | GPT-6 Astra | `codex exec` journal `tmp/codex/S.jsonl`, 635,327 ms | stopped under its deviation contract: `configs/app/tsconfig.browser.json` includes `tests/`, so deleting `WORKBENCH_CLASS_NAMES` broke two test imports it may not touch. Landed types, data, factories, routing, templates, six controller skeletons, and the sheet deletion; not the fragments, runs, build, or readings. The Orchestrator removed the retired import and census entry from `tests/app/browser/factories.test.ts` and `integration.test.ts` (the ruled census: registry classes, the slide marker, icon tokens) and the typecheck exits 0 again. S staged its six new files; kept. |
+| Wave 1 writer S2 (successor), Astra start | astra | GPT-6 Astra | `codex exec` journal `tmp/codex/S2.jsonl` | stopped by the Orchestrator after about two minutes when the user redirected engines to Claude; it had written three page fragments (accounts, dispatch, mail), kept for the Opus successor to review |
+| Wave 1 writer S2 (successor) | opus | Opus 5.5 | Workflow `wf_4bc49e46-6f5`, 1,136,292 ms, brief `tmp/units/S2-brief.md` | `tmp/units/S2-report.md`: six fragments landed with their ids and hooks, ruling 18 verified, build green, 16 rendered readings (body active after a fresh load, heading after an in-app arrival, 15.75px pill gap), every red case predicted except SHO:1456 (round 1 predicted it); one acceptance conflict: the routing case's line 266 asserts the pre-ruling-18 focus, left to T1 |
+| Ruling 19 (sticky banner) | Orchestrator | — | `app/browser/factories.ts`, `Showcase.ts` | applied after S2: `sticky-top` banner with `py-1`, rail body scroller under `pt-lg-5` with `pe-none`/`pe-auto`, `#arrive` scrolls by the banner's height |
+
+## User note (2026-10-12, sticky banner)
+
+The user, viewing the live source, reported that the top bar no longer sticks. Ruled as design ruling 19: the banner returns to `sticky-top` with a 3rem stock composition, the rail scrolls inside its `offcanvas-body` with `pt-lg-5` clearance and a pointer-events pass-through, and `#arrive` offsets its scroll by the banner height. Applied by the Orchestrator after the Opus shell successor returns; keyboard-focus clearance stays library gap 1.
+
+## User note (2026-10-12, engines)
+
+The user asked to use Claude models and reserve Astra for the objective side when necessary. From here every writer is a Claude Workflow node (Opus or Sonnet); Astra runs only the objective lane of the falsify round and the state-truth lane of the polish round. Design ruling 15 records it.
 | Prior-art captures | Orchestrator | — | `tmp/units/prior-art-capture.ts` through the installed Chromium 1243 against the loopback server | 13 pages at 1280 light under `tmp/units/prior-art/`, plus the user's rail screenshot |
+
+## User note (2026-10-12, after the round-3 ruling)
+
+The user agreed with the ruling and added one defect: opening the home page from a link leaves the default focus ring around the Overview headline. Ruled as design ruling 18 (no focus on the initial load; in-app arrivals still focus the heading); applied by the Orchestrator at the shell unit's integration and proven by T1.
 
 ## User redirect (2026-10-12, after phase I)
 

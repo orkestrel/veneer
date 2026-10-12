@@ -2,6 +2,8 @@ import type {
 	Choice,
 	EngineRow,
 	ExampleSection,
+	PageSection,
+	PageInterface,
 	FigureInput,
 	Group,
 	Matrix,
@@ -15,6 +17,9 @@ import {
 	BEHAVIORS,
 	ENGINE_ROWS,
 	EXAMPLE_SECTIONS,
+	PAGE_SECTIONS,
+	PAGE_FRAGMENTS,
+	PAGE_GROUP,
 	ENGINE_SECTION,
 	FLUID_TEMPLATES,
 	FRAGMENTS,
@@ -36,6 +41,12 @@ import {
 	renderPattern,
 	selectSurface,
 } from './helpers.js'
+import { Dispatch } from './Dispatch.js'
+import { Mail } from './Mail.js'
+import { Accounts } from './Accounts.js'
+import { Launch } from './Launch.js'
+import { Access } from './Access.js'
+import { Article } from './Article.js'
 import { ICONS, MISSING_TEMPLATE } from './templates.js'
 
 /**
@@ -801,22 +812,22 @@ export function createContents(
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
 		const column = buildElement(document, 'div', 'col')
-		const list = buildElement(document, 'ul', 'list-unstyled small mb-0')
+		const list = buildElement(document, 'ul', 'nav nav-pills flex-column small')
 		for (const section of members) {
 			const link = buildElement(
 				document,
 				'a',
-				'd-block rounded px-2 py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+				'nav-link link-body-emphasis py-1 px-2',
 				section.title,
 			)
 			link.href = `#${section.id}`
 			if (section.hint !== undefined) {
 				link.append(
 					document.createTextNode(' '),
-					buildElement(document, 'span', 'd-block text-body-secondary', section.hint),
+					buildElement(document, 'span', 'd-block small', section.hint),
 				)
 			}
-			const item = buildElement(document, 'li')
+			const item = buildElement(document, 'li', 'nav-item')
 			item.append(link)
 			list.append(item)
 		}
@@ -888,8 +899,8 @@ export function createChoices<TValue extends string>(
  *
  * @remarks
  * The thesis column holds the eyebrow, the display headline, the lead, the primary "Try the board"
- * link to `#board`, and the outline "Browse the reference" link to `#reference`. The plates column
- * holds `ol.workbench-plates` labelled "How this page is built", with one plate per layer: the
+ * link to `#board`, and the secondary "Open the pages" link to `#dispatch`. The plates column
+ * holds `ol` labelled "How this page is built", with one plate per layer: the
  * class count `collectNames(CLASS_NAMES.bootstrap)` derives with "Browse every class", the
  * `BEHAVIORS` count with "Run them on one page", and `VERSIONS.bootstrap` with "Try the native
  * additions". Every number is derived; none is typed.
@@ -900,11 +911,7 @@ export function createChoices<TValue extends string>(
  * ```
  */
 export function createOverview(document: Document): HTMLElement {
-	const opening = buildElement(
-		document,
-		'section',
-		'workbench-overview border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4',
-	)
+	const opening = buildElement(document, 'section', 'border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4')
 	opening.id = 'overview'
 	opening.setAttribute('data-workbench-overview', '')
 	opening.setAttribute('aria-labelledby', 'overview-title')
@@ -916,7 +923,7 @@ export function createOverview(document: Document): HTMLElement {
 		'd-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-3',
 	)
 	eyebrow.append(createIcon(document, 'layers-half'), `Veneer for Bootstrap ${VERSIONS.bootstrap}`)
-	const headline = buildElement(document, 'h1', 'display-3 fw-bold lh-1 workbench-display mb-4')
+	const headline = buildElement(document, 'h1', 'display-3 fw-bold lh-1 mb-4')
 	headline.id = 'overview-title'
 	headline.append(
 		'Bootstrap.',
@@ -926,7 +933,7 @@ export function createOverview(document: Document): HTMLElement {
 	const lead = buildElement(
 		document,
 		'p',
-		'fs-5 workbench-reading mb-4',
+		'fs-5 mb-4',
 		"Keep Bootstrap's markup, classes, and data attributes. Veneer runs them on its own CSS and JavaScript, with no Bootstrap JavaScript on the page.",
 	)
 	const actions = buildElement(document, 'div', 'd-grid d-sm-flex gap-2')
@@ -938,13 +945,8 @@ export function createOverview(document: Document): HTMLElement {
 	)
 	primary.href = '#board'
 	primary.append(createIcon(document, 'arrow-right'))
-	const secondary = buildElement(
-		document,
-		'a',
-		'btn btn-outline-secondary btn-lg',
-		'Browse the reference',
-	)
-	secondary.href = '#reference'
+	const secondary = buildElement(document, 'a', 'btn btn-secondary btn-lg', 'Open the pages')
+	secondary.href = '#dispatch'
 	actions.append(primary, secondary)
 	thesis.append(eyebrow, headline, lead, actions)
 	const stack = buildElement(document, 'div', 'col-12 col-lg-5')
@@ -955,7 +957,7 @@ export function createOverview(document: Document): HTMLElement {
 		'How this page is built',
 	)
 	heading.id = 'overview-stack-title'
-	const plates = buildElement(document, 'ol', 'workbench-plates list-unstyled vstack gap-2 mb-0')
+	const plates = buildElement(document, 'ol', 'list-unstyled vstack gap-2 mb-0')
 	plates.setAttribute('aria-labelledby', 'overview-stack-title')
 	for (const plate of [
 		{
@@ -1013,13 +1015,13 @@ export function createOverview(document: Document): HTMLElement {
  *
  * @param document - The document that owns the stage.
  * @param example - The example to render.
- * @returns A `section.workbench-stage` with the example id, labelled by `h1#ID-title`, holding one
+ * @returns A `section[data-workbench-stage]` with the example id, labelled by `h1#ID-title`, holding one
  * header row: the eyebrow, the task heading, the lead, and the scope line beside a closed "What
  * runs here" disclosure.
  *
  * @remarks
  * The scope line pairs a pill naming the storage boundary ("Page session" or "This device") with
- * `example.note`. The disclosure is a native `details.workbench-runs` whose summary lists each run's
+ * `example.note`. The disclosure is a native `details` whose summary lists each run's
  * label; it names each run's export and package entry with its role, then links to each section in
  * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
  * status.
@@ -1030,7 +1032,8 @@ export function createOverview(document: Document): HTMLElement {
  * ```
  */
 export function createExample(document: Document, example: ExampleSection): HTMLElement {
-	const stage = buildElement(document, 'section', 'workbench-stage')
+	const stage = buildElement(document, 'section')
+	stage.setAttribute('data-workbench-stage', '')
 	stage.id = example.id
 	stage.setAttribute('aria-labelledby', `${example.id}-title`)
 	const row = buildElement(document, 'div', 'row g-3 align-items-start mb-3 mb-lg-4')
@@ -1042,7 +1045,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 		'p',
 		'd-none d-md-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-2',
 	)
-	eyebrow.append(createIcon(document, example.icon), 'Example')
+	eyebrow.append(createIcon(document, example.icon), example.group === 'pages' ? 'Page' : 'Example')
 	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', example.heading)
 	heading.id = `${example.id}-title`
 	// The badge sits inline so the note flows beside it and wraps as text, which keeps the scope
@@ -1061,11 +1064,11 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	intro.append(
 		eyebrow,
 		heading,
-		buildElement(document, 'p', 'text-body-secondary workbench-reading mb-2 mb-md-3', example.lead),
+		buildElement(document, 'p', 'text-body-secondary mb-2 mb-md-3', example.lead),
 		scope,
 	)
 	const aside = buildElement(document, 'div', 'col-12 col-lg-4')
-	const runs = buildElement(document, 'details', 'workbench-runs border rounded-3 bg-body-tertiary')
+	const runs = buildElement(document, 'details', 'border rounded-3 bg-body-tertiary')
 	const summary = buildElement(document, 'summary', 'px-3 py-2 fw-semibold', 'What runs here: ')
 	summary.append(
 		buildElement(
@@ -1147,16 +1150,18 @@ export function createReferenceIndex(document: Document): HTMLElement {
 	eyebrow.append(createIcon(document, 'layers-half'), 'Reference')
 	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', 'Find the part you need')
 	heading.id = 'reference-title'
-	index.append(
-		eyebrow,
-		heading,
+	const reading = buildElement(document, 'div', 'row')
+	const measure = buildElement(document, 'div', 'col-lg-8')
+	measure.append(
 		buildElement(
 			document,
 			'p',
-			'text-body-secondary workbench-reading mb-4',
+			'text-body-secondary mb-4',
 			`Every Bootstrap ${VERSIONS.bootstrap} class, shown on Bootstrap's own markup across ${SECTIONS.length} pages. Live parts run on Veneer's engine; still frames show the states it writes.`,
 		),
 	)
+	reading.append(measure)
+	index.append(eyebrow, heading, reading)
 	for (const group of GROUPS) {
 		const members = SECTIONS.filter((section) => section.group === group.id)
 		const row = buildElement(document, 'section', 'row g-3 py-4 border-top')
@@ -1260,7 +1265,7 @@ export function createNeighbors(document: Document, section: Section): HTMLEleme
  * Creates the page footer: the mark, the identity sentence, and the version and build pins.
  *
  * @param document - The document that owns the footer and whose `meta[name="build-id"]` it reads.
- * @returns A `footer.workbench-footer`, the page's `contentinfo` landmark, holding no link.
+ * @returns A `footer`, the page's `contentinfo` landmark, holding no link.
  *
  * @remarks
  * The pins read `VERSIONS`. With a nonblank `build-id` meta, the build pin shows the first 12
@@ -1273,7 +1278,7 @@ export function createNeighbors(document: Document, section: Section): HTMLEleme
  * ```
  */
 export function createFooter(document: Document): HTMLElement {
-	const footer = buildElement(document, 'footer', 'workbench-footer border-top mt-5')
+	const footer = buildElement(document, 'footer', 'border-top mt-5')
 	const bar = buildElement(
 		document,
 		'div',
@@ -1340,7 +1345,8 @@ export function createFooter(document: Document): HTMLElement {
  * ```
  */
 export function createShell(document: Document, theme: Theme): HTMLElement {
-	const page = buildElement(document, 'div', 'workbench')
+	const page = buildElement(document, 'div')
+	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')
 	const skip = buildElement(
 		document,
@@ -1350,11 +1356,15 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	)
 	skip.href = '#content'
 
-	const header = buildElement(document, 'header', 'position-sticky top-0 z-3 bg-body border-bottom')
+	// The banner sticks through the stock class. From md its bar carries no vertical padding, so the
+	// underline nav's links (2.5rem plus their 2px underline) set its height under the rail's 3rem
+	// clearance band; below md the nav is hidden and py-1 keeps the brand row comfortable.
+	const header = buildElement(document, 'header', 'sticky-top bg-body border-bottom')
+	header.setAttribute('data-workbench-banner', '')
 	const bar = buildElement(
 		document,
 		'div',
-		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-between row-gap-2 column-gap-2 py-2',
+		'container-xxl d-flex flex-wrap flex-md-nowrap align-items-center column-gap-3 row-gap-2 py-1 py-md-0',
 	)
 	const brand = buildElement(document, 'div', 'd-flex align-items-center column-gap-2 text-nowrap')
 	const title = buildElement(
@@ -1375,12 +1385,8 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 			`Bootstrap ${VERSIONS.bootstrap}`,
 		),
 	)
-	const controls = buildElement(
-		document,
-		'div',
-		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
-	)
-	const disclosure = buildElement(document, 'div', 'workbench-menu d-lg-none ms-auto')
+	const controls = buildElement(document, 'div', 'd-flex align-items-center gap-2 ms-auto ms-md-0')
+	const disclosure = buildElement(document, 'div', 'd-lg-none')
 	const summary = buildElement(
 		document,
 		'button',
@@ -1397,38 +1403,43 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(createChoices(document, 'Color mode', THEMES, theme, theme), disclosure, status)
-	const primary = buildElement(
-		document,
-		'nav',
-		'workbench-primary d-none d-md-flex flex-wrap gap-4 mx-md-auto',
-	)
+	const primary = buildElement(document, 'nav', 'd-none d-md-block mx-md-auto')
 	primary.setAttribute('aria-label', 'Primary')
+	primary.setAttribute('data-workbench-primary', '')
+	const areas = buildElement(document, 'ul', 'nav nav-underline')
 	for (const [id, label] of [
 		['overview', 'Overview'],
 		['board', 'Examples'],
+		['dispatch', 'Pages'],
 		['reference', 'Reference'],
 	]) {
-		const link = buildElement(document, 'a', 'link-body-emphasis py-2', label)
+		const link = buildElement(document, 'a', 'nav-link', label)
 		link.href = `#${id}`
-		primary.append(link)
+		const entry = buildElement(document, 'li', 'nav-item')
+		entry.append(link)
+		areas.append(entry)
 	}
-	bar.append(brand, primary, controls)
+	primary.append(areas)
+	bar.append(...brand.childNodes, primary, controls)
 	header.append(bar)
 
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4')
 	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
-	const contents = buildElement(document, 'section', 'workbench-sidebar col-lg-3')
+	const contents = buildElement(document, 'section', 'col-lg-3')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
+	// From lg the panel is a viewport-high sticky column whose top 3rem is a clearance band under
+	// the sticky banner: the band passes pointer events through to the banner, and the body below
+	// it is the scroller, so scrolled pills clip at the band and never paint over the banner.
 	const panel = buildElement(
 		document,
 		'div',
-		'workbench-navigation offcanvas-lg offcanvas-start sticky-lg-top overflow-y-auto p-3 p-lg-0',
+		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5 pe-none',
 	)
 	panel.id = 'contents-panel'
 	panel.tabIndex = -1
 	panel.setAttribute('aria-labelledby', 'contents-title')
-	const panelHeader = buildElement(document, 'div', 'offcanvas-header px-0 pt-0')
+	const panelHeader = buildElement(document, 'div', 'offcanvas-header pe-auto')
 	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h5', 'Contents')
 	panelTitle.id = 'contents-title'
 	const close = buildElement(document, 'button', 'btn-close')
@@ -1446,41 +1457,42 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	search.id = 'contents-search'
 	search.type = 'search'
 	searchGroup.append(searchIcon, search)
-	const clear = buildElement(
-		document,
-		'button',
-		'btn btn-sm btn-outline-secondary mt-2',
-		'Clear search',
-	)
+	const clear = buildElement(document, 'button', 'btn btn-sm btn-secondary mt-2', 'Clear search')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
 	clear.hidden = true
 	const results = buildElement(document, 'output', 'd-block small my-3')
 	results.id = 'contents-results'
 	results.setAttribute('aria-live', 'polite')
-	panel.append(
-		panelHeader,
+	const panelBody = buildElement(
+		document,
+		'div',
+		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0 pe-auto',
+	)
+	panelBody.append(
 		searchLabel,
 		searchGroup,
 		clear,
 		results,
 		createContents(
 			document,
-			[{ id: 'examples', title: 'Examples', icon: 'kanban' }, ...GROUPS],
+			[{ id: 'examples', title: 'Examples', icon: 'kanban' }, PAGE_GROUP, ...GROUPS],
 			[
 				{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
 				...EXAMPLE_SECTIONS,
 				{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
+				...PAGE_SECTIONS,
 				...SECTIONS,
 			],
 		),
 	)
+	panel.append(panelHeader, panelBody)
 	contents.append(panel)
 
-	const main = buildElement(document, 'main', 'workbench-main col-12')
+	const main = buildElement(document, 'main', 'col-12')
 	main.id = 'content'
 	main.tabIndex = -1
-	const examples = buildElement(document, 'nav', 'workbench-examples mb-2 mb-md-3 mb-lg-4')
+	const examples = buildElement(document, 'nav', 'mb-3 mb-lg-4')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
 	const switcher = buildElement(document, 'ul', 'nav nav-pills gap-1')
@@ -1493,13 +1505,35 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		switcher.append(item)
 	}
 	examples.append(switcher)
-	main.append(createOverview(document), examples)
+	const pages = buildElement(document, 'nav', 'mb-3 mb-lg-4')
+	pages.setAttribute('data-workbench-pages', '')
+	pages.setAttribute('aria-label', 'Pages')
+	pages.hidden = true
+	const pageLinks = buildElement(document, 'ul', 'nav nav-pills gap-1')
+	for (const section of PAGE_SECTIONS) {
+		const link = buildElement(document, 'a', 'nav-link d-inline-flex align-items-center gap-2')
+		link.href = `#${section.id}`
+		link.append(createIcon(document, section.icon), section.title)
+		const entry = buildElement(document, 'li', 'nav-item')
+		entry.append(link)
+		pageLinks.append(entry)
+	}
+	pages.append(pageLinks)
+	main.append(createOverview(document), examples, pages)
 	for (const example of EXAMPLE_SECTIONS) {
 		const screen = buildElement(document, 'div')
 		screen.setAttribute('data-workbench-screen', example.id)
 		screen.setAttribute('data-workbench-title', example.title)
 		screen.hidden = example.id !== 'board'
 		screen.append(createExample(document, example))
+		main.append(screen)
+	}
+	for (const section of PAGE_SECTIONS) {
+		const screen = buildElement(document, 'div')
+		screen.setAttribute('data-workbench-screen', section.id)
+		screen.setAttribute('data-workbench-title', section.title)
+		screen.hidden = true
+		screen.append(createPage(document, section))
 		main.append(screen)
 	}
 	const reference = buildElement(document, 'div')
@@ -1548,4 +1582,51 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	body.append(row)
 	page.append(skip, header, body, createFooter(document))
 	return page
+}
+
+/**
+ * Creates a page stage with the shared task heading and its stock frame.
+ * @param document - The document that owns the stage.
+ * @param page - The page destination and engine disclosure.
+ * @returns The detached page stage with its bundled fragment and inline icons.
+ * @example
+ * createPage(document, PAGE_SECTIONS[0]).querySelector('[data-workbench-frame]')
+ */
+export function createPage(document: Document, page: PageSection): HTMLElement {
+	const stage = createExample(document, page)
+	const frame = buildElement(document, 'div', 'border rounded-3 shadow-sm bg-body')
+	frame.setAttribute('data-workbench-frame', '')
+	frame.innerHTML = PAGE_FRAGMENTS[page.id] ?? ''
+	for (const slot of frame.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+		slot.replaceWith(createIcon(document, slot.dataset.workbenchIcon ?? ''))
+	stage.append(frame)
+	return stage
+}
+
+/**
+ * Constructs the page controllers before the shared Veneer scope discovers their hosts.
+ * @param document - The document that owns the mounted showcase.
+ * @param root - The showcase root containing the page stages.
+ * @returns Controllers keyed by their route ids for reveal and teardown.
+ * @example
+ * const pages = createPages(document, root)
+ * pages.get('dispatch')?.reveal()
+ */
+export function createPages(
+	document: Document,
+	root: HTMLElement,
+): ReadonlyMap<string, PageInterface> {
+	const pages = new Map<string, PageInterface>()
+	for (const [id, Controller] of [
+		['dispatch', Dispatch],
+		['mail', Mail],
+		['accounts', Accounts],
+		['launch', Launch],
+		['sign-in', Access],
+		['article', Article],
+	] as const) {
+		const stage = root.querySelector<HTMLElement>(`#${id}`)
+		if (stage !== null) pages.set(id, new Controller(document, stage))
+	}
+	return pages
 }

@@ -1,5 +1,162 @@
 import type { FormValues } from '@orkestrel/form'
 
+/** Describes a full-page session destination inside the showcase. */
+export interface PageSection extends ExampleSection {
+	readonly group: 'pages'
+	readonly scope: 'session'
+}
+
+/** Defines the lifecycle the shell owns for each mounted page. */
+export interface PageInterface {
+	reveal(): void
+	destroy(): void
+}
+
+/** Names the shipment states displayed by the dispatch table. */
+export type ShipmentStatus = 'In transit' | 'Delayed' | 'At customs' | 'Delivered'
+
+/** Carries a sample shipment with a stable tracking number. */
+export interface DispatchShipment {
+	readonly id: string
+	readonly destination: string
+	readonly carrier: string
+	readonly status: ShipmentStatus
+	readonly ship: string
+	readonly eta: string
+	readonly parcels: number
+}
+
+/** Names the reporting periods of the dispatch overview. */
+export type DispatchPeriod = 'today' | 'week' | 'month'
+
+/** Carries the sample totals and changes for a reporting period. */
+export interface DispatchMetrics {
+	readonly shipments: number
+	readonly punctuality: number
+	readonly exceptions: number
+	readonly parcels: number
+	readonly changes: Readonly<Record<'shipments' | 'punctuality' | 'exceptions' | 'parcels', number>>
+}
+
+/** Describes a route and its on-time percentage. */
+export interface DispatchRoute {
+	readonly id: string
+	readonly title: string
+	readonly punctuality: number
+}
+
+/** Describes an activity timestamp as minutes before page mounting. */
+export interface PageActivity {
+	readonly id: string
+	readonly minutes: number
+	readonly text: string
+}
+
+/** Describes a resolvable sample shipment exception. */
+export interface DispatchException {
+	readonly id: string
+	readonly shipment: string
+	readonly title: string
+	readonly description: string
+}
+
+/** Names stored mail folders; flagged messages are a derived view. */
+export type MailFolder = 'inbox' | 'sent' | 'archive'
+
+/** Describes a folder or the flagged view in the mail navigation. */
+export interface MailFolderEntry {
+	readonly id: MailFolder | 'flagged'
+	readonly title: string
+	readonly icon: string
+}
+
+/** Carries one sample message and its session-owned filing state. */
+export interface MailMessage {
+	readonly id: string
+	readonly sender: string
+	readonly email: string
+	readonly recipient: string
+	readonly folder: MailFolder
+	readonly unread: boolean
+	readonly flagged: boolean
+	readonly minutes: number
+	readonly subject: string
+	readonly body: readonly string[]
+	readonly tracking?: string
+	readonly attachment?: string
+}
+
+/** Names customer pipeline stages. */
+export type AccountStage = 'Lead' | 'Proposal' | 'Contract' | 'Customer'
+
+/** Describes a sample customer contact. */
+export interface AccountContact {
+	readonly name: string
+	readonly role: string
+	readonly email: string
+	readonly phone: string
+}
+
+/** Carries a customer record and its detail-drawer content. */
+export interface AccountRow {
+	readonly id: string
+	readonly name: string
+	readonly region: string
+	readonly stage: AccountStage
+	readonly owner: string
+	readonly value: number
+	readonly contacted: string
+	readonly notes: string
+	readonly contacts: readonly AccountContact[]
+	readonly activity: readonly PageActivity[]
+}
+
+/** Describes a sample plan; an omitted monthly price requires a sales conversation. */
+export interface LaunchPlan {
+	readonly id: string
+	readonly title: string
+	readonly monthly?: number
+	readonly featured: boolean
+	readonly features: readonly string[]
+	readonly terms: string
+}
+
+/** Describes a sample customer quotation also printed in the page fragment. */
+export interface LaunchQuote {
+	readonly id: string
+	readonly text: string
+	readonly name: string
+	readonly company: string
+}
+
+/** Describes a sample product question also printed in the page fragment. */
+export interface LaunchQuestion {
+	readonly id: string
+	readonly question: string
+	readonly answer: string
+}
+
+/** Carries a sample session identity and its hexadecimal password digest. */
+export interface AccessAccount {
+	readonly name: string
+	readonly email: string
+	readonly digest: string
+}
+
+/** Pins PBKDF2 inputs; salt is UTF-8 text and length is measured in bits. */
+export interface AccessParameters {
+	readonly salt: string
+	readonly iterations: number
+	readonly hash: 'SHA-256'
+	readonly length: number
+}
+
+/** Describes an article heading shared by its inline contents and scrollspy. */
+export interface ArticleSection {
+	readonly id: string
+	readonly title: string
+}
+
 /** Carries a stable page-session identity and a borrowed native file. */
 export interface Attachment {
 	readonly id: string

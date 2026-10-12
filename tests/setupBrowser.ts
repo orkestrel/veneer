@@ -42,6 +42,9 @@ import {
 	FOCUSABLE_SELECTOR,
 	stageMedia,
 	build,
+	blendColor,
+	measureContrast,
+	parseCSSColor,
 	clickAccessible,
 	clickAccessibleWithin,
 	driveHold,
@@ -986,14 +989,58 @@ export function collectOverlays(): readonly Element[] {
  * ```
  */
 export function collectContrastSubjects(): readonly Element[] {
-	const region = page.getByRole('region', { name: 'Containers', exact: true }).element()
-	const figure = requireValue(region.querySelector('figure'), 'Containers holds no specimen')
+	const main = page.getByRole('main').element()
+	const subjects: Element[] = []
+	for (const region of main.querySelectorAll('section[aria-labelledby]')) {
+		if (!isRendered(region)) continue
+		for (const selector of [
+			':scope > h1',
+			':scope > p',
+			':scope > nav[aria-labelledby] > span',
+			':scope > nav[aria-label="Breadcrumb"] a',
+			'figure > figcaption > span',
+			'figure > figcaption code',
+		])
+			subjects.push(...region.querySelectorAll(selector))
+		if (region.classList.contains('workbench-stage')) {
+			subjects.push(
+				...region.querySelectorAll(
+					':scope > .row > .col-lg-8 > p:first-child, :scope > .row > .col-lg-8 > p.small > span:first-child',
+				),
+			)
+		}
+		if (region.id.startsWith('reference-'))
+			subjects.push(requireValue(region.querySelector('h2 + p')))
+	}
+	const contents = page.getByRole('region', { name: 'Contents', exact: true }).element()
+	subjects.push(...contents.querySelectorAll('a[href="#containers"]'))
+	subjects.push(
+		requireValue(page.getByRole('contentinfo').element().querySelector('span.text-body-secondary')),
+	)
+	return Object.freeze([...new Set(subjects)].filter(isRendered))
+}
+
+/** Collects the On this page links owned by one named section region.
+ * @param section - The section whose inline navigation is read.
+ * @returns Its strip links in document order; no links when it has no strip.
+ */
+export function collectStripLinks(section: HTMLElement): readonly HTMLAnchorElement[] {
 	return Object.freeze([
-		page.getByRole('heading', { name: 'Containers', exact: true }).element(),
-		requireValue(region.querySelector(':scope > p'), 'Containers carries no lead'),
-		requireValue(figure.querySelector('figcaption > span'), 'The specimen carries no title'),
-		resolveRendered('link', 'Containers'),
+		...section.querySelectorAll<HTMLAnchorElement>(
+			`:scope > nav[aria-labelledby="${CSS.escape(section.id)}-contents-title"] a[href]`,
+		),
 	])
+}
+
+/** Reads the current Contents edge composited over its secondary surface.
+ * @returns The edge contrast against the declared secondary background.
+ */
+export function readEdgeContrast(): number {
+	const region = page.getByRole('region', { name: 'Contents', exact: true }).element()
+	const current = requireValue(region.querySelector('a[aria-current="location"]'))
+	const background = requireValue(parseCSSColor(readStyle(current, '--bs-secondary-bg')))
+	const edge = requireValue(parseCSSColor(readStyle(current, 'border-inline-start-color')))
+	return measureContrast(blendColor(edge, background), background)
 }
 
 /**

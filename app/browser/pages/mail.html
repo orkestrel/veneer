@@ -1,0 +1,136 @@
+<nav
+	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	aria-label="Harborline Mail"
+	data-mail-bar
+>
+	<div class="container-fluid gap-2">
+		<a class="navbar-brand d-flex align-items-center gap-2" href="#mail"
+			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+				><span data-workbench-icon="envelope-open"></span></span
+			>Harborline Mail</a
+		>
+		<button
+			class="btn btn-sm btn-secondary d-lg-none ms-auto"
+			type="button"
+			data-bs-toggle="offcanvas"
+			data-bs-target="#mail-folders"
+			aria-controls="mail-folders"
+		>
+			Folders
+		</button>
+		<form
+			class="col-12 col-lg order-last order-lg-0"
+			role="search"
+			aria-label="Search mail"
+			data-mail-searchbar
+		>
+			<label class="visually-hidden" for="mail-search">Search mail</label
+			><input
+				class="form-control"
+				type="search"
+				id="mail-search"
+				placeholder="Search mail"
+				data-mail-search
+				disabled
+			/>
+		</form>
+		<button class="btn btn-sm btn-primary" type="button" data-mail-compose disabled>Compose</button>
+	</div>
+</nav>
+<div class="row g-0">
+	<div class="col-lg-3 col-xl-2 border-end">
+		<div
+			class="offcanvas-lg offcanvas-start"
+			id="mail-folders"
+			tabindex="-1"
+			aria-labelledby="mail-folders-title"
+			data-mail-folders
+		>
+			<div class="offcanvas-header">
+				<h2 class="offcanvas-title h5" id="mail-folders-title">Folders</h2>
+				<button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="offcanvas"
+					data-bs-target="#mail-folders"
+					aria-label="Close folders"
+				></button>
+			</div>
+			<div class="offcanvas-body d-block p-0">
+				<ul class="nav nav-pills flex-column p-2" data-mail-folderlist></ul>
+			</div>
+		</div>
+	</div>
+	<section class="col-lg-4 border-end" aria-labelledby="mail-list-title">
+		<h2 class="h6 p-3 mb-0 border-bottom" id="mail-list-title" data-mail-foldername>Inbox</h2>
+		<output class="d-block small px-3 py-2" aria-live="polite" data-mail-results></output>
+		<div class="list-group list-group-flush" data-mail-messages></div>
+		<div class="p-3" data-mail-empty hidden>
+			<p>No messages match. Clear search to see the folder.</p>
+			<button class="btn btn-secondary" type="button" data-mail-clear disabled>Clear search</button>
+		</div>
+	</section>
+	<div class="col-lg-5 col-xl-6">
+		<div
+			class="offcanvas-lg offcanvas-end"
+			id="mail-reader"
+			tabindex="-1"
+			aria-labelledby="mail-reader-title"
+			data-mail-reader
+		>
+			<div class="offcanvas-header">
+				<h2 class="offcanvas-title h5" id="mail-reader-title" data-mail-subject>
+					Select a message
+				</h2>
+				<button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="offcanvas"
+					data-bs-target="#mail-reader"
+					aria-label="Close message"
+				></button>
+			</div>
+			<div class="offcanvas-body d-block p-3 p-lg-4">
+				<div data-mail-content></div>
+				<div class="d-flex flex-wrap gap-2" data-mail-actions hidden>
+					<button class="btn btn-secondary" type="button" data-mail-archive disabled>Archive</button
+					><button class="btn btn-primary" type="button" data-mail-reply disabled>Reply</button>
+					<div class="dropdown">
+						<button
+							class="btn btn-secondary dropdown-toggle"
+							type="button"
+							data-bs-toggle="dropdown"
+							aria-expanded="false"
+						>
+							More actions
+						</button>
+						<ul class="dropdown-menu" data-mail-menu></ul>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<div
+	class="modal fade"
+	id="mail-compose"
+	tabindex="-1"
+	aria-labelledby="mail-compose-title"
+	data-mail-modal
+>
+	<div class="modal-dialog modal-dialog-scrollable">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title h5" id="mail-compose-title">Compose message</h2>
+				<button
+					class="btn-close"
+					type="button"
+					data-bs-dismiss="modal"
+					aria-label="Close compose"
+				></button>
+			</div>
+			<div class="modal-body" data-mail-form></div>
+		</div>
+	</div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-mail-notifications></div>

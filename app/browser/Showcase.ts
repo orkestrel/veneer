@@ -1,5 +1,5 @@
 import type { ToastInterface, OffcanvasInterface, ModalInterface, TipInterface } from '@src/browser'
-import workbench from './styles.css?raw'
+import type { PageInterface } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
@@ -26,8 +26,15 @@ import {
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { isObject } from '@orkestrel/contract'
-import { COPY_STATUS, DIALOG_STATUS, THEMES, TITLE, THEME_STORAGE } from './constants.js'
-import { createShell } from './factories.js'
+import {
+	COPY_STATUS,
+	DIALOG_STATUS,
+	PAGE_SECTIONS,
+	THEMES,
+	TITLE,
+	THEME_STORAGE,
+} from './constants.js'
+import { createPages, createShell } from './factories.js'
 import { describeCopyFailure, describeState } from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode.
@@ -37,7 +44,8 @@ export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
 	readonly #styles: HTMLStyleElement
-	readonly #workbench: HTMLStyleElement
+	#pages: ReadonlyMap<string, PageInterface> = new Map()
+	#banner: HTMLElement | undefined
 	#board: Board | undefined
 	#reference: Reference | undefined
 	#records: Records | undefined
@@ -50,7 +58,6 @@ export class Showcase {
 	#location = ''
 	#page: HTMLElement | undefined
 	#controller: AbortController | undefined
-	#observer: ResizeObserver | undefined
 	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
@@ -69,9 +76,6 @@ export class Showcase {
 		this.#styles = document.createElement('style')
 		this.#styles.id = 'veneer-styles'
 		this.#styles.textContent = styles
-		this.#workbench = document.createElement('style')
-		this.#workbench.id = 'veneer-workbench'
-		this.#workbench.textContent = workbench
 	}
 
 	/** Settles when the current device preferences have loaded or reported their load error. */
@@ -87,8 +91,9 @@ export class Showcase {
 	 * root color mode, appends the page to the body, and listens to the header's buttons, to
 	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
 	 * Composes real Offcanvas navigation and the example and reference controllers. A `pagehide` event on the
-	 * document's window destroys the mount only when `persisted` is false. Observes the header's
-	 * height to reserve its space for anchor scrolling and to place the contents panel under it.
+	 * document's window destroys the mount only when `persisted` is false.
+	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
+	 * load leaves focus on the body; every later arrival focuses the destination's heading.
 	 * The title and the root element's `data-bs-theme` and inline
 	 * style in place before the first start are what `destroy` restores.
 	 *
@@ -104,7 +109,7 @@ export class Showcase {
 		this.#title = document.title
 		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
-		document.head.append(this.#bootstrap, this.#styles, this.#workbench)
+		document.head.append(this.#bootstrap, this.#styles)
 		document.title = TITLE
 		let theme: 'light' | 'dark' = 'light'
 		try {
@@ -117,7 +122,8 @@ export class Showcase {
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.addEventListener('click', (event) => this.#follow(event), { signal })
-		page.querySelector('header')?.addEventListener('click', (event) => this.#select(event.target), {
+		this.#banner = page.querySelector<HTMLElement>('[data-workbench-banner]') ?? undefined
+		this.#banner?.addEventListener('click', (event) => this.#select(event.target), {
 			signal,
 		})
 		const main = page.querySelector('main')
@@ -179,21 +185,16 @@ export class Showcase {
 		for (const screen of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			screen.hidden = true
 		this.#location = document.defaultView?.location.hash ?? ''
+		this.#pages = createPages(document, page)
 		this.#reference = new Reference(page)
-		const header = page.querySelector('header')
-		if (header !== null) {
-			this.#observer = new ResizeObserver(() => this.#offset())
-			this.#observer.observe(header, { box: 'border-box' })
-			this.#offset()
-		}
-		this.#locate()
+		this.#locate(true)
 	}
 
 	/**
 	 * Removes the page and its sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Disconnects the header observer and destroys its factory-created toasts.
+	 * Destroys page controllers and factory-created toasts.
 	 * Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
@@ -212,8 +213,9 @@ export class Showcase {
 		this.#arrival?.abort()
 		this.#arrival = undefined
 		this.#controller = undefined
-		this.#observer?.disconnect()
-		this.#observer = undefined
+		for (const controller of this.#pages.values()) controller.destroy()
+		this.#pages = new Map()
+		this.#banner = undefined
 		this.#reference?.destroy()
 		this.#reference = undefined
 		this.#board?.destroy()
@@ -235,7 +237,6 @@ export class Showcase {
 		this.#page = undefined
 		this.#bootstrap.remove()
 		this.#styles.remove()
-		this.#workbench.remove()
 		const document = this.#document
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
@@ -244,16 +245,7 @@ export class Showcase {
 		else document.documentElement.setAttribute('style', this.#style)
 	}
 
-	#offset(): void {
-		const header = this.#page?.querySelector('header')
-		if (header === undefined || header === null) return
-		this.#document.documentElement.style.setProperty(
-			'--workbench-header',
-			`${header.getBoundingClientRect().height}px`,
-		)
-	}
-
-	#arrive(destination: HTMLElement, carrier: HTMLElement = destination): boolean {
+	#arrive(destination: HTMLElement, carrier: HTMLElement = destination, initial = false): boolean {
 		if (
 			this.#controller?.signal.aborted !== false ||
 			!destination.isConnected ||
@@ -264,10 +256,19 @@ export class Showcase {
 			return false
 		const box = destination.getBoundingClientRect()
 		if (box.width === 0 || box.height === 0) return false
-		destination.tabIndex = -1
-		destination.focus({ preventScroll: true })
-		if (this.#document.activeElement !== destination) return false
-		carrier.scrollIntoView({ block: 'start' })
+		if (!initial) {
+			destination.tabIndex = -1
+			destination.focus({ preventScroll: true })
+			if (this.#document.activeElement !== destination) return false
+		}
+		// The banner is sticky, so the carrier lands just below it: the page scrolls to the carrier's
+		// document position less the banner's rendered height, instead of to the viewport top.
+		const realm = this.#document.defaultView
+		if (realm === null) return true
+		const clearance = this.#banner?.getBoundingClientRect().height ?? 0
+		realm.scrollTo({
+			top: Math.max(0, carrier.getBoundingClientRect().top + realm.scrollY - clearance),
+		})
 		return true
 	}
 
@@ -296,11 +297,11 @@ export class Showcase {
 						: `${count} matching sections`
 	}
 
-	#locate(): void {
+	#locate(initial = false): void {
 		this.#arrival?.abort()
 		const arrival = new AbortController()
 		this.#arrival = arrival
-		void this.#navigate(this.#document.defaultView?.location.hash ?? '', arrival.signal)
+		void this.#navigate(this.#document.defaultView?.location.hash ?? '', arrival.signal, initial)
 	}
 
 	#follow(event: MouseEvent): void {
@@ -348,7 +349,7 @@ export class Showcase {
 		}
 	}
 
-	async #navigate(hash: string, signal: AbortSignal): Promise<void> {
+	async #navigate(hash: string, signal: AbortSignal, initial = false): Promise<void> {
 		const page = this.#page
 		if (page === undefined) return
 		let id: string
@@ -365,7 +366,7 @@ export class Showcase {
 					this.#document.defaultView.location.pathname + this.#document.defaultView.location.search,
 			)
 			const main = page.querySelector<HTMLElement>('#content')
-			if (main !== null) this.#arrive(main)
+			if (main !== null) this.#arrive(main, main, initial)
 			return
 		}
 		if (id === 'content') id = 'overview'
@@ -404,10 +405,16 @@ export class Showcase {
 			entry.hidden = entry !== screen
 		if (opening !== null) opening.hidden = !overview
 		const examples = ['board', 'settings', 'records', 'files', 'workspace'].includes(name)
+		const pages = PAGE_SECTIONS.some((entry) => entry.id === name)
 		page.dataset.workbenchArea =
-			name === 'missing' ? 'missing' : examples ? 'examples' : 'reference'
+			name === 'missing' ? 'missing' : examples ? 'examples' : pages ? 'pages' : 'reference'
 		const navigation = page.querySelector<HTMLElement>('[data-workbench-examples]')
 		if (navigation !== null) navigation.hidden = !examples
+		const pageNavigation = page.querySelector<HTMLElement>('[data-workbench-pages]')
+		if (pageNavigation !== null) pageNavigation.hidden = !pages
+		const reference = page.dataset.workbenchArea === 'reference'
+		page.querySelector('#contents')?.classList.toggle('d-lg-none', !reference)
+		page.querySelector('#content')?.classList.toggle('col-lg-9', reference)
 		this.#location = hash
 		this.#document.title = overview
 			? `Overview · ${TITLE}`
@@ -419,26 +426,36 @@ export class Showcase {
 			? undefined
 			: examples
 				? '#board'
-				: page.dataset.workbenchArea === 'reference'
-					? '#reference'
-					: undefined
+				: pages
+					? '#dispatch'
+					: reference
+						? '#reference'
+						: undefined
 		for (const link of page.querySelectorAll<HTMLAnchorElement>(
-			'header a, [data-workbench-examples] a, #contents-panel nav a',
+			'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a, #contents-panel nav a',
 		)) {
 			if (link.hash === location) link.setAttribute('aria-current', 'location')
-			else if (link.hash === area && link.closest('.workbench-primary') !== null)
+			else if (link.hash === area && link.closest('[data-workbench-primary]') !== null)
 				link.setAttribute('aria-current', 'true')
 			else link.removeAttribute('aria-current')
-			if (link.closest('[data-workbench-examples]') !== null)
+			if (link.closest('[data-workbench-primary]') !== null)
+				link.classList.toggle('active', link.hasAttribute('aria-current'))
+			if (
+				link.closest('[data-workbench-examples], [data-workbench-pages], #contents-panel nav') !==
+				null
+			)
 				link.classList.toggle('active', link.hash === location)
+			if (link.closest('#contents-panel nav') !== null)
+				link.classList.toggle('link-body-emphasis', link.hash !== location)
 		}
+		this.#pages.get(name)?.reveal()
 		this.#reference?.reveal(screen)
 		if (name === 'files') this.#files?.reveal()
 		if (
 			target !== null &&
 			target.id !== name &&
 			(screen.contains(target) || (overview && opening?.contains(target) === true)) &&
-			this.#arrive(target)
+			this.#arrive(target, target, initial)
 		) {
 			return
 		}
@@ -450,7 +467,10 @@ export class Showcase {
 					? opening
 					: examples && navigation !== null
 						? navigation
-						: screen,
+						: pages && pageNavigation !== null
+							? pageNavigation
+							: screen,
+				initial,
 			)
 	}
 
@@ -595,8 +615,8 @@ export class Showcase {
 
 	// The root data-bs-theme value is the one color-mode state; the buttons and the status follow it.
 	#select(target: EventTarget | null): void {
-		const page = this.#page
-		if (page === undefined || !(target instanceof Element)) return
+		const banner = this.#banner
+		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
 		const button = target.closest('button')
 		if (button === null) return
 		const theme = THEMES.find((choice) => choice.value === button.value)?.value
@@ -610,17 +630,17 @@ export class Showcase {
 		}
 		const mode =
 			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
-		for (const control of page.querySelectorAll('header .btn')) {
+		for (const control of banner.querySelectorAll('.btn')) {
 			control.classList.toggle('btn-outline-dark', mode === 'light')
 			control.classList.toggle('btn-outline-light', mode === 'dark')
 		}
-		for (const choice of page.querySelectorAll('header button[value]')) {
+		for (const choice of banner.querySelectorAll('button[value]')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
 			const pressed = choice.value === mode
 			choice.classList.toggle('active', pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
-		const status = page.querySelector('header [role="status"]')
+		const status = banner.querySelector('[role="status"]')
 		if (status !== null)
 			status.textContent = remembered
 				? describeState(mode)

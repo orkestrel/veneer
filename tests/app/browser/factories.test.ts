@@ -25,7 +25,6 @@ import {
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	THEMES,
-	WORKBENCH_CLASS_NAMES,
 } from '../../../app/browser/constants.js'
 import {
 	createChoices,
@@ -985,12 +984,9 @@ describe('createShell', () => {
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
 		const page = createShell(document, 'dark')
-		const admitted = new Set([
-			...REGISTRY,
-			UNDECLARED_CLASS_NAMES.slide,
-			...ICON_TOKENS,
-			...WORKBENCH_CLASS_NAMES,
-		])
+		// The app authors no class of its own: every token is a registry class, the slide marker, or an
+		// icon token.
+		const admitted = new Set([...REGISTRY, UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS])
 		expect(
 			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])
