@@ -1,6 +1,6 @@
 # Veneer workbench
 
-Veneer is a developer workbench for trying working Bootstrap compositions and inspecting the complete component and utility reference. Overview is the arrival, with the shared Board beneath its opening. Settings and Records demonstrate editing and comparison without implying a server or an account. Files demonstrates local file admission and paired workspace panes.
+Veneer is a developer workbench for trying working Bootstrap compositions and inspecting the complete component and utility reference. Overview is the arrival, with the shared Board beneath its opening. Settings and Records demonstrate editing and comparison without implying a server or an account. Workspace demonstrates page-session text documents. Files demonstrates local file admission and resizable, collapsible panes.
 
 ## Visual direction
 
@@ -24,6 +24,10 @@ Visual acceptance requires captured light/dark, 1280/390 states plus focused 320
 
 Settings uses Workspace and Updates groups, an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. A short local-device explanation precedes the form. Ordinary feedback reserves a line; email reserves room for the combined model and native messages so validation keeps the first Save click stable. Longer errors expand without clipping. Native digest popup geometry remains platform-owned.
 
-Board separates Move/Edit from joined Order and Stage arrow groups. Complete accessible movement names include the card title. Disabled edges remain visible; column counts derive from accepted card arrays. Records shows the stable WK identity under each title, text-bearing status pills, and an always-present Undo control in a separate bulk strip.
+Board uses labelled native checkboxes for selection within one stage, with a visible selection count and Clear selection. Move/Edit remain separate from joined Order and Stage arrow groups; First/Last compact the selected group at an edge. Complete accessible movement names include the card title. Disabled edges remain visible; column counts derive from accepted card arrays. Records shows the stable WK identity under each title, text-bearing status pills, and an always-present Undo control in a separate bulk strip.
+
+Workspace uses a full-width task stage with row g-4, col-12 col-lg-4 document navigation, and col-12 col-lg-8 editing. Navigation precedes the editor below lg; actions stack below sm and wrap from sm. The page scrolls, document names wrap in a navigation region capped at 28rem, and the textarea spans its column without a fixed-height pane. Expand editor changes its 14 rows to 28; Reduce editor restores them. New and Rename use Bootstrap naming modals; Remove names the saved-text consequence and initially focuses Cancel. Selection, dirty recovery, and saved-text search remain visible beside the editing task.
+
+The Files Contents link carries the visible hint Resizable and collapsible panes. Its heading, example link, and #files hash retain the Files name. Workspace has its own #workspace destination.
 
 Files keeps the visible Add files input and local-only explanation before the pane controls. The file list and declared metadata share a bounded 28rem viewport, side by side from md and stacked below md. Only padded content children scroll; the page retains document scrolling. Resize, collapse/restore, and Reset files controls sit outside the collapsing list. Long filenames wrap within their pane. Bootstrap surfaces, borders, radius, typography, and action spacing match the existing task stages; Intake and Splitter operating paint comes from the library sheet. Resize buttons use aria-disabled and Bootstrap's disabled class to preserve their focus at a bound.

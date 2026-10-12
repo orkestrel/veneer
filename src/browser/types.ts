@@ -2514,7 +2514,7 @@ export interface CopierOptions {
 
 /** Supplies ordered item geometry and a pointer for slot resolution. */
 export interface DragSlotInput {
-	/** Supplies item rectangles in DOM order, including the source. */
+	/** Supplies item rectangles in DOM order, including every source member. */
 	readonly boxes: ReadonlyArray<{
 		readonly top: number
 		readonly left: number
@@ -2531,7 +2531,7 @@ export interface DragSlotInput {
 
 /** Describes an insertion among the remaining items and its adjacent physical edge. */
 export interface DragSlotResult {
-	/** Gives the insertion index after removing the source. */
+	/** Gives the insertion index after removing every source member. */
 	readonly index: number
 	/** Names the next item's leading edge, or the last item's trailing edge at the end. */
 	readonly edge: 'top' | 'right' | 'bottom' | 'left'
@@ -2558,7 +2558,7 @@ export interface DragInterface extends ComponentInterface {
 	/** Routes native input for a direct child or drag target input for the host. */
 	receive(event: Event, item: HTMLElement): void
 	/**
-	 * Ends an outstanding drag without moving its item.
+	 * Ends an outstanding drag without requesting another member move.
 	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
 	 */
 	end(native?: boolean): void
@@ -2571,7 +2571,7 @@ export interface DragEventMap {
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 	}>
-	/** Carries the source host, its index, and the target index before a move; prevention leaves the DOM unchanged. */
+	/** Carries the source host, original member indexes, and target slot before a move; prevention withholds controller movement and commit. */
 	readonly move: ComponentEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
@@ -2591,34 +2591,40 @@ export interface DragEventMap {
 /** Names the verified terminal state of an admitted drag. */
 export type DragOutcome = 'moved' | 'unchanged' | 'interrupted'
 
-/** Resolves the source host's selected direct children once at drag admission. */
+/** Resolves the source host's selected direct children at session preparation. */
 export type DragSelectionHandler = (source: HTMLElement) => readonly HTMLElement[]
 
 /** Captures immutable source membership before admission. */
 export interface DragSession {
+	/** Identifies the grabbed child independently of the first selected member. */
 	readonly anchor: HTMLElement
+	/** Lists members in original source DOM order. */
 	readonly members: readonly HTMLElement[]
+	/** Lists each member's original zero-based source index. */
 	readonly from: readonly number[]
+	/** Lists every original source child for freshness checks. */
 	readonly children: readonly Element[]
+	/** Lists every original source key under model ownership; remains undefined under DOM ownership. */
 	readonly keys: readonly string[] | undefined
+	/** Holds the active element at preparation for focus restoration. */
 	readonly focus: Element | null
 }
 
-/** Describes one proposed move of a stable keyed item between model-owned lists. */
+/** Describes one proposed move of ordered stable-keyed members between model-owned lists. */
 export interface DragProposal {
-	/** Names the item's nonempty data-vn-key, unique across the participating lists. */
+	/** Names the grabbed member's nonempty data-vn-key, unique across the participating lists. */
 	readonly anchor: string
 	/** Names the members in their original source order. */
 	readonly keys: readonly string[]
-	/** Identifies the host that contains the item before the move. */
+	/** Identifies the host that contains the members before the move. */
 	readonly source: HTMLElement
-	/** Identifies the host that will contain the item. */
+	/** Identifies the host that will contain the members. */
 	readonly target: HTMLElement
 	/** Names the following item in the target, or undefined when appending. */
 	readonly before: string | undefined
-	/** Gives the current zero-based source position. */
+	/** Lists the members' original zero-based source positions. */
 	readonly from: readonly number[]
-	/** Gives the proposed zero-based target position after removing the item. */
+	/** Gives the proposed zero-based target position after removing all members. */
 	readonly to: number
 	/** Names the input that proposed the move. */
 	readonly by: DragEventMap['move']['detail']['by']
@@ -2629,7 +2635,7 @@ export type DragCommitHandler = (proposal: DragProposal) => boolean
 
 /** Configures sortable-list ownership and initial hooks. */
 export interface DragOptions {
-	/** Resolves source selection at admission. Default: the anchor alone. */
+	/** Resolves source selection at session preparation. Default: the anchor alone. */
 	readonly selection?: DragSelectionHandler
 	/**
 	 * Owns model mutation and synchronous rendering after an unprevented move. Default: DOM ownership.

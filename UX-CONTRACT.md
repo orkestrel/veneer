@@ -2,11 +2,11 @@
 
 ## Ownership
 
-Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. The app owns example policy and persistence.
+Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. Workspace owns saved text for the page-session document example. The app owns example policy and persistence.
 
 ## Navigation and feedback
 
-Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Settings, Records, Files, the Reference index, and every retained reference section occupy separate destinations. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable. Contents search filters navigation only, offers Clear search, reports no results, and preserves the active task and draft. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
+Empty hash and #overview show the opening and the shared Board. #board shows that mounted Board without the opening. Settings, Records, Workspace, Files, the Reference index, and every retained reference section occupy separate destinations. Native hash links and browser history select mounted wrappers; hidden wrappers withhold inactive controls. Keep every reference section hash stable. Contents search filters navigation only, offers Clear search, reports no results, and preserves the active task and draft. Narrow navigation uses real Offcanvas dismissal, focus return, backdrop, scroll lock, and breakpoint cleanup.
 
 The skip link focuses the active main region without changing destinations. A section-local anchor resolves its owning destination. Malformed or unknown fragments show an explicit missing-destination page with Overview and Reference recovery links. Route projection settles departing overlays before hiding their owners and releases acquired fullscreen or wake resources through their controllers. In-app navigation preserves mounted drafts and session models without an unsaved-loss prompt.
 
@@ -16,7 +16,7 @@ Use native links for navigation and buttons for actions. Keep visible focus and 
 
 ## Board
 
-Board is sample data for this page session. Stable card keys survive edits and movements. One synchronous commit owns cross-list order and rerenders the accepted keyed order. Drag and visible movement buttons share that path. Empty columns remain drop targets. Add/edit uses the Bootstrap modal, validates a nonblank title, preserves focus by card identity, and never announces a refused move as successful.
+Board is sample data for this page session. Stable card keys survive edits and movements. Labelled native checkboxes select within one stage; selecting a different stage replaces selection, and Clear selection clears it. A selected anchor moves the source-ordered group; an unselected anchor moves alone. Checked identities survive accepted movement. One synchronous commit owns cross-list order and renders the exact accepted keyed order. Drag, Alt arrows, and visible movement buttons share that path. Previous/Next cross the nearest unselected sibling outside the span; First/Last compact members at an edge. Empty columns remain drop targets. Group feedback names the accepted card count, destination, and occupied positions. Interruption asks the person to check positions and retry; it never reports success or promises rollback. Focus follows the anchor independently of the first member. Add/edit uses the Bootstrap modal and validates a nonblank title.
 
 ## Settings
 
@@ -28,7 +28,19 @@ Fields remain editable while a save is pending; repeated submission is disabled 
 
 Records is session sample data with stable IDs. Search by title, status filter, sorting, page selection, details, and paging use Table's managers. Selection persists across pages and the selected count states that scope. Mark selected reviewed updates the session rows and offers Undo. Reset example restores sample rows. Filtered-empty retains search, filter, and clear controls. Search/filter/page state remains transient because this is a resettable page-session demonstration, overriding URL persistence.
 
+## Workspace
+
+Workspace at #workspace holds saved text for this page session through the app-private Documents composition. Form owns the selected draft and acknowledged baseline. New document opens a Bootstrap modal with an editable unused untitled-N.txt name. Create and Rename trim names and refuse blank names, slash, backslash, and case-sensitive collisions before mutation. Names are flat session keys. Remove document confirms the selected name and saved-text loss, selects the nearest surviving document, and returns focus to its selector or New document for empty recovery.
+
+Save changes synchronously writes and verifies the submitted Form receipt before accepting its baseline. Empty text is valid. Later edits remain dirty; failure retains the draft for retry through Save changes. Discard changes restores the acknowledged baseline. While dirty or preparing a submission, choosing another document, creating, renaming, and removing are withheld with Save/Discard recovery. Content editing remains available. Contents navigation preserves the mounted draft and saved text. Closing or reloading the page clears the session; this example provides no persistence, filesystem, directory, or binary import.
+
+Find in saved text searches saved content literally and case-insensitively, excludes names and unsaved edits, and lists each matching document once in insertion order. Composition waits until compositionend; Clear saved-text search restores the list immediately. Filtering out the selected document retains its editor. Successful create, rename, and removal clear the query to expose selection.
+
+Workspace stacks document navigation before editing below lg and uses page scrolling. The list can scroll within its 28rem maximum height; Expand editor and Reduce editor change textarea rows. Pane resizing and collapse belong to Files.
+
 ## Files
+
+Contents exposes Files with the visible hint Resizable and collapsible panes, searchable by panes, resizable, or collapsible. The heading, example link, and #files hash retain their name.
 
 Files holds borrowed native file references and stable attachment IDs for one page session. Equal filenames coexist. A visible, labelled native multiple input and its bounded drop area admit PDF, PNG, JPEG, and plain text through Intake. Engine limits are 5 MiB per file and 5 files per batch. The app vetoes batches beyond 10 held files and announces that none were added. Rejected batches report all issues and commit no member. Indexed unreadable drop entries withhold filename attribution for per-file constraints while preserving issue order and Add files recovery. Picker and wholly readable drop batches retain filenames. Empty changes and picker cancellation preserve the list and status. Filenames and declared metadata render as text. Files remain local without upload, storage, content reads, preview processing, or object URLs.
 

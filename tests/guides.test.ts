@@ -24,6 +24,7 @@ await new GuideCommand({
 	const { createGuide, findDrift } = await import('@orkestrel/guide')
 	const { requireValue } = await import('@orkestrel/test')
 	const { CLASS_NAMES, TOKEN_NAMES } = await import('@src/core')
+	const { findSlot } = await import('@src/browser')
 	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 	const { describe, expect, it } = await import('vitest')
 	const { readCaseCitations, filterUnresolvedCases, describeUnresolvedCases } =
@@ -115,6 +116,55 @@ await new GuideCommand({
 	})
 
 	describe('guide examples', () => {
+		it('resolves the grouped slot fence after excluding every source member', () => {
+			expect(
+				findSlot({
+					boxes: [
+						{ top: 0, left: 0, width: 80, height: 40 },
+						{ top: 60, left: 0, width: 80, height: 40 },
+						{ top: 120, left: 0, width: 80, height: 40 },
+						{ top: 180, left: 0, width: 80, height: 40 },
+					],
+					point: { x: 10, y: 230 },
+					axis: { horizontal: false, reversed: false },
+					sources: [0, 2],
+				}),
+			).toEqual({ index: 2, edge: 'bottom' })
+		})
+
+		it('refuses invalid source indexes and leaves complete-order no-ops to Drag', () => {
+			const boxes = [
+				{ top: 0, left: 0, width: 80, height: 40 },
+				{ top: 60, left: 0, width: 80, height: 40 },
+			]
+			for (const sources of [[0, 0], [0.5], [-1], [2]]) {
+				expect(
+					findSlot({
+						boxes,
+						point: { x: 10, y: 0 },
+						axis: { horizontal: false, reversed: false },
+						sources,
+					}),
+				).toBeUndefined()
+			}
+			expect(
+				findSlot({
+					boxes,
+					point: { x: 10, y: 0 },
+					axis: { horizontal: false, reversed: false },
+					sources: [0],
+				}),
+			).toEqual({ index: 0, edge: 'top' })
+			expect(
+				findSlot({
+					boxes,
+					point: { x: 10, y: 110 },
+					axis: { horizontal: false, reversed: false },
+					sources: [],
+				}),
+			).toEqual({ index: 2, edge: 'bottom' })
+		})
+
 		it('pins the Bootstrap boot fence to its browser transcription', () => {
 			const guide = requireValue(files['guides/veneer.md'])
 			const fence = /### Boot a Bootstrap page\r?\n[\s\S]*?```ts\r?\n([\s\S]*?)\r?\n```/u.exec(

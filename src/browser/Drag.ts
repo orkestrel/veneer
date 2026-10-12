@@ -117,7 +117,7 @@ export class Drag implements DragInterface {
 	}
 
 	/**
-	 * Ends an outstanding drag without moving its item.
+	 * Ends an outstanding drag without requesting another member move.
 	 * @param native - If `true`, leaves a touch or pen session active; if `false`, ends either session. Default: `false`.
 	 */
 	end(native = false): void {

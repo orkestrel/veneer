@@ -4,7 +4,9 @@
 
 Read the [Veneer guide](guides/veneer.md) for the token registry and stylesheet foundation.
 
-The browser workbench includes local Files over Intake and Splitter. Choose files, inspect their
+The browser workbench includes grouped card movement in Board, page-session text editing in
+Workspace, and local Files over Intake and Splitter. Workspace offers explicit Save/Discard,
+guarded naming and removal, and saved-text search. Choose files, inspect their
 declared metadata, and resize or collapse the list. Files stay on the page without upload or
 storage; reloading or resetting clears the list. See the [workbench contract](UX-CONTRACT.md).
 

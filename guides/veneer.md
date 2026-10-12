@@ -315,7 +315,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `Drag`                       | class     | Owns a list's native drag session, cancelable moves, and position announcement.             |
 | `DragInterface`              | interface | Describes a list controller that receives native pointer and keyboard input.                |
 | `DragOptions`                | interface | Configures sortable-list ownership and initial hooks.                                       |
-| `DragProposal`               | interface | Describes one proposed move of a stable keyed item between model-owned lists.               |
+| `DragSelectionHandler`       | type      | Resolves the source host's selected direct children at session preparation.                 |
+| `DragOutcome`                | type      | Names the verified terminal state of an admitted drag.                                      |
+| `DragSession`                | interface | Captures immutable source membership before admission.                                      |
+| `DragProposal`               | interface | Describes one proposed move of ordered stable-keyed members between model-owned lists.      |
 | `DragCommitHandler`          | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order. |
 | `readDragKeys`               | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                |
 | `DragEventMap`               | interface | Maps sortable-list notifications to their payloads.                                         |
@@ -495,7 +498,7 @@ controller exposes the following methods.
 | Method    | Returns | Summary                                                                   |
 | --------- | ------- | ------------------------------------------------------------------------- |
 | `receive` | `void`  | Routes native input for a direct child or drag target input for the host. |
-| `end`     | `void`  | Ends an outstanding drag without moving its item.                         |
+| `end`     | `void`  | Ends an outstanding drag without requesting another member move.          |
 | `destroy` | `void`  | Tears the component down and releases every resource it owns.             |
 
 #### `CopierInterface`
@@ -1670,19 +1673,33 @@ Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and 
 `role="listitem"`. The owned output stays outside the item indexes and list ownership.
 Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an item can move
 between the hosts of its group. An empty value forms no group, so that host accepts only its own
-items. The group order is the hosts' document order. No payload and no shared record carry a
-transferred item. On the native path, the target host admits the element its group's source marked
-with `data-vn-dragging`, and only while the source controller's native session holds that element.
+items. The group order is the hosts' document order. No payload and no shared record carry
+transferred members. On the native path, the target host admits the element its group's source marked
+with `data-vn-dragging`, and only while the source controller's native session holds the anchor.
 On the touch and pen path, the source controller hit-tests its own session's point and finds the
 target host itself.
+
+Selection belongs to your application. Pass the optional `selection` resolver to `createDrag` or
+`createDragPlugin`; it receives only the source host and returns selected direct children. Drag
+validates the whole collection before choosing members: duplicates, foreign or non-HTML children,
+disabled children, and a throwing resolver refuse preparation. When the collection contains the
+anchor, Drag takes that selection in source DOM order; otherwise it takes the anchor alone.
+Without a resolver, every move is a singleton. Target selection never participates.
+
+The exported `DragSession` snapshot holds the anchor, ordered members, original `from` indexes,
+all source children, all source keys under model ownership, and the initial focused element.
+Its object and arrays are frozen before `start`; changing application selection during a gesture
+does not change membership. The DOM elements themselves remain live. Source child order and
+model keys must still match the snapshot when the move begins. The anchor can be any member,
+including a later member; group order and focus do not make it the first member.
 
 Write `draggable="true"` on each item or on its grip handle. The module never adds or removes
 that attribute. A handle limits the grab to that handle and uses the whole item's drag image
 at the grab offset. An `input`, `textarea`, `select`, `button`, `a[href]`, or `contenteditable`
 descendant refuses a grab unless it is the handle. Give an item `tabindex="0"`, or use a
 focusable handle such as a button. An item with `aria-disabled="true"` refuses pointer,
-keyboard, and command moves and remains a slot neighbor. The controller reads no Bootstrap class
-to decide whether an item can be grabbed. This markup supplies a handle, command buttons, and
+keyboard, and command moves and remains a slot neighbor. Selection members also refuse a
+disabled property or attribute and Bootstrap's `disabled` class. This markup supplies a handle, command buttons, and
 keyboard focus stops.
 
 ```text
@@ -1702,52 +1719,63 @@ keyboard focus stops.
 </ul>
 ```
 
-Alt+ArrowUp and Alt+ArrowDown move the focused item one place without wrapping. A row axis
+Alt+ArrowUp and Alt+ArrowDown move the prepared members across the nearest unselected sibling
+outside their original span, without wrapping. Noncontiguous members compact into one block
+while keeping their original order. A row axis
 uses Alt+ArrowLeft and Alt+ArrowRight. The host's computed flex direction, writing mode, and
 direction determine the axis and its orientation. Other modifiers and composing input leave
 the list alone. An out-of-range press emits no events. Each completed move keeps focus and
-announces `Moved to position N of M`,
-where `N` is the item's one-based position and `M` counts the authored items.
+announces `Moved to position N of M` for a singleton or `Moved to K items, positions N–P of M`
+for a group. The positions are one-based, `K` counts the members, and `M` counts the resulting
+host children. Announcements follow verified acceptance.
 
-In a group, the Alt+Arrow pair that crosses the list axis moves the focused item to the previous
+In a host group, the Alt+Arrow pair that crosses the list axis moves the prepared members to the previous
 or next host in document order: Alt+ArrowLeft and Alt+ArrowRight for a column axis, and
 Alt+ArrowUp and Alt+ArrowDown for a row axis. The pair reads document order, not the hosts'
 on-screen placement. A group host inserted after boot takes part, as the
 `crosses into a group host inserted after boot by Alt+ArrowRight and --forward` case pins, and a
 group host nested inside the moved item is skipped, as the
 `skips a group host nested inside the moved item for crossing keys, --forward, and a native drop`
-case pins. The item keeps its index in the target host, clamped to that host's length,
+case pins. Every host nested inside any member is skipped. The group takes its earliest original
+source index in the target host, clamped to that host's length,
 and focus stays on the handle. A press at either end of the group emits no events. A host outside
 every group leaves the crossing pair alone. A crossing key that finds no host to reach, at either
 end of the group or outside every group, keeps its default action, as the
 `refuses the crossing keys and the transfer commands between hosts with $name` case pins. The
 target host writes its own announcement as
 `Moved to LIST, position N of M`, where `LIST` is the target's `aria-labelledby` text or, without
-one, its `aria-label` value. A target with neither label announces `Moved to position N of M`.
+one, its `aria-label` value. A target with neither label announces `Moved to position N of M`. Group moves use
+`Moved to LIST, K items, positions N–P of M`, omitting `LIST` when it has no label.
 
 Command buttons provide the single-pointer path for WCAG 2.5.7 without dragging or Alt chords.
 Place a `button[command][commandfor]` inside an item and point its `commandfor` attribute at
 the host's `id`. The route uses the button's `commandForElement` reference when the platform
 provides it; otherwise, it resolves the attribute through the button's owner document.
-The target must be a `[data-vn-drag]` host in the button's realm. The moved item is the
+The target must be a `[data-vn-drag]` host in the button's realm. The anchor is the
 button's ancestor that is a direct child of that host. A button outside an item, or a target
 that isn't a sortable host, does nothing. Command buttons need no `draggable` attribute.
 
 The `command` attribute accepts `--previous`, `--next`, `--first`, `--last`, `--backward`, and
 `--forward` exactly. These commands move in DOM order regardless of the host's writing mode,
-direction, or flex reversal. The `--backward` and `--forward` commands move the item to the
+direction, or flex reversal. Previous/Next cross the nearest unselected sibling outside the
+selected span. First/Last compact the members at the respective edge, including a noncontiguous
+selection that already touches that edge. No-op detection compares the complete resulting order.
+The `--backward` and `--forward` commands move the members to the
 previous or next host of its group, as the crossing keys do, with the same inserted and nested
 hosts. A transfer leaves each button's
 `commandfor` attribute naming the host the item left, so the route accepts a `commandfor` value
-that names any host of the group and serves the host that holds the button's item. A command that would leave the item in place or move it beyond either end emits
+that names any host of the group and serves the host that holds the button's item. A command that
+leaves the complete order unchanged or moves beyond either end emits
 nothing, as does an unknown command. Each admitted command emits `start`, then the cancelable
 `move` with `by: 'command'`, then `end`. A prevented `start` emits nothing further; a prevented
-`move` ends with `moved: false`. Both leave the order and button focus unchanged. A completed
+`move` withholds controller movement and commit. It ends with `outcome: 'unchanged'` when the
+participating orders still match their snapshots, or `outcome: 'interrupted'` after interference.
+Prevention does not roll back a listener's changes. A completed
 move keeps focus on the button and writes the same position announcement as the pointer and
 keyboard paths. Alt+Home and Alt+End aren't sortable commands.
 
 The native path accepts a session that started in the same host or in a host of its group,
-except on a group host nested inside the dragged item. It sets both transfer effects to `move`,
+except on a group host nested inside any member. It sets both transfer effects to `move`,
 writes no payload, and refuses external text and files. While a touch or pen session holds an
 item, the host also refuses an external file drag, and an external drop moves nothing and leaves
 that session holding the item and the pointer capture until the finger or pen lifts, as the
@@ -1755,20 +1783,42 @@ that session holding the item and the pointer capture until the finger or pen li
 unrelated native `drop` or `dragend` event also leaves the host that a touch or pen session hovers
 with its over state and insertion edge, as the
 `keeps a touch crossing and the target over state through an unrelated native drop` case pins.
-A drop on a group host moves the item into that host at the hovered slot. Item midpoints resolve
+A drop on a group host moves the members into that host at the hovered slot. Item midpoints resolve
 the insertion slot throughout the host, including padding, gaps, and items with
 `pointer-events: none`. The axis is read from computed style for each hover and drop.
 The `findSlot` helper makes this decision from readonly rectangles, a point, the axis, and the
-source index. Its result gives the insertion index among items without the source and the
-adjacent physical edge. The source's own slot returns `undefined` and has no indicator.
+readonly `sources` indexes. It removes all those rectangles before returning the insertion index
+and adjacent physical edge. An empty `sources` array includes every target rectangle for a
+cross-host move. Duplicate, fractional, and out-of-range source indexes return `undefined`; the
+helper does not decide no-ops. Drag compares the complete projected order and suppresses the
+indicator for an unchanged order.
 The indicator marks the leading edge of the next item, or the trailing edge of the last item
 at the end. The attribute changes only when the adjacent item or edge changes.
 A leave across a nested child keeps the insertion state. A leave out of the host clears the
-indicator and the host's over state. A drop outside or a refused move ends without a DOM move.
+indicator and the host's over state. A drop outside requests no move. A refused move performs
+no further controller movement; listener or DOM-reaction changes can still yield interruption.
 Escape ends a session on either path
 when its key event reaches the controller. During native dragging, injected Escape reaches
 no document listener in the Chromium proofs; physical Escape cancellation remains unestablished.
 See the Escape row in Native departures.
+
+The geometry helper excludes a noncontiguous selection before counting slots:
+
+```ts
+import { findSlot } from '@orkestrel/veneer/browser'
+
+findSlot({
+	boxes: [
+		{ top: 0, left: 0, width: 80, height: 40 },
+		{ top: 60, left: 0, width: 80, height: 40 },
+		{ top: 120, left: 0, width: 80, height: 40 },
+		{ top: 180, left: 0, width: 80, height: 40 },
+	],
+	point: { x: 10, y: 230 },
+	axis: { horizontal: false, reversed: false },
+	sources: [0, 2],
+}) // { index: 2, edge: 'bottom' }
+```
 
 The mouse keeps native drag and drop. Touch and pen input take the touch and pen path instead,
 because HTML fires `pointercancel` at the source after `dragstart`, so one gesture can't run
@@ -1780,7 +1830,7 @@ press with a non-zero `button` value, as the
 case pins. It refuses a press while the controller already holds an armed or running session or
 a grabbed item. The session starts when the pointer travels more than the `DRAG_SLOP` constant, 15 CSS pixels, from
 the press. At start, the controller captures the pointer on the host, emits the cancelable `start`
-event, and writes `data-vn-dragging`. The slop equals the touch click boundary of Chromium 141 and
+event, and writes `data-vn-dragging` on every member. The slop equals the touch click boundary of Chromium 141 and
 153 at page zoom 1: an emulated touch tap that moves 15 device-independent pixels delivers a click,
 and a tap that moves 16 delivers none, so a tap within the slop stays a click. Page zoom and a scaled
 frame change how many device-independent pixels a CSS pixel spans, so they move the two boundaries
@@ -1792,7 +1842,7 @@ A finger or pen drag crosses between the hosts of its group. After the session s
 `pointermove` event hit-tests the point and takes the nearest `[data-vn-drag]` host around the
 element there. When that host is the source host or a host of its group, the `findSlot` helper
 resolves the slot in it, and the controller writes `data-vn-insert` and `data-vn-over` there as the
-native path does. The nearest host alone decides: a group host nested inside the moved item, a host
+native path does. The nearest host alone decides: a group host nested inside any member, a host
 of another group, and an element outside the hosts that covers one refuse the point, and a refused
 host never passes it to a host around it. Hit testing ignores the pointer capture, so a covering
 element refuses the slot as it refuses a native drop. When the point moves onto another host or off
@@ -1801,19 +1851,20 @@ part, and a connected group host whose controller was destroyed gets a fresh con
 admitted hit. The module has no disabled-host feature: hit testing reads the element behind an
 `inert` host on both paths, so that host takes no drop.
 
-The `pointerup` event moves the item into the admitted host under the point with `by: 'pointer'`.
+The `pointerup` event moves the members into the admitted host under the point with `by: 'pointer'`.
 A release outside every admitted host, or over a refused host, ends without a DOM move. A crossing
 emits the native path's events: `start` and `end` on the source host and the cancelable `move` on
-the target host, and the target host writes the `Moved to LIST, position N of M` announcement. A
+the target host, and the target host writes the verified position or group-range announcement. A
 `pointercancel` event, a `lostpointercapture` event on the source host before `pointerup`, Escape,
-and `end()` end the session with `moved: false`, release the capture, and clear the hovered host.
+and `end()` request no further member move, release the capture, and clear the hovered host.
+The terminal outcome is `unchanged` when the original orders survive, or `interrupted` otherwise.
 The `end(true)` call, which the plugin makes for every native `drop` and `dragend` event, ends a
 native session and leaves a touch or pen session and its hovered host in place. Teardown removes
 the session attributes, clears the hovered host, and releases the capture without an `end` event,
 as it does for every session. A `dragstart` event that arrives while a touch or pen session is
 armed is prevented. The `--backward` and `--forward` command buttons remain a transfer that needs
-no drag. No floating preview follows the pointer: the source stays in place and carries
-`data-vn-dragging`, and the insertion line marks the slot.
+no drag. No floating preview follows the pointer: every source member stays in place and carries
+`data-vn-dragging` until movement, and the insertion line marks the slot.
 
 Each `pointermove` event scrolls one container on each axis while the pointer sits in that
 container's edge zone. For each axis, the walk starts at the element under the finger or pen and
@@ -1836,16 +1887,17 @@ reach.
 
 The touch and pen path needs `touch-action: none` on the handle, from the `./styles` sheet or from
 your own rule. Without it, the browser pans the page, fires `pointercancel`, and the session ends
-with `moved: false`. Real Android behavior is unestablished; see the Android row in Native
+with `outcome: 'unchanged'` when the original order survives. Real Android behavior is unestablished; see the Android row in Native
 departures.
 
-The host receives these events through the shared `emitEvent` dispatcher.
+The host receives these events through the shared `emitEvent` dispatcher. An admitted session
+emits one start, at most one move and commit, and one end; destruction suppresses the end.
 
-| Event           | Detail                               | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start.vn.drag` | `item`                               | Fires on the source host before a pointer or keyboard grab or a command move. Prevention refuses the session.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `move.vn.drag`  | `item`, `source`, `from`, `to`, `by` | Fires on the target host before each DOM move. `source` is the host the item leaves, which is the event's host for a move within one list. The indexes are zero-based; `from` indexes the source and `to` is the insertion index in the target after removing the item from its old slot. `by` is `pointer` on the native path and on the touch and pen path, and `keyboard` or `command` otherwise. Prevention leaves both hosts unchanged and ends the session on the source host with `moved: false`, so a data-owning application can prevent and render its own order. |
-| `end.vn.drag`   | `item`, `moved`                      | Fires on the source host after an admitted session ends, including a refused drop or native `dragend`. A native `drop` or `dragend` event ends no touch or pen session. `moved` reports whether the controller moved the item.                                                                                                                                                                                                                                                                                                                                              |
+| Event           | Detail                                            | Behavior                                                                                                                                                                                                                                                                                                                            |
+| --------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.drag` | `anchor`, `members`                               | Fires on the source before admission. Ordered membership is frozen; prevention refuses the session.                                                                                                                                                                                                                                 |
+| `move.vn.drag`  | `anchor`, `members`, `source`, `from`, `to`, `by` | Fires on the target before movement. The readonly `from` array holds original source indexes; `to` is the target slot after removing all members. Prevention withholds controller movement and commit, without rolling back listener changes.                                                                                       |
+| `end.vn.drag`   | `anchor`, `members`, `outcome`                    | Fires on the source after an admitted session. `moved` means the accepted complete order was verified; `unchanged` means the original participating orders survived; `interrupted` means acceptance failed and an order differs. Native `drop` and `dragend` leave touch and pen sessions active. Destruction suppresses the event. |
 
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
@@ -1866,13 +1918,21 @@ grab, end, pointer press, keyboard, and command routes take a direct child.
 
 For application-owned ordering, pass a shared `commit` callback to `createDragPlugin` before
 booting the scope. Every direct child carries a unique nonempty `data-vn-key`. The callback
-receives a frozen `DragProposal` after the cancelable move event. Update the model and render
-the proposed source and target orders synchronously, then return true. Returning false refuses
-the move. A true return only produces a successful end and announcement when the resulting
-keys match the proposal. Preserve keyed nodes to retain control state; the controller restores
-focus to a retained descendant, or the replacement moved row when that row can receive focus.
+receives one frozen `DragProposal` after an unprevented move event. Its `anchor` is the grabbed
+key, `keys` contains the members in source order, and `from` contains their original source
+indexes. `source` and `target` identify the hosts; `to` is the target slot after removing all
+members, and `before` is the following unselected key or `undefined` when appending. `by` names
+the input. Remove all proposed keys from the source and insert them together in the target.
+Render those complete orders synchronously, then return true. Returning false refuses acceptance.
+A true return produces `outcome: 'moved'` and an announcement only after both rendered key orders
+match exactly. Preserve keyed nodes to retain control state; the controller restores a retained
+focused descendant, or the replacement anchor's draggable descendant or focusable row.
 The callback owns its changes, including recovery after rejection or an exception; Drag does
-not roll them back. Async persistence follows the application commit rather than becoming
+not roll them back. Both controllers reject reentrant movement while the move event, commit,
+and DOM reactions run. DOM-owned movement checks each intermediate projection and the final
+order; interference stops the remaining moves without promising rollback. A reentrant `end()`
+waits for mutation to unwind before notifying; destruction releases resources immediately and
+suppresses notification. Async persistence follows the application commit rather than becoming
 another ordering owner.
 
 Model-owned peers must share the same callback. They never transfer to a DOM-owned list or an
@@ -1887,12 +1947,12 @@ The module exposes these data attributes, and the `./styles` sheet paints each o
 | ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data-vn-drag`     | Host                            | Presence boots the composed plugin; equal non-empty values form a group.                                                                                                                                      |
 | `data-vn-key`      | Direct child in model ownership | Stable nonempty identity, unique across the participating lists.                                                                                                                                              |
-| `data-vn-dragging` | Source item                     | Empty while the item is grabbed; removed when the session ends.                                                                                                                                               |
-| `data-vn-insert`   | Item adjacent to the slot       | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent for the source's own slot.                                                                                                      |
+| `data-vn-dragging` | Every source member             | Empty during the admitted session; removed when the session ends.                                                                                                                                             |
+| `data-vn-insert`   | Item adjacent to the slot       | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent when the complete projected order is unchanged.                                                                                 |
 | `data-vn-over`     | Host                            | Empty while an admitted drag is over the host; removed on an outside leave or session end. Sessions share it: when two hover one host, the end or departure of either removes it until the other's next move. |
 
 An empty host refuses external drags and drags from outside its group. An empty group host accepts
-an item from its group at index 0 on either path, as the
+the prepared members from its group at index 0 on either path, as the
 `drops by touch into an empty group host and names the target in the announcement` case pins for
 the touch and pen path.
 
@@ -1908,7 +1968,7 @@ variant classes, where `KEY` names a key of Bootstrap's `$theme-colors` map. Eac
 | Selectors                                                                      | Layer         | Result                                                                                                                                                                                                               |
 | ------------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `[data-vn-drag] > [draggable='true']`, `[data-vn-drag] > * [draggable='true']` | `surfaces`    | A handle inside a host item takes `cursor: grab`, `touch-action: none`, and `user-select: none`. A handle inside an `[aria-disabled='true']` item takes `cursor: default`.                                           |
-| `[data-vn-drag] > [data-vn-dragging]`                                          | `composables` | The source item takes `opacity: var(--vn-drag-opacity)` through the `transition` mixin, which writes `transition: none` under `prefers-reduced-motion: reduce`.                                                      |
+| `[data-vn-drag] > [data-vn-dragging]`                                          | `composables` | Each source member takes `opacity: var(--vn-drag-opacity)` through the `transition` mixin, which writes `transition: none` under `prefers-reduced-motion: reduce`.                                                   |
 | `[data-vn-drag] > [data-vn-insert]`                                            | `composables` | The item's `::after` pseudo-element draws the line as a border of `--vn-drag-size` on the edge the attribute names. It is absolutely positioned, takes no pointer events, and stacks over `.list-group-item.active`. |
 | `[data-vn-drag]:not([data-vn-drag='']):not(:has(> *))`                         | `surfaces`    | An empty group host takes a `min-block-size` of one list-group item's content height, so it keeps an area that can receive a drop.                                                                                   |
 | `[data-vn-drag][data-vn-over]`                                                 | `composables` | The host takes a background of the line color mixed with `transparent` in the `oklab` space.                                                                                                                         |
@@ -1924,7 +1984,7 @@ component-scoped properties on the `[data-vn-drag]` host, and you can override e
 | ------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
 | `--vn-drag-color`   | None on a host without a `drag-KEY` class | The color of the insertion line, the over tint, and the empty-host outline |
 | `--vn-drag-size`    | `calc(var(--bs-border-width) * 2)`        | The width of the insertion line and the empty-host outline                 |
-| `--vn-drag-opacity` | `0.5`                                     | The opacity of the source item                                             |
+| `--vn-drag-opacity` | `0.5`                                     | The opacity of each source member                                          |
 
 The line color resolves on the item through
 `var(--vn-drag-color, var(--bs-list-group-active-bg, var(--bs-primary)))`, and the over tint and
@@ -2069,7 +2129,7 @@ crossing key keeps its default. The `refuses a touch drop on a host of another g
 `refuses a touch drop on a group host nested inside the moved item`, and
 `refuses a touch drop on a host of another group nested in a sibling item` cases read the touch and
 pen path's refusals: the refused host takes no over state, nothing moves, and the source host ends
-with `moved: false`. The [purity proof](../tests/src/browser/index.test.ts)
+with `outcome: 'unchanged'`. The [purity proof](../tests/src/browser/index.test.ts)
 reads every Bootstrap implementation file and pins the Bootstrap plugin order. The
 [factory proof](../tests/src/browser/factories.test.ts) covers configured identity and owned-output
 cleanup.
@@ -2139,7 +2199,7 @@ those proofs don't establish.
 | --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished. | See the [controller proofs](../tests/src/browser/Wake.test.ts).                                                                                                                  |
 | Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                         | See the [routing proofs](../tests/src/browser/plugins.test.ts).                                                                                                                  |
-| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `moved: false`.                    | The injected key reaches no document listener and doesn't cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation isn't established by that reading.                   | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/plugins.test.ts). |
+| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `outcome: 'unchanged'`.            | The injected key reaches no document listener and doesn't cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation isn't established by that reading.                   | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/plugins.test.ts). |
 | Touch dragging on Android                           | Real Android touch input              | No counterpart                                                    | Unestablished.                                                                                       | No device proof ran. Emulated touch through the browser protocol under desktop Chromium 141 and 153 is the proof that exists, and it can't show a device's gesture, scroll, or long-press handling.                                   | `reorders by touch with start, move, and end while the source keeps its place`; see the [module proofs](../tests/src/browser/Drag.test.ts).                                      |
 | Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key doesn't exit fullscreen. Physical Escape isn't established by this reading.                                                                                                                                          | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                              |
 | Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                        |
@@ -2688,7 +2748,7 @@ statement before it imports anything; see
 
 The browser showcase opens on Overview with “Bootstrap. Put to work.” and the actual Board.
 An empty hash or `#overview` shows that opening; `#board` shows the same mounted Board without it.
-Settings, Records, Files, Reference, and each retained reference section have focused destinations.
+Settings, Records, Workspace, Files, Reference, and each retained reference section have focused destinations.
 Board and Records hold sample data for one page session. Settings saves real workspace preferences
 on this device through versioned IndexedDB. The built Bootstrap and Veneer sheets precede the
 app-owned workbench stylesheet, which treats the app shell and tasks while published specimens
@@ -2696,8 +2756,13 @@ retain their own cascade. See [design decisions](../DESIGN.md) and the
 [behavior contract](../UX-CONTRACT.md) for composition and ownership.
 
 Board's Plan a release task retains card identity through a shared synchronous Drag commit,
-cross-column moves, empty targets, keyboard movement, and grouped Order and Stage buttons. Column
-counts derive from accepted cards; disabled boundary commands remain visible. Add and Edit use the
+cross-column moves, empty targets, keyboard movement, and Order and Stage buttons. Labelled native
+checkboxes select cards within one stage; checking a card in another stage replaces the selection.
+Clear selection removes it. A selected anchor moves the ordered group; an unselected anchor moves
+alone. Checked identities survive accepted transfers. Previous/Next cross the selected span and
+First/Last compact it at an edge. Column counts derive from accepted cards; disabled boundary
+commands remain visible. Group feedback reports the accepted card count, stage, and occupied
+positions; interrupted movement requests a position check and retry. Add and Edit use the
 Bootstrap modal. Settings' Workspace preferences task borrows a Form document through its native
 binding. Form owns values, validation, touched and dirty state, reset, and submitted receipts;
 Settings owns device persistence and acknowledges a receipt only after its readwrite transaction
@@ -2714,6 +2779,36 @@ Records' Review the work task delegates row data, sorting,
 filtering, selection, expansion, and pagination to Table managers. Stable record IDs remain visible,
 and selection persists across pages. Bulk review updates the session rows and enables Undo;
 Reset example restores the sample.
+
+Workspace at `#workspace` composes `@orkestrel/workspace` saved text and a Form draft for one
+page session through the app-private Documents class. It starts with release-notes.txt,
+accessibility-checklist.txt, and handoff.txt. New document opens a Bootstrap modal with an editable
+unused `untitled-N.txt` name. Names are trimmed, nonblank, case-sensitive session keys without
+slash or backslash. Create and Rename document refuse collisions before writing or moving.
+Remove document confirms the selected name and saved-text loss, then selects the nearest
+surviving document or exposes New document when none remain.
+
+Save changes writes the submitted Form receipt synchronously, verifies saved text, and accepts
+that receipt as the baseline. Empty text is valid. A failure keeps the draft and offers the same
+Save changes action for retry; a later edit stays dirty if it occurs during the write. Discard
+changes restores the last acknowledged text. Dirty or preparing drafts withhold choosing another
+document, creating, renaming, and removing; Workspace status explains Save/Discard recovery.
+Contents navigation retains the mounted draft. Closing or reloading the page clears the session.
+There is no filesystem, directory, binary import, or persistence binding.
+
+Find in saved text performs literal case-insensitive content search through Workspace, excluding
+names and unsaved edits. Repeated matches appear as one document in insertion order. Search waits
+for composition to end; Clear saved-text search restores the list immediately. A filtered-out
+selected document keeps its editor. Successful create, rename, and removal clear the query.
+Workspace uses `row g-4` with `col-12 col-lg-4` navigation and `col-12 col-lg-8` editing. It stacks
+below lg and retains page scrolling. Document navigation wraps names and scrolls within a 28rem
+maximum height; the textarea starts at 14 rows, and Expand editor changes it to 28 rows until
+Reduce editor restores it. Pane resizing remains in Files. See the
+[Documents proofs](../tests/app/browser/Documents.test.ts).
+
+Workspace `0.0.12` is an exact development dependency consumed only by the application; Veneer
+publishes no Workspace wrapper. Retained Form, Table, and Test local candidates establish local
+integration only. Registry reproduction and publication remain separate work.
 
 Files composes Intake and Splitter in a full-width destination. Add files is a visible native
 multiple file input for PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch.
@@ -2756,7 +2851,8 @@ settles after device preferences load or report a visible load error. Teardown r
 bindings before their application-owned documents. A persisted pagehide retains the composition.
 Native hash links, repeated links, and Back/Forward select mounted destinations without recreating
 their models. Board order, Settings drafts and pending receipts, and Records filters, selection,
-and details survive in-app navigation. Files retains its list, selection, ratio, and collapse state.
+and details survive in-app navigation. Workspace retains its saved text, selected editor, search,
+and draft. Files retains its list, selection, ratio, and collapse state.
 Inactive outer wrappers use `hidden` to withhold their
 rendering, accessibility, and Tab stops. The destination title precedes “Veneer showcase” in the
 document title. Section-local anchors reveal their owning destination; the skip link focuses the
@@ -2770,8 +2866,10 @@ restores its committed fragment. Reference releases acquired fullscreen and wake
 departure, pauses cycling carousels while hidden, and refreshes Scrollspy on reveal. Superseded
 arrivals cannot apply their focus change. See the
 [navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
-fullscreen, and offscreen-save cases. The 2026-10-11 redesign passed independent rendered review
-and the complete local project gates. Registry publication remains deferred.
+fullscreen, and offscreen-save cases. The earlier 2026-10-11 redesign passed independent rendered review
+and the complete local project gates before grouped movement and Workspace were added. Their
+integrated audit, journey acceptance, and tree-wide verification remain pending. Registry
+publication remains deferred.
 
 The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
 Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
@@ -2820,9 +2918,11 @@ root attributes and inline style.
 
 ### Contents
 
-One searchable navigation includes Overview, Board, Settings, Records, Reference, and every
+One searchable navigation includes Overview, Board, Settings, Records, Workspace, Files, Reference, and every
 retained reference section. Task destinations also expose their example links and links into the
-reference.
+reference. The Files link includes the visible hint Resizable and collapsible panes, so searches
+for panes, resizable, or collapsible find that destination. Its heading, example link, and `#files`
+hash keep the Files name.
 Find a section filters only the navigation; Clear search restores it. Empty search results are
 announced without hiding the current task. Native hash links mark their destination with
 `aria-current="location"`.
