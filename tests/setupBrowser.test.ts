@@ -24,6 +24,7 @@ import {
 	enterShowcaseRegion,
 	DOCUMENT_WIDTHS,
 	PANE_TERMS,
+	BOARD_INPUTS,
 	readReferenceIsolation,
 	readPanelLengths,
 	buildConflict,
@@ -418,6 +419,8 @@ describe('showcase mount', () => {
 	it('declares document layout widths and visible pane discovery queries', () => {
 		expect(DOCUMENT_WIDTHS).toEqual([1280, 390, 320])
 		expect(PANE_TERMS).toEqual(['panes', 'resizable', 'collapsible'])
+		expect(BOARD_INPUTS).toEqual(['mouse', 'touch', 'pen'])
+		expect(Object.isFrozen(BOARD_INPUTS)).toBe(true)
 		expect(Object.isFrozen(DOCUMENT_WIDTHS)).toBe(true)
 		expect(Object.isFrozen(PANE_TERMS)).toBe(true)
 	})
@@ -447,6 +450,14 @@ describe('showcase mount', () => {
 
 	it('enters a specimen through visible navigation and leaves an active region mounted', async () => {
 		await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+		expect(document.title).toBe('Overview · Veneer showcase')
+		await enterShowcaseRegion('Board')
+		expect(location.hash).toBe('#board')
+		expect(document.title).toBe('Board · Veneer showcase')
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		expect(isRendered(board)).toBe(true)
+		await enterShowcaseRegion('Board')
+		expect(page.getByRole('region', { name: 'Plan a release', exact: true }).element()).toBe(board)
 		await enterShowcaseRegion('Live examples')
 		expect(location.hash).toBe('#live-components')
 		const region = page.getByRole('region', { name: 'Live examples', exact: true }).element()
@@ -1108,7 +1119,7 @@ describe('component statechart setup', () => {
 	it('scopes a navigation toggle and refuses ambiguous or hidden controls', async () => {
 		try {
 			const root = render(
-				'<nav aria-label="Harbor"><button>Toggle navigation</button></nav><nav aria-label="Notes"><button>Toggle navigation</button></nav>',
+				'<nav aria-label="Harbor"><button>Toggle navigation</button><a href="#navigation-fixture">Workspace</a></nav><nav aria-label="Notes"><button>Toggle navigation</button><a href="#navigation-fixture">Workspace</a></nav>',
 			)
 			teardown.add(() => root.remove())
 			const recorder = createRecorder<readonly [Event]>()
@@ -1127,6 +1138,16 @@ describe('component statechart setup', () => {
 			control.setAttribute('hidden', '')
 			await expect(clickNavigationControl('Notes', 'Toggle navigation')).rejects.toThrow(
 				'Navigation "Notes" has 0 reachable buttons named "Toggle navigation"',
+			)
+			await clickNavigationControl('Notes', 'Workspace', 'link')
+			expect(recorder.calls.at(-1)?.[0].target).toBe(
+				navigation.getByRole('link', { name: 'Workspace', exact: true }).element(),
+			)
+			expect(recorder.calls.at(-1)?.[0].isTrusted).toBe(true)
+			const link = navigation.getByRole('link', { name: 'Workspace', exact: true }).element()
+			link.setAttribute('hidden', '')
+			await expect(clickNavigationControl('Notes', 'Workspace', 'link')).rejects.toThrow(
+				'Navigation "Notes" has 0 reachable links named "Workspace"',
 			)
 		} finally {
 			await parkShowcasePointer()

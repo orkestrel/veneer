@@ -14,6 +14,7 @@ import {
 	clickAccessible,
 	clickAccessibleWithin,
 	chooseAccessible,
+	fillAccessible,
 	createHarness,
 	createJournal,
 	createPortfolio,
@@ -68,6 +69,9 @@ import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
 	BODY_BACKGROUNDS,
+	BOARD_INPUTS,
+	DOCUMENT_WIDTHS,
+	PANE_TERMS,
 	applyTheme,
 	COMPONENT_TABLES,
 	COMPONENT_WAIT,
@@ -103,6 +107,8 @@ import {
 	REFERENCE_PROPERTIES,
 	openContents,
 	clickContents,
+	clickDialogControl,
+	clickNavigationControl,
 	collectOverlays,
 	countDialogs,
 	destroyShowcase,
@@ -112,6 +118,8 @@ import {
 	waitForPaint,
 	isCDPSender,
 	sendTouch,
+	sendPen,
+	releaseNativeDrag,
 	releaseTouch,
 	readCDPField,
 	deletePreferenceFixture,
@@ -149,6 +157,16 @@ const STATES: readonly string[] = Object.freeze([
 	...SECTIONS.map(({ id }) => id),
 	'reference-composition',
 	'board-screen',
+	'board-selection',
+	'board-group-moved',
+	'workspace-clean',
+	'workspace-dirty',
+	'workspace-search-empty',
+	'workspace-rename-collision',
+	'workspace-remove-confirmation',
+	'workspace-empty',
+	'workspace-recovered',
+	'files-pane-result',
 	'card-editor-screen',
 	'settings-screen',
 	'records-screen',
@@ -205,9 +223,833 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('moves a noncontiguous Board selection in stable order through commands and Alt keys', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Board')
+		expect(readPerception('Plan a release')).toContain('No cards selected.')
+		expect(readRefusal('button', 'Clear selection')).toBe(
+			'Interactive target "Clear selection" is not visible and focus-reachable',
+		)
+		await traverseAccessible('Select Review navigation labels')
+		await pressKeys(' ')
+		await waitForState('checkbox', 'Select Review navigation labels', 'checked')
+		expect(readStates(resolveRendered('checkbox', 'Select Walk the keyboard flow'))).not.toContain(
+			'checked',
+		)
+		expect(readPerception('Plan a release')).toContain('1 card selected in Planned.')
+		await clickAccessible('checkbox', 'Select Test preference recovery')
+		await waitForState('checkbox', 'Select Review navigation labels', 'checked', { absent: true })
+		expect(readPerception('Plan a release')).toContain('1 card selected in In progress.')
+		await clickAccessible('button', 'Clear selection')
+		await waitForState('checkbox', 'Select Test preference recovery', 'checked', { absent: true })
+		expect(readPerception('Plan a release')).toContain('No cards selected.')
+		await clickAccessible('button', 'Add card')
+		await waitForCondition(
+			'add card editor opens',
+			() =>
+				countDialogs('Add card') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Card title' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await typeAccessible('Card title', 'Verify grouped movement')
+		await clickDialogControl('Add card', 'Save card')
+		await waitForText(
+			'added group fixture',
+			() => readPerception('Board status'),
+			'Verify grouped movement added.',
+			{ exact: true },
+		)
+		await waitForCondition(
+			'card editor closes',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Edit Verify grouped movement' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await clickAccessible('checkbox', 'Select Verify grouped movement')
+		await clickAccessible('checkbox', 'Select Review navigation labels')
+		expect(readPerception('Plan a release')).toContain('2 cards selected in Planned.')
+		await PORTFOLIO.place('board-selection')
+		placed.add('board-selection')
+		await clickAccessible('button', 'Next stage Verify grouped movement')
+		await waitForText(
+			'ordered command group arrives',
+			() => readPerception('Board status'),
+			'2 cards moved to In progress, positions 1–2.',
+			{ exact: true },
+		)
+		expect(
+			Array.from(
+				page.getByRole('list', { name: 'In progress', exact: true }).element().children,
+				readName,
+			),
+		).toEqual(['Review navigation labels', 'Verify grouped movement', 'Test preference recovery'])
+		expect(
+			Array.from(
+				page.getByRole('list', { name: 'Planned', exact: true }).element().children,
+				readName,
+			),
+		).toEqual(['Walk the keyboard flow'])
+		for (const name of ['Select Review navigation labels', 'Select Verify grouped movement'])
+			await waitForState('checkbox', name, 'checked')
+		expect(document.activeElement).toBe(
+			resolveRendered('button', 'Next stage Verify grouped movement'),
+		)
+		await traverseAccessible('Move Verify grouped movement')
+		await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+		await waitForText(
+			'ordered keyboard group arrives',
+			() => readPerception('Board status'),
+			'2 cards moved to Complete, positions 1–2.',
+			{ exact: true },
+		)
+		expect(
+			Array.from(
+				page.getByRole('list', { name: 'Complete', exact: true }).element().children,
+				readName,
+			),
+		).toEqual(['Review navigation labels', 'Verify grouped movement'])
+		expect(document.activeElement).toBe(resolveRendered('button', 'Move Verify grouped movement'))
+		expect(readPerception('Plan a release')).toContain('2 cards selected in Complete.')
+		await PORTFOLIO.place('board-group-moved')
+		placed.add('board-group-moved')
+		await clickAccessible('button', 'Next stage Walk the keyboard flow')
+		await waitForText(
+			'unselected anchor moves alone',
+			() => readPerception('Board status'),
+			'Walk the keyboard flow moved to In progress.',
+			{ exact: true },
+		)
+		expect(
+			Array.from(
+				page.getByRole('list', { name: 'In progress', exact: true }).element().children,
+				readName,
+			),
+		).toEqual(['Walk the keyboard flow', 'Test preference recovery'])
+		expect(readPerception('Plan a release')).toContain('2 cards selected in Complete.')
+		for (const name of ['Select Review navigation labels', 'Select Verify grouped movement'])
+			await waitForState('checkbox', name, 'checked')
+		JOURNAL.record(
+			'observe',
+			'Board grouped accessibility',
+			describeTree(page.getByRole('region', { name: 'Plan a release', exact: true }).element()),
+		)
+		JOURNAL.record(
+			'observe',
+			'Board grouped focus',
+			describeFocus(page.getByRole('region', { name: 'Plan a release', exact: true }).element()),
+		)
+		JOURNAL.record('move', 'Board noncontiguous group', readPerception('Board status'))
+	}, 120_000)
+
+	it.each(BOARD_INPUTS)(
+		'moves a selected Board group to an empty stage through trusted %s input',
+		async (input) => {
+			await buildJourney(OWN, false)
+			await clickContents('Board')
+			await clickAccessible('checkbox', 'Select Review navigation labels')
+			await clickAccessible('checkbox', 'Select Walk the keyboard flow')
+			const session: unknown = cdp()
+			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+			try {
+				await page.viewport(1280, 800)
+				await waitForPaint()
+				await traverseAccessible('Move Walk the keyboard flow')
+				const grip = resolveAccessible('button', 'Move Walk the keyboard flow')
+				const destination = page.getByRole('list', { name: 'Complete', exact: true }).element()
+				const handle = grip.getBoundingClientRect()
+				const target = destination.getBoundingClientRect()
+				if (input === 'mouse')
+					await userEvent.dragAndDrop(grip, destination, {
+						targetPosition: { x: target.width / 2, y: target.height / 2 },
+					})
+				else {
+					if (input === 'touch') {
+						await session.send('Emulation.setTouchEmulationEnabled', {
+							enabled: true,
+							maxTouchPoints: 1,
+						})
+						await sendTouch(session, 'touchStart', grip, {
+							x: handle.width / 2,
+							y: handle.height / 2,
+						})
+					} else
+						await sendPen(session, 'mousePressed', grip, {
+							x: handle.width / 2,
+							y: handle.height / 2,
+						})
+					for (const fraction of [0.25, 0.5, 0.75, 1]) {
+						const point = {
+							x:
+								handle.width / 2 +
+								(target.left + target.width / 2 - handle.left - handle.width / 2) * fraction,
+							y:
+								handle.height / 2 +
+								(target.top + target.height / 2 - handle.top - handle.height / 2) * fraction,
+						}
+						if (input === 'touch') await sendTouch(session, 'touchMove', grip, point)
+						else await sendPen(session, 'mouseMoved', grip, point)
+					}
+					if (input === 'touch') await sendTouch(session, 'touchEnd')
+					else
+						await sendPen(session, 'mouseReleased', destination, {
+							x: target.width / 2,
+							y: target.height / 2,
+						})
+				}
+				await waitForText(
+					'native group arrives',
+					() => readPerception('Board status'),
+					'2 cards moved to Complete, positions 1–2.',
+					{ exact: true },
+				)
+				expect(Array.from(destination.children, readName)).toEqual([
+					'Review navigation labels',
+					'Walk the keyboard flow',
+				])
+				expect(
+					page.getByRole('list', { name: 'Planned', exact: true }).element().children,
+				).toHaveLength(0)
+				for (const name of ['Select Review navigation labels', 'Select Walk the keyboard flow'])
+					await waitForState('checkbox', name, 'checked')
+				expect(document.activeElement).toBe(
+					resolveRendered('button', 'Move Walk the keyboard flow'),
+				)
+				JOURNAL.record(
+					'move',
+					`Board trusted ${input}`,
+					`${innerWidth}x${innerHeight}: ${readPerception('Board status')}`,
+				)
+			} finally {
+				if (input === 'touch') await releaseTouch(session)
+				else await releaseNativeDrag(session)
+				await page.viewport(OWN.width, OWN.height)
+			}
+		},
+		120_000,
+	)
+
+	it('edits Workspace saved text repeatedly and recovers dirty drafts through Save and Discard', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickNavigationControl('Examples', 'Workspace', 'link')
+		await waitForText('Workspace example arrival', () => document.title, `Workspace · ${TITLE}`, {
+			exact: true,
+		})
+		expect(location.hash).toBe('#workspace')
+		expect(readPerception('Write session documents')).toContain(
+			'Documents live in this page session. Closing the page clears them.',
+		)
+		expect(readPerception('Workspace status')).toBe('No unsaved changes.')
+		await traverseAccessible('Find in saved text')
+		await traverseAccessible('Document text')
+		expect(readValue('textbox', 'Document text')).toBe(
+			'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
+		)
+		await PORTFOLIO.place('workspace-clean')
+		placed.add('workspace-clean')
+		await typeAccessible(
+			'Document text',
+			'Acknowledged release\nRepeated text and repeated text.\nLiteral [release].',
+		)
+		await waitForText(
+			'dirty document recovery',
+			() => readPerception('Workspace status'),
+			'Unsaved changes. Save changes or Discard changes before choosing, creating, renaming, or removing another document.',
+			{ exact: true },
+		)
+		for (const name of [
+			'accessibility-checklist.txt',
+			'handoff.txt',
+			'New document',
+			'Rename document',
+			'Remove document',
+		])
+			expect(readRefusal('button', name)).toBe(
+				`Interactive target "${name}" is not visible and focus-reachable`,
+			)
+		expect(readRefusal('button', 'Save changes')).toBeUndefined()
+		expect(readRefusal('button', 'Discard changes')).toBeUndefined()
+		await PORTFOLIO.place('workspace-dirty')
+		placed.add('workspace-dirty')
+		JOURNAL.record(
+			'observe',
+			'Workspace dirty tree and focus',
+			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
+		)
+		await clickContents('Board')
+		await clickContents('Workspace')
+		expect(readValue('textbox', 'Document text')).toBe(
+			'Acknowledged release\nRepeated text and repeated text.\nLiteral [release].',
+		)
+		await traverseAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await pressKeys('{Enter}')
+		await waitForText(
+			'session text saved',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		expect(readRefusal('button', 'Discard changes')).toBe(
+			'Interactive target "Discard changes" is not visible and focus-reachable',
+		)
+		await typeAccessible('Document text', 'Second acknowledged baseline')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'repeated save acknowledged',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		await typeAccessible('Document text', 'Discard this later draft')
+		await clickAccessibleWithin('Write session documents', 'button', 'Discard changes')
+		expect(readValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
+		expect(readPerception('Workspace status')).toBe('Changes discarded.')
+		await typeAccessible('Document text', '')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'empty save acknowledged',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		await typeAccessible('Document text', 'Discard to empty')
+		await clickAccessibleWithin('Write session documents', 'button', 'Discard changes')
+		expect(readValue('textbox', 'Document text')).toBe('')
+		await clickAccessible('button', 'handoff.txt')
+		await clickAccessible('button', 'release-notes.txt')
+		expect(readValue('textbox', 'Document text')).toBe('')
+		const workspace = page
+			.getByRole('region', { name: 'Write session documents', exact: true })
+			.element()
+		JOURNAL.record('observe', 'Workspace accessibility', describeTree(workspace))
+		JOURNAL.record('observe', 'Workspace focus order', describeFocus(workspace))
+		JOURNAL.record(
+			'save',
+			'Workspace repeated and empty saved text',
+			readPerception('Workspace status'),
+		)
+	}, 120_000)
+
+	it('finds literal saved Workspace text once per document while retaining a filtered editor', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Workspace')
+		await typeAccessible('Find in saved text', 'KEYBOARD FOCUS')
+		expect(readPerception('Document search results')).toBe('2 documents match saved text')
+		expect(
+			page
+				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('button')
+				.elements()
+				.map(readName),
+		).toEqual(['release-notes.txt', 'accessibility-checklist.txt'])
+		await typeAccessible('Document text', 'Draft-only token')
+		await typeAccessible('Find in saved text', 'Draft-only token')
+		expect(readPerception('Document search results')).toBe(
+			'No saved text matches. Clear your search to see all documents.',
+		)
+		expect(readValue('textbox', 'Document text')).toBe('Draft-only token')
+		await PORTFOLIO.place('workspace-search-empty')
+		placed.add('workspace-search-empty')
+		JOURNAL.record(
+			'observe',
+			'Workspace saved-text no-results',
+			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
+		)
+		await clickAccessible('button', 'Clear saved-text search')
+		expect(readValue('searchbox', 'Find in saved text')).toBe('')
+		expect(readPerception('Document search results')).toBe('3 saved documents')
+		await typeAccessible('Document text', 'Literal [release]\nLiteral [release]\nOther saved line')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'search baseline saved',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		await typeAccessible('Find in saved text', '[RELEASE]')
+		expect(readPerception('Document search results')).toBe('1 document matches saved text')
+		expect(
+			page
+				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('button')
+				.elements()
+				.map(readName),
+		).toEqual(['release-notes.txt'])
+		await typeAccessible('Find in saved text', 'release-notes.txt')
+		expect(readPerception('Document search results')).toBe(
+			'No saved text matches. Clear your search to see all documents.',
+		)
+		await typeAccessible('Find in saved text', 'Handoff')
+		expect(
+			page
+				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('button')
+				.elements()
+				.map(readName),
+		).toEqual(['handoff.txt'])
+		expect(readValue('textbox', 'Document text')).toBe(
+			'Literal [release]\nLiteral [release]\nOther saved line',
+		)
+		await clickAccessible('button', 'Clear saved-text search')
+		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
+		JOURNAL.record(
+			'search',
+			'Workspace saved literal text',
+			readPerception('Document search results'),
+		)
+	}, 120_000)
+
+	it('creates and renames Workspace documents without clobbering a collision', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Workspace')
+		await clickAccessible('button', 'New document')
+		await waitForCondition(
+			'new document naming dialog opens',
+			() =>
+				countDialogs('New document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document name' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readValue('textbox', 'Document name')).toBe('untitled-1.txt')
+		await typeAccessible('Document name', '  accepted-name.txt  ')
+		await clickDialogControl('New document', 'Create document')
+		await waitForCondition(
+			'create dialog closes',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document text' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readPerception('Workspace status')).toBe('accepted-name.txt created.')
+		expect(readValue('textbox', 'Document text')).toBe('')
+		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document text'))
+		await typeAccessible('Document text', 'Created text survives a name collision')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'created saved text acknowledged',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		await clickAccessible('button', 'Rename document')
+		await waitForCondition(
+			'rename naming dialog opens',
+			() =>
+				countDialogs('Rename document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document name' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await typeAccessible('Document name', 'handoff.txt')
+		await clickDialogControl('Rename document', 'Rename document')
+		expect(
+			page
+				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('button', { name: 'accepted-name.txt', exact: true })
+				.elements(),
+		).toHaveLength(1)
+		expect(
+			page
+				.getByRole('navigation', { name: 'Documents', exact: true })
+				.getByRole('button', { name: 'handoff.txt', exact: true })
+				.elements(),
+		).toHaveLength(1)
+		await waitForText(
+			'rename collision is refused',
+			() => readPerception('Rename document'),
+			'A document with this name already exists. Choose another name.',
+		)
+		expect(readValue('textbox', 'Document name')).toBe('handoff.txt')
+		await PORTFOLIO.place('workspace-rename-collision')
+		placed.add('workspace-rename-collision')
+		JOURNAL.record(
+			'observe',
+			'Workspace rename collision tree and focus',
+			`${describeTree(page.getByRole('dialog', { name: 'Rename document', exact: true }).element())}\n${describeFocus(page.getByRole('dialog', { name: 'Rename document', exact: true }).element())}`,
+		)
+		await clickDialogControl('Rename document', 'Cancel')
+		await waitForCondition(
+			'collision dialog canceled',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Rename document' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+		await clickAccessible('button', 'handoff.txt')
+		expect(readValue('textbox', 'Document text')).toBe(
+			'Handoff\nShare the release notes with the next reviewer.\nConfirm that saved documents are ready for the handoff.',
+		)
+		await clickAccessible('button', 'accepted-name.txt')
+		expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+		await clickAccessible('button', 'Rename document')
+		await waitForCondition(
+			'successful rename dialog opens',
+			() =>
+				countDialogs('Rename document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document name' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await typeAccessible('Document name', '  renamed-name.txt  ')
+		await clickDialogControl('Rename document', 'Rename document')
+		await waitForCondition(
+			'rename dialog closes',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Rename document' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readPerception('Workspace status')).toBe('Document renamed to renamed-name.txt.')
+		expect(readRefusal('button', 'accepted-name.txt')).toBe(
+			'No interactive element has the accessible name "accepted-name.txt"',
+		)
+		expect(readStates(resolveRendered('button', 'renamed-name.txt'))).toContain('current')
+		expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
+		JOURNAL.record('rename', 'Workspace collision and success', readPerception('Workspace status'))
+	}, 120_000)
+
+	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Workspace')
+		await clickAccessible('button', 'Remove document')
+		await waitForCondition(
+			'remove confirmation opens',
+			() =>
+				countDialogs('Remove document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Cancel' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readPerception('Remove document')).toContain(
+			'Remove release-notes.txt? Its saved text will be removed from this page session. This cannot be undone.',
+		)
+		expect(readFocus()).toBe('Cancel')
+		await PORTFOLIO.place('workspace-remove-confirmation')
+		placed.add('workspace-remove-confirmation')
+		JOURNAL.record(
+			'observe',
+			'Workspace removal confirmation tree and focus',
+			`${describeTree(page.getByRole('dialog', { name: 'Remove document', exact: true }).element())}\n${describeFocus(page.getByRole('dialog', { name: 'Remove document', exact: true }).element())}`,
+		)
+		await clickDialogControl('Remove document', 'Cancel')
+		await waitForCondition(
+			'removal canceled',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Remove document' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
+		for (const name of ['release-notes.txt', 'accessibility-checklist.txt', 'handoff.txt']) {
+			await clickAccessible('button', 'Remove document')
+			await waitForCondition(
+				'removal dialog opens',
+				() =>
+					countDialogs('Remove document') === 1 &&
+					document.activeElement !== null &&
+					readName(document.activeElement) === 'Cancel' &&
+					isReachable(document.activeElement),
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Remove document')).toContain(`Remove ${name}?`)
+			await clickDialogControl('Remove document', 'Remove document')
+			const destination =
+				name === 'release-notes.txt'
+					? 'accessibility-checklist.txt'
+					: name === 'accessibility-checklist.txt'
+						? 'handoff.txt'
+						: 'New document'
+			try {
+				await waitForCondition(
+					'confirmed removal closes and restores focus',
+					() =>
+						countDialogs() === 0 &&
+						document.activeElement !== null &&
+						readName(document.activeElement) === destination,
+					COMPONENT_WAIT,
+				)
+			} catch (cause) {
+				console.error('Workspace removal focus', {
+					name,
+					expected: destination,
+					active: document.activeElement?.outerHTML,
+					dialogs: countDialogs(),
+					overlays: collectOverlays().map((overlay) => overlay.outerHTML),
+					overflow: readStyle(document.body, 'overflow'),
+				})
+				throw cause
+			}
+			expect(readRefusal('button', name)).toBe(
+				`No interactive element has the accessible name "${name}"`,
+			)
+			expect(readPerception('Workspace status')).toBe(`${name} removed.`)
+			expect(readName(requireValue(document.activeElement))).toBe(destination)
+			await pressKeys('{Tab}')
+			expect(document.activeElement).not.toBe(document.body)
+		}
+		expect(readPerception('Write session documents')).toContain(
+			'No documents yet. Choose New document to start writing.',
+		)
+		expect(readPerception('Document search results')).toBe('0 saved documents')
+		expect(readRefusal('textbox', 'Document text')).toBe(
+			'Interactive target "Document text" is not visible and focus-reachable',
+		)
+		await PORTFOLIO.place('workspace-empty')
+		placed.add('workspace-empty')
+		JOURNAL.record(
+			'observe',
+			'Workspace empty tree and focus',
+			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
+		)
+		await traverseAccessible('New document')
+		await pressKeys('{Enter}')
+		await waitForCondition(
+			'empty recovery dialog opens',
+			() =>
+				countDialogs('New document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document name' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await clickDialogControl('New document', 'Create document')
+		await waitForCondition(
+			'empty recovery dialog closes',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document text' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		expect(readValue('textbox', 'Document text')).toBe('')
+		await typeAccessible('Document text', 'Recovered workspace text')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'empty recovery saved',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		await PORTFOLIO.place('workspace-recovered')
+		placed.add('workspace-recovered')
+		expect(readPerception('Document search results')).toBe('1 saved document')
+		JOURNAL.record(
+			'observe',
+			'Workspace recovered tree and focus',
+			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
+		)
+		JOURNAL.record(
+			'remove',
+			'Workspace confirmed empty recovery',
+			readPerception('Workspace status'),
+		)
+	}, 120_000)
+
+	it('keeps Workspace long names, text, actions, and Board selection usable at wide and narrow widths', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Workspace')
+		const name = `${'release-review-'.repeat(10)}notes.txt`
+		await clickAccessible('button', 'New document')
+		await waitForCondition(
+			'long-name dialog opens',
+			() =>
+				countDialogs('New document') === 1 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document name' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await fillAccessible('Document name', name)
+		await clickDialogControl('New document', 'Create document')
+		await waitForCondition(
+			'long-name dialog closes',
+			() =>
+				countDialogs() === 0 &&
+				document.activeElement !== null &&
+				readName(document.activeElement) === 'Document text' &&
+				isReachable(document.activeElement),
+			COMPONENT_WAIT,
+		)
+		await fillAccessible(
+			'Document text',
+			`${'Saved multiline review text.\n'.repeat(100)}Final saved line.`,
+		)
+		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await waitForText(
+			'long text saved',
+			() => readPerception('Workspace status'),
+			'Changes saved for this page session.',
+			{ exact: true },
+		)
+		try {
+			for (const width of DOCUMENT_WIDTHS) {
+				await page.viewport(width, OWN.height)
+				await waitForPaint()
+				const workspace = page
+					.getByRole('region', { name: 'Write session documents', exact: true })
+					.element()
+				const navigation = page
+					.getByRole('navigation', { name: 'Documents', exact: true })
+					.element()
+				const text = resolveRendered('textbox', 'Document text')
+				const heading = page.getByRole('heading', { name, exact: true }).element()
+				expect(workspace.scrollWidth).toBeLessThanOrEqual(workspace.clientWidth + 1)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1)
+				expect(navigation.scrollWidth).toBeLessThanOrEqual(navigation.clientWidth + 1)
+				expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1)
+				expect(Number.parseFloat(readStyle(text, 'font-size'))).toBeGreaterThanOrEqual(16)
+				expect(
+					width < 992
+						? navigation.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top
+						: navigation.getBoundingClientRect().right < heading.getBoundingClientRect().left,
+				).toBe(true)
+				await traverseAccessibleWithin('Write session documents', 'button', 'Expand editor')
+				await pressKeys('{Enter}')
+				await waitForState('button', 'Reduce editor', 'expanded')
+				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
+				await clickAccessible('button', 'Reduce editor')
+				await waitForState('button', 'Expand editor', 'collapsed')
+				for (const action of [
+					'New document',
+					'Rename document',
+					'Remove document',
+					'Save changes',
+				]) {
+					await traverseAccessibleWithin('Write session documents', 'button', action)
+					const button = resolveRendered('button', action)
+					expect(isReachable(button)).toBe(true)
+					expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(-1)
+					expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth + 1)
+				}
+				const contrast = buildContrast(4.5)
+				workspace.append(contrast.root)
+				try {
+					const subjects = [
+						heading,
+						text,
+						...page
+							.getByRole('navigation', { name: 'Documents', exact: true })
+							.getByRole('button')
+							.elements(),
+						resolveRendered('button', 'New document'),
+						resolveRendered('button', 'Rename document'),
+						resolveRendered('button', 'Remove document'),
+						resolveRendered('button', 'Save changes'),
+					]
+					for (const subject of subjects) {
+						const ratio = readContrast(subject)
+						expect(ratio, `${THEME}-${width} ${readName(subject)}`).toBeGreaterThanOrEqual(4.5)
+						rows.push(
+							`${THEME}-${width} Workspace ${readName(subject)} font=${readStyle(subject, 'font-size')} color=${readStyle(subject, 'color')} contrast=${ratio.toFixed(2)}`,
+						)
+					}
+					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+				} finally {
+					contrast.root.remove()
+				}
+				JOURNAL.record(
+					'observe',
+					`Workspace ${THEME}-${width} layout`,
+					`document=${document.documentElement.scrollWidth}/${innerWidth} navigation=${navigation.clientWidth}/${navigation.scrollWidth} ${describeFocus(workspace)}`,
+				)
+				await clickContents('Board')
+				await clickAccessible('checkbox', 'Select Review navigation labels')
+				const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+				expect(board.scrollWidth).toBeLessThanOrEqual(board.clientWidth + 1)
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1)
+				await traverseAccessible('Clear selection')
+				const clear = resolveRendered('button', 'Clear selection')
+				expect(readContrast(clear)).toBeGreaterThanOrEqual(4.5)
+				const checkbox = resolveRendered('checkbox', 'Select Review navigation labels')
+				if (!(checkbox instanceof HTMLInputElement))
+					throw new Error('Board selection is not a native input')
+				const label = requireValue(checkbox.labels?.[0])
+				expect(readContrast(label)).toBeGreaterThanOrEqual(4.5)
+				rows.push(
+					`${THEME}-${width} Board selection label contrast=${readContrast(label).toFixed(2)} clear contrast=${readContrast(clear).toFixed(2)}`,
+				)
+				await pressKeys('{Enter}')
+				await waitForState('checkbox', 'Select Review navigation labels', 'checked', {
+					absent: true,
+				})
+				await clickContents('Workspace')
+				expect(readValue('textbox', 'Document text')).toContain('Final saved line.')
+			}
+		} finally {
+			await page.viewport(OWN.width, OWN.height)
+		}
+	}, 180_000)
+
+	it('discovers Files adjustable panes through the visible Contents hint', async () => {
+		await buildJourney(OWN, CAPTURE)
+		for (const term of PANE_TERMS) {
+			await openContents()
+			await typeAccessible('Find a section', term)
+			expect(
+				page
+					.getByRole('region', { name: 'Contents', exact: true })
+					.getByRole('link')
+					.elements()
+					.filter(isRendered)
+					.map(readName),
+			).toEqual(['Files Resizable and collapsible panes'])
+			if (term === 'panes') {
+				await PORTFOLIO.place('files-pane-result')
+				placed.add('files-pane-result')
+				JOURNAL.record(
+					'observe',
+					'Files Contents pane result tree and focus',
+					`${describeTree(page.getByRole('region', { name: 'Contents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Contents', exact: true }).element())}`,
+				)
+			}
+			await clickContents('Files Resizable and collapsible panes')
+			expect(document.title).toBe(`Files · ${TITLE}`)
+			expect(location.hash).toBe('#files')
+			expect(
+				page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.element()
+					.getAttribute('href'),
+			).toBe('#files')
+			await clickAccessible('button', 'Larger list')
+			expect(resolveRendered('separator', 'File list size').getAttribute('aria-valuenow')).toBe(
+				'50',
+			)
+			await clickAccessible('button', 'Hide list')
+			await waitForState('button', 'Show list', 'collapsed')
+			await clickAccessible('button', 'Show list')
+			await waitForState('button', 'Hide list', 'expanded')
+			await clickAccessible('button', 'Reset files')
+			await openContents()
+			await clickAccessibleWithin('Contents', 'button', 'Clear search')
+		}
+		JOURNAL.record('discover', 'Files visible pane hint', readPerception('Contents'))
+	}, 120_000)
+
 	it('Files chooses local attachments through the native pointer picker and resizes the workspace', async () => {
 		await buildJourney(OWN, CAPTURE)
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		expect(document.title).toBe(`Files · ${TITLE}`)
 		expect(readPerception('Files')).toContain(
 			'Choose files, review their details, and resize your workspace.',
@@ -331,7 +1173,14 @@ describe('showcase journeys', () => {
 			contrast.root.remove()
 		}
 		const files = expandCaptures(
-			['files-empty', 'files-selected', 'files-rejected', 'files-collapsed', 'files-restored'],
+			[
+				'files-pane-result',
+				'files-empty',
+				'files-selected',
+				'files-rejected',
+				'files-collapsed',
+				'files-restored',
+			],
 			[OWN],
 		)
 		expect(
@@ -370,7 +1219,7 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, false)
 			try {
 				await page.viewport(320, 844)
-				await clickContents('Files')
+				await clickContents('Files Resizable and collapsible panes')
 				const name =
 					'Planning notes for the October workspace review and the follow-up file intake and pane sizing checks.txt'
 				await chooseAccessible(
@@ -467,7 +1316,7 @@ describe('showcase journeys', () => {
 
 	it('Files uses the native keyboard chooser, retains its session across navigation, and releases it on destruction', async () => {
 		await buildJourney(OWN, false)
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		await chooseAccessible('Add files', [{ name: 'same.txt', mime: 'text/plain', bytes: [65] }], {
 			keyboard: true,
 		})
@@ -495,7 +1344,7 @@ describe('showcase journeys', () => {
 		expect(readRefusal('button', 'Reset files')).toBe(
 			'Interactive target "Reset files" is not visible and focus-reachable',
 		)
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		expect(readPerception('File details')).toContain('same.txt')
 		await waitForState('button', 'Select same.txt, file-2', 'pressed=true')
 		await chooseAccessible(
@@ -551,7 +1400,7 @@ describe('showcase journeys', () => {
 			'No native file input has the accessible name "Add files"',
 		)
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		expect(readPerception('Files status')).toBe('No files added.')
 		expect(readPerception('File list')).toContain('0 files')
 		proven.add('Journey')
@@ -2710,9 +3559,10 @@ describe('showcase journeys', () => {
 				'Settings',
 				'Records',
 				'Files',
+				'Workspace',
 				'Reference',
 			]) {
-				await clickContents(destination)
+				await enterShowcaseRegion(destination)
 				const text = readPage()
 				expect(text).toContain('Veneer')
 				expect(text).toContain(`${THEME_LABELS[THEME]} color mode`)
@@ -3007,6 +3857,7 @@ describe('showcase refusals', () => {
 				'Settings',
 				'Records',
 				'Files',
+				'Workspace',
 				'Reference',
 				...SECTIONS.map(({ title }) => title),
 			]),
@@ -3016,7 +3867,7 @@ describe('showcase refusals', () => {
 			try {
 				await buildJourney(OWN, false)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
-				await clickContents(destination)
+				await enterShowcaseRegion(destination)
 				expect(document.title).toBe(`${destination} · ${TITLE}`)
 				const stops = collectShowcaseTabStops()
 				await traverseAccessible('Skip to content')

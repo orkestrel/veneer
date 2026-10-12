@@ -29,7 +29,7 @@ import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
-import { EXAMPLE_SECTIONS } from '@app/browser'
+import { EXAMPLE_SECTIONS, TITLE } from '@app/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -1039,8 +1039,7 @@ export async function enterShowcaseRegion(name: string): Promise<void> {
 	const title = name === 'Live examples' ? 'Live components' : name
 	const section = EXAMPLE_SECTIONS.find((candidate) => candidate.title === title)
 	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
-	const active = document.querySelector('[data-workbench-screen]:not([hidden])')
-	if (active?.getAttribute('data-workbench-title') !== title) await clickContents(label)
+	if (document.title !== `${title} · ${TITLE}`) await clickContents(label)
 }
 
 /** Supplies the document workspace's desktop and narrow layout proof widths. */
@@ -1048,6 +1047,9 @@ export const DOCUMENT_WIDTHS = Object.freeze([1280, 390, 320])
 
 /** Supplies the visible pane hint's Contents discovery queries. */
 export const PANE_TERMS = Object.freeze(['panes', 'resizable', 'collapsible'])
+
+/** Supplies the trusted pointer routes that the grouped Board movement accepts. */
+export const BOARD_INPUTS = Object.freeze(['mouse', 'touch', 'pen'] as const)
 
 /** Compares a mounted specimen with its published-sheet counterpart in an isolated document.
  * @param element - The mounted reference control, cell, or live overlay.
@@ -3957,20 +3959,25 @@ export const DIALOG_TOOLTIP_SCENARIOS: ReadonlyArray<
 )
 
 /**
- * Clicks one reachable button in a named navigation landmark.
+ * Clicks one reachable control in a named navigation landmark.
  * @param navigation - The landmark's exact accessible name.
- * @param name - The button's exact accessible name.
+ * @param name - The control's exact accessible name.
+ * @param role - The rendered control role. Default: button.
  * @returns Completion of the trusted pointer activation.
  */
-export async function clickNavigationControl(navigation: string, name: string): Promise<void> {
+export async function clickNavigationControl(
+	navigation: string,
+	name: string,
+	role: 'button' | 'link' = 'button',
+): Promise<void> {
 	const matches = page
 		.getByRole('navigation', { name: navigation, exact: true })
-		.getByRole('button', { name, exact: true })
+		.getByRole(role, { name, exact: true })
 		.elements()
 		.filter(isReachable)
 	if (matches.length !== 1)
 		throw new Error(
-			`Navigation "${navigation}" has ${matches.length} reachable buttons named "${name}"`,
+			`Navigation "${navigation}" has ${matches.length} reachable ${role === 'button' ? 'buttons' : 'links'} named "${name}"`,
 		)
 	await userEvent.click(requireValue(matches[0]))
 }
