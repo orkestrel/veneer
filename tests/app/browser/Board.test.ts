@@ -1,5 +1,5 @@
 import { DRAG_EVENTS, createDrag } from '@src/browser'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessibleWithin,
 	clickAccessible,
@@ -14,6 +14,297 @@ import { buildShowcase, destroyShowcase } from '../../setupBrowser.js'
 afterEach(destroyShowcase)
 
 describe('Board', () => {
+	it('selects native checkboxes without dragging, replaces column scope, and clears the last selection', async () => {
+		await buildShowcase()
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		const starts = createRecorder<readonly [Event]>()
+		const lifetime = new AbortController()
+		board.addEventListener(DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
+		try {
+			await page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.click()
+			const navigation = page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.element()
+			expect(navigation).toBeInstanceOf(HTMLInputElement)
+			expect(document.activeElement).toBe(navigation)
+			expect(navigation.getAttribute('aria-selected')).toBeNull()
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe(
+				'1 card selected in Planned.',
+			)
+			await page
+				.getByRole('checkbox', { name: 'Select Walk the keyboard flow', exact: true })
+				.click()
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe(
+				'2 cards selected in Planned.',
+			)
+			await page
+				.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
+				.click()
+			expect(board.querySelectorAll('[data-board-select]:checked').length).toBe(1)
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe(
+				'1 card selected in In progress.',
+			)
+			await page
+				.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
+				.click()
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe('No cards selected.')
+			expect(
+				page.getByRole('button', { name: 'Clear selection', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+			await page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.click()
+			await clickAccessibleWithin('Plan a release', 'button', 'Clear selection')
+			expect(board.querySelectorAll('[data-board-select]:checked').length).toBe(0)
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe('No cards selected.')
+			expect(starts.count).toBe(0)
+			expect(readPerception('Board status')).toBe('Board ready.')
+			expect(
+				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['navigation', 'keyboard'])
+		} finally {
+			lifetime.abort()
+		}
+	})
+
+	it('moves a noncontiguous selected block with edge commands, retains identity and anchor focus across stages', async () => {
+		await buildShowcase()
+		await clickAccessibleWithin('Plan a release', 'button', 'Add card')
+		await waitForCondition(
+			'group fixture editor opens',
+			() => document.activeElement?.id === 'board-card-title',
+		)
+		await typeAccessible('Card title', 'Check release handoff')
+		await clickAccessible('button', 'Save card')
+		await waitForCondition(
+			'group fixture editor closes',
+			() => page.getByRole('dialog').elements().length === 0,
+		)
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		const navigation = page
+			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
+			.element()
+		const handoff = page
+			.getByRole('listitem', { name: 'Check release handoff', exact: true })
+			.element()
+		await page.getByRole('checkbox', { name: 'Select Check release handoff', exact: true }).click()
+		await page
+			.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+			.click()
+		expect(
+			page.getByRole('button', { name: 'Up Check release handoff', exact: true }).element(),
+		).toHaveProperty('disabled', true)
+		expect(
+			page.getByRole('button', { name: 'Down Review navigation labels', exact: true }).element(),
+		).toHaveProperty('disabled', true)
+		expect(
+			page.getByRole('button', { name: 'First Check release handoff', exact: true }).element(),
+		).toHaveProperty('disabled', false)
+		expect(
+			page.getByRole('button', { name: 'Last Review navigation labels', exact: true }).element(),
+		).toHaveProperty('disabled', false)
+		const starts = createRecorder<readonly [Event]>()
+		const moves = createRecorder<readonly [Event]>()
+		const ends = createRecorder<readonly [Event]>()
+		const lifetime = new AbortController()
+		board.addEventListener(DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
+		board.addEventListener(DRAG_EVENTS.move, moves.handler, { signal: lifetime.signal })
+		board.addEventListener(DRAG_EVENTS.end, ends.handler, { signal: lifetime.signal })
+		try {
+			await clickAccessibleWithin('Plan a release', 'button', 'First Check release handoff')
+			expect(
+				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['navigation', 'card-1', 'keyboard'])
+			expect(readPerception('Board status')).toBe('2 cards moved to Planned, positions 1–2.')
+			expect(starts.count).toBe(1)
+			expect(moves.count).toBe(1)
+			expect(ends.count).toBe(1)
+			expect(starts.calls[0]?.[0]).toMatchObject({
+				detail: { anchor: handoff, members: [navigation, handoff] },
+			})
+			expect(moves.calls[0]?.[0]).toMatchObject({
+				detail: {
+					anchor: handoff,
+					members: [navigation, handoff],
+					from: [0, 2],
+					to: 0,
+					by: 'command',
+				},
+			})
+			expect(ends.calls[0]?.[0]).toMatchObject({
+				detail: { anchor: handoff, members: [navigation, handoff], outcome: 'moved' },
+			})
+			expect(document.activeElement).toBe(handoff.querySelector('[draggable]'))
+			expect(
+				page.getByRole('button', { name: 'First Review navigation labels', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+			await clickAccessibleWithin('Plan a release', 'button', 'Last Review navigation labels')
+			expect(
+				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['keyboard', 'navigation', 'card-1'])
+			expect(
+				page.getByRole('button', { name: 'Last Check release handoff', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+			await clickAccessibleWithin('Plan a release', 'button', 'Up Check release handoff')
+			expect(
+				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['navigation', 'card-1', 'keyboard'])
+			await clickAccessibleWithin('Plan a release', 'button', 'Down Review navigation labels')
+			expect(
+				[...requireValue(document.getElementById('board-planned')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['keyboard', 'navigation', 'card-1'])
+			await clickAccessibleWithin('Plan a release', 'button', 'Move Check release handoff')
+			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
+			expect(
+				[...requireValue(document.getElementById('board-progress')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['preferences', 'navigation', 'card-1'])
+			expect(document.activeElement).toBe(handoff.querySelector('[draggable]'))
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe(
+				'2 cards selected in In progress.',
+			)
+			expect(board.querySelectorAll('[data-board-select]:checked').length).toBe(2)
+			expect(
+				page.getByRole('listitem', { name: 'Review navigation labels', exact: true }).element(),
+			).toBe(navigation)
+			expect(
+				page.getByRole('listitem', { name: 'Check release handoff', exact: true }).element(),
+			).toBe(handoff)
+			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Check release handoff')
+			expect(
+				[...requireValue(document.getElementById('board-complete')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['navigation', 'card-1'])
+			expect(readPerception('Board status')).toBe('2 cards moved to Complete, positions 1–2.')
+			expect(document.activeElement).toBe(handoff.querySelector('[draggable]'))
+			expect(board.querySelector('[data-board-selection]')?.textContent).toBe(
+				'2 cards selected in Complete.',
+			)
+			expect(
+				page.getByRole('button', { name: 'First Check release handoff', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+			expect(
+				page.getByRole('button', { name: 'Last Review navigation labels', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+		} finally {
+			lifetime.abort()
+		}
+	})
+
+	it('moves an unselected anchor alone while keeping another stage selected', async () => {
+		await buildShowcase()
+		await page
+			.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
+			.click()
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
+		expect(
+			[...requireValue(document.getElementById('board-progress')).children].map((card) =>
+				card.getAttribute('data-vn-key'),
+			),
+		).toStrictEqual(['navigation', 'preferences'])
+		expect(
+			page
+				.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
+				.element(),
+		).toHaveProperty('checked', true)
+		expect(
+			page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.element(),
+		).toHaveProperty('checked', false)
+		expect(document.querySelector('[data-board-selection]')?.textContent).toBe(
+			'1 card selected in In progress.',
+		)
+		expect(readPerception('Board status')).toBe('Review navigation labels moved to In progress.')
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
+		expect(
+			[...requireValue(document.getElementById('board-progress')).children].map((card) =>
+				card.getAttribute('data-vn-key'),
+			),
+		).toStrictEqual(['preferences'])
+		expect(
+			[...requireValue(document.getElementById('board-complete')).children].map((card) =>
+				card.getAttribute('data-vn-key'),
+			),
+		).toStrictEqual(['navigation'])
+		expect(document.querySelector('[data-board-selection]')?.textContent).toBe(
+			'1 card selected in In progress.',
+		)
+	})
+
+	it('commits selected cards through a real pointer drag and retains their native checks', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await page
+				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
+				.click()
+			await page
+				.getByRole('checkbox', { name: 'Select Walk the keyboard flow', exact: true })
+				.click()
+			await userEvent.dragAndDrop(
+				page.getByRole('button', { name: 'Move Walk the keyboard flow', exact: true }),
+				page.getByRole('list', { name: 'Complete', exact: true }),
+			)
+			expect([...requireValue(document.getElementById('board-planned')).children]).toStrictEqual([])
+			expect(
+				[...requireValue(document.getElementById('board-complete')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['navigation', 'keyboard'])
+			expect(document.querySelectorAll('[data-board-select]:checked').length).toBe(2)
+			expect(document.querySelector('[data-board-selection]')?.textContent).toBe(
+				'2 cards selected in Complete.',
+			)
+			expect(readPerception('Board status')).toBe('2 cards moved to Complete, positions 1–2.')
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('announces interruption with recovery when a live move listener changes source order', async () => {
+		await buildShowcase()
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		const planned = requireValue(document.getElementById('board-planned'))
+		const navigation = requireValue(planned.firstElementChild)
+		const lifetime = new AbortController()
+		board.addEventListener(DRAG_EVENTS.move, () => planned.append(navigation), {
+			signal: lifetime.signal,
+		})
+		try {
+			await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
+			expect(readPerception('Board status')).toBe(
+				'Move interrupted. Check the card positions and try again.',
+			)
+			expect(navigation.parentElement).toBe(planned)
+			expect(
+				[...requireValue(document.getElementById('board-progress')).children].map((card) =>
+					card.getAttribute('data-vn-key'),
+				),
+			).toStrictEqual(['preferences'])
+		} finally {
+			lifetime.abort()
+			planned.prepend(navigation)
+		}
+		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
+		expect(readPerception('Board status')).toBe('Review navigation labels moved to In progress.')
+	})
+
 	it('commits a real pointer drag into an empty column', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
@@ -99,6 +390,7 @@ describe('Board', () => {
 		)
 		expect(readPerception('Board status')).toBe('Check recovery copy added.')
 		const card = page.getByRole('listitem', { name: 'Check recovery copy', exact: true }).element()
+		await page.getByRole('checkbox', { name: 'Select Check recovery copy', exact: true }).click()
 		await clickAccessibleWithin('Plan a release', 'button', 'Edit Check recovery copy')
 		await waitForCondition(
 			'card editor refocuses title',
@@ -115,8 +407,18 @@ describe('Board', () => {
 		expect(
 			page.getByRole('listitem', { name: 'Check recovery notes', exact: true }).element(),
 		).toBe(card)
+		expect(
+			page.getByRole('checkbox', { name: 'Select Check recovery notes', exact: true }).element(),
+		).toHaveProperty('checked', true)
 		const controller = createDrag(requireValue(document.getElementById('board-planned')))
+		const selection = requireValue(document.querySelector('[data-board-selection]'))
+		const clear = requireValue(document.querySelector<HTMLButtonElement>('[data-board-clear]'))
 		destroyShowcase()
 		expect(controller.destroyed).toBe(true)
+		const checkbox = requireValue(card.querySelector<HTMLInputElement>('[data-board-select]'))
+		checkbox.click()
+		clear.click()
+		expect(selection.textContent).toBe('1 card selected in Planned.')
+		expect(document.querySelector('[data-board-selection]')).toBeNull()
 	})
 })

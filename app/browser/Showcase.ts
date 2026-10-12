@@ -4,6 +4,7 @@ import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
 import { Files } from './Files.js'
+import { Documents } from './Documents.js'
 import { Settings } from './Settings.js'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
@@ -41,6 +42,7 @@ export class Showcase {
 	#reference: Reference | undefined
 	#records: Records | undefined
 	#files: Files | undefined
+	#documents: Documents | undefined
 	#settings: Settings | undefined
 
 	#navigation: OffcanvasInterface | undefined
@@ -170,6 +172,8 @@ export class Showcase {
 		if (records !== null) this.#records = new Records(records)
 		const files = page.querySelector<HTMLElement>('#files')
 		if (files !== null) this.#files = new Files(files)
+		const workspace = page.querySelector<HTMLElement>('#workspace')
+		if (workspace !== null) this.#documents = new Documents(workspace)
 		const settings = page.querySelector<HTMLElement>('#settings')
 		if (settings !== null) this.#settings = new Settings(settings)
 		for (const screen of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
@@ -218,6 +222,8 @@ export class Showcase {
 		this.#records = undefined
 		this.#files?.destroy()
 		this.#files = undefined
+		this.#documents?.destroy()
+		this.#documents = undefined
 		this.#settings?.destroy()
 		this.#settings = undefined
 		this.#navigation?.destroy()
@@ -397,7 +403,7 @@ export class Showcase {
 		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			entry.hidden = entry !== screen
 		if (opening !== null) opening.hidden = !overview
-		const examples = ['board', 'settings', 'records', 'files'].includes(name)
+		const examples = ['board', 'settings', 'records', 'files', 'workspace'].includes(name)
 		page.dataset.workbenchArea =
 			name === 'missing' ? 'missing' : examples ? 'examples' : 'reference'
 		const navigation = page.querySelector<HTMLElement>('[data-workbench-examples]')

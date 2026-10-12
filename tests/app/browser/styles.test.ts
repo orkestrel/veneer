@@ -81,8 +81,8 @@ describe('workbench styles', () => {
 				await page.viewport(1280, 844)
 				await buildShowcase()
 				await applyTheme(theme)
-				for (const name of ['Board', 'Settings', 'Records', 'Files']) {
-					await clickContents(name)
+				for (const name of ['Board', 'Settings', 'Records', 'Files', 'Workspace']) {
+					await clickContents(name === 'Files' ? 'Files Resizable and collapsible panes' : name)
 					await parkShowcasePointer()
 					const link = requireValue(
 						document.querySelector<HTMLElement>(

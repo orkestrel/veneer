@@ -15,6 +15,7 @@ import {
 	deletePreferenceFixture,
 	holdPreferenceFixture,
 	renderDragGroup,
+	DragReaction,
 	createAdapterFormDocument,
 	createAdapterTableDocument,
 	buildEnginePlugin,
@@ -199,6 +200,26 @@ describe('preference fixtures', () => {
 	})
 })
 
+it('reports real connection and state-preserving custom-element movement from the drag reaction fixture', () => {
+	if (!customElements.get('vn-drag-setup-reaction'))
+		customElements.define('vn-drag-setup-reaction', DragReaction)
+	const root = document.createElement('div')
+	const reaction = document.createElement('vn-drag-setup-reaction')
+	const sibling = document.createElement('span')
+	const events = createRecorder<readonly [Event]>()
+	reaction.addEventListener('reaction', events.handler)
+	document.body.append(root)
+	try {
+		root.append(reaction, sibling)
+		expect(events.count).toBe(1)
+		root.moveBefore(reaction, null)
+		expect(events.count).toBe(2)
+		expect(events.calls.map(([event]) => event.target)).toEqual([reaction, reaction])
+	} finally {
+		root.remove()
+	}
+})
+
 it('renders optional stable keys on direct drag fixture children without changing the keyless fixture', () => {
 	const keyed = renderDragGroup(undefined, '', true)
 	const plain = renderDragGroup()
@@ -210,6 +231,8 @@ it('renders optional stable keys on direct drag fixture children without changin
 		).toEqual(['Desk lamp', 'Trail boots', 'Gift wrap', 'Garden hose', 'Book bundle'])
 		expect(plain.querySelector('[data-vn-key]')).toBeNull()
 		expect(keyed.querySelectorAll('[draggable="true"]')).toHaveLength(5)
+		expect(keyed.querySelectorAll('button[command="--first"]')).toHaveLength(5)
+		expect(keyed.querySelectorAll('button[command="--last"]')).toHaveLength(5)
 	} finally {
 		keyed.remove()
 		plain.remove()

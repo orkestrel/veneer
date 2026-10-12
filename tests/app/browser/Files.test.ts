@@ -37,7 +37,7 @@ afterEach(() => {
 describe('Files', () => {
 	it('translates sparse refusal event fixtures without blaming good.txt after unreadable gaps', async () => {
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
@@ -101,7 +101,7 @@ describe('Files', () => {
 			try {
 				await page.viewport(1280, 844)
 				await buildShowcase()
-				await clickContents('Files')
+				await clickContents('Files Resizable and collapsible panes')
 				const input = page.getByLabelText('Add files', { exact: true }).element()
 				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 				dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
@@ -204,7 +204,7 @@ describe('Files', () => {
 
 	it('admits equivalent picker and drop handler fixtures, preserving empty selections', async () => {
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		expect(input).toBeInstanceOf(HTMLInputElement)
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
@@ -237,7 +237,7 @@ describe('Files', () => {
 
 	it('refuses a mixed batch atomically and reports every issue from handler fixtures', async () => {
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const valid = new File(['accepted'], 'accepted.txt', { type: 'text/plain' })
@@ -265,7 +265,7 @@ describe('Files', () => {
 
 	it('vetoes additions beyond the held-list cap separately from the engine batch cap', async () => {
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const batch = Array.from({ length: 5 }, (_, index) => new File(['text'], `record-${index}.txt`))
@@ -282,7 +282,7 @@ describe('Files', () => {
 
 	it('renders safe metadata and independent duplicate identities with removal focus', async () => {
 		await buildShowcase()
-		await clickContents('Files')
+		await clickContents('Files Resizable and collapsible panes')
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const file = new File(['text'], '<img src=x onerror=throw(1)>.txt', {
@@ -335,7 +335,7 @@ describe('Files', () => {
 		try {
 			await page.viewport(1280, 800)
 			await buildShowcase()
-			await clickContents('Files')
+			await clickContents('Files Resizable and collapsible panes')
 			const input = page.getByLabelText('Add files', { exact: true }).element()
 			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 			dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
@@ -384,7 +384,7 @@ describe('Files', () => {
 			await clickContents('Board')
 			await page.viewport(390, 844)
 			expect(separator.getAttribute('aria-orientation')).toBe('vertical')
-			await clickContents('Files')
+			await clickContents('Files Resizable and collapsible panes')
 			await waitForCondition(
 				'Files deferred axis reconciliation',
 				() => separator.getAttribute('aria-orientation') === 'horizontal',

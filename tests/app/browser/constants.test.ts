@@ -302,12 +302,28 @@ describe('ENGINE_ROWS', () => {
 })
 
 describe('choices', () => {
+	it('keeps Files and Workspace separate in the example navigation census', () => {
+		expect(EXAMPLE_SECTIONS.map((section) => section.id)).toEqual([
+			'board',
+			'settings',
+			'records',
+			'files',
+			'workspace',
+		])
+		expect(EXAMPLE_SECTIONS.find((section) => section.id === 'workspace')).toEqual({
+			id: 'workspace',
+			title: 'Workspace',
+			group: 'examples',
+			lead: 'Write session documents, save your changes, and find text in saved documents.',
+		})
+	})
 	it('declares the Files destination and its independent file and pane policy', () => {
 		expect(EXAMPLE_SECTIONS.find(({ id }) => id === 'files')).toEqual({
 			id: 'files',
 			title: 'Files',
 			group: 'examples',
 			lead: 'Choose files, review their details, and resize your workspace.',
+			hint: 'Resizable and collapsible panes',
 		})
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 70, step: 5 })

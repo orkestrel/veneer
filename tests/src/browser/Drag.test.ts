@@ -33,7 +33,325 @@ import {
 	startTouchDrag,
 	moveTouchDrag,
 	DRAG_CROSS_ENDINGS,
+	DragReaction,
 } from '../../setupBrowser.js'
+
+it('orders a reverse noncontiguous selection, compacts at the edge, and preserves the anchor focus', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const middle = requireValue(members[1])
+	const last = requireValue(members[2])
+	const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+	const starts = createRecorder<readonly [DragEventMap['start']]>()
+	const ends = createRecorder<readonly [DragEventMap['end']]>()
+	const resolutions = createRecorder<readonly [HTMLElement]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				selection: (host) => {
+					resolutions.handler(host)
+					return [last, first]
+				},
+				on: { start: starts.handler, end: ends.handler },
+			}),
+		],
+	})
+	try {
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+		expect(starts.count).toBe(0)
+		await userEvent.click(requireValue(last.querySelector('button[command="--first"]')))
+		expect(Array.from(source.children)).toEqual([first, last, middle])
+		expect(starts.calls[0]?.[0].detail).toEqual({ anchor: last, members: [first, last] })
+		expect(Object.isFrozen(starts.calls[0]?.[0].detail.members)).toBe(true)
+		expect(ends.calls[0]?.[0].detail.outcome).toBe('moved')
+		expect(document.activeElement).toBe(last.querySelector('button[command="--first"]'))
+		expect(root.querySelector('output')?.value).toBe('Moved to 2 items, positions 1–2 of 3')
+		await userEvent.click(grip)
+		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+		expect(Array.from(source.children)).toEqual([middle, first, last])
+		expect(document.activeElement).toBe(grip)
+		expect(resolutions.count).toBe(3)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('moves an anchor outside selection alone and refuses duplicate, foreign, and disabled membership before start', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const middle = requireValue(members[1])
+	const last = requireValue(members[2])
+	let selection: readonly HTMLElement[] = [first, last]
+	const starts = createRecorder<readonly [DragEventMap['start']]>()
+	const scope = createVeneer(root, {
+		plugins: [createDragPlugin({ selection: () => selection, on: { start: starts.handler } })],
+	})
+	try {
+		await userEvent.click(requireValue(middle.querySelector('button[command="--first"]')))
+		expect(Array.from(source.children)).toEqual([middle, first, last])
+		expect(starts.calls[0]?.[0].detail.members).toEqual([middle])
+		starts.clear()
+		for (const invalid of [
+			[first, first],
+			[requireValue(target.querySelector<HTMLElement>('li'))],
+			[first, last],
+		]) {
+			selection = invalid
+			if (invalid.length === 2 && invalid[0] !== invalid[1])
+				last.setAttribute('aria-disabled', 'true')
+			await userEvent.click(requireValue(first.querySelector('button[command="--last"]')))
+			expect(starts.count).toBe(0)
+			expect(Array.from(source.children)).toEqual([middle, first, last])
+		}
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['mouse', 'touch', 'pen'])(
+	'transfers a frozen noncontiguous group into an empty peer by real %s input',
+	async (input) => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		target.replaceChildren()
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+		for (const handle of root.querySelectorAll<HTMLElement>('[draggable]'))
+			handle.style.touchAction = 'none'
+		let selected: readonly HTMLElement[] = [last, first]
+		const resolutions = createRecorder<readonly [HTMLElement]>()
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const moves = createRecorder<readonly [DragEventMap['move']]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createDragPlugin({
+					selection: (host) => {
+						resolutions.handler(host)
+						return selected
+					},
+					on: { move: moves.handler, end: ends.handler },
+				}),
+			],
+		})
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			if (input === 'mouse') await startNativeDrag(session, grip)
+			else if (input === 'touch') await startTouchDrag(session, grip)
+			else {
+				await sendPen(session, 'mousePressed', grip)
+				await sendPen(session, 'mouseMoved', grip, { x: 10, y: 32 })
+			}
+			await waitForCondition(
+				'both group members are painted',
+				() => root.querySelectorAll('[data-vn-dragging]').length === 2,
+			)
+			selected = [middle]
+			if (input === 'mouse') {
+				await moveNativeDrag(session, target, { x: 10, y: 40 })
+				await session.send('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					...readCDPPoint(target, { x: 10, y: 40 }),
+					button: 'left',
+					buttons: 0,
+				})
+			} else if (input === 'touch') {
+				await moveTouchDrag(session, target, { x: 10, y: 40 })
+				await sendTouch(session, 'touchEnd')
+			} else {
+				await sendPen(session, 'mouseMoved', target, { x: 10, y: 40 })
+				await sendPen(session, 'mouseReleased', target, { x: 10, y: 40 })
+			}
+			await waitForCondition('the grouped gesture ends', () => ends.count === 1)
+			expect(Array.from(source.children)).toEqual([middle])
+			expect(Array.from(target.children)).toEqual([first, last])
+			expect(resolutions.calls).toEqual([[source]])
+			expect(moves.calls[0]?.[0].detail).toEqual({
+				anchor: last,
+				members: [first, last],
+				source,
+				from: [0, 2],
+				to: 0,
+				by: 'pointer',
+			})
+			expect(ends.calls[0]?.[0].detail.outcome).toBe('moved')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			await releaseNativeDrag(session)
+			await releaseTouch(session)
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('refuses a stale source group after a real touch starts', async () => {
+	const { root, source, target, grip } = renderTouchGroup()
+	document.body.append(root)
+	const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+	const first = requireValue(members[0])
+	const last = requireValue(members[2])
+	const moves = createRecorder<readonly [DragEventMap['move']]>()
+	const ends = createRecorder<readonly [DragEventMap['end']]>()
+	const scope = createVeneer(root, {
+		plugins: [
+			createDragPlugin({
+				selection: () => [last, first],
+				on: { move: moves.handler, end: ends.handler },
+			}),
+		],
+	})
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		source.append(first)
+		await moveTouchDrag(session, target, { x: 10, y: 40 })
+		await sendTouch(session, 'touchEnd')
+		await waitForCondition('the stale group ends', () => ends.count === 1)
+		expect(moves.count).toBe(0)
+		expect(ends.calls[0]?.[0].detail.outcome).toBe('interrupted')
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it.each(['accept', 'veto', 'false', 'misrender', 'reentrant'])(
+	'makes one frozen group proposal with truthful %s completion',
+	async (behavior) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const proposals = createRecorder<readonly [DragProposal]>()
+		const reentrancy = createRecorder<readonly [number]>()
+		const options: DragOptions = {
+			selection: () => [last, first],
+			commit: (proposal) => {
+				proposals.handler(proposal)
+				expect(Object.isFrozen(proposal.keys)).toBe(true)
+				expect(Object.isFrozen(proposal.from)).toBe(true)
+				if (behavior === 'false') return false
+				const reference = proposal.target.children[proposal.to] ?? null
+				for (const member of [first, last]) proposal.target.insertBefore(member, reference)
+				if (behavior === 'misrender') target.append(middle)
+				if (behavior === 'reentrant') {
+					firstController.end()
+					secondController.end()
+					reentrancy.handler(ends.count)
+				}
+				return true
+			},
+			on: {
+				end: ends.handler,
+				move: (event) => {
+					if (behavior === 'veto') event.preventDefault()
+				},
+			},
+		}
+		const firstController = createDrag(source, options)
+		const secondController = createDrag(target, options)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--forward"]')))
+			expect(proposals.count).toBe(behavior === 'veto' ? 0 : 1)
+			expect(proposals.calls[0]?.[0].from).toEqual(behavior === 'veto' ? undefined : [0, 2])
+			expect(ends.count).toBe(1)
+			expect(ends.calls[0]?.[0].detail.outcome).toBe(
+				behavior === 'accept'
+					? 'moved'
+					: behavior === 'veto' || behavior === 'false'
+						? 'unchanged'
+						: 'interrupted',
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(reentrancy.calls).toEqual(behavior === 'reentrant' ? [[0]] : [])
+			expect(target.nextElementSibling?.textContent).toBe(
+				behavior === 'accept' ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '',
+			)
+		} finally {
+			scope.destroy()
+			firstController.destroy()
+			secondController.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(['mutate', 'end', 'destroy source', 'destroy target'])(
+	'stops a group DOM move when a real custom element reaction requests %s',
+	async (behavior) => {
+		if (!customElements.get('vn-drag-reaction'))
+			customElements.define('vn-drag-reaction', DragReaction)
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const members = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(members[0])
+		const middle = requireValue(members[1])
+		const last = requireValue(members[2])
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number]>()
+		const firstController = createDrag(source, {
+			selection: () => [last, first],
+			on: { end: ends.handler },
+		})
+		const secondController = createDrag(target)
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		const reaction = document.createElement('vn-drag-reaction')
+		first.append(reaction)
+		reaction.addEventListener('reaction', () => {
+			if (behavior === 'mutate') source.append(middle)
+			else if (behavior === 'end') {
+				firstController.end()
+				secondController.end()
+			} else if (behavior === 'destroy source') firstController.destroy()
+			else secondController.destroy()
+			reactions.handler(ends.count)
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--forward"]')))
+			expect(reactions.calls).toEqual([[0]])
+			expect(first.parentElement).toBe(target)
+			expect(last.parentElement).toBe(source)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(
+				behavior === 'destroy source' ? [] : ['interrupted'],
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(target.nextElementSibling?.textContent ?? '').toBe('')
+		} finally {
+			scope.destroy()
+			firstController.destroy()
+			secondController.destroy()
+			root.remove()
+		}
+	},
+)
 
 it.each(['source', 'destination'])(
 	'refuses a model move when the move callback detaches its %s before commit and permits retry',
@@ -74,7 +392,7 @@ it.each(['source', 'destination'])(
 			expect(proposals.count).toBe(0)
 			expect(readDragKeys(source)).toEqual(initial)
 			expect(item.parentElement).toBe(source)
-			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
 			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
 				'',
 				'',
@@ -86,7 +404,10 @@ it.each(['source', 'destination'])(
 			await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
 			expect(proposals.count).toBe(1)
 			expect(item.parentElement).toBe(target)
-			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+				false,
+				true,
+			])
 		} finally {
 			scope.destroy()
 			first.destroy()
@@ -119,8 +440,8 @@ it.each(['source', 'destination'])(
 		const options = Object.freeze<DragOptions>({
 			commit: (proposal) => {
 				proposals.handler(proposal)
-				requireValue(model.get(proposal.source)).splice(proposal.from, 1)
-				requireValue(model.get(proposal.target)).splice(proposal.to, 0, proposal.key)
+				requireValue(model.get(proposal.source)).splice(requireValue(proposal.from[0]), 1)
+				requireValue(model.get(proposal.target)).splice(proposal.to, 0, proposal.anchor)
 				proposal.target.insertBefore(item, proposal.target.children[proposal.to] ?? null)
 				if (remove) detached.remove()
 				return true
@@ -140,7 +461,7 @@ it.each(['source', 'destination'])(
 			expect(readDragKeys(source)).toEqual(model.get(source))
 			expect(readDragKeys(target)).toEqual(model.get(target))
 			expect(item.parentElement).toBe(target)
-			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
 			expect(Array.from(root.querySelectorAll('output'), (element) => element.value)).toEqual([
 				'',
 				'',
@@ -153,7 +474,10 @@ it.each(['source', 'destination'])(
 			expect(proposals.count).toBe(2)
 			expect(readDragKeys(source)).toEqual(initialSource)
 			expect(readDragKeys(target)).toEqual(initialTarget)
-			expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+			expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+				false,
+				true,
+			])
 		} finally {
 			scope.destroy()
 			first.destroy()
@@ -196,7 +520,7 @@ it('constructs model peers before mounting and transfers connected standalone pe
 		await userEvent.click(requireValue(item.querySelector('button[command="--backward"]')))
 		expect(proposals.count).toBe(2)
 		expect(item.parentElement).toBe(source)
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([true, true])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([true, true])
 		inner.destroy()
 		outer.destroy()
 		expect(first.destroyed).toBe(false)
@@ -231,11 +555,11 @@ it('commits model-owned keyboard and command moves once and verifies the keyed p
 					proposals.handler(proposal)
 					const from = requireValue(model.get(proposal.source))
 					const to = requireValue(model.get(proposal.target))
-					from.splice(proposal.from, 1)
-					to.splice(proposal.to, 0, proposal.key)
+					from.splice(requireValue(proposal.from[0]), 1)
+					to.splice(proposal.to, 0, proposal.anchor)
 					const moving = requireValue(
 						Array.from(proposal.source.children).find(
-							(child) => child.getAttribute('data-vn-key') === proposal.key,
+							(child) => child.getAttribute('data-vn-key') === proposal.anchor,
 						),
 					)
 					const before = Array.from(proposal.target.children).find(
@@ -253,10 +577,11 @@ it('commits model-owned keyboard and command moves once and verifies the keyed p
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(1)
 		expect(proposals.calls[0]?.[0]).toMatchObject({
-			key,
+			anchor: key,
+			keys: [key],
 			source,
 			target: source,
-			from: 0,
+			from: [0],
 			to: 1,
 			by: 'keyboard',
 		})
@@ -266,17 +591,18 @@ it('commits model-owned keyboard and command moves once and verifies the keyed p
 		await userEvent.click(requireValue(item.querySelector('button[command="--forward"]')))
 		expect(proposals.count).toBe(2)
 		expect(proposals.calls[1]?.[0]).toMatchObject({
-			key,
+			anchor: key,
+			keys: [key],
 			source,
 			target,
-			from: 1,
+			from: [1],
 			to: 1,
 			by: 'command',
 		})
 		expect(readDragKeys(source)).toEqual(model.get(source))
 		expect(readDragKeys(target)).toEqual(model.get(target))
 		expect(target.children[1]).toBe(item)
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([true, true])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([true, true])
 	} finally {
 		scope.destroy()
 		root.remove()
@@ -328,10 +654,14 @@ it('refuses a model-owned move when vetoed, rejected, or not rendered and permit
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(proposals.count).toBe(2)
 		expect(readDragKeys(source)).toEqual(initial)
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, false, false])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([
+			false,
+			false,
+			false,
+		])
 		renderMove = true
 		await userEvent.click(requireValue(item.querySelector('button[command="--next"]')))
-		expect(endings.calls.at(-1)?.[0].detail.moved).toBe(true)
+		expect(endings.calls.at(-1)?.[0].detail.outcome === 'moved').toBe(true)
 		expect(source.children[1]).toBe(item)
 	} finally {
 		scope.destroy()
@@ -450,17 +780,17 @@ it('contains a throwing model commit, releases the session and permits a later a
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(errors.calls).toEqual([[failure]])
 		expect(host.firstElementChild).toBe(item)
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false])
 		refuse = false
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.children[1]).toBe(item)
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
 		destroy = true
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(scope.destroyed).toBe(true)
 		expect(root.querySelectorAll('output')).toHaveLength(0)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
-		expect(endings.calls.map(([event]) => event.detail.moved)).toEqual([false, true])
+		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
 	} finally {
 		scope.destroy()
 		lifetime.abort()
@@ -538,9 +868,11 @@ it('moves an item into a group host by touch with the native event contract', as
 			[DRAG_EVENTS.end, source],
 		])
 		expect(events.calls[1]?.[0]).toMatchObject({
-			detail: { item, source, from: 0, to: 1, by: 'pointer' },
+			detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
 		})
-		expect(events.calls[2]?.[0]).toMatchObject({ detail: { item, moved: true } })
+		expect(events.calls[2]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'moved' },
+		})
 		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
 		expect(source.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
@@ -595,7 +927,7 @@ it('drops by touch into an empty group host and names the target in the announce
 		expect(item.parentElement).toBe(target)
 		expect(moves.calls[0]?.[0]).toMatchObject({
 			target,
-			detail: { item, source, from: 0, to: 0, by: 'pointer' },
+			detail: { anchor: item, members: [item], source, from: [0], to: 0, by: 'pointer' },
 		})
 		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 1 of 1')
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
@@ -640,7 +972,9 @@ it.each(DRAG_CROSS_ENDINGS)(
 			)
 			expect(
 				ends.calls.map(([event]) => (event instanceof CustomEvent ? event.detail : undefined)),
-			).toEqual(ending === 'destroy' ? [] : [{ item, moved: false }])
+			).toEqual(
+				ending === 'destroy' ? [] : [{ anchor: item, members: [item], outcome: 'unchanged' }],
+			)
 		} finally {
 			await releaseTouch(session)
 			drag.destroy()
@@ -671,7 +1005,7 @@ it('leaves both hosts unchanged when the target prevents a touch move and ends o
 				expect.objectContaining({
 					type: DRAG_EVENTS.end,
 					target: source,
-					detail: { item, moved: false },
+					detail: { anchor: item, members: [item], outcome: 'unchanged' },
 				}),
 			],
 		])
@@ -772,9 +1106,11 @@ it('moves an item into another group host by pen and prevents a competing native
 			[DRAG_EVENTS.end, source],
 		])
 		expect(events.calls[1]?.[0]).toMatchObject({
-			detail: { item, source, from: 0, to: 1, by: 'pointer' },
+			detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
 		})
-		expect(events.calls[2]?.[0]).toMatchObject({ detail: { item, moved: true } })
+		expect(events.calls[2]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'moved' },
+		})
 		expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
 		expect(natives.count).toBeGreaterThan(0)
 		expect(natives.calls.every(([event]) => event.defaultPrevented)).toBe(true)
@@ -930,7 +1266,10 @@ it('refuses an external file drag over the host while a touch session holds an i
 		expect.soft(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(true)
 		await sendTouch(session, 'touchEnd')
 		await waitForCondition('the finger release ends the session', () => events.count === 1)
-		expect(events.calls[0]?.[0]).toMatchObject({ type: DRAG_EVENTS.end, detail: { moved: false } })
+		expect(events.calls[0]?.[0]).toMatchObject({
+			type: DRAG_EVENTS.end,
+			detail: { outcome: 'unchanged' },
+		})
 		expect(first.hasAttribute('data-vn-dragging')).toBe(false)
 		expect(host.hasPointerCapture(requireValue(pointers.calls[0])[0].pointerId)).toBe(false)
 	} finally {
@@ -1043,9 +1382,10 @@ it('refuses aria-disabled pointer and keyboard grabs and retains the item as a s
 		await userEvent.dragAndDrop(second, first, { targetPosition: { x: 200, y: 5 } })
 		expect(host.firstElementChild).toBe(second)
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: second,
+			anchor: second,
+			members: [second],
 			source: host,
-			from: 1,
+			from: [1],
 			to: 0,
 			by: 'pointer',
 		})
@@ -1157,9 +1497,10 @@ it('moves into the last slot after an item is appended after mount by keyboard a
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.lastElementChild).toBe(second)
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: second,
+			anchor: second,
+			members: [second],
 			source: host,
-			from: 1,
+			from: [1],
 			to: 2,
 			by: 'keyboard',
 		})
@@ -1172,13 +1513,18 @@ it('moves into the last slot after an item is appended after mount by keyboard a
 		})
 		expect(host.lastElementChild).toBe(second)
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: second,
+			anchor: second,
+			members: [second],
 			source: host,
-			from: 1,
+			from: [1],
 			to: 2,
 			by: 'pointer',
 		})
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: second, moved: true })
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: second,
+			members: [second],
+			outcome: 'moved',
+		})
 		expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
 	} finally {
 		drag.destroy()
@@ -1241,7 +1587,7 @@ it('moves after a listener detaches and reattaches the same children and removes
 		await userEvent.click(first)
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.lastElementChild).toBe(first)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: true })
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(host.nextElementSibling).toBe(root.querySelector('output'))
 		await userEvent.click(first)
 		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
@@ -1303,7 +1649,7 @@ it('uses the dragstart target when a stale press belongs to another item', () =>
 		const event = createDragEvent('dragstart')
 		second.dispatchEvent(event)
 		expect(event.defaultPrevented).toBe(false)
-		expect(starts.calls[0]?.[0].detail.item).toBe(second.parentElement)
+		expect(starts.calls[0]?.[0].detail.anchor).toBe(second.parentElement)
 		expect(second.parentElement?.hasAttribute('data-vn-dragging')).toBe(true)
 	} finally {
 		drag.destroy()
@@ -1367,12 +1713,16 @@ it('ends without a controller move when a listener renders a different order and
 		await userEvent.click(first)
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(host.lastElementChild).toBe(first)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: false })
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'interrupted',
+		})
 		expect(root.querySelector('output')?.value).toBe('')
 		await userEvent.click(first)
 		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
 		expect(host.children[1]).toBe(first)
-		expect(ends.calls[1]?.[0].detail).toEqual({ item: first, moved: true })
+		expect(ends.calls[1]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 	} finally {
 		drag.destroy()
 		scope.destroy()
@@ -1442,13 +1792,14 @@ it('moves one place by a real pointer drag and by Alt+ArrowDown with matching in
 		).toEqual(['Second', 'First', 'Third'])
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: first,
+			anchor: first,
+			members: [first],
 			source: host,
-			from: 0,
+			from: [0],
 			to: 1,
 			by: 'pointer',
 		})
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: true })
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
 		await userEvent.click(first)
 		await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
@@ -1456,9 +1807,10 @@ it('moves one place by a real pointer drag and by Alt+ArrowDown with matching in
 		order.clear()
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: first,
+			anchor: first,
+			members: [first],
 			source: host,
-			from: 0,
+			from: [0],
 			to: 1,
 			by: 'keyboard',
 		})
@@ -1501,7 +1853,7 @@ it('leaves order unchanged when a pointer or keyboard move is prevented', async 
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 		expect(moves.calls.map(([event]) => event.detail.by)).toEqual(['pointer', 'keyboard'])
 		expect(host.firstElementChild).toBe(first)
-		expect(ends.calls.map(([event]) => event.detail.moved)).toEqual([false, false])
+		expect(ends.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, false])
 		expect(root.querySelector('output')?.value).toBe('')
 	} finally {
 		drag.destroy()
@@ -1565,7 +1917,11 @@ it('ends a real drop outside its host without moving or exporting a text payload
 		expect(types).toEqual([[]])
 		expect(outside.value).toBe('')
 		expect(host.firstElementChild).toBe(first)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: false })
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
 		expect(ends.count).toBe(1)
 	} finally {
 		drag.destroy()
@@ -1637,15 +1993,17 @@ it('ends a transfer without a controller move when a target listener renders the
 		await userEvent.click(grip)
 		await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
 		expect(readDragNames(destination)).toEqual(['Garden hose', 'Book bundle', 'Desk lamp'])
-		expect(ends.calls.map(([event]) => event.detail)).toEqual([{ item: lamp, moved: false }])
+		expect(ends.calls.map(([event]) => event.detail)).toEqual([
+			{ anchor: lamp, members: [lamp], outcome: 'interrupted' },
+		])
 		expect(destination.nextElementSibling?.textContent).toBe('')
 		// The listener's plain append drops focus, so the grip is focused again for the next key.
 		await userEvent.click(grip)
 		await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}')
 		expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap', 'Desk lamp'])
 		expect(ends.calls.map(([event]) => event.detail)).toEqual([
-			{ item: lamp, moved: false },
-			{ item: lamp, moved: true },
+			{ anchor: lamp, members: [lamp], outcome: 'interrupted' },
+			{ anchor: lamp, members: [lamp], outcome: 'moved' },
 		])
 		expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 3 of 3')
 	} finally {
@@ -1716,13 +2074,14 @@ it('reorders by touch with start, move, and end while the source keeps its place
 		])
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: first,
+			anchor: first,
+			members: [first],
 			source: host,
-			from: 0,
+			from: [0],
 			to: 2,
 			by: 'pointer',
 		})
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: true })
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 		expect(host.nextElementSibling?.textContent).toBe('Moved to position 3 of 6')
@@ -1833,7 +2192,11 @@ it('ends a touch session on touchCancel with moved false and releases the captur
 		expect(host.hasPointerCapture(press.pointerId)).toBe(true)
 		await sendTouch(session, 'touchCancel')
 		await waitForCondition('the touch cancel ends the session', () => ends.count === 1)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: false })
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
 		expect(moves.count).toBe(0)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
@@ -1939,8 +2302,8 @@ it('ends a touch session on Escape and on a lost host capture with moved false',
 			await waitForCondition('the touch release arrives', () => releases.count === pointers.count)
 		}
 		expect(ends.calls.map(([event]) => event.detail)).toEqual([
-			{ item: first, moved: false },
-			{ item: first, moved: false },
+			{ anchor: first, members: [first], outcome: 'unchanged' },
+			{ anchor: first, members: [first], outcome: 'unchanged' },
 		])
 		expect(moves.count).toBe(0)
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
@@ -2035,7 +2398,7 @@ it.each(DRAG_TOUCH_ACTIONS)(
 			await waitForCondition('the session ends', () => ends.count === moved.length)
 			expect(scrollY > 0).toBe(scrolled)
 			expect(readDragNames(host)).toEqual(names)
-			expect(ends.calls.map(([event]) => event.detail.moved)).toEqual(moved)
+			expect(ends.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual(moved)
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
 			await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -2082,7 +2445,7 @@ it('scrolls a scrollable host on each touch move in its edge zone and holds stil
 		expect(scrollY).toBe(0)
 		await sendTouch(session, 'touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: true })
+		expect(ends.calls[0]?.[0].detail).toEqual({ anchor: first, members: [first], outcome: 'moved' })
 		expect(host.firstElementChild).not.toBe(first)
 	} finally {
 		await session.send('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -2130,7 +2493,11 @@ it('keeps host capture and withholds pointer events from other elements when a l
 		expect(hovers.count).toBe(0)
 		await sendTouch(session, 'touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
-		expect(ends.calls[0]?.[0].detail).toEqual({ item: first, moved: false })
+		expect(ends.calls[0]?.[0].detail).toEqual({
+			anchor: first,
+			members: [first],
+			outcome: 'unchanged',
+		})
 		expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 		expect(host.hasPointerCapture(press.pointerId)).toBe(false)
 	} finally {
@@ -2229,9 +2596,10 @@ it('reorders by pen and prevents a competing native dragstart', async () => {
 		await waitForCondition('the pen release ends the session', () => order.count === 3)
 		expect(order.calls).toEqual([['start'], ['move'], ['end']])
 		expect(moves.calls[0]?.[0].detail).toEqual({
-			item: first,
+			anchor: first,
+			members: [first],
 			source: host,
-			from: 0,
+			from: [0],
 			to: 2,
 			by: 'pointer',
 		})

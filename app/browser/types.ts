@@ -172,6 +172,7 @@ export interface Section {
 	readonly title: string
 	readonly group: string
 	readonly lead: string
+	readonly hint?: string
 }
 
 /**

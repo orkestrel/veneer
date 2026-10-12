@@ -1,4 +1,10 @@
-import type { DragCommitHandler, DragProposal, DragInterface, ModalInterface } from '@src/browser'
+import type {
+	DragCommitHandler,
+	DragProposal,
+	DragInterface,
+	DragSelectionHandler,
+	ModalInterface,
+} from '@src/browser'
 import type { BoardColumn } from './types.js'
 import { createDrag, createModal, MODAL_EVENTS } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
@@ -14,7 +20,9 @@ export class Board {
 	readonly #lists = new Map<string, HTMLElement>()
 	readonly #dialog: ModalInterface
 	readonly #commit: DragCommitHandler = this.#move.bind(this)
+	readonly #selection: DragSelectionHandler = this.#members.bind(this)
 	#columns: readonly BoardColumn[] = BOARD_COLUMNS
+	#selected: readonly string[] = []
 	#editing: string | undefined
 	#opener: HTMLElement | undefined
 	#sequence = 0
@@ -28,7 +36,12 @@ export class Board {
 		const document = host.ownerDocument
 		const columns = host.querySelector('[data-board-columns]')
 		const dialog = host.querySelector<HTMLElement>('#board-editor')
-		if (columns === null || dialog === null) throw new Error('Board template is incomplete')
+		const selection = host.querySelector('[data-board-selection]')
+		const clear = host.querySelector('[data-board-clear]')
+		if (columns === null || dialog === null || selection === null || clear === null)
+			throw new Error(
+				'Board template is incomplete: columns, editor, selection, and clear are required',
+			)
 		this.#dialog = createModal(dialog)
 
 		for (const column of this.#columns) {
@@ -62,12 +75,23 @@ export class Board {
 			this.#controllers.push(
 				createDrag(list, {
 					commit: this.#commit,
+					selection: this.#selection,
 					on: {
 						end: (event) => {
-							if (!event.detail.moved) return
-							const card = event.detail.item
+							if (event.detail.outcome === 'interrupted') {
+								this.#announce('Move interrupted. Check the card positions and try again.')
+								return
+							}
+							if (event.detail.outcome !== 'moved') return
+							const card = event.detail.anchor
+							const members = event.detail.members
+							const destination = card.parentElement
+							const first =
+								destination === null ? -1 : [...destination.children].indexOf(members[0] ?? card)
 							this.#announce(
-								`${card.getAttribute('aria-label') ?? 'Card'} moved to ${card.parentElement?.getAttribute('aria-label') ?? 'the board'}.`,
+								members.length === 1
+									? `${card.getAttribute('aria-label') ?? 'Card'} moved to ${destination?.getAttribute('aria-label') ?? 'the board'}.`
+									: `${members.length} cards moved to ${destination?.getAttribute('aria-label') ?? 'the board'}, positions ${first + 1}–${first + members.length}.`,
 							)
 						},
 					},
@@ -75,6 +99,17 @@ export class Board {
 			)
 		}
 		host.addEventListener('click', (event) => this.#open(event), { signal: this.#lifetime.signal })
+		host.addEventListener('change', (event) => this.#select(event), {
+			signal: this.#lifetime.signal,
+		})
+		clear.addEventListener(
+			'click',
+			() => {
+				this.#selected = []
+				this.#render()
+			},
+			{ signal: this.#lifetime.signal },
+		)
 		dialog
 			.querySelector('form')
 			?.addEventListener('submit', (event) => this.#save(event), { signal: this.#lifetime.signal })
@@ -93,29 +128,84 @@ export class Board {
 		this.#lifetime.abort()
 		for (const controller of this.#controllers) controller.destroy()
 		this.#dialog.destroy()
+		this.#selected = []
+		this.#nodes.clear()
+		this.#lists.clear()
+	}
+
+	#members(source: HTMLElement): readonly HTMLElement[] {
+		return [...source.children].filter(
+			(child): child is HTMLElement =>
+				child instanceof HTMLElement &&
+				this.#selected.includes(child.getAttribute('data-vn-key') ?? '') &&
+				child.querySelector<HTMLInputElement>('[data-board-select]')?.checked === true,
+		)
+	}
+
+	#select(event: Event): void {
+		const checkbox = event.target
+		if (!(checkbox instanceof HTMLInputElement) || !checkbox.hasAttribute('data-board-select'))
+			return
+		const id = checkbox.getAttribute('data-board-select')
+		const column = this.#columns.find((candidate) => candidate.cards.some((card) => card.id === id))
+		if (
+			id === null ||
+			column === undefined ||
+			this.#nodes.get(id)?.querySelector('[data-board-select]') !== checkbox
+		)
+			return
+		if (checkbox.checked) {
+			this.#selected = [
+				...this.#selected.filter(
+					(key) => key !== id && column.cards.some((card) => card.id === key),
+				),
+				id,
+			]
+		} else this.#selected = this.#selected.filter((key) => key !== id)
+		this.#render()
 	}
 
 	#move(proposal: DragProposal): boolean {
 		const source = this.#columns.find((column) => this.#lists.get(column.id) === proposal.source)
 		const target = this.#columns.find((column) => this.#lists.get(column.id) === proposal.target)
-		const card = source?.cards.find((candidate) => candidate.id === proposal.key)
-		if (source === undefined || target === undefined || card === undefined) return false
 		if (
-			proposal.before !== undefined &&
-			!target.cards.some(
-				(candidate) => candidate.id === proposal.before && candidate.id !== card.id,
+			source === undefined ||
+			target === undefined ||
+			proposal.keys.length === 0 ||
+			!proposal.keys.includes(proposal.anchor) ||
+			new Set(proposal.keys).size !== proposal.keys.length ||
+			proposal.source.getAttribute('data-vn-drag') !== proposal.target.getAttribute('data-vn-drag')
+		)
+			return false
+		const keys = new Set(proposal.keys)
+		const members = source.cards.filter((card) => keys.has(card.id))
+		if (
+			members.length !== proposal.keys.length ||
+			proposal.from.length !== members.length ||
+			members.some(
+				(card, index) =>
+					card.id !== proposal.keys[index] ||
+					source.cards.findIndex((candidate) => candidate.id === card.id) !==
+						proposal.from[index] ||
+					this.#nodes.get(card.id)?.parentElement !== proposal.source,
 			)
 		)
 			return false
+		const remaining = target.cards.filter((card) => !keys.has(card.id))
+		const index =
+			proposal.before === undefined
+				? remaining.length
+				: remaining.findIndex((card) => card.id === proposal.before)
+		if (index < 0 || index !== proposal.to || !Number.isInteger(proposal.to)) return false
 		this.#columns = this.#columns.map((column) => {
-			const cards = column.cards.filter((candidate) => candidate.id !== card.id)
-			if (column.id !== target.id) return { ...column, cards }
-			const index =
-				proposal.before === undefined
-					? cards.length
-					: cards.findIndex((candidate) => candidate.id === proposal.before)
-			if (index < 0) return column
-			return { ...column, cards: [...cards.slice(0, index), card, ...cards.slice(index)] }
+			if (column.id === target.id)
+				return {
+					...column,
+					cards: [...remaining.slice(0, index), ...members, ...remaining.slice(index)],
+				}
+			if (column.id === source.id)
+				return { ...column, cards: column.cards.filter((card) => !keys.has(card.id)) }
+			return column
 		})
 		this.#render()
 		return true
@@ -124,6 +214,17 @@ export class Board {
 	#render(): void {
 		const document = this.#host.ownerDocument
 		const focused = document.activeElement
+		const scope = this.#columns.find((column) =>
+			column.cards.some((card) => this.#selected.includes(card.id)),
+		)
+		const selection = this.#host.querySelector('[data-board-selection]')
+		if (selection !== null)
+			selection.textContent =
+				this.#selected.length === 0
+					? 'No cards selected.'
+					: `${this.#selected.length} ${this.#selected.length === 1 ? 'card' : 'cards'} selected in ${scope?.title ?? 'the board'}.`
+		const clear = this.#host.querySelector<HTMLButtonElement>('[data-board-clear]')
+		if (clear !== null) clear.disabled = this.#selected.length === 0
 		for (const [columnIndex, column] of this.#columns.entries()) {
 			const count = this.#host.querySelector(`[data-board-count="${column.id}"]`)
 			if (count !== null) {
@@ -143,6 +244,16 @@ export class Board {
 					const notes = buildElement(document, 'p', 'small text-body-secondary mb-3')
 					notes.setAttribute('data-card-notes', '')
 					const actions = buildElement(document, 'div', 'd-flex flex-wrap gap-2')
+					const check = buildElement(document, 'div', 'form-check mb-3')
+					const checkbox = buildElement(document, 'input', 'form-check-input')
+					checkbox.type = 'checkbox'
+					checkbox.id = `board-select-${card.id}`
+					checkbox.setAttribute('data-board-select', card.id)
+					checkbox.setAttribute('aria-describedby', 'board-help')
+					const caption = buildElement(document, 'label', 'form-check-label')
+					caption.htmlFor = checkbox.id
+					caption.setAttribute('data-board-select-label', '')
+					check.append(checkbox, caption)
 					const grip = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Move')
 					grip.type = 'button'
 					grip.draggable = true
@@ -178,7 +289,7 @@ export class Board {
 						cluster.append(buttons)
 						movements.append(cluster)
 					}
-					body.append(title, notes, actions, movements)
+					body.append(title, notes, check, actions, movements)
 					node.append(body)
 					this.#nodes.set(card.id, node)
 				}
@@ -187,6 +298,17 @@ export class Board {
 				const notes = node.querySelector('[data-card-notes]')
 				if (title !== null) title.textContent = card.title
 				if (notes !== null) notes.textContent = card.notes
+				const checkbox = node.querySelector<HTMLInputElement>('[data-board-select]')
+				if (checkbox !== null) checkbox.checked = this.#selected.includes(card.id)
+				const label = node.querySelector('[data-board-select-label]')
+				if (label !== null) label.textContent = `Select ${card.title}`
+				const indexes = this.#selected.includes(card.id)
+					? column.cards.flatMap((candidate, position) =>
+							this.#selected.includes(candidate.id) ? [position] : [],
+						)
+					: [index]
+				const first = indexes[0] ?? index
+				const last = indexes[indexes.length - 1] ?? index
 				for (const button of node.querySelectorAll('button')) {
 					button.setAttribute(
 						'aria-label',
@@ -196,8 +318,13 @@ export class Board {
 					if (command === null) continue
 					button.setAttribute('commandfor', list.id)
 					button.disabled =
-						(command === '--previous' && index === 0) ||
-						(command === '--next' && index === column.cards.length - 1) ||
+						(command === '--previous' && first === 0) ||
+						(command === '--next' && last === column.cards.length - 1) ||
+						(command === '--first' && indexes.every((position, offset) => position === offset)) ||
+						(command === '--last' &&
+							indexes.every(
+								(position, offset) => position === column.cards.length - indexes.length + offset,
+							)) ||
 						(command === '--backward' && columnIndex === 0) ||
 						(command === '--forward' && columnIndex === this.#columns.length - 1)
 				}

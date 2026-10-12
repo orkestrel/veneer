@@ -2065,18 +2065,30 @@ it('consumes every selected departure', () => {
 
 it.each(DRAG_SLOT_CASES)(
 	'resolves the $name slot without changing its inputs',
-	({ horizontal, reversed, source, coordinate, expected }) => {
+	({ horizontal, reversed, sources, coordinate, expected }) => {
 		const boxes = reversed ? Object.freeze([...DRAG_SLOT_BOXES].reverse()) : DRAG_SLOT_BOXES
 		const input = Object.freeze({
 			boxes,
 			point: Object.freeze({ x: coordinate, y: coordinate }),
 			axis: Object.freeze({ horizontal, reversed }),
-			source,
+			sources,
 		})
 		expect(findSlot(input)).toEqual(expected)
 		expect(input.boxes).toEqual(reversed ? [...DRAG_SLOT_BOXES].reverse() : DRAG_SLOT_BOXES)
 	},
 )
+
+it('excludes all group rectangles and refuses duplicate or invalid source indexes', () => {
+	const input = {
+		boxes: DRAG_SLOT_BOXES,
+		point: { x: 10, y: 110 },
+		axis: { horizontal: false, reversed: false },
+		sources: [0, 2],
+	}
+	expect(findSlot(input)).toEqual({ index: 1, edge: 'bottom' })
+	for (const sources of [[0, 0], [-1], [3], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
+		expect(findSlot({ ...input, sources })).toBeUndefined()
+})
 
 it('reads model drag keys from direct children and refuses missing, blank and repeated identity', () => {
 	const host = render(
@@ -2096,13 +2108,13 @@ it('reads model drag keys from direct children and refuses missing, blank and re
 	host.remove()
 })
 
-it('returns no slot without a source or another item', () => {
+it('refuses an invalid source and resolves the slot when all items are selected', () => {
 	expect(
 		findSlot({
 			boxes: [],
 			point: { x: 0, y: 0 },
 			axis: { horizontal: false, reversed: false },
-			source: 0,
+			sources: [0],
 		}),
 	).toBeUndefined()
 	expect(
@@ -2110,9 +2122,9 @@ it('returns no slot without a source or another item', () => {
 			boxes: DRAG_SLOT_BOXES.slice(0, 1),
 			point: { x: 100, y: 100 },
 			axis: { horizontal: false, reversed: false },
-			source: 0,
+			sources: [0],
 		}),
-	).toBeUndefined()
+	).toEqual({ index: 0, edge: 'bottom' })
 })
 
 it('counts every slot for a source from another list, including an empty list', () => {
@@ -2121,7 +2133,7 @@ it('counts every slot for a source from another list, including an empty list', 
 			boxes: [],
 			point: { x: 0, y: 0 },
 			axis: { horizontal: false, reversed: false },
-			source: undefined,
+			sources: [],
 		}),
 	).toEqual({ index: 0, edge: 'bottom' })
 	expect(
@@ -2129,7 +2141,7 @@ it('counts every slot for a source from another list, including an empty list', 
 			boxes: DRAG_SLOT_BOXES.slice(0, 1),
 			point: { x: 100, y: 100 },
 			axis: { horizontal: false, reversed: false },
-			source: undefined,
+			sources: [],
 		}),
 	).toEqual({ index: 1, edge: 'bottom' })
 })

@@ -56,6 +56,7 @@ export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
 	'settings-feedback',
 	'files-panes',
 	'files-content',
+	'documents-navigation',
 ])
 
 /**
@@ -96,8 +97,30 @@ export const EXAMPLE_SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Files',
 		group: 'examples',
 		lead: 'Choose files, review their details, and resize your workspace.',
+		hint: 'Resizable and collapsible panes',
+	},
+	{
+		id: 'workspace',
+		title: 'Workspace',
+		group: 'examples',
+		lead: 'Write session documents, save your changes, and find text in saved documents.',
 	},
 ])
+
+/** Declares the active document's text draft without imposing a content requirement. */
+export const DOCUMENT_SCHEMA = Object.freeze<FormSchema>({
+	fields: [{ name: 'text', control: 'editor', label: 'Document text' }],
+})
+
+/** Supplies useful saved text for the page-session documents. */
+export const DOCUMENT_SEEDS: Readonly<Record<string, string>> = Object.freeze({
+	'release-notes.txt':
+		'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
+	'accessibility-checklist.txt':
+		'Accessibility checklist\nCheck keyboard focus in both color modes.\nCheck keyboard focus after each dialog closes.\nMeasure contrast and test the narrow layout.',
+	'handoff.txt':
+		'Handoff\nShare the release notes with the next reviewer.\nConfirm that saved documents are ready for the handoff.',
+})
 
 /** Bounds admitted file bytes, batch count, and the page-session attachment count. */
 export const FILE_LIMITS = Object.freeze({ size: 5 * 1024 * 1024, count: 5, held: 10 })
@@ -110,8 +133,10 @@ export const BOARD_MOVEMENTS: readonly BoardMovement[] = Object.freeze([
 	{
 		label: 'Order',
 		commands: [
+			['--first', 'First', '⇈'],
 			['--previous', 'Up', '↑'],
 			['--next', 'Down', '↓'],
+			['--last', 'Last', '⇊'],
 		],
 	},
 	{

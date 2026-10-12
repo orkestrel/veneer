@@ -692,6 +692,12 @@ export function createContents(
 				section.title,
 			)
 			link.href = `#${section.id}`
+			if (section.hint !== undefined) {
+				link.append(
+					document.createTextNode(' '),
+					buildElement(document, 'span', 'd-block text-body-secondary', section.hint),
+				)
+			}
 			const item = buildElement(document, 'li')
 			item.append(link)
 			list.append(item)
@@ -953,7 +959,9 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 					? 'Workspace preferences'
 					: example.id === 'records'
 						? 'Review the work'
-						: example.title,
+						: example.id === 'workspace'
+							? 'Write session documents'
+							: example.title,
 		)
 		heading.id = `${example.id}-title`
 		section.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', example.lead))

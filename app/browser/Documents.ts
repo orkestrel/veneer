@@ -1,0 +1,490 @@
+import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type { WorkspaceInterface } from '@orkestrel/workspace'
+import type { ModalInterface, VeneerFormInterface } from '@src/browser'
+import template from './sections/workspace.html?raw'
+import { Form } from '@orkestrel/form'
+import { createWorkspace } from '@orkestrel/workspace'
+import { createModal, createVeneerForm, MODAL_EVENTS } from '@src/browser'
+import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
+import { buildElement } from './helpers.js'
+
+/** Composes saved session text, one acknowledged draft, and guarded document actions. */
+export class Documents {
+	readonly #element: HTMLElement
+	readonly #content: HTMLElement
+	readonly #form: HTMLFormElement
+	readonly #textarea: HTMLTextAreaElement
+	readonly #query: HTMLInputElement
+	readonly #list: HTMLElement
+	readonly #status: HTMLElement
+	readonly #lifetime = new AbortController()
+	readonly #dialogs = new Map<string, ModalInterface>()
+	#workspace: WorkspaceInterface | undefined
+	#document: FormInterface | undefined
+	#adapter: VeneerFormInterface | undefined
+	#selected: string | undefined
+	#source: string | undefined
+	#opener: HTMLElement | undefined
+	#composing = false
+	#preparing = false
+	#message = ''
+	#destroyed = false
+
+	/** Mounts page-session documents into the caller's section.
+	 * @param element - The section whose heading remains caller-owned.
+	 */
+	constructor(element: HTMLElement) {
+		this.#element = element
+		element.insertAdjacentHTML('beforeend', template)
+		const content = element.querySelector('[data-documents-content]')
+		const form = content?.querySelector('[data-documents-form]')
+		const textarea = content?.querySelector('#documents-text')
+		const query = content?.querySelector('#documents-query')
+		const list = content?.querySelector('[data-documents-list]')
+		const status = content?.querySelector('[data-documents-status]')
+		if (
+			!(content instanceof HTMLElement) ||
+			!(form instanceof HTMLFormElement) ||
+			!(textarea instanceof HTMLTextAreaElement) ||
+			!(query instanceof HTMLInputElement) ||
+			!(list instanceof HTMLElement) ||
+			!(status instanceof HTMLElement)
+		)
+			throw new Error('Workspace template is incomplete')
+		this.#content = content
+		this.#form = form
+		this.#textarea = textarea
+		this.#query = query
+		this.#list = list
+		this.#status = status
+		this.#workspace = createWorkspace({ id: 'showcase-documents' })
+		this.#workspace.write(DOCUMENT_SEEDS)
+		const signal = this.#lifetime.signal
+		for (const name of ['new', 'rename', 'remove']) {
+			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
+			if (dialog === null) throw new Error('Workspace dialog is incomplete')
+			this.#dialogs.set(name, createModal(dialog))
+			dialog.addEventListener(
+				MODAL_EVENTS.open,
+				() => {
+					if (name === 'remove')
+						dialog.querySelector<HTMLElement>('[data-documents-cancel]')?.focus()
+					else dialog.querySelector<HTMLInputElement>('input')?.focus()
+				},
+				{ signal },
+			)
+			dialog.addEventListener(
+				MODAL_EVENTS.close,
+				() => {
+					this.#source = undefined
+					if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
+					this.#opener = undefined
+				},
+				{ signal },
+			)
+		}
+		content.addEventListener('click', (event) => this.#act(event), { signal })
+		content
+			.querySelector('[data-documents-create]')
+			?.addEventListener('submit', (event) => this.#create(event), { signal })
+		content
+			.querySelector('[data-documents-name]')
+			?.addEventListener('submit', (event) => this.#rename(event), { signal })
+		form.addEventListener(
+			'submit',
+			() => {
+				this.#preparing = true
+				this.#render()
+				queueMicrotask(() => {
+					this.#preparing = false
+					this.#render()
+				})
+			},
+			{ capture: true, signal },
+		)
+		query.addEventListener(
+			'compositionstart',
+			() => {
+				this.#composing = true
+			},
+			{ signal },
+		)
+		query.addEventListener(
+			'compositionend',
+			() => {
+				this.#composing = false
+				this.#render()
+			},
+			{ signal },
+		)
+		query.addEventListener(
+			'input',
+			() => {
+				if (!this.#composing) this.#render()
+			},
+			{ signal },
+		)
+		this.#select('release-notes.txt')
+	}
+
+	/** Holds the caller's section. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+	/** Exposes the owned saved-text workspace until disposal. */
+	get workspace(): WorkspaceInterface | undefined {
+		return this.#workspace
+	}
+	/** Exposes the active draft and its acknowledged baseline. */
+	get document(): FormInterface | undefined {
+		return this.#document
+	}
+	/** Reports the selected page-session key. */
+	get selected(): string | undefined {
+		return this.#selected
+	}
+	/** Reports whether bindings and saved session text were released. */
+	get destroyed(): boolean {
+		return this.#destroyed
+	}
+
+	/** Releases bindings, modals, the draft, and saved text, then removes owned markup. */
+	destroy(): void {
+		if (this.#destroyed) return
+		this.#destroyed = true
+		this.#lifetime.abort()
+		this.#adapter?.destroy()
+		this.#document?.destroy()
+		this.#adapter = undefined
+		this.#document = undefined
+		for (const dialog of this.#dialogs.values()) dialog.destroy()
+		this.#dialogs.clear()
+		this.#workspace?.clear()
+		this.#workspace?.destroy()
+		this.#workspace = undefined
+		this.#selected = undefined
+		this.#source = undefined
+		this.#opener = undefined
+		this.#content.remove()
+	}
+
+	#blocked(): boolean {
+		return (
+			this.#destroyed ||
+			this.#preparing ||
+			this.#document?.dirty === true ||
+			this.#document?.pending !== undefined
+		)
+	}
+
+	#select(path: string): void {
+		if (this.#blocked() || path === this.#selected) return
+		const text = this.#workspace?.read(path)
+		if (text === undefined) return
+		this.#adapter?.destroy()
+		this.#document?.destroy()
+		this.#selected = path
+		this.#message = ''
+		const document = new Form(DOCUMENT_SCHEMA, {
+			values: text === '' ? {} : { text },
+			on: {
+				fill: () => {
+					this.#message = ''
+					this.#render()
+				},
+				clear: () => {
+					this.#message = 'Changes discarded.'
+					this.#render()
+				},
+				prepare: () => this.#render(),
+				abort: () => this.#render(),
+			},
+		})
+		this.#document = document
+		this.#adapter = createVeneerForm(this.#form, document, {
+			binding: {
+				on: {
+					submit: (receipt) => this.#save(receipt),
+					error: () => {
+						this.#preparing = false
+						this.#message =
+							'Changes could not be saved. Your draft is unchanged. Try Save changes again.'
+						this.#render()
+					},
+				},
+			},
+		})
+		this.#render()
+	}
+
+	#save(receipt: FormSubmission): void {
+		const document = this.#document
+		const workspace = this.#workspace
+		const path = this.#selected
+		if (
+			this.#destroyed ||
+			document === undefined ||
+			workspace === undefined ||
+			path === undefined ||
+			document.pending !== receipt ||
+			receipt.signal.aborted
+		)
+			return
+		try {
+			const text = receipt.values.text
+			if (text !== undefined && typeof text !== 'string')
+				throw new Error('Document text is invalid')
+			if (!workspace.has(path)) throw new Error('Selected document is missing')
+			workspace.write(path, text ?? '')
+			if (this.#destroyed || this.#document !== document) return
+			if (workspace.read(path) !== (text ?? '') || !document.accept(receipt))
+				throw new Error('Submitted text was not saved')
+			this.#message = 'Changes saved for this page session.'
+		} catch {
+			if (this.#destroyed) return
+			if (document.pending === receipt) document.abort(receipt)
+			this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save changes again.'
+		} finally {
+			this.#preparing = false
+			this.#render()
+		}
+	}
+
+	#act(event: MouseEvent): void {
+		if (this.#destroyed || !(event.target instanceof Element)) return
+		const button = event.target.closest('button')
+		if (!(button instanceof HTMLButtonElement) || button.disabled) return
+		const path = button.dataset.documentsPath
+		if (path !== undefined) {
+			if (!this.#blocked()) {
+				this.#select(path)
+				this.#textarea.focus()
+			}
+			return
+		}
+		if (button.hasAttribute('data-documents-clear')) {
+			this.#query.value = ''
+			this.#composing = false
+			this.#render()
+			this.#query.focus()
+		}
+		if (button.hasAttribute('data-documents-expand')) {
+			const expanded = button.getAttribute('aria-expanded') !== 'true'
+			this.#textarea.rows = expanded ? 28 : 14
+			button.setAttribute('aria-expanded', String(expanded))
+			button.textContent = expanded ? 'Reduce editor' : 'Expand editor'
+		}
+		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
+		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)
+		if (button.hasAttribute('data-documents-remove')) this.#openRemove(button)
+		if (button.hasAttribute('data-documents-confirm')) this.#remove()
+	}
+
+	#openNew(opener: HTMLElement): void {
+		if (this.#blocked()) return
+		const input = this.#content.querySelector<HTMLInputElement>('#documents-new-name')
+		if (input === null) return
+		let sequence = 1
+		while (this.#workspace?.has(`untitled-${sequence}.txt`)) sequence += 1
+		input.value = `untitled-${sequence}.txt`
+		this.#error('new', '')
+		this.#opener = opener
+		this.#dialogs.get('new')?.show()
+	}
+
+	#openRename(opener: HTMLElement): void {
+		if (this.#blocked() || this.#selected === undefined) return
+		const input = this.#content.querySelector<HTMLInputElement>('#documents-rename-name')
+		if (input === null) return
+		this.#source = this.#selected
+		input.value = this.#selected
+		this.#error('rename', '')
+		this.#opener = opener
+		this.#dialogs.get('rename')?.show()
+	}
+
+	#openRemove(opener: HTMLElement): void {
+		if (this.#blocked() || this.#selected === undefined) return
+		this.#source = this.#selected
+		const consequence = this.#content.querySelector('[data-documents-consequence]')
+		if (consequence !== null)
+			consequence.textContent = `Remove ${this.#selected}? Its saved text will be removed from this page session. This cannot be undone.`
+		this.#opener = opener
+		this.#dialogs.get('remove')?.show()
+	}
+
+	#name(dialog: string): string | undefined {
+		const input = this.#content.querySelector<HTMLInputElement>(`#documents-${dialog}-name`)
+		if (input === null) return undefined
+		const name = input.value.trim()
+		if (name === '' || name.includes('/') || name.includes('\\')) {
+			this.#error(dialog, 'Enter a name without slash or backslash.')
+			input.focus()
+			return undefined
+		}
+		return name
+	}
+
+	#error(dialog: string, message: string): void {
+		const input = this.#content.querySelector<HTMLInputElement>(`#documents-${dialog}-name`)
+		const feedback = this.#content.querySelector<HTMLElement>(`[data-documents-${dialog}-error]`)
+		if (input === null || feedback === null) return
+		input.classList.toggle('is-invalid', message !== '')
+		input.setAttribute('aria-invalid', String(message !== ''))
+		feedback.textContent = message
+		feedback.classList.toggle('d-block', message !== '')
+	}
+
+	#create(event: Event): void {
+		event.preventDefault()
+		if (this.#blocked()) return
+		const name = this.#name('new')
+		const workspace = this.#workspace
+		if (name === undefined || workspace === undefined) return
+		if (workspace.has(name)) {
+			this.#error('new', 'A document with this name already exists. Choose another name.')
+			return
+		}
+		workspace.write(name, '')
+		this.#query.value = ''
+		this.#composing = false
+		this.#select(name)
+		this.#message = `${name} created.`
+		this.#render()
+		this.#opener = this.#textarea
+		this.#dialogs.get('new')?.hide()
+	}
+
+	#rename(event: Event): void {
+		event.preventDefault()
+		if (this.#blocked()) return
+		const name = this.#name('rename')
+		const workspace = this.#workspace
+		const source = this.#source
+		if (name === undefined || workspace === undefined) return
+		if (source === undefined || source !== this.#selected || !workspace.has(source)) {
+			this.#error(
+				'rename',
+				'This document is no longer available. Close this dialog and choose a document.',
+			)
+			return
+		}
+		if (name !== source && workspace.has(name)) {
+			this.#error('rename', 'A document with this name already exists. Choose another name.')
+			return
+		}
+		if (name !== source && !workspace.move(source, name)) {
+			this.#error('rename', 'The document could not be renamed. Try again.')
+			return
+		}
+		this.#selected = name
+		this.#query.value = ''
+		this.#composing = false
+		this.#message = name === source ? 'Document name unchanged.' : `Document renamed to ${name}.`
+		this.#render()
+		this.#dialogs.get('rename')?.hide()
+	}
+
+	#remove(): void {
+		const workspace = this.#workspace
+		const source = this.#source
+		if (
+			this.#blocked() ||
+			workspace === undefined ||
+			source === undefined ||
+			source !== this.#selected
+		)
+			return
+		const files = workspace.files()
+		const index = files.findIndex((file) => file.path === source)
+		if (!workspace.remove(source)) return
+		this.#adapter?.destroy()
+		this.#document?.destroy()
+		this.#adapter = undefined
+		this.#document = undefined
+		this.#selected = undefined
+		this.#query.value = ''
+		this.#composing = false
+		const next = workspace.files()[Math.min(Math.max(index, 0), workspace.count - 1)]
+		if (next !== undefined) this.#select(next.path)
+		this.#message = `${source} removed.`
+		this.#render()
+		this.#opener =
+			next === undefined
+				? (this.#content.querySelector<HTMLElement>('[data-documents-new]') ?? undefined)
+				: (this.#list.querySelector<HTMLElement>('[aria-current="true"]') ?? this.#textarea)
+		this.#dialogs.get('remove')?.hide()
+	}
+
+	#render(): void {
+		if (this.#destroyed) return
+		const workspace = this.#workspace
+		if (workspace === undefined) return
+		const blocked = this.#blocked()
+		const files = workspace.files()
+		this.#renderSearch()
+		for (const button of this.#list.querySelectorAll<HTMLButtonElement>('button'))
+			button.disabled = blocked && button.dataset.documentsPath !== this.#selected
+		const active = this.#content.querySelector('[data-documents-active]')
+		if (active !== null) active.textContent = this.#selected ?? ''
+		const editor = this.#content.querySelector<HTMLElement>('[data-documents-editor]')
+		if (editor !== null) editor.hidden = this.#selected === undefined
+		const empty = this.#content.querySelector<HTMLElement>('[data-documents-empty]')
+		if (empty !== null) empty.hidden = files.length !== 0
+		for (const button of this.#content.querySelectorAll<HTMLButtonElement>(
+			'[data-documents-new], [data-documents-rename], [data-documents-remove]',
+		))
+			button.disabled =
+				blocked || (!button.hasAttribute('data-documents-new') && this.#selected === undefined)
+		const pending = this.#preparing || this.#document?.pending !== undefined
+		const save = this.#content.querySelector<HTMLButtonElement>('[data-documents-save]')
+		if (save !== null) save.disabled = pending
+		const discard = this.#content.querySelector<HTMLButtonElement>('[data-documents-discard]')
+		if (discard !== null) discard.disabled = pending || this.#document?.dirty !== true
+		const recovery =
+			this.#document?.dirty === true
+				? 'Unsaved changes. Save changes or Discard changes before choosing, creating, renaming, or removing another document.'
+				: pending
+					? 'Finish Save changes before choosing, creating, renaming, or removing another document.'
+					: this.#selected === undefined
+						? 'No documents. Choose New document to start writing.'
+						: 'No unsaved changes.'
+		this.#status.textContent =
+			this.#message === '' ? recovery : blocked ? `${this.#message} ${recovery}` : this.#message
+	}
+
+	#renderSearch(): void {
+		const workspace = this.#workspace
+		if (workspace === undefined || this.#composing) return
+		const files = workspace.files()
+		const query = this.#query.value
+		const matches =
+			query === ''
+				? undefined
+				: new Set(workspace.search(query, { sensitive: false }).map((match) => match.path))
+		const visible = files.filter((file) => matches === undefined || matches.has(file.path))
+		this.#list.replaceChildren()
+		for (const file of visible) {
+			const button = buildElement(
+				this.#element.ownerDocument,
+				'button',
+				`list-group-item list-group-item-action${file.path === this.#selected ? ' active' : ''}`,
+				file.path,
+			)
+			button.type = 'button'
+			button.dataset.documentsPath = file.path
+			if (file.path === this.#selected) button.setAttribute('aria-current', 'true')
+			this.#list.append(button)
+		}
+		const results = this.#content.querySelector('[data-documents-results]')
+		if (results !== null)
+			results.textContent =
+				query === ''
+					? `${files.length} saved documents`
+					: visible.length === 0
+						? 'No saved text matches. Clear your search to see all documents.'
+						: `${visible.length} documents match saved text`
+		const clear = this.#content.querySelector<HTMLElement>('[data-documents-clear]')
+		if (clear !== null) clear.hidden = query === ''
+	}
+}

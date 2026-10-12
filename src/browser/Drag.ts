@@ -6,17 +6,32 @@ import type {
 	DragSlotInput,
 	DragSlotResult,
 	DragCommitHandler,
+	DragSelectionHandler,
+	DragSession,
+	DragOutcome,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { bindEventMap, emitEvent } from './helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS, DRAG_SLOP } from './constants.js'
-import { computeScroll, findSlot, readDragKeys } from './helpers.js'
+import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
 export class Drag implements DragInterface {
 	#element: HTMLElement
 	#context: ComponentContext<Drag>
 	#commit: DragCommitHandler | undefined
+	#selection: DragSelectionHandler | undefined
+	#session: DragSession | undefined
+	#destination:
+		| {
+				readonly controller: Drag
+				readonly children: readonly Element[]
+				readonly keys: readonly string[] | undefined
+		  }
+		| undefined
+	#mutating = false
+	#ending = false
+	#revision = 0
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#output: HTMLOutputElement
@@ -42,6 +57,7 @@ export class Drag implements DragInterface {
 		this.#element = element
 		this.#context = context
 		this.#commit = options.commit
+		this.#selection = options.selection
 		context.own(this)
 		this.#unbind = bindEventMap(element, DRAG_EVENTS, options.on)
 		this.#output = element.ownerDocument.createElement('output')
@@ -69,6 +85,7 @@ export class Drag implements DragInterface {
 	receive(event: Event, item: HTMLElement): void {
 		if (
 			this.destroyed ||
+			this.#mutating ||
 			this.#receiving ||
 			(item !== this.#element && item.parentElement !== this.#element)
 		)
@@ -105,6 +122,7 @@ export class Drag implements DragInterface {
 	 */
 	end(native = false): void {
 		if (native && (this.#touch || (this.#visitor && !this.#item))) return
+		this.#revision++
 		this.#pressed = undefined
 		this.#finish(false)
 	}
@@ -121,6 +139,80 @@ export class Drag implements DragInterface {
 
 	#children(): readonly Element[] {
 		return Array.from(this.#element.children)
+	}
+
+	#resolve(anchor: HTMLElement): DragSession | undefined {
+		const children = Object.freeze(this.#children())
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const resolved = attempt(() => this.#selection?.(this.#element) ?? [])
+		if (!resolved.success) return undefined
+		const selected = resolved.value
+		if (
+			anchor.parentElement !== this.#element ||
+			anchor.getAttribute('aria-disabled') === 'true' ||
+			new Set(selected).size !== selected.length ||
+			selected.some(
+				(member) =>
+					!(member instanceof realm.HTMLElement) ||
+					member.parentElement !== this.#element ||
+					member.getAttribute('aria-disabled') === 'true' ||
+					isDisabled(member),
+			)
+		)
+			return undefined
+		const members: HTMLElement[] = []
+		for (const child of children) {
+			if (
+				child instanceof realm.HTMLElement &&
+				(selected.includes(anchor) ? selected.includes(child) : child === anchor)
+			)
+				members.push(child)
+		}
+		const keys = this.#commit ? readDragKeys(this.#element) : undefined
+		if (this.#commit && !keys) return undefined
+		return Object.freeze({
+			anchor,
+			members: Object.freeze(members),
+			from: Object.freeze(members.map((member) => children.indexOf(member))),
+			children,
+			keys: keys ? Object.freeze([...keys]) : undefined,
+			focus: this.#element.ownerDocument.activeElement,
+		})
+	}
+
+	#fresh(session: DragSession): boolean {
+		const children = this.#children()
+		const keys = session.keys ? readDragKeys(this.#element) : undefined
+		return (
+			children.length === session.children.length &&
+			children.every((child, index) => child === session.children[index]) &&
+			(!session.keys ||
+				(!!keys &&
+					keys.length === session.keys.length &&
+					keys.every((key, index) => key === session.keys?.[index])))
+		)
+	}
+
+	#admit(session: DragSession): boolean {
+		const revision = this.#revision
+		if (
+			emitEvent(this.#element, DRAG_EVENTS.start, {
+				anchor: session.anchor,
+				members: session.members,
+			}).defaultPrevented ||
+			this.destroyed ||
+			revision !== this.#revision ||
+			!this.#fresh(session)
+		)
+			return false
+		this.#session = session
+		this.#item = session.anchor
+		for (const member of session.members) {
+			if (this.#session !== session || this.destroyed) return false
+			member.setAttribute('data-vn-dragging', '')
+		}
+		if (this.#session !== session || this.destroyed) return false
+		return true
 	}
 
 	// Document order is the group order that the crossing keys and the transfer commands walk.
@@ -142,7 +234,14 @@ export class Drag implements DragInterface {
 	#peer(host: HTMLElement): Drag | undefined {
 		if (!this.#context.admits(host)) return undefined
 		const peer =
-			this.#context.component(host) ?? (this.#commit ? undefined : new Drag(host, this.#context))
+			this.#context.component(host) ??
+			(this.#commit
+				? undefined
+				: new Drag(
+						host,
+						this.#context,
+						this.#selection ? { selection: this.#selection } : undefined,
+					))
 		return peer && peer.#commit === this.#commit && peer.#context.admits(this.#element)
 			? peer
 			: undefined
@@ -163,7 +262,8 @@ export class Drag implements DragInterface {
 			)
 				continue
 			const owner = this.#peer(host)
-			if (owner && !owner.#touch && owner.#item === item) return owner
+			if (owner && !owner.#touch && owner.#session?.members.some((member) => member === item))
+				return owner
 		}
 		return undefined
 	}
@@ -279,20 +379,18 @@ export class Drag implements DragInterface {
 			: undefined
 		if (capture && !capture.success && !(capture.error instanceof realm.DOMException))
 			throw capture.error
+		const session = item instanceof realm.HTMLElement ? this.#resolve(item) : undefined
 		if (
 			!capture?.success ||
-			!(item instanceof realm.HTMLElement) ||
-			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
-			this.destroyed ||
-			item.parentElement !== this.#element ||
+			!session ||
+			this.#touch?.press !== press ||
+			!this.#admit(session) ||
 			this.#touch?.press !== press
 		) {
 			if (this.#touch?.press === press) this.#finish(false)
 			return undefined
 		}
-		this.#item = item
-		item.setAttribute('data-vn-dragging', '')
-		return item
+		return this.#item
 	}
 
 	#drop(event: PointerEvent): void {
@@ -312,7 +410,11 @@ export class Drag implements DragInterface {
 		const document = this.#element.ownerDocument
 		const realm = document.defaultView ?? window
 		const host = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-vn-drag]')
-		if (!(host instanceof realm.HTMLElement) || item.contains(host)) return undefined
+		if (
+			!(host instanceof realm.HTMLElement) ||
+			(this.#session?.members ?? [item]).some((member) => member.contains(host))
+		)
+			return undefined
 		if (host === this.#element) return this
 		const group = this.#element.getAttribute('data-vn-drag')
 		if (!group || host.getAttribute('data-vn-drag') !== group) return undefined
@@ -401,28 +503,24 @@ export class Drag implements DragInterface {
 			event.preventDefault()
 			return
 		}
-		if (
-			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
-			this.destroyed ||
-			item.parentElement !== this.#element
-		) {
+		const session = this.#resolve(item)
+		if (!session || !this.#admit(session)) {
 			event.preventDefault()
 			return
 		}
-		this.#item = item
 		if (event.dataTransfer) {
 			event.dataTransfer.effectAllowed = 'move'
 			event.dataTransfer.dropEffect = 'move'
 			const box = item.getBoundingClientRect()
 			event.dataTransfer.setDragImage(item, event.clientX - box.left, event.clientY - box.top)
 		}
-		item.setAttribute('data-vn-dragging', '')
 	}
 
 	#target(event: DragEvent): void {
 		const owner = this.#owner()
 		const item = owner && owner.#item
-		if (!owner || !item || item.contains(this.#element)) return
+		if (!owner || !item || owner.#session?.members.some((member) => member.contains(this.#element)))
+			return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (event.type === 'dragleave') {
 			if (
@@ -453,18 +551,36 @@ export class Drag implements DragInterface {
 
 	#slot(event: MouseEvent, item: HTMLElement): DragSlotResult | undefined {
 		const children = this.#children()
-		const source = children.indexOf(item)
-		return findSlot({
+		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
+		const session = owner && owner.#session
+		if (!owner || !session || !owner.#fresh(session)) return undefined
+		const slot = findSlot({
 			boxes: children.map((child) => child.getBoundingClientRect()),
 			point: { x: event.clientX, y: event.clientY },
 			axis: this.#axis(),
-			source: source === -1 ? undefined : source,
+			sources: owner === this ? session.from : [],
 		})
+		if (!slot || item !== session.anchor) return undefined
+		const remaining = children.filter(
+			(child) => !session.members.some((member) => member === child),
+		)
+		const projected = [
+			...remaining.slice(0, slot.index),
+			...session.members,
+			...remaining.slice(slot.index),
+		]
+		return owner === this && projected.every((child, index) => child === children[index])
+			? undefined
+			: slot
 	}
 
 	#indicate(event: MouseEvent, item: HTMLElement): void {
 		const slot = this.#slot(event, item)
-		const remaining = this.#children().filter((child) => child !== item)
+		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
+		const members = owner?.element && owner.#session ? owner.#session.members : [item]
+		const remaining = this.#children().filter(
+			(child) => !members.some((member) => member === child),
+		)
 		const adjacent = slot ? (remaining[slot.index] ?? remaining.at(-1)) : undefined
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
@@ -485,15 +601,21 @@ export class Drag implements DragInterface {
 				? event.target.closest('button[command][commandfor]')
 				: null
 		if (!button || !item.contains(button)) return
-		const children = this.#children()
-		const from = children.indexOf(item)
 		const command = button.getAttribute('command')
-		if (command === '--previous') this.#move(item, from - 1, 'command')
-		else if (command === '--next') this.#move(item, from + 1, 'command')
-		else if (command === '--first') this.#move(item, 0, 'command')
-		else if (command === '--last') this.#move(item, children.length - 1, 'command')
+		if (
+			!command ||
+			!['--previous', '--next', '--first', '--last', '--backward', '--forward'].includes(command)
+		)
+			return
+		const session = this.#resolve(item)
+		if (!session) return
+		if (command === '--previous') this.#move(session, this.#step(session, false), 'command')
+		else if (command === '--next') this.#move(session, this.#step(session, true), 'command')
+		else if (command === '--first') this.#move(session, 0, 'command')
+		else if (command === '--last')
+			this.#move(session, session.children.length - session.members.length, 'command')
 		else if (command === '--backward' || command === '--forward')
-			this.#cross(item, command === '--forward', 'command')
+			this.#cross(session, command === '--forward', 'command')
 	}
 
 	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
@@ -526,172 +648,313 @@ export class Drag implements DragInterface {
 		const next = horizontal ? 'ArrowRight' : 'ArrowDown'
 		const backward = horizontal ? 'ArrowUp' : 'ArrowLeft'
 		const forward = horizontal ? 'ArrowDown' : 'ArrowRight'
+		if (![previous, next, backward, forward].includes(event.key)) return
+		const session = this.#resolve(item)
+		if (!session) return
 		if (event.key === backward || event.key === forward) {
-			if (this.#cross(item, event.key === forward, 'keyboard')) event.preventDefault()
+			if (this.#cross(session, event.key === forward, 'keyboard')) event.preventDefault()
 			return
 		}
 		if (event.key !== previous && event.key !== next) return
 		event.preventDefault()
-		const children = this.#children()
-		const to = children.indexOf(item) + ((event.key === next) !== reversed ? 1 : -1)
-		this.#move(item, to, 'keyboard')
+		this.#move(session, this.#step(session, (event.key === next) !== reversed), 'keyboard')
 	}
 
-	#cross(item: HTMLElement, forward: boolean, by: DragEventMap['move']['detail']['by']): boolean {
-		const group = this.#group().filter((controller) => !item.contains(controller.#element))
+	#step(session: DragSession, forward: boolean): number {
+		if (!this.#fresh(session)) return -1
+		const first = session.from[0]
+		const last = session.from.at(-1)
+		if (first === undefined || last === undefined) return -1
+		const sibling = session.children[forward ? last + 1 : first - 1]
+		if (!sibling) return -1
+		const remaining = session.children.filter(
+			(child) => !session.members.some((member) => child === member),
+		)
+		return remaining.indexOf(sibling) + (forward ? 1 : 0)
+	}
+
+	#cross(
+		session: DragSession,
+		forward: boolean,
+		by: DragEventMap['move']['detail']['by'],
+	): boolean {
+		const group = this.#group().filter(
+			(controller) => !session.members.some((member) => member.contains(controller.#element)),
+		)
 		const index = group.indexOf(this)
 		const target = index === -1 ? undefined : group[index + (forward ? 1 : -1)]
 		if (!target) return false
-		this.#move(
-			item,
-			Math.min(this.#children().indexOf(item), target.#children().length),
-			by,
-			target,
-		)
+		this.#move(session, Math.min(session.from[0] ?? 0, target.#children().length), by, target)
 		return true
 	}
 
 	#move(
-		item: HTMLElement,
+		session: DragSession,
 		to: number,
 		by: DragEventMap['move']['detail']['by'],
 		target: Drag = this,
 	): void {
-		const from = this.#children().indexOf(item)
-		const last = target.#children().filter((child) => child !== item).length
-		if (from < 0 || (target === this && from === to) || to < 0 || to > last) return
+		const children = target.#children()
+		const remaining = children.filter(
+			(child) => !session.members.some((member) => child === member),
+		)
+		const projected = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
 		if (
-			emitEvent(this.#element, DRAG_EVENTS.start, { item }).defaultPrevented ||
-			this.destroyed ||
-			item.parentElement !== this.#element
+			to < 0 ||
+			to > remaining.length ||
+			(target === this && projected.every((child, index) => child === children[index])) ||
+			!this.#fresh(session)
 		)
 			return
-		this.#item = item
+		if (!this.#admit(session)) return
 		let moved = false
 		try {
-			moved = target.#relocate(item, to, by, this)
+			moved = target.#relocate(session.anchor, to, by, this)
 		} finally {
 			this.#finish(moved)
 		}
 	}
 
-	// The target emits move and announces, while the owner's session holds the item and emits its end.
+	// Both controllers stay guarded until callbacks and DOM reactions unwind.
 	#relocate(
 		item: HTMLElement,
 		to: number,
 		by: DragEventMap['move']['detail']['by'],
 		owner: Drag,
 	): boolean {
-		const source = owner.#element
-		const from = owner.#children().indexOf(item)
-		if (from < 0 || (owner === this && from === to)) return false
-		const children = this.#children()
-		const snapshot = this.#snapshot(owner)
-		const sourceKeys = this.#commit ? readDragKeys(source) : undefined
+		const session = owner.#session
+		if (
+			!session ||
+			item !== session.anchor ||
+			!owner.#fresh(session) ||
+			owner.#mutating ||
+			this.#mutating
+		)
+			return false
+		const children = Object.freeze(this.#children())
+		const remaining = children.filter(
+			(child) => !session.members.some((member) => member === child),
+		)
+		if (!Number.isInteger(to) || to < 0 || to > remaining.length) return false
+		const targetOrder = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
+		if (owner === this && children.every((child, index) => child === targetOrder[index]))
+			return false
+		const sourceOrder =
+			owner === this
+				? targetOrder
+				: session.children.filter((child) => !session.members.some((member) => member === child))
 		const targetKeys = this.#commit ? readDragKeys(this.#element) : undefined
-		const key = sourceKeys?.[from]
+		const sourceKeys = session.keys
+		const anchor = item.getAttribute('data-vn-key')
+		const keys = sourceKeys
+			? Object.freeze(
+					session.from.map((index) => sourceKeys[index]).filter((key) => key !== undefined),
+				)
+			: undefined
 		if (
 			this.#commit &&
 			(!sourceKeys ||
 				!targetKeys ||
-				key === undefined ||
+				!keys ||
+				!anchor ||
 				(owner !== this &&
 					new Set([...sourceKeys, ...targetKeys]).size !== sourceKeys.length + targetKeys.length))
 		)
 			return false
-		if (
-			emitEvent(this.#element, DRAG_EVENTS.move, { item, source, from, to, by }).defaultPrevented ||
-			this.destroyed ||
-			owner.destroyed ||
-			(this.#commit && (!source.isConnected || !this.#element.isConnected)) ||
-			!this.#context.admits(source) ||
-			!owner.#context.admits(this.#element) ||
-			this.#commit !== owner.#commit ||
-			owner.#item !== item
-		)
-			return false
-		// An observer that renders synchronously owns the changed order.
-		const current = this.#snapshot(owner)
-		if (
-			current.length !== snapshot.length ||
-			current.some((child, index) => child !== snapshot[index])
-		)
-			return false
-		const remaining = children.filter((child) => child !== item)
-		const reference = remaining[to] ?? null
-		if (this.#commit && sourceKeys && targetKeys && key !== undefined) {
-			const sourceCurrent = readDragKeys(source)
-			const targetCurrent = readDragKeys(this.#element)
+		owner.#destination = {
+			controller: this,
+			children,
+			keys: targetKeys ? Object.freeze([...targetKeys]) : undefined,
+		}
+		owner.#mutating = true
+		this.#mutating = true
+		const targetKeyOrder =
+			targetKeys && keys ? targetKeys.filter((key) => !keys.includes(key)) : undefined
+		const before = targetKeyOrder?.[to]
+		if (targetKeyOrder && keys) targetKeyOrder.splice(to, 0, ...keys)
+		const sourceKeyOrder =
+			owner === this
+				? targetKeyOrder
+				: sourceKeys && keys
+					? sourceKeys.filter((key) => !keys.includes(key))
+					: undefined
+		let moved = false
+		try {
 			if (
-				!sourceCurrent ||
-				!targetCurrent ||
-				sourceCurrent.some((value, index) => value !== sourceKeys[index]) ||
-				targetCurrent.some((value, index) => value !== targetKeys[index])
+				emitEvent(this.#element, DRAG_EVENTS.move, {
+					anchor: item,
+					members: session.members,
+					source: owner.#element,
+					from: session.from,
+					to,
+					by,
+				}).defaultPrevented ||
+				!this.#eligible(owner, session) ||
+				!owner.#fresh(session) ||
+				!this.#matches(children)
 			)
 				return false
-			const targetOrder = targetKeys.filter((value) => value !== key)
-			const before = targetOrder[to]
-			targetOrder.splice(to, 0, key)
-			const sourceOrder = owner === this ? targetOrder : sourceKeys.filter((value) => value !== key)
-			const focus = source.ownerDocument.activeElement
-			const focused = focus !== null && item.contains(focus)
-			const accepted = this.#commit(
-				Object.freeze({ key, source, target: this.#element, before, from, to, by }),
-			)
-			const sourceResult = readDragKeys(source)
-			const targetResult = readDragKeys(this.#element)
+			const reference = remaining[to] ?? null
+			if (this.#commit && sourceKeys && targetKeys && keys && anchor) {
+				const currentKeys = readDragKeys(this.#element)
+				if (
+					!currentKeys ||
+					currentKeys.length !== targetKeys.length ||
+					currentKeys.some((key, index) => key !== targetKeys[index])
+				)
+					return false
+				if (!sourceKeyOrder || !targetKeyOrder) return false
+				const accepted = this.#commit(
+					Object.freeze({
+						anchor,
+						keys,
+						source: owner.#element,
+						target: this.#element,
+						before,
+						from: session.from,
+						to,
+						by,
+					}),
+				)
+				const sourceResult = readDragKeys(owner.#element)
+				const targetResult = readDragKeys(this.#element)
+				if (
+					!accepted ||
+					!this.#eligible(owner, session) ||
+					!sourceResult ||
+					!targetResult ||
+					sourceResult.length !== sourceKeyOrder.length ||
+					targetResult.length !== targetKeyOrder.length ||
+					sourceResult.some((key, index) => key !== sourceKeyOrder[index]) ||
+					targetResult.some((key, index) => key !== targetKeyOrder[index])
+				)
+					return false
+			} else {
+				let sourceProjection = [...session.children]
+				let targetProjection = owner === this ? sourceProjection : [...children]
+				for (const member of session.members) {
+					if (
+						!this.#eligible(owner, session) ||
+						!owner.#matches(sourceProjection) ||
+						!this.#matches(targetProjection) ||
+						member.contains(this.#element) ||
+						member.parentElement !== owner.#element ||
+						(reference !== null && reference.parentElement !== this.#element)
+					)
+						return false
+					const nextSource = sourceProjection.filter((child) => child !== member)
+					const nextTarget =
+						owner === this ? nextSource : targetProjection.filter((child) => child !== member)
+					const index = reference === null ? nextTarget.length : nextTarget.indexOf(reference)
+					nextTarget.splice(index, 0, member)
+					if (owner === this) sourceProjection = nextTarget
+					else sourceProjection = nextSource
+					targetProjection = nextTarget
+					if (typeof this.#element.moveBefore === 'function') {
+						const result = attempt(() => this.#element.moveBefore(member, reference))
+						if (!result.success) {
+							const realm = this.#element.ownerDocument.defaultView ?? window
+							if (!(result.error instanceof realm.DOMException)) throw result.error
+							if (!this.#eligible(owner, session)) return false
+							this.#element.insertBefore(member, reference)
+						}
+					} else this.#element.insertBefore(member, reference)
+					if (
+						!this.#eligible(owner, session) ||
+						!owner.#matches(sourceProjection) ||
+						!this.#matches(targetProjection)
+					)
+						return false
+				}
+				if (!owner.#matches(sourceOrder) || !this.#matches(targetOrder)) return false
+			}
+			this.#restore(session)
+			if (!this.#eligible(owner, session)) return false
+			if (this.#output.previousElementSibling !== this.#element) this.#element.after(this.#output)
 			if (
-				!accepted ||
-				this.destroyed ||
-				owner.destroyed ||
-				!source.isConnected ||
-				!this.#element.isConnected ||
-				!this.#context.admits(source) ||
-				!owner.#context.admits(this.#element) ||
-				owner.#item !== item ||
-				!sourceResult ||
-				!targetResult ||
-				sourceResult.length !== sourceOrder.length ||
-				targetResult.length !== targetOrder.length ||
-				sourceResult.some((value, index) => value !== sourceOrder[index]) ||
-				targetResult.some((value, index) => value !== targetOrder[index])
+				!this.#eligible(owner, session) ||
+				(this.#commit
+					? !sourceKeyOrder ||
+						!targetKeyOrder ||
+						!owner.#ordered(sourceKeyOrder) ||
+						!this.#ordered(targetKeyOrder)
+					: !owner.#matches(sourceOrder) || !this.#matches(targetOrder))
 			)
 				return false
-			const realm = source.ownerDocument.defaultView ?? window
-			if (focused && focus instanceof realm.HTMLElement && !focus.matches(':focus')) {
-				const replacement = this.#element.children[to]
-				if (focus.isConnected) focus.focus({ preventScroll: true })
-				else if (replacement instanceof realm.HTMLElement)
-					replacement.focus({ preventScroll: true })
-			}
-		} else if (typeof this.#element.moveBefore === 'function') {
-			const result = attempt(() => this.#element.moveBefore(item, reference))
-			if (!result.success) {
-				const realm = this.#element.ownerDocument.defaultView ?? window
-				if (!(result.error instanceof realm.DOMException)) throw result.error
-				this.#insert(item, reference)
-			}
-		} else this.#insert(item, reference)
-		if (this.#output.previousElementSibling !== this.#element) this.#element.after(this.#output)
-		const position = `position ${to + 1} of ${remaining.length + 1}`
-		const label = owner === this ? '' : this.#label()
-		this.#output.value = label ? `Moved to ${label}, ${position}` : `Moved to ${position}`
-		return true
+			const total = remaining.length + session.members.length
+			const position =
+				session.members.length === 1
+					? 'position ' + (to + 1) + ' of ' + total
+					: session.members.length +
+						' items, positions ' +
+						(to + 1) +
+						'–' +
+						(to + session.members.length) +
+						' of ' +
+						total
+			const label = owner === this ? '' : this.#label()
+			this.#output.value = label ? 'Moved to ' + label + ', ' + position : 'Moved to ' + position
+			moved = true
+			return true
+		} finally {
+			owner.#mutating = false
+			this.#mutating = false
+			if (owner.#ending) owner.#finish(moved)
+			if (this !== owner && this.#ending) this.#finish(false)
+		}
 	}
 
-	// The target host separates the two lists, so an item a listener moves across them changes the reading.
-	#snapshot(owner: Drag): readonly Element[] {
-		return owner === this
-			? this.#children()
-			: [...owner.#children(), this.#element, ...this.#children()]
+	#eligible(owner: Drag, session: DragSession): boolean {
+		return (
+			!this.destroyed &&
+			!owner.destroyed &&
+			!this.#ending &&
+			!owner.#ending &&
+			owner.#session === session &&
+			(!this.#commit || (this.#element.isConnected && owner.#element.isConnected)) &&
+			this.#context.admits(owner.#element) &&
+			owner.#context.admits(this.#element) &&
+			this.#commit === owner.#commit
+		)
 	}
 
-	#insert(item: HTMLElement, reference: Element | null): void {
-		const focus = this.#element.ownerDocument.activeElement
-		this.#element.insertBefore(item, reference)
+	#matches(children: readonly Element[]): boolean {
+		const current = this.#children()
+		return (
+			current.length === children.length &&
+			current.every((child, index) => child === children[index])
+		)
+	}
+
+	#ordered(keys: readonly string[]): boolean {
+		const current = readDragKeys(this.#element)
+		return (
+			!!current &&
+			current.length === keys.length &&
+			current.every((key, index) => key === keys[index])
+		)
+	}
+
+	#restore(session: DragSession): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (focus instanceof realm.HTMLElement && item.contains(focus))
-			focus.focus({ preventScroll: true })
+		const focus = session.focus
+		if (
+			!(focus instanceof realm.HTMLElement) ||
+			!session.members.some((member) => member.contains(focus)) ||
+			focus.matches(':focus')
+		)
+			return
+		if (focus.isConnected) focus.focus({ preventScroll: true })
+		else {
+			const key = session.anchor.getAttribute('data-vn-key')
+			const replacement = Array.from(this.#element.children).find(
+				(child) => key && child.getAttribute('data-vn-key') === key,
+			)
+			if (replacement instanceof realm.HTMLElement)
+				(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
+					preventScroll: true,
+				})
+		}
 	}
 
 	#clearIndicator(): void {
@@ -700,18 +963,49 @@ export class Drag implements DragInterface {
 	}
 
 	#finish(moved: boolean): void {
+		if (this.#mutating && !this.destroyed) {
+			this.#ending = true
+			return
+		}
 		const hover = this.#hover
 		this.#hover = undefined
 		if (hover && hover !== this) hover.#leave()
 		const item = this.#item
+		const session = this.#session
+		const destination = this.#destination
+		let outcome: DragOutcome = 'unchanged'
+		if (session) {
+			const sourceKeys = session.keys ? readDragKeys(this.#element) : undefined
+			const targetKeys = destination?.keys
+				? readDragKeys(destination.controller.#element)
+				: undefined
+			const sourceOriginal = session.keys
+				? !!sourceKeys &&
+					sourceKeys.length === session.keys.length &&
+					sourceKeys.every((key, index) => key === session.keys?.[index])
+				: this.#matches(session.children)
+			const targetOriginal =
+				!destination ||
+				destination.controller === this ||
+				(destination.keys
+					? !!targetKeys &&
+						targetKeys.length === destination.keys.length &&
+						targetKeys.every((key, index) => key === destination.keys?.[index])
+					: destination.controller.#matches(destination.children))
+			outcome = moved ? 'moved' : sourceOriginal && targetOriginal ? 'unchanged' : 'interrupted'
+		}
 		const touch = this.#touch
 		this.#item = undefined
+		this.#session = undefined
+		this.#destination = undefined
+		this.#ending = false
 		this.#touch = undefined
 		touch?.session.abort()
 		if (touch && this.#element.hasPointerCapture(touch.press.pointerId))
 			this.#element.releasePointerCapture(touch.press.pointerId)
 		this.#leave()
-		item?.removeAttribute('data-vn-dragging')
-		if (item && !this.destroyed) emitEvent(this.#element, DRAG_EVENTS.end, { item, moved })
+		for (const member of session?.members ?? []) member.removeAttribute('data-vn-dragging')
+		if (item && session && !this.destroyed)
+			emitEvent(this.#element, DRAG_EVENTS.end, { anchor: item, members: session.members, outcome })
 	}
 }

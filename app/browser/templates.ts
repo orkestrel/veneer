@@ -65,7 +65,11 @@ export const BOARD_TEMPLATE = `
  <p class="small text-body-secondary mb-0">Sample board · changes last for this page session</p>
  <button type="button" class="btn btn-primary" data-board-add>Add card</button>
 </div>
-<p id="board-help" class="small text-body-secondary">Drag a handle, use Alt + arrow keys on it, or use the card's movement buttons.</p>
+<p id="board-help" class="small text-body-secondary">Select cards in one stage to move them together. Selecting a card in another stage replaces the selection. Drag a selected card's handle, use Alt + arrow keys on it, or use its movement buttons. An unselected card moves alone.</p>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+ <span class="small text-body-secondary" data-board-selection aria-live="polite">No cards selected.</span>
+ <button type="button" class="btn btn-outline-secondary" data-board-clear disabled>Clear selection</button>
+</div>
 <div class="row g-3" data-board-columns></div>
 <output aria-label="Board status" class="d-block small mt-3" aria-live="polite">Board ready.</output>
 <p class="small mt-3 mb-0"><a href="#sortable-list">Explore sortable interactions</a></p>

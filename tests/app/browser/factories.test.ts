@@ -800,6 +800,17 @@ describe('createClassList', () => {
 })
 
 describe('createContents', () => {
+	it('includes visible Files pane discovery inside its accessible Contents name', () => {
+		const navigation = createContents(
+			document,
+			[{ id: 'examples', title: 'Examples' }],
+			EXAMPLE_SECTIONS,
+		)
+		const files = requireValue(navigation.querySelector('a[href="#files"]'))
+		expect(readName(files)).toBe('Files Resizable and collapsible panes')
+		expect(files.querySelector('span')?.textContent).toBe('Resizable and collapsible panes')
+		expect(navigation.querySelector('a[href="#workspace"]')?.textContent).toBe('Workspace')
+	})
 	it('links every section by title under its group label, in page order', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
 		expect(navigation.tagName).toBe('NAV')

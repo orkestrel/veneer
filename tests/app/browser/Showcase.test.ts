@@ -58,6 +58,67 @@ beforeEach(() => {
 })
 
 describe('Showcase', () => {
+	it('keeps the separate Workspace draft mounted through Contents navigation and disposes its markup', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await clickContents('Workspace')
+			expect(location.hash).toBe('#workspace')
+			expect(document.title).toBe(`Workspace · ${TITLE}`)
+			expect(document.activeElement?.id).toBe('workspace-title')
+			const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
+			await page
+				.getByRole('textbox', { name: 'Document text', exact: true })
+				.fill('Mounted Workspace draft')
+			await clickContents('Files Resizable and collapsible panes')
+			expect(location.hash).toBe('#files')
+			expect(editor.isConnected).toBe(true)
+			await clickContents('Workspace')
+			expect(page.getByRole('textbox', { name: 'Document text', exact: true }).element()).toBe(
+				editor,
+			)
+			expect(editor).toHaveProperty('value', 'Mounted Workspace draft')
+			expect(
+				page.getByRole('button', { name: 'New document', exact: true }).element(),
+			).toHaveProperty('disabled', true)
+			await clickAccessible('button', 'Save changes')
+			expect(
+				page.getByRole('button', { name: 'New document', exact: true }).element(),
+			).toHaveProperty('disabled', false)
+			showcase.destroy()
+			expect(editor.isConnected).toBe(false)
+		} finally {
+			showcase.destroy()
+		}
+	})
+	it.each(['panes', 'resizable', 'collapsible'])(
+		'discovers Files panes through Contents search for %s',
+		async (query) => {
+			const showcase = new Showcase(document)
+			try {
+				showcase.start()
+				await openContents()
+				await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
+				expect(document.getElementById('contents-results')?.textContent).toBe('1 matching sections')
+				const link = page.getByRole('region', { name: 'Contents', exact: true }).getByRole('link', {
+					name: 'Files Resizable and collapsible panes',
+					exact: true,
+				})
+				expect(link.element().getAttribute('href')).toBe('#files')
+				await link.click()
+				await waitForCondition(
+					'Files heading receives focus',
+					() => document.activeElement?.id === 'files-title',
+				)
+				expect(
+					document.getElementById('files')?.closest<HTMLElement>('[data-workbench-screen]')?.hidden,
+				).toBe(false)
+			} finally {
+				showcase.destroy()
+			}
+		},
+	)
+
 	it('arrives at an Overview descendant from Board with the same mounted task and header clearance', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
@@ -163,7 +224,7 @@ describe('Showcase', () => {
 				expect(document.getElementById('board')).toBe(board)
 				expect(document.getElementById('overview')?.hidden).toBe(true)
 				expect(isRendered(board)).toBe(true)
-				for (const name of ['Board', 'Settings', 'Records', 'Files']) {
+				for (const name of ['Board', 'Settings', 'Records', 'Files', 'Workspace']) {
 					await page
 						.getByRole('navigation', { name: 'Examples', exact: true })
 						.getByRole('link', { name, exact: true })

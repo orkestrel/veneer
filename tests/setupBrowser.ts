@@ -164,9 +164,24 @@ export const DRAG_GROUP_LISTS = Object.freeze([
 export const DRAG_GROUP_COMMANDS: Readonly<Record<string, string>> = Object.freeze({
 	'--previous': '↑',
 	'--next': '↓',
+	'--first': '⇈',
+	'--last': '⇊',
 	'--backward': '←',
 	'--forward': '→',
 })
+
+/** Exposes the browser's synchronous custom-element movement reaction to fixture observers. */
+export class DragReaction extends HTMLElement {
+	/** Reports ordinary connection after a fallback DOM insertion. */
+	connectedCallback(): void {
+		this.dispatchEvent(new Event('reaction'))
+	}
+
+	/** Reports a state-preserving DOM move. */
+	connectedMoveCallback(): void {
+		this.dispatchEvent(new Event('reaction'))
+	}
+}
 
 /**
  * Reads the item labels of a sortable host in DOM order.
@@ -459,7 +474,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 	readonly name: string
 	readonly horizontal: boolean
 	readonly reversed: boolean
-	readonly source: number | undefined
+	readonly sources: readonly number[]
 	readonly coordinate: number
 	readonly expected: DragSlotResult | undefined
 }> = Object.freeze([
@@ -467,7 +482,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'start',
 		horizontal: false,
 		reversed: false,
-		source: 2,
+		sources: [2],
 		coordinate: -10,
 		expected: { index: 0, edge: 'top' },
 	},
@@ -475,7 +490,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'end',
 		horizontal: false,
 		reversed: false,
-		source: 0,
+		sources: [0],
 		coordinate: 110,
 		expected: { index: 2, edge: 'bottom' },
 	},
@@ -483,7 +498,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'gap',
 		horizontal: false,
 		reversed: false,
-		source: 0,
+		sources: [0],
 		coordinate: 70,
 		expected: { index: 1, edge: 'top' },
 	},
@@ -491,15 +506,15 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'own slot',
 		horizontal: false,
 		reversed: false,
-		source: 1,
+		sources: [1],
 		coordinate: 50,
-		expected: undefined,
+		expected: { index: 1, edge: 'top' },
 	},
 	{
 		name: 'midpoint',
 		horizontal: false,
 		reversed: false,
-		source: 0,
+		sources: [0],
 		coordinate: 90,
 		expected: { index: 2, edge: 'bottom' },
 	},
@@ -507,7 +522,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'horizontal start',
 		horizontal: true,
 		reversed: false,
-		source: 2,
+		sources: [2],
 		coordinate: -10,
 		expected: { index: 0, edge: 'left' },
 	},
@@ -515,7 +530,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'horizontal end',
 		horizontal: true,
 		reversed: false,
-		source: 0,
+		sources: [0],
 		coordinate: 110,
 		expected: { index: 2, edge: 'right' },
 	},
@@ -523,7 +538,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'horizontal gap',
 		horizontal: true,
 		reversed: false,
-		source: 0,
+		sources: [0],
 		coordinate: 70,
 		expected: { index: 1, edge: 'left' },
 	},
@@ -531,7 +546,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed start',
 		horizontal: false,
 		reversed: true,
-		source: 2,
+		sources: [2],
 		coordinate: 110,
 		expected: { index: 0, edge: 'bottom' },
 	},
@@ -539,7 +554,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed end',
 		horizontal: false,
 		reversed: true,
-		source: 0,
+		sources: [0],
 		coordinate: -10,
 		expected: { index: 2, edge: 'top' },
 	},
@@ -547,7 +562,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed gap',
 		horizontal: false,
 		reversed: true,
-		source: 0,
+		sources: [0],
 		coordinate: 30,
 		expected: { index: 1, edge: 'bottom' },
 	},
@@ -555,7 +570,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed horizontal start',
 		horizontal: true,
 		reversed: true,
-		source: 2,
+		sources: [2],
 		coordinate: 110,
 		expected: { index: 0, edge: 'right' },
 	},
@@ -563,7 +578,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed horizontal end',
 		horizontal: true,
 		reversed: true,
-		source: 0,
+		sources: [0],
 		coordinate: -10,
 		expected: { index: 2, edge: 'left' },
 	},
@@ -571,7 +586,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed horizontal gap',
 		horizontal: true,
 		reversed: true,
-		source: 0,
+		sources: [0],
 		coordinate: 30,
 		expected: { index: 1, edge: 'right' },
 	},
@@ -579,15 +594,15 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed own slot',
 		horizontal: true,
 		reversed: true,
-		source: 1,
+		sources: [1],
 		coordinate: 50,
-		expected: undefined,
+		expected: { index: 1, edge: 'right' },
 	},
 	{
 		name: 'foreign start',
 		horizontal: false,
 		reversed: false,
-		source: undefined,
+		sources: [],
 		coordinate: -10,
 		expected: { index: 0, edge: 'top' },
 	},
@@ -595,7 +610,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'foreign gap',
 		horizontal: false,
 		reversed: false,
-		source: undefined,
+		sources: [],
 		coordinate: 30,
 		expected: { index: 1, edge: 'top' },
 	},
@@ -603,7 +618,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'foreign end',
 		horizontal: false,
 		reversed: false,
-		source: undefined,
+		sources: [],
 		coordinate: 110,
 		expected: { index: 3, edge: 'bottom' },
 	},
@@ -611,7 +626,7 @@ export const DRAG_SLOT_CASES: ReadonlyArray<{
 		name: 'reversed horizontal foreign start',
 		horizontal: true,
 		reversed: true,
-		source: undefined,
+		sources: [],
 		coordinate: 110,
 		expected: { index: 0, edge: 'right' },
 	},
