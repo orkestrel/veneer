@@ -1424,8 +1424,11 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	header.append(bar)
 
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4')
-	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
-	const contents = buildElement(document, 'section', 'col-lg-3')
+	// From lg the row's 3rem vertical gutter pulls the row up by the rail's clearance band while
+	// the main column keeps the gutter's offset and the rail column drops it, so the band sits under
+	// the banner even at the top of the page and the rail's content aligns with the main content.
+	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5 gy-lg-5')
+	const contents = buildElement(document, 'section', 'col-lg-3 mt-lg-0')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
 	// From lg the panel is a viewport-high sticky column whose top 3rem is a clearance band under
