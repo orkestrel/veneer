@@ -7,12 +7,14 @@ import type {
 	Breakpoint,
 	Choice,
 	EngineRow,
+	ExampleSection,
 	Group,
 	Owner,
 	Section,
 	Template,
 	Theme,
 } from './types.js'
+import { createBootstrapPlugins } from '@src/browser'
 
 /** Declares values and choices for the retained dispatch form specimen. */
 export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
@@ -50,6 +52,11 @@ export const WORKBENCH_CLASS_NAMES: readonly string[] = Object.freeze([
 	'workbench-menu',
 	'workbench-primary',
 	'workbench-form',
+	'workbench-overview',
+	'workbench-display',
+	'workbench-plates',
+	'workbench-runs',
+	'workbench-footer',
 	'records-bulk',
 	'board-card',
 	'board-target',
@@ -72,40 +79,182 @@ export const TITLE = 'Veneer showcase'
 /** Holds the locally remembered color-mode key. */
 export const THEME_STORAGE = 'veneer.workbench.theme'
 
-/** Declares the working examples before the reference navigation. */
-export const EXAMPLE_SECTIONS: readonly Section[] = Object.freeze([
-	{
+/**
+ * Declares the working examples before the reference navigation, each with the task heading, scope,
+ * and exports its chrome names.
+ *
+ * @remarks
+ * Every `runs` entry names an export of the package entry its `source` names, and every `links`
+ * entry is a `SECTIONS` id.
+ *
+ * @example
+ * ```ts
+ * EXAMPLE_SECTIONS.find((example) => example.id === 'settings')?.scope // 'device'
+ * ```
+ */
+export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
+	Object.freeze({
 		id: 'board',
 		title: 'Board',
 		group: 'examples',
 		lead: 'Plan a small release. Move cards between stages, or add your own.',
-	},
-	{
+		heading: 'Plan a release',
+		icon: 'kanban',
+		scope: 'session',
+		note: 'Changes last until you leave this page.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createDrag',
+				label: 'Drag',
+				source: 'veneer',
+				role: 'Grouped movement by pointer, Alt + arrow keys, and move buttons.',
+			}),
+			Object.freeze({
+				name: 'createModal',
+				label: 'Modal',
+				source: 'veneer',
+				role: 'The card editor dialog.',
+			}),
+		]),
+		links: Object.freeze(['sortable-list', 'modal']),
+	}),
+	Object.freeze({
 		id: 'settings',
 		title: 'Settings',
 		group: 'examples',
 		lead: 'Edit workspace preferences and save them on this device.',
-	},
-	{
+		heading: 'Workspace preferences',
+		icon: 'sliders',
+		scope: 'device',
+		note: 'Preferences you save stay in this browser and are not synced.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'Binds the fields and shows validation.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form',
+				source: 'form',
+				role: 'Values, validation, unsaved changes, and acknowledged saves.',
+			}),
+		]),
+		links: Object.freeze(['unsaved-changes', 'form-controls', 'validation']),
+	}),
+	Object.freeze({
 		id: 'records',
 		title: 'Records',
 		group: 'examples',
 		lead: 'Find, compare, and review a session of sample work.',
-	},
-	{
+		heading: 'Review the work',
+		icon: 'table',
+		scope: 'session',
+		note: 'Changes last until you leave this page. Reset example restores the sample.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createVeneerTable',
+				label: 'Table binding',
+				source: 'veneer',
+				role: 'Binds the table, its sort buttons, and its selection.',
+			}),
+			Object.freeze({
+				name: 'createTable',
+				label: 'Table',
+				source: 'table',
+				role: 'Search, filter, sort, selection across pages, details, and paging.',
+			}),
+		]),
+		links: Object.freeze(['column-sort', 'tables']),
+	}),
+	Object.freeze({
 		id: 'files',
 		title: 'Files',
 		group: 'examples',
 		lead: 'Choose files, review their details, and resize your workspace.',
 		hint: 'Resizable and collapsible panes',
-	},
-	{
+		heading: 'Files',
+		icon: 'layout-split',
+		scope: 'session',
+		note: 'Files stay on this page. Nothing is uploaded.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createIntake',
+				label: 'Intake',
+				source: 'veneer',
+				role: 'Checks chosen and dropped files before any are added.',
+			}),
+			Object.freeze({
+				name: 'createSplitter',
+				label: 'Splitter',
+				source: 'veneer',
+				role: 'Resizes and collapses the panes by pointer and keyboard.',
+			}),
+		]),
+		links: Object.freeze(['form-controls']),
+	}),
+	Object.freeze({
 		id: 'workspace',
 		title: 'Workspace',
 		group: 'examples',
 		lead: 'Write session documents, save your changes, and find text in saved documents.',
-	},
+		heading: 'Write session documents',
+		icon: 'journal-text',
+		scope: 'session',
+		note: 'Documents live in this page session. Closing the page clears them.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createWorkspace',
+				label: 'Workspace',
+				source: 'workspace',
+				role: 'Saved text for this page session.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form binding',
+				source: 'veneer',
+				role: 'The draft and its last saved text.',
+			}),
+			Object.freeze({
+				name: 'createModal',
+				label: 'Modal',
+				source: 'veneer',
+				role: 'New, rename, and remove dialogs.',
+			}),
+		]),
+		links: Object.freeze(['modal', 'unsaved-changes']),
+	}),
 ])
+
+/**
+ * Lists the registry name of every Bootstrap behavior Veneer's engine runs, in plugin order.
+ *
+ * @remarks
+ * Read from `createBootstrapPlugins`, so the Overview's behavior count follows the plugin list.
+ *
+ * @example
+ * ```ts
+ * BEHAVIORS.length === createBootstrapPlugins().length // true
+ * ```
+ */
+export const BEHAVIORS: readonly string[] = Object.freeze(
+	createBootstrapPlugins().map((plugin) => plugin.name),
+)
+
+/**
+ * Pins the installed Bootstrap and Bootstrap Icons versions the showcase names.
+ *
+ * @remarks
+ * `bootstrap` mirrors the `version` field of the installed `bootstrap` manifest and `icons` that of
+ * the installed `bootstrap-icons` manifest.
+ *
+ * @example
+ * ```ts
+ * VERSIONS.bootstrap // '5.3.8'
+ * ```
+ */
+export const VERSIONS = Object.freeze({ bootstrap: '5.3.8', icons: '1.13.2' })
 
 /** Declares the active document's text draft without imposing a content requirement. */
 export const DOCUMENT_SCHEMA = Object.freeze<FormSchema>({
@@ -322,15 +471,60 @@ export const NATIVE_GROUP = 'native'
  * ```
  */
 export const GROUPS: readonly Group[] = Object.freeze([
-	Object.freeze({ id: 'layout', title: 'Layout' }),
-	Object.freeze({ id: 'content', title: 'Content' }),
-	Object.freeze({ id: 'forms', title: 'Forms' }),
-	Object.freeze({ id: 'components', title: 'Components' }),
-	Object.freeze({ id: 'helpers', title: 'Helpers' }),
-	Object.freeze({ id: 'utilities', title: 'Utilities' }),
-	Object.freeze({ id: 'engine', title: 'Engine states' }),
-	Object.freeze({ id: 'interactions', title: 'Interactions' }),
-	Object.freeze({ id: NATIVE_GROUP, title: 'Native' }),
+	Object.freeze({
+		id: 'layout',
+		title: 'Layout',
+		lead: 'Containers, the grid, columns, and gutters.',
+		icon: 'grid-1x2',
+	}),
+	Object.freeze({
+		id: 'content',
+		title: 'Content',
+		lead: 'Type, images, tables, and figures.',
+		icon: 'file-earmark-text',
+	}),
+	Object.freeze({
+		id: 'forms',
+		title: 'Forms',
+		lead: 'Controls, layout, and validation.',
+		icon: 'ui-checks',
+	}),
+	Object.freeze({
+		id: 'components',
+		title: 'Components',
+		lead: "Bootstrap's components on their own markup.",
+		icon: 'boxes',
+	}),
+	Object.freeze({
+		id: 'helpers',
+		title: 'Helpers',
+		lead: 'Small classes for common patterns.',
+		icon: 'puzzle',
+	}),
+	Object.freeze({
+		id: 'utilities',
+		title: 'Utilities',
+		lead: 'Single-purpose classes at every breakpoint.',
+		icon: 'braces',
+	}),
+	Object.freeze({
+		id: 'engine',
+		title: 'Engine states',
+		lead: 'Classes the engine writes, held still.',
+		icon: 'diagram-3',
+	}),
+	Object.freeze({
+		id: 'interactions',
+		title: 'Interactions',
+		lead: 'Every behavior on one live page.',
+		icon: 'lightning-charge',
+	}),
+	Object.freeze({
+		id: NATIVE_GROUP,
+		title: 'Native',
+		lead: 'Additions for tasks Bootstrap leaves open.',
+		icon: 'cpu',
+	}),
 ])
 
 /**

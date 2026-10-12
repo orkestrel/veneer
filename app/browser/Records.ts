@@ -163,7 +163,9 @@ export class Records {
 	}
 
 	#announce(message: string): void {
-		const output = this.#host.querySelector('output')
+		const output = this.#host.querySelector<HTMLOutputElement>(
+			'output[aria-label="Records status"]',
+		)
 		if (output !== null) output.value = message
 	}
 }

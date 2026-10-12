@@ -25,7 +25,8 @@ The campaign ends when all of the following hold, in this order:
 | Contract inventory | scout | Haiku 5.5 | Explore agent | `tmp/units/showcase-contract.md` |
 | Design, subjective | planner | Opus 5.5 | Workflow `wf_961ff818-645` | pending |
 | Design, objective, round 1 | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design.jsonl`, 358,926 ms | stopped under the deviation contract: the unqualified contrast bar conflicted with unchanged stock specimens; ruled in `tmp/units/showcase-design-brief-2.md` |
-| Design, objective, round 2 | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design-2.jsonl` | pending |
+| Design, objective, round 2 | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design-2.jsonl` | `tmp/units/showcase-design-analyst-2.md`; reconciled with the planner into `tmp/units/showcase-design.md` |
+| Phase I writers A2, A3, A4 | opus, builder, builder | Opus 5.5, Sonnet 5.5, Sonnet 5.5 | Workflow `wf_c9adfd26-eb1` | A3 and A4 returned (A3: R0–R18 landed, formatter clean; A4: task markup landed, one accepted deviation: the Workspace status stays after the editor because the editor hides when nothing is selected); A2 pending |
 | Bench probe | — | GPT-6 Astra | `tmp/codex/bench.jsonl` | live, 11,672 ms |
 | Baseline `app:browser` at HEAD | verifier (Orchestrator-run) | — | `tmp/units/baseline-app-browser.log` | 353 of 354 passed in 262.5 s; the layer case at `Showcase.test.ts:643` failed under load and passed alone in 8.98 s |
 
@@ -40,9 +41,9 @@ The reconciled design is `tmp/units/showcase-design.md`; the lanes' proposals ar
 
 | Unit | Role, engine | Owned files | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| A2 shell, Overview, examples chrome, reference pages, navigation state | opus, Opus 5.5 | `app/browser/{types,constants,templates,factories,helpers,Showcase,index}.ts` | design | dispatched |
-| A3 stylesheet | builder, Sonnet 5.5 | `app/browser/styles.css` | design | dispatched |
-| A4 task controllers and task fragments | builder, Sonnet 5.5 | `app/browser/{Board,Records,Files,Documents}.ts`, `sections/{settings,workspace}.html` | design | dispatched |
+| A2 shell, Overview, examples chrome, reference pages, navigation state | opus, Opus 5.5 | `app/browser/{types,constants,templates,factories,helpers,Showcase,index}.ts` | design | integrated |
+| A3 stylesheet | builder, Sonnet 5.5 | `app/browser/styles.css` | design | integrated |
+| A4 task controllers and task fragments | builder, Sonnet 5.5 | `app/browser/{Board,Records,Files,Documents}.ts`, `sections/{settings,workspace}.html` | design | integrated |
 | T1 unit and census proofs | astra, GPT-6 Astra | `tests/app/browser/{factories,templates,constants,index}.test.ts`, `tests/app/browser/sections/integration.test.ts` | A2–A4 integrated | planned |
 | T2 shell proofs and instruments | astra, GPT-6 Astra | `tests/app/browser/{Showcase,styles,main}.test.ts`, `tests/setupBrowser.ts`, `tests/setupBrowser.test.ts` | A2–A4 integrated | planned |
 | T3 task proofs | builder, Sonnet 5.5 | `tests/app/browser/{Board,Records,Files,Documents,Settings,Preferences,helpers}.test.ts` | A2–A4 integrated | planned |
@@ -53,6 +54,15 @@ The reconciled design is `tmp/units/showcase-design.md`; the lanes' proposals ar
 | P polish verdict round | design-fit (Opus), state-truth (Astra), inventory (Haiku) | none | captures regenerated | planned |
 | V gates | verifier, Haiku 5.5 | none | all | planned |
 
+## Integration rulings (phase I)
+
+Read from the rebuilt page in the preview and from the `app:browser` observation run (23 red of 392 before repairs, every red predicted by planner § 12 or by A2's report except the Records trio below):
+
+3. The Settings 44rem cap moves from the form to each fields column, so the two group sections use the container at lg and the fields keep a reading measure.
+4. The breadcrumb is the first child of each reference section, so a native fragment scroll to the section's hash shows it below the sticky header.
+5. Records keeps its three geometry claims unchanged: the Status select rejoins Clear filters on one row at every width (`col col-md-auto`); the bulk status reserves two lines below md (an R13 rule) and the strip takes `p-2 p-md-3` so its two buttons share a row at 390; the first record stays inside the first 390 × 844 viewport on arrival because the example eyebrow hides below md, the scope note flows inline beside its badge, and the lead, switcher, and strip take one spacing step less below md.
+6. Accepted A4 deviation: the Workspace status output stays after the editor rather than inside its footer, because the editor hides when nothing is selected.
+
 ## Open seams
 
-None yet.
+None after phase I.

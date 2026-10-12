@@ -1,11 +1,8 @@
 <div data-documents-content>
-	<p class="small text-body-secondary">
-		Documents live in this page session. Closing the page clears them.
-	</p>
 	<div class="row g-4">
 		<div class="col-12 col-lg-4 workbench-column">
-			<h2 class="h5" id="documents-list-title">Documents</h2>
-			<div class="d-grid mb-3">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h2 class="h6 mb-0" id="documents-list-title">Documents</h2>
 				<button type="button" class="btn btn-primary" data-documents-new>New document</button>
 			</div>
 			<label class="form-label" for="documents-query">Find in saved text</label>
@@ -35,8 +32,8 @@
 		<div class="col-12 col-lg-8 workbench-column">
 			<p data-documents-empty hidden>No documents yet. Choose New document to start writing.</p>
 			<div data-documents-editor>
-				<h2 class="h5 text-break" id="documents-active" data-documents-active></h2>
-				<div class="d-grid gap-2 d-sm-flex flex-sm-wrap mb-3">
+				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+					<h2 class="h5 text-break me-auto mb-0" id="documents-active" data-documents-active></h2>
 					<button type="button" class="btn btn-outline-secondary" data-documents-rename>
 						Rename document
 					</button>
@@ -45,9 +42,20 @@
 					</button>
 				</div>
 				<form novalidate aria-labelledby="documents-active" data-documents-form>
-					<label class="form-label" for="documents-text">Document text</label>
+					<div class="d-flex justify-content-between align-items-end mb-2">
+						<label class="form-label mb-0" for="documents-text">Document text</label>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							aria-controls="documents-text"
+							aria-expanded="false"
+							data-documents-expand
+						>
+							Expand editor
+						</button>
+					</div>
 					<textarea
-						class="form-control mb-2"
+						class="form-control font-monospace mb-2"
 						id="documents-text"
 						name="text"
 						rows="14"
@@ -56,16 +64,7 @@
 					<p class="form-text" id="documents-edit-help">
 						Save changes to update saved text. Discard changes restores the last saved text.
 					</p>
-					<button
-						type="button"
-						class="btn btn-outline-secondary mb-3"
-						aria-controls="documents-text"
-						aria-expanded="false"
-						data-documents-expand
-					>
-						Expand editor
-					</button>
-					<div class="d-grid gap-2 d-sm-flex flex-sm-wrap">
+					<div class="d-flex flex-wrap align-items-center gap-2">
 						<button type="submit" class="btn btn-primary" data-documents-save>Save changes</button>
 						<button type="reset" class="btn btn-outline-secondary" data-documents-discard>
 							Discard changes
@@ -74,7 +73,7 @@
 				</form>
 			</div>
 			<output
-				class="d-block text-body-secondary mt-3"
+				class="d-block small text-body-secondary mt-3"
 				aria-label="Workspace status"
 				data-documents-status
 			></output>

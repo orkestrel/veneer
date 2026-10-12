@@ -142,16 +142,103 @@ export interface Choice<TValue extends string> {
 }
 
 /**
- * Describes one group of sections, rendered as a heading in the page and a label in the contents.
+ * Describes one group of sections, rendered as a row of the reference index and a label in the
+ * contents.
+ *
+ * @remarks
+ * `lead` is the one sentence the reference index prints under the group title, and `icon` names
+ * the `ICONS` glyph beside that title and beside the contents label.
  *
  * @example
  * ```ts
- * const group: Group = { id: 'utilities', title: 'Utilities' }
+ * const group: Group = {
+ * 	id: 'utilities',
+ * 	title: 'Utilities',
+ * 	lead: 'Single-purpose classes at every breakpoint.',
+ * 	icon: 'braces',
+ * }
  * ```
  */
 export interface Group {
 	readonly id: string
 	readonly title: string
+	readonly lead: string
+	readonly icon: string
+}
+
+/**
+ * Names the storage boundary an example's state lives within.
+ *
+ * @remarks
+ * `session` state lasts until the page closes; `device` state stays in this browser. The label
+ * describes where state lives, never whether an operation stored it.
+ *
+ * @example
+ * ```ts
+ * const scope: Scope = 'device'
+ * ```
+ */
+export type Scope = 'session' | 'device'
+
+/**
+ * Names one export an example runs on and the role it plays there.
+ *
+ * @remarks
+ * `name` is the export's identifier, `label` the short name the disclosure summary lists, `source`
+ * the package entry that exports it (`veneer` for this package's browser entry, `form`, `table`,
+ * and `workspace` for `@orkestrel/form`, `@orkestrel/table`, and `@orkestrel/workspace`), and
+ * `role` one sentence on what it does for the example.
+ *
+ * @example
+ * ```ts
+ * const run: ExampleRun = {
+ * 	name: 'createModal',
+ * 	label: 'Modal',
+ * 	source: 'veneer',
+ * 	role: 'The card editor dialog.',
+ * }
+ * ```
+ */
+export interface ExampleRun {
+	readonly name: string
+	readonly label: string
+	readonly source: 'veneer' | 'form' | 'table' | 'workspace'
+	readonly role: string
+}
+
+/**
+ * Describes one working example: its destination fields, its task heading, and the facts its
+ * chrome prints.
+ *
+ * @remarks
+ * `heading` is the task title the example's `h1` reads, `icon` names its `ICONS` glyph, `scope` is
+ * the storage boundary its scope badge names, `note` is the sentence beside that badge, `runs`
+ * lists the exports "What runs here" names in order, and `links` lists the ids of the reference
+ * sections that disclosure links to.
+ *
+ * @example
+ * ```ts
+ * const example: ExampleSection = {
+ * 	id: 'board',
+ * 	title: 'Board',
+ * 	group: 'examples',
+ * 	lead: 'Plan a small release. Move cards between stages, or add your own.',
+ * 	heading: 'Plan a release',
+ * 	icon: 'kanban',
+ * 	scope: 'session',
+ * 	note: 'Changes last until you leave this page.',
+ * 	runs: [{ name: 'createModal', label: 'Modal', source: 'veneer', role: 'The card editor dialog.' }],
+ * 	links: ['modal'],
+ * }
+ * ```
+ */
+export interface ExampleSection extends Section {
+	readonly heading: string
+	readonly icon: string
+	readonly scope: Scope
+	readonly note: string
+	readonly runs: readonly ExampleRun[]
+	readonly links: readonly string[]
 }
 
 /**
@@ -363,6 +450,7 @@ export interface CopyReading {
 	readonly secure: boolean
 	readonly missing: boolean
 }
+
 /** Names one visible board command group and its movement controls. */
 export interface BoardMovement {
 	readonly label: string

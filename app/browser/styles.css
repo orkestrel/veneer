@@ -1,16 +1,21 @@
+/* R0: declare width, edge, and scrollbar roles once; every color aliases a Bootstrap token. */
 :root {
 	--workbench-header: 0px;
 	--workbench-padding: 3rem;
-	--workbench-sidebar: 19rem;
+	--workbench-rail: 16rem;
+	--workbench-drawer: 20rem;
 	--workbench-form: 44rem;
 	--workbench-reading: 44rem;
 	--workbench-target: 8rem;
+	--workbench-edge: 0.1875rem;
+	--workbench-edge-color: var(--bs-link-color);
 	--workbench-scroll-thumb: var(--bs-secondary-color);
 	--workbench-scroll-track: var(--bs-tertiary-bg);
 	--workbench-scroll-hover: var(--bs-emphasis-color);
 	scroll-padding-top: calc(var(--workbench-header) + 0.5rem);
 }
 
+/* R1: paint scrollbars from tokens because Bootstrap ships no scrollbar utility. */
 :root,
 .workbench,
 .workbench * {
@@ -35,35 +40,69 @@
 	background: var(--workbench-scroll-hover);
 }
 
+/* R2: lift the quiet outline label to the emphasis color, because the stock label misses 4.5:1 on the dark body. */
 .workbench-stage .btn-outline-secondary,
 .workbench-navigation .btn-outline-secondary,
-.workbench-examples .btn-outline-secondary {
+.workbench-overview .btn-outline-secondary,
+#missing .btn-outline-secondary {
 	--bs-btn-color: var(--bs-emphasis-color);
 }
 
+/* R3: let flex children shrink below their content because no min-width utility ships. */
 .workbench-main,
 .workbench-column {
 	min-inline-size: 0;
 }
 
+/* R4: size the Contents drawer through the component variable. */
 .workbench-navigation {
-	--bs-offcanvas-width: var(--workbench-sidebar);
+	--bs-offcanvas-width: var(--workbench-drawer);
 }
 
-.workbench-navigation a[aria-current='location'] {
-	background: var(--bs-primary-bg-subtle);
+/* R5: reserve the edge so a current item does not shift its text, and fill on hover because no utility reacts to hover on a link. */
+.workbench-navigation nav a {
+	border-inline-start: var(--workbench-edge) solid transparent;
+}
+
+.workbench-navigation nav a:hover {
+	background-color: var(--bs-tertiary-bg);
+}
+
+/* R6: mark the current item from aria-current, which no utility reads, and keep weight as the cue forced colors preserve. */
+.workbench-navigation nav a[aria-current='location'] {
+	border-inline-start-color: var(--workbench-edge-color);
+	background-color: var(--bs-secondary-bg);
 	font-weight: 600;
 }
 
-.workbench-examples a[aria-current='location'] {
-	--bs-btn-bg: var(--bs-primary-bg-subtle);
+/* R7: underline the header area link from aria-current, which link-underline utilities cannot key on. */
+.workbench-primary a {
+	text-decoration: none;
+}
+
+.workbench-primary a[aria-current] {
+	text-decoration: underline var(--workbench-edge) var(--workbench-edge-color);
+	text-underline-offset: 0.5rem;
+}
+
+/* R8: quiet the current example pill with the subtle pair so the solid blue stays on the one primary action. */
+.workbench-examples .nav {
+	--bs-nav-link-color: var(--bs-emphasis-color);
+	--bs-nav-link-hover-color: var(--bs-emphasis-color);
+	--bs-nav-pills-link-active-bg: var(--bs-primary-bg-subtle);
+	--bs-nav-pills-link-active-color: var(--bs-primary-text-emphasis);
+}
+
+/* R9: fill idle example pills on hover and weight the current one, because nav-pills ships neither. */
+.workbench-examples .nav-link:not(.active):hover {
+	background-color: var(--bs-tertiary-bg);
+}
+
+.workbench-examples .nav-link[aria-current] {
 	font-weight: 600;
 }
 
-.workbench-navigation a:hover {
-	background: var(--bs-tertiary-bg);
-}
-
+/* R10: bound form and reading measures because no content-measure utility ships without Sass. */
 .workbench-form {
 	max-inline-size: var(--workbench-form);
 }
@@ -72,19 +111,13 @@
 	max-inline-size: var(--workbench-reading);
 }
 
-.workbench-primary a {
-	text-decoration: none;
-}
-
-.workbench-primary a[aria-current='location'] {
-	text-decoration: underline;
-	text-underline-offset: 0.5rem;
-}
-
-.workbench-stage textarea {
+/* R11: keep editor geometry stable by removing the textarea resize grip. */
+.workbench-stage textarea,
+[data-settings-content] textarea {
 	resize: none;
 }
 
+/* R12: reserve an empty Board drop target and wrap long card words, which no utility covers. */
 .board-target {
 	min-block-size: var(--workbench-target);
 }
@@ -100,14 +133,14 @@
 	overflow-wrap: anywhere;
 }
 
-/* Settings reserves ordinary inline feedback without clipping longer platform messages. */
+/* R13: Settings reserves ordinary inline feedback without clipping longer platform messages. */
 [data-settings-content] .settings-feedback {
 	display: flow-root;
 	min-block-size: 1.5rem;
 	overflow-wrap: anywhere;
 }
 
-/* Email combines model and native messages across three Bootstrap feedback lines at 320px. */
+/* R13: Email combines model and native messages across three Bootstrap feedback lines at 320px. */
 [data-settings-content] .settings-feedback:has([data-settings-feedback='email']) {
 	min-block-size: calc(3 * 0.875lh + 0.25rem);
 }
@@ -131,25 +164,66 @@
 	overflow-wrap: anywhere;
 }
 
-/* Document navigation bounds long session lists while the editor uses page scrolling. */
+/* R13: the Records status reserves two lines below md, so a longer result never moves the table. */
+@media (max-width: 767.98px) {
+	.records-bulk output {
+		min-block-size: 2lh;
+	}
+}
+
+/* R13: document navigation bounds long session lists while the editor uses page scrolling. */
 .documents-navigation {
 	max-block-size: 28rem;
 	overflow: auto;
 	overflow-wrap: anywhere;
 }
 
-[data-settings-content] textarea {
-	resize: none;
+/* R14: raise example dialogs to the large shadow because the stock modal sits at dropdown elevation; reference specimens keep stock values. */
+.workbench-stage .modal {
+	--bs-modal-box-shadow: var(--bs-box-shadow-lg);
 }
 
+/* R15: tighten display tracking because the stock build ships no letter-spacing utility. */
+.workbench-display {
+	letter-spacing: -0.02em;
+}
+
+/* R16: settle the three plates once, only when motion is welcome, so the reduced-motion page has no animation. */
+@media (prefers-reduced-motion: no-preference) {
+	.workbench-plates > li {
+		animation: workbench-settle 0.32s ease-out both;
+	}
+
+	.workbench-plates > li:nth-child(2) {
+		animation-delay: 0.06s;
+	}
+
+	.workbench-plates > li:nth-child(3) {
+		animation-delay: 0.12s;
+	}
+
+	@keyframes workbench-settle {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
+	}
+}
+
+/* R17: size the rail from the content-led token, hide it off the reference area, and consume the runtime header height. */
 @media (min-width: 992px) {
-	.workbench-menu,
 	.workbench:not([data-workbench-area='reference']) .workbench-sidebar {
 		display: none;
 	}
 
+	.workbench-sidebar {
+		flex: 0 0 var(--workbench-rail);
+		inline-size: var(--workbench-rail);
+	}
+
 	.workbench[data-workbench-area='reference'] .workbench-main {
-		inline-size: 75%;
+		flex: 1 1 0;
+		inline-size: auto;
 	}
 
 	.workbench-navigation {
@@ -158,6 +232,12 @@
 	}
 }
 
+/* R18: show the pointer on the disclosure summary because no cursor utility ships. */
+.workbench-runs > summary {
+	cursor: pointer;
+}
+
+/* R1: restore system scrollbar colors when forced colors are active. */
 @media (forced-colors: active) {
 	:root,
 	.workbench,

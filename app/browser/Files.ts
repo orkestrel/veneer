@@ -2,6 +2,7 @@ import type { IntakeInterface, SplitterInterface } from '@src/browser'
 import type { Attachment } from './types.js'
 import { createIntake, createSplitter } from '@src/browser'
 import { FILE_LIMITS, FILE_PANES } from './constants.js'
+import { createIcon } from './factories.js'
 import { buildElement, describeFileRefusal, describeFileSize } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
@@ -201,10 +202,9 @@ export class Files {
 				selector.type = 'button'
 				selector.setAttribute('data-files-select', entry.id)
 				selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
-				selector.append(
-					buildElement(document, 'span', 'd-block', entry.file.name),
-					buildElement(document, 'span', 'd-block small', entry.id),
-				)
+				const name = buildElement(document, 'span', 'd-flex align-items-center gap-2')
+				name.append(createIcon(document, 'file-earmark-text'), entry.file.name)
+				selector.append(name, buildElement(document, 'span', 'd-block small', entry.id))
 				const remove = buildElement(
 					document,
 					'button',
@@ -282,7 +282,7 @@ export class Files {
 	}
 
 	#announce(message: string): void {
-		const output = this.#host.querySelector('output')
+		const output = this.#host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
 		if (output !== null) output.value = message
 	}
 }

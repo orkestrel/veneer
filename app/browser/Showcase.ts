@@ -412,12 +412,25 @@ export class Showcase {
 		this.#document.title = overview
 			? `Overview · ${TITLE}`
 			: `${screen.dataset.workbenchTitle ?? name} · ${TITLE}`
+		// The exact destination link reads "location"; the header link of the area that holds the
+		// destination reads "true", so a person inside Examples or Reference still sees where they are.
+		const location = `#${overview ? 'overview' : name}`
+		const area = overview
+			? undefined
+			: examples
+				? '#board'
+				: page.dataset.workbenchArea === 'reference'
+					? '#reference'
+					: undefined
 		for (const link of page.querySelectorAll<HTMLAnchorElement>(
 			'header a, [data-workbench-examples] a, #contents-panel nav a',
 		)) {
-			if (link.hash === `#${overview ? 'overview' : name}`)
-				link.setAttribute('aria-current', 'location')
+			if (link.hash === location) link.setAttribute('aria-current', 'location')
+			else if (link.hash === area && link.closest('.workbench-primary') !== null)
+				link.setAttribute('aria-current', 'true')
 			else link.removeAttribute('aria-current')
+			if (link.closest('[data-workbench-examples]') !== null)
+				link.classList.toggle('active', link.hash === location)
 		}
 		this.#reference?.reveal(screen)
 		if (name === 'files') this.#files?.reveal()

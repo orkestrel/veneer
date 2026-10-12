@@ -1,6 +1,7 @@
 import type {
 	Choice,
 	EngineRow,
+	ExampleSection,
 	FigureInput,
 	Group,
 	Matrix,
@@ -11,6 +12,7 @@ import type {
 } from './types.js'
 import { CLASS_NAMES } from '@src/core'
 import {
+	BEHAVIORS,
 	ENGINE_ROWS,
 	EXAMPLE_SECTIONS,
 	ENGINE_SECTION,
@@ -22,29 +24,33 @@ import {
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	THEMES,
+	VERSIONS,
 } from './constants.js'
 import {
 	buildElement,
 	collectFamilies,
+	collectFigures,
 	collectMatrix,
 	collectNames,
 	describeState,
 	renderPattern,
 	selectSurface,
 } from './helpers.js'
-import { ICONS, OVERVIEW_TEMPLATE, REFERENCE_TEMPLATE, MISSING_TEMPLATE } from './templates.js'
+import { ICONS, MISSING_TEMPLATE } from './templates.js'
 
 /**
  * Creates one inline Bootstrap Icons glyph from the shipped icon templates.
  *
  * @param document - The document that owns the glyph.
  * @param name - The icon name, a key of `ICONS`.
- * @returns The detached `svg.bi` element, hidden from assistive technology.
+ * @returns The detached `svg.bi` element, hidden from assistive technology, with no whitespace text
+ * between its shapes, so the text of an element that holds it reads only its own words.
  * @throws An `Error` when `ICONS` holds no icon of that name.
  *
  * @example
  * ```ts
  * createIcon(document, 'house').classList.contains('bi-house') // true
+ * createIcon(document, 'house').textContent // ''
  * ```
  */
 export function createIcon(document: Document, name: string): SVGSVGElement {
@@ -54,6 +60,8 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
 	template.innerHTML = markup
 	const icon = template.content.firstElementChild
 	if (!(icon instanceof SVGSVGElement)) throw new Error(`The icon ${name} is not one svg element`)
+	for (const node of [...icon.childNodes])
+		if (node.nodeType === document.TEXT_NODE && node.textContent?.trim() === '') node.remove()
 	return icon
 }
 
@@ -362,7 +370,8 @@ export function createShape(document: Document, template: Template, name: string
  * `table` whose header row names each column and whose header cells name each value.
  *
  * @remarks
- * A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
+ * Each infix column header sets its infix in `font-monospace`, because it is a class token; the
+ * Value and Base headers stay in the body face. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
  * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
  *
  * @example
@@ -392,7 +401,7 @@ export function createMatrix(
 			buildElement(
 				document,
 				'th',
-				FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : '',
+				`${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' ? 'px-5' : ''}${column === undefined ? '' : ' font-monospace'}`,
 				column ?? 'Base',
 			),
 		)
@@ -440,8 +449,12 @@ export function createMatrix(
  *
  * @param document - The document that owns the list.
  * @param classes - The classes, separated by whitespace.
- * @returns A `div.d-flex.flex-wrap.column-gap-2` holding one `code.text-body-secondary.text-nowrap`
- * per class, in order; an empty or blank string gives an empty list.
+ * @returns A `div.d-flex.flex-wrap.gap-1` holding one chip per class, in order: a
+ * `code.d-inline-block.px-1.border.rounded-1.bg-body.text-body.text-nowrap`. An empty or blank
+ * string gives an empty list.
+ *
+ * @remarks
+ * Each chip sits as a small raised plate on the tertiary caption that holds the list.
  *
  * @example
  * ```ts
@@ -449,12 +462,19 @@ export function createMatrix(
  * ```
  */
 export function createClassList(document: Document, classes: string): HTMLElement {
-	const list = buildElement(document, 'div', 'd-flex flex-wrap column-gap-2')
+	const list = buildElement(document, 'div', 'd-flex flex-wrap gap-1')
 	list.append(
 		...classes
 			.split(/\s+/u)
 			.filter((name) => name !== '')
-			.map((name) => buildElement(document, 'code', 'text-body-secondary text-nowrap', name)),
+			.map((name) =>
+				buildElement(
+					document,
+					'code',
+					'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap',
+					name,
+				),
+			),
 	)
 	return list
 }
@@ -465,11 +485,12 @@ export function createClassList(document: Document, classes: string): HTMLElemen
  * @param document - The document that owns the figure.
  * @param input - The figure's id, title, class list, and body.
  * @returns A `figure.card.flex-fill` labelled by its caption title, holding the body in a card body and
- * the title and the `createClassList` list of `input.code` in a footer caption.
+ * the title and the `createClassList` list of `input.code` in a `figcaption.card-footer` on the
+ * tertiary surface.
  *
  * @remarks
- * `input.id` is the figure id, and the caption's title span takes the id `ID-title`. The figure
- * fills its grid column, so two figures in one grid row share one height.
+ * `input.id` is the figure id, and the caption's title span, its first child, takes the id
+ * `ID-title`. The figure fills its grid column, so two figures in one grid row share one height.
  *
  * @example
  * ```ts
@@ -484,8 +505,8 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
 	figure.setAttribute('aria-labelledby', `${input.id}-title`)
 	const body = buildElement(document, 'div', 'card-body')
 	body.append(input.body)
-	const caption = buildElement(document, 'figcaption', 'card-footer bg-transparent small')
-	const title = buildElement(document, 'span', 'd-block fw-semibold', input.title)
+	const caption = buildElement(document, 'figcaption', 'card-footer bg-body-tertiary small')
+	const title = buildElement(document, 'span', 'd-block fw-semibold mb-1', input.title)
 	title.id = `${input.id}-title`
 	caption.append(title, createClassList(document, input.code))
 	figure.append(body, caption)
@@ -501,7 +522,8 @@ export function createFigure(document: Document, input: FigureInput): HTMLElemen
  * the columns Module, What it toggles, Shown in, and What the engine adds.
  *
  * @remarks
- * Each "Shown in" cell lists the titles of the row's sections, read from `SECTIONS`.
+ * Each "Shown in" cell links to the row's sections, each link named by its title from `SECTIONS`
+ * and the links separated by commas.
  *
  * @example
  * ```ts
@@ -529,15 +551,19 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 		subject.setAttribute('scope', 'row')
 		const classes = buildElement(document, 'td')
 		classes.append(createClassList(document, row.classes.join(' ')))
-		const shown = row.sections.map(
-			(id) => SECTIONS.find((section) => section.id === id)?.title ?? id,
-		)
-		line.append(
-			subject,
-			classes,
-			buildElement(document, 'td', '', shown.join(', ')),
-			buildElement(document, 'td', '', row.adds),
-		)
+		const shown = buildElement(document, 'td')
+		for (const [position, id] of row.sections.entries()) {
+			if (position > 0) shown.append(', ')
+			const link = buildElement(
+				document,
+				'a',
+				'',
+				SECTIONS.find((section) => section.id === id)?.title ?? id,
+			)
+			link.href = `#${id}`
+			shown.append(link)
+		}
+		line.append(subject, classes, shown, buildElement(document, 'td', '', row.adds))
 		body.append(line)
 	}
 	table.append(head, body)
@@ -560,9 +586,14 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
  * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
  * Background and overflow matrices also span the grid to keep swatches and labels clear.
- * The section's fragment markup from `FRAGMENTS` follows when it exists, each class list a figure
- * caption holds rendered through `createClassList`; a fragment section whose file is absent renders
- * its heading and lead alone.
+ * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
+ * file is absent renders its heading and lead alone. Each fragment `figcaption.card-footer` outside
+ * a card body takes the figure chrome `createFigure` draws: the tertiary surface in place of
+ * `bg-transparent`, `mb-1` on its title span, and each class list it holds as a direct `code` child
+ * rendered through `createClassList`. Each top-level figure, as `collectFigures` reads it, that has
+ * no id takes its `aria-labelledby` id without the `-title` suffix, with `-figure` appended while
+ * another element of the section holds that id. The `createStrip` navigation follows the lead when the section holds two or
+ * more top-level figures. Nothing inside a card body changes.
  *
  * @example
  * ```ts
@@ -647,25 +678,112 @@ export function createSection(
 	if (markup !== undefined) {
 		const template = document.createElement('template')
 		template.innerHTML = markup
-		for (const code of template.content.querySelectorAll('figcaption.card-footer > code')) {
-			code.replaceWith(createClassList(document, code.textContent))
+		const captions = template.content.querySelectorAll('figure.card > figcaption.card-footer')
+		for (const caption of captions) {
+			if (caption.closest('.card-body') !== null) continue
+			caption.classList.remove('bg-transparent')
+			caption.classList.add('bg-body-tertiary')
+			if (caption.firstElementChild instanceof HTMLSpanElement)
+				caption.firstElementChild.classList.add('mb-1')
+			for (const code of caption.querySelectorAll('code')) {
+				if (code.parentElement === caption)
+					code.replaceWith(createClassList(document, code.textContent))
+				else code.classList.add('text-body-secondary', 'text-nowrap')
+			}
 		}
-		for (const code of template.content.querySelectorAll('figcaption code'))
-			code.classList.add('text-body-secondary', 'text-nowrap')
 		element.append(template.content)
 	}
+	for (const figure of collectFigures(element)) {
+		if (figure.id !== '') continue
+		const label = figure.getAttribute('aria-labelledby')?.split(' ')[0] ?? 'figure'
+		let id = label.endsWith('-title') ? label.slice(0, -'-title'.length) : label
+		while (element.querySelector(`#${CSS.escape(id)}`) !== null) id = `${id}-figure`
+		figure.id = id
+	}
+	const strip = createStrip(document, element, section.id)
+	if (strip !== undefined) lead.after(strip)
 	return element
+}
+
+/**
+ * Creates the "On this page" navigation that links to each top-level figure of a section.
+ *
+ * @param document - The document that owns the navigation.
+ * @param section - The rendered section whose figures the navigation lists.
+ * @param id - The section id, which prefixes the id of the navigation's label.
+ * @returns A `nav` labelled by its `span#ID-contents-title` "On this page", holding a
+ * `ul.list-inline` with one link per top-level figure in document order, each named by the
+ * figure's caption title and pointing at the figure's id; `undefined` when fewer than two
+ * top-level figures carry an id and a resolvable title.
+ *
+ * @remarks
+ * A top-level figure is one `collectFigures` returns, so a figure inside a specimen, a card body,
+ * or a scrolling region, such as the Live components demo, is never listed. The navigation holds no
+ * `p`, so the section lead stays its first `p` child.
+ *
+ * @example
+ * ```ts
+ * const section = document.createElement('section')
+ * section.innerHTML =
+ * 	'<figure id="a" aria-labelledby="a-title"><figcaption><span id="a-title">A</span></figcaption></figure>' +
+ * 	'<figure id="b" aria-labelledby="b-title"><figcaption><span id="b-title">B</span></figcaption></figure>'
+ * createStrip(document, section, 'demo')?.querySelectorAll('a').length // 2
+ * ```
+ */
+export function createStrip(
+	document: Document,
+	section: HTMLElement,
+	id: string,
+): HTMLElement | undefined {
+	const entries = collectFigures(section).flatMap((figure) => {
+		const label = figure.getAttribute('aria-labelledby')?.split(' ')[0]
+		const title =
+			label === undefined || label === ''
+				? ''
+				: (section.querySelector(`#${CSS.escape(label)}`)?.textContent ?? '')
+						.replaceAll(/\s+/gu, ' ')
+						.trim()
+		return figure.id === '' || title === '' ? [] : [{ id: figure.id, title }]
+	})
+	if (entries.length < 2) return undefined
+	const navigation = buildElement(
+		document,
+		'nav',
+		'd-flex flex-wrap align-items-baseline column-gap-3 row-gap-1 small pb-3 mb-4 border-bottom',
+	)
+	navigation.setAttribute('aria-labelledby', `${id}-contents-title`)
+	const label = buildElement(document, 'span', 'fw-semibold text-body-secondary', 'On this page')
+	label.id = `${id}-contents-title`
+	const list = buildElement(document, 'ul', 'list-inline mb-0')
+	for (const entry of entries) {
+		const link = buildElement(
+			document,
+			'a',
+			'd-inline-block py-1 link-body-emphasis link-underline-opacity-25 link-underline-opacity-100-hover',
+			entry.title,
+		)
+		link.href = `#${entry.id}`
+		const item = buildElement(document, 'li', 'list-inline-item')
+		item.append(link)
+		list.append(item)
+	}
+	navigation.append(label, list)
+	return navigation
 }
 
 /**
  * Creates the contents navigation: one labelled list of section links per group.
  *
  * @param document - The document that owns the navigation.
- * @param groups - The groups in page order.
+ * @param groups - The groups in page order; a group's `icon`, when given, precedes its label.
  * @param sections - The sections in page order.
  * @returns A `nav` whose groups sit in two columns below the `lg` breakpoint and in one column with
  * no horizontal gutter from it, so the row's margins never overflow an unpadded scrolling parent; a
  * group with no section is left out.
+ *
+ * @remarks
+ * Each group label is an uppercase `p` holding the group icon and title, so its text is the title
+ * alone; it carries no count.
  *
  * @example
  * ```ts
@@ -674,7 +792,7 @@ export function createSection(
  */
 export function createContents(
 	document: Document,
-	groups: readonly Group[],
+	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
 	sections: readonly Section[],
 ): HTMLElement {
 	const navigation = buildElement(document, 'nav')
@@ -702,15 +820,14 @@ export function createContents(
 			item.append(link)
 			list.append(item)
 		}
-		column.append(
-			buildElement(
-				document,
-				'p',
-				'small fw-semibold text-uppercase text-body-secondary mb-2',
-				group.title,
-			),
-			list,
+		const label = buildElement(
+			document,
+			'p',
+			'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2 mb-2',
 		)
+		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
+		label.append(group.title)
+		column.append(label, list)
 		columns.append(column)
 	}
 	navigation.append(columns)
@@ -762,19 +879,459 @@ export function createChoices<TValue extends string>(
 }
 
 /**
- * Creates the showcase shell, shared Board opening, and mounted destination carriers.
+ * Creates the Overview opening: the thesis, its actions, and the three plates that show how the
+ * page is built.
+ *
+ * @param document - The document that owns the opening.
+ * @returns A `section#overview[data-workbench-overview]` labelled by `h1#overview-title`, whose
+ * accessible name is "Bootstrap. Put to work.".
+ *
+ * @remarks
+ * The thesis column holds the eyebrow, the display headline, the lead, the primary "Try the board"
+ * link to `#board`, and the outline "Browse the reference" link to `#reference`. The plates column
+ * holds `ol.workbench-plates` labelled "How this page is built", with one plate per layer: the
+ * class count `collectNames(CLASS_NAMES.bootstrap)` derives with "Browse every class", the
+ * `BEHAVIORS` count with "Run them on one page", and `VERSIONS.bootstrap` with "Try the native
+ * additions". Every number is derived; none is typed.
+ *
+ * @example
+ * ```ts
+ * createOverview(document).querySelector('h1')?.id // 'overview-title'
+ * ```
+ */
+export function createOverview(document: Document): HTMLElement {
+	const opening = buildElement(
+		document,
+		'section',
+		'workbench-overview border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4',
+	)
+	opening.id = 'overview'
+	opening.setAttribute('data-workbench-overview', '')
+	opening.setAttribute('aria-labelledby', 'overview-title')
+	const row = buildElement(document, 'div', 'row g-4 g-lg-5 align-items-center')
+	const thesis = buildElement(document, 'div', 'col-12 col-lg-7')
+	const eyebrow = buildElement(
+		document,
+		'p',
+		'd-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-3',
+	)
+	eyebrow.append(createIcon(document, 'layers-half'), `Veneer for Bootstrap ${VERSIONS.bootstrap}`)
+	const headline = buildElement(document, 'h1', 'display-3 fw-bold lh-1 workbench-display mb-4')
+	headline.id = 'overview-title'
+	headline.append(
+		'Bootstrap.',
+		document.createElement('br'),
+		buildElement(document, 'span', 'text-primary-emphasis', 'Put to work.'),
+	)
+	const lead = buildElement(
+		document,
+		'p',
+		'fs-5 workbench-reading mb-4',
+		"Keep Bootstrap's markup, classes, and data attributes. Veneer runs them on its own CSS and JavaScript, with no Bootstrap JavaScript on the page.",
+	)
+	const actions = buildElement(document, 'div', 'd-grid d-sm-flex gap-2')
+	const primary = buildElement(
+		document,
+		'a',
+		'btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2',
+		'Try the board',
+	)
+	primary.href = '#board'
+	primary.append(createIcon(document, 'arrow-right'))
+	const secondary = buildElement(
+		document,
+		'a',
+		'btn btn-outline-secondary btn-lg',
+		'Browse the reference',
+	)
+	secondary.href = '#reference'
+	actions.append(primary, secondary)
+	thesis.append(eyebrow, headline, lead, actions)
+	const stack = buildElement(document, 'div', 'col-12 col-lg-5')
+	const heading = buildElement(
+		document,
+		'h2',
+		'h6 text-body-secondary mb-3',
+		'How this page is built',
+	)
+	heading.id = 'overview-stack-title'
+	const plates = buildElement(document, 'ol', 'workbench-plates list-unstyled vstack gap-2 mb-0')
+	plates.setAttribute('aria-labelledby', 'overview-stack-title')
+	for (const plate of [
+		{
+			classes: 'text-bg-primary rounded-3 shadow-sm p-3',
+			title: "Bootstrap's surface",
+			before: '',
+			fact: collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en'),
+			after: " classes, each shown on Bootstrap's own markup.",
+			link: 'Browse every class',
+			target: 'reference',
+			tone: 'text-white fw-semibold',
+		},
+		{
+			classes: 'bg-body-tertiary border rounded-3 p-3 ms-2 ms-lg-3',
+			title: 'Veneer engine',
+			before: '',
+			fact: BEHAVIORS.length.toLocaleString('en'),
+			after: ' Bootstrap behaviors, run without Bootstrap JavaScript.',
+			link: 'Run them on one page',
+			target: 'live-components',
+			tone: 'link-body-emphasis fw-semibold',
+		},
+		{
+			classes: 'bg-body-tertiary border rounded-3 p-3 ms-3 ms-lg-4',
+			title: 'Veneer sheets',
+			before: 'Bootstrap ',
+			fact: VERSIONS.bootstrap,
+			after: ' CSS in its own cascade layer, plus native additions.',
+			link: 'Try the native additions',
+			target: 'sortable-list',
+			tone: 'link-body-emphasis fw-semibold',
+		},
+	]) {
+		const item = buildElement(document, 'li', plate.classes)
+		const fact = buildElement(document, 'p', 'mb-2')
+		fact.append(
+			plate.before,
+			buildElement(document, 'strong', 'fs-4 fw-bold', plate.fact),
+			plate.after,
+		)
+		const link = buildElement(document, 'a', plate.tone, plate.link)
+		link.href = `#${plate.target}`
+		item.append(buildElement(document, 'h3', 'h6 mb-2', plate.title), fact, link)
+		plates.append(item)
+	}
+	stack.append(heading, plates)
+	row.append(thesis, stack)
+	opening.append(row)
+	return opening
+}
+
+/**
+ * Creates one working example's stage: its header row, ready for the controller that renders the
+ * task inside it.
+ *
+ * @param document - The document that owns the stage.
+ * @param example - The example to render.
+ * @returns A `section.workbench-stage` with the example id, labelled by `h1#ID-title`, holding one
+ * header row: the eyebrow, the task heading, the lead, and the scope line beside a closed "What
+ * runs here" disclosure.
+ *
+ * @remarks
+ * The scope line pairs a pill naming the storage boundary ("Page session" or "This device") with
+ * `example.note`. The disclosure is a native `details.workbench-runs` whose summary lists each run's
+ * label; it names each run's export and package entry with its role, then links to each section in
+ * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
+ * status.
+ *
+ * @example
+ * ```ts
+ * createExample(document, EXAMPLE_SECTIONS[0]).querySelector('h1')?.textContent // 'Plan a release'
+ * ```
+ */
+export function createExample(document: Document, example: ExampleSection): HTMLElement {
+	const stage = buildElement(document, 'section', 'workbench-stage')
+	stage.id = example.id
+	stage.setAttribute('aria-labelledby', `${example.id}-title`)
+	const row = buildElement(document, 'div', 'row g-3 align-items-start mb-3 mb-lg-4')
+	const intro = buildElement(document, 'div', 'col-12 col-lg-8')
+	// Below md the pill switcher already names the example with its icon, so the eyebrow waits for
+	// md and the first task row stays inside the first narrow viewport.
+	const eyebrow = buildElement(
+		document,
+		'p',
+		'd-none d-md-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-2',
+	)
+	eyebrow.append(createIcon(document, example.icon), 'Example')
+	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', example.heading)
+	heading.id = `${example.id}-title`
+	// The badge sits inline so the note flows beside it and wraps as text, which keeps the scope
+	// line to two lines at narrow widths.
+	const scope = buildElement(document, 'p', 'small mb-0')
+	const badge = buildElement(
+		document,
+		'span',
+		'd-inline-flex align-items-center gap-1 rounded-pill border px-2 py-1 fw-semibold me-2',
+	)
+	badge.append(
+		createIcon(document, example.scope === 'device' ? 'device-ssd' : 'clock-history'),
+		example.scope === 'device' ? 'This device' : 'Page session',
+	)
+	scope.append(badge, buildElement(document, 'span', 'text-body-secondary', example.note))
+	intro.append(
+		eyebrow,
+		heading,
+		buildElement(document, 'p', 'text-body-secondary workbench-reading mb-2 mb-md-3', example.lead),
+		scope,
+	)
+	const aside = buildElement(document, 'div', 'col-12 col-lg-4')
+	const runs = buildElement(document, 'details', 'workbench-runs border rounded-3 bg-body-tertiary')
+	const summary = buildElement(document, 'summary', 'px-3 py-2 fw-semibold', 'What runs here: ')
+	summary.append(
+		buildElement(
+			document,
+			'span',
+			'fw-normal text-body-secondary',
+			example.runs.map((run) => run.label).join(', '),
+		),
+	)
+	const body = buildElement(document, 'div', 'px-3 pb-3')
+	const list = buildElement(document, 'dl', 'small mb-3')
+	for (const run of example.runs) {
+		const term = buildElement(document, 'dt')
+		term.append(
+			buildElement(document, 'code', 'text-body', run.name),
+			' ',
+			buildElement(
+				document,
+				'span',
+				'fw-normal text-body-secondary',
+				run.source === 'veneer' ? '@orkestrel/veneer/browser' : `@orkestrel/${run.source}`,
+			),
+		)
+		list.append(term, buildElement(document, 'dd', '', run.role))
+	}
+	const links = buildElement(document, 'ul', 'list-inline small mb-0')
+	for (const id of example.links) {
+		const link = buildElement(
+			document,
+			'a',
+			'',
+			SECTIONS.find((section) => section.id === id)?.title ?? id,
+		)
+		link.href = `#${id}`
+		const item = buildElement(document, 'li', 'list-inline-item')
+		item.append(link)
+		links.append(item)
+	}
+	body.append(
+		list,
+		buildElement(document, 'p', 'small fw-semibold mb-1', 'In the reference'),
+		links,
+	)
+	runs.append(summary, body)
+	aside.append(runs)
+	row.append(intro, aside)
+	stage.append(row)
+	return stage
+}
+
+/**
+ * Creates the reference index: its heading and one row per group listing that group's pages.
+ *
+ * @param document - The document that owns the index.
+ * @returns A `section#reference` labelled by `h1#reference-title`, holding one
+ * `section#reference-GROUP` per `GROUPS` entry, focusable with `tabindex="-1"` and labelled by its
+ * `h2#reference-GROUP-title`.
+ *
+ * @remarks
+ * The lead names `VERSIONS.bootstrap` and the page count `SECTIONS.length`. Each group row prints
+ * the group icon, title, its derived page count ("1 page" or "N pages"), and `group.lead`, beside
+ * one link per section of the group in page order. The group titles are the index's only `h2`
+ * headings.
+ *
+ * @example
+ * ```ts
+ * createReferenceIndex(document).querySelector('h2')?.textContent // 'Layout'
+ * ```
+ */
+export function createReferenceIndex(document: Document): HTMLElement {
+	const index = buildElement(document, 'section')
+	index.id = 'reference'
+	index.setAttribute('aria-labelledby', 'reference-title')
+	const eyebrow = buildElement(
+		document,
+		'p',
+		'd-flex align-items-center gap-2 small fw-semibold text-body-secondary mb-2',
+	)
+	eyebrow.append(createIcon(document, 'layers-half'), 'Reference')
+	const heading = buildElement(document, 'h1', 'h2 fw-semibold mb-2', 'Find the part you need')
+	heading.id = 'reference-title'
+	index.append(
+		eyebrow,
+		heading,
+		buildElement(
+			document,
+			'p',
+			'text-body-secondary workbench-reading mb-4',
+			`Every Bootstrap ${VERSIONS.bootstrap} class, shown on Bootstrap's own markup across ${SECTIONS.length} pages. Live parts run on Veneer's engine; still frames show the states it writes.`,
+		),
+	)
+	for (const group of GROUPS) {
+		const members = SECTIONS.filter((section) => section.group === group.id)
+		const row = buildElement(document, 'section', 'row g-3 py-4 border-top')
+		row.id = `reference-${group.id}`
+		row.tabIndex = -1
+		row.setAttribute('aria-labelledby', `reference-${group.id}-title`)
+		const header = buildElement(document, 'div', 'col-12 col-md-4 col-xl-3')
+		const tile = buildElement(
+			document,
+			'span',
+			'd-inline-flex bg-body-tertiary border rounded-2 p-2 mb-2',
+		)
+		tile.append(createIcon(document, group.icon))
+		const title = buildElement(document, 'h2', 'h5 fw-semibold mb-1', group.title)
+		title.id = `reference-${group.id}-title`
+		header.append(
+			tile,
+			title,
+			buildElement(
+				document,
+				'p',
+				'small text-body-secondary mb-1',
+				`${members.length} ${members.length === 1 ? 'page' : 'pages'}`,
+			),
+			buildElement(document, 'p', 'small mb-0', group.lead),
+		)
+		const column = buildElement(document, 'div', 'col-12 col-md-8 col-xl-9')
+		const list = buildElement(
+			document,
+			'ul',
+			'list-unstyled row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2 mb-0',
+		)
+		for (const section of members) {
+			const link = buildElement(
+				document,
+				'a',
+				'd-inline-block py-1 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+				section.title,
+			)
+			link.href = `#${section.id}`
+			const item = buildElement(document, 'li', 'col')
+			item.append(link)
+			list.append(item)
+		}
+		column.append(list)
+		row.append(header, column)
+		index.append(row)
+	}
+	return index
+}
+
+/**
+ * Creates the previous and next links that close one reference section.
+ *
+ * @param document - The document that owns the navigation.
+ * @param section - The section whose neighbors in `SECTIONS` the navigation links.
+ * @returns A `nav` named "TITLE reference navigation" holding one card link per neighbor, named
+ * "Previous NEIGHBOR" and "Next NEIGHBOR"; the first section has no Previous link and the last no
+ * Next link.
+ *
+ * @remarks
+ * The two links sit side by side from the `sm` breakpoint and stack below it. A Next link that
+ * stands alone keeps the end column.
+ *
+ * @example
+ * ```ts
+ * createNeighbors(document, SECTIONS[1]).querySelectorAll('a').length // 2
+ * ```
+ */
+export function createNeighbors(document: Document, section: Section): HTMLElement {
+	const navigation = buildElement(document, 'nav', 'row g-3 mt-4 pt-4 border-top')
+	navigation.setAttribute('aria-label', `${section.title} reference navigation`)
+	const position = SECTIONS.findIndex((candidate) => candidate.id === section.id)
+	const previous = position > 0 ? SECTIONS[position - 1] : undefined
+	const next = position < 0 ? undefined : SECTIONS[position + 1]
+	const entries: ReadonlyArray<readonly [Section | undefined, string, string]> = [
+		[previous, 'Previous', 'col-12 col-sm-6'],
+		[next, 'Next', `col-12 col-sm-6 text-sm-end${previous === undefined ? ' offset-sm-6' : ''}`],
+	]
+	for (const [neighbor, word, classes] of entries) {
+		if (neighbor === undefined) continue
+		const cell = buildElement(document, 'div', classes)
+		const link = buildElement(
+			document,
+			'a',
+			'd-block h-100 border rounded-3 p-3 link-body-emphasis link-underline-opacity-0 link-underline-opacity-75-hover',
+		)
+		link.href = `#${neighbor.id}`
+		link.append(
+			buildElement(document, 'span', 'd-block small text-body-secondary', word),
+			' ',
+			buildElement(document, 'span', 'fw-semibold', neighbor.title),
+		)
+		cell.append(link)
+		navigation.append(cell)
+	}
+	return navigation
+}
+
+/**
+ * Creates the page footer: the mark, the identity sentence, and the version and build pins.
+ *
+ * @param document - The document that owns the footer and whose `meta[name="build-id"]` it reads.
+ * @returns A `footer.workbench-footer`, the page's `contentinfo` landmark, holding no link.
+ *
+ * @remarks
+ * The pins read `VERSIONS`. With a nonblank `build-id` meta, the build pin shows the first 12
+ * characters of its digest in `code` with the full digest in `title`; without one it reads
+ * "Development build". Reading the meta changes no page bytes.
+ *
+ * @example
+ * ```ts
+ * createFooter(document).textContent?.includes('Bootstrap Icons 1.13.2') // true
+ * ```
+ */
+export function createFooter(document: Document): HTMLElement {
+	const footer = buildElement(document, 'footer', 'workbench-footer border-top mt-5')
+	const bar = buildElement(
+		document,
+		'div',
+		'container-xxl px-3 px-lg-4 py-4 d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center small',
+	)
+	const identity = buildElement(document, 'div', 'd-flex flex-wrap align-items-center gap-2')
+	const mark = buildElement(document, 'span', 'd-inline-flex rounded-2 text-bg-primary p-1')
+	mark.append(createIcon(document, 'layers-half'))
+	identity.append(
+		mark,
+		buildElement(document, 'span', 'fw-semibold', 'Veneer'),
+		buildElement(
+			document,
+			'span',
+			'text-body-secondary',
+			"Bootstrap's markup and classes, run by Veneer's own CSS and JavaScript.",
+		),
+	)
+	const pins = buildElement(document, 'ul', 'list-inline mb-0 text-body-secondary')
+	const digest = (
+		document.querySelector('meta[name="build-id"]')?.getAttribute('content') ?? ''
+	).trim()
+	const build = buildElement(document, 'li', 'list-inline-item')
+	if (digest === '') build.textContent = 'Development build'
+	else {
+		const stamp = buildElement(document, 'code', 'text-body-secondary', digest.slice(0, 12))
+		stamp.title = digest
+		build.append('Build ', stamp)
+	}
+	pins.append(
+		buildElement(document, 'li', 'list-inline-item', `Bootstrap ${VERSIONS.bootstrap}`),
+		buildElement(document, 'li', 'list-inline-item', `Bootstrap Icons ${VERSIONS.icons}`),
+		build,
+	)
+	bar.append(identity, pins)
+	footer.append(bar)
+	return footer
+}
+
+/**
+ * Creates the showcase shell, shared Board opening, mounted destination carriers, and footer.
  *
  * @param document - The document that owns the page.
  * @param theme - The selected color mode, pressed in the Color mode group.
  * @returns A detached `div` holding the page.
  *
  * @remarks
- * The Color mode group comes from `createChoices`, and the status line reads
- * `describeState(theme)`. The contents region `section#contents` renders one navigation inside
- * `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below the `lg` breakpoint it is a
- * hidden fixed drawer that the header's `Contents` button controls. From `lg` it is a sticky
- * sidebar on reference destinations. Example destinations use the complete container width.
- * Native hidden wrappers keep inactive destinations mounted while withholding their controls.
+ * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
+ * Primary navigation from `md`, the Color mode group from `createChoices`, the Contents button
+ * below `lg`, and the status line that reads `describeState(theme)`; its only `.btn` elements are
+ * the two Color mode buttons and Contents. The contents region `section#contents` renders search
+ * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
+ * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
+ * From `lg` it is a sticky rail on reference destinations. The main region holds the
+ * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
+ * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
+ * navigation, and the missing page; `createFooter` closes the page. Native hidden wrappers keep
+ * inactive destinations mounted while withholding their controls.
  *
  * @example
  * ```ts
@@ -803,17 +1360,19 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	const title = buildElement(
 		document,
 		'a',
-		'h5 mb-0 d-flex align-items-center column-gap-2 link-body-emphasis text-decoration-none',
+		'd-flex align-items-center gap-2 fs-5 fw-semibold link-body-emphasis text-decoration-none',
 	)
 	title.href = '#overview'
-	title.append(createIcon(document, 'box-seam'), 'Veneer')
+	const mark = buildElement(document, 'span', 'd-inline-flex rounded-2 text-bg-primary p-1')
+	mark.append(createIcon(document, 'layers-half'))
+	title.append(mark, 'Veneer')
 	brand.append(
 		title,
 		buildElement(
 			document,
 			'span',
-			'small text-body-secondary d-none d-lg-inline',
-			'Bootstrap 5.3.8',
+			'd-none d-lg-inline-block rounded-pill border px-2 small font-monospace text-body-secondary',
+			`Bootstrap ${VERSIONS.bootstrap}`,
 		),
 	)
 	const controls = buildElement(
@@ -821,7 +1380,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		'div',
 		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2',
 	)
-	const disclosure = buildElement(document, 'div', 'workbench-menu ms-auto')
+	const disclosure = buildElement(document, 'div', 'workbench-menu d-lg-none ms-auto')
 	const summary = buildElement(
 		document,
 		'button',
@@ -841,7 +1400,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	const primary = buildElement(
 		document,
 		'nav',
-		'workbench-primary d-none d-md-flex flex-wrap gap-3 mx-md-auto',
+		'workbench-primary d-none d-md-flex flex-wrap gap-4 mx-md-auto',
 	)
 	primary.setAttribute('aria-label', 'Primary')
 	for (const [id, label] of [
@@ -880,9 +1439,13 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	panelHeader.append(panelTitle, close)
 	const searchLabel = buildElement(document, 'label', 'form-label small', 'Find a section')
 	searchLabel.htmlFor = 'contents-search'
-	const search = buildElement(document, 'input', 'form-control form-control-sm')
+	const searchGroup = buildElement(document, 'div', 'input-group input-group-sm')
+	const searchIcon = buildElement(document, 'span', 'input-group-text')
+	searchIcon.append(createIcon(document, 'search'))
+	const search = buildElement(document, 'input', 'form-control')
 	search.id = 'contents-search'
 	search.type = 'search'
+	searchGroup.append(searchIcon, search)
 	const clear = buildElement(
 		document,
 		'button',
@@ -898,12 +1461,12 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	panel.append(
 		panelHeader,
 		searchLabel,
-		search,
+		searchGroup,
 		clear,
 		results,
 		createContents(
 			document,
-			[{ id: 'examples', title: 'Examples' }, ...GROUPS],
+			[{ id: 'examples', title: 'Examples', icon: 'kanban' }, ...GROUPS],
 			[
 				{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
 				...EXAMPLE_SECTIONS,
@@ -917,75 +1480,33 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	const main = buildElement(document, 'main', 'workbench-main col-12')
 	main.id = 'content'
 	main.tabIndex = -1
-	const introduction = buildElement(
-		document,
-		'section',
-		'text-bg-primary rounded-3 p-4 p-lg-5 mb-4',
-	)
-	introduction.id = 'overview'
-	introduction.setAttribute('data-workbench-overview', '')
-	introduction.setAttribute('aria-labelledby', 'overview-title')
-	introduction.innerHTML = OVERVIEW_TEMPLATE
-	const examples = buildElement(document, 'nav', 'workbench-examples mb-3')
-	const exampleLinks = buildElement(document, 'div', 'd-flex flex-wrap gap-2')
+	const examples = buildElement(document, 'nav', 'workbench-examples mb-2 mb-md-3 mb-lg-4')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
+	const switcher = buildElement(document, 'ul', 'nav nav-pills gap-1')
 	for (const example of EXAMPLE_SECTIONS) {
-		const link = buildElement(document, 'a', 'btn btn-outline-secondary', example.title)
+		const link = buildElement(document, 'a', 'nav-link d-inline-flex align-items-center gap-2')
 		link.href = `#${example.id}`
-		exampleLinks.append(link)
+		link.append(createIcon(document, example.icon), example.title)
+		const item = buildElement(document, 'li', 'nav-item')
+		item.append(link)
+		switcher.append(item)
 	}
-	examples.append(exampleLinks)
-	main.append(introduction, examples)
+	examples.append(switcher)
+	main.append(createOverview(document), examples)
 	for (const example of EXAMPLE_SECTIONS) {
 		const screen = buildElement(document, 'div')
 		screen.setAttribute('data-workbench-screen', example.id)
 		screen.setAttribute('data-workbench-title', example.title)
 		screen.hidden = example.id !== 'board'
-		const section = buildElement(
-			document,
-			'section',
-			'workbench-stage border rounded-3 p-3 p-lg-4 mb-4',
-		)
-		section.id = example.id
-		section.setAttribute('aria-labelledby', `${example.id}-title`)
-		const heading = buildElement(
-			document,
-			'h1',
-			'h2 fw-semibold mb-2',
-			example.id === 'board'
-				? 'Plan a release'
-				: example.id === 'settings'
-					? 'Workspace preferences'
-					: example.id === 'records'
-						? 'Review the work'
-						: example.id === 'workspace'
-							? 'Write session documents'
-							: example.title,
-		)
-		heading.id = `${example.id}-title`
-		section.append(heading, buildElement(document, 'p', 'text-body-secondary mb-4', example.lead))
-		screen.append(section)
+		screen.append(createExample(document, example))
 		main.append(screen)
 	}
 	const reference = buildElement(document, 'div')
 	reference.setAttribute('data-workbench-screen', 'reference')
 	reference.setAttribute('data-workbench-title', 'Reference')
 	reference.hidden = true
-	reference.innerHTML = REFERENCE_TEMPLATE
-	const index = reference.querySelector('section')
-	for (const group of GROUPS) {
-		const block = buildElement(document, 'div', 'border-top py-4')
-		block.append(buildElement(document, 'h2', 'h5 mb-3', group.title))
-		const links = buildElement(document, 'div', 'd-flex flex-wrap column-gap-4 row-gap-2')
-		for (const section of SECTIONS.filter((candidate) => candidate.group === group.id)) {
-			const link = buildElement(document, 'a', '', section.title)
-			link.href = `#${section.id}`
-			links.append(link)
-		}
-		block.append(links)
-		index?.append(block)
-	}
+	reference.append(createReferenceIndex(document))
 	main.append(reference)
 	const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
 	for (const group of GROUPS) {
@@ -995,24 +1516,25 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 			screen.setAttribute('data-workbench-screen', section.id)
 			screen.setAttribute('data-workbench-title', section.title)
 			screen.hidden = true
-			screen.append(
-				buildElement(document, 'p', 'small fw-semibold text-body-secondary mb-2', group.title),
-				createSection(document, section, families),
-			)
-			const neighbors = buildElement(
-				document,
-				'nav',
-				'd-flex flex-wrap justify-content-between gap-3 border-top pt-3 mb-4',
-			)
-			neighbors.setAttribute('aria-label', `${section.title} reference navigation`)
-			const position = SECTIONS.indexOf(section)
-			for (const neighbor of [SECTIONS[position - 1], SECTIONS[position + 1]]) {
-				if (neighbor === undefined) continue
-				const link = buildElement(document, 'a', '', neighbor.title)
-				link.href = `#${neighbor.id}`
-				neighbors.append(link)
+			const breadcrumb = buildElement(document, 'nav')
+			breadcrumb.setAttribute('aria-label', 'Breadcrumb')
+			const trail = buildElement(document, 'ol', 'breadcrumb small mb-2')
+			for (const [target, label] of [
+				['reference', 'Reference'],
+				[`reference-${group.id}`, group.title],
+			]) {
+				const link = buildElement(document, 'a', '', label)
+				link.href = `#${target}`
+				const crumb = buildElement(document, 'li', 'breadcrumb-item')
+				crumb.append(link)
+				trail.append(crumb)
 			}
-			screen.append(neighbors)
+			breadcrumb.append(trail)
+			// The breadcrumb opens the section itself, so a direct load of the section's hash, which
+			// scrolls the section and not its screen into view, still shows where the page sits.
+			const article = createSection(document, section, families)
+			article.prepend(breadcrumb)
+			screen.append(article, createNeighbors(document, section))
 			main.append(screen)
 		}
 	}
@@ -1024,6 +1546,6 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
-	page.append(skip, header, body)
+	page.append(skip, header, body, createFooter(document))
 	return page
 }

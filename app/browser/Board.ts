@@ -8,6 +8,7 @@ import type {
 import type { BoardColumn } from './types.js'
 import { createDrag, createModal, MODAL_EVENTS } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
+import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
@@ -46,7 +47,7 @@ export class Board {
 
 		for (const column of this.#columns) {
 			const frame = buildElement(document, 'div', 'col-12 col-lg-4 workbench-column')
-			const panel = buildElement(document, 'div', 'bg-body-tertiary rounded p-3 h-100')
+			const panel = buildElement(document, 'div', 'bg-body-tertiary rounded-3 p-3 h-100')
 			const heading = buildElement(
 				document,
 				'h2',
@@ -236,39 +237,42 @@ export class Board {
 			for (const [index, card] of column.cards.entries()) {
 				let node = this.#nodes.get(card.id)
 				if (node === undefined) {
-					node = buildElement(document, 'li', 'board-card card')
+					node = buildElement(document, 'li', 'board-card card shadow-sm')
 					node.setAttribute('data-vn-key', card.id)
 					const body = buildElement(document, 'div', 'card-body p-3')
-					const title = buildElement(document, 'h3', 'h6 mb-2')
-					title.setAttribute('data-card-title', '')
-					const notes = buildElement(document, 'p', 'small text-body-secondary mb-3')
+					const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
 					notes.setAttribute('data-card-notes', '')
-					const actions = buildElement(document, 'div', 'd-flex flex-wrap gap-2')
-					const check = buildElement(document, 'div', 'form-check mb-3')
+					const check = buildElement(document, 'div', 'form-check mb-1')
 					const checkbox = buildElement(document, 'input', 'form-check-input')
 					checkbox.type = 'checkbox'
 					checkbox.id = `board-select-${card.id}`
 					checkbox.setAttribute('data-board-select', card.id)
 					checkbox.setAttribute('aria-describedby', 'board-help')
-					const caption = buildElement(document, 'label', 'form-check-label')
+					const caption = buildElement(document, 'label', 'form-check-label fw-semibold')
 					caption.htmlFor = checkbox.id
 					caption.setAttribute('data-board-select-label', '')
+					const title = buildElement(document, 'span')
+					title.setAttribute('data-card-title', '')
+					caption.append(buildElement(document, 'span', 'visually-hidden', 'Select '), title)
 					check.append(checkbox, caption)
-					const grip = buildElement(document, 'button', 'btn btn-sm btn-outline-secondary', 'Move')
+					const footer = buildElement(
+						document,
+						'div',
+						'card-footer bg-transparent d-flex flex-wrap align-items-center gap-2',
+					)
+					const grip = buildElement(
+						document,
+						'button',
+						'btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1',
+					)
+					grip.append(createIcon(document, 'grip-vertical'), 'Move')
 					grip.type = 'button'
 					grip.draggable = true
 					const edit = buildElement(document, 'button', 'btn btn-sm btn-link', 'Edit')
 					edit.type = 'button'
 					edit.setAttribute('data-board-edit', card.id)
-					actions.append(grip, edit)
-					const movements = buildElement(
-						document,
-						'div',
-						'd-flex flex-wrap gap-3 border-top pt-2 mt-3',
-					)
+					const movements = buildElement(document, 'div', 'ms-auto d-flex flex-wrap gap-2')
 					for (const group of BOARD_MOVEMENTS) {
-						const cluster = buildElement(document, 'div', 'd-flex align-items-center gap-2')
-						cluster.append(buildElement(document, 'span', 'small text-body-secondary', group.label))
 						const buttons = buildElement(document, 'div', 'btn-group btn-group-sm')
 						buttons.setAttribute('role', 'group')
 						buttons.setAttribute('aria-label', group.label)
@@ -286,11 +290,11 @@ export class Board {
 							button.title = label
 							buttons.append(button)
 						}
-						cluster.append(buttons)
-						movements.append(cluster)
+						movements.append(buttons)
 					}
-					body.append(title, notes, check, actions, movements)
-					node.append(body)
+					footer.append(grip, edit, movements)
+					body.append(check, notes)
+					node.append(body, footer)
 					this.#nodes.set(card.id, node)
 				}
 				node.setAttribute('aria-label', card.title)
@@ -300,8 +304,6 @@ export class Board {
 				if (notes !== null) notes.textContent = card.notes
 				const checkbox = node.querySelector<HTMLInputElement>('[data-board-select]')
 				if (checkbox !== null) checkbox.checked = this.#selected.includes(card.id)
-				const label = node.querySelector('[data-board-select-label]')
-				if (label !== null) label.textContent = `Select ${card.title}`
 				const indexes = this.#selected.includes(card.id)
 					? column.cards.flatMap((candidate, position) =>
 							this.#selected.includes(candidate.id) ? [position] : [],

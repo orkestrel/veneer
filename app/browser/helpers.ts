@@ -287,6 +287,32 @@ export function renderPattern(prefix: string, matrix: Matrix): string {
 }
 
 /**
+ * Collects the top-level figures of a rendered section: the exhibits its chrome frames.
+ *
+ * @param root - The section, or any element, whose figures to read.
+ * @returns Every `figure[aria-labelledby]` inside `root`, in document order, that has no `figure`,
+ * `[role="region"]`, or `.card-body` ancestor inside `root`.
+ *
+ * @remarks
+ * A figure inside a specimen's card body, inside another figure, or inside a scrolling region such
+ * as the Live components demo is part of that exhibit, so it is left out.
+ *
+ * @example
+ * ```ts
+ * const section = document.createElement('section')
+ * section.innerHTML =
+ * 	'<figure aria-labelledby="a-title"><div class="card-body"><figure aria-labelledby="b-title"></figure></div></figure>'
+ * collectFigures(section).length // 1
+ * ```
+ */
+export function collectFigures(root: Element): readonly HTMLElement[] {
+	return [...root.querySelectorAll<HTMLElement>('figure[aria-labelledby]')].filter((figure) => {
+		const outer = figure.parentElement?.closest('figure, [role="region"], .card-body')
+		return outer === null || outer === undefined || !root.contains(outer)
+	})
+}
+
+/**
  * Builds one HTML element carrying the given classes and text.
  *
  * @param document - The document that owns the element.

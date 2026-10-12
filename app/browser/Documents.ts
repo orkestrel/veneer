@@ -6,6 +6,7 @@ import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
 import { createModal, createVeneerForm, MODAL_EVENTS } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
+import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
 
 /** Composes saved session text, one acknowledged draft, and guarded document actions. */
@@ -468,9 +469,9 @@ export class Documents {
 			const button = buildElement(
 				this.#element.ownerDocument,
 				'button',
-				`list-group-item list-group-item-action${file.path === this.#selected ? ' active' : ''}`,
-				file.path,
+				`list-group-item list-group-item-action d-flex align-items-center gap-2${file.path === this.#selected ? ' active' : ''}`,
 			)
+			button.append(createIcon(this.#element.ownerDocument, 'file-earmark-text'), file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
 			if (file.path === this.#selected) button.setAttribute('aria-current', 'true')
