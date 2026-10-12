@@ -40,6 +40,7 @@ import {
 	collectContrastSubjects,
 	openContents,
 	clickContents,
+	enterShowcaseRegion,
 	countDialogs,
 	collectOverlays,
 	applyTheme,
@@ -995,7 +996,7 @@ describe('Showcase', () => {
 			expect(choices).toHaveLength(1)
 			for (const button of [...specimens, ...choices]) {
 				const screen = button.closest<HTMLElement>('[data-workbench-screen]')
-				if (screen?.hidden) await clickContents(requireValue(screen.dataset.workbenchTitle))
+				if (screen?.hidden) await enterShowcaseRegion(requireValue(screen.dataset.workbenchTitle))
 				const colors = await readOutlineColors(button)
 				expect(colors.hover, `${readName(button)} hover`).not.toBe(colors.rest)
 				expect(colors.press, `${readName(button)} press`).not.toBe(colors.rest)
