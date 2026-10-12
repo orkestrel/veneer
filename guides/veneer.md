@@ -2690,6 +2690,20 @@ case pins; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts)
 `data-vn-theme` attribute to a pack's name on an element to apply that pack to the element and its
 subtree.
 
+The barrel also loads the One Half Light pack and the One Half Dark pack.
+`data-vn-theme="one-half-light"` applies One Half Light, and `data-vn-theme="one-half-dark"` applies
+One Half Dark. Each pack writes that scheme on its light map and its dark map, so a `data-bs-theme`
+attribute inside the pack keeps the scheme. The palette is the One Half table and the Vim schemes;
+see the [One Half repository](https://github.com/sonph/onehalf). Bootstrap compiles button, table,
+dropdown, nav pill, pagination, progress, and list-group fills as their own values, and it compiles
+form focus and checked paint as colors. The pack retunes those values from the same hues. A solid
+button's fill is the role color, and its hover and active fills shade or tint that color by
+Bootstrap's button amounts. A form control's focus ring reads `--bs-focus-ring-color`. Alerts and
+`text-bg-*` fills already follow the emphasis, subtle, and `*-rgb` tokens. The
+`applies One Half Light and One Half Dark from the published palette` case pins the body, the
+primary button, a success button, a danger button, and a danger alert; see the
+[theme pack proofs](../tests/src/styles/themes/index.test.ts).
+
 Import the built sheet from CSS:
 
 ```css
@@ -2937,8 +2951,8 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-The sticky toolbar holds the Overview brand link, Light and Dark choices, and the narrow-screen
-Contents button. From `md`, its Overview, Examples, and Reference links appear; Examples targets
+The sticky toolbar holds the Overview brand link, Light and Dark choices, One Half Light and One
+Half Dark choices, and the narrow-screen Contents button. From `md`, its Overview, Examples, and Reference links appear; Examples targets
 Board. Exact destination links receive `aria-current="location"`.
 Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
 rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
@@ -2966,9 +2980,17 @@ cover 320, 390, 991, 992, 993, and 1280 px.
 
 ### Color mode
 
-Light and Dark update the root's `data-bs-theme` immediately and remember the choice in local
-storage. A storage refusal leaves the current mode usable and reports that it could not be
-remembered. Adaptive Bootstrap neutral tokens also supply app surfaces and scrollbar colors.
+Light and Dark update the root's `data-bs-theme` immediately, remove `data-vn-theme`, and remember
+the choice in local storage. One Half Light and One Half Dark set `data-vn-theme` to
+`one-half-light` or `one-half-dark` and set `data-bs-theme` to that pack's scheme. The themes sheet
+loads with the Bootstrap and styles sheets, so the pack retunes the root. The choice is remembered
+in the same local storage entry. A storage refusal leaves the current choice usable and reports
+that it could not be remembered. An unknown stored value selects Light. Adaptive Bootstrap neutral
+tokens also supply app surfaces and scrollbar colors. The
+`selects One Half Light and One Half Dark from the header and remembers each choice` case presses
+each pack, reads the root attributes, the painted body and accent, and the choice restored on a
+later start. Light and Dark clear the pack. See the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Specimen geometry
 

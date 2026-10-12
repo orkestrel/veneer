@@ -208,6 +208,37 @@ export type SettingsState =
  */
 export type Theme = 'light' | 'dark'
 
+/**
+ * Names a theme pack the document root carries in `data-vn-theme`.
+ *
+ * @remarks
+ * Each name is the pack's attribute value. One Half Light and One Half Dark write one scheme on
+ * both of the pack's mode maps.
+ *
+ * @example
+ * ```ts
+ * const pack: Pack = 'one-half-dark'
+ * ```
+ */
+export type Pack = 'one-half-light' | 'one-half-dark'
+
+/**
+ * Names the showcase appearance: a Bootstrap color mode and the theme pack in effect, if any.
+ *
+ * @remarks
+ * `pack` is absent when the root uses Bootstrap's own color mode. A pack still names the color
+ * mode of its scheme, because the root keeps that mode in `data-bs-theme`.
+ *
+ * @example
+ * ```ts
+ * const selection: StoredTheme = { mode: 'dark', pack: 'one-half-dark' }
+ * ```
+ */
+export interface StoredTheme {
+	readonly mode: Theme
+	readonly pack: Pack | undefined
+}
+
 /** Describes a session board card with stable identity. */
 export interface BoardCard {
 	readonly id: string

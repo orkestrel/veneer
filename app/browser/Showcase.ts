@@ -1,5 +1,5 @@
 import type { ToastInterface, OffcanvasInterface, ModalInterface, TipInterface } from '@src/browser'
-import type { PageInterface } from './types.js'
+import type { PageInterface, StoredTheme } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
@@ -8,6 +8,7 @@ import { Documents } from './Documents.js'
 import { Settings } from './Settings.js'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
+import themes from '../../dist/src/styles/themes/index.css?raw'
 import {
 	COPIER_EVENTS,
 	MODAL_EVENTS,
@@ -29,21 +30,23 @@ import { isObject } from '@orkestrel/contract'
 import {
 	COPY_STATUS,
 	DIALOG_STATUS,
+	PACKS,
 	PAGE_SECTIONS,
 	THEMES,
 	TITLE,
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import { describeCopyFailure, describeState } from './helpers.js'
+import { describeCopyFailure, describeState, resolveTheme } from './helpers.js'
 
-/** Mounts the workbench, reference controllers, and persisted color mode.
+/** Mounts the workbench, reference controllers, and persisted color mode or theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
  */
 export class Showcase {
 	readonly #document: Document
 	readonly #bootstrap: HTMLStyleElement
 	readonly #styles: HTMLStyleElement
+	readonly #themes: HTMLStyleElement
 	#pages: ReadonlyMap<string, PageInterface> = new Map()
 	#banner: HTMLElement | undefined
 	#board: Board | undefined
@@ -61,6 +64,7 @@ export class Showcase {
 	readonly #toasts = new Set<ToastInterface>()
 	#title = ''
 	#attribute: string | undefined
+	#packAttribute: string | undefined
 	#style: string | undefined
 
 	/**
@@ -76,6 +80,9 @@ export class Showcase {
 		this.#styles = document.createElement('style')
 		this.#styles.id = 'veneer-styles'
 		this.#styles.textContent = styles
+		this.#themes = document.createElement('style')
+		this.#themes.id = 'veneer-themes'
+		this.#themes.textContent = themes
 	}
 
 	/** Settles when the current device preferences have loaded or reported their load error. */
@@ -87,14 +94,14 @@ export class Showcase {
 	 * Mounts the page under its remembered color mode, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends the Bootstrap sheet and then the styles sheet to the head, sets the document title and
-	 * root color mode, appends the page to the body, and listens to the header's buttons, to
+	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
+	 * document title and root color mode or theme pack, appends the page to the body, and listens to the header's buttons, to
 	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
 	 * Composes real Offcanvas navigation and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
 	 * load leaves focus on the body; every later arrival focuses the destination's heading.
-	 * The title and the root element's `data-bs-theme` and inline
+	 * The title and the root element's `data-bs-theme`, `data-vn-theme`, and inline
 	 * style in place before the first start are what `destroy` restores.
 	 *
 	 * @example
@@ -108,17 +115,19 @@ export class Showcase {
 		const document = this.#document
 		this.#title = document.title
 		this.#attribute = document.documentElement.getAttribute('data-bs-theme') ?? undefined
+		this.#packAttribute = document.documentElement.getAttribute('data-vn-theme') ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
-		document.head.append(this.#bootstrap, this.#styles)
+		document.head.append(this.#bootstrap, this.#styles, this.#themes)
 		document.title = TITLE
-		let theme: 'light' | 'dark' = 'light'
+		let stored: string | null = null
 		try {
-			if (document.defaultView?.localStorage.getItem(THEME_STORAGE) === 'dark') theme = 'dark'
+			stored = document.defaultView?.localStorage.getItem(THEME_STORAGE) ?? null
 		} catch {
 			// Storage refusal leaves the selected mode usable for this lifetime.
 		}
-		document.documentElement.setAttribute('data-bs-theme', theme)
-		const page = createShell(document, theme)
+		const selection = resolveTheme(stored)
+		this.#write(selection)
+		const page = createShell(document, selection.mode, selection.pack)
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.addEventListener('click', (event) => this.#follow(event), { signal })
@@ -237,10 +246,13 @@ export class Showcase {
 		this.#page = undefined
 		this.#bootstrap.remove()
 		this.#styles.remove()
+		this.#themes.remove()
 		const document = this.#document
 		document.title = this.#title
 		if (this.#attribute === undefined) document.documentElement.removeAttribute('data-bs-theme')
 		else document.documentElement.setAttribute('data-bs-theme', this.#attribute)
+		if (this.#packAttribute === undefined) document.documentElement.removeAttribute('data-vn-theme')
+		else document.documentElement.setAttribute('data-vn-theme', this.#packAttribute)
 		if (this.#style === undefined) document.documentElement.removeAttribute('style')
 		else document.documentElement.setAttribute('style', this.#style)
 	}
@@ -618,37 +630,52 @@ export class Showcase {
 				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// The root data-bs-theme value is the one color-mode state; the buttons and the status follow it.
+	// A color-mode button clears the pack. A pack button keeps that pack's scheme in data-bs-theme.
 	#select(target: EventTarget | null): void {
 		const banner = this.#banner
 		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
 		const button = target.closest('button')
 		if (button === null) return
-		const theme = THEMES.find((choice) => choice.value === button.value)?.value
-		if (theme === undefined) return
-		this.#document.documentElement.setAttribute('data-bs-theme', theme)
+		const known =
+			THEMES.some((choice) => choice.value === button.value) ||
+			PACKS.some((choice) => choice.value === button.value)
+		if (!known) return
+		const selection = resolveTheme(button.value)
+		this.#write(selection)
 		let remembered = true
 		try {
-			this.#document.defaultView?.localStorage.setItem(THEME_STORAGE, theme)
+			this.#document.defaultView?.localStorage.setItem(THEME_STORAGE, button.value)
 		} catch {
 			remembered = false
 		}
-		const mode =
-			this.#document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light'
+		this.#paint(selection, remembered)
+	}
+
+	#write(selection: StoredTheme): void {
+		const root = this.#document.documentElement
+		root.setAttribute('data-bs-theme', selection.mode)
+		if (selection.pack === undefined) root.removeAttribute('data-vn-theme')
+		else root.setAttribute('data-vn-theme', selection.pack)
+	}
+
+	#paint(selection: StoredTheme, remembered: boolean): void {
+		const banner = this.#banner
+		if (banner === undefined) return
 		for (const control of banner.querySelectorAll('.btn')) {
-			control.classList.toggle('btn-outline-dark', mode === 'light')
-			control.classList.toggle('btn-outline-light', mode === 'dark')
+			control.classList.toggle('btn-outline-dark', selection.mode === 'light')
+			control.classList.toggle('btn-outline-light', selection.mode === 'dark')
 		}
 		for (const choice of banner.querySelectorAll('button[value]')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
-			const pressed = choice.value === mode
+			const pressed = choice.value === selection.mode || choice.value === selection.pack
 			choice.classList.toggle('active', pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = banner.querySelector('[role="status"]')
+		const described = selection.pack ?? selection.mode
 		if (status !== null)
 			status.textContent = remembered
-				? describeState(mode)
-				: `${describeState(mode)}. This browser could not remember the choice.`
+				? describeState(described)
+				: `${describeState(described)}. This browser could not remember the choice.`
 	}
 }

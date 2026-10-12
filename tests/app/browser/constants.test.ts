@@ -18,6 +18,7 @@ import {
 	GROUPS,
 	NATIVE_GROUP,
 	OWNERSHIP,
+	PACKS,
 	SECTIONS,
 	THEMES,
 	TITLE,
@@ -386,6 +387,10 @@ describe('choices', () => {
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },
 			{ value: 'dark', label: 'Dark' },
+		])
+		expect(PACKS).toStrictEqual([
+			{ value: 'one-half-light', label: 'One Half Light' },
+			{ value: 'one-half-dark', label: 'One Half Dark' },
 		])
 		expect(TITLE).toBe('Veneer showcase')
 		expect(DIALOG_STATUS).toStrictEqual({ open: 'Dialog is open.', close: 'Dialog is closed.' })

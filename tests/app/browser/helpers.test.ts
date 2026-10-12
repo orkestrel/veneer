@@ -12,6 +12,7 @@ import {
 	describeFileRefusal,
 	describeState,
 	describeWakeRefusal,
+	resolveTheme,
 	matchOwner,
 	parseUtility,
 	renderPattern,
@@ -213,10 +214,27 @@ describe('parseUtility', () => {
 	})
 })
 
+describe('resolveTheme', () => {
+	it('keeps a color mode, selects a pack with its scheme, and falls back to light', () => {
+		expect(resolveTheme(null)).toStrictEqual({ mode: 'light', pack: undefined })
+		expect(resolveTheme('')).toStrictEqual({ mode: 'light', pack: undefined })
+		expect(resolveTheme('light')).toStrictEqual({ mode: 'light', pack: undefined })
+		expect(resolveTheme('dark')).toStrictEqual({ mode: 'dark', pack: undefined })
+		expect(resolveTheme('one-half-light')).toStrictEqual({
+			mode: 'light',
+			pack: 'one-half-light',
+		})
+		expect(resolveTheme('one-half-dark')).toStrictEqual({ mode: 'dark', pack: 'one-half-dark' })
+		expect(resolveTheme('blueprint')).toStrictEqual({ mode: 'light', pack: undefined })
+	})
+})
+
 describe('describeState', () => {
-	it('names the color mode by its button label', () => {
+	it('names the color mode or theme pack by its button label', () => {
 		expect(describeState('light')).toBe('Light color mode')
 		expect(describeState('dark')).toBe('Dark color mode')
+		expect(describeState('one-half-light')).toBe('One Half Light color mode')
+		expect(describeState('one-half-dark')).toBe('One Half Dark color mode')
 	})
 })
 

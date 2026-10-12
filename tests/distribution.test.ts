@@ -915,6 +915,8 @@ describe('packed styles Sass', () => {
 			importers: [new NodePackageImporter(stage.consumer)],
 		}).css
 		expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
+		expect(compiled).toContain("@scope ([data-vn-theme='one-half-light']) to ([data-vn-theme])")
+		expect(compiled).toContain("@scope ([data-vn-theme='one-half-dark']) to ([data-vn-theme])")
 		expect(compiled).not.toContain('--vn-drag-color')
 	})
 })

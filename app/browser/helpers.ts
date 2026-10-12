@@ -6,12 +6,14 @@ import type {
 	Matrix,
 	MatrixRow,
 	Owner,
+	Pack,
+	StoredTheme,
 	Theme,
 	Variant,
 	WakeReading,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
-import { BREAKPOINTS, COPY_STATUS, THEMES, WAKE_STATUS } from './constants.js'
+import { BREAKPOINTS, COPY_STATUS, PACKS, THEMES, WAKE_STATUS } from './constants.js'
 import { RECORD_ROW_TEMPLATE } from './templates.js'
 
 /** Formats bytes without implying a content inspection.
@@ -184,18 +186,42 @@ export function parseUtility(
 }
 
 /**
- * Describes the selected color mode as the status line reads it.
+ * Resolves a stored showcase appearance to a color mode and an optional theme pack.
  *
- * @param theme - The selected color mode.
- * @returns The color mode's button label, then `color mode`.
+ * @param value - The stored string, or `null` when nothing is stored.
+ * @returns Light with no pack when the value is missing or unknown; the named color mode with no
+ * pack for `light` and `dark`; the named pack with its scheme's color mode for a pack name.
+ *
+ * @example
+ * ```ts
+ * resolveTheme('one-half-dark') // { mode: 'dark', pack: 'one-half-dark' }
+ * resolveTheme(null) // { mode: 'light', pack: undefined }
+ * ```
+ */
+export function resolveTheme(value: string | null): StoredTheme {
+	if (value === 'one-half-dark') return { mode: 'dark', pack: 'one-half-dark' }
+	if (value === 'one-half-light') return { mode: 'light', pack: 'one-half-light' }
+	if (value === 'dark') return { mode: 'dark', pack: undefined }
+	return { mode: 'light', pack: undefined }
+}
+
+/**
+ * Describes the selected color mode or theme pack as the status line reads it.
+ *
+ * @param theme - The selected color mode, or the selected theme pack.
+ * @returns The choice's button label, then `color mode`.
  *
  * @example
  * ```ts
  * describeState('dark') // 'Dark color mode'
+ * describeState('one-half-light') // 'One Half Light color mode'
  * ```
  */
-export function describeState(theme: Theme): string {
-	const label = THEMES.find((choice) => choice.value === theme)?.label ?? theme
+export function describeState(theme: Theme | Pack): string {
+	const label =
+		THEMES.find((choice) => choice.value === theme)?.label ??
+		PACKS.find((choice) => choice.value === theme)?.label ??
+		theme
 	return `${label} color mode`
 }
 

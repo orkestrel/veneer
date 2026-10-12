@@ -26,6 +26,7 @@ import type {
 	ExampleSection,
 	Group,
 	Owner,
+	Pack,
 	Section,
 	Template,
 	Theme,
@@ -1887,6 +1888,19 @@ export const RECORD_ROWS: readonly TableRow[] = Object.freeze([
 export const THEMES: ReadonlyArray<Choice<Theme>> = Object.freeze([
 	Object.freeze({ value: 'light', label: 'Light' }),
 	Object.freeze({ value: 'dark', label: 'Dark' }),
+])
+
+/**
+ * Lists the theme packs in button order, each with the label of the button that selects it.
+ *
+ * @example
+ * ```ts
+ * PACKS.map((pack) => pack.label) // ['One Half Light', 'One Half Dark']
+ * ```
+ */
+export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
+	Object.freeze({ value: 'one-half-light', label: 'One Half Light' }),
+	Object.freeze({ value: 'one-half-dark', label: 'One Half Dark' }),
 ])
 
 /**

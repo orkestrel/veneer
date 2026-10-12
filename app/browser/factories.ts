@@ -8,6 +8,7 @@ import type {
 	Group,
 	Matrix,
 	Owner,
+	Pack,
 	Section,
 	Template,
 	Theme,
@@ -26,6 +27,7 @@ import {
 	GROUPS,
 	NAMED_TEMPLATES,
 	OWNERSHIP,
+	PACKS,
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	THEMES,
@@ -852,7 +854,7 @@ export function createContents(
  * @param document - The document that owns the group.
  * @param label - The group's accessible name.
  * @param choices - The choices in button order.
- * @param selected - The value whose button is pressed.
+ * @param selected - The value whose button is pressed, or `undefined` when none is pressed.
  * @param theme - The color mode that selects the outline variant. Default: `light`.
  * @returns A `div.btn-group.btn-group-sm` with `role="group"`. Each button is a
  * `button.btn.btn-sm` with `btn-outline-dark` in light mode and `btn-outline-light` in dark mode.
@@ -868,7 +870,7 @@ export function createChoices<TValue extends string>(
 	document: Document,
 	label: string,
 	choices: ReadonlyArray<Choice<TValue>>,
-	selected: TValue,
+	selected: TValue | undefined,
 	theme: Theme = 'light',
 ): HTMLElement {
 	const group = buildElement(document, 'div', 'btn-group btn-group-sm')
@@ -1323,13 +1325,16 @@ export function createFooter(document: Document): HTMLElement {
  *
  * @param document - The document that owns the page.
  * @param theme - The selected color mode, pressed in the Color mode group.
+ * @param pack - The selected theme pack, pressed in the Theme pack group. Omit it when no pack is selected.
  * @returns A detached `div` holding the page.
  *
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
- * Primary navigation from `md`, the Color mode group from `createChoices`, the Contents button
- * below `lg`, and the status line that reads `describeState(theme)`; its only `.btn` elements are
- * the two Color mode buttons and Contents. The contents region `section#contents` renders search
+ * Primary navigation from `md`, the Color mode group and the Theme pack group from
+ * `createChoices`, the Contents button below `lg`, and the status line that reads `describeState`
+ * for the pack when one is selected and for the color mode otherwise. Its only `.btn` elements are
+ * the Color mode buttons, the Theme pack buttons, and Contents. The contents region
+ * `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
@@ -1344,7 +1349,7 @@ export function createFooter(document: Document): HTMLElement {
  * page.querySelector('[role="status"]')?.textContent // 'Light color mode'
  * ```
  */
-export function createShell(document: Document, theme: Theme): HTMLElement {
+export function createShell(document: Document, theme: Theme, pack?: Pack): HTMLElement {
 	const page = buildElement(document, 'div')
 	page.setAttribute('data-workbench', '')
 	page.setAttribute('data-workbench-area', 'examples')
@@ -1387,7 +1392,11 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 			`Bootstrap ${VERSIONS.bootstrap}`,
 		),
 	)
-	const controls = buildElement(document, 'div', 'd-flex align-items-center gap-2 ms-auto ms-md-0')
+	const controls = buildElement(
+		document,
+		'div',
+		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2 ms-auto ms-md-0',
+	)
 	const disclosure = buildElement(document, 'div', 'd-lg-none')
 	const summary = buildElement(
 		document,
@@ -1401,10 +1410,15 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	summary.setAttribute('data-bs-toggle', 'offcanvas')
 	summary.setAttribute('data-bs-target', '#contents-panel')
 	disclosure.append(summary)
-	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme))
+	const status = buildElement(document, 'p', 'visually-hidden', describeState(pack ?? theme))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
-	controls.append(createChoices(document, 'Color mode', THEMES, theme, theme), disclosure, status)
+	controls.append(
+		createChoices(document, 'Color mode', THEMES, theme, theme),
+		createChoices(document, 'Theme pack', PACKS, pack, theme),
+		disclosure,
+		status,
+	)
 	const primary = buildElement(document, 'nav', 'd-none d-md-block mx-md-auto')
 	primary.setAttribute('aria-label', 'Primary')
 	primary.setAttribute('data-workbench-primary', '')

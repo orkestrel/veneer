@@ -1,6 +1,407 @@
+@use 'sass:color';
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:string';
+
+// Theme packs retune Bootstrap's `--bs-*-rgb` companions beside each color.
+@function channels($color) {
+	@return #{color.channel($color, 'red', $space: rgb)},
+		#{color.channel($color, 'green', $space: rgb)}, #{color.channel($color, 'blue', $space: rgb)};
+}
+
+// Focus-shadow channels are integers. A mixed color's raw channel is fractional.
+@function plain-channels($color) {
+	@return #{math.round(color.channel($color, 'red', $space: rgb))},
+		#{math.round(color.channel($color, 'green', $space: rgb))},
+		#{math.round(color.channel($color, 'blue', $space: rgb))};
+}
+
+@function linear-channel($channel) {
+	$srgb: math.div($channel, 255);
+	@if $srgb <= 0.04045 {
+		@return math.div($srgb, 12.92);
+	}
+	@return math.pow(math.div($srgb + 0.055, 1.055), 2.4);
+}
+
+@function relative-luminance($color) {
+	@return linear-channel(color.channel($color, 'red', $space: rgb)) * 0.2126 +
+		linear-channel(color.channel($color, 'green', $space: rgb)) * 0.7152 +
+		linear-channel(color.channel($color, 'blue', $space: rgb)) * 0.0722;
+}
+
+// Bootstrap tries white before black and keeps the first ink that clears 4.5:1.
+@function contrast-ratio($background, $foreground) {
+	$first: relative-luminance($background);
+	$second: relative-luminance($foreground);
+	@if $first < $second {
+		$swap: $first;
+		$first: $second;
+		$second: $swap;
+	}
+	@return math.div($first + 0.05, $second + 0.05);
+}
+
+@function contrast-ink($background) {
+	@if contrast-ratio($background, #fff) >= 4.5 {
+		@return #fff;
+	}
+	@if contrast-ratio($background, #000) >= 4.5 {
+		@return #000;
+	}
+	@if contrast-ratio($background, #fff) >= contrast-ratio($background, #000) {
+		@return #fff;
+	}
+	@return #000;
+}
+
+@function shade($color, $weight) {
+	@return color.mix(#000, $color, $weight, $method: rgb);
+}
+
+@function tint($color, $weight) {
+	@return color.mix(#fff, $color, $weight, $method: rgb);
+}
+
+// A dark fill shades toward black; a light fill tints toward white, as button-variant does.
+@function hover-color($color, $weight) {
+	@if color.same(contrast-ink($color), #fff) {
+		@return shade($color, $weight);
+	}
+	@return tint($color, $weight);
+}
+
+// Twenty percent of the hue over the pack background, matching the subtle fills.
+@function surface($color, $background) {
+	@return color.mix($color, $background, 20%, $method: rgb);
+}
+
+@function role-color($role, $key) {
+	$value: map.get($role, $key);
+	@if $value == null {
+		@error 'A theme role holds no #{$key} key';
+	}
+	@return $value;
+}
+
+@function mark-digits($color) {
+	@return string.to-lower-case(string.slice(color.ie-hex-str($color), 4));
+}
+
+// The mark keeps Bootstrap's glyph and swaps only the baked stroke or fill.
+@function encode-mark($kind, $color) {
+	$digits: mark-digits($color);
+	@if $kind == 'check' {
+		@return string.unquote(
+			'url("data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 20\'%3e%3cpath fill=\'none\' stroke=\'%23#{$digits}\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'3\' d=\'m6 10 3 3 6-6\'/%3e%3c/svg%3e")'
+		);
+	}
+	@if $kind == 'radio' {
+		@return string.unquote(
+			'url("data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-4 -4 8 8\'%3e%3ccircle r=\'2\' fill=\'%23#{$digits}\'/%3e%3c/svg%3e")'
+		);
+	}
+	@if $kind == 'dash' {
+		@return string.unquote(
+			'url("data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 20\'%3e%3cpath fill=\'none\' stroke=\'%23#{$digits}\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'3\' d=\'M6 10h8\'/%3e%3c/svg%3e")'
+		);
+	}
+	@if $kind == 'knob' {
+		@return string.unquote(
+			'url("data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-4 -4 8 8\'%3e%3ccircle r=\'3\' fill=\'%23#{$digits}\'/%3e%3c/svg%3e")'
+		);
+	}
+	@if $kind == 'chevron' {
+		@return string.unquote(
+			'url("data:image/svg+xml,%3csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 16\' fill=\'none\' stroke=\'%23#{$digits}\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3e%3cpath d=\'m2 5 6 6 6-6\'/%3e%3c/svg%3e")'
+		);
+	}
+	@error 'An unknown mark #{$kind}';
+}
+
+// Bootstrap compiles these onto the component, so a role token alone does not paint them.
+@mixin tune-components($roles, $foreground) {
+	$primary-role: map.get($roles, 'primary');
+	@if $primary-role == null {
+		@error 'A theme role map holds no primary key';
+	}
+	$primary: role-color($primary-role, 'fill');
+	$ink: contrast-ink($primary);
+
+	@each $name, $role in $roles {
+		$fill: role-color($role, 'fill');
+		$table: role-color($role, 'table');
+		$surface: role-color($role, 'surface');
+		$label: contrast-ink($fill);
+		$white-label: color.same($label, #fff);
+		$toward: #fff;
+		$hover-border: 10%;
+		$active-border: 10%;
+		@if $white-label {
+			$toward: #000;
+			$hover-border: 20%;
+			$active-border: 25%;
+		}
+		$hover-fill: hover-color($fill, 15%);
+		$active-fill: hover-color($fill, 20%);
+		$surface-ink: contrast-ink($surface);
+		$stripe: color.mix($surface-ink, $surface, 5%, $method: rgb);
+		$active-surface: color.mix($surface-ink, $surface, 10%, $method: rgb);
+		$hover-surface: color.mix($surface-ink, $surface, 7.5%, $method: rgb);
+
+		.btn-#{$name} {
+			--bs-btn-color: #{$label};
+			--bs-btn-bg: var(--bs-#{$name});
+			--bs-btn-border-color: var(--bs-#{$name});
+			--bs-btn-hover-color: #{contrast-ink($hover-fill)};
+			--bs-btn-hover-bg: color-mix(in srgb, #{$toward} 15%, var(--bs-#{$name}));
+			--bs-btn-hover-border-color: color-mix(
+				in srgb,
+				#{$toward} #{$hover-border},
+				var(--bs-#{$name})
+			);
+			--bs-btn-focus-shadow-rgb: #{plain-channels(color.mix($label, $fill, 15%, $method: rgb))};
+			--bs-btn-active-color: #{contrast-ink($active-fill)};
+			--bs-btn-active-bg: color-mix(in srgb, #{$toward} 20%, var(--bs-#{$name}));
+			--bs-btn-active-border-color: color-mix(
+				in srgb,
+				#{$toward} #{$active-border},
+				var(--bs-#{$name})
+			);
+			--bs-btn-disabled-color: #{$label};
+			--bs-btn-disabled-bg: var(--bs-#{$name});
+			--bs-btn-disabled-border-color: var(--bs-#{$name});
+			color: #{$label};
+			background-color: var(--bs-#{$name});
+			border-color: var(--bs-#{$name});
+		}
+
+		.btn-#{$name}:hover,
+		.btn-#{$name}:focus-visible {
+			color: #{contrast-ink($hover-fill)};
+			background-color: color-mix(in srgb, #{$toward} 15%, var(--bs-#{$name}));
+			border-color: color-mix(in srgb, #{$toward} #{$hover-border}, var(--bs-#{$name}));
+		}
+
+		.btn-#{$name}:focus-visible {
+			box-shadow: 0 0 0 0.25rem rgba(var(--bs-btn-focus-shadow-rgb), 0.5);
+		}
+
+		.btn-#{$name}:active,
+		.btn-#{$name}.active,
+		.btn-#{$name}.show {
+			color: #{contrast-ink($active-fill)};
+			background-color: color-mix(in srgb, #{$toward} 20%, var(--bs-#{$name}));
+			border-color: color-mix(in srgb, #{$toward} #{$active-border}, var(--bs-#{$name}));
+		}
+
+		.btn-#{$name}:disabled,
+		.btn-#{$name}.disabled {
+			color: #{$label};
+			background-color: var(--bs-#{$name});
+			border-color: var(--bs-#{$name});
+		}
+
+		.btn-outline-#{$name} {
+			--bs-btn-color: var(--bs-#{$name});
+			--bs-btn-border-color: var(--bs-#{$name});
+			--bs-btn-hover-color: #{$label};
+			--bs-btn-hover-bg: var(--bs-#{$name});
+			--bs-btn-hover-border-color: var(--bs-#{$name});
+			--bs-btn-focus-shadow-rgb: #{plain-channels($fill)};
+			--bs-btn-active-color: #{$label};
+			--bs-btn-active-bg: var(--bs-#{$name});
+			--bs-btn-active-border-color: var(--bs-#{$name});
+			--bs-btn-disabled-color: var(--bs-#{$name});
+			--bs-btn-disabled-bg: transparent;
+			--bs-btn-disabled-border-color: var(--bs-#{$name});
+			--bs-gradient: none;
+			color: var(--bs-#{$name});
+			border-color: var(--bs-#{$name});
+		}
+
+		.btn-outline-#{$name}:hover,
+		.btn-outline-#{$name}:focus-visible,
+		.btn-outline-#{$name}:active,
+		.btn-outline-#{$name}.active,
+		.btn-outline-#{$name}.show {
+			color: #{$label};
+			background-color: var(--bs-#{$name});
+			border-color: var(--bs-#{$name});
+		}
+
+		.btn-outline-#{$name}:disabled,
+		.btn-outline-#{$name}.disabled {
+			color: var(--bs-#{$name});
+			background-color: transparent;
+			border-color: var(--bs-#{$name});
+		}
+
+		.table-#{$name} {
+			--bs-table-color: #{$surface-ink};
+			--bs-table-bg: var(--bs-#{$table});
+			--bs-table-border-color: color-mix(in srgb, #{$surface-ink} 20%, var(--bs-#{$table}));
+			--bs-table-striped-bg: color-mix(in srgb, #{$surface-ink} 5%, var(--bs-#{$table}));
+			--bs-table-striped-color: #{contrast-ink($stripe)};
+			--bs-table-active-bg: color-mix(in srgb, #{$surface-ink} 10%, var(--bs-#{$table}));
+			--bs-table-active-color: #{contrast-ink($active-surface)};
+			--bs-table-hover-bg: color-mix(in srgb, #{$surface-ink} 7.5%, var(--bs-#{$table}));
+			--bs-table-hover-color: #{contrast-ink($hover-surface)};
+		}
+	}
+
+	.btn-link {
+		--bs-btn-disabled-color: var(--bs-secondary);
+		--bs-btn-focus-shadow-rgb: #{plain-channels(color.mix($ink, $primary, 15%, $method: rgb))};
+	}
+
+	.dropdown-menu,
+	.dropdown-menu-dark {
+		--bs-dropdown-link-active-color: #{$ink};
+		--bs-dropdown-link-active-bg: var(--bs-primary);
+		--bs-dropdown-header-color: var(--bs-secondary);
+	}
+
+	.dropdown-item.active,
+	.dropdown-item:active {
+		color: #{$ink};
+		background-color: var(--bs-primary);
+	}
+
+	.dropdown-header {
+		color: var(--bs-dropdown-header-color);
+	}
+
+	.nav-pills {
+		--bs-nav-pills-link-active-color: #{$ink};
+		--bs-nav-pills-link-active-bg: var(--bs-primary);
+	}
+
+	.nav-pills .nav-link.active,
+	.nav-pills .show > .nav-link {
+		color: #{$ink};
+		background-color: var(--bs-primary);
+	}
+
+	.nav-link:focus-visible {
+		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.pagination {
+		--bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-pagination-active-color: #{$ink};
+		--bs-pagination-active-bg: var(--bs-primary);
+		--bs-pagination-active-border-color: var(--bs-primary);
+	}
+
+	.page-link.active,
+	.active > .page-link {
+		color: #{$ink};
+		background-color: var(--bs-primary);
+		border-color: var(--bs-primary);
+	}
+
+	.page-link:focus {
+		box-shadow: var(--bs-pagination-focus-box-shadow);
+	}
+
+	.progress,
+	.progress-stacked {
+		--bs-progress-bar-color: #{$ink};
+		--bs-progress-bar-bg: var(--bs-primary);
+	}
+
+	.progress-bar {
+		color: #{$ink};
+		background-color: var(--bs-primary);
+	}
+
+	.list-group {
+		--bs-list-group-active-color: #{$ink};
+		--bs-list-group-active-bg: var(--bs-primary);
+		--bs-list-group-active-border-color: var(--bs-primary);
+	}
+
+	.list-group-item.active {
+		color: #{$ink};
+		background-color: var(--bs-primary);
+		border-color: var(--bs-primary);
+	}
+
+	.accordion {
+		--bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-accordion-btn-icon: #{encode-mark('chevron', $foreground)};
+		--bs-accordion-btn-active-icon: #{encode-mark('chevron', $primary)};
+	}
+
+	.btn-close {
+		--bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.form-control:focus,
+	.form-select:focus,
+	.form-check-input:focus {
+		border-color: color-mix(in srgb, white 50%, var(--bs-primary));
+		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.form-check-input:checked,
+	.form-check-input[type='checkbox']:indeterminate {
+		background-color: var(--bs-primary);
+		border-color: var(--bs-primary);
+	}
+
+	.form-check-input:checked[type='checkbox'] {
+		--bs-form-check-bg-image: #{encode-mark('check', $ink)};
+	}
+
+	.form-check-input:checked[type='radio'] {
+		--bs-form-check-bg-image: #{encode-mark('radio', $ink)};
+	}
+
+	.form-check-input[type='checkbox']:indeterminate {
+		--bs-form-check-bg-image: #{encode-mark('dash', $ink)};
+	}
+
+	.form-switch .form-check-input:focus {
+		--bs-form-switch-bg: #{encode-mark('knob', tint($primary, 50%))};
+	}
+
+	.form-switch .form-check-input:checked {
+		--bs-form-switch-bg: #{encode-mark('knob', $ink)};
+	}
+
+	.form-range::-webkit-slider-thumb {
+		background-color: var(--bs-primary);
+	}
+
+	.form-range::-moz-range-thumb {
+		background-color: var(--bs-primary);
+	}
+
+	.form-range:focus::-webkit-slider-thumb {
+		box-shadow:
+			0 0 0 1px var(--bs-body-bg),
+			0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.form-range:focus::-moz-range-thumb {
+		box-shadow:
+			0 0 0 1px var(--bs-body-bg),
+			0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.blockquote-footer,
+	.form-floating > :disabled ~ label,
+	.form-floating > .form-control:disabled ~ label {
+		color: var(--bs-secondary-color);
+	}
+}
+
 // The lower boundary stops an outer pack's selectors at a nested pack.
 // It stops selectors, not inheritance: every pack must declare its complete defaults.
-@mixin retune($name, $light, $dark) {
+@mixin retune($name, $light, $dark, $roles: (), $foreground: #000) {
 	@layer theme {
 		@scope ([data-vn-theme='#{$name}']) to ([data-vn-theme]) {
 			:scope,
@@ -16,6 +417,10 @@
 				@each $property, $value in $dark {
 					#{$property}: #{$value};
 				}
+			}
+
+			@if list.length(map.keys($roles)) > 0 {
+				@include tune-components($roles, $foreground);
 			}
 		}
 	}

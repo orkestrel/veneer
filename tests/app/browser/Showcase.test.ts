@@ -1,5 +1,6 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
+import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
@@ -9,6 +10,7 @@ import {
 	readName,
 	readStates,
 	resolveRendered,
+	matchesColor,
 	readContrast,
 	readPerception,
 	readStyle,
@@ -41,6 +43,7 @@ import {
 	THEMES,
 } from '../../../app/browser/constants.js'
 import {
+	BODY_BACKGROUNDS,
 	COMPONENT_WAIT,
 	PANE_TERMS,
 	collectContrastSubjects,
@@ -798,9 +801,12 @@ describe('Showcase', () => {
 			expect(first.textContent).toBe(bootstrapSheet)
 			expect(first.nextElementSibling).toBe(second)
 			expect(second.textContent).toBe(stylesSheet)
+			const themes = requireValue(document.getElementById('veneer-themes'))
+			expect(second.nextElementSibling).toBe(themes)
+			expect(themes.textContent).toBe(themesSheet)
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-workbench'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			await clickContents('Sortable list')
 			const handle = resolveRendered('button', 'Move Review orders')
 			expect([readStyle(handle, 'cursor'), readStyle(handle, 'touch-action')]).toStrictEqual([
@@ -818,6 +824,8 @@ describe('Showcase', () => {
 			).toStrictEqual([
 				['Light', 'true', true],
 				['Dark', 'false', false],
+				['One Half Light', 'false', false],
+				['One Half Dark', 'false', false],
 			])
 			showcase.destroy()
 			expect(first.isConnected || second.isConnected).toBe(false)
@@ -881,6 +889,71 @@ describe('Showcase', () => {
 		}
 	})
 
+	it('selects One Half Light and One Half Dark from the header and remembers each choice', async () => {
+		const showcase = new Showcase(document)
+		const accent = () => requireValue(document.querySelector('.text-primary-emphasis'))
+		const link = () => requireValue(document.querySelector('a[href="#content"]'))
+		try {
+			showcase.start()
+			await clickAccessible('button', 'One Half Light')
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half-light')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+			expect(localStorage.getItem('veneer.workbench.theme')).toBe('one-half-light')
+			expect(readPerception('Showcase state')).toBe('One Half Light color mode')
+			expect(
+				[...document.querySelectorAll('header button[aria-pressed="true"]')].map(
+					(button) => button.textContent,
+				),
+			).toStrictEqual(['Light', 'One Half Light'])
+			expect(matchesColor(readStyle(document.body, 'background-color'), '#fafafa')).toBe(true)
+			expect(matchesColor(readStyle(document.body, 'color'), '#383a42')).toBe(true)
+			expect(matchesColor(readStyle(accent(), 'color'), '#0184bc')).toBe(true)
+			expect(matchesColor(readStyle(link(), 'color'), '#0184bc')).toBe(true)
+
+			await clickAccessible('button', 'One Half Dark')
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half-dark')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+			expect(localStorage.getItem('veneer.workbench.theme')).toBe('one-half-dark')
+			expect(readPerception('Showcase state')).toBe('One Half Dark color mode')
+			expect(
+				[...document.querySelectorAll('header button[aria-pressed="true"]')].map(
+					(button) => button.textContent,
+				),
+			).toStrictEqual(['Dark', 'One Half Dark'])
+			expect(matchesColor(readStyle(document.body, 'background-color'), '#282c34')).toBe(true)
+			expect(matchesColor(readStyle(document.body, 'color'), '#dcdfe4')).toBe(true)
+			expect(matchesColor(readStyle(accent(), 'color'), '#61afef')).toBe(true)
+			expect(matchesColor(readStyle(link(), 'color'), '#61afef')).toBe(true)
+
+			showcase.destroy()
+			showcase.start()
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half-dark')
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+			expect(readPerception('Showcase state')).toBe('One Half Dark color mode')
+			expect(matchesColor(readStyle(document.body, 'background-color'), '#282c34')).toBe(true)
+
+			await clickAccessible('button', 'Light')
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBeNull()
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+			expect(localStorage.getItem('veneer.workbench.theme')).toBe('light')
+			expect(readPerception('Showcase state')).toBe('Light color mode')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.light),
+			).toBe(true)
+
+			await clickAccessible('button', 'Dark')
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBeNull()
+			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
+			expect(readPerception('Showcase state')).toBe('Dark color mode')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+			).toBe(true)
+		} finally {
+			await parkShowcasePointer()
+			showcase.destroy()
+		}
+	})
+
 	it('reads every header button at 4.5:1 or more, pressed or not, in both color modes', async () => {
 		const showcase = new Showcase(document)
 		try {
@@ -911,6 +984,8 @@ describe('Showcase', () => {
 				expect(readings.map(({ name, pressed }) => [name, pressed])).toStrictEqual([
 					['Light', String(theme === 'Light')],
 					['Dark', String(theme === 'Dark')],
+					['One Half Light', 'false'],
+					['One Half Dark', 'false'],
 				])
 				expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
 				const control = requireValue(
@@ -1645,7 +1720,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-workbench'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
 			expect(readPerception('Showcase state')).toBe('Dark color mode')
 
@@ -1669,7 +1744,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-workbench'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {

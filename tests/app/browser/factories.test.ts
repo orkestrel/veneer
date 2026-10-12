@@ -871,7 +871,7 @@ describe('createShell', () => {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
-			expect(controls).toHaveLength(3)
+			expect(controls).toHaveLength(5)
 			for (const control of controls) {
 				expect(control.className).toBe(
 					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
@@ -880,6 +880,24 @@ describe('createShell', () => {
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
 			expect(status.textContent).toBe(describeState(theme))
+		} finally {
+			page.remove()
+		}
+	})
+
+	it('presses a theme pack together with its scheme', () => {
+		const page = mount(createShell(document, 'dark', 'one-half-dark'))
+		try {
+			expect(
+				[...page.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
+					button.getAttribute('value'),
+				),
+			).toStrictEqual(['dark', 'one-half-dark'])
+			expect(page.querySelector('[role="status"]')?.textContent).toBe('One Half Dark color mode')
+			for (const control of page.querySelectorAll('header .btn')) {
+				expect(control.classList.contains('btn-outline-light')).toBe(true)
+				expect(control.classList.contains('btn-outline-dark')).toBe(false)
+			}
 		} finally {
 			page.remove()
 		}
@@ -901,6 +919,11 @@ describe('createShell', () => {
 					readName(button),
 				),
 			).toStrictEqual(['Light', 'Dark'])
+			expect(
+				[...header.querySelectorAll('[aria-label="Theme pack"] button')].map((button) =>
+					readName(button),
+				),
+			).toStrictEqual(['One Half Light', 'One Half Dark'])
 			expect(header.querySelector('[role=status]')?.textContent).toBe('Light color mode')
 			const trigger = requireValue(header.querySelector('[data-bs-toggle=offcanvas]'))
 			expect(readName(trigger)).toBe('Contents')
