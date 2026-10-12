@@ -235,7 +235,7 @@ describe('SECTIONS', () => {
 		expect(order).toStrictEqual([...order].sort((left, right) => left - right))
 	})
 
-	it('reads fragments only for sections that own no matrix row', () => {
+	it('reads fragments only for declared destinations that own no matrix row', () => {
 		const matrix = new Set(
 			OWNERSHIP.filter((owner) => owner.template !== undefined).map((owner) => owner.section),
 		)
@@ -243,7 +243,9 @@ describe('SECTIONS', () => {
 		expect(
 			[keys, [...keys, 'display', 'veneer-stray']].map((candidates) =>
 				candidates.filter(
-					(key) => matrix.has(key) || !SECTIONS.some((section) => section.id === key),
+					(key) =>
+						matrix.has(key) ||
+						![...SECTIONS, ...EXAMPLE_SECTIONS].some((section) => section.id === key),
 				),
 			),
 		).toStrictEqual([[], ['display', 'veneer-stray']])
