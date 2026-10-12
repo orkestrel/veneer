@@ -926,7 +926,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	introduction.setAttribute('data-workbench-overview', '')
 	introduction.setAttribute('aria-labelledby', 'overview-title')
 	introduction.innerHTML = OVERVIEW_TEMPLATE
-	const examples = buildElement(document, 'nav', 'workbench-examples mb-4')
+	const examples = buildElement(document, 'nav', 'workbench-examples mb-3')
 	const exampleLinks = buildElement(document, 'div', 'd-flex flex-wrap gap-2')
 	examples.setAttribute('data-workbench-examples', '')
 	examples.setAttribute('aria-label', 'Examples')
