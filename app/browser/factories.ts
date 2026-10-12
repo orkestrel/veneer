@@ -1356,10 +1356,12 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	)
 	skip.href = '#content'
 
-	// The banner sticks through the stock class. From md its bar carries no vertical padding, so the
-	// underline nav's links (2.5rem plus their 2px underline) set its height under the rail's 3rem
-	// clearance band; below md the nav is hidden and py-1 keeps the brand row comfortable.
-	const header = buildElement(document, 'header', 'sticky-top bg-body border-bottom')
+	// The banner is fixed through the stock helper, whose z-index sits above every sticky element,
+	// so the rail and any sticky part of a page pass under its opaque surface instead of painting
+	// over it. From md its bar carries no vertical padding, so the underline nav's links (2.5rem plus
+	// their 2px underline) keep it under the rail's 3rem clearance band; below md the nav is hidden
+	// and py-1 keeps the brand row comfortable. The body below takes the band as its top margin.
+	const header = buildElement(document, 'header', 'fixed-top bg-body border-bottom')
 	header.setAttribute('data-workbench-banner', '')
 	const bar = buildElement(
 		document,
@@ -1420,10 +1422,12 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 		areas.append(entry)
 	}
 	primary.append(areas)
-	bar.append(...brand.childNodes, primary, controls)
+	// The skip link lives in the fixed banner, so it is visible when focused instead of hidden
+	// under it.
+	bar.append(skip, ...brand.childNodes, primary, controls)
 	header.append(bar)
 
-	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4')
+	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 mt-5')
 	// From lg the row's 3rem vertical gutter pulls the row up by the rail's clearance band while
 	// the main column keeps the gutter's offset and the rail column drops it, so the band sits under
 	// the banner even at the top of the page and the rail's content aligns with the main content.
@@ -1432,17 +1436,17 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
 	// From lg the panel is a viewport-high sticky column whose top 3rem is a clearance band under
-	// the sticky banner: the band passes pointer events through to the banner, and the body below
-	// it is the scroller, so scrolled pills clip at the band and never paint over the banner.
+	// the fixed banner, and the body below it is the scroller, so its pills start below the banner
+	// and scroll under it.
 	const panel = buildElement(
 		document,
 		'div',
-		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5 pe-none',
+		'offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5',
 	)
 	panel.id = 'contents-panel'
 	panel.tabIndex = -1
 	panel.setAttribute('aria-labelledby', 'contents-title')
-	const panelHeader = buildElement(document, 'div', 'offcanvas-header pe-auto')
+	const panelHeader = buildElement(document, 'div', 'offcanvas-header')
 	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h5', 'Contents')
 	panelTitle.id = 'contents-title'
 	const close = buildElement(document, 'button', 'btn-close')
@@ -1470,7 +1474,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	const panelBody = buildElement(
 		document,
 		'div',
-		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0 pe-auto',
+		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
 	)
 	panelBody.append(
 		searchLabel,
@@ -1583,7 +1587,7 @@ export function createShell(document: Document, theme: Theme): HTMLElement {
 	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
-	page.append(skip, header, body, createFooter(document))
+	page.append(header, body, createFooter(document))
 	return page
 }
 
