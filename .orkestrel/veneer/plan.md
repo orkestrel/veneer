@@ -26,7 +26,20 @@ The campaign ends when all of the following hold, in this order:
 | Design, subjective | planner | Opus 5.5 | Workflow `wf_961ff818-645` | pending |
 | Design, objective, round 1 | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design.jsonl`, 358,926 ms | stopped under the deviation contract: the unqualified contrast bar conflicted with unchanged stock specimens; ruled in `tmp/units/showcase-design-brief-2.md` |
 | Design, objective, round 2 | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design-2.jsonl` | `tmp/units/showcase-design-analyst-2.md`; reconciled with the planner into `tmp/units/showcase-design.md` |
-| Phase I writers A2, A3, A4 | opus, builder, builder | Opus 5.5, Sonnet 5.5, Sonnet 5.5 | Workflow `wf_c9adfd26-eb1` | A3 and A4 returned (A3: R0–R18 landed, formatter clean; A4: task markup landed, one accepted deviation: the Workspace status stays after the editor because the editor hides when nothing is selected); A2 pending |
+| Phase I writers A2, A3, A4 | opus, builder, builder | Opus 5.5, Sonnet 5.5, Sonnet 5.5 | Workflow `wf_c9adfd26-eb1`, 972,402 ms, 3 of 3 returned | integrated and committed as `90f7423` after the Orchestrator's repairs (rulings 3–6) |
+| Observation run `app:browser` after phase I | verifier (Orchestrator-run) | — | `tmp/units/phase1-app-browser.log` | 369 of 392 passed in 244.6 s; 23 red, all predicted or ruled; the layer case passed under load this time |
+| Phase II writers T1, T2 | astra | GPT-6 Astra | `codex exec` journals `tmp/codex/T1.jsonl`, `tmp/codex/T2.jsonl`, cap 7,200 s each | stopped by the Orchestrator at about 15 minutes after the user's redirect (below); partial edits to `constants.test.ts`, `index.test.ts`, `templates.test.ts`, and `setupBrowser.ts` stay in the tree uncommitted and typecheck |
+| Phase II writer T3 | builder | Sonnet 5.5 | Workflow `wf_d27f416d-6c5` | stopped with T1 and T2; no file written |
+
+| Design round 3, subjective | planner | Opus 5.5 | Workflow `wf_762abb0c-15b`, 1,617,455 ms, brief `tmp/units/showcase-design-brief-3.md` | `tmp/units/showcase-design-planner-3.md` |
+| Design round 3, objective | analyst | GPT-6 Astra | `codex exec` journal `tmp/codex/showcase-design-3.jsonl`, 854,822 ms, wrapper `tmp/codex/showcase-design-3-brief.md` | `tmp/units/showcase-design-analyst-3.md`; tree unchanged |
+| Design round 3, reconciliation | Orchestrator | — | — | `tmp/units/showcase-design-3.md`: 18 rulings, names, units in seven waves |
+| Wave 1 writer S | astra | GPT-6 Astra | `codex exec` journal `tmp/codex/S.jsonl`, cap 7,200 s | pending |
+| Prior-art captures | Orchestrator | — | `tmp/units/prior-art-capture.ts` through the installed Chromium 1243 against the loopback server | 13 pages at 1280 light under `tmp/units/prior-art/`, plus the user's rail screenshot |
+
+## User redirect (2026-10-12, after phase I)
+
+The user reviewed the rebuilt page and said: it is much better than the original, but the shell copied Elements and Mailbox too closely; the Contents rail's active highlighting looks weird and the items sit against the scrollbar with no space; the app must use only Bootstrap and Veneer styles, built from their classes, components, and utilities, with no custom CSS except what keeps the examples isolated for proper testing; `app/browser/styles.css` carries far too much custom treatment; any gap in Bootstrap or Veneer that the app runs into is to be brought up for the library to fix, not patched in the app; we are not beholden to the prior work; redesign the examples; and add our own versions of the prior art's examples, especially their full pages, done our way. This reopens the design: a successor design round runs before any further implementation or test adaptation.
 | Bench probe | — | GPT-6 Astra | `tmp/codex/bench.jsonl` | live, 11,672 ms |
 | Baseline `app:browser` at HEAD | verifier (Orchestrator-run) | — | `tmp/units/baseline-app-browser.log` | 353 of 354 passed in 262.5 s; the layer case at `Showcase.test.ts:643` failed under load and passed alone in 8.98 s |
 
@@ -37,7 +50,7 @@ The campaign ends when all of the following hold, in this order:
 
 ## Units
 
-The reconciled design is `tmp/units/showcase-design.md`; the lanes' proposals are `tmp/units/showcase-design-planner.md` and `tmp/units/showcase-design-analyst-2.md`. Briefs live at `tmp/units/<unit>-brief.md`.
+Round 3 supersedes the table below for everything after phase I: the reconciled design is `tmp/units/showcase-design-3.md` (units S; E1–E5 and P1–P6; T0–T4; D and K; A; V; G in seven waves), built on round 1's `tmp/units/showcase-design.md` for the behaviors it keeps. Briefs live at `tmp/units/<unit>-brief.md` and Codex wrappers at `tmp/codex/<unit>-brief.md`. The phase-II briefs T1–T4 written against round 1 are superseded and will be rewritten for wave 3.
 
 | Unit | Role, engine | Owned files | Depends on | Status |
 | --- | --- | --- | --- | --- |
@@ -60,7 +73,7 @@ Read from the rebuilt page in the preview and from the `app:browser` observation
 
 3. The Settings 44rem cap moves from the form to each fields column, so the two group sections use the container at lg and the fields keep a reading measure.
 4. The breadcrumb is the first child of each reference section, so a native fragment scroll to the section's hash shows it below the sticky header.
-5. Records keeps its three geometry claims unchanged: the Status select rejoins Clear filters on one row at every width (`col col-md-auto`); the bulk status reserves two lines below md (an R13 rule) and the strip takes `p-2 p-md-3` so its two buttons share a row at 390; the first record stays inside the first 390 × 844 viewport on arrival because the example eyebrow hides below md, the scope note flows inline beside its badge, and the lead, switcher, and strip take one spacing step less below md.
+5. Records keeps its three geometry claims unchanged: the Status select rejoins Clear filters on one row at every width (`col-6 col-sm col-md-auto`, the half-row floor below sm keeps "All statuses" unclipped and pushes Reset example to the next row); the bulk status reserves two lines below md (an R13 rule) and the strip takes `p-2 p-md-3` so its two buttons share a row at 390; the first record stays inside the first 390 × 844 viewport on arrival because the example eyebrow hides below md, the scope note flows inline beside its badge, and the lead, switcher, and strip take one spacing step less below md.
 6. Accepted A4 deviation: the Workspace status output stays after the editor rather than inside its footer, because the editor hides when nothing is selected.
 
 ## Open seams
