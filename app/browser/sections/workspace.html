@@ -1,76 +1,117 @@
 <div data-documents-content>
-	<div class="row g-4">
-		<div class="col-12 col-lg-4">
-			<div class="d-flex justify-content-between align-items-center mb-3">
-				<h2 class="h6 mb-0" id="documents-list-title">Documents</h2>
-				<button type="button" class="btn btn-primary" data-documents-new>New</button>
-			</div>
-			<label class="form-label" for="documents-query">Find in saved text</label>
-			<div class="d-flex flex-column flex-sm-row gap-2 mb-2">
-				<input
-					class="form-control"
-					type="search"
-					id="documents-query"
-					autocomplete="off"
-					aria-describedby="documents-search-help"
-				/>
-				<button type="button" class="btn btn-secondary" data-documents-clear hidden>Clear</button>
-			</div>
-			<p class="form-text mb-3" id="documents-search-help">
-				Search saved document text. Names and unsaved changes are excluded.
-			</p>
-			<output
-				class="d-block small text-body-secondary mb-2"
-				aria-label="Document search results"
-				data-documents-results
-			></output>
-			<nav aria-labelledby="documents-list-title" data-documents-navigation>
-				<div class="list-group text-break" data-documents-list></div>
-			</nav>
-		</div>
-		<div class="col-12 col-lg-8">
-			<p data-documents-empty hidden>No documents yet. Choose New to start writing.</p>
-			<div data-documents-editor>
-				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-					<h2 class="h5 text-break me-auto mb-0" id="documents-active" data-documents-active></h2>
-					<button type="button" class="btn btn-secondary" data-documents-rename>Rename</button>
-					<button type="button" class="btn btn-secondary" data-documents-remove>Remove</button>
+	<div class="border rounded-3 shadow-sm">
+		<div class="row g-0">
+			<div class="col-12 col-lg-4 col-xl-3">
+				<div class="d-flex align-items-center gap-2 px-3 py-2">
+					<h2 class="h6 mb-0 me-auto" id="documents-list-title">Documents</h2>
+					<button
+						type="button"
+						class="btn btn-sm btn-secondary d-inline-flex align-items-center gap-1"
+						data-documents-new
+					>
+						<span data-workbench-icon="plus-lg"></span>New
+					</button>
 				</div>
-				<form novalidate aria-labelledby="documents-active" data-documents-form>
-					<div class="d-flex justify-content-between align-items-end mb-2">
-						<label class="form-label mb-0" for="documents-text">Document text</label>
-						<button
-							type="button"
-							class="btn btn-sm btn-secondary"
-							aria-controls="documents-text"
-							aria-expanded="false"
-							data-documents-expand
-						>
-							Expand
+				<div class="px-3 pb-3">
+					<label class="form-label small mb-1" for="documents-query">Find in saved text</label>
+					<div class="input-group input-group-sm">
+						<span class="input-group-text"><span data-workbench-icon="search"></span></span>
+						<input
+							class="form-control"
+							type="search"
+							id="documents-query"
+							name="query"
+							autocomplete="off"
+							aria-describedby="documents-search-help"
+						/>
+					</div>
+					<p class="form-text mt-1 mb-2" id="documents-search-help">
+						Names and unsaved changes are not searched.
+					</p>
+					<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+						<output
+							class="small text-body-secondary"
+							aria-label="Document search results"
+							data-documents-results
+						></output>
+						<button type="button" class="btn btn-sm btn-link invisible" data-documents-clear>
+							Clear
 						</button>
 					</div>
-					<textarea
-						class="form-control font-monospace mb-2"
-						id="documents-text"
-						name="text"
-						autocomplete="off"
-						rows="14"
-						aria-describedby="documents-edit-help"
-					></textarea>
-					<p class="form-text" id="documents-edit-help">
-						Save updates the saved text. Discard restores the last saved text.
-					</p>
-					<div class="d-flex flex-wrap align-items-center gap-2">
-						<button type="submit" class="btn btn-primary" data-documents-save>Save</button>
-						<button type="reset" class="btn btn-secondary" data-documents-discard>Discard</button>
+					<nav aria-labelledby="documents-list-title" data-documents-navigation>
+						<div class="list-group text-break" data-documents-list></div>
+					</nav>
+				</div>
+			</div>
+			<hr class="d-lg-none m-0" />
+			<div class="vr d-none d-lg-block"></div>
+			<div class="col-12 col-lg">
+				<div data-documents-editor>
+					<div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+						<h2 class="h5 mb-0 text-break" id="documents-active" data-documents-active></h2>
+						<span
+							class="d-inline-flex rounded-pill px-2 py-1 small fw-semibold bg-success-subtle text-success-emphasis"
+							data-documents-state
+							>Saved</span
+						>
+						<div class="d-flex gap-1 ms-auto">
+							<button type="button" class="btn btn-sm btn-link" data-documents-rename>
+								Rename
+							</button>
+							<button type="button" class="btn btn-sm btn-link" data-documents-remove>
+								Remove
+							</button>
+						</div>
+					</div>
+				</div>
+				<form novalidate aria-labelledby="documents-active" data-documents-form>
+					<div class="d-flex flex-wrap align-items-center gap-2 px-3 pt-3">
+						<div data-documents-editor>
+							<div class="d-flex gap-2">
+								<button type="submit" class="btn btn-sm btn-primary" data-documents-save>
+									Save
+								</button>
+								<button type="reset" class="btn btn-sm btn-secondary" data-documents-discard>
+									Discard
+								</button>
+							</div>
+						</div>
+						<output
+							class="d-block w-100 small text-break"
+							aria-label="Workspace status"
+							data-documents-status
+						></output>
+					</div>
+					<div class="p-3" data-documents-editor>
+						<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+							<label class="form-label small mb-0" for="documents-text">Document text</label>
+							<button
+								type="button"
+								class="btn btn-sm btn-link"
+								aria-controls="documents-text"
+								aria-expanded="false"
+								data-documents-expand
+							>
+								Expand
+							</button>
+						</div>
+						<textarea
+							class="form-control font-monospace"
+							id="documents-text"
+							name="text"
+							autocomplete="off"
+							rows="14"
+						></textarea>
 					</div>
 				</form>
+				<div class="text-center px-3 py-5" data-documents-empty hidden>
+					<span class="d-block fs-1 lh-1 mb-2 text-body-secondary"
+						><span data-workbench-icon="journal-text"></span
+					></span>
+					<p class="fw-semibold mb-1">No documents yet.</p>
+					<p class="text-body-secondary mb-0">Choose New to start writing.</p>
+				</div>
 			</div>
-			<output
-				class="d-block small text-body-secondary mt-3"
-				aria-label="Workspace status"
-				data-documents-status
-			></output>
 		</div>
 	</div>
 	<div
@@ -98,6 +139,7 @@
 							class="form-control"
 							id="documents-new-name"
 							autocomplete="off"
+							spellcheck="false"
 							aria-describedby="documents-new-help documents-new-error"
 						/>
 						<p class="form-text" id="documents-new-help">
@@ -138,6 +180,7 @@
 							class="form-control"
 							id="documents-rename-name"
 							autocomplete="off"
+							spellcheck="false"
 							aria-describedby="documents-rename-help documents-rename-error"
 						/>
 						<p class="form-text" id="documents-rename-help">

@@ -3139,8 +3139,8 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-The sticky toolbar holds the Overview brand link, Light and Dark choices, One Half Light and One
-Half Dark choices, and the narrow-screen Contents button. From `md`, its Overview, Examples, and Reference links appear; Examples targets
+The fixed banner holds the Overview brand link, the Light and Dark choices, the One Half choice,
+and the narrow-screen Contents button on one row. From `md`, its Overview, Examples, and Reference links appear; Examples targets
 Board. Exact destination links receive `aria-current="location"`.
 Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
 rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
@@ -3166,18 +3166,25 @@ dismiss controls. A link pick closes it and transfers focus to the destination s
 next Tab reaches the section's first control. Crossing lg releases modal state. Focused proofs
 cover 320, 390, 991, 992, 993, and 1280 px.
 
-### Color mode
+### Color mode and theme
 
-Light and Dark update the root's `data-bs-theme` immediately, remove `data-vn-theme`, and remember
-the choice in local storage. One Half Light and One Half Dark set `data-vn-theme` to
-`one-half-light` or `one-half-dark` and set `data-bs-theme` to that pack's scheme. The themes sheet
-loads with the Bootstrap and styles sheets, so the pack retunes the root. The choice is remembered
-in the same local storage entry. A storage refusal leaves the current choice usable and reports
-that it could not be remembered. An unknown stored value selects Light. Adaptive Bootstrap neutral
-tokens also supply app surfaces and scrollbar colors. The
-`selects One Half Light and One Half Dark from the header and remembers each choice` case presses
-each pack, reads the root attributes, the painted body and accent, and the choice restored on a
-later start. Light and Dark clear the pack. See the
+Light and Dark set the root's `data-bs-theme` immediately and remember the choice under the
+`veneer.workbench.theme` local storage key. The One Half button in the Theme group sets the root's
+`data-vn-theme` to `one-half` and remembers it under the `veneer.workbench.pack` key; pressing it
+again removes the attribute and the key, and the page returns to Bootstrap's look. The two choices
+are independent: Dark keeps One Half, and One Half keeps the color mode. The status line reads
+`Light color mode` with Bootstrap's look and `Light color mode with the One Half theme` with One
+Half. A storage refusal leaves the current choice usable and adds
+`This browser could not remember the choice.` An unknown stored mode selects Light, and an unknown
+stored theme selects Bootstrap's look. The showcase appends the Bootstrap, styles, and themes
+sheets in that order, so the pack retunes the root. Adaptive Bootstrap neutral tokens also supply
+app surfaces and scrollbar colors. The
+`applies One Half beside either color mode and remembers each choice on its own` case reads both
+keys, the root attributes, the body, and the brand mark across a restart against the derived One
+Half values. The `reports a refused memory and keeps the chosen look` case fills local storage
+until a one-character write throws, then reads the refusal sentence beside the applied pack. The
+`reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
+case measures Overview, every example, and every page in both modes. See the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Specimen geometry

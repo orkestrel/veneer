@@ -24,7 +24,7 @@ import type {
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
 import type { HarnessInterface } from '@orkestrel/test/browser'
-import type { Showcase, Theme } from '@app/browser'
+import type { Pack, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
@@ -45,6 +45,8 @@ import {
 	blendColor,
 	measureContrast,
 	parseCSSColor,
+	readBackdrop,
+	CANVAS_COLOR,
 	clickAccessible,
 	clickAccessibleWithin,
 	driveHold,
@@ -820,6 +822,156 @@ export const BODY_BACKGROUNDS: Readonly<Record<Theme, string>> = Object.freeze({
 })
 
 /**
+ * Holds the visible label of the Theme button that toggles the One Half pack.
+ *
+ * @example
+ * ```ts
+ * await clickAccessible('button', PACK_LABEL)
+ * ```
+ */
+export const PACK_LABEL = 'One Half'
+
+/**
+ * Holds the body background the One Half pack paints in each color mode.
+ *
+ * @remarks
+ * The values are the light and dark `--bs-body-bg` declarations of
+ * `tests/fixtures/styles/one-half.json`, One Half Light's and One Half Dark's background.
+ *
+ * @example
+ * ```ts
+ * matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.dark)
+ * ```
+ */
+export const PACK_BACKGROUNDS: Readonly<Record<Theme, string>> = Object.freeze({
+	light: '#fafafa',
+	dark: '#282c34',
+})
+
+/**
+ * Matches every element whose subtree the text and state-mark sweeps leave out.
+ *
+ * @remarks
+ * The members are hidden and presentational subtrees, visually hidden text, disabled and
+ * aria-disabled controls with Bootstrap's `.disabled` state, loading placeholders, the options a
+ * closed select draws in its own popup, and the interior of each reference specimen card, the
+ * exclusions of the showcase's contrast population.
+ *
+ * @example
+ * ```ts
+ * element.closest(SWEEP_EXCLUSIONS) === null // the element is in the sweep population
+ * ```
+ */
+export const SWEEP_EXCLUSIONS = [
+	'[hidden]',
+	'[aria-hidden="true"]',
+	'.visually-hidden',
+	':disabled',
+	'[aria-disabled="true"]',
+	'.disabled',
+	'.placeholder',
+	'option',
+	'section:has(> nav[aria-label="Breadcrumb"]) figure.card > .card-body',
+].join(', ')
+
+/**
+ * Matches the non-text state marks the primary fill or a validation border paints.
+ *
+ * @remarks
+ * Each mark carries its state by color against the surface behind it: a checked or indeterminate
+ * check input, an active pill, an active page, and an active list item by their fill, and a valid
+ * or invalid field by its border.
+ *
+ * @example
+ * ```ts
+ * root.querySelectorAll(STATE_MARKS)
+ * ```
+ */
+export const STATE_MARKS = [
+	'.form-check-input:checked',
+	'.form-check-input:indeterminate',
+	'.nav-pills .nav-link.active',
+	'.page-item.active > .page-link',
+	'.list-group-item.active',
+	'.is-valid',
+	'.is-invalid',
+].join(', ')
+
+/**
+ * Collects every rendered element under a root that carries its own visible text.
+ *
+ * @param root - The element whose subtree, itself included, is read.
+ * @returns Each element in document order that renders, sits outside `SWEEP_EXCLUSIONS`, and holds a
+ * direct text node with a non-blank character.
+ *
+ * @remarks
+ * An element with its own text node is the element whose `color` paints that text, so each member
+ * is one `readContrast` reading. Text set only through descendants is read on those descendants.
+ *
+ * @example
+ * ```ts
+ * collectTextSubjects(document.body).filter((element) => readContrast(element) < 4.5)
+ * ```
+ */
+export function collectTextSubjects(root: Element): readonly Element[] {
+	return Object.freeze(
+		[root, ...root.querySelectorAll('*')].filter(
+			(element) =>
+				isRendered(element) &&
+				element.closest(SWEEP_EXCLUSIONS) === null &&
+				[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+		),
+	)
+}
+
+/**
+ * Collects every rendered state mark under a root.
+ *
+ * @param root - The element whose subtree, itself included, is read.
+ * @returns Each element in document order that matches `STATE_MARKS`, renders, and sits outside
+ * `SWEEP_EXCLUSIONS`.
+ *
+ * @example
+ * ```ts
+ * collectStateMarks(document.body).map((mark) => readMarkContrast(mark))
+ * ```
+ */
+export function collectStateMarks(root: Element): readonly Element[] {
+	return Object.freeze(
+		[root, ...root.querySelectorAll(STATE_MARKS)].filter(
+			(element) =>
+				element.matches(STATE_MARKS) &&
+				isRendered(element) &&
+				element.closest(SWEEP_EXCLUSIONS) === null,
+		),
+	)
+}
+
+/**
+ * Reads a state mark's paint against the surface behind it.
+ *
+ * @param mark - A rendered element that `STATE_MARKS` matches.
+ * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
+ * its background color otherwise, composited over its parent's backdrop, against that backdrop.
+ * @throws Thrown when the mark has no parent or paints an unreadable color.
+ *
+ * @remarks
+ * The backdrop walk ends on the canvas a browser paints behind an unstyled document, so a mark on a
+ * page whose surfaces paint nothing still reads against the color a person sees.
+ *
+ * @example
+ * ```ts
+ * readMarkContrast(resolveRendered('link', 'Board')) >= 3
+ * ```
+ */
+export function readMarkContrast(mark: Element): number {
+	const property = mark.matches('.is-valid, .is-invalid') ? 'border-top-color' : 'background-color'
+	const paint = requireValue(parseCSSColor(readStyle(mark, property)))
+	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
+	return measureContrast(blendColor(paint, backdrop), backdrop)
+}
+
+/**
  * Lists specimen controls, by role and accessible name, that the showcase renders and refuses.
  *
  * @remarks
@@ -1555,6 +1707,181 @@ export const THEME_SCENARIOS: ReadonlyArray<StateScenario<Theme, Theme, Showcase
 		arrange: arrangeTheme,
 		act: actOnTheme,
 		assert: assertTheme,
+	}),
+])
+
+/**
+ * Fills a storage area until a write of one more character throws, and returns the keys it wrote.
+ *
+ * @param storage - The storage area to fill, such as `localStorage`.
+ * @returns Every key the fill wrote, in write order, for the caller to remove in its `finally`.
+ *
+ * @remarks
+ * The fill writes halving runs of `x` under `veneer-fill-N` keys until a one-character value
+ * throws, then writes empty values under one-character keys until that throws too. After it, the
+ * area refuses a new key holding one character, so every remembered choice the caller attempts
+ * throws as the browser's quota refusal, not as a replaced method.
+ *
+ * @example
+ * ```ts
+ * const keys = fillStorage(localStorage)
+ * try {
+ * 	localStorage.setItem('k', 'x') // throws QuotaExceededError
+ * } finally {
+ * 	for (const key of keys) localStorage.removeItem(key)
+ * }
+ * ```
+ */
+export function fillStorage(storage: Storage): readonly string[] {
+	const keys: string[] = []
+	let size = 1 << 20
+	while (size >= 1) {
+		const key = `veneer-fill-${keys.length}`
+		try {
+			storage.setItem(key, 'x'.repeat(size))
+			keys.push(key)
+		} catch {
+			size = Math.floor(size / 2)
+		}
+	}
+	for (const key of 'abcdefghijklmnopqrstuvwxyz') {
+		if (storage.getItem(key) !== null) continue
+		try {
+			storage.setItem(key, '')
+			keys.push(key)
+		} catch {
+			break
+		}
+	}
+	return Object.freeze(keys)
+}
+
+/**
+ * Reads the theme pack the Theme button announces as applied.
+ *
+ * @returns `one-half` when the One Half button announces itself pressed, and `undefined` when it
+ * does not, which is Bootstrap's own look.
+ * @throws Thrown when no reachable button, or more than one, carries `PACK_LABEL`.
+ *
+ * @example
+ * ```ts
+ * readPack() // undefined on a fresh mount with nothing remembered
+ * ```
+ */
+export function readPack(): Pack | undefined {
+	return readPressed(PACK_LABEL) ? 'one-half' : undefined
+}
+
+/**
+ * Applies or removes the One Half pack through its Theme button and waits for the settled paint.
+ *
+ * @param selected - If `true`, leaves One Half applied; if `false`, leaves Bootstrap's own look.
+ * @returns A promise resolving after the button announces the requested pressed state and the paint
+ * settles. The button is pressed only when its state differs from the request.
+ * @throws Thrown when the button is unreachable or never announces the requested state.
+ *
+ * @example
+ * ```ts
+ * await applyPack(true)
+ * readPack() // 'one-half'
+ * ```
+ */
+export async function applyPack(selected: boolean): Promise<void> {
+	if (readPressed(PACK_LABEL) !== selected) await clickAccessible('button', PACK_LABEL)
+	await waitForState('button', PACK_LABEL, `pressed=${selected}`)
+	await waitForPaint()
+}
+
+// Puts the showcase under the arranged look; a person reaches it by at most one One Half press.
+async function arrangePack(_showcase: Showcase, look: Pack | 'bootstrap'): Promise<void> {
+	await applyPack(look === 'one-half')
+}
+
+// Presses the button the event names: One Half toggles the pack, and Dark selects the color mode.
+async function actOnPack(_showcase: Showcase, event: Pack | Theme): Promise<void> {
+	await clickAccessible('button', event === 'one-half' ? PACK_LABEL : THEME_LABELS[event])
+}
+
+// Reads the pressed state, the root attribute, the status sentence, and the body the look paints.
+async function assertPack(_showcase: Showcase, look: Pack | 'bootstrap'): Promise<void> {
+	const applied = look === 'one-half'
+	await waitForState('button', PACK_LABEL, `pressed=${applied}`)
+	const theme = readTheme()
+	const attribute = document.documentElement.getAttribute('data-vn-theme')
+	if (attribute !== (applied ? 'one-half' : null))
+		throw new Error(`The root carries data-vn-theme ${String(attribute)} under ${look}`)
+	await waitForText(
+		'the status names the color mode and the theme',
+		() => readPerception('Showcase state'),
+		`${THEME_LABELS[theme]} color mode${applied ? ` with the ${PACK_LABEL} theme` : ''}`,
+		{ exact: true },
+	)
+	await waitForPaint()
+	const background = readStyle(document.body, 'background-color')
+	const expected = (applied ? PACK_BACKGROUNDS : BODY_BACKGROUNDS)[theme]
+	if (!matchesColor(background, expected))
+		throw new Error(`The body paints ${background} where ${expected} is expected`)
+}
+
+/**
+ * Lists the theme transitions the One Half and Dark buttons drive, one per look per button.
+ *
+ * @remarks
+ * A state is the look in effect, Bootstrap's own or the One Half pack, and the event is the value of
+ * the pressed button. One Half toggles the pack, and Dark leaves the look where it found it, because
+ * the color mode and the theme are separate choices.
+ *
+ * @example
+ * ```ts
+ * await executeScenarios(PACK_SCENARIOS, buildShowcase)
+ * ```
+ */
+export const PACK_SCENARIOS: ReadonlyArray<
+	StateScenario<Pack | 'bootstrap', Pack | Theme, Showcase>
+> = Object.freeze([
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'Bootstrap becomes One Half through the One Half button',
+			from: 'bootstrap',
+			event: 'one-half',
+			to: 'one-half',
+		}),
+		arrange: arrangePack,
+		act: actOnPack,
+		assert: assertPack,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'One Half becomes Bootstrap through the One Half button',
+			from: 'one-half',
+			event: 'one-half',
+			to: 'bootstrap',
+		}),
+		arrange: arrangePack,
+		act: actOnPack,
+		assert: assertPack,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'One Half stays through the Dark button',
+			from: 'one-half',
+			event: 'dark',
+			to: 'one-half',
+		}),
+		arrange: arrangePack,
+		act: actOnPack,
+		assert: assertPack,
+	}),
+	Object.freeze({
+		transition: Object.freeze({
+			name: 'Bootstrap stays through the Dark button',
+			from: 'bootstrap',
+			event: 'dark',
+			to: 'bootstrap',
+		}),
+		arrange: arrangePack,
+		act: actOnPack,
+		assert: assertPack,
 	}),
 ])
 
@@ -4409,6 +4736,8 @@ export function sequenceComponentScenarios(
 export const JOURNEY_PLACEMENTS = Object.freeze({
 	// Theme rows set the theme from a fresh mount and read no width or variant theme, so one variant runs them.
 	theme: Object.freeze(['light-390']),
+	// Pack rows press One Half and Dark from a fresh mount and read no width, so one variant runs them.
+	pack: Object.freeze(['light-390']),
 	shared: Object.freeze(['dark-1280', 'light-390']),
 	touch: Object.freeze(['light-390']),
 })

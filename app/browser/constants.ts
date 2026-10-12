@@ -1530,6 +1530,16 @@ export const TITLE = 'Veneer showcase'
 export const THEME_STORAGE = 'veneer.workbench.theme'
 
 /**
+ * Holds the locally remembered theme key, which carries a `PACKS` value while that pack applies.
+ *
+ * @example
+ * ```ts
+ * localStorage.getItem(PACK_STORAGE) // 'one-half' while One Half applies, otherwise null
+ * ```
+ */
+export const PACK_STORAGE = 'veneer.workbench.pack'
+
+/**
  * Declares the working examples before the reference navigation, each with the task heading, scope,
  * and exports its chrome names.
  *
@@ -1915,16 +1925,15 @@ export const THEMES: ReadonlyArray<Choice<Theme>> = Object.freeze([
 ])
 
 /**
- * Lists the theme packs in button order, each with the label of the button that selects it.
+ * Lists the theme packs in button order, each with the label of the button that toggles it.
  *
  * @example
  * ```ts
- * PACKS.map((pack) => pack.label) // ['One Half Light', 'One Half Dark']
+ * PACKS.map((pack) => pack.label) // ['One Half']
  * ```
  */
 export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
-	Object.freeze({ value: 'one-half-light', label: 'One Half Light' }),
-	Object.freeze({ value: 'one-half-dark', label: 'One Half Dark' }),
+	Object.freeze({ value: 'one-half', label: 'One Half' }),
 ])
 
 /**

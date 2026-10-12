@@ -13,13 +13,20 @@
 							type="text"
 							class="form-control"
 							id="validation-consignee"
+							autocomplete="off"
 							value="Ines Duarte"
 							required
 						/>
 						<div class="valid-feedback">Consignee found in the address book.</div>
 					</div>
 					<label for="validation-booking" class="form-label">Booking code</label>
-					<input type="text" class="form-control" id="validation-booking" required />
+					<input
+						type="text"
+						class="form-control"
+						id="validation-booking"
+						autocomplete="off"
+						required
+					/>
 					<div class="invalid-feedback">Enter the code from the booking confirmation.</div>
 				</form>
 			</div>
@@ -41,7 +48,13 @@
 				<div>
 					<div class="mb-3">
 						<label for="validation-port" class="form-label">Port code</label>
-						<input type="text" class="form-control is-valid" id="validation-port" value="NLRTM" />
+						<input
+							type="text"
+							class="form-control is-valid"
+							id="validation-port"
+							autocomplete="off"
+							value="NLRTM"
+						/>
 						<div class="valid-feedback">Rotterdam, Netherlands.</div>
 					</div>
 					<label for="validation-weight" class="form-label">Gross weight</label>
@@ -49,6 +62,7 @@
 						type="text"
 						class="form-control is-invalid"
 						id="validation-weight"
+						autocomplete="off"
 						value="31 t"
 						aria-invalid="true"
 						aria-describedby="validation-weight-feedback"
@@ -79,6 +93,7 @@
 								type="text"
 								class="form-control is-valid"
 								id="validation-seal"
+								autocomplete="off"
 								value="SL-55021"
 							/>
 							<div class="valid-tooltip">Seal matches the manifest.</div>
@@ -91,6 +106,7 @@
 								type="text"
 								class="form-control is-invalid"
 								id="validation-vessel"
+								autocomplete="off"
 								aria-invalid="true"
 							/>
 							<div class="invalid-tooltip">Enter the vessel name.</div>
@@ -119,6 +135,7 @@
 							type="text"
 							class="form-control is-invalid"
 							id="validation-handle"
+							autocomplete="off"
 							aria-invalid="true"
 							aria-describedby="validation-handle-feedback"
 						/>

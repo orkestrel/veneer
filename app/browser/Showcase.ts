@@ -1,5 +1,5 @@
 import type { ToastInterface, OffcanvasInterface, ModalInterface, TipInterface } from '@src/browser'
-import type { PageInterface, StoredTheme } from './types.js'
+import type { Pack, PageInterface, Theme } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
@@ -30,16 +30,16 @@ import { isObject } from '@orkestrel/contract'
 import {
 	COPY_STATUS,
 	DIALOG_STATUS,
-	PACKS,
+	PACK_STORAGE,
 	PAGE_SECTIONS,
 	THEMES,
 	TITLE,
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import { describeCopyFailure, describeState, resolveTheme } from './helpers.js'
+import { describeCopyFailure, describeState, resolvePack, resolveTheme } from './helpers.js'
 
-/** Mounts the workbench, reference controllers, and persisted color mode or theme pack.
+/** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
  */
 export class Showcase {
@@ -91,12 +91,13 @@ export class Showcase {
 	}
 
 	/**
-	 * Mounts the page under its remembered color mode, restarting a mounted page.
+	 * Mounts the page under its remembered color mode and theme pack, restarting a mounted page.
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
-	 * document title and root color mode or theme pack, appends the page to the body, and listens to the header's buttons, to
-	 * clicks and submissions in the main region, to the copier's results, and to the example dialog's open and close events.
+	 * document title, the root color mode, and the root theme pack, appends the page to the body, and
+	 * listens to the header's buttons, to clicks and submissions in the main region, to the copier's
+	 * results, and to the example dialog's open and close events.
 	 * Composes real Offcanvas navigation and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
@@ -119,15 +120,23 @@ export class Showcase {
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		document.head.append(this.#bootstrap, this.#styles, this.#themes)
 		document.title = TITLE
+		// Each key is read on its own, so a refused or unknown value costs only its own choice.
+		let mode: string | null = null
+		try {
+			mode = document.defaultView?.localStorage.getItem(THEME_STORAGE) ?? null
+		} catch {
+			// Storage refusal leaves Light usable for this lifetime.
+		}
 		let stored: string | null = null
 		try {
-			stored = document.defaultView?.localStorage.getItem(THEME_STORAGE) ?? null
+			stored = document.defaultView?.localStorage.getItem(PACK_STORAGE) ?? null
 		} catch {
-			// Storage refusal leaves the selected mode usable for this lifetime.
+			// Storage refusal leaves Bootstrap's look usable for this lifetime.
 		}
-		const selection = resolveTheme(stored)
-		this.#write(selection)
-		const page = createShell(document, selection.mode, selection.pack)
+		const theme = resolveTheme(mode)
+		const pack = resolvePack(stored)
+		this.#write(theme, pack)
+		const page = createShell(document, theme, pack)
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.addEventListener('click', (event) => this.#follow(event), { signal })
@@ -273,11 +282,18 @@ export class Showcase {
 			destination.focus({ preventScroll: true })
 			if (this.#document.activeElement !== destination) return false
 		}
-		// The banner is fixed, so the carrier lands below it: the page scrolls to the carrier's
-		// document position less the banner's rendered height, instead of to the viewport top.
+		// The banner is fixed, so the carrier lands where the content starts at rest: the page
+		// scrolls to the carrier's document position less the body's rest offset (its top margin and
+		// padding), or less the banner's rendered height where that is larger, never flush under it.
 		const realm = this.#document.defaultView
 		if (realm === null) return true
-		const clearance = this.#banner?.getBoundingClientRect().height ?? 0
+		const body = this.#page?.querySelector<HTMLElement>('[data-workbench-body]')
+		const rest = body ? realm.getComputedStyle(body) : undefined
+		const offset =
+			rest === undefined
+				? 0
+				: Number.parseFloat(rest.marginTop) + Number.parseFloat(rest.paddingTop)
+		const clearance = Math.max(this.#banner?.getBoundingClientRect().height ?? 0, offset)
 		realm.scrollTo({
 			top: Math.max(0, carrier.getBoundingClientRect().top + realm.scrollY - clearance),
 		})
@@ -632,52 +648,65 @@ export class Showcase {
 				event.type === MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// A color-mode button clears the pack. A pack button keeps that pack's scheme in data-bs-theme.
+	// The root attributes are the one appearance state: a Color mode button changes data-bs-theme and
+	// keeps the pack, and the pack button toggles data-vn-theme and keeps the mode. Each choice is
+	// remembered under its own key.
 	#select(target: EventTarget | null): void {
 		const banner = this.#banner
 		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
 		const button = target.closest('button')
 		if (button === null) return
-		const known =
-			THEMES.some((choice) => choice.value === button.value) ||
-			PACKS.some((choice) => choice.value === button.value)
-		if (!known) return
-		const selection = resolveTheme(button.value)
-		this.#write(selection)
-		let remembered = true
-		try {
-			this.#document.defaultView?.localStorage.setItem(THEME_STORAGE, button.value)
-		} catch {
-			remembered = false
-		}
-		this.#paint(selection, remembered)
-	}
-
-	#write(selection: StoredTheme): void {
 		const root = this.#document.documentElement
-		root.setAttribute('data-bs-theme', selection.mode)
-		if (selection.pack === undefined) root.removeAttribute('data-vn-theme')
-		else root.setAttribute('data-vn-theme', selection.pack)
+		const realm = this.#document.defaultView
+		let theme = resolveTheme(root.getAttribute('data-bs-theme'))
+		let pack = resolvePack(root.getAttribute('data-vn-theme'))
+		let remembered = true
+		if (THEMES.some((choice) => choice.value === button.value)) {
+			theme = resolveTheme(button.value)
+			try {
+				realm?.localStorage.setItem(THEME_STORAGE, theme)
+			} catch {
+				remembered = false
+			}
+		} else {
+			const pressed = resolvePack(button.value)
+			if (pressed === undefined) return
+			pack = pack === pressed ? undefined : pressed
+			try {
+				if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
+				else realm?.localStorage.setItem(PACK_STORAGE, pack)
+			} catch {
+				remembered = false
+			}
+		}
+		this.#write(theme, pack)
+		this.#paint(theme, pack, remembered)
 	}
 
-	#paint(selection: StoredTheme, remembered: boolean): void {
+	#write(theme: Theme, pack: Pack | undefined): void {
+		const root = this.#document.documentElement
+		root.setAttribute('data-bs-theme', theme)
+		if (pack === undefined) root.removeAttribute('data-vn-theme')
+		else root.setAttribute('data-vn-theme', pack)
+	}
+
+	#paint(theme: Theme, pack: Pack | undefined, remembered: boolean): void {
 		const banner = this.#banner
 		if (banner === undefined) return
 		for (const control of banner.querySelectorAll('.btn')) {
-			control.classList.toggle('btn-outline-dark', selection.mode === 'light')
-			control.classList.toggle('btn-outline-light', selection.mode === 'dark')
+			control.classList.toggle('btn-outline-dark', theme === 'light')
+			control.classList.toggle('btn-outline-light', theme === 'dark')
 		}
 		for (const choice of banner.querySelectorAll('button[value]')) {
 			if (!(choice instanceof HTMLButtonElement)) continue
-			const pressed = choice.value === selection.mode || choice.value === selection.pack
+			const pressed = choice.value === theme || choice.value === pack
 			choice.classList.toggle('active', pressed)
 			choice.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = banner.querySelector('[role="status"]')
-		const described = selection.pack ?? selection.mode
 		if (status !== null)
 			status.textContent = remembered
-				? describeState(described)
-				: `${describeState(described)}. This browser could not remember the choice.`
+				? describeState(theme, pack)
+				: `${describeState(theme, pack)}. This browser could not remember the choice.`
 	}
 }

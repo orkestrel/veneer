@@ -1,7 +1,7 @@
 import type { IntakeInterface, SplitterInterface } from '@src/browser'
 import type { Attachment } from './types.js'
 import { createIntake, createSplitter } from '@src/browser'
-import { FILE_LIMITS, FILE_PANES } from './constants.js'
+import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement, describeFileRefusal, describeFileSize } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
@@ -50,7 +50,8 @@ export class Files {
 					if (this.#entries.length + event.detail.files.length > FILE_LIMITS.held) {
 						event.preventDefault()
 						this.#announce(
-							'No files added. Hold up to 10 files on this page. Remove files or reset to make room.',
+							'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
+							true,
 						)
 					}
 				},
@@ -71,6 +72,7 @@ export class Files {
 						: event.detail.files
 					this.#announce(
 						`No files added. ${event.detail.issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
+						true,
 					)
 				},
 			},
@@ -119,12 +121,13 @@ export class Files {
 		for (const node of this.#nodes) node.parentNode?.removeChild(node)
 	}
 
-	// The ratio frame gives the splitter host a definite block size that a gesture cannot change.
-	// It swaps only between engine teardown and recreation, because a host extent change cancels a
-	// live gesture and would discard the dragged ratio.
+	// The frame gives the splitter host a definite block size that a gesture cannot change: a wide
+	// ratio side by side, the viewport height when stacked. It swaps only between engine teardown and
+	// recreation, because a host extent change cancels a live gesture and would discard the ratio.
 	#shape(): void {
-		this.#frame.classList.toggle('ratio-1x1', this.#vertical)
+		this.#frame.classList.toggle('ratio', !this.#vertical)
 		this.#frame.classList.toggle('ratio-21x9', !this.#vertical)
+		this.#frame.classList.toggle('vh-100', this.#vertical)
 	}
 
 	#compose(): void {
@@ -207,28 +210,50 @@ export class Files {
 		for (const entry of this.#entries) {
 			let row = retained.get(entry.id)
 			if (row === undefined) {
-				row = buildElement(document, 'li', 'border-bottom py-2')
+				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
+				row = buildElement(document, 'li', 'd-flex align-items-center gap-1')
 				row.setAttribute('data-files-entry', entry.id)
-				const selector = buildElement(document, 'button', 'btn w-100 text-start text-break')
+				const selector = buildElement(
+					document,
+					'button',
+					'btn flex-grow-1 text-start text-break d-flex align-items-start gap-2',
+				)
 				selector.type = 'button'
 				selector.setAttribute('data-files-select', entry.id)
 				selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
-				const name = buildElement(document, 'span', 'd-flex align-items-center gap-2')
-				name.append(createIcon(document, 'file-earmark-text'), entry.file.name)
-				selector.append(name, buildElement(document, 'span', 'd-block small', entry.id))
-				const remove = buildElement(document, 'button', 'btn btn-sm btn-link mt-2', 'Remove')
+				const glyph = buildElement(document, 'span', 'fs-5 lh-1 flex-shrink-0')
+				glyph.append(createIcon(document, kind.icon))
+				const text = buildElement(document, 'span', 'd-block')
+				text.append(
+					buildElement(document, 'span', 'd-block fw-semibold', entry.file.name),
+					buildElement(
+						document,
+						'span',
+						'd-block small',
+						`${kind.label} · ${describeFileSize(entry.file.size)} · ${entry.id}`,
+					),
+				)
+				selector.append(glyph, text)
+				const remove = buildElement(
+					document,
+					'button',
+					'btn btn-sm btn-link link-body-emphasis text-decoration-none flex-shrink-0',
+				)
 				remove.type = 'button'
 				remove.setAttribute('data-files-remove', entry.id)
 				remove.setAttribute('aria-label', `Remove ${entry.file.name}, ${entry.id}`)
+				remove.append(createIcon(document, 'x-lg'))
 				row.append(selector, remove)
 				list.append(row)
 			}
-			// The stock active shade marks too little, so selection swaps the button variant instead.
+			// The idle classes leave as one set: `link-body-emphasis` is important, so a pressed selector
+			// that kept it would paint emphasis text on the primary fill.
 			const pressed = entry.id === this.#selected
-			const selector = row.querySelector('button')
+			const selector = row.querySelector('[data-files-select]')
 			selector?.setAttribute('aria-pressed', String(pressed))
 			selector?.classList.toggle('btn-primary', pressed)
-			selector?.classList.toggle('btn-secondary', !pressed)
+			for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none'])
+				selector?.classList.toggle(token, !pressed)
 			retained.delete(entry.id)
 		}
 		for (const node of retained.values()) node.remove()
@@ -250,18 +275,36 @@ export class Files {
 					),
 				)
 			else {
+				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
+				const size = describeFileSize(entry.file.size)
+				const tile = buildElement(
+					document,
+					'span',
+					'd-inline-flex flex-shrink-0 rounded-3 bg-body-tertiary text-body-secondary p-3 fs-2 lh-1',
+				)
+				tile.append(createIcon(document, kind.icon))
+				const summary = buildElement(document, 'div')
+				summary.append(
+					buildElement(document, 'p', 'fw-semibold mb-0', entry.file.name),
+					buildElement(document, 'p', 'small text-body-secondary mb-0', `${kind.label} · ${size}`),
+				)
+				const header = buildElement(document, 'div', 'd-flex align-items-center gap-3 mb-3')
+				header.append(tile, summary)
+				// A stacked list holds at every pane width; viewport-keyed `dl.row` columns would crush
+				// the values in a narrow pane.
 				const values = buildElement(document, 'dl', 'mb-0')
-				for (const [name, value] of [
+				const pairs: ReadonlyArray<readonly [string, string]> = [
 					['Name', entry.file.name],
 					['Declared type', entry.file.type || 'Unknown'],
-					['Size', describeFileSize(entry.file.size)],
+					['Size', size],
 					['Last modified', new Date(entry.file.lastModified).toLocaleString('en-US')],
-				])
+				]
+				for (const [index, [name, value]] of pairs.entries())
 					values.append(
-						buildElement(document, 'dt', '', name),
-						buildElement(document, 'dd', '', value),
+						buildElement(document, 'dt', 'small fw-normal text-body-secondary', name),
+						buildElement(document, 'dd', index === pairs.length - 1 ? 'mb-0' : 'mb-2', value),
 					)
-				details.replaceChildren(values)
+				details.replaceChildren(header, values)
 			}
 		}
 		this.#refresh()
@@ -290,8 +333,16 @@ export class Files {
 		}
 	}
 
-	#announce(message: string): void {
+	#announce(message: string, refused = false): void {
 		const output = this.#host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
-		if (output !== null) output.value = message
+		if (output === null) return
+		output.classList.toggle('text-danger-emphasis', refused)
+		if (!refused) {
+			output.value = message
+			return
+		}
+		const glyph = createIcon(this.#host.ownerDocument, 'exclamation-triangle-fill')
+		glyph.classList.add('me-1')
+		output.replaceChildren(glyph, message)
 	}
 }

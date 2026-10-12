@@ -52,6 +52,8 @@ export class Documents {
 			!(status instanceof HTMLElement)
 		)
 			throw new Error('Workspace template is incomplete')
+		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+			slot.replaceWith(createIcon(element.ownerDocument, slot.dataset.workbenchIcon ?? ''))
 		this.#content = content
 		this.#form = form
 		this.#textarea = textarea
@@ -427,8 +429,10 @@ export class Documents {
 			button.disabled = blocked && button.dataset.documentsPath !== this.#selected
 		const active = this.#content.querySelector('[data-documents-active]')
 		if (active !== null) active.textContent = this.#selected ?? ''
-		const editor = this.#content.querySelector<HTMLElement>('[data-documents-editor]')
-		if (editor !== null) editor.hidden = this.#selected === undefined
+		// The title bar, the commit buttons, and the text block hide together; the status between them
+		// stays, so removal and recovery messages still read in the empty session.
+		for (const editor of this.#content.querySelectorAll<HTMLElement>('[data-documents-editor]'))
+			editor.hidden = this.#selected === undefined
 		const empty = this.#content.querySelector<HTMLElement>('[data-documents-empty]')
 		if (empty !== null) empty.hidden = files.length !== 0
 		for (const button of this.#content.querySelectorAll<HTMLButtonElement>(
@@ -436,21 +440,40 @@ export class Documents {
 		))
 			button.disabled =
 				blocked || (!button.hasAttribute('data-documents-new') && this.#selected === undefined)
+		// New carries the primary rank only while the session is empty, so the empty state's one
+		// action dominates without a second button of the same name.
+		const create = this.#content.querySelector('[data-documents-new]')
+		create?.classList.toggle('btn-primary', files.length === 0)
+		create?.classList.toggle('btn-secondary', files.length !== 0)
 		const pending = this.#preparing || this.#document?.pending !== undefined
+		const dirty = this.#document?.dirty === true
+		const state = this.#content.querySelector('[data-documents-state]')
+		if (state !== null) {
+			state.textContent = pending ? 'Saving' : dirty ? 'Unsaved' : 'Saved'
+			state.classList.toggle('bg-secondary-subtle', pending)
+			state.classList.toggle('text-secondary-emphasis', pending)
+			state.classList.toggle('bg-warning-subtle', !pending && dirty)
+			state.classList.toggle('text-warning-emphasis', !pending && dirty)
+			state.classList.toggle('bg-success-subtle', !pending && !dirty)
+			state.classList.toggle('text-success-emphasis', !pending && !dirty)
+		}
 		const save = this.#content.querySelector<HTMLButtonElement>('[data-documents-save]')
 		if (save !== null) save.disabled = pending
 		const discard = this.#content.querySelector<HTMLButtonElement>('[data-documents-discard]')
-		if (discard !== null) discard.disabled = pending || this.#document?.dirty !== true
-		const recovery =
-			this.#document?.dirty === true
-				? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
-				: pending
-					? 'Finish saving before choosing, creating, renaming, or removing another document.'
-					: this.#selected === undefined
-						? 'No documents. Choose New to start writing.'
-						: 'No unsaved changes.'
+		if (discard !== null) discard.disabled = pending || !dirty
+		const recovery = dirty
+			? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
+			: pending
+				? 'Finish saving before choosing, creating, renaming, or removing another document.'
+				: this.#selected === undefined
+					? 'No documents. Choose New to start writing.'
+					: 'No unsaved changes.'
 		this.#status.textContent =
 			this.#message === '' ? recovery : blocked ? `${this.#message} ${recovery}` : this.#message
+		this.#status.classList.toggle(
+			'text-danger-emphasis',
+			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.',
+		)
 	}
 
 	#renderSearch(): void {
@@ -484,7 +507,10 @@ export class Documents {
 					: visible.length === 0
 						? 'No saved text matches. Clear your search to see all documents.'
 						: `${visible.length} ${visible.length === 1 ? 'document matches' : 'documents match'} saved text`
-		const clear = this.#content.querySelector<HTMLElement>('[data-documents-clear]')
-		if (clear !== null) clear.hidden = query === ''
+		// Clear keeps its box while hidden, so the result row holds its height and the list does not
+		// move when the first character is typed.
+		this.#content
+			.querySelector('[data-documents-clear]')
+			?.classList.toggle('invisible', query === '')
 	}
 }

@@ -1,3 +1,4 @@
+import derived from './fixtures/styles/one-half.json'
 import { SECTIONS } from '../app/browser/constants.js'
 import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
@@ -99,6 +100,16 @@ import { page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
+	JOURNEY_PLACEMENTS,
+	PACK_BACKGROUNDS,
+	PACK_LABEL,
+	PACK_SCENARIOS,
+	applyPack,
+	collectStateMarks,
+	collectTextSubjects,
+	fillStorage,
+	readMarkContrast,
+	readPack,
 	BUTTON_SCENARIOS,
 	ALERT_SCENARIOS,
 	COMPONENT_TABLES,
@@ -1495,6 +1506,148 @@ describe('applyTheme', () => {
 	})
 })
 
+describe('pack readings', () => {
+	it('applies and reads One Half through its Theme button and paints the declared body in each mode', async () => {
+		try {
+			expect(PACK_LABEL).toBe('One Half')
+			expect(PACK_BACKGROUNDS).toStrictEqual({
+				light: derived.light['--bs-body-bg'],
+				dark: derived.dark['--bs-body-bg'],
+			})
+			await buildShowcase()
+			await applyTheme('light')
+			// Excluded control: Bootstrap's own look reads no pack and paints none of the pack's bodies.
+			expect(readPack()).toBeUndefined()
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.light),
+			).toBe(false)
+			await applyPack(true)
+			expect(readPack()).toBe('one-half')
+			expect(readPressed(PACK_LABEL)).toBe(true)
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.light),
+			).toBe(true)
+			// A request that matches the pressed state presses nothing.
+			await applyPack(true)
+			expect(readPack()).toBe('one-half')
+			await applyTheme('dark')
+			expect(readPack()).toBe('one-half')
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS.dark),
+			).toBe(true)
+			await applyPack(false)
+			expect(readPack()).toBeUndefined()
+			expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS.dark),
+			).toBe(true)
+			await applyPack(false)
+			expect(readPack()).toBeUndefined()
+		} finally {
+			localStorage.removeItem('veneer.workbench.pack')
+			localStorage.removeItem('veneer.workbench.theme')
+			await parkShowcasePointer()
+		}
+	})
+
+	it('refuses to read or apply a pack on a page that renders no Theme button', async () => {
+		try {
+			expect(() => readPack()).toThrow('No interactive element has the accessible name "One Half"')
+			await expect(applyPack(true)).rejects.toThrow(
+				'No interactive element has the accessible name "One Half"',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('fills storage until a one-character key throws and frees it through the returned keys', () => {
+		const keys = fillStorage(localStorage)
+		try {
+			expect(keys.length).toBeGreaterThan(0)
+			expect(keys.every((key) => localStorage.getItem(key) !== null)).toBe(true)
+			expect(() => localStorage.setItem('Z', '')).toThrow('exceeded the quota')
+		} finally {
+			for (const key of keys) localStorage.removeItem(key)
+		}
+		// Control: with the fill removed, the same write is accepted.
+		localStorage.setItem('Z', '')
+		expect(localStorage.getItem('Z')).toBe('')
+		localStorage.removeItem('Z')
+	})
+})
+
+describe('sweep populations', () => {
+	it('collects each rendered element with its own text and leaves out the excluded subtrees', () => {
+		const root = render(
+			[
+				'<p>Harbor manifest</p>',
+				'<p><span>Berth 4</span></p>',
+				'<p> </p>',
+				'<p hidden>Hidden note</p>',
+				'<div aria-hidden="true"><span>Decorative</span></div>',
+				'<span class="visually-hidden">Screen reader note</span>',
+				'<button type="button" disabled>Disabled save</button>',
+				'<fieldset disabled><legend>Locked group</legend></fieldset>',
+				'<a href="#manifest" aria-disabled="true">Unavailable link</a>',
+				'<span class="disabled">Off</span>',
+				'<span class="placeholder">Loading</span>',
+				'<select aria-label="Pier"><option>North pier</option></select>',
+				'<div style="display: none">Undisplayed</div>',
+				'<figure class="card"><div class="card-body"><p>Example text</p></div></figure>',
+				'<section><nav aria-label="Breadcrumb"><a href="#reference">Reference</a></nav>',
+				'<figure class="card"><div class="card-body"><p>Specimen text</p></div>',
+				'<figcaption class="card-footer"><span>Caption title</span></figcaption></figure></section>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		expect(collectTextSubjects(root).map((element) => element.textContent)).toStrictEqual([
+			'Harbor manifest',
+			'Berth 4',
+			'Example text',
+			'Reference',
+			'Caption title',
+		])
+		const paragraph = requireValue(root.querySelector('p'))
+		expect(collectTextSubjects(paragraph)).toStrictEqual([paragraph])
+		// Admitted control: the excluded button joins the population once it is enabled.
+		const button = requireValue(root.querySelector('button'))
+		button.disabled = false
+		expect(collectTextSubjects(root)).toContain(button)
+	})
+
+	it('collects the rendered state marks and reads each paint against the surface behind it', () => {
+		const root = render(
+			[
+				'<div style="background: #ffffff; padding: 4px">',
+				'<ul class="nav nav-pills"><li><a class="nav-link active" href="#north" style="background: #0d6efd">North</a></li>',
+				'<li><a class="nav-link" href="#south">South</a></li></ul>',
+				'<input class="form-check-input" type="checkbox" checked aria-label="Checked" style="background-color: #0d6efd">',
+				'<input class="form-check-input" type="checkbox" aria-label="Unchecked">',
+				'<input class="form-check-input" type="checkbox" checked disabled aria-label="Disabled">',
+				'<input class="form-control is-invalid" aria-label="Invalid" style="border: 1px solid #dc3545">',
+				'<div class="list-group"><a class="list-group-item active" href="#faint" style="background: #e9ecef">Faint</a></div>',
+				'<p class="is-valid" hidden>Hidden valid</p>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const marks = collectStateMarks(root)
+		expect(marks.map((mark) => readName(mark))).toStrictEqual([
+			'North',
+			'Checked',
+			'Invalid',
+			'Faint',
+		])
+		const ratios = marks.map((mark) => Number(readMarkContrast(mark).toFixed(2)))
+		expect(ratios.slice(0, 3).every((ratio) => ratio >= 3)).toBe(true)
+		// Excluded control: a mark painted near its surface reads under the bar.
+		expect(ratios[3]).toBeLessThan(3)
+		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
+	})
+})
+
 describe('specimen readings', () => {
 	it('reads half-stage panel dimensions and detects a displaced center', () => {
 		const root = render(
@@ -2135,6 +2288,35 @@ describe('statechart tables', () => {
 			await parkShowcasePointer()
 		}
 	}, 30_000)
+
+	it('drives every pack row through the One Half and Dark buttons on the light-390 placement', async () => {
+		try {
+			expect(JOURNEY_PLACEMENTS.pack).toStrictEqual(['light-390'])
+			expect(
+				PACK_SCENARIOS.map(({ transition }) => [transition.from, transition.event, transition.to]),
+			).toStrictEqual([
+				['bootstrap', 'one-half', 'one-half'],
+				['one-half', 'one-half', 'bootstrap'],
+				['one-half', 'dark', 'one-half'],
+				['bootstrap', 'dark', 'bootstrap'],
+			])
+			await executeScenarios(PACK_SCENARIOS, buildShowcase)
+			expect(readPack()).toBeUndefined()
+			expect(readTheme()).toBe('dark')
+			// Excluded control: a row that claims the Dark button removes the pack names that row.
+			const row = requireValue(PACK_SCENARIOS[2])
+			await expect(
+				executeScenarios(
+					[{ ...row, transition: { ...row.transition, to: 'bootstrap' } }],
+					buildShowcase,
+				),
+			).rejects.toThrow(row.transition.name)
+		} finally {
+			localStorage.removeItem('veneer.workbench.pack')
+			localStorage.removeItem('veneer.workbench.theme')
+			await parkShowcasePointer()
+		}
+	}, 60_000)
 
 	it('names the row whose assertion reads a state the button did not reach', async () => {
 		try {

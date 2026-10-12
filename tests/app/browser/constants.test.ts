@@ -19,8 +19,10 @@ import {
 	NATIVE_GROUP,
 	OWNERSHIP,
 	PACKS,
+	PACK_STORAGE,
 	SECTIONS,
 	THEMES,
+	THEME_STORAGE,
 	TITLE,
 	VERSIONS,
 } from '../../../app/browser/constants.js'
@@ -383,15 +385,16 @@ describe('choices', () => {
 		expect(FILE_LIMITS).toEqual({ size: 5242880, count: 5, held: 10 })
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 70, step: 5 })
 	})
-	it('labels the color-mode buttons and titles the page', () => {
+	it('labels the color-mode and theme buttons, keys each choice apart, and titles the page', () => {
 		expect(THEMES).toStrictEqual([
 			{ value: 'light', label: 'Light' },
 			{ value: 'dark', label: 'Dark' },
 		])
-		expect(PACKS).toStrictEqual([
-			{ value: 'one-half-light', label: 'One Half Light' },
-			{ value: 'one-half-dark', label: 'One Half Dark' },
-		])
+		expect(PACKS).toStrictEqual([{ value: 'one-half', label: 'One Half' }])
+		expect(Object.isFrozen(PACKS)).toBe(true)
+		expect(Object.isFrozen(PACKS[0])).toBe(true)
+		expect(THEME_STORAGE).toBe('veneer.workbench.theme')
+		expect(PACK_STORAGE).toBe('veneer.workbench.pack')
 		expect(TITLE).toBe('Veneer showcase')
 		expect(DIALOG_STATUS).toStrictEqual({ open: 'Dialog is open.', close: 'Dialog is closed.' })
 		expect(Object.isFrozen(DIALOG_STATUS)).toBe(true)
@@ -400,29 +403,38 @@ describe('choices', () => {
 
 describe('showcase metadata', () => {
 	it('gives every group a nonblank lead and a shipped icon', () => {
-		for (const group of GROUPS) {
-			expect(group.lead.trim(), group.id).not.toBe('')
-			expect(Object.hasOwn(ICONS, group.icon), group.id).toBe(true)
-		}
-		expect(() => expect(Object.hasOwn(ICONS, 'veneer-absent')).toBe(true)).toThrow()
+		expect(GROUPS.filter((group) => group.lead.trim() === '').map(({ id }) => id)).toStrictEqual([])
+		expect(
+			GROUPS.filter((group) => !Object.hasOwn(ICONS, group.icon)).map(({ id }) => id),
+		).toStrictEqual([])
+		expect(() => expect(Object.hasOwn(ICONS, 'veneer-absent')).toBe(true)).toThrow(
+			'expected false to be true',
+		)
 	})
 
 	it('names real example exports, section links, icons, and storage boundaries', () => {
 		const sources = { veneer, form, table, workspace }
 		const ids = SECTIONS.map((section) => section.id)
+		expect(
+			EXAMPLE_SECTIONS.filter((example) => !Object.hasOwn(ICONS, example.icon)).map(({ id }) => id),
+		).toStrictEqual([])
 		for (const example of EXAMPLE_SECTIONS) {
-			expect(Object.hasOwn(ICONS, example.icon), example.id).toBe(true)
 			expect(example.scope).toBe(example.id === 'settings' ? 'device' : 'session')
 			expect(example.runs.length).toBeGreaterThan(0)
-			for (const run of example.runs) {
-				expect(Object.hasOwn(sources[run.source], run.name), run.name).toBe(true)
+			expect(
+				example.runs
+					.filter((run) => !Object.hasOwn(sources[run.source], run.name))
+					.map(({ name }) => name),
+			).toStrictEqual([])
+			for (const run of example.runs)
 				expect(Reflect.get(sources[run.source], run.name)).toBeTypeOf('function')
-			}
 			expect(example.links.length).toBeGreaterThan(0)
 			expect(example.links.filter((id) => !ids.includes(id))).toStrictEqual([])
 		}
-		expect(() => expect(Object.hasOwn(sources.veneer, 'veneerAbsent')).toBe(true)).toThrow()
-		expect(() => expect(ids).toContain('veneer-absent')).toThrow()
+		expect(() => expect(Object.hasOwn(sources.veneer, 'veneerAbsent')).toBe(true)).toThrow(
+			'expected false to be true',
+		)
+		expect(() => expect(ids).toContain('veneer-absent')).toThrow("to include 'veneer-absent'")
 	})
 
 	it('pins the visible versions to the installed manifests', () => {
@@ -440,7 +452,9 @@ describe('showcase metadata', () => {
 			bootstrap: requireValue(bootstrap['../../../node_modules/bootstrap/package.json']),
 			icons: requireValue(icons['../../../node_modules/bootstrap-icons/package.json']),
 		})
-		expect(() => expect({ ...VERSIONS, bootstrap: '0.0.0' }).toStrictEqual(VERSIONS)).toThrow()
+		expect(() => expect({ ...VERSIONS, bootstrap: '0.0.0' }).toStrictEqual(VERSIONS)).toThrow(
+			'to strictly equal',
+		)
 	})
 
 	it('lists the declared engine behaviors in module order without Backdrop or Swipe', () => {
@@ -449,6 +463,8 @@ describe('showcase metadata', () => {
 		).map((row) => row.module.toLowerCase())
 		expect(BEHAVIORS).toStrictEqual(modules)
 		expect(Object.isFrozen(BEHAVIORS)).toBe(true)
-		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow()
+		expect(() => expect([...BEHAVIORS, 'veneer-absent']).toStrictEqual(modules)).toThrow(
+			'to strictly equal',
+		)
 	})
 })

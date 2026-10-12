@@ -7,7 +7,6 @@ import type {
 	MatrixRow,
 	Owner,
 	Pack,
-	StoredTheme,
 	Theme,
 	Variant,
 	WakeReading,
@@ -186,43 +185,55 @@ export function parseUtility(
 }
 
 /**
- * Resolves a stored showcase appearance to a color mode and an optional theme pack.
+ * Resolves a stored or pressed color-mode value to the color mode it selects.
  *
- * @param value - The stored string, or `null` when nothing is stored.
- * @returns Light with no pack when the value is missing or unknown; the named color mode with no
- * pack for `light` and `dark`; the named pack with its scheme's color mode for a pack name.
+ * @param value - The stored or pressed string, or `null` when nothing is stored.
+ * @returns `dark` for `dark`, and `light` for every other value, a missing one included.
  *
  * @example
  * ```ts
- * resolveTheme('one-half-dark') // { mode: 'dark', pack: 'one-half-dark' }
- * resolveTheme(null) // { mode: 'light', pack: undefined }
+ * resolveTheme('dark') // 'dark'
+ * resolveTheme(null) // 'light'
  * ```
  */
-export function resolveTheme(value: string | null): StoredTheme {
-	if (value === 'one-half-dark') return { mode: 'dark', pack: 'one-half-dark' }
-	if (value === 'one-half-light') return { mode: 'light', pack: 'one-half-light' }
-	if (value === 'dark') return { mode: 'dark', pack: undefined }
-	return { mode: 'light', pack: undefined }
+export function resolveTheme(value: string | null): Theme {
+	return value === 'dark' ? 'dark' : 'light'
 }
 
 /**
- * Describes the selected color mode or theme pack as the status line reads it.
+ * Resolves a stored or pressed theme value to the theme pack it names.
  *
- * @param theme - The selected color mode, or the selected theme pack.
- * @returns The choice's button label, then `color mode`.
+ * @param value - The stored or pressed string, or `null` when nothing is stored.
+ * @returns The `PACKS` value equal to `value`, or `undefined` when no pack carries it.
+ *
+ * @example
+ * ```ts
+ * resolvePack('one-half') // 'one-half'
+ * resolvePack('one-half-dark') // undefined
+ * ```
+ */
+export function resolvePack(value: string | null): Pack | undefined {
+	return PACKS.find((choice) => choice.value === value)?.value
+}
+
+/**
+ * Describes the selected color mode and theme pack as the status line reads them.
+ *
+ * @param theme - The selected color mode.
+ * @param pack - The selected theme pack. Omit it when Bootstrap's own look applies.
+ * @returns The color mode's button label, then `color mode`, then `with the`, the pack's button
+ * label, and `theme` when a pack is given.
  *
  * @example
  * ```ts
  * describeState('dark') // 'Dark color mode'
- * describeState('one-half-light') // 'One Half Light color mode'
+ * describeState('light', 'one-half') // 'Light color mode with the One Half theme'
  * ```
  */
-export function describeState(theme: Theme | Pack): string {
-	const label =
-		THEMES.find((choice) => choice.value === theme)?.label ??
-		PACKS.find((choice) => choice.value === theme)?.label ??
-		theme
-	return `${label} color mode`
+export function describeState(theme: Theme, pack?: Pack): string {
+	const mode = `${THEMES.find((choice) => choice.value === theme)?.label ?? theme} color mode`
+	if (pack === undefined) return mode
+	return `${mode} with the ${PACKS.find((choice) => choice.value === pack)?.label ?? pack} theme`
 }
 
 /**

@@ -212,39 +212,55 @@ export const RECORDS_TEMPLATE = `
 </div>`
 
 /**
- * Holds the local file intake, its status, the external pane controls, and the direct splitter
- * anatomy.
+ * Holds the Files window: the intake band, the pane bar, and the splitter frame with the file list
+ * and the inspector.
  *
  * @remarks
- * The polite Files status sits directly under the intake and stays the template's one `output`.
+ * The whole window is the Intake host and carries no background utility, because a `bg-*` utility's
+ * important declaration would suppress the composable's over tint. The pane bar sits outside the
+ * collapsing pane, so Hide list and Show list stay reachable. The polite Files status takes the
+ * band's last row and stays the template's one `output`. `Files` swaps the frame between
+ * `ratio ratio-21x9` and `vh-100` per axis.
  */
 export const FILES_TEMPLATE = `
-<div class="border rounded-3 bg-body-tertiary p-3 p-lg-4 mb-3" data-vn-intake="files-input">
- <div class="d-flex gap-3">
-  <span class="fs-3 lh-1 text-body-secondary flex-shrink-0">${ICONS['folder2-open'] ?? ''}</span>
-  <div class="flex-grow-1">
-   <label class="form-label fw-semibold" for="files-input">Add files</label>
-   <input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help files-local">
-   <p id="files-help" class="form-text mb-2">PDF, PNG, JPEG, or plain text. Up to 5 MiB per file and 5 files per batch. Drop files here or choose them with Add files.</p>
-   <p id="files-local" class="small mb-0">Files stay on this page and are not uploaded. Reloading or resetting clears the list. Hold up to 10 files on this page.</p>
+<div class="border rounded-3 shadow-sm" data-vn-intake="files-input">
+ <div class="bg-body-tertiary border-bottom rounded-top-3 p-3">
+  <div class="row g-3 align-items-center">
+   <div class="col-12 col-md-7 col-xl-8">
+    <div class="d-flex align-items-center gap-3">
+     <span class="d-inline-flex flex-shrink-0 rounded-circle bg-primary-subtle text-primary-emphasis p-2 fs-4 lh-1">${ICONS['file-earmark-plus'] ?? ''}</span>
+     <div>
+      <label class="form-label fw-semibold mb-0" for="files-input">Add files</label>
+      <p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p>
+     </div>
+    </div>
+   </div>
+   <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-describedby="files-help"></div>
+   <div class="col-12"><output aria-label="Files status" class="d-block small" aria-live="polite">No files added.</output></div>
   </div>
  </div>
-</div>
-<output aria-label="Files status" class="d-block small mb-3" aria-live="polite">No files added.</output>
-<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="File workspace actions">
- <button type="button" class="btn btn-secondary" data-files-smaller>Smaller list</button>
- <button type="button" class="btn btn-secondary" data-files-larger>Larger list</button>
- <button type="button" class="btn btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
- <button type="button" class="btn btn-secondary ms-auto" data-files-reset>Reset</button>
-</div>
-<div class="ratio ratio-21x9" data-files-frame><div class="border rounded-3 bg-body" data-vn-splitter>
- <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
-  <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h5 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
-  <p class="text-body-secondary" data-files-empty>No files added. Choose or drop files to start.</p><ul class="list-unstyled mb-0" data-files-list></ul>
- </section></div>
- <div data-vn-separator aria-label="File list size"></div>
- <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h5 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Select a file to review its details.</p></div></section></div>
-</div></div>`
+ <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" role="group" aria-label="Panes">
+  <button type="button" class="btn btn-sm btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
+  <div class="d-flex gap-2" role="group" aria-label="List size">
+   <button type="button" class="btn btn-sm btn-secondary" data-files-smaller>Smaller list</button>
+   <button type="button" class="btn btn-sm btn-secondary" data-files-larger>Larger list</button>
+  </div>
+  <button type="button" class="btn btn-sm btn-link ms-auto" data-files-reset>Reset</button>
+ </div>
+ <div class="ratio ratio-21x9" data-files-frame><div class="h-100" data-vn-splitter>
+  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
+   <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
+   <div class="text-center py-4" data-files-empty>
+    <span class="d-block fs-2 lh-1 mb-2 text-body-secondary">${ICONS['folder2-open'] ?? ''}</span>
+    <p class="fw-semibold mb-1">No files yet</p>
+    <p class="small text-body-secondary mb-0">Drop files here or choose them with Add files.</p>
+   </div>
+   <ul class="list-unstyled vstack gap-1 mb-0" data-files-list></ul>
+  </section></div>
+  <div data-vn-separator aria-label="File list size"></div>
+  <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File details"><h2 class="h6 mb-3">File details</h2><div data-files-details><p class="text-body-secondary mb-0">Select a file to review its details.</p></div></section></div>
+ </div></div>
+</div>`
 
 /** Holds retained row controls whose labels are filled from record values. */
 export const RECORD_ROW_TEMPLATE = `<td><input type="checkbox" class="form-check-input" data-table-select></td><th scope="row"><span class="d-block text-nowrap" data-record-cell="title"></span><span class="d-block small fw-normal text-body-secondary" data-record-cell="id"></span></th><td data-record-cell="owner"></td><td><span class="d-inline-block rounded-pill px-2 py-1 small text-nowrap" data-record-cell="status"></span></td><td class="text-nowrap" data-record-cell="updated"></td><td class="text-end" data-record-cell="effort"></td><td><button type="button" class="btn btn-sm btn-secondary" data-table-expand>Details</button></td>`

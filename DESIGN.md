@@ -20,7 +20,7 @@ At 320 and 390 CSS px the navigation is a real modal Offcanvas drawer, Board col
 
 From md, the primary header links appear. At Bootstrap lg (992 px), the same navigation becomes a persistent sidebar on reference destinations; examples retain the complete container and Board columns expand. Opening the drawer and crossing lg must release its backdrop, focus trap, and body lock. Forms stay bounded independently of the comparison table. Long names wrap; native controls and action labels retain their font size.
 
-Visual acceptance requires captured light/dark, 1280/390 states plus focused 320 and lg-boundary readings. Source inspection alone does not establish acceptance.
+Visual acceptance requires captured light/dark, 1280/390 states, the One Half states in each of those variants, plus focused 320 and lg-boundary readings. Source inspection alone does not establish acceptance.
 
 Settings uses Workspace and Updates groups, an eight-column form and four-column device explanation from lg, paired fields from md, and stacked actions below sm. A short local-device explanation precedes the form. Ordinary feedback reserves a line; email reserves room for the combined model and native messages so validation keeps the first Save click stable. Longer errors expand without clipping. Native digest popup geometry remains platform-owned.
 

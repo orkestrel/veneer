@@ -1325,16 +1325,16 @@ export function createFooter(document: Document): HTMLElement {
  *
  * @param document - The document that owns the page.
  * @param theme - The selected color mode, pressed in the Color mode group.
- * @param pack - The selected theme pack, pressed in the Theme pack group. Omit it when no pack is selected.
+ * @param pack - The selected theme pack, pressed in the Theme group. Omit it when Bootstrap's own
+ * look applies.
  * @returns A detached `div` holding the page.
  *
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
- * Primary navigation from `md`, the Color mode group and the Theme pack group from
- * `createChoices`, the Contents button below `lg`, and the status line that reads `describeState`
- * for the pack when one is selected and for the color mode otherwise. Its only `.btn` elements are
- * the Color mode buttons, the Theme pack buttons, and Contents. The contents region
- * `section#contents` renders search
+ * Primary navigation from `md`, the Color mode group and the Theme group from `createChoices`, the
+ * Contents button below `lg`, and the status line that reads `describeState(theme, pack)`. Its only
+ * `.btn` elements are the Light and Dark buttons, the One Half button, and Contents. The contents
+ * region `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
@@ -1392,11 +1392,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 			`Bootstrap ${VERSIONS.bootstrap}`,
 		),
 	)
-	const controls = buildElement(
-		document,
-		'div',
-		'd-flex flex-wrap align-items-center column-gap-2 row-gap-2 ms-auto ms-md-0',
-	)
+	// gap-1 keeps the brand, the Light, Dark, and One Half choices, and Contents on one 390px row.
+	const controls = buildElement(document, 'div', 'd-flex align-items-center gap-1 ms-auto ms-md-0')
 	const disclosure = buildElement(document, 'div', 'd-lg-none')
 	const summary = buildElement(
 		document,
@@ -1410,12 +1407,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	summary.setAttribute('data-bs-toggle', 'offcanvas')
 	summary.setAttribute('data-bs-target', '#contents-panel')
 	disclosure.append(summary)
-	const status = buildElement(document, 'p', 'visually-hidden', describeState(pack ?? theme))
+	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme, pack))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(
 		createChoices(document, 'Color mode', THEMES, theme, theme),
-		createChoices(document, 'Theme pack', PACKS, pack, theme),
+		createChoices(document, 'Theme', PACKS, pack, theme),
 		disclosure,
 		status,
 	)
@@ -1442,6 +1439,9 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	header.append(bar)
 
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 mt-5')
+	// The hook lets an arrival read where the content starts at rest, so a carrier lands with the
+	// same clearance under the banner that the page shows before any scroll.
+	body.setAttribute('data-workbench-body', '')
 	// From lg the row's 3rem vertical gutter pulls the row up by the rail's clearance band while
 	// the main column keeps the gutter's offset and the rail column drops it, so the band sits under
 	// the banner even at the top of the page and the rail's content aligns with the main content.

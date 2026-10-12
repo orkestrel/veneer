@@ -10,7 +10,7 @@ Empty hash and #overview show the opening and the shared Board. #board shows tha
 
 The skip link focuses the active main region without changing destinations. A section-local anchor resolves its owning destination. Malformed or unknown fragments show an explicit missing-destination page with Overview and Reference recovery links. Route projection settles departing overlays before hiding their owners and releases acquired fullscreen or wake resources through their controllers. In-app navigation preserves mounted drafts and session models without an unsaved-loss prompt.
 
-Light and Dark act immediately and persist locally when storage is available. A storage refusal preserves the usable current mode and reports that it could not be remembered. English is the interface locale. Native select popups use operating-system presentation.
+Light and Dark act immediately and persist locally when storage is available. One Half acts immediately beside either mode and persists on its own. A storage refusal preserves the usable current choice and reports that it could not be remembered. English is the interface locale. Native select popups use operating-system presentation.
 
 Use native links for navigation and buttons for actions. Keep visible focus and labels. Each task owns a stable polite output for success or recoverable failure. Invalid fields retain input, expose associated text errors, and receive focus after a rejected submission. No browser alert, confirm, or prompt is used.
 

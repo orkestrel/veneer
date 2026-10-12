@@ -4,7 +4,7 @@
 			<div class="card-body vstack row-gap-3">
 				<div>
 					<label for="select-port" class="form-label">Destination port</label>
-					<select class="form-select" id="select-port">
+					<select class="form-select" id="select-port" autocomplete="off">
 						<option selected>Rotterdam</option>
 						<option>Gdańsk</option>
 						<option>Lisbon</option>
@@ -21,15 +21,23 @@
 		<figure id="select-sizes" class="card flex-fill mb-0" aria-labelledby="select-sizes-title">
 			<div class="card-body vstack row-gap-3">
 				<div class="vstack gap-2">
-					<select class="form-select form-select-lg" aria-label="Large service level">
+					<select
+						class="form-select form-select-lg"
+						aria-label="Large service level"
+						autocomplete="off"
+					>
 						<option selected>Express</option>
 						<option>Standard</option>
 					</select>
-					<select class="form-select" aria-label="Service level">
+					<select class="form-select" aria-label="Service level" autocomplete="off">
 						<option selected>Standard</option>
 						<option>Express</option>
 					</select>
-					<select class="form-select form-select-sm" aria-label="Small service level">
+					<select
+						class="form-select form-select-sm"
+						aria-label="Small service level"
+						autocomplete="off"
+					>
 						<option selected>Economy</option>
 						<option>Standard</option>
 					</select>
@@ -50,7 +58,7 @@
 			<div class="card-body vstack row-gap-3">
 				<div>
 					<label for="select-carriers" class="form-label">Preferred carriers</label>
-					<select class="form-select" id="select-carriers" multiple size="4">
+					<select class="form-select" id="select-carriers" multiple size="4" autocomplete="off">
 						<option selected>Northgate Haulage</option>
 						<option>Brightwater Lines</option>
 						<option selected>Coastline Cargo</option>
@@ -73,7 +81,7 @@
 			<div class="card-body vstack row-gap-3">
 				<div>
 					<label for="select-region" class="form-label">Customs region</label>
-					<select class="form-select" id="select-region" disabled>
+					<select class="form-select" id="select-region" disabled autocomplete="off">
 						<option selected>European Union</option>
 					</select>
 				</div>

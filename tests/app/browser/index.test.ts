@@ -36,6 +36,7 @@ describe('app browser entry', () => {
 			'ENGINE_SECTION',
 			'EXAMPLE_SECTIONS',
 			'FILES_TEMPLATE',
+			'FILE_KINDS',
 			'FILE_LIMITS',
 			'FILE_PANES',
 			'FLUID_TEMPLATES',
@@ -55,6 +56,7 @@ describe('app browser entry', () => {
 			'NATIVE_GROUP',
 			'OWNERSHIP',
 			'PACKS',
+			'PACK_STORAGE',
 			'PAGE_FRAGMENTS',
 			'PAGE_GROUP',
 			'PAGE_SECTIONS',
@@ -115,6 +117,7 @@ describe('app browser entry', () => {
 			'renderRecordDetail',
 			'renderRecordRow',
 			'renderWakeReading',
+			'resolvePack',
 			'resolveTheme',
 			'selectSurface',
 		])

@@ -1,6 +1,6 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
-import appSheet from '../../../app/browser/styles.css?raw'
+import appSheet from '../../../dist/src/styles/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import {
 	mount,
@@ -22,6 +22,7 @@ import {
 	GROUPS,
 	NAMED_TEMPLATES,
 	OWNERSHIP,
+	PAGE_SECTIONS,
 	SECTIONS,
 	SPECIMEN_IMAGE,
 	THEMES,
@@ -871,7 +872,12 @@ describe('createShell', () => {
 			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
-			expect(controls).toHaveLength(5)
+			expect(controls.map((control) => control.textContent)).toStrictEqual([
+				'Light',
+				'Dark',
+				'One Half',
+				'Contents',
+			])
 			for (const control of controls) {
 				expect(control.className).toBe(
 					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
@@ -885,21 +891,41 @@ describe('createShell', () => {
 		}
 	})
 
-	it('presses a theme pack together with its scheme', () => {
-		const page = mount(createShell(document, 'dark', 'one-half-dark'))
+	it('presses One Half when the pack is selected', () => {
+		const page = mount(createShell(document, 'dark', 'one-half'))
+		// Control: the same shell without the pack presses the color mode alone.
+		const plain = mount(createShell(document, 'dark'))
 		try {
 			expect(
 				[...page.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
 					button.getAttribute('value'),
 				),
-			).toStrictEqual(['dark', 'one-half-dark'])
-			expect(page.querySelector('[role="status"]')?.textContent).toBe('One Half Dark color mode')
+			).toStrictEqual(['dark', 'one-half'])
+			expect(
+				[...plain.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
+					button.getAttribute('value'),
+				),
+			).toStrictEqual(['dark'])
+			expect(
+				[...page.querySelectorAll('header [role="group"]')].map((group) =>
+					group.getAttribute('aria-label'),
+				),
+			).toStrictEqual(['Color mode', 'Theme'])
+			expect(page.querySelector('[role="status"]')?.textContent).toBe(
+				'Dark color mode with the One Half theme',
+			)
+			expect(plain.querySelector('[role="status"]')?.textContent).toBe('Dark color mode')
 			for (const control of page.querySelectorAll('header .btn')) {
 				expect(control.classList.contains('btn-outline-light')).toBe(true)
 				expect(control.classList.contains('btn-outline-dark')).toBe(false)
 			}
+			const controls = requireValue(
+				page.querySelector('header [aria-label="Color mode"]')?.parentElement,
+			)
+			expect(controls.className).toBe('d-flex align-items-center gap-1 ms-auto ms-md-0')
 		} finally {
 			page.remove()
+			plain.remove()
 		}
 	})
 
@@ -912,18 +938,18 @@ describe('createShell', () => {
 			expect(skip.classList.contains('visually-hidden-focusable')).toBe(true)
 			const header = requireValue(host.querySelector('header'))
 			expect(readRole(header)).toBe('banner')
-			expect(readName(requireValue(header.querySelector('a')))).toBe('Veneer')
-			expect(header.querySelector('svg.bi-box-seam')).not.toBeNull()
+			expect(readName(requireValue(header.querySelector('a[href="#overview"]')))).toBe('Veneer')
+			expect(header.querySelector('svg.bi-layers-half')).not.toBeNull()
 			expect(
 				[...header.querySelectorAll('[aria-label="Color mode"] button')].map((button) =>
 					readName(button),
 				),
 			).toStrictEqual(['Light', 'Dark'])
 			expect(
-				[...header.querySelectorAll('[aria-label="Theme pack"] button')].map((button) =>
+				[...header.querySelectorAll('[aria-label="Theme"] button')].map((button) =>
 					readName(button),
 				),
-			).toStrictEqual(['One Half Light', 'One Half Dark'])
+			).toStrictEqual(['One Half'])
 			expect(header.querySelector('[role=status]')?.textContent).toBe('Light color mode')
 			const trigger = requireValue(header.querySelector('[data-bs-toggle=offcanvas]'))
 			expect(readName(trigger)).toBe('Contents')
@@ -937,6 +963,7 @@ describe('createShell', () => {
 				'#overview',
 				...EXAMPLE_SECTIONS.map((section) => '#' + section.id),
 				'#reference',
+				...PAGE_SECTIONS.map((section) => '#' + section.id),
 				...SECTIONS.map((section) => '#' + section.id),
 			])
 			const main = requireValue(host.querySelector('main'))

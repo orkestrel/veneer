@@ -12,6 +12,7 @@ import {
 	describeFileRefusal,
 	describeState,
 	describeWakeRefusal,
+	resolvePack,
 	resolveTheme,
 	matchOwner,
 	parseUtility,
@@ -215,26 +216,29 @@ describe('parseUtility', () => {
 })
 
 describe('resolveTheme', () => {
-	it('keeps a color mode, selects a pack with its scheme, and falls back to light', () => {
-		expect(resolveTheme(null)).toStrictEqual({ mode: 'light', pack: undefined })
-		expect(resolveTheme('')).toStrictEqual({ mode: 'light', pack: undefined })
-		expect(resolveTheme('light')).toStrictEqual({ mode: 'light', pack: undefined })
-		expect(resolveTheme('dark')).toStrictEqual({ mode: 'dark', pack: undefined })
-		expect(resolveTheme('one-half-light')).toStrictEqual({
-			mode: 'light',
-			pack: 'one-half-light',
-		})
-		expect(resolveTheme('one-half-dark')).toStrictEqual({ mode: 'dark', pack: 'one-half-dark' })
-		expect(resolveTheme('blueprint')).toStrictEqual({ mode: 'light', pack: undefined })
+	it('selects dark for dark alone and light for every other stored value', () => {
+		expect(resolveTheme('dark')).toBe('dark')
+		expect(resolveTheme('light')).toBe('light')
+		for (const value of [null, '', 'Dark', 'one-half', 'one-half-dark'])
+			expect(resolveTheme(value)).toBe('light')
+	})
+})
+
+describe('resolvePack', () => {
+	it('names One Half for its value alone and no pack for every other stored value', () => {
+		expect(resolvePack('one-half')).toBe('one-half')
+		for (const value of [null, '', 'One Half', 'one-half-light', 'one-half-dark', 'bootstrap'])
+			expect(resolvePack(value)).toBeUndefined()
 	})
 })
 
 describe('describeState', () => {
-	it('names the color mode or theme pack by its button label', () => {
+	it('names the color mode by its button label and adds the theme only when a pack applies', () => {
 		expect(describeState('light')).toBe('Light color mode')
 		expect(describeState('dark')).toBe('Dark color mode')
-		expect(describeState('one-half-light')).toBe('One Half Light color mode')
-		expect(describeState('one-half-dark')).toBe('One Half Dark color mode')
+		expect(describeState('light', 'one-half')).toBe('Light color mode with the One Half theme')
+		expect(describeState('dark', 'one-half')).toBe('Dark color mode with the One Half theme')
+		expect(describeState('dark', undefined)).toBe('Dark color mode')
 	})
 })
 
