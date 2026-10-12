@@ -4,6 +4,7 @@ import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import appSheet from '../../../app/browser/styles.css?raw'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	removeDatabase,
 	buildContrast,
 	clickAccessible,
 	pressKeys,
@@ -24,7 +25,6 @@ import {
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
-	deletePreferenceFixture,
 	holdPreferenceFixture,
 	openPreferenceFixture,
 	writePreferenceFixture,
@@ -148,7 +148,7 @@ describe('Settings', () => {
 					'Retained retry draft',
 				)
 			}
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 			const reader = new Preferences(database)
 			try {
 				expect(await reader.read()).toBeUndefined()
@@ -158,7 +158,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -177,7 +177,7 @@ describe('Settings', () => {
 			await clickAccessible('Digest cadence')
 			expect(original.values.email).toBeUndefined()
 			expect(original.touched.has('email')).toBe(true)
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 			await writePreferenceFixture(database, {
 				id: 'workspace',
 				version: 1,
@@ -235,7 +235,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -251,7 +251,7 @@ describe('Settings', () => {
 			await settings.ready
 			const fallback = requireValue(settings.document)
 			await typeAccessible('Workspace display name (required)', 'Recovery draft')
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 			await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 			await clickAccessible('Retry')
 			await waitForCondition(
@@ -270,7 +270,7 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -285,7 +285,7 @@ describe('Settings', () => {
 			await settings.ready
 			const fallback = requireValue(settings.document)
 			expect(fallback.dirty).toBe(false)
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 			await writePreferenceFixture(database, {
 				id: 'workspace',
 				version: 1,
@@ -310,7 +310,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -389,7 +389,7 @@ describe('Settings', () => {
 			if (original.theme === null) document.documentElement.removeAttribute('data-bs-theme')
 			else document.documentElement.setAttribute('data-bs-theme', original.theme)
 			await page.viewport(original.width, original.height)
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -450,7 +450,7 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -494,7 +494,7 @@ describe('Settings', () => {
 			await block.done
 			settings.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -545,7 +545,7 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -570,7 +570,7 @@ describe('Settings', () => {
 				() => host.textContent?.includes('Changes could not be saved on this device') === true,
 			)
 			expect(settings.document?.dirty).toBe(true)
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 			await userEvent.fill(
 				requireValue(host.querySelector<HTMLInputElement>('[name=name]')),
 				'Current retry',
@@ -585,7 +585,7 @@ describe('Settings', () => {
 		} finally {
 			settings.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -634,7 +634,7 @@ describe('Settings', () => {
 			settings.destroy()
 			other.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -699,7 +699,7 @@ describe('Settings', () => {
 			style.remove()
 			if (prior === null) document.documentElement.removeAttribute('data-bs-theme')
 			else document.documentElement.setAttribute('data-bs-theme', prior)
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 
@@ -733,7 +733,7 @@ describe('Settings', () => {
 			settings.destroy()
 			reader.destroy()
 			host.remove()
-			await deletePreferenceFixture(database)
+			await removeDatabase(database)
 		}
 	})
 })

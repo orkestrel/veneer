@@ -6,6 +6,7 @@ import {
 	waitForText,
 } from '@orkestrel/test'
 import {
+	removeDatabase,
 	MEDIA_STAGE,
 	releaseMedia,
 	buildCensus,
@@ -122,7 +123,6 @@ import {
 	releaseNativeDrag,
 	releaseTouch,
 	readCDPField,
-	deletePreferenceFixture,
 	holdPreferenceFixture,
 	openPreferenceFixture,
 	writePreferenceFixture,
@@ -1613,7 +1613,7 @@ describe('showcase journeys', () => {
 	})
 
 	it('completes a pending Settings receipt offscreen without acknowledging newer edits or taking focus', async () => {
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
 		const block = await holdPreferenceFixture(PREFERENCES_DATABASE)
@@ -1661,7 +1661,7 @@ describe('showcase journeys', () => {
 			block.release()
 			await block.done
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 
@@ -2968,7 +2968,7 @@ describe('showcase journeys', () => {
 
 	it('transports Settings through pending and cancellation without discarding the current draft', async () => {
 		const start = JOURNAL.steps.length
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
 		const block = await holdPreferenceFixture(PREFERENCES_DATABASE)
@@ -3059,13 +3059,13 @@ describe('showcase journeys', () => {
 			block.release()
 			await block.done
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 
 	it('transports Settings through a real competing revision and explicit reload', async () => {
 		const start = JOURNAL.steps.length
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		await buildJourney(OWN, false)
 		await clickContents('Settings')
 		const other = new Preferences()
@@ -3158,12 +3158,12 @@ describe('showcase journeys', () => {
 		} finally {
 			other.destroy()
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 
 	it('transports unavailable Settings through native editing, save refusal and Retry without losing the draft', async () => {
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		const foreign = await openPreferenceFixture(PREFERENCES_DATABASE, 'id', 2)
 		foreign.close()
 		const reader = new Preferences(PREFERENCES_DATABASE)
@@ -3189,7 +3189,7 @@ describe('showcase journeys', () => {
 				'Device storage is unavailable.',
 			)
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 			await clickAccessible('Retry')
 			await waitForText(
 				'storage Retry preserves the unsaved draft',
@@ -3212,13 +3212,13 @@ describe('showcase journeys', () => {
 		} finally {
 			reader.destroy()
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 
 	it('transports Settings through actual transaction failure and visible Retry', async () => {
 		const start = JOURNAL.steps.length
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		const foreign = await openPreferenceFixture(PREFERENCES_DATABASE, 'foreign')
 		foreign.close()
 		try {
@@ -3260,7 +3260,7 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-error')
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 			await page
 				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 				.fill('Current retry')
@@ -3306,13 +3306,13 @@ describe('showcase journeys', () => {
 			for (const step of JOURNAL.steps.slice(start)) expect(step.result.trim()).not.toBe('')
 		} finally {
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 
 	it('transports Settings through malformed storage and explicit recovery', async () => {
 		const start = JOURNAL.steps.length
-		await deletePreferenceFixture(PREFERENCES_DATABASE)
+		await removeDatabase(PREFERENCES_DATABASE)
 		await writePreferenceFixture(PREFERENCES_DATABASE, { id: 'workspace', version: 99 })
 		try {
 			await buildJourney(OWN, false)
@@ -3386,7 +3386,7 @@ describe('showcase journeys', () => {
 			proven.add('Transport')
 		} finally {
 			destroyShowcase()
-			await deletePreferenceFixture(PREFERENCES_DATABASE)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
 

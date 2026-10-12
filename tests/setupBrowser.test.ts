@@ -12,7 +12,6 @@ import {
 import {
 	openPreferenceFixture,
 	writePreferenceFixture,
-	deletePreferenceFixture,
 	holdPreferenceFixture,
 	renderDragGroup,
 	DragReaction,
@@ -72,6 +71,7 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	removeDatabase,
 	MEDIA_STAGE,
 	stageMedia,
 	pressKeys,
@@ -199,7 +199,7 @@ describe('preference fixtures', () => {
 			block.release()
 			await block.done
 			connection.close()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 })

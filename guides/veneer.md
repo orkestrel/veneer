@@ -2868,7 +2868,7 @@ arrivals cannot apply their focus change. See the
 [navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
 fullscreen, and offscreen-save cases. The redesign, grouped movement, and Workspace composition
 are locally accepted through independent review, native journeys, ordinary-project verification,
-and rebuilt standalone pages. See the dated [acceptance evidence](../AUDIT.md#grouped-movement-and-workspace--2026-10-12)
+and rebuilt standalone pages. See the dated [acceptance evidence](../AUDIT.md)
 for the failed invocations, passing recovery, and physical-input limits. Registry publication
 remains deferred.
 

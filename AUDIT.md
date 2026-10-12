@@ -44,6 +44,16 @@ Both standalone pages rebuilt successfully. The browser page is 1,215,827 bytes,
 
 The app-only Workspace development dependency is pinned to `0.0.12`. Installed local Form, Table, and Test candidates remain preserved. Documents adds application composition without a published Workspace wrapper. Persistence, directories, native file-content import, and Workspace batch transactions remain outside this phase. Pure-style additions follow the engine work; registry integration and publication remain deferred.
 
+## Engine debrief — 2026-10-12
+
+Independent subjective and objective debrief lanes confirmed that the agreed engine scope is complete. The guide's pending-acceptance sentence was stale and is corrected. Reviewed application of enterprise-veneer remains accepted; its formal unaided field trials and next-use accounting proof remain open alongside deferred propagation and publication. ROADMAP.md carries those obligations separately from the completed engine and the next styles phase.
+
+The debrief removed a preferences-database teardown helper duplicated by the installed Test package. Consumers import the shared deletion primitive directly; their assertions and cleanup order remain intact. Independent scoped format, lint, root types, and browser-app types passed. Guide proofs passed 20, Preferences/Settings passed 20, browser setup passed 118, and Settings journeys passed 34 across all four variants, with 364 tests outside the selector. The remaining-stage chain exited 0 uncapped in 132,204 ms. The browser setup error log is an intentional broken-statechart control. This is scoped cleanup verification, not another full-suite run.
+
+The initial verifier compared against an obsolete showcase identity, and its successor misconstructed a Node command; neither establishes an engine failure. The subsequent guide run failed one relative-link assertion with 19 passes. Correcting that link produced 20 passes under the same command. Earlier failures remain recorded. Candidate snapshot verification passed, and both standalone hashes remain those of the accepted grouped phase. No runtime source, package dependency, or showcase byte changed during the debrief.
+
+Historical dirty worktrees have byte-verified recovery commits under the local Git namespace `refs/archive/veneer-debrief-2026-10-12/`. These snapshots preserve superseded authored work; they are not missing integration work. The cleanup retains the final capture portfolio and the exact candidate and field evidence needed by the open release/skill carriers. The recorded preview process was stopped after inspection; the committed standalone pages remain available.
+
 ## Dependency repair
 
 The requested upgrades remain: `@orkestrel/scaffold` resolves to `0.0.99`, and `bootstrap-icons` is pinned to `1.13.2`. The initial install completed but reported a blocked install script and 7 audit findings: 3 high and 4 moderate. A clean `npm ci` completes without the blocked-script warning and reports 4 moderate findings, with no high findings. `npm audit --omit=dev` reports none. These are measurements on Node `24.21.0` and npm `12.0.2` on this date. The repair addresses the following causes.

@@ -7083,18 +7083,6 @@ export function openPreferenceFixture(
 	})
 }
 
-/** Removes a test-owned database after every owner has closed its connection. */
-export function deletePreferenceFixture(name: string): Promise<void> {
-	return new Promise((resolve, reject) => {
-		const request = indexedDB.deleteDatabase(name)
-		request.addEventListener('success', () => resolve())
-		request.addEventListener('error', () => reject(request.error))
-		request.addEventListener('blocked', () =>
-			reject(new Error('Preference fixture still has an open connection')),
-		)
-	})
-}
-
 /** Stores untrusted fixture data through the browser's actual structured-clone boundary. */
 export async function writePreferenceFixture(name: string, value: unknown): Promise<void> {
 	const database = await openPreferenceFixture(name)

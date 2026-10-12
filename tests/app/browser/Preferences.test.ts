@@ -1,8 +1,8 @@
 import type { PreferenceWrite } from '../../../app/browser/types.js'
+import { removeDatabase } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
-	deletePreferenceFixture,
 	holdPreferenceFixture,
 	openPreferenceFixture,
 	writePreferenceFixture,
@@ -42,7 +42,7 @@ describe('Preferences', () => {
 		} finally {
 			first.destroy()
 			second.destroy()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 
@@ -83,7 +83,7 @@ describe('Preferences', () => {
 			).rejects.toMatchObject({ code: 'invalid' })
 		} finally {
 			preferences.destroy()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 
@@ -118,7 +118,7 @@ describe('Preferences', () => {
 			block.release()
 			await block.done
 			preferences.destroy()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 
@@ -140,11 +140,11 @@ describe('Preferences', () => {
 		} satisfies PreferenceWrite
 		try {
 			await expect(preferences.save(input)).rejects.toMatchObject({ name: 'DataError' })
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 			expect((await preferences.save(input)).values.name).toBe('Retry')
 		} finally {
 			preferences.destroy()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 
@@ -176,7 +176,7 @@ describe('Preferences', () => {
 			block.release()
 			await block.done
 			preferences.destroy()
-			await deletePreferenceFixture(name)
+			await removeDatabase(name)
 		}
 	})
 })
