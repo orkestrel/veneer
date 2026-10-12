@@ -1477,8 +1477,10 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const search = buildElement(document, 'input', 'form-control')
 	search.id = 'contents-search'
 	search.type = 'search'
+	search.name = 'query'
+	search.autocomplete = 'off'
 	searchGroup.append(searchIcon, search)
-	const clear = buildElement(document, 'button', 'btn btn-sm btn-secondary mt-2', 'Clear search')
+	const clear = buildElement(document, 'button', 'btn btn-sm btn-secondary mt-2', 'Clear')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
 	clear.hidden = true

@@ -1,5 +1,6 @@
-// Tokens declares only the shared layer order, so this sheet carries no styles defaults.
-@use '../tokens';
+// The switch keeps the styles sheet's root defaults out of this sheet; tokens still opens it with the order.
+@use '../tokens' with (
+	$defaults: false
+);
 @use 'default';
-@use 'one-half-light';
-@use 'one-half-dark';
+@use 'one-half';

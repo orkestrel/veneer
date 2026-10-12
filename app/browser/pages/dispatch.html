@@ -1,43 +1,49 @@
 <nav
-	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	class="bg-body-tertiary border-bottom rounded-top-3"
 	aria-label="Harborline Dispatch"
 	data-dispatch-bar
 >
-	<div class="container-fluid gap-2">
-		<a class="navbar-brand d-flex align-items-center gap-2 text-wrap" href="#dispatch"
-			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
-				><span data-workbench-icon="truck"></span></span
-			>Harborline Dispatch</a
-		>
-		<button
-			class="btn btn-sm btn-secondary d-lg-none ms-auto"
-			type="button"
-			data-bs-toggle="offcanvas"
-			data-bs-target="#dispatch-sidebar"
-			aria-controls="dispatch-sidebar"
-			data-dispatch-menu
-		>
-			Menu
-		</button>
-		<div class="dropdown ms-lg-auto" data-dispatch-goto>
-			<button
-				class="btn btn-sm btn-secondary dropdown-toggle"
-				type="button"
-				data-bs-toggle="dropdown"
-				aria-expanded="false"
+	<div class="row g-0 align-items-center">
+		<div class="col col-lg-3 d-flex align-items-center gap-2 ps-3 pe-2 px-lg-3 py-2">
+			<a
+				class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
+				href="#dispatch"
+				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+					><span data-workbench-icon="truck"></span></span
+				>Harborline Dispatch</a
 			>
-				Go to
+			<button
+				class="btn btn-sm btn-secondary d-lg-none ms-auto"
+				type="button"
+				data-bs-toggle="offcanvas"
+				data-bs-target="#dispatch-sidebar"
+				aria-controls="dispatch-sidebar"
+				data-dispatch-menu
+			>
+				Menu
 			</button>
-			<ul class="dropdown-menu dropdown-menu-end">
-				<li><a class="dropdown-item" href="#mail">Mail</a></li>
-				<li><a class="dropdown-item" href="#accounts">Accounts</a></li>
-				<li><a class="dropdown-item" href="#article">Article</a></li>
-			</ul>
+		</div>
+		<div class="col-auto col-lg-9 d-flex justify-content-end ps-0 pe-3 px-lg-4 py-2">
+			<div class="dropdown" data-dispatch-goto>
+				<button
+					class="btn btn-sm btn-secondary dropdown-toggle"
+					type="button"
+					data-bs-toggle="dropdown"
+					aria-expanded="false"
+				>
+					Go to
+				</button>
+				<ul class="dropdown-menu dropdown-menu-end">
+					<li><a class="dropdown-item" href="#mail">Mail</a></li>
+					<li><a class="dropdown-item" href="#accounts">Accounts</a></li>
+					<li><a class="dropdown-item" href="#article">Article</a></li>
+				</ul>
+			</div>
 		</div>
 	</div>
 </nav>
 <div class="row g-0">
-	<div class="col-lg-3 col-xl-2 border-end">
+	<div class="col-lg-3 border-end">
 		<div
 			class="offcanvas-lg offcanvas-start"
 			id="dispatch-sidebar"
@@ -136,7 +142,7 @@
 			</div>
 		</div>
 	</div>
-	<div class="col-lg-9 col-xl-10 p-3 p-lg-4">
+	<div class="col-lg-9 p-3 p-lg-4">
 		<output
 			class="d-block small mb-3"
 			aria-label="Dispatch status"
@@ -144,7 +150,7 @@
 			data-dispatch-statusline
 			>Showing today's figures.</output
 		>
-		<div class="tab-content">
+		<div class="tab-content level">
 			<section
 				class="tab-pane fade show active"
 				id="dispatch-overview"
@@ -159,6 +165,7 @@
 						><select
 							class="form-select form-select-sm w-auto"
 							id="dispatch-period"
+							autocomplete="off"
 							data-dispatch-period
 						>
 							<option value="today">Today</option>
@@ -174,7 +181,7 @@
 								<div class="d-flex align-items-center gap-2 mb-2">
 									<h3 class="h6 mb-0">Shipments out</h3>
 									<button
-										class="btn btn-link p-0 d-inline-flex"
+										class="btn btn-link p-0 d-inline-flex text-decoration-none"
 										type="button"
 										data-bs-toggle="tooltip"
 										data-bs-title="Shipments that left a Harborline dock in the period."
@@ -194,7 +201,7 @@
 								<div class="d-flex align-items-center gap-2 mb-2">
 									<h3 class="h6 mb-0">On time</h3>
 									<button
-										class="btn btn-link p-0 d-inline-flex"
+										class="btn btn-link p-0 d-inline-flex text-decoration-none"
 										type="button"
 										data-bs-toggle="tooltip"
 										data-bs-title="Delivered shipments that arrived by their ETA."
@@ -214,7 +221,7 @@
 								<div class="d-flex align-items-center gap-2 mb-2">
 									<h3 class="h6 mb-0">Open exceptions</h3>
 									<button
-										class="btn btn-link p-0 d-inline-flex"
+										class="btn btn-link p-0 d-inline-flex text-decoration-none"
 										type="button"
 										data-bs-toggle="tooltip"
 										data-bs-title="Exceptions waiting for someone to resolve them."
@@ -234,7 +241,7 @@
 								<div class="d-flex align-items-center gap-2 mb-2">
 									<h3 class="h6 mb-0">Parcels</h3>
 									<button
-										class="btn btn-link p-0 d-inline-flex"
+										class="btn btn-link p-0 d-inline-flex text-decoration-none"
 										type="button"
 										data-bs-toggle="tooltip"
 										data-bs-title="Parcels carried by the shipments in the period."
@@ -286,13 +293,19 @@
 							class="form-control"
 							id="dispatch-search"
 							type="search"
+							autocomplete="off"
 							aria-describedby="dispatch-search-help"
 							data-dispatch-search
 						/>
 					</div>
 					<div class="col-12 col-md">
 						<label class="form-label" for="dispatch-status">Status</label
-						><select class="form-select" id="dispatch-status" data-dispatch-status>
+						><select
+							class="form-select"
+							id="dispatch-status"
+							autocomplete="off"
+							data-dispatch-status
+						>
 							<option value="">All statuses</option>
 							<option>In transit</option>
 							<option>Delayed</option>
@@ -301,9 +314,7 @@
 						</select>
 					</div>
 					<div class="col-12 col-md-auto">
-						<button class="btn btn-secondary" type="button" data-dispatch-clear>
-							Clear filters
-						</button>
+						<button class="btn btn-secondary" type="button" data-dispatch-clear>Clear</button>
 					</div>
 				</div>
 				<p class="form-text d-flex flex-wrap column-gap-3 mb-3">
@@ -395,7 +406,7 @@
 					</table>
 				</div>
 				<p class="bg-body-tertiary rounded-3 p-3 mt-3 mb-0" data-dispatch-empty hidden>
-					No shipments match these filters. Clear filters to see every shipment.
+					No shipments match these filters. Clear the filters to see every shipment.
 				</p>
 				<nav
 					class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3"
@@ -448,8 +459,8 @@
 	<td class="text-nowrap"><time data-dispatch-cell="ship"></time></td>
 	<td class="text-nowrap"><time data-dispatch-cell="eta"></time></td>
 	<td class="text-end" data-dispatch-cell="parcels"></td>
-	<td>
-		<div class="dropdown">
+	<td class="text-nowrap">
+		<div class="dropdown d-inline-block">
 			<button
 				class="btn btn-sm btn-secondary dropdown-toggle"
 				type="button"
@@ -464,13 +475,11 @@
 						Mark delivered
 					</button>
 				</li>
-				<li>
-					<button class="dropdown-item" type="button" command="--copy" data-dispatch-copy>
-						Copy tracking number
-					</button>
-				</li>
 			</ul>
 		</div>
+		<button class="btn btn-sm btn-link ms-2" type="button" command="--copy" data-dispatch-copy>
+			Copy<span class="visually-hidden" data-dispatch-copy-subject></span></button
+		><output class="small text-body-secondary ms-2" aria-live="polite"></output>
 	</td>
 </template>
 <template data-dispatch-route>

@@ -24,6 +24,7 @@ import type {
 	Choice,
 	EngineRow,
 	ExampleSection,
+	FileKind,
 	Group,
 	Owner,
 	Pack,
@@ -1600,7 +1601,7 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 		heading: 'Review the work',
 		icon: 'table',
 		scope: 'session',
-		note: 'Changes last until you leave this page. Reset example restores the sample.',
+		note: 'Changes last until you leave this page. Reset restores the sample.',
 		runs: Object.freeze([
 			Object.freeze({
 				name: 'createVeneerTable',
@@ -1725,6 +1726,29 @@ export const FILE_LIMITS = Object.freeze({ size: 5 * 1024 * 1024, count: 5, held
 
 /** Fixes the file list's expanded percentage bounds and keyboard step. */
 export const FILE_PANES = Object.freeze({ size: 45, min: 25, max: 70, step: 5 })
+
+/**
+ * Maps each declared MIME type the Files intake admits to its kind label and `ICONS` glyph name.
+ *
+ * @remarks
+ * `types` is keyed by the browser-declared `File.type`, which names the type without inspecting the
+ * bytes. `unknown` covers an empty declared type and any type `types` does not list.
+ *
+ * @example
+ * ```ts
+ * const kind = FILE_KINDS.types['application/pdf'] ?? FILE_KINDS.unknown
+ * kind.label // 'PDF'
+ * ```
+ */
+export const FILE_KINDS = Object.freeze({
+	types: Object.freeze<Record<string, FileKind>>({
+		'application/pdf': Object.freeze({ label: 'PDF', icon: 'file-earmark-pdf' }),
+		'image/png': Object.freeze({ label: 'PNG', icon: 'file-earmark-image' }),
+		'image/jpeg': Object.freeze({ label: 'JPEG', icon: 'file-earmark-image' }),
+		'text/plain': Object.freeze({ label: 'Text', icon: 'file-earmark-text' }),
+	}),
+	unknown: Object.freeze<FileKind>({ label: 'Unknown type', icon: 'file-earmark' }),
+})
 
 /** Declares grouped movement commands with their visible glyphs and complete labels. */
 export const BOARD_MOVEMENTS: readonly BoardMovement[] = Object.freeze([

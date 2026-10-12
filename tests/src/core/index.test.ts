@@ -69,8 +69,37 @@ describe('src core entry', () => {
 		})
 		expectTypeOf(TOKEN_NAMES.veneer.splitter.size).toEqualTypeOf<'--vn-splitter-size'>()
 		expectTypeOf(TOKEN_NAMES.veneer.splitter.handle).toEqualTypeOf<'--vn-splitter-handle'>()
+		expect(TOKEN_NAMES.veneer.btn.primary.hover.bg).toBe('--vn-btn-primary-hover-bg')
+		expect(TOKEN_NAMES.veneer.btn.dark.focus.rgb).toBe('--vn-btn-dark-focus-rgb')
+		expect(TOKEN_NAMES.veneer.btn.outline.warning.ink).toBe('--vn-btn-outline-warning-ink')
+		expect(TOKEN_NAMES.veneer.table.dark.striped.bg).toBe('--vn-table-dark-striped-bg')
+		expect(TOKEN_NAMES.veneer.table.info.ink).toBe('--vn-table-info-ink')
+		expect(TOKEN_NAMES.veneer.form).toStrictEqual({
+			focus: { border: '--vn-form-focus-border' },
+			range: { active: { bg: '--vn-form-range-active-bg' } },
+		})
+		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(103)
+		expectTypeOf(
+			TOKEN_NAMES.veneer.btn.primary.hover.bg,
+		).toEqualTypeOf<'--vn-btn-primary-hover-bg'>()
 		expect(Object.keys(CLASS_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
+		expect(CLASS_NAMES.veneer.components.btn.outline.primary).toBe('btn-outline-primary')
+		expect(CLASS_NAMES.veneer.components.btn.close.base).toBe(
+			CLASS_NAMES.bootstrap.components.btn.close.base,
+		)
+		expect(CLASS_NAMES.veneer.components.dropdown.menu).toStrictEqual({
+			base: CLASS_NAMES.bootstrap.components.dropdown.menu.base,
+			dark: CLASS_NAMES.bootstrap.components.dropdown.menu.dark,
+		})
+		expect(CLASS_NAMES.veneer.components.was.validated).toBe('was-validated')
+		const paths = new Map(
+			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
+		)
+		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
+		expect(leaves).toHaveLength(46)
+		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([])
+		expect(paths.get('btn.close')).toBeUndefined()
 		expect(Object.keys(CLASS_NAMES.bootstrap).sort()).toStrictEqual([
 			'components',
 			'composables',

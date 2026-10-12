@@ -1,0 +1,294 @@
+@use 'sass:color';
+@use 'sass:list';
+@use 'sass:map';
+// Tokens loads first, because it configures the mixins switch.
+@use '../tokens';
+@use '../mixins' as *;
+
+// One Half, from the README table and vim/colors/onehalflight.vim and onehalfdark.vim at
+// https://github.com/sonph/onehalf: the eight terminal colors, then the editor colors.
+$light: (
+	'black': #383a42,
+	'red': #e45649,
+	'green': #50a14f,
+	'yellow': #c18401,
+	'blue': #0184bc,
+	'purple': #a626a4,
+	'cyan': #0997b3,
+	'white': #fafafa,
+	'foreground': #383a42,
+	'background': #fafafa,
+	'comment': #a0a1a7,
+	'gutter': #d4d4d4,
+	'non-text': #e5e5e5,
+	'cursor-line': #f0f0f0,
+	'selection': #bfceff,
+);
+$dark: (
+	'black': #282c34,
+	'red': #e06c75,
+	'green': #98c379,
+	'yellow': #e5c07b,
+	'blue': #61afef,
+	'purple': #c678dd,
+	'cyan': #56b6c2,
+	'white': #dcdfe4,
+	'foreground': #dcdfe4,
+	'background': #282c34,
+	'comment': #5c6370,
+	'gutter': #919baa,
+	'non-text': #373c45,
+	'cursor-line': #313640,
+	'selection': #474e5d,
+);
+
+// What each mode takes from its palette. Text steps away from the body: toward black in light and
+// toward white in dark. The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on
+// its body, and the subtle border mixes Bootstrap's amount of the hue into the body.
+$modes: (
+	'light': (
+		'scheme': light,
+		'palette': $light,
+		'away': tokens.$black,
+		'secondary': 'comment',
+		'border': 'gutter',
+		'border-subtle': 40%,
+		'translucent': 0.175,
+		'tertiary-bar': 3.12,
+		'fill-on-body': true,
+		'validation': 'fill',
+	),
+	'dark': (
+		'scheme': dark,
+		'palette': $dark,
+		'away': tokens.$white,
+		'secondary': 'gutter',
+		'border': 'selection',
+		'border-subtle': 60%,
+		'translucent': 0.15,
+		'tertiary-bar': 4.09,
+		'fill-on-body': false,
+		'validation': 'emphasis',
+	),
+);
+
+// Each theme-color key's hue; secondary names a mode entry, and light and dark are the scheme's
+// white and black.
+$hues: (
+	'primary': 'blue',
+	'success': 'green',
+	'info': 'cyan',
+	'warning': 'yellow',
+	'danger': 'red',
+	'light': 'white',
+	'dark': 'black',
+);
+$neutral: ('light', 'dark');
+
+$maps: ();
+@each $mode, $rule in $modes {
+	$palette: require-key($rule, 'palette', 'The #{$mode} mode');
+	$away: require-key($rule, 'away', 'The #{$mode} mode');
+	$foreground: require-key($palette, 'foreground', 'The #{$mode} palette');
+	$body: require-key($palette, 'background', 'The #{$mode} palette');
+	$secondary-bg: require-key($palette, 'non-text', 'The #{$mode} palette');
+	$tertiary-bg: require-key($palette, 'cursor-line', 'The #{$mode} palette');
+	$selection: require-key($palette, 'selection', 'The #{$mode} palette');
+	$surfaces: ($body, $tertiary-bg, $secondary-bg);
+	$text: ();
+	@each $surface in $surfaces {
+		$text: list.append($text, ($surface 4.5), $separator: comma);
+	}
+	$border-amount: require-key($rule, 'border-subtle', 'The #{$mode} mode');
+
+	$fills: ();
+	$companions: ();
+	$emphases: ();
+	$subtles: ();
+	$borders: ();
+	$roles: ();
+	@each $key, $variant in tokens.$variants {
+		$name: map.get($hues, $key);
+		@if $key == 'secondary' {
+			$name: require-key($rule, 'secondary', 'The #{$mode} mode');
+		}
+		$hue: require-key($palette, $name, 'The #{$mode} palette');
+		$ink: require-key($variant, 'ink', 'tokens.$variants');
+		$fill: $hue;
+		@if list.index($neutral, $key) {
+			$checked: require-contrast('The ink of --bs-#{$key}', $ink, $hue, 4.5);
+		} @else {
+			// A fill moves away from its fixed label ink until that ink reads on it.
+			$target: tokens.$white;
+			$bars: (($ink 4.5),);
+			@if $ink == tokens.$white {
+				$target: tokens.$black;
+				@if require-key($rule, 'fill-on-body', 'The #{$mode} mode') {
+					$bars: list.append($bars, ($body 4.5), $separator: comma);
+				}
+			}
+			// Checked controls and active pills and pages paint the primary fill on the body.
+			@if $key == 'primary' {
+				$bars: list.append($bars, ($body 3), $separator: comma);
+			}
+			$fill: step('--bs-#{$key}', $hue, $target, $bars);
+		}
+		$subtle: blend($hue, $body, 20%);
+		$emphasis: step(
+			'--bs-#{$key}-text-emphasis',
+			$hue,
+			$away,
+			list.append($text, ($subtle 4.5), $separator: comma)
+		);
+		$fills: map.set($fills, '--bs-#{$key}', $fill);
+		$companions: map.set($companions, '--bs-#{$key}-rgb', channels($fill));
+		$emphases: map.set($emphases, '--bs-#{$key}-text-emphasis', $emphasis);
+		$subtles: map.set($subtles, '--bs-#{$key}-bg-subtle', $subtle);
+		$borders: map.set(
+			$borders,
+			'--bs-#{$key}-border-subtle',
+			step(
+				'--bs-#{$key}-border-subtle',
+				blend($hue, $body, $border-amount),
+				$body,
+				(($foreground 4.5),)
+			)
+		);
+		$outline: $emphasis;
+		$surface: $subtle;
+		@if list.index($neutral, $key) {
+			$outline: $fill;
+			$surface: $fill;
+		}
+		$roles: map.set(
+			$roles,
+			$key,
+			(
+				'fill': $fill,
+				'ink': $ink,
+				'shift': require-key($variant, 'shift', 'tokens.$variants'),
+				'outline': $outline,
+				'surface': $surface,
+				'inks': (
+					$foreground,
+					$body,
+				),
+			)
+		);
+	}
+
+	// The foreground is the scheme's own; it is checked on every neutral surface, not stepped.
+	@each $surface
+			in list.join(
+				$surfaces,
+				(
+					map.get($subtles, '--bs-secondary-bg-subtle'),
+					map.get($subtles, '--bs-light-bg-subtle'),
+					map.get($subtles, '--bs-dark-bg-subtle')
+				)
+			)
+	{
+		$checked: require-contrast('--bs-body-color', $foreground, $surface, 4.5);
+	}
+	$checked: require-contrast('--bs-highlight-color', $foreground, $selection, 4.5);
+
+	$secondary-color: step(
+		'--bs-secondary-color',
+		require-key(
+			$palette,
+			require-key($rule, 'secondary', 'The #{$mode} mode'),
+			'The #{$mode} palette'
+		),
+		$away,
+		$text
+	);
+	$tertiary-color: step(
+		'--bs-tertiary-color',
+		require-key($palette, 'comment', 'The #{$mode} palette'),
+		$away,
+		(($body require-key($rule, 'tertiary-bar', 'The #{$mode} mode')),)
+	);
+	$blue: require-key($palette, 'blue', 'The #{$mode} palette');
+	$purple: require-key($palette, 'purple', 'The #{$mode} palette');
+	$link: step('--bs-link-color', $blue, $away, $text);
+	$link-hover: blend($away, $link, 20%);
+	$focus: step('--vn-form-focus-border', $blue, $away, (($body 3),));
+	$valid: map.get($fills, '--bs-success');
+	$invalid: map.get($fills, '--bs-danger');
+	@if require-key($rule, 'validation', 'The #{$mode} mode') == 'emphasis' {
+		$valid: map.get($emphases, '--bs-success-text-emphasis');
+		$invalid: map.get($emphases, '--bs-danger-text-emphasis');
+	}
+	$valid: require-contrast('--bs-form-valid-color', $valid, $body, 4.5);
+	$invalid: require-contrast('--bs-form-invalid-color', $invalid, $body, 4.5);
+
+	$map: map.merge(
+		(
+			'color-scheme': require-key($rule, 'scheme', 'The #{$mode} mode'),
+			'--bs-blue': $blue,
+			'--bs-indigo': $purple,
+			'--bs-purple': $purple,
+			'--bs-pink': $purple,
+			'--bs-red': require-key($palette, 'red', 'The #{$mode} palette'),
+			'--bs-orange': require-key($palette, 'yellow', 'The #{$mode} palette'),
+			'--bs-yellow': require-key($palette, 'yellow', 'The #{$mode} palette'),
+			'--bs-green': require-key($palette, 'green', 'The #{$mode} palette'),
+			'--bs-teal': require-key($palette, 'cyan', 'The #{$mode} palette'),
+			'--bs-cyan': require-key($palette, 'cyan', 'The #{$mode} palette'),
+			'--bs-gray-600': $secondary-color,
+		),
+		$fills
+	);
+	$map: map.merge($map, $companions);
+	$map: map.merge($map, $emphases);
+	$map: map.merge($map, $subtles);
+	$map: map.merge($map, $borders);
+	$map: map.merge(
+		$map,
+		(
+			'--bs-body-color': $foreground,
+			'--bs-body-color-rgb': channels($foreground),
+			'--bs-body-bg': $body,
+			'--bs-body-bg-rgb': channels($body),
+			'--bs-emphasis-color': $foreground,
+			'--bs-emphasis-color-rgb': channels($foreground),
+			'--bs-secondary-color': $secondary-color,
+			'--bs-secondary-color-rgb': channels($secondary-color),
+			'--bs-secondary-bg': $secondary-bg,
+			'--bs-secondary-bg-rgb': channels($secondary-bg),
+			'--bs-tertiary-color': $tertiary-color,
+			'--bs-tertiary-color-rgb': channels($tertiary-color),
+			'--bs-tertiary-bg': $tertiary-bg,
+			'--bs-tertiary-bg-rgb': channels($tertiary-bg),
+			'--bs-link-color': $link,
+			'--bs-link-color-rgb': channels($link),
+			'--bs-link-hover-color': $link-hover,
+			'--bs-link-hover-color-rgb': channels($link-hover),
+			'--bs-code-color': step('--bs-code-color', $purple, $away, $text),
+			'--bs-highlight-color': $foreground,
+			'--bs-highlight-bg': $selection,
+			'--bs-border-color':
+				require-key(
+					$palette,
+					require-key($rule, 'border', 'The #{$mode} mode'),
+					'The #{$mode} palette'
+				),
+			'--bs-border-color-translucent':
+				color.change($foreground, $alpha: require-key($rule, 'translucent', 'The #{$mode} mode')),
+			'--bs-focus-ring-color': color.change($focus, $alpha: 0.25),
+			'--bs-form-valid-color': $valid,
+			'--bs-form-valid-border-color':
+				require-contrast('--bs-form-valid-border-color', $valid, $body, 3),
+			'--bs-form-invalid-color': $invalid,
+			'--bs-form-invalid-border-color':
+				require-contrast('--bs-form-invalid-border-color', $invalid, $body, 3),
+		)
+	);
+	$map: map.merge(
+		$map,
+		paint-tokens($roles, $focus, blend(tokens.$white, map.get($fills, '--bs-primary'), 70%))
+	);
+	$maps: map.set($maps, $mode, $map);
+}
+
+@include retune('one-half', map.get($maps, 'light'), map.get($maps, 'dark'));

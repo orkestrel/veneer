@@ -1,15 +1,21 @@
 <nav
-	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	class="bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-5 py-2"
 	aria-label="Harborline Engineering"
 	data-article-bar
 >
-	<div class="container-fluid gap-2">
-		<a class="navbar-brand d-flex align-items-center gap-2" href="#article"
-			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
-				><span data-workbench-icon="newspaper"></span></span
-			>Harborline Engineering</a
-		>
-		<a class="btn btn-sm btn-secondary" href="#article-related">Related reading</a>
+	<div class="row gx-4 gx-lg-5 align-items-center">
+		<div class="col col-lg-8">
+			<a
+				class="d-inline-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
+				href="#article"
+				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+					><span data-workbench-icon="newspaper"></span></span
+				>Harborline Engineering</a
+			>
+		</div>
+		<div class="col-auto col-lg-4 d-flex justify-content-end">
+			<a class="btn btn-sm btn-secondary" href="#article-related">Related reading</a>
+		</div>
 	</div>
 </nav>
 <div class="p-3 p-lg-5">
@@ -172,15 +178,17 @@
 				><code class="font-monospace" id="article-snippet">const next = events
   .filter((event) =&gt; event.parcel === 'HL-24071')
   .sort((a, b) =&gt; b.weight - a.weight)[0]</code></pre>
-				<button
-					class="btn btn-sm btn-secondary mb-3"
-					type="button"
-					commandfor="article-snippet"
-					command="--copy"
-					data-article-copy="snippet"
-				>
-					Copy snippet
-				</button>
+				<p class="mb-3">
+					<button
+						class="btn btn-sm btn-secondary"
+						type="button"
+						commandfor="article-snippet"
+						command="--copy"
+						data-article-copy="snippet"
+					>
+						Copy</button
+					><output class="small text-body-secondary ms-2" aria-live="polite"></output>
+				</p>
 				<p class="mb-0">
 					The weights are tuned by the people who read the timeline every day. When two events tie,
 					the newer one wins, because the newest fact is the one that is still changing.
@@ -240,12 +248,6 @@
 				</p>
 				<div class="d-none d-lg-block vh-100" aria-hidden="true"></div>
 			</section>
-			<output
-				class="d-block sticky-bottom bg-body-tertiary small fw-semibold lh-lg px-3 rounded-top-2"
-				aria-live="polite"
-				aria-label="Article status"
-				data-article-status
-			></output>
 		</article>
 		<aside class="col-lg-4" aria-label="Article tools">
 			<div class="sticky-lg-top pt-5">
@@ -275,8 +277,8 @@
 							data-article-copy="link"
 							disabled
 						>
-							Copy link
-						</button>
+							Copy</button
+						><output class="small text-body-secondary ms-2" aria-live="polite"></output>
 					</div>
 				</section>
 				<section class="card" id="article-related" aria-labelledby="article-related-title">

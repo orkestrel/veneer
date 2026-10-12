@@ -7,10 +7,8 @@ import type {
 	VeneerFormInterface,
 } from '@src/browser'
 import type { MailFolder, MailFolderEntry, MailMessage, PageInterface } from './types.js'
-import { isObject } from '@orkestrel/contract'
 import { Form } from '@orkestrel/form'
 import {
-	COPIER_EVENTS,
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
 	createModal,
@@ -19,9 +17,9 @@ import {
 	createToast,
 	createVeneerForm,
 } from '@src/browser'
-import { ACCESS_ACCOUNT, COPY_STATUS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
+import { ACCESS_ACCOUNT, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, describeCopyFailure } from './helpers.js'
+import { buildElement } from './helpers.js'
 
 /**
  * Composes the inbox page: folders, search, a reader, filing with Undo, and validated compose.
@@ -231,7 +229,6 @@ export class Mail implements PageInterface {
 		this.#toast = createToast(toast, { dismiss: { automatic: false } })
 		const settings = { signal: this.#lifetime.signal }
 		stage.addEventListener('click', (event) => this.#act(event), settings)
-		stage.addEventListener(COPIER_EVENTS.result, (event) => this.#report(event), settings)
 		search.addEventListener(
 			'input',
 			() => {
@@ -754,19 +751,5 @@ export class Mail implements PageInterface {
 		)
 			opener.focus()
 		else this.#return()
-	}
-
-	#report(event: Event): void {
-		if (!(event instanceof CustomEvent) || event.target !== this.#tracking) return
-		const detail: unknown = event.detail
-		const realm = this.#stage.ownerDocument.defaultView ?? window
-		this.#status.value =
-			isObject(detail) && 'error' in detail
-				? describeCopyFailure({
-						error: detail.error,
-						secure: realm.isSecureContext,
-						missing: realm.navigator.clipboard === undefined,
-					})
-				: COPY_STATUS.copied
 	}
 }

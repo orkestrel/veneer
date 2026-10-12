@@ -7,11 +7,9 @@ import type {
 	VeneerTableInterface,
 } from '@src/browser'
 import type { DispatchException, DispatchMetrics } from './types.js'
-import { isObject } from '@orkestrel/contract'
 import { createTable } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
-	COPIER_EVENTS,
 	OFFCANVAS_EVENTS,
 	Registry,
 	createOffcanvas,
@@ -28,7 +26,6 @@ import {
 	DISPATCH_ROUTES,
 	DISPATCH_SHIPMENTS,
 } from './constants.js'
-import { describeCopyFailure } from './helpers.js'
 
 /**
  * Runs the operations page: period metrics, the shipments Table with saved views and delivery
@@ -176,7 +173,6 @@ export class Dispatch {
 			},
 			{ signal },
 		)
-		stage.addEventListener(COPIER_EVENTS.result, (event) => this.#report(event), { signal })
 		this.#refresh()
 	}
 
@@ -306,7 +302,7 @@ export class Dispatch {
 		const count = this.#document.count
 		this.#announce(
 			count === 0
-				? 'No shipments match these filters. Clear filters to see every shipment.'
+				? 'No shipments match these filters. Clear the filters to see every shipment.'
 				: `${count} ${count === 1 ? 'shipment matches' : 'shipments match'}.`,
 		)
 	}
@@ -388,21 +384,6 @@ export class Dispatch {
 			`${exception.title} resolved. ${remaining === 0 ? 'No' : remaining} open ${remaining === 1 ? 'exception' : 'exceptions'} left; Activity lists the change.`,
 		)
 		next?.focus()
-	}
-
-	#report(event: Event): void {
-		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const detail: unknown = event.detail
-		const realm = event.target.ownerDocument.defaultView ?? window
-		this.#announce(
-			isObject(detail) && 'error' in detail
-				? describeCopyFailure({
-						error: detail.error,
-						secure: realm.isSecureContext,
-						missing: realm.navigator.clipboard === undefined,
-					})
-				: `Copied ${isObject(detail) && 'text' in detail && typeof detail.text === 'string' ? detail.text : 'the tracking number'}.`,
-		)
 	}
 
 	#measure(announce = false): void {
@@ -539,6 +520,8 @@ export class Dispatch {
 		element.querySelector('[data-table-select]')?.setAttribute('aria-label', `Select ${id}`)
 		const subject = element.querySelector('[data-dispatch-subject]')
 		if (subject !== null) subject.textContent = ` for ${id}`
+		const copied = element.querySelector('[data-dispatch-copy-subject]')
+		if (copied !== null) copied.textContent = ` ${id}`
 		const deliver = element.querySelector('button[data-dispatch-deliver-row]')
 		if (deliver instanceof HTMLButtonElement) {
 			deliver.value = id

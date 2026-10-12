@@ -908,6 +908,7 @@ describe('packed styles Sass', () => {
 				value: maps['theme-colors-text'].values[index],
 			})),
 		)
+		expect(compiled).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
 	})
 	it('compiles the themes Sass export through a package importer with no color rule [requires the registry]', (context) => {
 		const stage = requireStage(context)
@@ -915,8 +916,9 @@ describe('packed styles Sass', () => {
 			importers: [new NodePackageImporter(stage.consumer)],
 		}).css
 		expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
-		expect(compiled).toContain("@scope ([data-vn-theme='one-half-light']) to ([data-vn-theme])")
-		expect(compiled).toContain("@scope ([data-vn-theme='one-half-dark']) to ([data-vn-theme])")
+		expect(compiled).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
+		expect(compiled).not.toContain('one-half-light')
+		expect(compiled).not.toContain(':root')
 		expect(compiled).not.toContain('--vn-drag-color')
 	})
 })

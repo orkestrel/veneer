@@ -17,6 +17,10 @@ import download from 'bootstrap-icons/icons/download.svg?raw'
 import envelope from 'bootstrap-icons/icons/envelope.svg?raw'
 import envelopeOpen from 'bootstrap-icons/icons/envelope-open.svg?raw'
 import exclamationTriangleFill from 'bootstrap-icons/icons/exclamation-triangle-fill.svg?raw'
+import fileEarmark from 'bootstrap-icons/icons/file-earmark.svg?raw'
+import fileEarmarkImage from 'bootstrap-icons/icons/file-earmark-image.svg?raw'
+import fileEarmarkPdf from 'bootstrap-icons/icons/file-earmark-pdf.svg?raw'
+import fileEarmarkPlus from 'bootstrap-icons/icons/file-earmark-plus.svg?raw'
 import fileEarmarkText from 'bootstrap-icons/icons/file-earmark-text.svg?raw'
 import flag from 'bootstrap-icons/icons/flag.svg?raw'
 import folder2Open from 'bootstrap-icons/icons/folder2-open.svg?raw'
@@ -89,6 +93,10 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			envelope,
 			'envelope-open': envelopeOpen,
 			'exclamation-triangle-fill': exclamationTriangleFill,
+			'file-earmark': fileEarmark,
+			'file-earmark-image': fileEarmarkImage,
+			'file-earmark-pdf': fileEarmarkPdf,
+			'file-earmark-plus': fileEarmarkPlus,
 			'file-earmark-text': fileEarmarkText,
 			flag,
 			'folder2-open': folder2Open,
@@ -135,14 +143,14 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
  * Holds the session board's toolbar, help, status, column row, and Bootstrap edit dialog.
  *
  * @remarks
- * The selection summary, Clear selection, and Add card share the toolbar; the help paragraph that
- * every column and checkbox names in `aria-describedby` and the polite Board status follow it,
- * before the columns `Board` renders into `[data-board-columns]`.
+ * The selection summary, Clear, and Add card share the toolbar; the help paragraph that every
+ * column and checkbox names in `aria-describedby` and the polite Board status follow it, before
+ * the columns `Board` renders into `[data-board-columns]`.
  */
 export const BOARD_TEMPLATE = `
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
  <span class="small me-auto" data-board-selection aria-live="polite">No cards selected.</span>
- <button type="button" class="btn btn-secondary" data-board-clear disabled>Clear selection</button>
+ <button type="button" class="btn btn-secondary" data-board-clear disabled>Clear</button>
  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add card</button>
 </div>
 <div class="row"><div class="col-lg-8"><p id="board-help" class="small text-body-secondary mb-2">Select cards in one stage to move them together. Drag a card's Move handle, press <kbd>Alt</kbd> + an arrow key on it, or use its buttons. An unselected card moves alone.</p></div></div>
@@ -153,10 +161,10 @@ export const BOARD_TEMPLATE = `
   <div class="modal-header"><h4 class="modal-title fs-5" id="board-editor-title">Add card</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close card editor"></button></div>
   <form aria-label="Card editor" novalidate>
    <div class="modal-body">
-    <div class="mb-3"><label class="form-label" for="board-card-title">Card title</label><input class="form-control" id="board-card-title" name="title" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
-    <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" rows="4" maxlength="800"></textarea></div>
+    <div class="mb-3"><label class="form-label" for="board-card-title">Card title</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
+    <div><label class="form-label" for="board-notes">Notes</label><textarea class="form-control" id="board-notes" name="notes" autocomplete="off" rows="4" maxlength="800"></textarea></div>
    </div>
-   <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save card</button></div>
+   <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
   </form>
  </div></div>
 </div>`
@@ -164,22 +172,22 @@ export const BOARD_TEMPLATE = `
  * Holds the records example's toolbar, bulk strip, native table, and pager.
  *
  * @remarks
- * Search, the status filter, Clear filters, and Reset example share the toolbar. The polite Records
- * status ends the bulk strip beside the actions it reports, and stays the template's one `output`.
+ * Search, the status filter, Clear, and Reset share the toolbar. The polite Records status ends the
+ * bulk strip beside the actions it reports, and stays the template's one `output`.
  */
 export const RECORDS_TEMPLATE = `
 <div class="row g-2 align-items-end mb-3">
- <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control"></div></div>
- <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
- <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear filters</button></div>
- <div class="col-auto ms-md-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset example</button></div>
+ <div class="col-12 col-md"><label for="records-search" class="form-label">Find by title</label><div class="input-group"><span class="input-group-text">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="form-control" autocomplete="off"></div></div>
+ <div class="col-6 col-sm col-md-auto"><label for="records-status" class="form-label">Status</label><select id="records-status" class="form-select" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
+ <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear</button></div>
+ <div class="col-auto ms-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset</button></div>
 </div>
 <div class="border rounded-3 bg-body-tertiary p-2 p-md-3 mb-3">
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
   <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
   <span data-record-selected class="small me-md-auto">0 selected across pages</span>
-  <button type="button" class="btn btn-primary" data-record-review disabled>Mark selected reviewed</button>
-  <button type="button" class="btn btn-secondary" data-record-undo disabled>Undo review</button>
+  <button type="button" class="btn btn-primary" data-record-review disabled>Mark reviewed</button>
+  <button type="button" class="btn btn-secondary" data-record-undo disabled>Undo</button>
  </div>
  <div class="position-relative small mt-2">
   <span class="d-block invisible" aria-hidden="true">8 selected records marked reviewed. Undo is available.</span>
@@ -196,9 +204,9 @@ export const RECORDS_TEMPLATE = `
   <th scope="col" class="text-end"><button type="button" class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col">Details</th>
  </tr></thead><tbody></tbody></table>
 </div>
-<p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear filters to restore the sample records.</p>
+<p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear the filters to restore the sample records.</p>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
- <label class="d-flex align-items-center gap-2 text-nowrap flex-shrink-0">Rows per page<select class="form-select form-select-sm w-auto" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
+ <label class="d-flex align-items-center gap-2 text-nowrap flex-shrink-0">Rows per page<select class="form-select form-select-sm w-auto" autocomplete="off" data-record-limit><option value="5">5</option><option value="10">10</option></select></label>
  <span class="small" data-record-page></span>
  <div class="d-flex gap-2"><button type="button" class="btn btn-secondary" data-record-previous>Previous</button><button type="button" class="btn btn-secondary" data-record-next>Next</button></div>
 </div>`
@@ -227,7 +235,7 @@ export const FILES_TEMPLATE = `
  <button type="button" class="btn btn-secondary" data-files-smaller>Smaller list</button>
  <button type="button" class="btn btn-secondary" data-files-larger>Larger list</button>
  <button type="button" class="btn btn-secondary" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide list</button>
- <button type="button" class="btn btn-secondary ms-sm-auto" data-files-reset>Reset files</button>
+ <button type="button" class="btn btn-secondary ms-auto" data-files-reset>Reset</button>
 </div>
 <div class="ratio ratio-21x9" data-files-frame><div class="border rounded-3 bg-body" data-vn-splitter>
  <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">

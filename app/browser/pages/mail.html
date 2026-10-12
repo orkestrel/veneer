@@ -1,25 +1,29 @@
 <nav
-	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
+	class="bg-body-tertiary border-bottom rounded-top-3"
 	aria-label="Harborline Mail"
 	data-mail-bar
 >
-	<div class="container-fluid gap-2">
-		<a class="navbar-brand d-flex align-items-center gap-2" href="#mail"
-			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
-				><span data-workbench-icon="envelope-open"></span></span
-			>Harborline Mail</a
-		>
-		<button
-			class="btn btn-sm btn-secondary d-lg-none ms-auto"
-			type="button"
-			data-bs-toggle="offcanvas"
-			data-bs-target="#mail-folders"
-			aria-controls="mail-folders"
-		>
-			Folders
-		</button>
+	<div class="row g-0 align-items-center">
+		<div class="col col-lg-3 col-xl-2 d-flex align-items-center gap-2 ps-3 pe-2 px-lg-3 py-2">
+			<a
+				class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
+				href="#mail"
+				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+					><span data-workbench-icon="envelope-open"></span></span
+				>Harborline Mail</a
+			>
+			<button
+				class="btn btn-sm btn-secondary d-lg-none ms-auto"
+				type="button"
+				data-bs-toggle="offcanvas"
+				data-bs-target="#mail-folders"
+				aria-controls="mail-folders"
+			>
+				Folders
+			</button>
+		</div>
 		<form
-			class="col-12 col-lg order-last order-lg-0"
+			class="col-12 col-lg-4 order-last order-lg-0 px-3 pb-2 py-lg-2"
 			role="search"
 			aria-label="Search mail"
 			data-mail-searchbar
@@ -29,13 +33,18 @@
 				class="form-control"
 				type="search"
 				id="mail-search"
+				name="query"
 				placeholder="Search mail"
 				autocomplete="off"
 				data-mail-search
 				disabled
 			/>
 		</form>
-		<button class="btn btn-sm btn-primary" type="button" data-mail-compose disabled>Compose</button>
+		<div class="col-auto col-lg-5 col-xl-6 d-flex justify-content-end ps-0 pe-3 px-lg-4 py-2">
+			<button class="btn btn-sm btn-primary" type="button" data-mail-compose disabled>
+				Compose
+			</button>
+		</div>
 	</div>
 </nav>
 <div class="row g-0">
@@ -59,7 +68,7 @@
 			</div>
 			<div class="offcanvas-body d-block p-0">
 				<nav aria-label="Folders">
-					<ul class="nav nav-pills flex-column gap-1 p-2" data-mail-folderlist></ul>
+					<ul class="nav nav-pills flex-column gap-1 p-3" data-mail-folderlist></ul>
 				</nav>
 			</div>
 		</div>
@@ -76,8 +85,8 @@
 		></output>
 		<div class="list-group list-group-flush" data-mail-messages></div>
 		<div class="p-3" data-mail-empty hidden>
-			<p>No messages match. Clear search to see the folder.</p>
-			<button class="btn btn-secondary" type="button" data-mail-clear disabled>Clear search</button>
+			<p>No messages match. Clear the search to see the folder.</p>
+			<button class="btn btn-secondary" type="button" data-mail-clear disabled>Clear</button>
 		</div>
 	</section>
 	<div class="col-lg-5 col-xl-6">
@@ -104,39 +113,46 @@
 				<div data-mail-content>
 					<p class="text-body-secondary mb-0">Choose a message to read it here.</p>
 				</div>
-				<p class="d-flex flex-wrap align-items-center gap-2" data-mail-track hidden>
-					<span
-						>Tracking number
-						<span class="font-monospace" id="mail-tracking" data-mail-tracking></span></span
-					><button
-						class="btn btn-sm btn-link"
-						type="button"
-						commandfor="mail-tracking"
-						command="--copy"
-					>
-						Copy tracking number
-					</button>
-				</p>
-				<p class="d-flex flex-wrap align-items-center gap-2" data-mail-attachment hidden>
-					<span class="badge text-bg-light border" data-mail-file></span
-					><span class="small text-body-secondary"
-						>Sample attachment. There is no file to open.</span
-					>
-				</p>
-				<div class="d-flex flex-wrap gap-2 pt-3 border-top" data-mail-actions hidden>
-					<button class="btn btn-secondary" type="button" data-mail-archive disabled>Archive</button
-					><button class="btn btn-primary" type="button" data-mail-reply disabled>Reply</button>
-					<div class="dropdown">
-						<button
-							class="btn btn-secondary dropdown-toggle"
+				<div data-mail-track hidden>
+					<p class="d-flex flex-wrap align-items-center gap-2">
+						<span
+							>Tracking number
+							<span class="font-monospace" id="mail-tracking" data-mail-tracking></span></span
+						><button
+							class="btn btn-sm btn-link"
 							type="button"
-							data-bs-toggle="dropdown"
-							aria-expanded="false"
-							data-mail-more
+							commandfor="mail-tracking"
+							command="--copy"
 						>
-							More actions
-						</button>
-						<ul class="dropdown-menu" data-mail-menu></ul>
+							Copy</button
+						><output class="small text-body-secondary ms-2" aria-live="polite"></output>
+					</p>
+				</div>
+				<div data-mail-attachment hidden>
+					<p class="d-flex flex-wrap align-items-center gap-2">
+						<span class="badge text-bg-light border" data-mail-file></span
+						><span class="small text-body-secondary"
+							>Sample attachment. There is no file to open.</span
+						>
+					</p>
+				</div>
+				<div data-mail-actions hidden>
+					<div class="d-flex flex-wrap gap-2 pt-3 border-top">
+						<button class="btn btn-secondary" type="button" data-mail-archive disabled>
+							Archive</button
+						><button class="btn btn-primary" type="button" data-mail-reply disabled>Reply</button>
+						<div class="dropdown">
+							<button
+								class="btn btn-secondary dropdown-toggle"
+								type="button"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
+								data-mail-more
+							>
+								More actions
+							</button>
+							<ul class="dropdown-menu" data-mail-menu></ul>
+						</div>
 					</div>
 				</div>
 				<output
@@ -198,7 +214,7 @@
 							name="to"
 							type="text"
 							inputmode="email"
-							autocomplete="email"
+							autocomplete="off"
 							spellcheck="false"
 							aria-required="true"
 							maxlength="254"
@@ -224,6 +240,7 @@
 							class="form-control"
 							id="mail-compose-message"
 							name="message"
+							autocomplete="off"
 							rows="6"
 							aria-required="true"
 							maxlength="2000"

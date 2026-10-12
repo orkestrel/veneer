@@ -3,6 +3,7 @@ import { requireValue } from '@orkestrel/test'
 import { matchesColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { page } from 'vitest/browser'
+import maps from './fixtures/bootstrap/maps.json'
 import { collectLeaves, collectSelectorClasses, matchesBootstrapRoot } from './setup.js'
 
 /** Names the input types admitted by the element-local control skin. */
@@ -871,4 +872,220 @@ export function readSortMark(button: Element): SortMarkReading {
 	if (Math.abs(down) === Math.abs(across)) return { ...reading, vertex: undefined }
 	if (Math.abs(down) > Math.abs(across)) return { ...reading, vertex: down < 0 ? 'up' : 'down' }
 	return { ...reading, vertex: across > 0 ? 'right' : 'left' }
+}
+
+/** Carries one `@scope` rule's bounds, its layer, and the style rules it holds. */
+export interface SheetScope {
+	/** Carries the scoping root selector, or `undefined` for an implicit root. */
+	readonly start: string | undefined
+	/** Carries the scoping limit selector, or `undefined` for a scope with no lower boundary. */
+	readonly end: string | undefined
+	readonly layer: string | undefined
+	/** Carries the style rules directly inside the scope, each with its declarations in order. */
+	readonly rules: readonly SheetRule[]
+}
+
+/**
+ * Reads every `@scope` rule with its bounds, its layer, and its own style rules.
+ * @param sheet - The parsed sheet.
+ * @returns Scopes in source order, an empty scope included with no rules.
+ * @remarks `flattenRules` reads a scoped rule without its scope, so a reader that must tell a pack's rules from another scope's rules reads them here.
+ * @example
+ * ```ts
+ * readScopes(sheet)[0]?.start // '[data-vn-theme="default"]'
+ * ```
+ */
+export function readScopes(sheet: CSSStyleSheet): readonly SheetScope[] {
+	return scanSheetRules(sheet).flatMap(({ rule, context, layer }) =>
+		rule instanceof CSSScopeRule
+			? [
+					{
+						start: rule.start ?? undefined,
+						end: rule.end ?? undefined,
+						layer,
+						rules: Array.from(rule.cssRules)
+							.filter((child): child is CSSStyleRule => child instanceof CSSStyleRule)
+							.map((child) => ({
+								selector: child.selectorText,
+								context,
+								declarations: Array.from(child.style, (property) => ({
+									property,
+									value: child.style.getPropertyValue(property),
+									important: child.style.getPropertyPriority(property) === 'important',
+								})),
+							})),
+					},
+				]
+			: [],
+	)
+}
+
+/** Names Bootstrap's theme-color keys in the order of the pinned maps fixture. */
+export const THEME_KEYS: readonly string[] = Object.freeze([...maps['theme-colors'].keys])
+
+/** Names the label ink Bootstrap's `text-bg-KEY` fixes for each theme-color key, as its root token. */
+export const THEME_INKS: Readonly<Record<string, string>> = Object.freeze({
+	primary: '--bs-white',
+	secondary: '--bs-white',
+	success: '--bs-white',
+	info: '--bs-black',
+	warning: '--bs-black',
+	danger: '--bs-white',
+	light: '--bs-black',
+	dark: '--bs-white',
+})
+
+/** Carries one component custom property the paint partial points at a root token. */
+export interface PaintRow {
+	/** Carries the classes of the element whose rule declares the property. */
+	readonly subject: string
+	readonly property: string
+	readonly token: string
+	/** Carries the text the resolved property holds before the token's value. */
+	readonly prefix: string
+}
+
+/**
+ * Builds the component custom properties the paint partial re-expresses, each with the root token it reads.
+ * @returns One row per variant property of every theme-color key, then one per shared component property.
+ * @remarks A focus shadow reads the focus ring token after Bootstrap's spread; every other row reads its token alone.
+ * @example
+ * ```ts
+ * buildPaintRows().find(({ property }) => property === '--bs-btn-hover-bg')?.token
+ * // '--vn-btn-primary-hover-bg'
+ * ```
+ */
+export function buildPaintRows(): readonly PaintRow[] {
+	const { accordion, btn, dropdown, list, nav, pagination, progress, table } =
+		CLASS_NAMES.bootstrap.components
+	const ring = '0 0 0 0.25rem '
+	const rows: PaintRow[] = []
+	for (const key of THEME_KEYS) {
+		const solid = `${btn.base} btn-${key}`
+		const outline = `${btn.base} btn-outline-${key}`
+		const variant = `${table.base} table-${key}`
+		const ink = `--vn-btn-outline-${key}-ink`
+		const fill = `--bs-${key}`
+		for (const [subject, property, token] of [
+			[solid, '--bs-btn-bg', fill],
+			[solid, '--bs-btn-border-color', fill],
+			[solid, '--bs-btn-hover-bg', `--vn-btn-${key}-hover-bg`],
+			[solid, '--bs-btn-hover-border-color', `--vn-btn-${key}-hover-border`],
+			[solid, '--bs-btn-focus-shadow-rgb', `--vn-btn-${key}-focus-rgb`],
+			[solid, '--bs-btn-active-bg', `--vn-btn-${key}-active-bg`],
+			[solid, '--bs-btn-active-border-color', `--vn-btn-${key}-active-border`],
+			[solid, '--bs-btn-disabled-bg', fill],
+			[solid, '--bs-btn-disabled-border-color', fill],
+			[outline, '--bs-btn-color', ink],
+			[outline, '--bs-btn-border-color', ink],
+			[outline, '--bs-btn-hover-bg', fill],
+			[outline, '--bs-btn-hover-border-color', fill],
+			[outline, '--bs-btn-focus-shadow-rgb', `${fill}-rgb`],
+			[outline, '--bs-btn-active-bg', fill],
+			[outline, '--bs-btn-active-border-color', fill],
+			[outline, '--bs-btn-disabled-color', ink],
+			[outline, '--bs-btn-disabled-border-color', ink],
+			[variant, '--bs-table-color', `--vn-table-${key}-ink`],
+			[variant, '--bs-table-bg', `--vn-table-${key}-bg`],
+			[variant, '--bs-table-border-color', `--vn-table-${key}-border`],
+			[variant, '--bs-table-striped-bg', `--vn-table-${key}-striped-bg`],
+			[variant, '--bs-table-striped-color', `--vn-table-${key}-ink`],
+			[variant, '--bs-table-active-bg', `--vn-table-${key}-active-bg`],
+			[variant, '--bs-table-active-color', `--vn-table-${key}-ink`],
+			[variant, '--bs-table-hover-bg', `--vn-table-${key}-hover-bg`],
+			[variant, '--bs-table-hover-color', `--vn-table-${key}-ink`],
+		] as const)
+			rows.push({ subject, property, token, prefix: '' })
+	}
+	const link = `${btn.base} ${btn.link}`
+	const pills = `${nav.base} ${nav.pills}`
+	for (const [subject, property, token, prefix] of [
+		[link, '--bs-btn-disabled-color', '--bs-gray-600', ''],
+		[link, '--bs-btn-focus-shadow-rgb', '--vn-btn-primary-focus-rgb', ''],
+		[dropdown.menu.base, '--bs-dropdown-link-active-bg', '--bs-primary', ''],
+		[dropdown.menu.base, '--bs-dropdown-header-color', '--bs-gray-600', ''],
+		[pills, '--bs-nav-pills-link-active-bg', '--bs-primary', ''],
+		[pagination.base, '--bs-pagination-focus-box-shadow', '--bs-focus-ring-color', ring],
+		[pagination.base, '--bs-pagination-active-bg', '--bs-primary', ''],
+		[pagination.base, '--bs-pagination-active-border-color', '--bs-primary', ''],
+		[list.group.base, '--bs-list-group-active-bg', '--bs-primary', ''],
+		[list.group.base, '--bs-list-group-active-border-color', '--bs-primary', ''],
+		[progress.base, '--bs-progress-bar-bg', '--bs-primary', ''],
+		[progress.stacked, '--bs-progress-bar-bg', '--bs-primary', ''],
+		[accordion.base, '--bs-accordion-btn-focus-box-shadow', '--bs-focus-ring-color', ring],
+		[btn.close.base, '--bs-btn-close-focus-shadow', '--bs-focus-ring-color', ring],
+	] as const)
+		rows.push({ subject, property, token, prefix })
+	return rows
+}
+
+/** Names a theme pack's color modes. */
+export type PackMode = 'light' | 'dark'
+
+/** Carries one contrast bar a theme pack holds: a foreground token on a background token, in the named modes. */
+export interface BarRow {
+	readonly modes: readonly PackMode[]
+	readonly foreground: string
+	readonly background: string
+	readonly bar: number
+}
+
+/**
+ * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
+ * @returns Rows for the fills and their labels, the subtle borders, the emphasis text, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
+ * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, and a white-label fill reads at 4.5:1 on the body in light only.
+ * @example
+ * ```ts
+ * buildPackBars().some(({ foreground, bar }) => foreground === '--bs-tertiary-color' && bar === 4.09)
+ * // true
+ * ```
+ */
+export function buildPackBars(): readonly BarRow[] {
+	const both: readonly PackMode[] = ['light', 'dark']
+	const body = ['--bs-body-bg']
+	const text = ['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg']
+	const neutral = [
+		...text,
+		'--bs-secondary-bg-subtle',
+		'--bs-light-bg-subtle',
+		'--bs-dark-bg-subtle',
+	]
+	const groups: Array<readonly [readonly PackMode[], string, readonly string[], number]> = []
+	for (const key of THEME_KEYS) {
+		const ink = requireValue(THEME_INKS[key])
+		const fill = `--bs-${key}`
+		groups.push([both, ink, [fill], 4.5])
+		if (ink === '--bs-white' && key !== 'dark') groups.push([['light'], fill, body, 4.5])
+		if (key === 'primary') groups.push([both, fill, body, 3])
+		groups.push(
+			[both, '--bs-emphasis-color', [`--bs-${key}-border-subtle`], 4.5],
+			[both, `--bs-${key}-text-emphasis`, [...text, `--bs-${key}-bg-subtle`], 4.5],
+			[both, ink, [`--vn-btn-${key}-hover-bg`, `--vn-btn-${key}-active-bg`], 4.5],
+			[
+				both,
+				`--vn-table-${key}-ink`,
+				['bg', 'striped-bg', 'active-bg', 'hover-bg'].map((state) => `--vn-table-${key}-${state}`),
+				4.5,
+			],
+		)
+	}
+	groups.push(
+		[both, '--bs-body-color', neutral, 4.5],
+		[both, '--bs-emphasis-color', neutral, 4.5],
+		[both, '--bs-secondary-color', text, 4.5],
+		[both, '--bs-gray-600', text, 4.5],
+		[['light'], '--bs-tertiary-color', body, 3.12],
+		[['dark'], '--bs-tertiary-color', body, 4.09],
+		[both, '--bs-link-color', text, 4.5],
+		[both, '--bs-code-color', text, 4.5],
+		[both, '--bs-highlight-color', ['--bs-highlight-bg'], 4.5],
+		[both, '--bs-form-valid-color', body, 4.5],
+		[both, '--bs-form-valid-border-color', body, 3],
+		[both, '--bs-form-invalid-color', body, 4.5],
+		[both, '--bs-form-invalid-border-color', body, 3],
+		[both, '--vn-form-focus-border', body, 3],
+	)
+	return groups.flatMap(([modes, foreground, backgrounds, bar]) =>
+		backgrounds.map((background) => ({ modes, foreground, background, bar })),
+	)
 }

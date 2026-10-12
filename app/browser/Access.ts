@@ -1,18 +1,15 @@
 import type { FieldValue, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type { VeneerFormInterface } from '@src/browser'
 import type { AccessAccount } from './types.js'
-import { isObject } from '@orkestrel/contract'
 import { Form } from '@orkestrel/form'
 import {
 	BUTTON_EVENTS,
-	COPIER_EVENTS,
 	Registry,
 	createButtonPlugin,
 	createTabPlugin,
 	createVeneerForm,
 } from '@src/browser'
-import { ACCESS_ACCOUNT, ACCESS_PARAMETERS, COPY_STATUS } from './constants.js'
-import { describeCopyFailure } from './helpers.js'
+import { ACCESS_ACCOUNT, ACCESS_PARAMETERS } from './constants.js'
 
 /**
  * Checks the Sign in page's sample account and the accounts created on it with Web Crypto.
@@ -37,6 +34,7 @@ export class Access {
 	readonly #enrollment: HTMLFormElement
 	readonly #password: HTMLInputElement
 	readonly #reveal: HTMLButtonElement
+	readonly #sample: HTMLButtonElement
 	readonly #submit: HTMLButtonElement
 	readonly #register: HTMLButtonElement
 	readonly #spinner: HTMLElement
@@ -66,6 +64,7 @@ export class Access {
 		const enrollment = stage.querySelector('[data-sign-in-create]')
 		const password = stage.querySelector('[data-sign-in-password]')
 		const reveal = stage.querySelector('[data-sign-in-reveal]')
+		const sample = stage.querySelector('[data-sign-in-fill]')
 		const submit = stage.querySelector('[data-sign-in-submit]')
 		const register = stage.querySelector('[data-sign-in-create-submit]')
 		const spinner = stage.querySelector('[data-sign-in-spinner]')
@@ -77,6 +76,7 @@ export class Access {
 			!(enrollment instanceof HTMLFormElement) ||
 			!(password instanceof HTMLInputElement) ||
 			!(reveal instanceof HTMLButtonElement) ||
+			!(sample instanceof HTMLButtonElement) ||
 			!(submit instanceof HTMLButtonElement) ||
 			!(register instanceof HTMLButtonElement) ||
 			!(spinner instanceof HTMLElement) ||
@@ -89,6 +89,7 @@ export class Access {
 		this.#enrollment = enrollment
 		this.#password = password
 		this.#reveal = reveal
+		this.#sample = sample
 		this.#submit = submit
 		this.#register = register
 		this.#spinner = spinner
@@ -98,9 +99,9 @@ export class Access {
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
 		// The password control carries no name, so the native binding never discovers it: the binding
-		// refuses a password field whose control turns into a text input, and Show password does that.
-		password.addEventListener('input', () => this.#fill(), { signal })
-		password.addEventListener('change', () => this.#fill(), { signal })
+		// refuses a password field whose control turns into a text input, and Show does that.
+		password.addEventListener('input', () => this.#mirror(), { signal })
+		password.addEventListener('change', () => this.#mirror(), { signal })
 		password.addEventListener(
 			'focusout',
 			() => {
@@ -114,7 +115,9 @@ export class Access {
 		reveal.addEventListener(
 			BUTTON_EVENTS.toggle,
 			() => {
-				password.type = reveal.getAttribute('aria-pressed') === 'true' ? 'text' : 'password'
+				const shown = reveal.getAttribute('aria-pressed') === 'true'
+				password.type = shown ? 'text' : 'password'
+				reveal.textContent = shown ? 'Hide' : 'Show'
 			},
 			{ signal },
 		)
@@ -156,11 +159,12 @@ export class Access {
 			},
 			{ signal },
 		)
-		stage.addEventListener(COPIER_EVENTS.result, (event) => this.#copied(event), { signal })
+		sample.addEventListener('click', () => this.fill(), { signal })
 		this.#signIn = this.#compose('sign-in')
 		this.#create = this.#compose('create')
 		this.#mark()
 		reveal.disabled = false
+		sample.disabled = false
 		submit.disabled = false
 		register.disabled = false
 		this.#observer = new MutationObserver(() => {
@@ -172,11 +176,35 @@ export class Access {
 		})
 	}
 
-	/** Clears the copy result a previous visit left beside the sample email. */
-	reveal(): void {
-		if (this.#destroyed) return
-		const copied = this.#stage.querySelector('[data-sign-in-copied]')
-		if (copied !== null) copied.textContent = ''
+	/** Accepts the shell's arrival call; the Sign in page keeps no state to refresh on arrival. */
+	reveal(): void {}
+
+	/**
+	 * Writes the sample account's email and password into the Sign in form and focuses Sign in.
+	 *
+	 * @remarks
+	 * Reads both values from the sample alert, so the password lives only in the fragment. The email
+	 * goes through the form document, so the binding paints the field and the draft turns dirty; the
+	 * unnamed password control is written and mirrored into the same document. Does nothing after
+	 * teardown, while a check runs, or while the form is hidden behind a signed-in welcome.
+	 */
+	fill(): void {
+		const form = this.#signIn?.document
+		if (
+			this.#destroyed ||
+			this.#checking !== undefined ||
+			this.#entry.hidden ||
+			form?.status !== 'editing'
+		)
+			return
+		const alert = this.#sample.closest('[data-sign-in-sample]')
+		const email = alert?.querySelector('[data-sign-in-sample-email]')?.textContent.trim() ?? ''
+		const password =
+			alert?.querySelector('[data-sign-in-sample-password]')?.textContent.trim() ?? ''
+		form.fill('email', email === '' ? undefined : email)
+		this.#password.value = password
+		this.#mirror()
+		this.#submit.focus()
 	}
 
 	/**
@@ -202,6 +230,7 @@ export class Access {
 		this.#password.value = ''
 		this.#password.type = 'password'
 		this.#reveal.disabled = true
+		this.#sample.disabled = true
 		this.#submit.disabled = true
 		this.#register.disabled = true
 	}
@@ -314,7 +343,7 @@ export class Access {
 		}
 	}
 
-	#fill(): void {
+	#mirror(): void {
 		const form = this.#signIn?.document
 		if (form?.status !== 'editing') return
 		const value = this.#password.value
@@ -516,24 +545,6 @@ export class Access {
 
 	#announce(message: string): void {
 		this.#status.value = message
-	}
-
-	#copied(event: Event): void {
-		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const output = event.target
-			.closest('[data-sign-in-sample]')
-			?.querySelector('[data-sign-in-copied]')
-		if (output === null || output === undefined) return
-		const detail: unknown = event.detail
-		const realm = this.#document.defaultView
-		output.textContent =
-			isObject(detail) && 'error' in detail && realm !== null
-				? describeCopyFailure({
-						error: detail.error,
-						secure: realm.isSecureContext,
-						missing: !('clipboard' in realm.navigator),
-					})
-				: COPY_STATUS.copied
 	}
 
 	#subtle(): SubtleCrypto | undefined {

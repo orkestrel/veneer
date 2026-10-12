@@ -290,7 +290,12 @@ export class Board {
 						buttons.setAttribute('aria-label', group.label)
 						for (const [command, label, glyph] of group.commands) {
 							if (command === undefined || label === undefined) continue
-							const button = buildElement(document, 'button', 'btn btn-link', glyph)
+							const button = buildElement(
+								document,
+								'button',
+								'btn btn-link text-decoration-none',
+								glyph,
+							)
 							button.type = 'button'
 							button.setAttribute('command', command)
 							button.setAttribute('data-board-label', label)

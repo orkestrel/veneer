@@ -83,8 +83,8 @@ export class Launch implements PageInterface {
 			},
 			{ signal },
 		)
-		// Pressing Send request must not blur the field being edited: the blur shows its error, the dialog
-		// grows, the footer moves, and the press would end on the form instead of the button.
+		// Pressing Send must not blur the field being edited: the blur shows its error, the dialog grows,
+		// the footer moves, and the press would end on the form instead of the button.
 		send.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		annual.addEventListener('change', () => this.#price(), { signal })

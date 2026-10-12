@@ -598,19 +598,21 @@ export class Showcase {
 		component.show()
 	}
 
-	// A copy button's result goes to the output that follows it, so the sentence sits beside the
-	// control it reports on; a copier specimen without one keeps its figure's output. The host's
-	// window holds the facts that name why a copy failed.
+	// The copier reports on the host a copy button names, so the sentence goes to the output that
+	// follows that button and sits beside the control it reports on; a copier specimen without one
+	// keeps its figure's output. The host's window holds the facts that name why a copy failed.
 	#announce(event: Event): void {
 		if (!(event instanceof CustomEvent) || !(event.target instanceof Element)) return
-		const next = event.target.nextElementSibling
+		const host = event.target
+		const button = Array.from(
+			this.#document.querySelectorAll<HTMLButtonElement>('button[command="--copy"]'),
+		).find((candidate) => candidate.commandForElement === host)
+		const next = button?.nextElementSibling
 		const output =
-			next instanceof HTMLOutputElement
-				? next
-				: event.target.closest('figure')?.querySelector('output')
+			next instanceof HTMLOutputElement ? next : host.closest('figure')?.querySelector('output')
 		if (!output) return
 		const detail: unknown = event.detail
-		const realm = event.target.ownerDocument.defaultView ?? window
+		const realm = host.ownerDocument.defaultView ?? window
 		output.textContent =
 			isObject(detail) && 'error' in detail
 				? describeCopyFailure({

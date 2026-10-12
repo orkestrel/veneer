@@ -2,13 +2,14 @@
  * Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.
  *
  * @remarks
- * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector. Every group is frozen.
+ * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag` and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes. Every group is frozen.
  *
  * @example
  * ```ts
  * TOKEN_NAMES.bootstrap.primary.base // '--bs-primary'
  * TOKEN_NAMES.bootstrap.primary.bg.subtle // '--bs-primary-bg-subtle'
  * TOKEN_NAMES.bootstrap.btn.padding.x // '--bs-btn-padding-x'
+ * TOKEN_NAMES.veneer.btn.primary.hover.bg // '--vn-btn-primary-hover-bg'
  * ```
  */
 export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
@@ -1046,14 +1047,270 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 	} as const),
 	veneer: /* @__PURE__ */ Object.freeze({
+		btn: /* @__PURE__ */ Object.freeze({
+			primary: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-primary-hover-bg' as const,
+					border: '--vn-btn-primary-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-primary-active-bg' as const,
+					border: '--vn-btn-primary-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-primary-focus-rgb' as const,
+				} as const),
+			} as const),
+			secondary: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-secondary-hover-bg' as const,
+					border: '--vn-btn-secondary-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-secondary-active-bg' as const,
+					border: '--vn-btn-secondary-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-secondary-focus-rgb' as const,
+				} as const),
+			} as const),
+			success: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-success-hover-bg' as const,
+					border: '--vn-btn-success-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-success-active-bg' as const,
+					border: '--vn-btn-success-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-success-focus-rgb' as const,
+				} as const),
+			} as const),
+			info: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-info-hover-bg' as const,
+					border: '--vn-btn-info-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-info-active-bg' as const,
+					border: '--vn-btn-info-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-info-focus-rgb' as const,
+				} as const),
+			} as const),
+			warning: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-warning-hover-bg' as const,
+					border: '--vn-btn-warning-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-warning-active-bg' as const,
+					border: '--vn-btn-warning-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-warning-focus-rgb' as const,
+				} as const),
+			} as const),
+			danger: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-danger-hover-bg' as const,
+					border: '--vn-btn-danger-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-danger-active-bg' as const,
+					border: '--vn-btn-danger-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-danger-focus-rgb' as const,
+				} as const),
+			} as const),
+			light: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-light-hover-bg' as const,
+					border: '--vn-btn-light-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-light-active-bg' as const,
+					border: '--vn-btn-light-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-light-focus-rgb' as const,
+				} as const),
+			} as const),
+			dark: /* @__PURE__ */ Object.freeze({
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-dark-hover-bg' as const,
+					border: '--vn-btn-dark-hover-border' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-btn-dark-active-bg' as const,
+					border: '--vn-btn-dark-active-border' as const,
+				} as const),
+				focus: /* @__PURE__ */ Object.freeze({
+					rgb: '--vn-btn-dark-focus-rgb' as const,
+				} as const),
+			} as const),
+			outline: /* @__PURE__ */ Object.freeze({
+				primary: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-primary-ink' as const,
+				} as const),
+				secondary: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-secondary-ink' as const,
+				} as const),
+				success: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-success-ink' as const,
+				} as const),
+				info: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-info-ink' as const,
+				} as const),
+				warning: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-warning-ink' as const,
+				} as const),
+				danger: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-danger-ink' as const,
+				} as const),
+				light: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-light-ink' as const,
+				} as const),
+				dark: /* @__PURE__ */ Object.freeze({
+					ink: '--vn-btn-outline-dark-ink' as const,
+				} as const),
+			} as const),
+		} as const),
 		drag: /* @__PURE__ */ Object.freeze({
 			color: '--vn-drag-color' as const,
 			size: '--vn-drag-size' as const,
 			opacity: '--vn-drag-opacity' as const,
 		} as const),
+		form: /* @__PURE__ */ Object.freeze({
+			focus: /* @__PURE__ */ Object.freeze({
+				border: '--vn-form-focus-border' as const,
+			} as const),
+			range: /* @__PURE__ */ Object.freeze({
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-form-range-active-bg' as const,
+				} as const),
+			} as const),
+		} as const),
 		splitter: /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
 			handle: '--vn-splitter-handle' as const,
+		} as const),
+		table: /* @__PURE__ */ Object.freeze({
+			primary: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-primary-bg' as const,
+				ink: '--vn-table-primary-ink' as const,
+				border: '--vn-table-primary-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-primary-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-primary-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-primary-hover-bg' as const,
+				} as const),
+			} as const),
+			secondary: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-secondary-bg' as const,
+				ink: '--vn-table-secondary-ink' as const,
+				border: '--vn-table-secondary-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-secondary-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-secondary-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-secondary-hover-bg' as const,
+				} as const),
+			} as const),
+			success: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-success-bg' as const,
+				ink: '--vn-table-success-ink' as const,
+				border: '--vn-table-success-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-success-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-success-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-success-hover-bg' as const,
+				} as const),
+			} as const),
+			info: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-info-bg' as const,
+				ink: '--vn-table-info-ink' as const,
+				border: '--vn-table-info-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-info-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-info-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-info-hover-bg' as const,
+				} as const),
+			} as const),
+			warning: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-warning-bg' as const,
+				ink: '--vn-table-warning-ink' as const,
+				border: '--vn-table-warning-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-warning-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-warning-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-warning-hover-bg' as const,
+				} as const),
+			} as const),
+			danger: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-danger-bg' as const,
+				ink: '--vn-table-danger-ink' as const,
+				border: '--vn-table-danger-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-danger-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-danger-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-danger-hover-bg' as const,
+				} as const),
+			} as const),
+			light: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-light-bg' as const,
+				ink: '--vn-table-light-ink' as const,
+				border: '--vn-table-light-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-light-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-light-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-light-hover-bg' as const,
+				} as const),
+			} as const),
+			dark: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-table-dark-bg' as const,
+				ink: '--vn-table-dark-ink' as const,
+				border: '--vn-table-dark-border' as const,
+				striped: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-dark-striped-bg' as const,
+				} as const),
+				active: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-dark-active-bg' as const,
+				} as const),
+				hover: /* @__PURE__ */ Object.freeze({
+					bg: '--vn-table-dark-hover-bg' as const,
+				} as const),
+			} as const),
 		} as const),
 	} as const),
 } as const)
@@ -1066,7 +1323,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
  *
  * A root is a name declared outside the utilities API that another declared name extends by a hyphen segment; a root, every name a root prefixes, and every engine-written name carrying a root as a hyphen segment are components, so a modifier or an engine state specific to a component stays with it (`btn-primary`, `bs-tooltip-auto`) while a utility carrying a root's name in a later segment (`d-table`) stays a utility; a token-only class with no declared root is a modifier; a general engine-set state is a composable (`show`, `collapsing`); the remaining names of the utilities API are utilities; every other name is a component. A name with sites inside and outside the utilities API is refused. Membership means a style-rule selector reacts to the name, including compound-only names; an engine write alone does not confer membership.
  *
- * The `veneer` group names every class the built styles sheet selects.
+ * The `veneer` group names every class the built styles sheet selects. A Bootstrap class the sheet's paint partial selects sits under `veneer.components` at the key path it holds under `bootstrap.components`.
  *
  * @example
  * ```ts
@@ -4016,9 +4273,91 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 	}),
 	veneer: /* @__PURE__ */ Object.freeze({
 		components: /* @__PURE__ */ Object.freeze({
+			accordion: /* @__PURE__ */ Object.freeze({
+				base: 'accordion' as const,
+			}),
+			blockquote: /* @__PURE__ */ Object.freeze({
+				footer: 'blockquote-footer' as const,
+			}),
+			btn: /* @__PURE__ */ Object.freeze({
+				close: /* @__PURE__ */ Object.freeze({
+					base: 'btn-close' as const,
+				}),
+				danger: 'btn-danger' as const,
+				dark: 'btn-dark' as const,
+				info: 'btn-info' as const,
+				light: 'btn-light' as const,
+				link: 'btn-link' as const,
+				outline: /* @__PURE__ */ Object.freeze({
+					danger: 'btn-outline-danger' as const,
+					dark: 'btn-outline-dark' as const,
+					info: 'btn-outline-info' as const,
+					light: 'btn-outline-light' as const,
+					primary: 'btn-outline-primary' as const,
+					secondary: 'btn-outline-secondary' as const,
+					success: 'btn-outline-success' as const,
+					warning: 'btn-outline-warning' as const,
+				}),
+				primary: 'btn-primary' as const,
+				secondary: 'btn-secondary' as const,
+				success: 'btn-success' as const,
+				warning: 'btn-warning' as const,
+			}),
+			dropdown: /* @__PURE__ */ Object.freeze({
+				menu: /* @__PURE__ */ Object.freeze({
+					base: 'dropdown-menu' as const,
+					dark: 'dropdown-menu-dark' as const,
+				}),
+			}),
+			form: /* @__PURE__ */ Object.freeze({
+				check: /* @__PURE__ */ Object.freeze({
+					input: 'form-check-input' as const,
+				}),
+				control: /* @__PURE__ */ Object.freeze({
+					base: 'form-control' as const,
+				}),
+				floating: 'form-floating' as const,
+				range: 'form-range' as const,
+				select: /* @__PURE__ */ Object.freeze({
+					base: 'form-select' as const,
+				}),
+			}),
+			is: /* @__PURE__ */ Object.freeze({
+				invalid: 'is-invalid' as const,
+				valid: 'is-valid' as const,
+			}),
+			list: /* @__PURE__ */ Object.freeze({
+				group: /* @__PURE__ */ Object.freeze({
+					base: 'list-group' as const,
+				}),
+			}),
+			nav: /* @__PURE__ */ Object.freeze({
+				link: 'nav-link' as const,
+				pills: 'nav-pills' as const,
+			}),
+			pagination: /* @__PURE__ */ Object.freeze({
+				base: 'pagination' as const,
+			}),
+			progress: /* @__PURE__ */ Object.freeze({
+				base: 'progress' as const,
+				stacked: 'progress-stacked' as const,
+			}),
 			tab: /* @__PURE__ */ Object.freeze({
 				content: 'tab-content' as const,
 				pane: 'tab-pane' as const,
+			}),
+			table: /* @__PURE__ */ Object.freeze({
+				danger: 'table-danger' as const,
+				dark: 'table-dark' as const,
+				info: 'table-info' as const,
+				light: 'table-light' as const,
+				primary: 'table-primary' as const,
+				secondary: 'table-secondary' as const,
+				success: 'table-success' as const,
+				warning: 'table-warning' as const,
+			}),
+			was: /* @__PURE__ */ Object.freeze({
+				validated: 'was-validated' as const,
 			}),
 		}),
 		composables: /* @__PURE__ */ Object.freeze({

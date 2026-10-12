@@ -163,6 +163,12 @@ export interface Attachment {
 	readonly file: File
 }
 
+/** Names a declared file type's kind label and its `ICONS` glyph name. */
+export interface FileKind {
+	readonly label: string
+	readonly icon: string
+}
+
 /** Names the database used by one Settings section. */
 export interface SettingsOptions {
 	readonly database?: string

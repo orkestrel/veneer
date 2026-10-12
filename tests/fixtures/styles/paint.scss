@@ -1,0 +1,57 @@
+@use 'sass:list';
+@use 'sass:map';
+@use '../../../src/bootstrap/maps';
+@use '../../../src/styles/mixins' as *;
+
+// Every token the paint partial reads takes a sentinel distinct per token and per mode, so each
+// component property shows which token it read and in which mode.
+$colors: (
+	'--bs-gray-600',
+	'--bs-secondary-color',
+	'--vn-form-focus-border',
+	'--vn-form-range-active-bg'
+);
+$triples: ();
+@each $key in map.keys(maps.$theme-colors) {
+	$colors: list.join(
+		$colors,
+		(
+			'--bs-#{$key}',
+			'--vn-btn-#{$key}-hover-bg',
+			'--vn-btn-#{$key}-hover-border',
+			'--vn-btn-#{$key}-active-bg',
+			'--vn-btn-#{$key}-active-border',
+			'--vn-btn-outline-#{$key}-ink',
+			'--vn-table-#{$key}-bg',
+			'--vn-table-#{$key}-ink',
+			'--vn-table-#{$key}-border',
+			'--vn-table-#{$key}-striped-bg',
+			'--vn-table-#{$key}-active-bg',
+			'--vn-table-#{$key}-hover-bg'
+		)
+	);
+	$triples: list.join(
+		$triples,
+		('--bs-#{$key}-rgb', '--vn-btn-#{$key}-focus-rgb'),
+		$separator: comma
+	);
+}
+
+$light: (
+	'--bs-focus-ring-color': rgba(1, 2, 3, 0.5),
+);
+$dark: (
+	'--bs-focus-ring-color': rgba(4, 5, 6, 0.5),
+);
+@each $name in list.join($colors, $triples) {
+	$index: list.index(list.join($colors, $triples), $name);
+	@if list.index($colors, $name) {
+		$light: map.set($light, $name, rgb($index, 10, 20));
+		$dark: map.set($dark, $name, rgb($index, 30, 40));
+	} @else {
+		$light: map.set($light, $name, '#{$index}, 10, 20');
+		$dark: map.set($dark, $name, '#{$index}, 30, 40');
+	}
+}
+
+@include retune('fixture', $light, $dark);

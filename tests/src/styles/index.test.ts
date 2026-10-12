@@ -1,4 +1,5 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -7,6 +8,7 @@ import {
 	adoptSheet,
 	collectSheetClasses,
 	collectSheetNames,
+	collectSheetRootNames,
 	readAtPlacement,
 	readLayerNames,
 	readPlacement,
@@ -88,7 +90,9 @@ describe('styles entry', () => {
 	it('pins every Veneer token leaf to the built styles sheet both ways', () => {
 		const adopted = adoptSheet(sheet)
 		try {
-			const declared = collectSheetNames(adopted.sheet)
+			const declared = collectSheetNames(adopted.sheet).filter(({ name }) =>
+				name.startsWith('--vn-'),
+			)
 			const names = collectLeaves(TOKEN_NAMES.veneer)
 				.map(([, name]) => name)
 				.sort()
@@ -97,6 +101,28 @@ describe('styles entry', () => {
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-splitter]', context: '', layer: 'surfaces' },
 				])
+			const paint = collectLeaves(TOKEN_NAMES.veneer)
+				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
+				.map(([, name]) => name)
+				.sort()
+			expect(paint).toHaveLength(98)
+			expect(
+				declared
+					.filter(({ sites }) =>
+						sites.every(
+							(site) =>
+								site.selector === ':where(:root)' && site.context === '' && site.layer === 'theme',
+						),
+					)
+					.map(({ name, sites }) => [name, sites.length]),
+			).toEqual(paint.map((name) => [name, 1]))
+			const rootless = adoptSheet(sheet.replace(/:where\(:root\)\s*\{[^}]*\}/u, ''))
+			try {
+				const remaining = collectSheetNames(rootless.sheet).map(({ name }) => name)
+				expect(names.filter((name) => !remaining.includes(name))).toEqual(paint)
+			} finally {
+				rootless.release()
+			}
 			const incomplete = adoptSheet(sheet.replace('--vn-splitter-size: 50;', ''))
 			try {
 				const remaining = collectSheetNames(incomplete.sheet).map(({ name }) => name)
@@ -119,7 +145,11 @@ describe('styles entry', () => {
 				'@layer surfaces { [data-vn-drag] { --vn-drag-planted: initial; } }',
 				adopted.sheet.cssRules.length,
 			)
-			expect(collectSheetNames(adopted.sheet).map(({ name }) => name)).not.toEqual(names)
+			expect(
+				collectSheetNames(adopted.sheet)
+					.map(({ name }) => name)
+					.filter((name) => name.startsWith('--vn-')),
+			).not.toEqual(names)
 			adopted.sheet.deleteRule(planted)
 			const late = adopted.sheet.insertRule(
 				'@layer composables { [data-vn-drag] { --vn-drag-color: var(--bs-list-group-active-bg); } }',
@@ -140,13 +170,60 @@ describe('styles entry', () => {
 				sheet.replace(/\[data-vn-drag\]\.drag-[^{}]+\{\s*--vn-drag-color:[^}]+\}/gu, ''),
 			)
 			try {
-				const remaining = collectSheetNames(missing.sheet).map(({ name }) => name)
+				const remaining = collectSheetNames(missing.sheet)
+					.map(({ name }) => name)
+					.filter((name) => name.startsWith('--vn-'))
 				expect(remaining).not.toEqual(names)
 				expect(names.filter((name) => !remaining.includes(name))).toEqual(['--vn-drag-color'])
 			} finally {
 				missing.release()
 			}
 		} finally {
+			adopted.release()
+		}
+	})
+
+	it('declares Bootstrap component properties only in the components layer under registered classes and never a Bootstrap root name, beside planted controls', () => {
+		const adopted = adoptSheet(sheet)
+		const stock = adoptSheet(bootstrap)
+		try {
+			const roots = collectSheetRootNames(stock.sheet)
+			const leaves = collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name)
+			const components = collectLeaves(CLASS_NAMES.veneer.components).map(([, name]) => name)
+			const misplaced = () =>
+				collectSheetNames(adopted.sheet)
+					.filter(({ name }) => !name.startsWith('--vn-'))
+					.filter(
+						({ name, sites }) =>
+							!leaves.includes(name) ||
+							roots.includes(name) ||
+							!sites.every(
+								({ layer, selector }) =>
+									layer === 'components' &&
+									collectSelectorClasses(selector).length > 0 &&
+									collectSelectorClasses(selector).every((entry) => components.includes(entry)),
+							),
+					)
+					.map(({ name }) => name)
+			expect(
+				collectSheetNames(adopted.sheet)
+					.map(({ name }) => name)
+					.filter((name) => !name.startsWith('--vn-')),
+			).toEqual(
+				expect.arrayContaining(['--bs-btn-hover-bg', '--bs-table-bg', '--bs-progress-bar-bg']),
+			)
+			expect(misplaced()).toEqual([])
+			for (const [control, name] of [
+				['@layer components { .btn-primary { --bs-primary: red; } }', '--bs-primary'],
+				['@layer components { .vn-planted { --bs-invented: 1; } }', '--bs-invented'],
+				['@layer surfaces { .btn-primary { --bs-btn-color: red; } }', '--bs-btn-color'],
+			] as const) {
+				const index = adopted.sheet.insertRule(control, adopted.sheet.cssRules.length)
+				expect(misplaced()).toEqual([name])
+				adopted.sheet.deleteRule(index)
+			}
+		} finally {
+			stock.release()
 			adopted.release()
 		}
 	})

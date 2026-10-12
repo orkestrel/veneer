@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { createScratch } from '@orkestrel/test/server'
 import { compileString } from 'sass'
@@ -857,6 +858,64 @@ describe('styles color classes', () => {
 				"@use 'src/bootstrap/maps' with ($theme-colors-text: ('primary': var(--bs-primary-text-emphasis))); @use 'src/styles/modifiers/drag';",
 			),
 		).toThrow('maps.$theme-colors-text holds no secondary key')
+	})
+
+	it('refuses a theme-color key the paint defaults hold no Bootstrap data for', () => {
+		expect(() =>
+			compileEntry(
+				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary), 'harbor': var(--planted-harbor))); @use 'src/styles/tokens';",
+			),
+		).toThrow('tokens.$variants holds no harbor key')
+		expect(
+			compileEntry(
+				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary))); @use 'src/styles/tokens';",
+			),
+		).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
+	})
+})
+
+describe('styles paint tokens', () => {
+	it('refuses a derived token under its contrast bar and names the token', () => {
+		const probe = (color: string) =>
+			compileEntry(
+				`@use 'src/styles/mixins' as *; .probe { --probe: #{require-contrast('--bs-primary-text-emphasis', ${color}, #fafafa, 4.5)}; }`,
+			)
+		expect(() => probe('#0184bc')).toThrow(
+			'--bs-primary-text-emphasis reads 4:1 on #fafafa, under 4.5:1',
+		)
+		expect(probe('#0177a9')).toContain('--probe: #0177a9;')
+	})
+
+	it('steps a hue by the smallest 5% that clears every bar and refuses a hue no step clears', () => {
+		const probe = (bars: string) =>
+			compileEntry(
+				`@use 'src/styles/mixins' as *; .probe { --probe: #{step('--bs-primary', #0184bc, #000, ${bars})}; }`,
+			)
+		expect(probe('((#fff 4.5), (#fafafa 4.5))')).toContain('--probe: #0177a9;')
+		expect(probe('((#fff 4),)')).toContain('--probe: #0184bc;')
+		expect(() => probe('((#fff 4.5), (#3a3f4b 3))')).toThrow(
+			'--bs-primary: no 5% step of #0184bc toward #000 clears its bars',
+		)
+	})
+
+	it('emits the paint roots only while the switch is on', () => {
+		const off = compileEntry("@use 'src/styles/tokens' with ($defaults: false);")
+		expect(off.trim()).toBe(LAYER_STATEMENT)
+		const on = compileEntry("@use 'src/styles/tokens';")
+		expect(on.startsWith(LAYER_STATEMENT)).toBe(true)
+		expect([...on.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
+		expect([...on.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(98)
+	})
+
+	it("stops the One Half pack's compile when a palette edit breaks a bar, where the committed palette compiles", () => {
+		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
+		const source = readFileSync(path, 'utf8')
+		const planted = source.replace("'background': #282c34,", "'background': #3a3f4b,")
+		expect(planted).not.toBe(source)
+		const compile = (text: string) =>
+			compileString(text, { loadPaths: [WORKSPACE_ROOT], url: pathToFileURL(path) }).css
+		expect(() => compile(planted)).toThrow('--bs-primary: no 5% step of #61afef')
+		expect(compile(source)).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
 	})
 })
 

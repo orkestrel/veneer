@@ -1,161 +1,281 @@
 import sheet from '../../../../dist/src/styles/themes/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import bootstrapSheet from '../../../../dist/src/bootstrap/index.css?raw'
+import stock from '../../../../dist/src/bootstrap/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { readStyle, readToken, render, matchesColor } from '@orkestrel/test/browser'
+import {
+	buildContrast,
+	matchesColor,
+	readContrast,
+	readStyle,
+	readToken,
+	render,
+} from '@orkestrel/test/browser'
+import { TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import bootstrap from '../../../fixtures/styles/bootstrap.scss?inline'
 import pack from '../../../fixtures/styles/pack.scss?inline'
 import other from '../../../fixtures/styles/other.scss?inline'
 import early from '../../../fixtures/styles/early.scss?inline'
-import { LAYER_ORDER, LAYER_STATEMENT } from '../../../setup.js'
+import derived from '../../../fixtures/styles/one-half.json'
+import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import {
 	adoptSheet,
+	buildPackBars,
 	flattenRules,
 	readLayerNames,
 	readPlacement,
+	readScopes,
 	scanSheetRules,
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
 
+const LIGHT = ':scope, [data-bs-theme="light"]'
+const DARK = ':scope[data-bs-theme="dark"], [data-bs-theme="dark"]'
+const FIXTURE: Readonly<Record<'light' | 'dark', Readonly<Record<string, string>>>> = derived
+
 describe('theme packs', () => {
-	it('ships the shared order with only theme blocks and no fabricated defaults', () => {
+	it('ships the shared order with only pack scopes, token declarations, and no fabricated defaults', () => {
 		expect(sheet.trimStart().startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(styles.trimStart().startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(styles).not.toContain('data-vn-theme')
+		expect(sheet).not.toContain(':root')
 		const adopted = adoptSheet(sheet)
 		teardown.add(() => adopted.release())
 		expect(requireValue(adopted.sheet.cssRules[0]).cssText).toBe(LAYER_STATEMENT)
-		expect(readLayerNames(adopted.sheet)).toEqual([...LAYER_ORDER, 'theme', 'theme', 'theme'])
+		expect(readLayerNames(adopted.sheet)).toEqual([...LAYER_ORDER, 'theme', 'theme'])
 		expect(
 			scanSheetRules(adopted.sheet)
 				.filter(({ rule }) => rule instanceof CSSLayerBlockRule)
 				.map(({ rule }) => rule.cssText.split('{')[0]?.trim()),
-		).toEqual(['@layer theme', '@layer theme', '@layer theme'])
-		const painted = new Set([
-			'color',
-			'background-color',
-			'border-color',
-			'border-top-color',
-			'border-right-color',
-			'border-bottom-color',
-			'border-left-color',
-			'box-shadow',
+		).toEqual(['@layer theme', '@layer theme'])
+		expect(
+			readScopes(adopted.sheet).map(({ start, end, layer, rules }) => ({
+				start,
+				end,
+				layer,
+				selectors: rules.map(({ selector }) => selector),
+			})),
+		).toEqual([
+			{ start: '[data-vn-theme="default"]', end: '[data-vn-theme]', layer: 'theme', selectors: [] },
+			{
+				start: '[data-vn-theme="one-half"]',
+				end: '[data-vn-theme]',
+				layer: 'theme',
+				selectors: [LIGHT, DARK],
+			},
 		])
-		for (const rule of flattenRules(adopted.sheet)) {
-			for (const declaration of rule.declarations) {
-				if (painted.has(declaration.property) && declaration.value !== '') {
-					const ink =
-						declaration.value === '#000' ||
-						declaration.value === '#fff' ||
-						declaration.value === 'black' ||
-						declaration.value === 'white' ||
-						declaration.value === 'rgb(0, 0, 0)' ||
-						declaration.value === 'rgb(255, 255, 255)'
-					expect(
-						declaration.value.includes('var(--bs-') || declaration.value === 'transparent' || ink,
-						`${declaration.property}: ${declaration.value}`,
-					).toBe(true)
-				} else if (!painted.has(declaration.property)) {
-					expect(
-						declaration.property === 'color-scheme' || declaration.property.startsWith('--bs-'),
-						declaration.property,
-					).toBe(true)
-				}
-			}
-		}
-		expect(sheet).toMatch(/data-vn-theme=['"]?default/u)
-		expect(sheet).toMatch(/data-vn-theme=['"]?one-half-light/u)
-		expect(sheet).toMatch(/data-vn-theme=['"]?one-half-dark/u)
-		expect(sheet).not.toContain(':root')
+		const tokens = new Set([
+			'color-scheme',
+			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
+			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
+		])
+		const report = () =>
+			flattenRules(adopted.sheet).flatMap(({ selector, declarations }) =>
+				declarations
+					.filter(
+						({ property, value, important }) =>
+							![LIGHT, DARK].includes(selector) ||
+							!tokens.has(property) ||
+							important ||
+							value.includes('var(') ||
+							value.includes('color-mix('),
+					)
+					.map(({ property }) => `${selector} ${property}`),
+			)
+		expect(report()).toEqual([])
+		const [light, dark] = flattenRules(adopted.sheet).map(({ declarations }) =>
+			declarations.map(({ property }) => property).sort(),
+		)
+		expect(light).toEqual(dark)
+		expect(requireValue(light).filter((property) => property.startsWith('--vn-'))).toEqual(
+			collectLeaves(TOKEN_NAMES.veneer)
+				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
+				.map(([, name]) => name)
+				.sort(),
+		)
+		const scope = requireValue(
+			Array.from(adopted.sheet.cssRules).findLast((rule) => rule instanceof CSSLayerBlockRule),
+		)
+		if (!(scope instanceof CSSLayerBlockRule)) throw new Error('The sheet ends in no layer block')
+		const inner = requireValue(scope.cssRules[0])
+		if (!(inner instanceof CSSScopeRule)) throw new Error('The layer holds no scope')
+		inner.insertRule('.btn-primary { color: red; }', inner.cssRules.length)
+		expect(report()).toEqual(['.btn-primary color'])
 	})
 
-	it('applies One Half Light and One Half Dark from the published palette', () => {
-		const veneer = adoptSheet(styles)
-		teardown.add(() => veneer.release())
+	it("applies One Half's light and dark maps from the derived fixture, beside an element outside the pack", () => {
 		const adopted = adoptSheet(sheet)
 		teardown.add(() => adopted.release())
+		const pair = readScopes(adopted.sheet).find(
+			({ start }) => start === '[data-vn-theme="one-half"]',
+		)
+		expect(
+			requireValue(pair).rules.map(({ declarations }) =>
+				Object.fromEntries(declarations.map(({ property, value }) => [property, value.trim()])),
+			),
+		).toEqual([FIXTURE.light, FIXTURE.dark])
+		for (const text of [stock, styles]) {
+			const added = adoptSheet(text)
+			teardown.add(() => added.release())
+		}
 		const fixture = render(`
-			<div data-vn-theme="default">
-				<button class="btn btn-primary" type="button">Primary</button>
-			</div>
-			<div data-vn-theme="one-half-light">
-				<button class="btn btn-primary" type="button">Primary</button>
-				<button class="btn btn-success" type="button">Success</button>
-				<button class="btn btn-danger" type="button">Danger</button>
-				<div class="alert alert-danger">Declined</div>
-			</div>
-			<div data-vn-theme="one-half-light" data-bs-theme="dark"></div>
-			<div data-vn-theme="one-half-dark">
-				<button class="btn btn-primary" type="button">Primary</button>
-				<button class="btn btn-success" type="button">Success</button>
-				<button class="btn btn-danger" type="button">Danger</button>
-				<div class="alert alert-danger">Declined</div>
-			</div>
-			<div data-vn-theme="one-half-dark" data-bs-theme="light"></div>
+			<div data-vn-theme="one-half"><div data-bs-theme="dark"></div></div>
+			<div data-vn-theme="one-half" data-bs-theme="dark"></div>
+			<div data-bs-theme="light"></div>
 		`)
 		teardown.add(() => fixture.remove())
-		const plain = requireValue(fixture.querySelector('[data-vn-theme="default"]'))
-		const light = requireValue(
-			fixture.querySelector('[data-vn-theme="one-half-light"]:not([data-bs-theme])'),
-		)
-		const lightOnDark = requireValue(
-			fixture.querySelector('[data-vn-theme="one-half-light"][data-bs-theme="dark"]'),
-		)
-		const dark = requireValue(
-			fixture.querySelector('[data-vn-theme="one-half-dark"]:not([data-bs-theme])'),
-		)
-		const darkOnLight = requireValue(
-			fixture.querySelector('[data-vn-theme="one-half-dark"][data-bs-theme="light"]'),
-		)
-		expect(readToken(plain, '--bs-body-bg')).toBe('')
-		expect(readToken(light, '--bs-body-bg')).toBe('#fafafa')
-		expect(readToken(light, '--bs-body-color')).toBe('#383a42')
-		expect(readToken(light, '--bs-primary')).toBe('#0184bc')
-		expect(readToken(light, '--bs-success')).toBe('#50a14f')
-		expect(readToken(light, '--bs-info')).toBe('#0997b3')
-		expect(readToken(light, '--bs-warning')).toBe('#c18401')
-		expect(readToken(light, '--bs-danger')).toBe('#e45649')
-		expect(readToken(light, '--bs-code-color')).toBe('#a626a4')
-		expect(readToken(light, '--bs-secondary')).toBe('#a0a1a7')
-		expect(readToken(light, '--bs-primary-rgb')).toBe('1, 132, 188')
-		expect(readToken(lightOnDark, '--bs-body-bg')).toBe('#fafafa')
-		expect(readStyle(light, 'color-scheme')).toBe('light')
-		expect(readToken(dark, '--bs-body-bg')).toBe('#282c34')
-		expect(readToken(dark, '--bs-body-color')).toBe('#dcdfe4')
-		expect(readToken(dark, '--bs-primary')).toBe('#61afef')
-		expect(readToken(dark, '--bs-success')).toBe('#98c379')
-		expect(readToken(dark, '--bs-info')).toBe('#56b6c2')
-		expect(readToken(dark, '--bs-warning')).toBe('#e5c07b')
-		expect(readToken(dark, '--bs-danger')).toBe('#e06c75')
-		expect(readToken(dark, '--bs-code-color')).toBe('#c678dd')
-		expect(readToken(dark, '--bs-border-color')).toBe('#474e5d')
-		expect(readToken(dark, '--bs-primary-rgb')).toBe('97, 175, 239')
-		expect(readToken(darkOnLight, '--bs-body-bg')).toBe('#282c34')
-		expect(readStyle(dark, 'color-scheme')).toBe('dark')
-		const compiled = adoptSheet(bootstrapSheet)
-		teardown.add(() => compiled.release())
-		const control = requireValue(plain.querySelector('.btn-primary'))
-		const lightPrimary = requireValue(light.querySelector('.btn-primary'))
-		const lightSuccess = requireValue(light.querySelector('.btn-success'))
-		const lightDanger = requireValue(light.querySelector('.btn-danger'))
-		const lightAlert = requireValue(light.querySelector('.alert-danger'))
-		const darkPrimary = requireValue(dark.querySelector('.btn-primary'))
-		const darkSuccess = requireValue(dark.querySelector('.btn-success'))
-		const darkDanger = requireValue(dark.querySelector('.btn-danger'))
-		const darkAlert = requireValue(dark.querySelector('.alert-danger'))
-		expect(readToken(control, '--bs-btn-bg')).toBe('#0d6efd')
-		expect(matchesColor(readStyle(lightPrimary, 'background-color'), '#0184bc')).toBe(true)
-		expect(matchesColor(readStyle(lightSuccess, 'background-color'), '#50a14f')).toBe(true)
-		expect(matchesColor(readStyle(lightDanger, 'background-color'), '#e45649')).toBe(true)
-		expect(matchesColor(readStyle(lightAlert, 'background-color'), '#f6d9d7')).toBe(true)
-		expect(matchesColor(readStyle(darkPrimary, 'background-color'), '#61afef')).toBe(true)
-		expect(matchesColor(readStyle(darkSuccess, 'background-color'), '#98c379')).toBe(true)
-		expect(matchesColor(readStyle(darkDanger, 'background-color'), '#e06c75')).toBe(true)
-		expect(matchesColor(readStyle(darkAlert, 'background-color'), '#4d3941')).toBe(true)
+		const [root, darkRoot, outside] = Array.from(fixture.children)
+		const island = requireValue(requireValue(root).firstElementChild)
+		const read = (element: Element, mode: 'light' | 'dark') =>
+			Object.keys(FIXTURE[mode]).filter(
+				(name) => name !== 'color-scheme' && readToken(element, name) !== FIXTURE[mode][name],
+			)
+		expect(read(requireValue(root), 'light')).toEqual([])
+		expect(read(island, 'dark')).toEqual([])
+		expect(read(requireValue(darkRoot), 'dark')).toEqual([])
+		expect(readStyle(requireValue(root), 'color-scheme')).toBe('light')
+		expect(readStyle(island, 'color-scheme')).toBe('dark')
+		expect(readToken(requireValue(outside), '--bs-primary')).toBe('#0d6efd')
+		expect(readToken(requireValue(outside), '--vn-btn-primary-hover-bg')).toBe('#0b5ed7')
+		expect(read(requireValue(outside), 'light').length).toBeGreaterThan(150)
 	})
+
+	it('holds every One Half bar at or above its ratio in light and dark, beside buildContrast controls', () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const rows = buildPackBars()
+		const fixture = render(
+			`<div data-vn-theme="one-half"></div><div data-vn-theme="one-half" data-bs-theme="dark"></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const missed = []
+		let measured = 0
+		for (const [index, mode] of (['light', 'dark'] as const).entries()) {
+			const root = requireValue(fixture.children[index])
+			for (const { modes, foreground, background, bar } of rows) {
+				if (!modes.includes(mode)) continue
+				const probe = render(
+					`<span style="color: var(${foreground}); background-color: var(${background})">Harbor</span>`,
+				)
+				root.append(probe)
+				const ratio = readContrast(requireValue(probe.firstElementChild))
+				probe.remove()
+				measured += 1
+				if (ratio < bar) missed.push(`${mode} ${foreground} on ${background}: ${ratio.toFixed(2)}`)
+			}
+			for (const bar of [4.5, 3]) {
+				const control = buildContrast(bar)
+				root.append(control.root)
+				expect(readContrast(control.refused)).toBeLessThan(bar)
+				expect(readContrast(control.accepted)).toBeGreaterThanOrEqual(bar)
+				control.root.remove()
+			}
+		}
+		expect(missed).toEqual([])
+		expect(measured).toBe(
+			rows.filter(({ modes }) => modes.includes('light')).length +
+				rows.filter(({ modes }) => modes.includes('dark')).length,
+		)
+		const raw = render(
+			'<span style="color: #0184bc; background-color: var(--bs-body-bg)">Harbor</span>',
+		)
+		requireValue(fixture.firstElementChild).append(raw)
+		expect(readContrast(requireValue(raw.firstElementChild))).toBeLessThan(4.5)
+		raw.remove()
+	})
+
+	it.each([false, true])(
+		'wins over the styles roots on the document root in both sheet orders (themes first: %s)',
+		(first) => {
+			for (const text of first ? [stock, sheet, styles] : [stock, styles, sheet]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const root = document.documentElement
+			const prior = root.getAttribute('data-vn-theme')
+			root.setAttribute('data-vn-theme', 'one-half')
+			teardown.add(() =>
+				prior === null
+					? root.removeAttribute('data-vn-theme')
+					: root.setAttribute('data-vn-theme', prior),
+			)
+			const fixture = render('<button type="button" class="btn btn-primary">Primary</button>')
+			teardown.add(() => fixture.remove())
+			expect(readToken(root, '--vn-btn-primary-hover-bg')).toBe(
+				FIXTURE.light['--vn-btn-primary-hover-bg'],
+			)
+			expect(readToken(root, '--bs-primary')).toBe(FIXTURE.light['--bs-primary'])
+			expect(
+				matchesColor(
+					readStyle(requireValue(fixture.firstElementChild), 'background-color'),
+					requireValue(FIXTURE.light['--bs-primary']),
+				),
+			).toBe(true)
+			root.removeAttribute('data-vn-theme')
+			expect(readToken(root, '--vn-btn-primary-hover-bg')).toBe('#0b5ed7')
+		},
+	)
+
+	it('resolves a dark island inside One Half, a light island inside that, and a nested default pack by inheritance', () => {
+		for (const text of [stock, styles, sheet]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(`
+			<div data-vn-theme="one-half">
+				<div data-bs-theme="dark"><div data-bs-theme="light"></div></div>
+				<div data-vn-theme="default"></div>
+			</div>
+			<div data-vn-theme="default"></div>
+		`)
+		teardown.add(() => fixture.remove())
+		const root = requireValue(fixture.firstElementChild)
+		const dark = requireValue(root.querySelector('[data-bs-theme="dark"]'))
+		const light = requireValue(dark.firstElementChild)
+		const nested = requireValue(root.querySelector('[data-vn-theme="default"]'))
+		const outside = requireValue(fixture.lastElementChild)
+		const names = [
+			'--bs-body-bg',
+			'--bs-primary',
+			'--vn-btn-primary-hover-bg',
+			'--vn-table-dark-bg',
+		]
+		const read = (element: Element) => names.map((name) => readToken(element, name))
+		const expected = (mode: 'light' | 'dark') => names.map((name) => FIXTURE[mode][name])
+		expect(read(root)).toEqual(expected('light'))
+		expect(read(dark)).toEqual(expected('dark'))
+		expect(read(light)).toEqual(expected('light'))
+		// The default pack declares nothing, so its root inherits One Half's computed values.
+		expect(read(nested)).toEqual(expected('light'))
+		expect(read(outside)).toEqual(['#fff', '#0d6efd', '#0b5ed7', '#212529'])
+	})
+
+	it.each([false, true])(
+		'lets an unlayered consumer token beat the One Half value (consumer first: %s)',
+		(first) => {
+			const consumer = "[data-vn-theme='one-half'] { --bs-primary: #123456; }"
+			const reset =
+				"@layer reset { [data-vn-theme='one-half'] [data-bs-theme='dark'] { --bs-primary: #654321; } }"
+			for (const text of first
+				? [consumer, reset, stock, sheet]
+				: [stock, sheet, reset, consumer]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render('<div data-vn-theme="one-half"><div data-bs-theme="dark"></div></div>')
+			teardown.add(() => fixture.remove())
+			const root = requireValue(fixture.firstElementChild)
+			expect(readToken(root, '--bs-primary')).toBe('#123456')
+			// The reset-layer control loses to the pack, and the dark island takes the pack again.
+			expect(readToken(requireValue(root.firstElementChild), '--bs-primary')).toBe(
+				FIXTURE.dark['--bs-primary'],
+			)
+		},
+	)
 
 	it.each([false, true])(
 		'resolves light, dark, and nested light islands (pack first: %s)',

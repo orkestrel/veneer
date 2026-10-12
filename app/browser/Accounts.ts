@@ -764,8 +764,8 @@ export class Accounts {
 			this.#restore = clear ?? this.#region
 			this.#announce(
 				created
-					? 'Account created. It does not match these filters. Clear filters to see it.'
-					: 'Account saved. It no longer matches these filters. Clear filters to see it.',
+					? 'Account created. It does not match these filters. Clear the filters to see it.'
+					: 'Account saved. It no longer matches these filters. Clear the filters to see it.',
 			)
 			return
 		}

@@ -208,8 +208,7 @@ export class Documents {
 					submit: (receipt) => this.#save(receipt),
 					error: () => {
 						this.#preparing = false
-						this.#message =
-							'Changes could not be saved. Your draft is unchanged. Try Save changes again.'
+						this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 						this.#render()
 					},
 				},
@@ -244,7 +243,7 @@ export class Documents {
 		} catch {
 			if (this.#destroyed) return
 			if (document.pending === receipt) document.abort(receipt)
-			this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save changes again.'
+			this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 		} finally {
 			this.#preparing = false
 			this.#render()
@@ -273,7 +272,7 @@ export class Documents {
 			const expanded = button.getAttribute('aria-expanded') !== 'true'
 			this.#textarea.rows = expanded ? 28 : 14
 			button.setAttribute('aria-expanded', String(expanded))
-			button.textContent = expanded ? 'Reduce editor' : 'Expand editor'
+			button.textContent = expanded ? 'Reduce' : 'Expand'
 		}
 		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
 		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)
@@ -444,11 +443,11 @@ export class Documents {
 		if (discard !== null) discard.disabled = pending || this.#document?.dirty !== true
 		const recovery =
 			this.#document?.dirty === true
-				? 'Unsaved changes. Save changes or Discard changes before choosing, creating, renaming, or removing another document.'
+				? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
 				: pending
-					? 'Finish Save changes before choosing, creating, renaming, or removing another document.'
+					? 'Finish saving before choosing, creating, renaming, or removing another document.'
 					: this.#selected === undefined
-						? 'No documents. Choose New document to start writing.'
+						? 'No documents. Choose New to start writing.'
 						: 'No unsaved changes.'
 		this.#status.textContent =
 			this.#message === '' ? recovery : blocked ? `${this.#message} ${recovery}` : this.#message

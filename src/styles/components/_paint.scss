@@ -1,0 +1,158 @@
+@use '../../bootstrap/maps';
+
+// Bootstrap compiles its variant and state paint as literal colors, which no root token reaches. Each
+// rule here points a component's own custom property, or a state declaration Bootstrap compiles, at
+// a root token: `--bs-*` where Bootstrap's value equals one, and a `--vn-*` paint token where it
+// does not. The paint tokens default to Bootstrap's compiled values, so this partial changes no
+// rendering until a theme pack retunes them. Every label ink stays Bootstrap's, because
+// `text-bg-KEY` writes the same ink as an important literal.
+@layer components {
+	@each $key, $fill in maps.$theme-colors {
+		.btn-#{$key} {
+			--bs-btn-bg: #{$fill};
+			--bs-btn-border-color: #{$fill};
+			--bs-btn-hover-bg: var(--vn-btn-#{$key}-hover-bg);
+			--bs-btn-hover-border-color: var(--vn-btn-#{$key}-hover-border);
+			--bs-btn-focus-shadow-rgb: var(--vn-btn-#{$key}-focus-rgb);
+			--bs-btn-active-bg: var(--vn-btn-#{$key}-active-bg);
+			--bs-btn-active-border-color: var(--vn-btn-#{$key}-active-border);
+			--bs-btn-disabled-bg: #{$fill};
+			--bs-btn-disabled-border-color: #{$fill};
+		}
+
+		.btn-outline-#{$key} {
+			--bs-btn-color: var(--vn-btn-outline-#{$key}-ink);
+			--bs-btn-border-color: var(--vn-btn-outline-#{$key}-ink);
+			--bs-btn-hover-bg: #{$fill};
+			--bs-btn-hover-border-color: #{$fill};
+			// The maps mirror carries no rgb family, and Bootstrap's root declares this companion per key.
+			--bs-btn-focus-shadow-rgb: var(--bs-#{$key}-rgb);
+			--bs-btn-active-bg: #{$fill};
+			--bs-btn-active-border-color: #{$fill};
+			--bs-btn-disabled-color: var(--vn-btn-outline-#{$key}-ink);
+			--bs-btn-disabled-border-color: var(--vn-btn-outline-#{$key}-ink);
+		}
+
+		.table-#{$key} {
+			--bs-table-color: var(--vn-table-#{$key}-ink);
+			--bs-table-bg: var(--vn-table-#{$key}-bg);
+			--bs-table-border-color: var(--vn-table-#{$key}-border);
+			--bs-table-striped-bg: var(--vn-table-#{$key}-striped-bg);
+			--bs-table-striped-color: var(--vn-table-#{$key}-ink);
+			--bs-table-active-bg: var(--vn-table-#{$key}-active-bg);
+			--bs-table-active-color: var(--vn-table-#{$key}-ink);
+			--bs-table-hover-bg: var(--vn-table-#{$key}-hover-bg);
+			--bs-table-hover-color: var(--vn-table-#{$key}-ink);
+		}
+	}
+
+	// Bootstrap's Sass source for these four grays is `$gray-600`, which the root declares.
+	.btn-link {
+		--bs-btn-disabled-color: var(--bs-gray-600);
+		--bs-btn-focus-shadow-rgb: var(--vn-btn-primary-focus-rgb);
+	}
+
+	.dropdown-menu {
+		--bs-dropdown-link-active-bg: var(--bs-primary);
+	}
+
+	// The dark menu keeps its own header gray.
+	.dropdown-menu:not(.dropdown-menu-dark) {
+		--bs-dropdown-header-color: var(--bs-gray-600);
+	}
+
+	.nav-pills {
+		--bs-nav-pills-link-active-bg: var(--bs-primary);
+	}
+
+	.pagination {
+		--bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+		--bs-pagination-active-bg: var(--bs-primary);
+		--bs-pagination-active-border-color: var(--bs-primary);
+	}
+
+	.list-group {
+		--bs-list-group-active-bg: var(--bs-primary);
+		--bs-list-group-active-border-color: var(--bs-primary);
+	}
+
+	.progress,
+	.progress-stacked {
+		--bs-progress-bar-bg: var(--bs-primary);
+	}
+
+	.accordion {
+		--bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.btn-close {
+		--bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.nav-link:focus-visible {
+		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.blockquote-footer,
+	.form-floating > :disabled ~ label,
+	.form-floating > .form-control:disabled ~ label {
+		color: var(--bs-gray-600);
+	}
+
+	// A later layer wins at any specificity, so every focus, checked, and indeterminate rule skips a
+	// validated control and Bootstrap's validation paint stands.
+	$unvalidated: ':not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)';
+
+	.form-control:focus#{$unvalidated},
+	.form-select:focus#{$unvalidated},
+	.form-check-input:focus#{$unvalidated} {
+		border-color: var(--vn-form-focus-border);
+		box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.form-check-input:checked#{$unvalidated},
+	.form-check-input[type='checkbox']:indeterminate#{$unvalidated} {
+		background-color: var(--bs-primary);
+		border-color: var(--bs-primary);
+	}
+
+	// Each range rule restates Bootstrap's in its order, because this layer outranks every state
+	// Bootstrap paints. Chromium drops a selector list holding an unknown pseudo-element, so each
+	// `-moz-` rule stands alone.
+	.form-range::-webkit-slider-thumb {
+		background-color: var(--bs-primary);
+	}
+
+	.form-range::-webkit-slider-thumb:active {
+		background-color: var(--vn-form-range-active-bg);
+	}
+
+	.form-range:disabled::-webkit-slider-thumb {
+		background-color: var(--bs-secondary-color);
+	}
+
+	// Bootstrap's 1px gap is white in both color modes.
+	.form-range:focus::-webkit-slider-thumb {
+		box-shadow:
+			0 0 0 1px var(--bs-white),
+			0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+
+	.form-range::-moz-range-thumb {
+		background-color: var(--bs-primary);
+	}
+
+	.form-range::-moz-range-thumb:active {
+		background-color: var(--vn-form-range-active-bg);
+	}
+
+	.form-range:disabled::-moz-range-thumb {
+		background-color: var(--bs-secondary-color);
+	}
+
+	.form-range:focus::-moz-range-thumb {
+		box-shadow:
+			0 0 0 1px var(--bs-white),
+			0 0 0 0.25rem var(--bs-focus-ring-color);
+	}
+}

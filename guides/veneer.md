@@ -2493,8 +2493,8 @@ The sheet writes the `theme`, `reset`, `elements`, `components`, `surfaces`, `co
 `modifiers`, and `utilities` layers, and it never writes the `bootstrap` layer. The
 `ships its declared order and writes no foreign layer or Bootstrap declarations` case pins the order
 and the owned layers; see the [styles proofs](../tests/src/styles/index.test.ts). The
-`ships the shared order with only theme blocks and no fabricated defaults` case pins that the built
-`./styles` sheet carries no `data-vn-theme` selector; see the
+`ships the shared order with only pack scopes, token declarations, and no fabricated defaults` case
+pins that the built `./styles` sheet carries no `data-vn-theme` selector; see the
 [theme pack proofs](../tests/src/styles/themes/index.test.ts). The
 `resolves the same cascade in all 6 sheet permutations` case pins that a `surfaces` rule wins over
 a `bootstrap` rule on the same class in every load order. The
@@ -2507,15 +2507,19 @@ The sheet holds the following partials:
 | ------------------------- | ------------- | --------------------------------------------------------------------- |
 | `elements/_controls.scss` | `elements`    | Neutral defaults on admitted individual controls                      |
 | `components/_tabs.scss`   | `components`  | The `level` tab content's shared pane cell and pane visibility        |
+| `components/_paint.scss`  | `components`  | Bootstrap's compiled variant and state paint, read through tokens     |
 | `surfaces/_drag.scss`     | `surfaces`    | The sortable handle's cursor, touch action, and selection             |
 | `composables/_drag.scss`  | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline |
 | `composables/_sort.scss`  | `composables` | The sorted table header's direction mark                              |
 | `modifiers/_drag.scss`    | `modifiers`   | The sortable's `drag-KEY` variant classes                             |
 
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
-§ Table column sort states the sort mark and its proofs, and § Level tab panes states the `level`
-class and its proofs. Each partial writes its folder's layer a single time, as the
+§ Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
+class and its proofs, and § Component paint states the paint tokens and their proofs. Each partial
+writes its folder's layer a single time, as the
 `writes the tabs component partial in one components block, beside a planted bootstrap control`
+case, the
+`writes the paint component partial in one components block, beside a planted bootstrap control`
 case, the
 `writes the drag surface partial in one surfaces block, beside a planted bootstrap control` case,
 the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
@@ -2525,10 +2529,11 @@ case, and the
 `writes the drag modifier partial in one modifiers block, beside a planted bootstrap control` case
 pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references alone and calls none
 of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
-declarations outside every layer. The `modifiers/_drag.scss` partial loads
-`src/bootstrap/_maps.scss` for the keys and values of its variant classes. The
-`elements/_controls.scss` partial reads that module's spacer scale and theme-color keys for its
-component exclusions. Every other partial loads nothing from `src/bootstrap`. A partial reads the
+declarations outside every layer. The `modifiers/_drag.scss` and `components/_paint.scss` partials
+load `src/bootstrap/_maps.scss` for the keys and values of their variant classes, and `_tokens.scss`
+loads it for the keys of its paint tokens. The `elements/_controls.scss` partial reads that
+module's spacer scale and theme-color keys for its component exclusions. Every other partial loads
+nothing from `src/bootstrap`. A partial reads the
 token that a Bootstrap class already varies on its host instead of generating a rule per variant.
 Where no Bootstrap class varies a color on
 the host, as for the sortable's line, over tint, and outline, the partial generates one variant
@@ -2590,8 +2595,9 @@ tokens of `$theme-colors` keep one value in both modes. The sortable reads the t
 so a theme pack moves its colors only by retuning the `--bs-KEY-text-emphasis` tokens. Every map
 value is a `var()` reference that no Sass color function can read, and no map holds a contrasting
 foreground, because Bootstrap computes the foreground of `btn-KEY` and `text-bg-KEY` at compile
-time. For a solid fill with a contrasting foreground, carry Bootstrap's own `text-bg-KEY` class.
-The `$spacers`, `$border-widths`, and `$font-sizes` maps hold literal lengths, so they give a
+time. For a solid fill with a contrasting foreground, carry Bootstrap's own `text-bg-KEY` class. A
+theme pack that retunes `--bs-KEY` derives the fill so that Bootstrap's label ink keeps reading on
+it, because no token reaches that ink. The `$spacers`, `$border-widths`, and `$font-sizes` maps hold literal lengths, so they give a
 variant no size that a theme retunes.
 
 Your overrides over the sheet resolve as the following table states:
@@ -2627,6 +2633,98 @@ the incoming pane's opacity transition, and the
 `keeps a wide scrolling pane inside the level content inline size, beside an unlevelled Bootstrap control`
 case reads the scrolling pane's width; see the
 [tabs proofs](../tests/src/styles/components/tabs.test.ts).
+
+### Component paint
+
+Bootstrap compiles the colors of its variants and of its control states into the component rules
+as literal values: `.btn-primary` sets `--bs-btn-hover-bg` to `#0b5ed7`, and `.form-control:focus`
+sets `border-color` to `#86b7fe`. A root token reaches none of those values. The
+`components/_paint.scss` partial points each of them at a token in the `components` layer: at
+`var(--bs-KEY)` where Bootstrap's value equals a root token, and at a `--vn-*` paint token where it
+doesn't. The `_tokens.scss` partial declares the paint tokens on `:where(:root)` in the `theme`
+layer, each equal to the value Bootstrap 5.3.8 compiles, so with no theme pack every component
+renders as Bootstrap renders it in light and dark. A theme pack retunes the tokens, and the
+components follow.
+
+The partial covers the following components:
+
+- `btn-KEY`: the fill, the border, and the disabled fill read `--bs-KEY`, and hover, press, and the
+  focus shadow read `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`,
+  `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`, and `--vn-btn-KEY-focus-rgb`.
+- `btn-outline-KEY`: the label and the border read `--vn-btn-outline-KEY-ink`, hover and press
+  fill with `--bs-KEY`, and the focus shadow reads `--bs-KEY-rgb`.
+- `table-KEY`: the row reads `--vn-table-KEY-bg`, `--vn-table-KEY-ink`, `--vn-table-KEY-border`,
+  `--vn-table-KEY-striped-bg`, `--vn-table-KEY-active-bg`, and `--vn-table-KEY-hover-bg`.
+- The active items of `dropdown-menu`, `nav-pills`, `pagination`, and `list-group` and the bars of
+  `progress` and `progress-stacked` fill with `--bs-primary`.
+- The focus shadows of `pagination`, `accordion`, `btn-close`, and `nav-link` read
+  `--bs-focus-ring-color`, and the `btn-link` focus shadow reads `--vn-btn-primary-focus-rgb`.
+- A focused `form-control`, `form-select`, or `form-check-input` border reads
+  `--vn-form-focus-border` and its ring reads `--bs-focus-ring-color`, and a checked or
+  indeterminate `form-check-input` fills with `--bs-primary`.
+- A `form-range` thumb fills with `--bs-primary`, a pressed thumb with `--vn-form-range-active-bg`,
+  and a disabled thumb with `--bs-secondary-color`, and a focused thumb's ring reads
+  `--bs-focus-ring-color` around a `--bs-white` gap.
+- The `blockquote-footer` text, the `dropdown-menu` header, the disabled `btn-link` label, and a
+  disabled `form-floating` label read `--bs-gray-600`, the token Bootstrap's Sass source names for
+  those grays.
+
+Every label ink keeps Bootstrap's value: white on primary, secondary, success, danger, and dark, and
+black on info, warning, and light. The `text-bg-KEY` classes write the same ink as an important
+literal that no layered rule changes, so a pack derives its fills under those inks. Validation
+paint stays Bootstrap's: each focus, checked, and indeterminate rule skips a control that carries
+`is-valid` or `is-invalid` or matches `:valid` or `:invalid` inside `was-validated`. The
+`dropdown-menu-dark` class keeps its own header gray. The badge ink, the check, radio, dash, and
+switch marks, the switch focus knob, the accordion chevrons, the select chevron, the close icon,
+the `navbar` and `carousel-dark` dark variants, placeholders, striped progress bars, backdrops, and
+tooltips keep Bootstrap's compiled colors.
+
+The following table lists the paint tokens of the `primary` key and the two form tokens, with the
+Bootstrap property each one feeds and its default; every key carries the same token names:
+
+| Token                            | Feeds                                                           | Default        |
+| -------------------------------- | --------------------------------------------------------------- | -------------- |
+| `--vn-btn-primary-hover-bg`      | `--bs-btn-hover-bg` of `btn-primary`                            | `#0b5ed7`      |
+| `--vn-btn-primary-hover-border`  | `--bs-btn-hover-border-color` of `btn-primary`                  | `#0a58ca`      |
+| `--vn-btn-primary-active-bg`     | `--bs-btn-active-bg` of `btn-primary`                           | `#0a58ca`      |
+| `--vn-btn-primary-active-border` | `--bs-btn-active-border-color` of `btn-primary`                 | `#0a53be`      |
+| `--vn-btn-primary-focus-rgb`     | `--bs-btn-focus-shadow-rgb` of `btn-primary` and `btn-link`     | `49, 132, 253` |
+| `--vn-btn-outline-primary-ink`   | The label and border of `btn-outline-primary`                   | `#0d6efd`      |
+| `--vn-table-primary-bg`          | `--bs-table-bg` of `table-primary`                              | `#cfe2ff`      |
+| `--vn-table-primary-ink`         | The plain, striped, active, and hover colors of `table-primary` | `#000`         |
+| `--vn-table-primary-border`      | `--bs-table-border-color` of `table-primary`                    | `#a6b5cc`      |
+| `--vn-table-primary-striped-bg`  | `--bs-table-striped-bg` of `table-primary`                      | `#c5d7f2`      |
+| `--vn-table-primary-active-bg`   | `--bs-table-active-bg` of `table-primary`                       | `#bacbe6`      |
+| `--vn-table-primary-hover-bg`    | `--bs-table-hover-bg` of `table-primary`                        | `#bfd1ec`      |
+| `--vn-form-focus-border`         | The focused control border                                      | `#86b7fe`      |
+| `--vn-form-range-active-bg`      | The pressed range thumb                                         | `#b6d4fe`      |
+
+The `_tokens.scss` partial holds Bootstrap's eight fills, their inks, and its hover, press, and
+table amounts as Sass data, and it computes every default with the `_mixins.scss` functions a pack
+uses, so one arithmetic derives both. The `$defaults` switch in `_mixins.scss` gates the root block;
+the themes barrel sets it to `false`, so the themes sheet carries no root. A theme-color key that
+`_tokens.scss` holds no Bootstrap data for refuses the compile with the message
+`tokens.$variants holds no KEY key`. The `TOKEN_NAMES.veneer.btn`, `TOKEN_NAMES.veneer.table`, and
+`TOKEN_NAMES.veneer.form` groups name the tokens, and every class the partial selects sits under
+`CLASS_NAMES.veneer.components` at the key path it holds under `CLASS_NAMES.bootstrap.components`.
+
+The `resolves every re-expressed paint to Bootstrap's value with no pack in light and dark, beside a planted wrong default`
+case reads every property with and without the styles sheet, the
+`keeps hover, keyboard focus, press, and disabled paint equal to Bootstrap's through a real pointer and Tab`
+case drives the button states, the
+`paints focus, checked, indeterminate, and range states from tokens and keeps validation paint, beside the partial with its guard removed`
+case reads the control states, the
+`repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks`
+case retunes every token at once, and the
+`keeps the dark dropdown menu's own header gray under a sentinel pack, beside a light menu that follows it`
+case reads the dark menu; see the [paint proofs](../tests/src/styles/components/paint.test.ts).
+Chromium computes no style for a range thumb pseudo-element, so the state case reads the thumb
+rules where the sheet declares them. The `pins every Veneer token leaf to the built styles sheet both ways`
+case pins the paint tokens to the one `:where(:root)` site, and the
+`declares Bootstrap component properties only in the components layer under registered classes and never a Bootstrap root name, beside planted controls`
+case pins every other property the sheet declares. The `emits the paint roots only while the switch is on`
+and `refuses a theme-color key the paint defaults hold no Bootstrap data for` cases pin the switch
+and the refusal; see the [conformance proofs](../tests/conformance.test.ts).
 
 ### Element-local control defaults
 
@@ -2683,26 +2781,104 @@ belong to the consuming interface.
 
 ## Theme packs
 
-The `./styles/themes` sheet ships the theme packs, compiled apart from the `./styles` sheet. The
-default pack answers the `data-vn-theme="default"` attribute and emits no declaration from its empty
-light and dark maps, as the `ships the shared order with only theme blocks and no fabricated defaults`
-case pins; see the [theme pack proofs](../tests/src/styles/themes/index.test.ts). Every pack is opt-in: set the
-`data-vn-theme` attribute to a pack's name on an element to apply that pack to the element and its
-subtree.
+The `./styles/themes` sheet ships the theme packs, compiled apart from the `./styles` sheet. Every
+pack is opt-in: set the `data-vn-theme` attribute to a pack's name on an element to apply that pack
+to the element and its subtree. The barrel loads the following packs:
 
-The barrel also loads the One Half Light pack and the One Half Dark pack.
-`data-vn-theme="one-half-light"` applies One Half Light, and `data-vn-theme="one-half-dark"` applies
-One Half Dark. Each pack writes that scheme on its light map and its dark map, so a `data-bs-theme`
-attribute inside the pack keeps the scheme. The palette is the One Half table and the Vim schemes;
-see the [One Half repository](https://github.com/sonph/onehalf). Bootstrap compiles button, table,
-dropdown, nav pill, pagination, progress, and list-group fills as their own values, and it compiles
-form focus and checked paint as colors. The pack retunes those values from the same hues. A solid
-button's fill is the role color, and its hover and active fills shade or tint that color by
-Bootstrap's button amounts. A form control's focus ring reads `--bs-focus-ring-color`. Alerts and
-`text-bg-*` fills already follow the emphasis, subtle, and `*-rgb` tokens. The
-`applies One Half Light and One Half Dark from the published palette` case pins the body, the
-primary button, a success button, a danger button, and a danger alert; see the
+- The default pack answers `data-vn-theme="default"` and emits no declaration from its empty light
+  and dark maps.
+- The One Half pack answers `data-vn-theme="one-half"`. Its light map is One Half Light and its dark
+  map is One Half Dark, so the pack follows the nearest `data-bs-theme` attribute as Bootstrap's own
+  modes do. The palette is the One Half table and the Vim schemes; see the
+  [One Half repository](https://github.com/sonph/onehalf).
+
+The `ships the shared order with only pack scopes, token declarations, and no fabricated defaults`
+case pins the two scopes, the empty default pack, and that every declaration the One Half pack
+writes is `color-scheme` or a registered token; see the
 [theme pack proofs](../tests/src/styles/themes/index.test.ts).
+
+A pack retunes tokens and nothing else: Bootstrap's `--bs-*` root tokens and the `--vn-*` paint
+tokens § Component paint names. Load the `./styles` sheet beside the themes sheet, and a pack
+reaches buttons, table variants, active items, checked controls, and focus borders through the
+paint partial. Without the styles sheet a pack still retunes the body, links, emphasis text, subtle
+surfaces, borders, alerts, badge fills, and the `bg-*`, `text-*`, and `text-bg-*` utilities, and
+Bootstrap's compiled component paint keeps Bootstrap's colors.
+
+One Half maps primary to blue, success to green, info to cyan, warning to yellow, danger to red, and
+secondary to the comment gray in light and the gutter gray in dark. Light and dark are the scheme's
+white and black, and code is purple. Indigo, purple, and pink share purple, orange shares yellow,
+teal shares cyan, and `--bs-blue` through `--bs-cyan` carry the raw hues. The pack leaves
+`--bs-black`, `--bs-white`, the gray ramp other than `--bs-gray-600`, `--bs-heading-color`, the
+fonts, radii, shadows, gradient, and the focus ring's width and opacity on Bootstrap's values.
+
+The pack derives every value at compile time from the palette, as the following list states. A step
+is the smallest 5% mix toward a target, starting at 0%, and text steps toward black in the light map
+and toward white in the dark map. A value that no step brings to its bar stops the compile with an
+error that names the token, its ratio, and the bar.
+
+- A fill keeps Bootstrap's label ink and steps away from it until the ink reads at 4.5:1. In the
+  light map a white-label fill also reads at 4.5:1 on the body, and in both maps the primary fill
+  reads at 3:1 on the body, because checked controls and active pills and pages paint it. The light
+  and dark fills are the scheme's white and black, checked against their inks.
+- A subtle surface mixes 20% of the hue into the body. A subtle border mixes Bootstrap's 40% of the
+  hue into the light body or 60% into the dark body, then steps toward the body until the emphasis
+  color reads at 4.5:1 on it.
+- An emphasis token steps until it reads at 4.5:1 on the body, tertiary, and secondary surfaces and
+  on its own subtle surface. The secondary color, `--bs-gray-600`, the link, and the code color step
+  until they read at 4.5:1 on those three surfaces, and the link hover color moves a further 20%.
+- The tertiary color steps the comment gray until it reads at Bootstrap's own tertiary ratio on the
+  body, 3.12:1 in light and 4.09:1 in dark, because Bootstrap's tertiary text doesn't reach 4.5:1
+  either.
+- The body color is the scheme's foreground, checked at 4.5:1 on the three surfaces and on every
+  neutral subtle surface, and the highlight pairs it with the selection color.
+- The valid and invalid colors are the success and danger fills in light and their emphasis colors
+  in dark, as Bootstrap maps them. The focus border steps the blue until it reads at 3:1 on the body,
+  the focus ring is that border at 25% opacity, and the pressed range thumb mixes 70% white into the
+  primary fill.
+- Button hover, press, and focus values and table border, stripe, press, and hover values follow
+  Bootstrap 5.3.8's own amounts from the fill and from the table surface, which is the subtle surface
+  for a role key and the fill for light and dark. The table ink is the foreground or the body,
+  whichever reads at 4.5:1 first, and every label and table ink is checked on every state.
+
+In the dark map a white-label fill is darker than One Half Dark's hue, because white text must read
+on it; the One Half Dark body allows such a fill at most 3.11:1 against it. The bright hues carry
+the text, link, focus, info, and warning colors.
+
+The following table lists the One Half fills and text tokens, each with the lowest ratio it reads
+over the surfaces its bar names:
+
+| Token                          | One Half Light | Lowest ratio                     | One Half Dark | Lowest ratio                       |
+| ------------------------------ | -------------- | -------------------------------- | ------------- | ---------------------------------- |
+| `--bs-body-color`              | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`    | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`     |
+| `--bs-secondary-color`         | `#606164`      | 4.92 on `--bs-secondary-bg`      | `#a2aab7`     | 4.73 on `--bs-secondary-bg`        |
+| `--bs-tertiary-color`          | `#88898e`      | 3.34 on `--bs-body-bg`           | `#8d929b`     | 4.48 on `--bs-body-bg`             |
+| `--bs-link-color`              | `#016a96`      | 4.76 on `--bs-secondary-bg`      | `#61afef`     | 4.69 on `--bs-secondary-bg`        |
+| `--bs-code-color`              | `#a626a4`      | 4.85 on `--bs-secondary-bg`      | `#d193e4`     | 4.75 on `--bs-secondary-bg`        |
+| `--bs-primary`                 | `#0177a9`      | 4.78 on `--bs-body-bg`           | `#447aa7`     | 3.06 on `--bs-body-bg`             |
+| `--bs-secondary`               | `#707175`      | 4.67 on `--bs-body-bg`           | `#6d7480`     | 4.71 with a white label            |
+| `--bs-success`                 | `#40813f`      | 4.54 on `--bs-body-bg`           | `#5b7549`     | 5.14 with a white label            |
+| `--bs-info`                    | `#0997b3`      | 6.09 with a black label          | `#56b6c2`     | 8.87 with a black label            |
+| `--bs-warning`                 | `#c18401`      | 6.57 with a black label          | `#e5c07b`     | 12.16 with a black label           |
+| `--bs-danger`                  | `#c2493e`      | 4.66 on `--bs-body-bg`           | `#b3565e`     | 4.76 with a white label            |
+| `--bs-light`                   | `#fafafa`      | 20.12 with a black label         | `#dcdfe4`     | 15.72 with a black label           |
+| `--bs-dark`                    | `#383a42`      | 11.34 with a white label         | `#282c34`     | 14.00 with a white label           |
+| `--bs-primary-text-emphasis`   | `#01638d`      | 4.91 on `--bs-primary-bg-subtle` | `#71b7f1`     | 4.51 on `--bs-primary-bg-subtle`   |
+| `--bs-secondary-text-emphasis` | `#606164`      | 4.92 on `--bs-secondary-bg`      | `#a7afbb`     | 4.56 on `--bs-secondary-bg-subtle` |
+| `--bs-success-text-emphasis`   | `#387137`      | 4.59 on `--bs-success-bg-subtle` | `#98c379`     | 4.60 on `--bs-success-bg-subtle`   |
+| `--bs-info-text-emphasis`      | `#066a7d`      | 4.77 on `--bs-info-bg-subtle`    | `#6fc1cb`     | 4.68 on `--bs-info-bg-subtle`      |
+| `--bs-warning-text-emphasis`   | `#875c01`      | 4.60 on `--bs-warning-bg-subtle` | `#e5c07b`     | 5.10 on `--bs-warning-bg-subtle`   |
+| `--bs-danger-text-emphasis`    | `#a03c33`      | 4.96 on `--bs-danger-bg-subtle`  | `#e89198`     | 4.52 on `--bs-danger-bg-subtle`    |
+| `--bs-light-text-emphasis`     | `#646464`      | 4.70 on `--bs-secondary-bg`      | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`     |
+| `--bs-dark-text-emphasis`      | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`    | `#a9abae`     | 4.82 on `--bs-secondary-bg`        |
+
+The `applies One Half's light and dark maps from the derived fixture, beside an element outside the pack`
+case reads every declaration against a fixture that an independent reader derives from the same
+rules, and the `holds every One Half bar at or above its ratio in light and dark, beside buildContrast controls`
+case renders every bar pair inside the pack and reads its ratio; see the
+[theme pack proofs](../tests/src/styles/themes/index.test.ts). The
+`stops the One Half pack's compile when a palette edit breaks a bar, where the committed palette compiles`
+and `refuses a derived token under its contrast bar and names the token` cases pin the refusal;
+see the [conformance proofs](../tests/conformance.test.ts).
 
 Import the built sheet from CSS:
 
@@ -2724,8 +2900,12 @@ The sheet opens with the shared order statement:
 
 The sheet writes the `theme` layer alone. The `theme` layer follows the `bootstrap` layer, so a
 pack's `--bs-*` value wins over Bootstrap's declaration on the same element by layer alone. The
-`ships the shared order with only theme blocks and no fabricated defaults` case pins the order, the
-single layer, and the empty default pack. The
+`ships the shared order with only pack scopes, token declarations, and no fabricated defaults` case
+pins the order, the single layer, and the empty default pack. The styles sheet declares its paint
+tokens on `:where(:root)`, whose specificity is zero, so a pack's value wins over them in the same
+`theme` layer whichever sheet loads first, as the
+`wins over the styles roots on the document root in both sheet orders (themes first: %s)` case pins.
+The
 `beats Bootstrap on a dark pack root by layer (pack first: %s)` case pins the layer win, and the
 `loses to Bootstrap when the pack uses reset (pack first: %s)` case is its control; see the
 [theme pack proofs](../tests/src/styles/themes/index.test.ts). A pack retunes the line of a
@@ -2740,11 +2920,19 @@ states:
   pins the dark root.
 - A descendant with `data-bs-theme="dark"` takes the dark values, and a `data-bs-theme="light"`
   descendant inside it returns to the light values. The
-  `resolves light, dark, and nested light islands (pack first: %s)` case pins both islands.
+  `resolves light, dark, and nested light islands (pack first: %s)` case pins both islands. A
+  `data-bs-theme="dark"` element inside a One Half root takes One Half Dark, paint tokens included,
+  so its buttons, tables, and checked controls repaint, and its plain text keeps the color it
+  inherits unless it carries `text-body`, as in Bootstrap's own modes. The
+  `resolves a dark island inside One Half, a light island inside that, and a nested default pack by inheritance`
+  case pins the One Half islands.
 - A nested `data-vn-theme` element stops the outer pack's selectors. The boundary stops selectors,
   not inheritance: a token the inner pack omits inherits the outer pack's value, so every pack
   declares its complete defaults. The
-  `stops selectors at a nested pack but keeps inheritance (pack first: %s)` case pins the limit.
+  `stops selectors at a nested pack but keeps inheritance (pack first: %s)` case pins the limit. A
+  nested `data-vn-theme="default"` element inherits One Half's values, because the default pack
+  declares none, and a `data-bs-theme` element inside it takes Bootstrap's mode tokens beside One
+  Half's inherited fills and paint tokens.
 - A pack root inside a dark ancestor carries its own `data-bs-theme="dark"` attribute, or it
   renders light, because the pack's light values sit on the pack root itself. The
   `requires dark on the pack root inside a dark ancestor (pack first: %s)` case pins the rule.
@@ -2753,11 +2941,11 @@ states:
 
 Your overrides over a pack resolve as the following table states:
 
-| Override                                         | Result                                                   | Proof                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| An unlayered token declaration                   | Wins over the pack value at any specificity              | `resolves consumer overrides (consumer first: %s)`                        |
-| A nested `data-vn-theme` root                    | Stops the outer pack's selectors; omitted tokens inherit | `stops selectors at a nested pack but keeps inheritance (pack first: %s)` |
-| A `data-bs-theme` attribute inside the pack root | Switches between the pack's light and dark values        | `resolves light, dark, and nested light islands (pack first: %s)`         |
+| Override                                         | Result                                                   | Proof                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| An unlayered token declaration                   | Wins over the pack value at any specificity              | `lets an unlayered consumer token beat the One Half value (consumer first: %s)` |
+| A nested `data-vn-theme` root                    | Stops the outer pack's selectors; omitted tokens inherit | `stops selectors at a nested pack but keeps inheritance (pack first: %s)`       |
+| A `data-bs-theme` attribute inside the pack root | Switches between the pack's light and dark values        | `resolves light, dark, and nested light islands (pack first: %s)`               |
 
 A custom property is a normal declaration, so the unlayered row follows the unlayered normal row
 the consumer case pins against the `bootstrap` layer; see the

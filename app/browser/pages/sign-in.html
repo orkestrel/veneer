@@ -1,15 +1,17 @@
-<nav
-	class="navbar navbar-expand-lg bg-body-tertiary border-bottom rounded-top-3"
-	aria-label="Harborline"
-	data-sign-in-bar
->
-	<div class="container-fluid gap-2">
-		<a class="navbar-brand d-flex align-items-center gap-2" href="#sign-in"
-			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
-				><span data-workbench-icon="box-arrow-in-right"></span></span
-			>Harborline</a
-		>
-		<a class="btn btn-sm btn-secondary" href="#launch-pricing">See plans</a>
+<nav class="bg-body-tertiary border-bottom rounded-top-3" aria-label="Harborline" data-sign-in-bar>
+	<div class="row g-0 align-items-center">
+		<div class="col col-lg-5 ps-4 pe-2 px-lg-5 py-2">
+			<a
+				class="d-inline-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
+				href="#sign-in"
+				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+					><span data-workbench-icon="box-arrow-in-right"></span></span
+				>Harborline</a
+			>
+		</div>
+		<div class="col-auto col-lg-7 d-flex justify-content-end ps-0 pe-4 px-lg-5 py-2">
+			<a class="btn btn-sm btn-secondary" href="#launch-pricing">See plans</a>
+		</div>
 	</div>
 </nav>
 <div class="row g-0 rounded-bottom-3 overflow-hidden">
@@ -70,7 +72,7 @@
 					aria-label="Sign in status"
 					data-sign-in-status
 				></output>
-				<div class="tab-content">
+				<div class="tab-content level">
 					<div
 						class="tab-pane fade show active"
 						id="sign-in-pane"
@@ -80,23 +82,12 @@
 					>
 						<div class="alert alert-info" data-sign-in-sample>
 							<p class="mb-2">
-								Sample account: <code id="sign-in-sample-email">dana@harborline.test</code> with the
-								password <code>harbor-sample-2026</code>.
+								Sample account: <code data-sign-in-sample-email>dana@harborline.test</code> with the
+								password <code data-sign-in-sample-password>harbor-sample-2026</code>.
 							</p>
-							<button
-								class="btn btn-sm btn-link p-0"
-								type="button"
-								commandfor="sign-in-sample-email"
-								command="--copy"
-							>
-								Copy email
+							<button class="btn btn-sm btn-secondary" type="button" data-sign-in-fill disabled>
+								Fill
 							</button>
-							<output
-								class="small ms-2"
-								aria-live="polite"
-								aria-label="Email copy status"
-								data-sign-in-copied
-							></output>
 						</div>
 						<form aria-label="Sign in" novalidate data-sign-in-form>
 							<div class="mb-3">
@@ -133,7 +124,7 @@
 										data-sign-in-reveal
 										disabled
 									>
-										Show password
+										Show
 									</button>
 								</div>
 								<div data-sign-in-feedback="password"></div>
@@ -254,7 +245,7 @@
 								data-sign-in-create-submit
 								disabled
 							>
-								Create account
+								Create
 							</button>
 							<div
 								class="mt-3"

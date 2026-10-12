@@ -4,21 +4,15 @@
 			Saved preferences could not be read. Reset removes the unreadable preferences from this device
 			so you can start again.
 		</p>
-		<button type="button" class="btn btn-danger" data-settings-recover>
-			Reset saved preferences
-		</button>
+		<button type="button" class="btn btn-danger" data-settings-recover>Reset</button>
 	</div>
 	<form data-vn-form aria-label="Workspace preferences" novalidate>
 		<fieldset data-settings-fields disabled>
 			<legend class="visually-hidden">Workspace preferences</legend>
 			<div class="d-grid gap-2 d-sm-flex flex-sm-wrap align-items-sm-center pb-3 border-bottom">
-				<button type="submit" class="btn btn-primary" data-settings-save>Save changes</button>
-				<button type="reset" class="btn btn-secondary" data-settings-discard>
-					Discard changes
-				</button>
-				<button type="button" class="btn btn-secondary" data-settings-cancel hidden>
-					Cancel saving
-				</button>
+				<button type="submit" class="btn btn-primary" data-settings-save>Save</button>
+				<button type="reset" class="btn btn-secondary" data-settings-discard>Discard</button>
+				<button type="button" class="btn btn-secondary" data-settings-cancel hidden>Cancel</button>
 				<p
 					data-settings-status
 					role="status"
@@ -80,6 +74,7 @@
 								class="form-control"
 								id="settings-summary"
 								name="summary"
+								autocomplete="off"
 								rows="4"
 								maxlength="500"
 								aria-describedby="settings-summary-help"
@@ -103,7 +98,7 @@
 					<div class="row g-3">
 						<div class="col-12 col-md-6">
 							<label class="form-label" for="settings-cadence">Digest cadence</label>
-							<select class="form-select" id="settings-cadence" name="cadence">
+							<select class="form-select" id="settings-cadence" name="cadence" autocomplete="off">
 								<option value="daily">Daily</option>
 								<option value="weekly">Weekly</option>
 								<option value="never">No digest</option>
@@ -136,8 +131,8 @@
 				</div>
 			</section>
 			<p class="small text-body-secondary mt-3 mb-0">
-				You can keep editing while a save runs; newer changes stay unsaved. Discard changes returns
-				to your last saved preferences.
+				You can keep editing while a save runs; newer changes stay unsaved. Discard returns to your
+				last saved preferences.
 			</p>
 		</fieldset>
 		<div
@@ -150,9 +145,7 @@
 	</form>
 	<div class="d-grid gap-2 d-sm-flex flex-sm-wrap mt-3">
 		<button type="button" class="btn btn-secondary" data-settings-retry hidden>Retry</button>
-		<button type="button" class="btn btn-secondary" data-settings-reload hidden>
-			Reload saved preferences
-		</button>
+		<button type="button" class="btn btn-secondary" data-settings-reload hidden>Reload</button>
 	</div>
 	<p data-settings-conflict class="form-text" hidden>
 		Reload replaces your current draft with the preferences saved on this device.

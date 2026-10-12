@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { readToken, render } from '@orkestrel/test/browser'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
+import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import plain from './fixtures/styles/plain.css?inline'
 import layered from './fixtures/styles/layered.css?inline'
 import adjacent from './fixtures/styles/adjacent.css?inline'
@@ -30,8 +31,13 @@ import {
 	readSortMark,
 	readControlStyles,
 	buildControlComponents,
+	readScopes,
+	buildPaintRows,
+	buildPackBars,
+	THEME_KEYS,
+	THEME_INKS,
 } from './setupStyles.js'
-import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES } from './setup.js'
+import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
 
 const teardown = createTeardown()
 afterEach(() => teardown.destroy())
@@ -707,5 +713,146 @@ describe('sort mark instruments', () => {
 				},
 			],
 		])
+	})
+})
+
+describe('theme pack instruments', () => {
+	it('reads each scope with its bounds, layer, and own rules, an empty scope included, beside an unscoped control', () => {
+		const adopted = adoptSheet(
+			"@layer theme { @scope ([data-vn-theme='harbor']) to ([data-vn-theme]) {} } @layer theme { @scope ([data-vn-theme='meadow']) to ([data-vn-theme]) { :scope { --vn-probe: light; } .pier { color: red; } } } @scope (.dock) { .berth { color: blue; } } .unscoped { color: green; }",
+		)
+		teardown.add(() => adopted.release())
+		expect(readScopes(adopted.sheet)).toEqual([
+			{ start: '[data-vn-theme="harbor"]', end: '[data-vn-theme]', layer: 'theme', rules: [] },
+			{
+				start: '[data-vn-theme="meadow"]',
+				end: '[data-vn-theme]',
+				layer: 'theme',
+				rules: [
+					{
+						selector: ':scope',
+						context: '',
+						declarations: [{ property: '--vn-probe', value: 'light', important: false }],
+					},
+					{
+						selector: '.pier',
+						context: '',
+						declarations: [{ property: 'color', value: 'red', important: false }],
+					},
+				],
+			},
+			{
+				start: '.dock',
+				end: undefined,
+				layer: undefined,
+				rules: [
+					{
+						selector: '.berth',
+						context: '',
+						declarations: [{ property: 'color', value: 'blue', important: false }],
+					},
+				],
+			},
+		])
+		expect(flattenRules(adopted.sheet).map(({ selector }) => selector)).toEqual([
+			':scope',
+			'.pier',
+			'.berth',
+			'.unscoped',
+		])
+		const empty = adoptSheet('')
+		teardown.add(() => empty.release())
+		expect(readScopes(empty.sheet)).toEqual([])
+	})
+
+	it('builds one paint row per re-expressed component property, each a property Bootstrap declares on its subject, beside a planted property', () => {
+		const rows = buildPaintRows()
+		expect(THEME_KEYS).toEqual([
+			'primary',
+			'secondary',
+			'success',
+			'info',
+			'warning',
+			'danger',
+			'light',
+			'dark',
+		])
+		expect(Object.keys(THEME_INKS)).toEqual(THEME_KEYS)
+		expect(new Set(rows.map(({ subject, property }) => `${subject} ${property}`)).size).toBe(
+			rows.length,
+		)
+		expect(
+			[
+				...new Set(rows.map(({ token }) => token).filter((token) => token.startsWith('--vn-'))),
+			].sort(),
+		).toEqual(
+			collectLeaves(TOKEN_NAMES.veneer)
+				.filter(([path]) => path[0] === 'btn' || path[0] === 'table')
+				.map(([, name]) => name)
+				.sort(),
+		)
+		expect(rows).toContainEqual({
+			subject: 'pagination',
+			property: '--bs-pagination-focus-box-shadow',
+			token: '--bs-focus-ring-color',
+			prefix: '0 0 0 0.25rem ',
+		})
+		const adopted = adoptSheet(bootstrap)
+		teardown.add(() => adopted.release())
+		const fixture = render(
+			[...rows, { subject: 'btn btn-primary', property: '--bs-btn-planted' }]
+				.map(({ subject }, index) => `<div class="${subject}" data-row="${index}"></div>`)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			[...rows.map(({ property }) => property), '--bs-btn-planted'].flatMap((property, index) =>
+				readToken(requireValue(fixture.querySelector(`[data-row="${index}"]`)), property) === ''
+					? [property]
+					: [],
+			),
+		).toEqual(['--bs-btn-planted'])
+	})
+
+	it("builds the One Half bars from the ruling's table, with each mode-only row and every name a registered token", () => {
+		const rows = buildPackBars()
+		const tokens = new Set([
+			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
+			...collectLeaves(TOKEN_NAMES.veneer).map(([, name]) => name),
+		])
+		expect(
+			rows.filter(
+				({ foreground, background }) => !tokens.has(foreground) || !tokens.has(background),
+			),
+		).toEqual([])
+		expect(rows.filter(({ modes }) => modes.length === 1)).toEqual([
+			{ modes: ['light'], foreground: '--bs-primary', background: '--bs-body-bg', bar: 4.5 },
+			{ modes: ['light'], foreground: '--bs-secondary', background: '--bs-body-bg', bar: 4.5 },
+			{ modes: ['light'], foreground: '--bs-success', background: '--bs-body-bg', bar: 4.5 },
+			{ modes: ['light'], foreground: '--bs-danger', background: '--bs-body-bg', bar: 4.5 },
+			{
+				modes: ['light'],
+				foreground: '--bs-tertiary-color',
+				background: '--bs-body-bg',
+				bar: 3.12,
+			},
+			{ modes: ['dark'], foreground: '--bs-tertiary-color', background: '--bs-body-bg', bar: 4.09 },
+		])
+		expect(rows).toContainEqual({
+			modes: ['light', 'dark'],
+			foreground: '--bs-black',
+			background: '--bs-warning',
+			bar: 4.5,
+		})
+		expect(rows).toContainEqual({
+			modes: ['light', 'dark'],
+			foreground: '--vn-table-dark-ink',
+			background: '--vn-table-dark-hover-bg',
+			bar: 4.5,
+		})
+		expect(rows).not.toContainEqual(
+			expect.objectContaining({ foreground: '--bs-info', background: '--bs-body-bg' }),
+		)
+		expect(rows).toHaveLength(133)
 	})
 })
