@@ -669,6 +669,7 @@ describe('showcase journeys', () => {
 			'A document with this name already exists. Choose another name.',
 		)
 		expect(readValue('textbox', 'Document name')).toBe('handoff.txt')
+		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name'))
 		await PORTFOLIO.place('workspace-rename-collision')
 		placed.add('workspace-rename-collision')
 		JOURNAL.record(
