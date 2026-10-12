@@ -480,10 +480,10 @@ export class Documents {
 		if (results !== null)
 			results.textContent =
 				query === ''
-					? `${files.length} saved documents`
+					? `${files.length} saved ${files.length === 1 ? 'document' : 'documents'}`
 					: visible.length === 0
 						? 'No saved text matches. Clear your search to see all documents.'
-						: `${visible.length} documents match saved text`
+						: `${visible.length} ${visible.length === 1 ? 'document matches' : 'documents match'} saved text`
 		const clear = this.#content.querySelector<HTMLElement>('[data-documents-clear]')
 		if (clear !== null) clear.hidden = query === ''
 	}

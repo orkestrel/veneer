@@ -374,7 +374,7 @@ describe('Documents', () => {
 		await search.fill('handoff')
 		expect(readPerception('Document search results')).toBe('2 documents match saved text')
 		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
-		expect(readPerception('Document search results')).toBe('1 documents match saved text')
+		expect(readPerception('Document search results')).toBe('1 document matches saved text')
 		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
 		await search.fill('still composing')
 		await clickAccessible('button', 'Clear saved-text search')
