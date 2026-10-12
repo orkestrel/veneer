@@ -27,10 +27,16 @@ export class Drag implements DragInterface {
 				readonly controller: Drag
 				readonly children: readonly Element[]
 				readonly keys: readonly string[] | undefined
+				readonly source: readonly Element[]
+				readonly target: readonly Element[]
+				readonly sourceKeys: readonly string[] | undefined
+				readonly targetKeys: readonly string[] | undefined
+				readonly to: number
 		  }
 		| undefined
 	#mutating = false
 	#ending = false
+	#finishing = false
 	#revision = 0
 	#lifetime = new AbortController()
 	#unbind: () => void
@@ -761,11 +767,6 @@ export class Drag implements DragInterface {
 					new Set([...sourceKeys, ...targetKeys]).size !== sourceKeys.length + targetKeys.length))
 		)
 			return false
-		owner.#destination = {
-			controller: this,
-			children,
-			keys: targetKeys ? Object.freeze([...targetKeys]) : undefined,
-		}
 		owner.#mutating = true
 		this.#mutating = true
 		const targetKeyOrder =
@@ -778,6 +779,16 @@ export class Drag implements DragInterface {
 				: sourceKeys && keys
 					? sourceKeys.filter((key) => !keys.includes(key))
 					: undefined
+		owner.#destination = {
+			controller: this,
+			children,
+			keys: targetKeys ? Object.freeze([...targetKeys]) : undefined,
+			source: sourceOrder,
+			target: targetOrder,
+			sourceKeys: sourceKeyOrder,
+			targetKeys: targetKeyOrder,
+			to,
+		}
 		let moved = false
 		try {
 			if (
@@ -868,39 +879,16 @@ export class Drag implements DragInterface {
 				}
 				if (!owner.#matches(sourceOrder) || !this.#matches(targetOrder)) return false
 			}
-			this.#restore(session)
-			if (!this.#eligible(owner, session)) return false
-			if (this.#output.previousElementSibling !== this.#element) this.#element.after(this.#output)
-			if (
-				!this.#eligible(owner, session) ||
-				(this.#commit
-					? !sourceKeyOrder ||
-						!targetKeyOrder ||
-						!owner.#ordered(sourceKeyOrder) ||
-						!this.#ordered(targetKeyOrder)
-					: !owner.#matches(sourceOrder) || !this.#matches(targetOrder))
-			)
-				return false
-			const total = remaining.length + session.members.length
-			const position =
-				session.members.length === 1
-					? 'position ' + (to + 1) + ' of ' + total
-					: session.members.length +
-						' items, positions ' +
-						(to + 1) +
-						'–' +
-						(to + session.members.length) +
-						' of ' +
-						total
-			const label = owner === this ? '' : this.#label()
-			this.#output.value = label ? 'Moved to ' + label + ', ' + position : 'Moved to ' + position
 			moved = true
 			return true
 		} finally {
-			owner.#mutating = false
-			this.#mutating = false
-			if (owner.#ending) owner.#finish(moved)
-			if (this !== owner && this.#ending) this.#finish(false)
+			try {
+				owner.#finish(moved, true)
+				if (this !== owner && this.#ending) this.#finish(false, true)
+			} finally {
+				owner.#mutating = false
+				this.#mutating = false
+			}
 		}
 	}
 
@@ -946,7 +934,7 @@ export class Drag implements DragInterface {
 			return
 		if (focus.isConnected) focus.focus({ preventScroll: true })
 		else {
-			const key = session.anchor.getAttribute('data-vn-key')
+			const key = session.keys?.[session.children.indexOf(session.anchor)]
 			const replacement = Array.from(this.#element.children).find(
 				(child) => key && child.getAttribute('data-vn-key') === key,
 			)
@@ -958,54 +946,129 @@ export class Drag implements DragInterface {
 	}
 
 	#clearIndicator(): void {
-		this.#indicator?.removeAttribute('data-vn-insert')
+		const indicator = this.#indicator
 		this.#indicator = undefined
+		indicator?.removeAttribute('data-vn-insert')
 	}
 
-	#finish(moved: boolean): void {
-		if (this.#mutating && !this.destroyed) {
+	#finish(moved: boolean, settling = false): void {
+		if (this.#finishing) {
+			if (this.destroyed) this.#release()
+			return
+		}
+		if (this.#mutating && !settling && !this.destroyed) {
 			this.#ending = true
 			return
 		}
-		const hover = this.#hover
-		this.#hover = undefined
-		if (hover && hover !== this) hover.#leave()
 		const item = this.#item
 		const session = this.#session
 		const destination = this.#destination
-		let outcome: DragOutcome = 'unchanged'
-		if (session) {
-			const sourceKeys = session.keys ? readDragKeys(this.#element) : undefined
-			const targetKeys = destination?.keys
-				? readDragKeys(destination.controller.#element)
-				: undefined
-			const sourceOriginal = session.keys
-				? !!sourceKeys &&
-					sourceKeys.length === session.keys.length &&
-					sourceKeys.every((key, index) => key === session.keys?.[index])
-				: this.#matches(session.children)
-			const targetOriginal =
-				!destination ||
-				destination.controller === this ||
-				(destination.keys
-					? !!targetKeys &&
-						targetKeys.length === destination.keys.length &&
-						targetKeys.every((key, index) => key === destination.keys?.[index])
-					: destination.controller.#matches(destination.children))
-			outcome = moved ? 'moved' : sourceOriginal && targetOriginal ? 'unchanged' : 'interrupted'
+		const target = destination?.controller ?? this.#hover ?? this
+		const mutating = this.#mutating
+		const receiving = target.#mutating
+		this.#mutating = true
+		target.#mutating = true
+		this.#finishing = true
+		try {
+			this.#release()
+			if (moved && session && !this.destroyed && !target.destroyed) {
+				target.#restore(session)
+				if (
+					!this.destroyed &&
+					!target.destroyed &&
+					target.#output.previousElementSibling !== target.#element
+				)
+					target.#element.after(target.#output)
+			}
+			if (target !== this && target.#ending) target.#finish(false, true)
+			let outcome: DragOutcome = 'unchanged'
+			if (session) {
+				const sourceOriginal = session.keys
+					? this.#ordered(session.keys)
+					: this.#matches(session.children)
+				const targetOriginal =
+					!destination ||
+					target === this ||
+					(destination.keys
+						? target.#ordered(destination.keys)
+						: target.#matches(destination.children))
+				const accepted =
+					moved &&
+					!!destination &&
+					!this.destroyed &&
+					!target.destroyed &&
+					(!this.#commit || (this.#element.isConnected && target.#element.isConnected)) &&
+					this.#context.admits(target.#element) &&
+					target.#context.admits(this.#element) &&
+					(session.keys
+						? !!destination.sourceKeys &&
+							!!destination.targetKeys &&
+							this.#ordered(destination.sourceKeys) &&
+							target.#ordered(destination.targetKeys)
+						: this.#matches(destination.source) && target.#matches(destination.target))
+				outcome = accepted
+					? 'moved'
+					: sourceOriginal && targetOriginal
+						? 'unchanged'
+						: 'interrupted'
+				if (accepted && destination) {
+					const total = destination.target.length
+					const to = destination.to
+					const position =
+						session.members.length === 1
+							? 'position ' + (to + 1) + ' of ' + total
+							: session.members.length +
+								' items, positions ' +
+								(to + 1) +
+								'–' +
+								(to + session.members.length) +
+								' of ' +
+								total
+					const label = target === this ? '' : target.#label()
+					target.#output.value = label
+						? 'Moved to ' + label + ', ' + position
+						: 'Moved to ' + position
+				}
+			}
+			this.#item = undefined
+			this.#session = undefined
+			this.#destination = undefined
+			if (item && session && !this.destroyed)
+				emitEvent(this.#element, DRAG_EVENTS.end, {
+					anchor: item,
+					members: session.members,
+					outcome,
+				})
+		} finally {
+			this.#ending = false
+			this.#finishing = false
+			this.#mutating = mutating
+			target.#mutating = receiving
 		}
+	}
+
+	#release(): void {
 		const touch = this.#touch
-		this.#item = undefined
-		this.#session = undefined
-		this.#destination = undefined
-		this.#ending = false
 		this.#touch = undefined
 		touch?.session.abort()
 		if (touch && this.#element.hasPointerCapture(touch.press.pointerId))
 			this.#element.releasePointerCapture(touch.press.pointerId)
+		const hover = this.#hover
+		this.#hover = undefined
+		if (hover && hover !== this) hover.#leave()
 		this.#leave()
+		const target = this.#destination?.controller
+		if (target && target !== this && target !== hover) target.#leave()
+		const session = this.#session
 		for (const member of session?.members ?? []) member.removeAttribute('data-vn-dragging')
-		if (item && session && !this.destroyed)
-			emitEvent(this.#element, DRAG_EVENTS.end, { anchor: item, members: session.members, outcome })
+		if (session?.keys) {
+			const keys = session.from.map((index) => session.keys?.[index])
+			for (const host of new Set([this.#element, target ? target.#element : undefined])) {
+				for (const child of Array.from(host?.children ?? [])) {
+					const key = child.getAttribute('data-vn-key')
+					if (key && keys.includes(key)) child.removeAttribute('data-vn-dragging')
+				}
+			}
+		}
 	}
 }

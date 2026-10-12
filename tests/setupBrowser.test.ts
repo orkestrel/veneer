@@ -16,6 +16,7 @@ import {
 	holdPreferenceFixture,
 	renderDragGroup,
 	DragReaction,
+	renderDragReactions,
 	createAdapterFormDocument,
 	createAdapterTableDocument,
 	buildEnginePlugin,
@@ -204,10 +205,10 @@ describe('preference fixtures', () => {
 })
 
 it('reports real connection and state-preserving custom-element movement from the drag reaction fixture', () => {
-	if (!customElements.get('vn-drag-setup-reaction'))
-		customElements.define('vn-drag-setup-reaction', DragReaction)
+	if (!customElements.get('vn-drag-reaction'))
+		customElements.define('vn-drag-reaction', DragReaction)
 	const root = document.createElement('div')
-	const reaction = document.createElement('vn-drag-setup-reaction')
+	const reaction = document.createElement('vn-drag-reaction')
 	const sibling = document.createElement('span')
 	const events = createRecorder<readonly [Event]>()
 	reaction.addEventListener('reaction', events.handler)
@@ -218,6 +219,36 @@ it('reports real connection and state-preserving custom-element movement from th
 		root.moveBefore(reaction, null)
 		expect(events.count).toBe(2)
 		expect(events.calls.map(([event]) => event.target)).toEqual([reaction, reaction])
+	} finally {
+		root.remove()
+	}
+})
+
+it('renders drag reaction hosts and reports only removal of existing paint attributes', () => {
+	const root = renderDragReactions(true)
+	const source = requireValue(root.querySelector('#packing-queue'))
+	const first = requireValue(source.firstElementChild)
+	const events = createRecorder<readonly [Event]>()
+	first.addEventListener('cleanup', events.handler)
+	document.body.append(root)
+	try {
+		expect(source).toBeInstanceOf(DragReaction)
+		expect(Array.from(source.children).every((child) => child instanceof DragReaction)).toBe(true)
+		expect(Array.from(source.children, (child) => child.getAttribute('data-vn-key'))).toEqual([
+			'Desk lamp',
+			'Trail boots',
+			'Gift wrap',
+		])
+		for (const name of ['data-vn-dragging', 'data-vn-over', 'data-vn-insert']) {
+			first.setAttribute(name, '')
+			first.setAttribute(name, 'active')
+			first.removeAttribute(name)
+			first.removeAttribute(name)
+		}
+		expect(
+			events.calls.map(([event]) => (event instanceof CustomEvent ? event.detail : undefined)),
+		).toEqual(['data-vn-dragging', 'data-vn-over', 'data-vn-insert'])
+		expect(first.querySelector('button[command="--last"]')).not.toBeNull()
 	} finally {
 		root.remove()
 	}

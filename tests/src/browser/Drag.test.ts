@@ -34,7 +34,365 @@ import {
 	moveTouchDrag,
 	DRAG_CROSS_ENDINGS,
 	DragReaction,
+	renderDragReactions,
+	DRAG_CLEANUP_CASES,
 } from '../../setupBrowser.js'
+
+it.each([false, true])(
+	'retains the frozen model anchor after detached key change=%s',
+	async (change) => {
+		const root = renderDragGroup(undefined, '', true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.children[0])
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > li:last-child'))
+		const starts = createRecorder<readonly [DragEventMap['start']]>()
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const proposals = createRecorder<readonly [DragProposal]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createDragPlugin({
+					selection: (host) =>
+						Array.from(host.querySelectorAll<HTMLElement>(':scope > li')).filter(
+							(child) => child !== middle,
+						),
+					commit: (proposal) => {
+						proposals.handler(proposal)
+						source.replaceChildren(...[middle, first, last].map((member) => member.cloneNode(true)))
+						if (change) last.setAttribute('data-vn-key', 'Trail boots')
+						return true
+					},
+					on: { start: starts.handler, end: ends.handler },
+				}),
+			],
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+			expect(starts.count).toBe(1)
+			expect(proposals.count).toBe(1)
+			expect(proposals.calls[0]?.[0].anchor).toBe('Gift wrap')
+			expect(readDragKeys(source)).toEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['moved'])
+			expect(document.activeElement?.closest('[data-vn-key]')?.getAttribute('data-vn-key')).toBe(
+				'Gift wrap',
+			)
+			expect(source.nextElementSibling?.textContent).toBe('Moved to 2 items, positions 2–3 of 3')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'verifies group completion after paint cleanup interference=%s',
+	async (interfere) => {
+		const root = renderDragReactions()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const starts = createRecorder<readonly [DragEventMap['start']]>()
+		const moves = createRecorder<readonly [DragEventMap['move']]>()
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number, string | null | undefined]>()
+		first.addEventListener(
+			'cleanup',
+			() => {
+				reactions.handler(ends.count, source.nextElementSibling?.textContent)
+				if (interfere) source.append(middle)
+			},
+			{ once: true },
+		)
+		const scope = createVeneer(root, {
+			plugins: [
+				createDragPlugin({
+					selection: () => [first, last],
+					on: { start: starts.handler, move: moves.handler, end: ends.handler },
+				}),
+			],
+		})
+		try {
+			const button = requireValue(last.querySelector('button[command="--last"]'))
+			await userEvent.click(button)
+			expect(starts.count).toBe(1)
+			expect(moves.count).toBe(1)
+			expect(reactions.count).toBe(1)
+			expect(Array.from(source.children)).toEqual(
+				interfere ? [first, last, middle] : [middle, first, last],
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+			])
+			expect(source.nextElementSibling?.textContent).toBe(
+				interfere ? '' : 'Moved to 2 items, positions 2–3 of 3',
+			)
+			expect(reactions.calls).toEqual([[0, '']])
+			expect(document.activeElement).toBe(button)
+			await userEvent.click(
+				requireValue(
+					last.querySelector(interfere ? 'button[command="--last"]' : 'button[command="--first"]'),
+				),
+			)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+				'moved',
+			])
+			expect(Array.from(source.children)).toEqual(
+				interfere ? [middle, first, last] : [first, last, middle],
+			)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each([false, true])(
+	'verifies keyed completion after cleanup replaces nodes with changed order=%s',
+	async (interfere) => {
+		const root = renderDragReactions(true)
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const proposals = createRecorder<readonly [DragProposal]>()
+		first.addEventListener(
+			'cleanup',
+			() => {
+				source.replaceChildren(
+					...(interfere ? [first, last, middle] : [middle, first, last]).map((child) =>
+						child.cloneNode(true),
+					),
+				)
+			},
+			{ once: true },
+		)
+		const scope = createVeneer(root, {
+			plugins: [
+				createDragPlugin({
+					selection: () => [first, last],
+					commit: (proposal) => {
+						proposals.handler(proposal)
+						source.append(first, last)
+						return true
+					},
+					on: { end: ends.handler },
+				}),
+			],
+		})
+		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+			expect(proposals.count).toBe(1)
+			expect(readDragKeys(source)).toEqual(
+				interfere
+					? ['Desk lamp', 'Gift wrap', 'Trail boots']
+					: ['Trail boots', 'Desk lamp', 'Gift wrap'],
+			)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+				interfere ? 'interrupted' : 'moved',
+			])
+			expect(source.nextElementSibling?.textContent).toBe(
+				interfere ? '' : 'Moved to 2 items, positions 2–3 of 3',
+			)
+			expect(document.activeElement?.closest('[data-vn-key]')?.getAttribute('data-vn-key')).toBe(
+				'Gift wrap',
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	},
+)
+
+it.each(DRAG_CLEANUP_CASES)(
+	'settles a transfer after target paint cleanup requests %s',
+	async (reaction) => {
+		const root = renderDragReactions()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+		const middle = requireValue(source.children[1])
+		const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+		const original = Array.from(target.children)
+		const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+		const starts = createRecorder<readonly [DragEventMap['start']]>()
+		const moves = createRecorder<readonly [DragEventMap['move']]>()
+		const ends = createRecorder<readonly [DragEventMap['end']]>()
+		const reactions = createRecorder<readonly [number, number, string | null | undefined]>()
+		const releases = createRecorder<readonly [Element | null]>()
+		const sourceController = createDrag(source, {
+			selection: (host) =>
+				Array.from(host.children).filter(
+					(child): child is HTMLElement =>
+						child instanceof HTMLElement && (child === first || child === last),
+				),
+			on: { start: starts.handler, end: ends.handler },
+		})
+		const targetController = createDrag(target, {
+			on: { start: starts.handler, move: moves.handler },
+		})
+		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+		target.addEventListener(
+			'cleanup',
+			() => {
+				if (reaction === 'source order') source.append(first)
+				else if (reaction === 'target order') target.append(first)
+				else if (reaction === 'original orders') {
+					source.replaceChildren(first, middle, last)
+					target.replaceChildren(...original)
+				} else if (reaction === 'end source') sourceController.end()
+				else if (reaction === 'end target') targetController.end()
+				else if (reaction === 'destroy source') sourceController.destroy()
+				else if (reaction === 'destroy target') targetController.destroy()
+				if (!sourceController.destroyed && !targetController.destroyed) {
+					requireValue(middle.querySelector('[draggable]')).dispatchEvent(
+						createDragEvent('dragstart'),
+					)
+					requireValue(last.querySelector('[draggable]')).dispatchEvent(
+						createDragEvent('dragstart'),
+					)
+				}
+				reactions.handler(starts.count, ends.count, target.nextElementSibling?.textContent)
+				if (sourceController.destroyed)
+					releases.handler(
+						root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]'),
+					)
+			},
+			{ once: true },
+		)
+		try {
+			grip.focus()
+			grip.dispatchEvent(createDragEvent('dragstart'))
+			const box = target.getBoundingClientRect()
+			target.dispatchEvent(
+				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 4 }),
+			)
+			expect(target.hasAttribute('data-vn-over')).toBe(true)
+			expect(root.querySelector('[data-vn-insert]')).not.toBeNull()
+			target.dispatchEvent(createDragEvent('drop', { clientX: box.left + 4, clientY: box.top + 4 }))
+			expect(reactions.calls).toEqual([[1, 0, reaction === 'destroy target' ? undefined : '']])
+			expect(releases.calls).toEqual(reaction === 'destroy source' ? [[null]] : [])
+			expect(moves.count).toBe(1)
+			expect(Array.from(source.children)).toEqual(
+				reaction === 'original orders'
+					? [first, middle, last]
+					: reaction === 'source order'
+						? [middle, first]
+						: [middle],
+			)
+			expect(Array.from(target.children)).toEqual(
+				reaction === 'original orders'
+					? original
+					: reaction === 'source order'
+						? [last, ...original]
+						: reaction === 'target order'
+							? [last, ...original, first]
+							: [first, last, ...original],
+			)
+			const accepted = ['inert', 'end source', 'end target'].includes(reaction)
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(
+				reaction === 'destroy source'
+					? []
+					: [accepted ? 'moved' : reaction === 'original orders' ? 'unchanged' : 'interrupted'],
+			)
+			expect(target.nextElementSibling?.textContent ?? '').toBe(
+				accepted ? 'Moved to Loading dock, 2 items, positions 1–2 of 4' : '',
+			)
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(document.activeElement).toBe(grip)
+			const available = !sourceController.destroyed && !targetController.destroyed
+			if (available) {
+				requireValue(middle.querySelector('[draggable]')).dispatchEvent(
+					createDragEvent('dragstart'),
+				)
+			}
+			expect(starts.count).toBe(available ? 2 : 1)
+			sourceController.end()
+			expect(ends.count).toBe(available ? 2 : reaction === 'destroy source' ? 0 : 1)
+			if (available) {
+				requireValue(original[0]?.querySelector('[draggable]')).dispatchEvent(
+					createDragEvent('dragstart'),
+				)
+			}
+			expect(starts.count).toBe(available ? 3 : 1)
+			targetController.end()
+		} finally {
+			scope.destroy()
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	},
+)
+
+it('releases a hovered peer that ends during cancellation cleanup before its next move', async () => {
+	const root = renderDragReactions()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const first = requireValue(source.querySelector<HTMLElement>(':scope > :first-child'))
+	const last = requireValue(source.querySelector<HTMLElement>(':scope > :last-child'))
+	const grip = requireValue(last.querySelector<HTMLElement>('[draggable]'))
+	grip.style.touchAction = 'none'
+	const originalSource = Array.from(source.children)
+	const originalTarget = Array.from(target.children)
+	const ends = createRecorder<readonly [DragEventMap['end']]>()
+	const reactions = createRecorder<readonly [number]>()
+	const sourceController = createDrag(source, {
+		selection: () => [first, last],
+		on: { end: ends.handler },
+	})
+	const targetController = createDrag(target, { on: { end: ends.handler } })
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	target.addEventListener(
+		'cleanup',
+		() => {
+			targetController.end()
+			reactions.handler(ends.count)
+		},
+		{ once: true },
+	)
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+	try {
+		await startTouchDrag(session, grip)
+		await moveTouchDrag(session, target, { x: 10, y: 20 })
+		expect(target.hasAttribute('data-vn-over')).toBe(true)
+		await sendTouch(session, 'touchCancel')
+		expect(reactions.calls).toEqual([[0]])
+		expect(Array.from(source.children)).toEqual(originalSource)
+		expect(Array.from(target.children)).toEqual(originalTarget)
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged'])
+		expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		await userEvent.click(
+			requireValue(originalTarget[0]?.querySelector('button[command="--last"]')),
+		)
+		expect(Array.from(target.children)).toEqual([originalTarget[1], originalTarget[0]])
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged', 'moved'])
+		await userEvent.click(requireValue(last.querySelector('button[command="--last"]')))
+		expect(Array.from(source.children)).toEqual([originalSource[1], first, last])
+		expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual([
+			'unchanged',
+			'moved',
+			'moved',
+		])
+	} finally {
+		await releaseTouch(session)
+		scope.destroy()
+		sourceController.destroy()
+		targetController.destroy()
+		root.remove()
+	}
+})
 
 it('orders a reverse noncontiguous selection, compacts at the edge, and preserves the anchor focus', async () => {
 	const root = renderDragGroup()

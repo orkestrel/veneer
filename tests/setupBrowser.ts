@@ -29,7 +29,6 @@ import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { isObject } from '@orkestrel/contract'
-import { EXAMPLE_SECTIONS, TITLE } from '@app/browser'
 import {
 	createRecorder,
 	requireValue,
@@ -173,6 +172,17 @@ export const DRAG_GROUP_COMMANDS: Readonly<Record<string, string>> = Object.free
 
 /** Exposes the browser's synchronous custom-element movement reaction to fixture observers. */
 export class DragReaction extends HTMLElement {
+	/** Lists the paint attributes whose removal the browser reports synchronously. */
+	static get observedAttributes(): readonly string[] {
+		return ['data-vn-dragging', 'data-vn-over', 'data-vn-insert']
+	}
+
+	/** Reports the removal of an existing drag paint attribute. */
+	attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
+		if (previous !== null && value === null)
+			this.dispatchEvent(new CustomEvent('cleanup', { detail: name }))
+	}
+
 	/** Reports ordinary connection after a fallback DOM insertion. */
 	connectedCallback(): void {
 		this.dispatchEvent(new Event('reaction'))
@@ -183,6 +193,38 @@ export class DragReaction extends HTMLElement {
 		this.dispatchEvent(new Event('reaction'))
 	}
 }
+
+/**
+ * Renders sortable hosts and items with real synchronous paint-removal reactions.
+ * @param keyed - If true, supplies stable keys; if false, leaves DOM ownership keyless.
+ * @returns The detached group root.
+ */
+export function renderDragReactions(keyed = false): HTMLElement {
+	if (!customElements.get('vn-drag-reaction'))
+		customElements.define('vn-drag-reaction', DragReaction)
+	const root = renderDragGroup(undefined, '', keyed)
+	for (const original of root.querySelectorAll('[data-vn-drag], [data-vn-drag] > li')) {
+		const replacement = document.createElement('vn-drag-reaction')
+		for (const attribute of original.attributes)
+			replacement.setAttribute(attribute.name, attribute.value)
+		replacement.append(...original.childNodes)
+		replacement.style.display = 'block'
+		original.replaceWith(replacement)
+	}
+	return root
+}
+
+/** Supplies cleanup reactions that preserve, invalidate, or restore a participating order. */
+export const DRAG_CLEANUP_CASES = Object.freeze([
+	'inert',
+	'source order',
+	'target order',
+	'original orders',
+	'end source',
+	'end target',
+	'destroy source',
+	'destroy target',
+])
 
 /**
  * Reads the item labels of a sortable host in DOM order.
@@ -1036,6 +1078,7 @@ export async function clickContents(name: string): Promise<void> {
  * @param name - The specimen's accessible region name.
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
+	const { EXAMPLE_SECTIONS, TITLE } = await import('@app/browser')
 	const title = name === 'Live examples' ? 'Live components' : name
 	const section = EXAMPLE_SECTIONS.find((candidate) => candidate.title === title)
 	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
