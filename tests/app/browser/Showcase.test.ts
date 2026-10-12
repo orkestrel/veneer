@@ -12,6 +12,7 @@ import {
 	readContrast,
 	readPerception,
 	readStyle,
+	waitForAnimations,
 	waitForFrame,
 	resolveAccessible,
 	pressKeys,
@@ -33,7 +34,12 @@ import {
 } from '@src/browser'
 import { assert, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { DIALOG_STATUS, TITLE, PREFERENCES_DATABASE } from '../../../app/browser/constants.js'
+import {
+	DIALOG_STATUS,
+	TITLE,
+	PREFERENCES_DATABASE,
+	THEMES,
+} from '../../../app/browser/constants.js'
 import {
 	COMPONENT_WAIT,
 	PANE_TERMS,
@@ -983,7 +989,7 @@ describe('Showcase', () => {
 			].filter(
 				(button) =>
 					button.closest('[data-workbench-screen]') !== null &&
-					!button.closest('#board, #settings, #records') &&
+					!button.closest('#board, #settings, #records, #workspace') &&
 					!button.matches(':disabled, .disabled, [aria-disabled="true"]') &&
 					!button.previousElementSibling?.matches('.btn-check'),
 			)
@@ -997,6 +1003,10 @@ describe('Showcase', () => {
 			for (const button of [...specimens, ...choices]) {
 				const screen = button.closest<HTMLElement>('[data-workbench-screen]')
 				if (screen?.hidden) await enterShowcaseRegion(requireValue(screen.dataset.workbenchTitle))
+				expect(
+					isRendered(button),
+					`${readName(button)} rendered (${button.getClientRects().length} rectangles)`,
+				).toBe(true)
 				const colors = await readOutlineColors(button)
 				expect(colors.hover, `${readName(button)} hover`).not.toBe(colors.rest)
 				expect(colors.press, `${readName(button)} press`).not.toBe(colors.rest)
@@ -1039,6 +1049,212 @@ describe('Showcase', () => {
 			await page.viewport(original.width, original.height)
 		}
 	}, 180_000)
+
+	it.each(THEMES)(
+		'reads every Workspace outline through its usable state in $label mode',
+		async (theme) => {
+			const showcase = new Showcase(document)
+			try {
+				showcase.start()
+				await applyTheme(theme.value)
+				await enterShowcaseRegion('Workspace')
+				const workspace = requireValue(document.getElementById('workspace'))
+				const population = new Set(
+					workspace.querySelectorAll<HTMLElement>('.btn[class*="btn-outline-"]'),
+				)
+				const reached = new Set<HTMLElement>()
+				const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
+				if (!(editor instanceof HTMLTextAreaElement))
+					throw new Error('Document text is not a textarea')
+				const search = page
+					.getByRole('searchbox', { name: 'Find in saved text', exact: true })
+					.element()
+				if (!(search instanceof HTMLInputElement))
+					throw new Error('Saved-text search is not an input')
+				const baseline = editor.value
+				const navigation = page
+					.getByRole('navigation', { name: 'Documents', exact: true })
+					.element()
+				if (!(navigation instanceof HTMLElement))
+					throw new Error('Documents navigation is not HTML')
+				const documents = navigation.innerText
+				for (const button of new Set([
+					resolveRendered('button', 'Rename document'),
+					resolveRendered('button', 'Remove document'),
+					resolveRendered('button', 'Expand editor'),
+					...population,
+				])) {
+					const label = readName(button)
+					const modal = button.closest<HTMLElement>('.modal')
+					const dialog =
+						modal === null
+							? undefined
+							: requireValue(
+									requireValue(
+										document.getElementById(requireValue(modal.getAttribute('aria-labelledby'))),
+									).textContent,
+								).trim()
+					if (label === 'Clear saved-text search') {
+						await page
+							.getByRole('searchbox', { name: 'Find in saved text', exact: true })
+							.fill('keyboard focus')
+						assert.equal(readPerception('Document search results'), '2 documents match saved text')
+					}
+					if (label === 'Discard changes') {
+						await page
+							.getByRole('textbox', { name: 'Document text', exact: true })
+							.fill('Outline color draft')
+						assert.include(readPerception('Workspace status'), 'Save changes or Discard changes')
+					}
+					if (dialog !== undefined) {
+						await clickAccessible('button', dialog)
+						await waitForCondition(
+							`${dialog} receives focus`,
+							() => modal?.contains(document.activeElement) === true,
+							COMPONENT_WAIT,
+						)
+					}
+					const name = readName(button)
+					const target = resolveRendered('button', name)
+					expect(target).toBe(button)
+					expect(
+						isRendered(target),
+						`${theme.label} ${dialog ?? 'Workspace'} ${name} rendered`,
+					).toBe(true)
+					expect(readStates(target)).not.toContain('disabled')
+					const query = search.value
+					const draft = editor.value
+					const input =
+						dialog !== undefined && dialog !== 'Remove document'
+							? page
+									.getByRole('dialog', { name: dialog, exact: true })
+									.getByRole('textbox', { name: 'Document name', exact: true })
+									.element()
+							: undefined
+					if (input !== undefined && !(input instanceof HTMLInputElement))
+						throw new Error('Document name is not an input')
+					const filename = input?.value
+					await parkShowcasePointer()
+					await waitForAnimations(target, COMPONENT_WAIT)
+					const resting = {
+						background: readStyle(target, 'background-color'),
+						contrast: readContrast(target),
+					}
+					const colors = await readOutlineColors(target)
+					const selected = target.classList.contains('active')
+					let active: string
+					try {
+						target.classList.add('active')
+						await waitForAnimations(target, COMPONENT_WAIT)
+						active = readStyle(target, 'background-color')
+					} finally {
+						target.classList.toggle('active', selected)
+						await waitForAnimations(target, COMPONENT_WAIT)
+					}
+					console.info(
+						'Workspace outline state',
+						JSON.stringify({
+							theme: theme.value,
+							name,
+							dialog,
+							colors,
+							resting,
+							active,
+						}),
+					)
+					expect([colors.hover, colors.press, colors.active]).toEqual([
+						colors.solid,
+						colors.solid,
+						colors.solid,
+					])
+					if (colors.rest !== colors.solid) {
+						assert.notEqual(colors.hover, colors.rest, `${name} hover`)
+						assert.notEqual(colors.press, colors.rest, `${name} press`)
+						assert.notEqual(colors.active, colors.rest, `${name} active`)
+					} else {
+						assert.notEqual(
+							colors.contrast.hover,
+							resting.contrast,
+							`${name} hover contrast changes`,
+						)
+						assert.notEqual(
+							colors.contrast.press,
+							resting.contrast,
+							`${name} press contrast changes`,
+						)
+					}
+					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
+					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
+					expect(active, `${name} active background changes`).not.toBe(resting.background)
+					expect(editor).toHaveProperty('value', draft)
+					expect(search).toHaveProperty('value', query)
+					expect(input?.value).toBe(filename)
+					reached.add(target)
+					if (name === 'Clear saved-text search' || name === 'Discard changes') {
+						await clickAccessible('button', name)
+					}
+					if (dialog !== undefined) {
+						assert.equal(page.getByRole('dialog', { name: dialog, exact: true }).element(), modal)
+						await page
+							.getByRole('dialog', { name: dialog, exact: true })
+							.getByRole('button', { name: 'Cancel', exact: true })
+							.click()
+						await waitForCondition(
+							`${dialog} closes and returns focus`,
+							() =>
+								modal?.getAttribute('aria-hidden') === 'true' &&
+								readName(requireValue(document.activeElement)) === dialog,
+							COMPONENT_WAIT,
+						)
+					}
+					expect(editor).toHaveProperty('value', baseline)
+					expect(search).toHaveProperty('value', '')
+					expect(navigation.innerText).toBe(documents)
+				}
+				expect(reached).toEqual(population)
+				expect(reached).toEqual(
+					new Set(workspace.querySelectorAll<HTMLElement>('.btn[class*="btn-outline-"]')),
+				)
+				expect(navigation.innerText).toBe(documents)
+				expect(editor).toHaveProperty('value', baseline)
+				expect(editor).toHaveProperty('rows', 14)
+				if (theme.value === 'dark') {
+					const control = resolveRendered('button', 'Rename document')
+					await parkShowcasePointer()
+					await waitForAnimations(control, COMPONENT_WAIT)
+					const prior = control.style.cssText
+					const background = readStyle(control, 'background-color')
+					const contrast = readContrast(control)
+					control.style.setProperty('background-color', background, 'important')
+					try {
+						const colors = await readOutlineColors(control)
+						assert.equal(colors.rest, colors.solid)
+						assert.equal(colors.contrast.hover, contrast)
+						assert.equal(colors.contrast.press, contrast)
+						console.info(
+							'Workspace pinned-background control',
+							JSON.stringify({ theme: theme.value, background, contrast, colors }),
+						)
+					} finally {
+						control.style.cssText = prior
+					}
+				}
+				console.info(
+					'Workspace outline population',
+					JSON.stringify({
+						theme: theme.value,
+						population: population.size,
+						reached: reached.size,
+					}),
+				)
+			} finally {
+				await parkShowcasePointer()
+				await releasePointer()
+				showcase.destroy()
+			}
+		},
+		60_000,
+	)
 
 	it.each([
 		['absent', undefined],
