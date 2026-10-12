@@ -261,7 +261,7 @@ export class Showcase {
 			destination.focus({ preventScroll: true })
 			if (this.#document.activeElement !== destination) return false
 		}
-		// The banner is sticky, so the carrier lands just below it: the page scrolls to the carrier's
+		// The banner is fixed, so the carrier lands below it: the page scrolls to the carrier's
 		// document position less the banner's rendered height, instead of to the viewport top.
 		const realm = this.#document.defaultView
 		if (realm === null) return true

@@ -8,9 +8,7 @@
 			><span class="d-inline-flex rounded-2 text-bg-primary p-1"
 				><span data-workbench-icon="people"></span></span
 			>Harborline Accounts</a
-		><button class="btn btn-sm btn-primary" type="button" data-accounts-new disabled>
-			New account
-		</button>
+		><button class="btn btn-sm btn-primary" type="button" data-accounts-new>New account</button>
 	</div>
 </nav>
 <div class="p-3 p-lg-4">
@@ -18,28 +16,37 @@
 	<ul class="nav nav-pills gap-1 mb-3" aria-label="Account stages" data-accounts-stages></ul>
 	<div class="row g-2 align-items-end mb-3" data-accounts-toolbar>
 		<div class="col-12 col-md">
-			<label class="form-label" for="accounts-search">Find account</label
-			><input
-				class="form-control"
-				type="search"
-				id="accounts-search"
-				data-accounts-search
-				disabled
-			/>
+			<label class="form-label" for="accounts-search">Find account</label>
+			<div class="input-group">
+				<span class="input-group-text"><span data-workbench-icon="search"></span></span
+				><input
+					class="form-control"
+					type="search"
+					id="accounts-search"
+					autocomplete="off"
+					data-accounts-search
+				/>
+			</div>
 		</div>
 		<div class="col-12 col-md">
 			<label class="form-label" for="accounts-owner">Owner</label
-			><select class="form-select" id="accounts-owner" data-accounts-owner disabled>
+			><select class="form-select" id="accounts-owner" data-accounts-owner>
 				<option value="">All owners</option>
 			</select>
 		</div>
 		<div class="col-12 col-md-auto">
-			<button class="btn btn-secondary" type="button" data-accounts-clear disabled>
-				Clear filters
-			</button>
+			<button class="btn btn-secondary" type="button" data-accounts-clear>Clear filters</button>
 		</div>
 	</div>
-	<div class="d-flex flex-wrap gap-2 mb-2" data-accounts-bulk>
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-accounts-bulk>
+		<div class="form-check mb-0 me-2">
+			<input class="form-check-input" type="checkbox" id="accounts-page" data-table-page /><label
+				class="form-check-label"
+				for="accounts-page"
+				>Select this page</label
+			>
+		</div>
+		<span class="small me-md-auto" data-accounts-selected>No accounts selected.</span>
 		<button class="btn btn-secondary" type="button" data-accounts-assign disabled>
 			Assign to me
 		</button>
@@ -57,11 +64,12 @@
 			<ul class="dropdown-menu" data-accounts-moves></ul>
 		</div>
 	</div>
-	<div class="position-relative mb-3">
+	<div class="position-relative small mb-3">
 		<span class="d-block invisible" aria-hidden="true" data-accounts-sizer
-			>12 accounts selected across all pages.</span
+			>Account saved. It no longer matches these filters. Clear filters to see it.</span
 		><output
 			class="position-absolute top-0 start-0 w-100"
+			aria-label="Accounts status"
 			aria-live="polite"
 			data-accounts-status
 		></output>
@@ -70,21 +78,73 @@
 		Scroll sideways to compare all columns.
 	</p>
 	<div
-		class="table-responsive"
+		class="table-responsive border rounded-3"
 		role="region"
 		aria-label="Customer accounts"
 		aria-describedby="accounts-table-hint"
 		tabindex="0"
+		data-accounts-region
 	>
-		<table class="table table-hover align-middle" id="accounts-table" data-accounts-table>
-			<thead data-accounts-columns></thead>
+		<table
+			class="table table-hover align-middle mb-0"
+			id="accounts-table"
+			data-vn-table
+			data-accounts-table
+		>
+			<caption class="visually-hidden">
+				Customer accounts
+			</caption>
+			<thead data-accounts-columns>
+				<tr>
+					<th scope="col"><span class="visually-hidden">Selection</span></th>
+					<th scope="col">
+						<button
+							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							type="button"
+							data-table-sort="name"
+						>
+							Account
+						</button>
+					</th>
+					<th scope="col">Region</th>
+					<th scope="col">Stage</th>
+					<th scope="col">Owner</th>
+					<th scope="col" class="text-end">
+						<button
+							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							type="button"
+							data-table-sort="value"
+						>
+							Annual value
+						</button>
+					</th>
+					<th scope="col">
+						<button
+							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							type="button"
+							data-table-sort="contacted"
+						>
+							Last contact
+						</button>
+					</th>
+					<th scope="col"><span class="visually-hidden">Details</span></th>
+				</tr>
+			</thead>
 			<tbody data-accounts-rows></tbody>
 		</table>
 	</div>
-	<p class="mb-0" data-accounts-empty hidden>
+	<p class="bg-body-tertiary rounded-3 p-3 mt-3 mb-0" data-accounts-empty hidden>
 		No accounts match these filters. Clear filters to see every account.
 	</p>
-	<nav aria-label="Account pages" data-accounts-pager></nav>
+	<nav class="mt-3" aria-label="Account pages" data-accounts-pager>
+		<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+			<span class="small" data-accounts-page></span>
+			<div class="d-flex gap-2">
+				<button class="btn btn-secondary" type="button" data-accounts-previous>Previous</button
+				><button class="btn btn-secondary" type="button" data-accounts-next>Next</button>
+			</div>
+		</div>
+	</nav>
 </div>
 <div
 	class="offcanvas offcanvas-end"
@@ -94,7 +154,7 @@
 	data-accounts-detail
 >
 	<div class="offcanvas-header">
-		<h2 class="offcanvas-title h5" id="accounts-detail-title" data-accounts-name>
+		<h2 class="offcanvas-title h5 text-break" id="accounts-detail-title" data-accounts-name>
 			Account details
 		</h2>
 		<button
@@ -130,6 +190,7 @@
 					data-bs-target="#accounts-contacts"
 					aria-controls="accounts-contacts"
 					aria-selected="false"
+					tabindex="-1"
 				>
 					Contacts
 				</button>
@@ -144,6 +205,7 @@
 					data-bs-target="#accounts-activity"
 					aria-controls="accounts-activity"
 					aria-selected="false"
+					tabindex="-1"
 				>
 					Activity
 				</button>
@@ -157,7 +219,7 @@
 				aria-labelledby="accounts-overview-tab"
 				tabindex="0"
 			>
-				<dl class="row" data-accounts-overview></dl>
+				<dl class="row mb-0" data-accounts-overview></dl>
 			</div>
 			<div
 				class="tab-pane fade"
@@ -166,6 +228,7 @@
 				aria-labelledby="accounts-contacts-tab"
 				tabindex="0"
 			>
+				<p class="small text-body-secondary">Sample contacts. Nothing is sent from this page.</p>
 				<ul class="list-group" data-accounts-contacts></ul>
 			</div>
 			<div
@@ -192,9 +255,16 @@
 	data-accounts-modal
 >
 	<div class="modal-dialog modal-dialog-scrollable">
-		<div class="modal-content">
+		<form
+			class="modal-content h-100"
+			aria-labelledby="accounts-editor-title"
+			novalidate
+			data-accounts-form
+		>
 			<div class="modal-header">
-				<h2 class="modal-title h5" id="accounts-editor-title">Edit account</h2>
+				<h2 class="modal-title h5" id="accounts-editor-title" data-accounts-heading>
+					Edit account
+				</h2>
 				<button
 					class="btn-close"
 					type="button"
@@ -202,8 +272,108 @@
 					aria-label="Close editor"
 				></button>
 			</div>
-			<div class="modal-body" data-accounts-form></div>
+			<div class="modal-body">
+				<p class="small text-body-secondary">
+					Saving changes the sample accounts for this page session only.
+				</p>
+				<div
+					class="alert alert-danger"
+					role="alert"
+					tabindex="-1"
+					data-accounts-failure
+					hidden
+				></div>
+				<div class="row g-3">
+					<div class="col-12">
+						<label class="form-label" for="accounts-editor-name">Name (required)</label
+						><input
+							class="form-control"
+							type="text"
+							id="accounts-editor-name"
+							name="name"
+							autocomplete="organization"
+							aria-required="true"
+							maxlength="80"
+							aria-describedby="accounts-editor-name-help"
+						/>
+						<div class="form-text" id="accounts-editor-name-help">Up to 80 characters.</div>
+						<div class="text-break" data-accounts-feedback="name"></div>
+					</div>
+					<div class="col-12 col-sm-6">
+						<label class="form-label" for="accounts-editor-region">Region</label
+						><select class="form-select" id="accounts-editor-region" name="region"></select>
+						<div class="text-break" data-accounts-feedback="region"></div>
+					</div>
+					<div class="col-12 col-sm-6">
+						<label class="form-label" for="accounts-editor-stage">Stage</label
+						><select class="form-select" id="accounts-editor-stage" name="stage"></select>
+						<div class="text-break" data-accounts-feedback="stage"></div>
+					</div>
+					<div class="col-12 col-sm-6">
+						<label class="form-label" for="accounts-editor-owner">Owner</label
+						><select class="form-select" id="accounts-editor-owner" name="owner"></select>
+						<div class="text-break" data-accounts-feedback="owner"></div>
+					</div>
+					<div class="col-12 col-sm-6">
+						<label class="form-label" for="accounts-editor-value">Annual value (required)</label>
+						<div class="input-group">
+							<span class="input-group-text">$</span
+							><input
+								class="form-control"
+								type="number"
+								id="accounts-editor-value"
+								name="value"
+								aria-required="true"
+								step="any"
+								inputmode="numeric"
+								aria-describedby="accounts-editor-value-help"
+							/>
+						</div>
+						<div class="form-text" id="accounts-editor-value-help">
+							Whole US dollars, 0 or more.
+						</div>
+						<div class="text-break" data-accounts-feedback="value"></div>
+					</div>
+					<div class="col-12">
+						<label class="form-label" for="accounts-editor-notes"
+							>Notes <span class="text-body-secondary">(optional)</span></label
+						><textarea
+							class="form-control"
+							id="accounts-editor-notes"
+							name="notes"
+							rows="3"
+							maxlength="500"
+							aria-describedby="accounts-editor-notes-help"
+						></textarea>
+						<div class="form-text" id="accounts-editor-notes-help">Up to 500 characters.</div>
+						<div class="text-break" data-accounts-feedback="notes"></div>
+					</div>
+				</div>
+				<div
+					class="text-break mt-3"
+					tabindex="-1"
+					role="region"
+					aria-label="Check the account"
+					data-accounts-summary
+				></div>
+			</div>
+			<div class="modal-footer">
+				<button class="btn btn-secondary" type="button" data-accounts-cancel>Cancel</button
+				><button class="btn btn-primary" type="submit">Save account</button>
+			</div>
+		</form>
+	</div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-accounts-notifications>
+	<div class="toast" role="status" aria-live="polite" aria-atomic="true" data-accounts-toast>
+		<div class="d-flex">
+			<div class="toast-body text-break" data-accounts-receipt></div>
+			<button
+				class="btn-close me-2 m-auto"
+				type="button"
+				data-bs-dismiss="toast"
+				aria-label="Close notification"
+			></button>
 		</div>
 	</div>
 </div>
-<div class="toast-container position-fixed bottom-0 end-0 p-3" data-accounts-notifications></div>

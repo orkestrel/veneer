@@ -1,6 +1,6 @@
 <div data-documents-content>
 	<div class="row g-4">
-		<div class="col-12 col-lg-4 workbench-column">
+		<div class="col-12 col-lg-4">
 			<div class="d-flex justify-content-between align-items-center mb-3">
 				<h2 class="h6 mb-0" id="documents-list-title">Documents</h2>
 				<button type="button" class="btn btn-primary" data-documents-new>New document</button>
@@ -13,7 +13,7 @@
 					id="documents-query"
 					aria-describedby="documents-search-help"
 				/>
-				<button type="button" class="btn btn-outline-secondary" data-documents-clear hidden>
+				<button type="button" class="btn btn-secondary" data-documents-clear hidden>
 					Clear saved-text search
 				</button>
 			</div>
@@ -25,19 +25,19 @@
 				aria-label="Document search results"
 				data-documents-results
 			></output>
-			<nav class="documents-navigation" aria-labelledby="documents-list-title">
-				<div class="list-group" data-documents-list></div>
+			<nav aria-labelledby="documents-list-title" data-documents-navigation>
+				<div class="list-group text-break" data-documents-list></div>
 			</nav>
 		</div>
-		<div class="col-12 col-lg-8 workbench-column">
+		<div class="col-12 col-lg-8">
 			<p data-documents-empty hidden>No documents yet. Choose New document to start writing.</p>
 			<div data-documents-editor>
 				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 					<h2 class="h5 text-break me-auto mb-0" id="documents-active" data-documents-active></h2>
-					<button type="button" class="btn btn-outline-secondary" data-documents-rename>
+					<button type="button" class="btn btn-secondary" data-documents-rename>
 						Rename document
 					</button>
-					<button type="button" class="btn btn-outline-secondary" data-documents-remove>
+					<button type="button" class="btn btn-secondary" data-documents-remove>
 						Remove document
 					</button>
 				</div>
@@ -46,7 +46,7 @@
 						<label class="form-label mb-0" for="documents-text">Document text</label>
 						<button
 							type="button"
-							class="btn btn-sm btn-outline-secondary"
+							class="btn btn-sm btn-secondary"
 							aria-controls="documents-text"
 							aria-expanded="false"
 							data-documents-expand
@@ -66,7 +66,7 @@
 					</p>
 					<div class="d-flex flex-wrap align-items-center gap-2">
 						<button type="submit" class="btn btn-primary" data-documents-save>Save changes</button>
-						<button type="reset" class="btn btn-outline-secondary" data-documents-discard>
+						<button type="reset" class="btn btn-secondary" data-documents-discard>
 							Discard changes
 						</button>
 					</div>
@@ -111,8 +111,7 @@
 						<p class="invalid-feedback" id="documents-new-error" data-documents-new-error></p>
 					</div>
 					<div class="modal-footer">
-						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-							Cancel</button
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button
 						><button type="submit" class="btn btn-primary">Create document</button>
 					</div>
 				</form>
@@ -151,8 +150,7 @@
 						<p class="invalid-feedback" id="documents-rename-error" data-documents-rename-error></p>
 					</div>
 					<div class="modal-footer">
-						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-							Cancel</button
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button
 						><button type="submit" class="btn btn-primary">Rename document</button>
 					</div>
 				</form>
@@ -182,7 +180,7 @@
 				<div class="modal-footer">
 					<button
 						type="button"
-						class="btn btn-outline-secondary"
+						class="btn btn-secondary"
 						data-bs-dismiss="modal"
 						data-documents-cancel
 					>

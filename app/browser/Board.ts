@@ -46,28 +46,40 @@ export class Board {
 		this.#dialog = createModal(dialog)
 
 		for (const column of this.#columns) {
-			const frame = buildElement(document, 'div', 'col-12 col-lg-4 workbench-column')
-			const panel = buildElement(document, 'div', 'bg-body-tertiary rounded-3 p-3 h-100')
-			const heading = buildElement(
+			const frame = buildElement(document, 'div', 'col-12 col-lg-4')
+			const panel = buildElement(document, 'section', 'card bg-body-tertiary h-100')
+			panel.setAttribute('aria-labelledby', `board-${column.id}-title`)
+			const header = buildElement(
 				document,
-				'h2',
-				'h6 d-flex align-items-center justify-content-between gap-2 mb-3',
-				column.title,
+				'div',
+				'card-header bg-transparent d-flex justify-content-between align-items-center',
 			)
-			const count = buildElement(document, 'span', 'badge bg-body-secondary text-body rounded-pill')
+			const heading = buildElement(document, 'h2', 'h6 mb-0', column.title)
+			heading.id = `board-${column.id}-title`
+			const count = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill')
 			count.setAttribute('data-board-count', column.id)
-			heading.append(count)
+			header.append(heading, count)
+			const body = buildElement(document, 'div', 'card-body d-flex flex-column gap-2')
+			const hint = buildElement(
+				document,
+				'p',
+				'small text-body-secondary mb-0',
+				'Drop a card here, or move one with its buttons.',
+			)
+			hint.setAttribute('data-board-empty', column.id)
+			hint.hidden = true
 			const list = buildElement(
 				document,
 				'ul',
-				'board-target list-unstyled d-flex flex-column gap-3 mb-0',
+				'drag-primary list-unstyled d-flex flex-column gap-2 flex-grow-1 mb-0',
 			)
 			list.id = `board-${column.id}`
 			list.setAttribute('aria-label', column.title)
 			list.setAttribute('aria-describedby', 'board-help')
 			list.setAttribute('data-vn-drag', 'release-board')
 			this.#lists.set(column.id, list)
-			panel.append(heading, list)
+			body.append(hint, list)
+			panel.append(header, body)
 			frame.append(panel)
 			columns.append(frame)
 		}
@@ -237,9 +249,9 @@ export class Board {
 			for (const [index, card] of column.cards.entries()) {
 				let node = this.#nodes.get(card.id)
 				if (node === undefined) {
-					node = buildElement(document, 'li', 'board-card card shadow-sm')
+					node = buildElement(document, 'li', 'card shadow-sm')
 					node.setAttribute('data-vn-key', card.id)
-					const body = buildElement(document, 'div', 'card-body p-3')
+					const body = buildElement(document, 'div', 'card-body p-3 text-break')
 					const notes = buildElement(document, 'p', 'small text-body-secondary mb-0')
 					notes.setAttribute('data-card-notes', '')
 					const check = buildElement(document, 'div', 'form-check mb-1')
@@ -263,7 +275,7 @@ export class Board {
 					const grip = buildElement(
 						document,
 						'button',
-						'btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1',
+						'btn btn-sm btn-secondary d-inline-flex align-items-center gap-1',
 					)
 					grip.append(createIcon(document, 'grip-vertical'), 'Move')
 					grip.type = 'button'
@@ -278,12 +290,7 @@ export class Board {
 						buttons.setAttribute('aria-label', group.label)
 						for (const [command, label, glyph] of group.commands) {
 							if (command === undefined || label === undefined) continue
-							const button = buildElement(
-								document,
-								'button',
-								'btn btn-sm btn-outline-secondary',
-								glyph,
-							)
+							const button = buildElement(document, 'button', 'btn btn-link', glyph)
 							button.type = 'button'
 							button.setAttribute('command', command)
 							button.setAttribute('data-board-label', label)
@@ -332,6 +339,10 @@ export class Board {
 				}
 				list.append(node)
 			}
+			const vacant = column.cards.length === 0
+			list.classList.toggle('py-5', vacant)
+			const hint = this.#host.querySelector<HTMLElement>(`[data-board-empty="${column.id}"]`)
+			if (hint !== null) hint.hidden = !vacant
 		}
 		if (focused instanceof HTMLElement && focused.isConnected) {
 			if (focused instanceof HTMLButtonElement && focused.disabled)

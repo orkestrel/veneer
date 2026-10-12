@@ -1,15 +1,815 @@
-/** Reserves the Accounts page lifecycle for its behavior lane. */
+import type { FormInterface, FormSchema, FormSubmission } from '@orkestrel/form'
+import type {
+	CellMatcher,
+	TableCell,
+	TableFilter,
+	TableInterface,
+	TableKey,
+	TableRow,
+} from '@orkestrel/table'
+import type {
+	ModalInterface,
+	OffcanvasInterface,
+	TabInterface,
+	TimeInterface,
+	ToastInterface,
+	VeneerFormInterface,
+	VeneerTableInterface,
+} from '@src/browser'
+import type { AccountContact, PageActivity } from './types.js'
+import { Form } from '@orkestrel/form'
+import { createTable, filterRows, isTableError, sortRows } from '@orkestrel/table'
+import {
+	createModal,
+	createOffcanvas,
+	createTab,
+	createTime,
+	createToast,
+	createVeneerForm,
+	createVeneerTable,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
+} from '@src/browser'
+import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
+import { buildElement } from './helpers.js'
+
+/** Composes the customer page: a managed table, a detail drawer, and a validated editor. */
 export class Accounts {
+	readonly #host: HTMLElement
+	readonly #lifetime = new AbortController()
+	readonly #table: TableInterface
+	readonly #binding: VeneerTableInterface
+	readonly #drawer: OffcanvasInterface
+	readonly #dialog: ModalInterface
+	readonly #toast: ToastInterface
+	readonly #tab: TabInterface
+	readonly #form: HTMLFormElement
+	readonly #search: HTMLInputElement
+	readonly #owner: HTMLSelectElement
+	readonly #output: HTMLOutputElement
+	readonly #region: HTMLElement
+	readonly #matchers: Readonly<Record<string, CellMatcher>>
+	readonly #stages: readonly string[]
+	readonly #regions: readonly string[]
+	readonly #mounted = Date.now()
+	readonly #contacts = new Map<TableKey, readonly AccountContact[]>()
+	readonly #activity = new Map<TableKey, readonly PageActivity[]>()
+	#times: readonly TimeInterface[] = []
+	#document: FormInterface | undefined
+	#adapter: VeneerFormInterface | undefined
+	#segment = ''
+	#opened: TableKey | undefined
+	#editing: TableKey | undefined
+	#opener: HTMLElement | undefined
+	#restore: HTMLElement | undefined
+	#handoff = false
+	#sequence = 0
+
 	/**
-	 * Accepts the shell-owned document and page stage before shared engine discovery.
-	 * @param _document - The owning document.
-	 * @param _stage - The mounted page stage.
+	 * Mounts the account table, filters, bulk actions, drawer, and editor over the page fragment.
+	 * @param document - The owning document.
+	 * @param stage - The mounted page stage holding the Accounts fragment.
+	 * @throws An `Error` when the fragment lacks the table, drawer, editor, toast, or toolbar hooks.
 	 */
-	constructor(_document: Document, _stage: HTMLElement) {}
+	constructor(document: Document, stage: HTMLElement) {
+		this.#host = stage
+		const table = stage.querySelector<HTMLTableElement>('table[data-accounts-table]')
+		const detail = stage.querySelector<HTMLElement>('[data-accounts-detail]')
+		const editor = stage.querySelector<HTMLElement>('[data-accounts-modal]')
+		const form = stage.querySelector<HTMLFormElement>('form[data-accounts-form]')
+		const toast = stage.querySelector<HTMLElement>('[data-accounts-toast]')
+		const tab = stage.querySelector<HTMLElement>('#accounts-overview-tab')
+		const search = stage.querySelector<HTMLInputElement>('input[data-accounts-search]')
+		const owner = stage.querySelector<HTMLSelectElement>('select[data-accounts-owner]')
+		const output = stage.querySelector<HTMLOutputElement>('output[data-accounts-status]')
+		const region = stage.querySelector<HTMLElement>('[data-accounts-region]')
+		const pills = stage.querySelector<HTMLElement>('[data-accounts-stages]')
+		const moves = stage.querySelector<HTMLElement>('[data-accounts-moves]')
+		if (
+			table === null ||
+			detail === null ||
+			editor === null ||
+			form === null ||
+			toast === null ||
+			tab === null ||
+			search === null ||
+			owner === null ||
+			output === null ||
+			region === null ||
+			pills === null ||
+			moves === null
+		)
+			throw new Error(
+				'Accounts fragment is incomplete: table, drawer, editor, toast, and toolbar hooks are required',
+			)
+		this.#form = form
+		this.#search = search
+		this.#owner = owner
+		this.#output = output
+		this.#region = region
+		this.#matchers = Object.freeze({ name: this.#contains.bind(this) })
+		const column = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === 'stage')
+		this.#stages = column?.cell === 'choice' ? column.choices.map((choice) => choice.value) : []
+		this.#regions = [...new Set(ACCOUNT_ROWS.map((account) => account.region))].sort()
+		for (const account of ACCOUNT_ROWS) {
+			this.#contacts.set(account.id, account.contacts)
+			this.#activity.set(account.id, account.activity)
+			this.#sequence = Math.max(this.#sequence, Number(account.id.replace(/\D/gu, '')))
+		}
+		for (const value of ['', ...this.#stages]) {
+			const item = buildElement(document, 'li', 'nav-item')
+			const pill = buildElement(document, 'button', 'nav-link d-flex align-items-center gap-2')
+			pill.type = 'button'
+			pill.setAttribute('data-accounts-filter', value)
+			const count = buildElement(document, 'span', 'badge rounded-pill text-bg-secondary')
+			count.setAttribute('data-accounts-count', value)
+			pill.append(
+				value === '' ? 'All' : value,
+				count,
+				buildElement(document, 'span', 'visually-hidden', ' accounts'),
+			)
+			item.append(pill)
+			pills.append(item)
+		}
+		for (const name of ACCOUNT_OWNERS) owner.append(new Option(name, name))
+		for (const value of this.#stages) {
+			const item = buildElement(document, 'li')
+			const move = buildElement(document, 'button', 'dropdown-item', value)
+			move.type = 'button'
+			move.setAttribute('data-accounts-to', value)
+			item.append(move)
+			moves.append(item)
+		}
+		for (const value of this.#regions)
+			form.querySelector('select[name="region"]')?.append(new Option(value, value))
+		for (const value of this.#stages)
+			form.querySelector('select[name="stage"]')?.append(new Option(value, value))
+		for (const name of ACCOUNT_OWNERS)
+			form.querySelector('select[name="owner"]')?.append(new Option(name, name))
+		this.#table = createTable(ACCOUNT_SCHEMA, {
+			rows: ACCOUNT_ROWS.map((account) => ({
+				id: account.id,
+				name: account.name,
+				region: account.region,
+				stage: account.stage,
+				owner: account.owner,
+				value: account.value,
+				contacted: account.contacted,
+				notes: account.notes,
+			})),
+			limit: 5,
+			matchers: this.#matchers,
+			on: {
+				write: () => this.#render(),
+				remove: () => this.#render(),
+				select: () => this.#render(),
+				filter: () => this.#render(),
+				paginate: () => this.#render(),
+				clear: () => this.#render(),
+				sort: (orders) => {
+					this.#render()
+					const order = orders[0]
+					const label = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === order?.column)?.label
+					this.#announce(
+						order === undefined
+							? 'Original order restored.'
+							: `Sorted by ${label ?? order.column}, ${order.direction}.`,
+					)
+				},
+			},
+		})
+		this.#binding = createVeneerTable(table, this.#table, {
+			binding: { row: (element, row) => this.#paint(element, row), scope: stage },
+		})
+		this.#drawer = createOffcanvas(detail)
+		this.#dialog = createModal(editor)
+		this.#toast = createToast(toast)
+		this.#tab = createTab(tab)
+		const signal = this.#lifetime.signal
+		stage.addEventListener('click', (event) => this.#act(event), { signal })
+		stage.addEventListener(
+			'input',
+			(event) => {
+				if (event.target === search && (!(event instanceof InputEvent) || !event.isComposing))
+					this.#filter()
+			},
+			{ signal },
+		)
+		search.addEventListener('compositionend', () => this.#filter(), { signal })
+		owner.addEventListener('change', () => this.#filter(), { signal })
+		detail.addEventListener(OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
+		editor.addEventListener(
+			MODAL_EVENTS.open,
+			() => form.querySelector<HTMLInputElement>('input[name="name"]')?.focus(),
+			{ signal },
+		)
+		editor.addEventListener(MODAL_EVENTS.close, () => this.#dismiss(), { signal })
+		this.#render()
+		this.#output.value = this.#describe()
+	}
 
-	/** Reserves the visibility refresh hook for the page controller. */
-	reveal(): void {}
+	/** Rewrites the relative activity times after the page becomes visible again. */
+	reveal(): void {
+		if (this.#lifetime.signal.aborted) return
+		for (const time of this.#times) time.write()
+	}
 
-	/** Reserves the teardown hook for page-owned resources. */
-	destroy(): void {}
+	/** Aborts a pending save and releases the table, form, overlays, and relative times. */
+	destroy(): void {
+		if (this.#lifetime.signal.aborted) return
+		this.#lifetime.abort()
+		this.#release()
+		for (const time of this.#times) time.destroy()
+		this.#times = []
+		this.#binding.destroy()
+		this.#table.destroy()
+		this.#drawer.destroy()
+		this.#dialog.destroy()
+		this.#toast.destroy()
+		this.#tab.destroy()
+		this.#contacts.clear()
+		this.#activity.clear()
+	}
+
+	// Searches account names case-insensitively, as a person types them.
+	#contains(cell: TableCell | undefined, filter: TableFilter): boolean {
+		return (
+			filter.operator === 'contains' &&
+			typeof cell === 'string' &&
+			cell.toLocaleLowerCase().includes(filter.text.toLocaleLowerCase())
+		)
+	}
+
+	#act(event: Event): void {
+		if (!(event.target instanceof Element)) return
+		const button = event.target.closest('button')
+		if (button === null || button.disabled || !this.#host.contains(button)) return
+		const pagination = this.#table.pagination
+		if (button.hasAttribute('data-accounts-filter')) {
+			this.#segment = button.getAttribute('data-accounts-filter') ?? ''
+			this.#filter()
+		} else if (button.hasAttribute('data-accounts-clear')) {
+			this.#search.value = ''
+			this.#owner.value = ''
+			this.#segment = ''
+			this.#filter()
+			this.#search.focus()
+		} else if (button.hasAttribute('data-accounts-assign'))
+			this.#update({ owner: ACCOUNT_OWNERS[0] ?? '' }, `assigned to ${ACCOUNT_OWNERS[0] ?? ''}`)
+		else if (button.hasAttribute('data-accounts-to')) {
+			const value = button.getAttribute('data-accounts-to') ?? ''
+			this.#update({ stage: value }, `moved to ${value}`)
+			this.#host.querySelector<HTMLButtonElement>('[data-accounts-move]')?.focus()
+		} else if (button.hasAttribute('data-accounts-previous')) pagination.move(pagination.page - 1)
+		else if (button.hasAttribute('data-accounts-next')) pagination.move(pagination.page + 1)
+		else if (button.hasAttribute('data-accounts-open'))
+			this.#open(button.getAttribute('data-accounts-open') ?? '', button)
+		else if (button.hasAttribute('data-accounts-edit') && this.#opened !== undefined) {
+			this.#handoff = true
+			this.#drawer.hide()
+		} else if (button.hasAttribute('data-accounts-new')) this.#compose(undefined, button)
+		else if (button.hasAttribute('data-accounts-cancel')) this.#dialog.hide()
+	}
+
+	#filter(): void {
+		const filters: TableFilter[] = []
+		const text = this.#search.value.trim()
+		if (text !== '') filters.push({ column: 'name', operator: 'contains', text })
+		if (this.#segment !== '')
+			filters.push({ column: 'stage', operator: 'equals', value: this.#segment })
+		if (this.#owner.value !== '')
+			filters.push({ column: 'owner', operator: 'equals', value: this.#owner.value })
+		this.#table.filter.remove()
+		if (filters.length > 0) this.#table.filter.set(filters)
+		this.#table.pagination.move(1)
+		this.#render()
+		this.#announce(this.#describe())
+	}
+
+	// Writes one change into every selected row and reports which rows the filters drop.
+	#update(change: TableRow, action: string): void {
+		const keys = [...this.#table.selection.keys]
+		if (keys.length === 0) return
+		const before = this.#matching(keys)
+		this.#table.rows.update(keys.map((id) => ({ ...change, id })))
+		const after = this.#matching(keys)
+		const left = [...before].filter((key) => !after.has(key)).length
+		const subject = keys.length === 1 ? '1 account' : `${keys.length} accounts`
+		const consequence =
+			left === 0
+				? ''
+				: keys.length === 1
+					? ' It no longer matches these filters.'
+					: ` ${left} no longer ${left === 1 ? 'matches' : 'match'} these filters.`
+		this.#announce(`${subject} ${action}.${consequence}`)
+	}
+
+	#matching(keys: readonly TableKey[]): ReadonlySet<TableKey> {
+		const wanted = new Set(keys)
+		return new Set(
+			filterRows(
+				this.#table.schema,
+				this.#table.rows.rows().filter((row) => wanted.has(String(row.id))),
+				this.#table.filter.filters(),
+				this.#matchers,
+			).map((row) => String(row.id)),
+		)
+	}
+
+	#render(): void {
+		const table = this.#table
+		if (table.destroyed) return
+		const rows = table.rows.rows()
+		const filters = table.filter.filters()
+		const visible = new Set(
+			filterRows(table.schema, rows, filters, this.#matchers).map((row) => String(row.id)),
+		)
+		const base = filterRows(
+			table.schema,
+			rows,
+			filters.filter((filter) => filter.column !== 'stage'),
+			this.#matchers,
+		)
+		for (const pill of this.#host.querySelectorAll<HTMLButtonElement>('[data-accounts-filter]')) {
+			const value = pill.getAttribute('data-accounts-filter') ?? ''
+			const pressed = value === this.#segment
+			pill.classList.toggle('active', pressed)
+			pill.setAttribute('aria-pressed', String(pressed))
+			const count = pill.querySelector('[data-accounts-count]')
+			if (count !== null)
+				count.textContent = String(
+					value === '' ? base.length : base.filter((row) => row.stage === value).length,
+				)
+		}
+		const selected = table.selection.keys
+		const hidden = [...selected].filter((key) => !visible.has(key)).length
+		const summary = this.#host.querySelector('[data-accounts-selected]')
+		if (summary !== null)
+			summary.textContent =
+				selected.size === 0
+					? 'No accounts selected.'
+					: `${selected.size === 1 ? '1 account' : `${selected.size} accounts`} selected${hidden === 0 ? '' : `, ${hidden} hidden by these filters`}.`
+		for (const button of this.#host.querySelectorAll<HTMLButtonElement>(
+			'[data-accounts-assign], [data-accounts-move]',
+		))
+			button.disabled = selected.size === 0
+		const empty = this.#host.querySelector<HTMLElement>('[data-accounts-empty]')
+		if (empty !== null) empty.hidden = table.count !== 0
+		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
+		if (page !== null) page.disabled = table.view.length === 0
+		const pagination = table.pagination
+		const position = this.#host.querySelector('[data-accounts-page]')
+		if (position !== null)
+			position.textContent =
+				table.count === 0
+					? 'No matching accounts'
+					: `${pagination.offset + 1}–${pagination.offset + table.view.length} of ${table.count} accounts · Page ${pagination.page} of ${pagination.count}`
+		const previous = this.#host.querySelector<HTMLButtonElement>('[data-accounts-previous]')
+		const next = this.#host.querySelector<HTMLButtonElement>('[data-accounts-next]')
+		if (previous === null || next === null) return
+		const focused = this.#host.ownerDocument.activeElement
+		previous.disabled = pagination.page <= 1
+		next.disabled = pagination.page >= pagination.count
+		// A pager button that disables under focus hands focus to its surviving sibling.
+		if (focused === previous && previous.disabled) (next.disabled ? this.#region : next).focus()
+		if (focused === next && next.disabled) (previous.disabled ? this.#region : previous).focus()
+	}
+
+	#describe(): string {
+		const table = this.#table
+		const total = table.rows.rows().length
+		if (table.filter.filters().length === 0) return `All ${total} accounts shown.`
+		return table.count === 0
+			? 'No accounts match these filters.'
+			: `${table.count} of ${total} accounts match these filters.`
+	}
+
+	#paint(element: HTMLTableRowElement, row: TableRow): void {
+		const document = element.ownerDocument
+		if (element.cells.length === 0) {
+			const check = buildElement(document, 'td')
+			const box = buildElement(document, 'input', 'form-check-input')
+			box.type = 'checkbox'
+			box.setAttribute('data-table-select', '')
+			check.append(box)
+			const identity = buildElement(document, 'th')
+			identity.scope = 'row'
+			for (const [key, classes] of [
+				['name', 'd-block'],
+				['id', 'd-block small fw-normal text-body-secondary'],
+			] as const) {
+				const part = buildElement(document, 'span', classes)
+				part.setAttribute('data-accounts-cell', key)
+				identity.append(part)
+			}
+			const region = buildElement(document, 'td')
+			region.setAttribute('data-accounts-cell', 'region')
+			const stage = buildElement(document, 'td')
+			const badge = buildElement(document, 'span', 'badge')
+			badge.setAttribute('data-accounts-cell', 'stage')
+			stage.append(badge)
+			const owner = buildElement(document, 'td')
+			owner.setAttribute('data-accounts-cell', 'owner')
+			const value = buildElement(document, 'td', 'text-end text-nowrap')
+			value.setAttribute('data-accounts-cell', 'value')
+			const contacted = buildElement(document, 'td', 'text-nowrap')
+			contacted.append(buildElement(document, 'time'))
+			const action = buildElement(document, 'td', 'text-end')
+			const open = buildElement(document, 'button', 'btn btn-sm btn-secondary', 'Open')
+			open.type = 'button'
+			action.append(open)
+			element.append(check, identity, region, stage, owner, value, contacted, action)
+		}
+		const name = String(row.name ?? '')
+		const stage = String(row.stage ?? '')
+		for (const cell of element.querySelectorAll<HTMLElement>('[data-accounts-cell]')) {
+			const key = cell.getAttribute('data-accounts-cell')
+			if (key === 'value') cell.textContent = this.#money(row.value)
+			else if (key === 'stage') {
+				cell.className = `badge ${this.#tone(stage)}`
+				cell.textContent = stage
+			} else if (key !== null) cell.textContent = String(row[key] ?? '')
+		}
+		const time = element.querySelector('time')
+		if (time !== null) {
+			if (typeof row.contacted === 'string') {
+				time.dateTime = row.contacted
+				time.textContent = this.#date(row.contacted)
+			} else {
+				time.removeAttribute('datetime')
+				time.textContent = 'No contact yet'
+			}
+		}
+		element.querySelector('input')?.setAttribute('aria-label', `Select ${name}`)
+		const open = element.querySelector('button')
+		if (open !== null) {
+			open.setAttribute('data-accounts-open', String(row.id ?? ''))
+			open.setAttribute('aria-label', `Open ${name}`)
+		}
+	}
+
+	#tone(stage: string): string {
+		if (stage === 'Lead') return 'bg-info-subtle text-info-emphasis'
+		if (stage === 'Proposal') return 'bg-primary-subtle text-primary-emphasis'
+		if (stage === 'Contract') return 'bg-warning-subtle text-warning-emphasis'
+		return 'bg-success-subtle text-success-emphasis'
+	}
+
+	#money(value: TableCell | undefined): string {
+		return typeof value === 'number'
+			? new Intl.NumberFormat('en-US', {
+					style: 'currency',
+					currency: 'USD',
+					maximumFractionDigits: 0,
+				}).format(value)
+			: ''
+	}
+
+	#date(value: string): string {
+		const date = new Date(`${value}T00:00:00Z`)
+		return Number.isNaN(date.getTime())
+			? value
+			: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
+	}
+
+	#open(key: TableKey, opener: HTMLElement): void {
+		const row = this.#table.rows.row(key)
+		if (row === undefined || this.#drawer.phase !== 'hidden') return
+		const document = this.#host.ownerDocument
+		this.#opened = key
+		this.#opener = opener
+		const title = this.#host.querySelector('[data-accounts-name]')
+		if (title !== null) title.textContent = String(row.name ?? '')
+		const overview = this.#host.querySelector('[data-accounts-overview]')
+		if (overview !== null) {
+			overview.replaceChildren()
+			for (const [term, detail] of [
+				['Account ID', String(row.id ?? '')],
+				['Region', String(row.region ?? '')],
+				['Stage', String(row.stage ?? '')],
+				['Owner', String(row.owner ?? '')],
+				['Annual value', this.#money(row.value)],
+				[
+					'Last contact',
+					typeof row.contacted === 'string' ? this.#date(row.contacted) : 'No contact yet',
+				],
+				['Notes', String(row.notes ?? '') || 'No notes.'],
+			] as const) {
+				const description = buildElement(document, 'dd', 'col-7 text-break')
+				if (term === 'Stage')
+					description.append(buildElement(document, 'span', `badge ${this.#tone(detail)}`, detail))
+				else description.textContent = detail
+				overview.append(buildElement(document, 'dt', 'col-5', term), description)
+			}
+		}
+		const contacts = this.#host.querySelector('[data-accounts-contacts]')
+		if (contacts !== null) {
+			const people = this.#contacts.get(key) ?? []
+			contacts.replaceChildren(
+				...(people.length === 0
+					? [buildElement(document, 'li', 'list-group-item', 'No contacts yet.')]
+					: people.map((person) => {
+							const item = buildElement(document, 'li', 'list-group-item text-break')
+							item.append(
+								buildElement(document, 'div', 'fw-semibold', person.name),
+								buildElement(document, 'div', 'small', person.role),
+								buildElement(document, 'div', 'small', `${person.email} · ${person.phone}`),
+							)
+							return item
+						})),
+			)
+		}
+		const activity = this.#host.querySelector('[data-accounts-activity]')
+		if (activity !== null) {
+			for (const time of this.#times) time.destroy()
+			const entries = [...(this.#activity.get(key) ?? [])].sort(
+				(left, right) => left.minutes - right.minutes,
+			)
+			const items = entries.map((entry) => {
+				const item = buildElement(
+					document,
+					'li',
+					'list-group-item d-flex justify-content-between align-items-start gap-3',
+				)
+				const instant = new Date(this.#mounted - entry.minutes * 60_000)
+				const time = buildElement(
+					document,
+					'time',
+					'small text-body-secondary text-nowrap flex-shrink-0',
+					instant.toISOString().slice(0, 16).replace('T', ' '),
+				)
+				time.dateTime = instant.toISOString()
+				time.setAttribute('data-vn-time', '')
+				item.append(buildElement(document, 'span', 'text-break', entry.text), time)
+				return item
+			})
+			activity.replaceChildren(
+				...(items.length === 0
+					? [buildElement(document, 'li', 'list-group-item', 'No activity yet.')]
+					: items),
+			)
+			this.#times = [...activity.querySelectorAll<HTMLElement>('time[data-vn-time]')].map((time) =>
+				createTime(time),
+			)
+		}
+		const edit = this.#host.querySelector<HTMLButtonElement>('[data-accounts-edit]')
+		if (edit !== null) {
+			edit.disabled = false
+			edit.setAttribute('aria-label', `Edit ${String(row.name ?? 'account')}`)
+		}
+		this.#tab.show()
+		// The toast layer sits above overlays and would cover the drawer's footer.
+		this.#toast.hide()
+		this.#drawer.show(opener)
+	}
+
+	// Hands the drawer over to the editor, or returns focus to the row that opened it.
+	#close(): void {
+		if (this.#handoff) {
+			this.#handoff = false
+			if (this.#opened !== undefined && this.#opener !== undefined)
+				this.#compose(this.#opened, this.#opener)
+			return
+		}
+		this.#focus(this.#opener)
+	}
+
+	#compose(key: TableKey | undefined, opener: HTMLElement): void {
+		if (this.#dialog.phase !== 'hidden') return
+		const row = key === undefined ? undefined : this.#table.rows.row(key)
+		if (key !== undefined && row === undefined) return
+		this.#release()
+		this.#editing = key
+		this.#opener = opener
+		this.#restore = undefined
+		const heading = this.#host.querySelector('[data-accounts-heading]')
+		if (heading !== null) heading.textContent = row === undefined ? 'New account' : 'Edit account'
+		const failure = this.#form.querySelector<HTMLElement>('[data-accounts-failure]')
+		if (failure !== null) {
+			failure.hidden = true
+			failure.textContent = ''
+		}
+		const values: Record<string, TableCell> = {}
+		for (const name of ['name', 'region', 'stage', 'owner', 'value', 'notes']) {
+			const value = row?.[name]
+			if (value !== undefined) values[name] = value
+		}
+		const document = new Form(this.#schema(), {
+			values,
+			messages: { maximum: 'Use {limit} characters or fewer.' },
+		})
+		const feedback = new Map<string, HTMLElement>()
+		for (const destination of this.#form.querySelectorAll<HTMLElement>(
+			'[data-accounts-feedback]',
+		)) {
+			const name = destination.getAttribute('data-accounts-feedback')
+			if (name !== null) feedback.set(name, destination)
+		}
+		const summary = this.#form.querySelector<HTMLElement>('[data-accounts-summary]')
+		this.#document = document
+		try {
+			this.#adapter = createVeneerForm(this.#form, document, {
+				binding: {
+					feedback,
+					...(summary === null ? {} : { summary }),
+					on: { submit: (receipt) => this.#save(receipt) },
+				},
+			})
+		} catch (error) {
+			document.destroy()
+			this.#document = undefined
+			throw error
+		}
+		// The toast layer sits above overlays and would cover the editor's footer.
+		this.#toast.hide()
+		this.#dialog.show(opener)
+	}
+
+	#schema(): FormSchema {
+		return {
+			label: 'Account',
+			fields: [
+				// Name and Annual value check presence through `custom` rather than `required` and
+				// `minimum`: the native binding projects those two rules onto the control and then
+				// prints the browser's own validation sentence beside the Form message.
+				{
+					control: 'text',
+					name: 'name',
+					label: 'Name',
+					rule: {
+						maximum: 80,
+						custom: (value) =>
+							typeof value === 'string' && value.trim() !== ''
+								? true
+								: 'Enter a name for the account.',
+					},
+				},
+				{
+					control: 'select',
+					name: 'region',
+					label: 'Region',
+					default: this.#regions[0] ?? '',
+					choices: this.#regions.map((value) => ({ value, label: value })),
+				},
+				{
+					control: 'select',
+					name: 'stage',
+					label: 'Stage',
+					default: this.#stages[0] ?? '',
+					choices: this.#stages.map((value) => ({ value, label: value })),
+				},
+				{
+					control: 'select',
+					name: 'owner',
+					label: 'Owner',
+					default: ACCOUNT_OWNERS[0] ?? '',
+					choices: ACCOUNT_OWNERS.map((value) => ({ value, label: value })),
+				},
+				{
+					control: 'number',
+					name: 'value',
+					label: 'Annual value',
+					rule: {
+						custom: (value) =>
+							typeof value === 'number' && Number.isInteger(value) && value >= 0
+								? true
+								: 'Enter a whole number of dollars, 0 or more.',
+					},
+				},
+				{ control: 'editor', name: 'notes', label: 'Notes', rule: { maximum: 500 } },
+			],
+		}
+	}
+
+	// Writes an accepted editor receipt into the Table document; a refusal keeps the editor open.
+	#save(receipt: FormSubmission): void {
+		const document = this.#document
+		if (document === undefined || document.pending !== receipt || receipt.signal.aborted) return
+		const values = receipt.values
+		const name = String(values.name ?? '').trim()
+		const key = this.#editing ?? `AC-${this.#sequence + 1}`
+		const previous = this.#editing === undefined ? undefined : this.#table.rows.row(this.#editing)
+		if (
+			this.#table.rows
+				.rows()
+				.some(
+					(row) =>
+						row.id !== key &&
+						String(row.name ?? '').toLocaleLowerCase() === name.toLocaleLowerCase(),
+				)
+		) {
+			document.invalidate(
+				'name',
+				`Another account is already named ${name}. Choose a different name.`,
+				receipt,
+			)
+			document.abort(receipt)
+			this.#form.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
+			return
+		}
+		const row: Record<string, TableCell> = {
+			id: key,
+			name,
+			region: String(values.region ?? ''),
+			stage: String(values.stage ?? ''),
+			owner: String(values.owner ?? ''),
+			value: typeof values.value === 'number' ? values.value : 0,
+			notes: String(values.notes ?? '').trim(),
+		}
+		if (typeof previous?.contacted === 'string') row.contacted = previous.contacted
+		try {
+			if (previous === undefined) this.#table.rows.add(row)
+			else this.#table.rows.replace(row)
+		} catch (error) {
+			if (!isTableError(error)) throw error
+			document.abort(receipt)
+			const failure = this.#form.querySelector<HTMLElement>('[data-accounts-failure]')
+			if (failure !== null) {
+				failure.textContent =
+					'The account table refused these values, so nothing was saved. Your changes are still here; check them and save again.'
+				failure.hidden = false
+				failure.focus()
+			}
+			return
+		}
+		if (previous === undefined) this.#sequence += 1
+		if (!document.accept(receipt)) return
+		this.#activity.set(key, [
+			{
+				id: `${key}-${Date.now()}`,
+				minutes: (this.#mounted - Date.now()) / 60_000,
+				text:
+					previous === undefined ? 'Created in this page session.' : 'Edited in this page session.',
+			},
+			...(this.#activity.get(key) ?? []),
+		])
+		if (previous === undefined) this.#contacts.set(key, [])
+		this.#locate(key, previous === undefined)
+		const body = this.#host.querySelector('[data-accounts-receipt]')
+		if (body !== null) body.textContent = `${name} saved.`
+		this.#toast.show()
+		this.#dialog.hide()
+	}
+
+	// Chooses where focus lands after the editor closes and reports a row the filters or sort moved.
+	#locate(key: TableKey, created: boolean): void {
+		const table = this.#table
+		const filters = table.filter.filters()
+		const matched = filterRows(table.schema, table.rows.rows(), filters, this.#matchers)
+		const index = sortRows(table.schema, matched, table.sort.orders()).findIndex(
+			(row) => row.id === key,
+		)
+		const clear = this.#host.querySelector<HTMLButtonElement>('[data-accounts-clear]')
+		if (index < 0) {
+			this.#restore = clear ?? this.#region
+			this.#announce(
+				created
+					? 'Account created. It does not match these filters. Clear filters to see it.'
+					: 'Account saved. It no longer matches these filters. Clear filters to see it.',
+			)
+			return
+		}
+		const limit = table.pagination.limit
+		const page = limit === undefined ? 1 : Math.floor(index / limit) + 1
+		if (page !== table.pagination.page) {
+			table.pagination.move(page)
+			this.#announce(`Account ${created ? 'created' : 'saved'}. It is on page ${page}.`)
+		}
+		// The binding renders on a later task; render now so the row's Open button exists to focus.
+		this.#binding.binding.refresh()
+		this.#restore =
+			this.#host.querySelector<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`) ??
+			undefined
+	}
+
+	// Aborts an unsaved receipt, releases the editor document, and restores focus.
+	#dismiss(): void {
+		this.#release()
+		this.#focus(this.#restore ?? this.#opener)
+		this.#restore = undefined
+	}
+
+	#release(): void {
+		const document = this.#document
+		if (document?.pending !== undefined) document.abort(document.pending)
+		this.#adapter?.destroy()
+		document?.destroy()
+		this.#adapter = undefined
+		this.#document = undefined
+	}
+
+	// Focuses a surviving control: the target while it stays in view, otherwise the table region.
+	#focus(target: HTMLElement | undefined): void {
+		if (this.#lifetime.signal.aborted) return
+		const surviving =
+			target !== undefined &&
+			target.isConnected &&
+			!target.closest('[hidden]') &&
+			target.getClientRects().length > 0
+		;(surviving ? target : this.#region).focus()
+	}
+
+	#announce(message: string): void {
+		this.#output.value = message
+	}
 }

@@ -11,6 +11,7 @@ export class Files {
 	readonly #host: HTMLElement
 	readonly #nodes: readonly Node[]
 	readonly #input: HTMLInputElement
+	readonly #frame: HTMLElement
 	readonly #panes: HTMLElement
 	readonly #intake: IntakeInterface
 	readonly #media: MediaQueryList
@@ -33,10 +34,12 @@ export class Files {
 		this.#nodes = Array.from(host.childNodes).slice(previous)
 		const input = host.querySelector<HTMLInputElement>('#files-input')
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
-		const panes = host.querySelector<HTMLElement>('[data-vn-splitter]')
-		if (input === null || intake === null || panes === null)
+		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
+		const panes = frame?.querySelector<HTMLElement>('[data-vn-splitter]') ?? null
+		if (input === null || intake === null || frame === null || panes === null)
 			throw new Error('Files template is incomplete')
 		this.#input = input
+		this.#frame = frame
 		this.#panes = panes
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
 		this.#vertical = this.#media.matches
@@ -72,9 +75,12 @@ export class Files {
 				},
 			},
 		})
+		this.#shape()
 		this.#compose()
+		// The input's box follows visibility and width but never the frame ratio, so the swap made
+		// while reconciling cannot resize an observed box inside the observer's own delivery.
 		this.#observer = new ResizeObserver(() => this.reveal())
-		this.#observer.observe(panes)
+		this.#observer.observe(input)
 		const settings = { signal: this.#lifetime.signal }
 		this.#media.addEventListener('change', () => this.reveal(), settings)
 		host.addEventListener('click', (event) => this.#act(event), settings)
@@ -92,6 +98,7 @@ export class Files {
 		const collapsed = this.#splitter?.collapsed ?? false
 		this.#splitter?.destroy()
 		this.#vertical = this.#media.matches
+		this.#shape()
 		this.#compose()
 		if (collapsed) this.#splitter?.collapse()
 		this.#refresh()
@@ -110,6 +117,14 @@ export class Files {
 		this.#render()
 		this.#input.value = ''
 		for (const node of this.#nodes) node.parentNode?.removeChild(node)
+	}
+
+	// The ratio frame gives the splitter host a definite block size that a gesture cannot change.
+	// It swaps only between engine teardown and recreation, because a host extent change cancels a
+	// live gesture and would discard the dragged ratio.
+	#shape(): void {
+		this.#frame.classList.toggle('ratio-1x1', this.#vertical)
+		this.#frame.classList.toggle('ratio-21x9', !this.#vertical)
 	}
 
 	#compose(): void {
@@ -194,32 +209,26 @@ export class Files {
 			if (row === undefined) {
 				row = buildElement(document, 'li', 'border-bottom py-2')
 				row.setAttribute('data-files-entry', entry.id)
-				const selector = buildElement(
-					document,
-					'button',
-					'btn btn-outline-secondary w-100 text-start',
-				)
+				const selector = buildElement(document, 'button', 'btn w-100 text-start text-break')
 				selector.type = 'button'
 				selector.setAttribute('data-files-select', entry.id)
 				selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
 				const name = buildElement(document, 'span', 'd-flex align-items-center gap-2')
 				name.append(createIcon(document, 'file-earmark-text'), entry.file.name)
 				selector.append(name, buildElement(document, 'span', 'd-block small', entry.id))
-				const remove = buildElement(
-					document,
-					'button',
-					'btn btn-sm btn-outline-secondary mt-2',
-					'Remove',
-				)
+				const remove = buildElement(document, 'button', 'btn btn-sm btn-link mt-2', 'Remove')
 				remove.type = 'button'
 				remove.setAttribute('data-files-remove', entry.id)
 				remove.setAttribute('aria-label', `Remove ${entry.file.name}, ${entry.id}`)
 				row.append(selector, remove)
 				list.append(row)
 			}
+			// The stock active shade marks too little, so selection swaps the button variant instead.
+			const pressed = entry.id === this.#selected
 			const selector = row.querySelector('button')
-			selector?.setAttribute('aria-pressed', String(entry.id === this.#selected))
-			selector?.classList.toggle('active', entry.id === this.#selected)
+			selector?.setAttribute('aria-pressed', String(pressed))
+			selector?.classList.toggle('btn-primary', pressed)
+			selector?.classList.toggle('btn-secondary', !pressed)
 			retained.delete(entry.id)
 		}
 		for (const node of retained.values()) node.remove()

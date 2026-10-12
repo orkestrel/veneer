@@ -27,6 +27,10 @@ export class Settings {
 	#listeners = new AbortController()
 	#ready: Promise<void>
 
+	/** Mounts the preferences form, its action bar, and its polite status, then starts the device read.
+	 * @param element - Example region with its title and lead already mounted.
+	 * @param options - Optional IndexedDB database name for isolated proofs.
+	 */
 	constructor(element: HTMLElement, options: SettingsOptions = {}) {
 		this.#element = element
 		element.insertAdjacentHTML('beforeend', template)

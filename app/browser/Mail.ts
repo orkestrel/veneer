@@ -1,15 +1,772 @@
-/** Reserves the Mail page lifecycle for its behavior lane. */
-export class Mail {
+import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
+import type {
+	ModalInterface,
+	OffcanvasInterface,
+	TimeInterface,
+	ToastInterface,
+	VeneerFormInterface,
+} from '@src/browser'
+import type { MailFolder, MailFolderEntry, MailMessage, PageInterface } from './types.js'
+import { isObject } from '@orkestrel/contract'
+import { Form } from '@orkestrel/form'
+import {
+	COPIER_EVENTS,
+	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
+	createModal,
+	createOffcanvas,
+	createTime,
+	createToast,
+	createVeneerForm,
+} from '@src/browser'
+import { ACCESS_ACCOUNT, COPY_STATUS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
+import { createIcon } from './factories.js'
+import { buildElement, describeCopyFailure } from './helpers.js'
+
+/**
+ * Composes the inbox page: folders, search, a reader, filing with Undo, and validated compose.
+ *
+ * @remarks
+ * Holds a page-session copy of `MAIL_MESSAGES` and changes it copy-on-write. Folder views,
+ * unread badges, and the Flagged view derive from that copy. The folders and reader are
+ * `offcanvas-lg` panels that this controller creates directly; below `lg` choosing a message
+ * shows the reader as a drawer, and closing it returns focus to the chosen message. Compose
+ * binds a fresh `Form` each time the dialog opens and releases it when the dialog closes.
+ */
+export class Mail implements PageInterface {
+	readonly #stage: HTMLElement
+	readonly #lifetime = new AbortController()
+	readonly #folderList: HTMLElement
+	readonly #title: HTMLElement
+	readonly #results: HTMLOutputElement
+	readonly #list: HTMLElement
+	readonly #empty: HTMLElement
+	readonly #search: HTMLInputElement
+	readonly #reader: HTMLElement
+	readonly #subject: HTMLElement
+	readonly #content: HTMLElement
+	readonly #track: HTMLElement
+	readonly #tracking: HTMLElement
+	readonly #attachment: HTMLElement
+	readonly #file: HTMLElement
+	readonly #actions: HTMLElement
+	readonly #archive: HTMLButtonElement
+	readonly #more: HTMLButtonElement
+	readonly #menu: HTMLElement
+	readonly #status: HTMLOutputElement
+	readonly #form: HTMLFormElement
+	readonly #receipt: HTMLElement
+	readonly #undo: HTMLButtonElement
+	readonly #folders: OffcanvasInterface
+	readonly #drawer: OffcanvasInterface
+	readonly #modal: ModalInterface
+	readonly #toast: ToastInterface
+	readonly #stamps = new Map<string, string>()
+	readonly #items = new Map<string, HTMLButtonElement>()
+	readonly #times = new Map<string, HTMLTimeElement>()
+	readonly #clocks = new Map<string, TimeInterface>()
+	// A `required` rule makes the binding write the native attribute, whose browser sentence then
+	// doubles the rule's own; a custom presence check keeps one sentence per empty field.
+	readonly #schema: FormSchema = {
+		label: 'Compose message',
+		fields: [
+			{
+				name: 'to',
+				label: 'To',
+				control: 'text',
+				rule: {
+					email: true,
+					maximum: 254,
+					custom: (value) =>
+						typeof value === 'string' && value.trim() !== ''
+							? true
+							: 'Enter the email address this message goes to.',
+				},
+			},
+			{
+				name: 'subject',
+				label: 'Subject',
+				control: 'text',
+				rule: {
+					maximum: 120,
+					custom: (value) =>
+						typeof value === 'string' && value.trim() !== '' ? true : 'Enter a subject.',
+				},
+			},
+			{
+				name: 'message',
+				label: 'Message',
+				control: 'editor',
+				rule: {
+					maximum: 2000,
+					custom: (value) =>
+						typeof value === 'string' && value.trim() !== '' ? true : 'Write a message.',
+				},
+			},
+		],
+	}
+	#messages: readonly MailMessage[] = MAIL_MESSAGES
+	#folder: MailFolderEntry['id'] = 'inbox'
+	#query = ''
+	#selected: string | undefined
+	#filed: Pick<MailMessage, 'id' | 'folder'> | undefined
+	#draft: FormInterface | undefined
+	#adapter: VeneerFormInterface | undefined
+	#clock: TimeInterface | undefined
+	#opener: HTMLElement | undefined
+	#sequence = 0
+
 	/**
-	 * Accepts the shell-owned document and page stage before shared engine discovery.
-	 * @param _document - The owning document.
-	 * @param _stage - The mounted page stage.
+	 * Stamps message times, renders the folders and list, and binds every Mail control.
+	 *
+	 * @remarks
+	 * Runs before the shared Veneer scope boots, so each `time[data-vn-time]` already carries its
+	 * `datetime` and its relative-time controller when the scope discovers it.
+	 *
+	 * @param document - The owning document.
+	 * @param stage - The mounted Mail page stage.
+	 * @throws Error when the stage lacks a hook the Mail fragment declares.
 	 */
-	constructor(_document: Document, _stage: HTMLElement) {}
+	constructor(document: Document, stage: HTMLElement) {
+		const folderList = stage.querySelector<HTMLElement>('[data-mail-folderlist]')
+		const title = stage.querySelector<HTMLElement>('[data-mail-foldername]')
+		const results = stage.querySelector<HTMLOutputElement>('output[data-mail-results]')
+		const list = stage.querySelector<HTMLElement>('[data-mail-messages]')
+		const empty = stage.querySelector<HTMLElement>('[data-mail-empty]')
+		const search = stage.querySelector<HTMLInputElement>('input[data-mail-search]')
+		const folders = stage.querySelector<HTMLElement>('[data-mail-folders]')
+		const reader = stage.querySelector<HTMLElement>('[data-mail-reader]')
+		const subject = stage.querySelector<HTMLElement>('[data-mail-subject]')
+		const content = stage.querySelector<HTMLElement>('[data-mail-content]')
+		const track = stage.querySelector<HTMLElement>('[data-mail-track]')
+		const tracking = stage.querySelector<HTMLElement>('[data-mail-tracking]')
+		const attachment = stage.querySelector<HTMLElement>('[data-mail-attachment]')
+		const file = stage.querySelector<HTMLElement>('[data-mail-file]')
+		const actions = stage.querySelector<HTMLElement>('[data-mail-actions]')
+		const archive = stage.querySelector<HTMLButtonElement>('button[data-mail-archive]')
+		const more = stage.querySelector<HTMLButtonElement>('button[data-mail-more]')
+		const menu = stage.querySelector<HTMLElement>('[data-mail-menu]')
+		const status = stage.querySelector<HTMLOutputElement>('output[data-mail-status]')
+		const dialog = stage.querySelector<HTMLElement>('[data-mail-modal]')
+		const form = stage.querySelector<HTMLFormElement>('form[data-mail-form]')
+		const toast = stage.querySelector<HTMLElement>('[data-mail-toast]')
+		const receipt = stage.querySelector<HTMLElement>('[data-mail-receipt]')
+		const undo = stage.querySelector<HTMLButtonElement>('button[data-mail-undo]')
+		if (
+			folderList === null ||
+			title === null ||
+			results === null ||
+			list === null ||
+			empty === null ||
+			search === null ||
+			folders === null ||
+			reader === null ||
+			subject === null ||
+			content === null ||
+			track === null ||
+			tracking === null ||
+			attachment === null ||
+			file === null ||
+			actions === null ||
+			archive === null ||
+			more === null ||
+			menu === null ||
+			status === null ||
+			dialog === null ||
+			form === null ||
+			toast === null ||
+			receipt === null ||
+			undo === null
+		)
+			throw new Error('Mail fragment is incomplete')
+		this.#stage = stage
+		this.#folderList = folderList
+		this.#title = title
+		this.#results = results
+		this.#list = list
+		this.#empty = empty
+		this.#search = search
+		this.#reader = reader
+		this.#subject = subject
+		this.#content = content
+		this.#track = track
+		this.#tracking = tracking
+		this.#attachment = attachment
+		this.#file = file
+		this.#actions = actions
+		this.#archive = archive
+		this.#more = more
+		this.#menu = menu
+		this.#status = status
+		this.#form = form
+		this.#receipt = receipt
+		this.#undo = undo
+		const now = Date.now()
+		for (const message of MAIL_MESSAGES) {
+			this.#stamps.set(message.id, new Date(now - message.minutes * 60_000).toISOString())
+			this.#item(message)
+		}
+		for (const entry of MAIL_FOLDERS) {
+			const button = buildElement(
+				document,
+				'button',
+				'nav-link d-flex align-items-center gap-2 w-100 text-start',
+			)
+			button.type = 'button'
+			button.dataset.mailFolder = entry.id
+			const badge = buildElement(document, 'span', 'badge text-bg-secondary rounded-pill ms-auto')
+			badge.dataset.mailUnread = ''
+			button.append(
+				createIcon(document, entry.icon),
+				buildElement(document, 'span', '', entry.title),
+				badge,
+			)
+			const item = buildElement(document, 'li', 'nav-item')
+			item.append(button)
+			folderList.append(item)
+		}
+		this.#folders = createOffcanvas(folders)
+		this.#drawer = createOffcanvas(reader)
+		this.#modal = createModal(dialog)
+		this.#toast = createToast(toast, { dismiss: { automatic: false } })
+		const settings = { signal: this.#lifetime.signal }
+		stage.addEventListener('click', (event) => this.#act(event), settings)
+		stage.addEventListener(COPIER_EVENTS.result, (event) => this.#report(event), settings)
+		search.addEventListener(
+			'input',
+			() => {
+				this.#query = search.value
+				this.#render()
+			},
+			settings,
+		)
+		stage
+			.querySelector('[data-mail-searchbar]')
+			?.addEventListener('submit', (event) => event.preventDefault(), settings)
+		reader.addEventListener(OFFCANVAS_EVENTS.close, () => this.#return(), settings)
+		dialog.addEventListener(MODAL_EVENTS.open, () => this.#focus(), settings)
+		dialog.addEventListener(MODAL_EVENTS.close, () => this.#release(), settings)
+		// The stage hears a submit after the form's own binding has refused or prepared it.
+		stage.addEventListener(
+			'submit',
+			(event) => {
+				if (event.target === this.#form) this.#check()
+			},
+			settings,
+		)
+		for (const control of stage.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+			'[data-mail-search], [data-mail-compose], [data-mail-clear], [data-mail-archive], [data-mail-reply]',
+		))
+			control.disabled = false
+		this.#render()
+		this.#read()
+	}
 
-	/** Reserves the visibility refresh hook for the page controller. */
-	reveal(): void {}
+	/** Rewrites every relative message time so a returning reader sees current text. */
+	reveal(): void {
+		if (this.#lifetime.signal.aborted) return
+		for (const clock of this.#clocks.values()) clock.write()
+		this.#clock?.write()
+	}
 
-	/** Reserves the teardown hook for page-owned resources. */
-	destroy(): void {}
+	/** Releases the two drawers, the dialog, the toast, the compose binding, timers, and listeners. */
+	destroy(): void {
+		if (this.#lifetime.signal.aborted) return
+		this.#lifetime.abort()
+		this.#adapter?.destroy()
+		this.#draft?.destroy()
+		this.#adapter = undefined
+		this.#draft = undefined
+		for (const clock of this.#clocks.values()) clock.destroy()
+		this.#clocks.clear()
+		this.#clock?.destroy()
+		this.#clock = undefined
+		this.#folders.destroy()
+		this.#drawer.destroy()
+		this.#modal.destroy()
+		this.#toast.destroy()
+		this.#filed = undefined
+		this.#opener = undefined
+		this.#status.value = ''
+	}
+
+	// Below lg the stock offcanvas-lg panel is fixed; from lg it is static page flow.
+	#drawn(): boolean {
+		return getComputedStyle(this.#reader).position === 'fixed'
+	}
+
+	#view(query = this.#query): readonly MailMessage[] {
+		const needle = query.trim().toLocaleLowerCase('en')
+		return this.#messages
+			.filter((message) =>
+				this.#folder === 'flagged' ? message.flagged : message.folder === this.#folder,
+			)
+			.filter(
+				(message) =>
+					needle === '' ||
+					[message.sender, message.email, message.subject, ...message.body].some((text) =>
+						text.toLocaleLowerCase('en').includes(needle),
+					),
+			)
+			.sort((a, b) => (this.#stamps.get(b.id) ?? '').localeCompare(this.#stamps.get(a.id) ?? ''))
+	}
+
+	#update(id: string, change: Partial<Pick<MailMessage, 'folder' | 'unread' | 'flagged'>>): void {
+		this.#messages = this.#messages.map((message) =>
+			message.id === id ? { ...message, ...change } : message,
+		)
+	}
+
+	#item(message: MailMessage): HTMLButtonElement {
+		const document = this.#stage.ownerDocument
+		const button = buildElement(
+			document,
+			'button',
+			'list-group-item list-group-item-action d-flex gap-2',
+		)
+		button.type = 'button'
+		button.dataset.mailMessage = message.id
+		const time = buildElement(document, 'time')
+		time.dateTime = this.#stamps.get(message.id) ?? ''
+		time.setAttribute('data-vn-time', '')
+		this.#items.set(message.id, button)
+		this.#times.set(message.id, time)
+		this.#clocks.set(message.id, createTime(time))
+		return button
+	}
+
+	#paint(message: MailMessage): HTMLButtonElement {
+		const document = this.#stage.ownerDocument
+		const button = this.#items.get(message.id) ?? this.#item(message)
+		const time = this.#times.get(message.id)
+		const selected = message.id === this.#selected
+		button.classList.toggle('active', selected)
+		if (selected) button.setAttribute('aria-current', 'true')
+		else button.removeAttribute('aria-current')
+		const sender = buildElement(
+			document,
+			'span',
+			message.unread ? 'text-truncate fw-semibold' : 'text-truncate',
+		)
+		if (message.unread) sender.append(buildElement(document, 'span', 'visually-hidden', 'Unread. '))
+		sender.append(message.sender)
+		const when = buildElement(document, 'small', 'text-nowrap')
+		if (message.flagged)
+			when.append(
+				createIcon(document, 'flag'),
+				buildElement(document, 'span', 'visually-hidden', 'Flagged. '),
+				' ',
+			)
+		if (time !== undefined) when.append(time)
+		const head = buildElement(
+			document,
+			'span',
+			'd-flex justify-content-between align-items-baseline gap-2',
+		)
+		head.append(sender, when)
+		const body = buildElement(document, 'span', 'd-block flex-grow-1 overflow-hidden')
+		body.append(
+			head,
+			buildElement(
+				document,
+				'span',
+				message.unread ? 'd-block text-truncate fw-semibold' : 'd-block text-truncate',
+				message.subject,
+			),
+			buildElement(document, 'span', 'd-block small text-truncate', message.body[0] ?? ''),
+		)
+		button.replaceChildren(body)
+		return button
+	}
+
+	#render(): void {
+		if (this.#lifetime.signal.aborted) return
+		for (const button of this.#folderList.querySelectorAll<HTMLButtonElement>(
+			'[data-mail-folder]',
+		)) {
+			const id = button.dataset.mailFolder
+			const current = id === this.#folder
+			button.classList.toggle('active', current)
+			if (current) button.setAttribute('aria-current', 'true')
+			else button.removeAttribute('aria-current')
+			const count = this.#messages.filter(
+				(message) => message.unread && (id === 'flagged' ? message.flagged : message.folder === id),
+			).length
+			const badge = button.querySelector<HTMLElement>('[data-mail-unread]')
+			if (badge !== null) {
+				badge.hidden = count === 0
+				badge.replaceChildren(
+					String(count),
+					buildElement(this.#stage.ownerDocument, 'span', 'visually-hidden', ' unread'),
+				)
+			}
+		}
+		const folder = MAIL_FOLDERS.find((entry) => entry.id === this.#folder)?.title ?? ''
+		this.#title.textContent = folder
+		const view = this.#view()
+		const all = this.#view('')
+		const document = this.#stage.ownerDocument
+		const focused = document.activeElement
+		this.#list.replaceChildren(...view.map((message) => this.#paint(message)))
+		// Reinserting a focused message button blurs it, so the focus a person had returns to it.
+		if (focused instanceof HTMLElement && focused !== document.activeElement && focused.isConnected)
+			focused.focus({ preventScroll: true })
+		const query = this.#query.trim()
+		const unread = all.filter((message) => message.unread).length
+		this.#results.value =
+			query === ''
+				? all.length === 0
+					? `No messages in ${folder}.`
+					: `${all.length} ${this.#noun(all.length)} in ${folder}, ${unread} unread.`
+				: view.length === 0
+					? `No messages in ${folder} match “${query}”.`
+					: `${view.length} of ${all.length} ${this.#noun(all.length)} in ${folder} match “${query}”.`
+		this.#empty.hidden = query === '' || view.length > 0
+	}
+
+	// Names the message count in the result sentence.
+	#noun(count: number): string {
+		return count === 1 ? 'message' : 'messages'
+	}
+
+	#read(): void {
+		const document = this.#stage.ownerDocument
+		const message = this.#messages.find((entry) => entry.id === this.#selected)
+		this.#clock?.destroy()
+		this.#clock = undefined
+		if (message === undefined) {
+			this.#subject.textContent = 'Select a message'
+			this.#content.replaceChildren(
+				buildElement(
+					document,
+					'p',
+					'text-body-secondary mb-0',
+					'Choose a message to read it here.',
+				),
+			)
+			this.#track.hidden = true
+			this.#attachment.hidden = true
+			this.#actions.hidden = true
+			this.#menu.replaceChildren()
+			return
+		}
+		this.#subject.textContent = message.subject
+		const from = buildElement(document, 'p', 'mb-1')
+		from.append(
+			'From ',
+			buildElement(document, 'span', 'fw-semibold', message.sender),
+			`, ${message.email}`,
+		)
+		const time = buildElement(document, 'time')
+		time.dateTime = this.#stamps.get(message.id) ?? ''
+		time.setAttribute('data-vn-time', '')
+		const to = buildElement(document, 'p', 'small text-body-secondary')
+		to.append(`To ${message.recipient} · `, time)
+		const nodes: HTMLElement[] = [
+			buildElement(document, 'h2', 'h5 d-none d-lg-block text-break', message.subject),
+			from,
+			to,
+		]
+		if (message.flagged) {
+			const flag = buildElement(
+				document,
+				'span',
+				'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+			)
+			flag.append(createIcon(document, 'flag'), ' Flagged')
+			const line = buildElement(document, 'p')
+			line.append(flag)
+			nodes.push(line)
+		}
+		for (const paragraph of message.body)
+			nodes.push(buildElement(document, 'p', 'text-break', paragraph))
+		this.#content.replaceChildren(...nodes)
+		this.#clock = createTime(time)
+		this.#track.hidden = message.tracking === undefined
+		this.#tracking.textContent = message.tracking ?? ''
+		this.#attachment.hidden = message.attachment === undefined
+		this.#file.textContent = message.attachment ?? ''
+		this.#actions.hidden = false
+		this.#archive.hidden = message.folder === 'archive'
+		const entries: Array<readonly [action: string, label: string]> = [
+			['flag', message.flagged ? 'Unflag' : 'Flag'],
+			['unread', 'Mark as unread'],
+		]
+		if (message.folder !== 'inbox') entries.push(['inbox', 'Move to Inbox'])
+		this.#menu.replaceChildren(
+			...entries.map(([action, label]) => {
+				const button = buildElement(document, 'button', 'dropdown-item', label)
+				button.type = 'button'
+				button.dataset.mailAction = action
+				const item = buildElement(document, 'li')
+				item.append(button)
+				return item
+			}),
+		)
+	}
+
+	#act(event: MouseEvent): void {
+		if (this.#lifetime.signal.aborted || !(event.target instanceof Element)) return
+		const button = event.target.closest('button')
+		if (button === null || button.disabled || !this.#stage.contains(button)) return
+		const folder = MAIL_FOLDERS.find((entry) => entry.id === button.dataset.mailFolder)
+		if (folder !== undefined) this.#open(folder.id)
+		const message = button.dataset.mailMessage
+		if (message !== undefined) this.#choose(message, button)
+		if (button.hasAttribute('data-mail-clear')) {
+			this.#search.value = ''
+			this.#query = ''
+			this.#render()
+			this.#search.focus()
+		}
+		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
+		if (button.hasAttribute('data-mail-reply')) this.#write(this.#selected, button)
+		if (button.hasAttribute('data-mail-archive')) this.#move('archive')
+		if (button.hasAttribute('data-mail-undo')) this.#restore()
+		const action = button.dataset.mailAction
+		if (action === 'flag') this.#flag()
+		if (action === 'unread') this.#unread()
+		if (action === 'inbox') this.#move('inbox')
+	}
+
+	#open(folder: MailFolderEntry['id']): void {
+		this.#folder = folder
+		if (
+			this.#selected !== undefined &&
+			!this.#view('').some((entry) => entry.id === this.#selected)
+		) {
+			this.#selected = undefined
+			this.#status.value = ''
+			this.#read()
+		}
+		this.#render()
+		if (this.#folders.phase !== 'hidden') this.#folders.hide()
+	}
+
+	#choose(id: string, button: HTMLButtonElement): void {
+		if (id !== this.#selected) this.#status.value = ''
+		this.#selected = id
+		this.#update(id, { unread: false })
+		this.#render()
+		this.#read()
+		if (!this.#drawn()) return
+		// The fixed toast stacks above the drawer and would cover its actions.
+		this.#toast.hide()
+		this.#drawer.show(button)
+	}
+
+	#flag(): void {
+		const message = this.#messages.find((entry) => entry.id === this.#selected)
+		if (message === undefined) return
+		this.#update(message.id, { flagged: !message.flagged })
+		this.#render()
+		this.#read()
+		this.#status.value = message.flagged ? 'Flag removed.' : 'Flagged.'
+		this.#more.focus()
+	}
+
+	#unread(): void {
+		const message = this.#messages.find((entry) => entry.id === this.#selected)
+		if (message === undefined) return
+		this.#update(message.id, { unread: true })
+		this.#render()
+		this.#read()
+		this.#status.value = 'Marked as unread.'
+		this.#more.focus()
+	}
+
+	#move(folder: MailFolder): void {
+		const message = this.#messages.find((entry) => entry.id === this.#selected)
+		if (message === undefined || message.folder === folder) return
+		const before = this.#view()
+		const index = before.findIndex((entry) => entry.id === message.id)
+		this.#filed = { id: message.id, folder: message.folder }
+		this.#update(message.id, { folder })
+		const after = this.#view()
+		if (!after.some((entry) => entry.id === message.id)) {
+			const nearest = after[Math.max(index, 0)] ?? after[index - 1]
+			this.#selected = nearest?.id
+			if (nearest !== undefined) this.#update(nearest.id, { unread: false })
+		}
+		this.#status.value = ''
+		this.#render()
+		this.#read()
+		const focused = this.#stage.ownerDocument.activeElement
+		if (this.#drawer.phase !== 'hidden') this.#drawer.hide()
+		else if (
+			!(focused instanceof HTMLElement) ||
+			focused === this.#stage.ownerDocument.body ||
+			!focused.checkVisibility({ visibilityProperty: true })
+		)
+			this.#return()
+		this.#notify(folder === 'archive' ? 'Message archived.' : 'Message moved to Inbox.', true)
+	}
+
+	#restore(): void {
+		const filed = this.#filed
+		if (filed === undefined) return
+		const message = this.#messages.find((entry) => entry.id === filed.id)
+		if (message === undefined) return
+		this.#filed = undefined
+		this.#update(message.id, { folder: filed.folder })
+		this.#selected = message.id
+		this.#status.value = ''
+		this.#render()
+		this.#read()
+		const title = MAIL_FOLDERS.find((entry) => entry.id === filed.folder)?.title ?? filed.folder
+		this.#notify(`Message returned to ${title}.`, false)
+		this.#return()
+	}
+
+	#notify(text: string, undoable: boolean): void {
+		this.#undo.hidden = !undoable
+		this.#toast.show()
+		// The receipt is written after the toast displays, so its live region announces it.
+		this.#receipt.textContent = text
+	}
+
+	// Focus returns to the chosen message, or to the list heading when no message remains in view.
+	#return(): void {
+		if (this.#lifetime.signal.aborted || this.#modal.phase !== 'hidden') return
+		const item = this.#selected === undefined ? undefined : this.#items.get(this.#selected)
+		if (
+			item !== undefined &&
+			item.isConnected &&
+			item.checkVisibility({ visibilityProperty: true })
+		)
+			item.focus()
+		else this.#title.focus()
+	}
+
+	#write(id: string | undefined, opener: HTMLElement): void {
+		if (this.#modal.phase !== 'hidden') return
+		const message = this.#messages.find((entry) => entry.id === id)
+		const values: FormValues =
+			message === undefined
+				? {}
+				: {
+						to: message.folder === 'sent' ? message.recipient : message.email,
+						subject: message.subject.startsWith('Re: ')
+							? message.subject
+							: `Re: ${message.subject}`,
+					}
+		this.#bind(values)
+		this.#opener = opener
+		if (this.#drawer.phase !== 'hidden') this.#drawer.hide()
+		// The fixed toast stacks above the dialog and would cover Send below lg.
+		this.#toast.hide()
+		this.#modal.show(opener)
+	}
+
+	#bind(values: FormValues): void {
+		this.#adapter?.destroy()
+		this.#draft?.destroy()
+		this.#form.reset()
+		const draft = new Form(this.#schema, {
+			values,
+			messages: { email: 'Enter an email address such as name@example.com.' },
+		})
+		const feedback = new Map<string, HTMLElement>()
+		for (const destination of this.#form.querySelectorAll<HTMLElement>('[data-mail-feedback]')) {
+			const name = destination.dataset.mailFeedback
+			if (name !== undefined) feedback.set(name, destination)
+		}
+		const summary = this.#form.querySelector<HTMLElement>('[data-mail-summary]')
+		this.#draft = draft
+		this.#adapter = createVeneerForm(this.#form, draft, {
+			binding: {
+				feedback,
+				...(summary === null ? {} : { summary }),
+				on: { submit: (receipt) => this.#send(receipt) },
+			},
+		})
+	}
+
+	#focus(): void {
+		const field = this.#draft?.values.to === undefined ? 'to' : 'message'
+		this.#form.querySelector<HTMLElement>(`[name="${field}"]`)?.focus()
+	}
+
+	// A refused Send that left focus outside the fields moves it to the summary that names them.
+	#check(): void {
+		const draft = this.#draft
+		if (draft === undefined || draft.pending !== undefined || draft.errors.length === 0) return
+		const focused = this.#stage.ownerDocument.activeElement
+		if (focused instanceof Element && this.#form.contains(focused) && focused.matches('[name]'))
+			return
+		this.#form.querySelector<HTMLElement>('[data-mail-summary]')?.focus()
+	}
+
+	#send(receipt: FormSubmission): void {
+		const draft = this.#draft
+		if (
+			this.#lifetime.signal.aborted ||
+			draft === undefined ||
+			draft.pending !== receipt ||
+			receipt.signal.aborted
+		)
+			return
+		const { to, subject, message } = receipt.values
+		if (typeof to !== 'string' || typeof subject !== 'string' || typeof message !== 'string') {
+			draft.abort(receipt)
+			return
+		}
+		if (!draft.accept(receipt)) return
+		this.#sequence += 1
+		const entry: MailMessage = {
+			id: `mail-sent-${this.#sequence}`,
+			sender: ACCESS_ACCOUNT.name,
+			email: ACCESS_ACCOUNT.email,
+			recipient: to.trim(),
+			folder: 'sent',
+			unread: false,
+			flagged: false,
+			minutes: 0,
+			subject: subject.trim(),
+			body: message
+				.split('\n')
+				.map((line) => line.trim())
+				.filter((line) => line !== ''),
+		}
+		this.#stamps.set(entry.id, new Date().toISOString())
+		this.#messages = [entry, ...this.#messages]
+		this.#item(entry)
+		this.#render()
+		this.#modal.hide()
+		this.#filed = undefined
+		this.#notify('Saved to Sent. Nothing left this page.', false)
+	}
+
+	// Cancel, Close, Escape, a sent message, and a departure all release the compose draft unsent.
+	#release(): void {
+		this.#adapter?.destroy()
+		this.#draft?.destroy()
+		this.#adapter = undefined
+		this.#draft = undefined
+		this.#form.reset()
+		if (this.#lifetime.signal.aborted) return
+		const opener = this.#opener
+		this.#opener = undefined
+		if (
+			opener !== undefined &&
+			opener.isConnected &&
+			opener.checkVisibility({ visibilityProperty: true })
+		)
+			opener.focus()
+		else this.#return()
+	}
+
+	#report(event: Event): void {
+		if (!(event instanceof CustomEvent) || event.target !== this.#tracking) return
+		const detail: unknown = event.detail
+		const realm = this.#stage.ownerDocument.defaultView ?? window
+		this.#status.value =
+			isObject(detail) && 'error' in detail
+				? describeCopyFailure({
+						error: detail.error,
+						secure: realm.isSecureContext,
+						missing: realm.navigator.clipboard === undefined,
+					})
+				: COPY_STATUS.copied
+	}
 }

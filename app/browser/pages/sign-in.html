@@ -14,6 +14,9 @@
 </nav>
 <div class="row g-0 rounded-bottom-3 overflow-hidden">
 	<div class="col-lg-5 text-bg-primary p-4 p-lg-5" data-sign-in-aside>
+		<p class="d-flex align-items-center gap-2 fw-semibold mb-2">
+			<span data-workbench-icon="box-arrow-in-right"></span>Harborline
+		</p>
 		<h2 class="h3 mb-0">Every parcel, one timeline.</h2>
 		<ul class="list-unstyled vstack gap-3 d-none d-lg-flex mt-4 mb-0">
 			<li class="d-flex align-items-center gap-2">
@@ -61,6 +64,12 @@
 						</button>
 					</li>
 				</ul>
+				<output
+					class="d-block mb-3"
+					aria-live="polite"
+					aria-label="Sign in status"
+					data-sign-in-status
+				></output>
 				<div class="tab-content">
 					<div
 						class="tab-pane fade show active"
@@ -89,7 +98,6 @@
 								data-sign-in-copied
 							></output>
 						</div>
-						<output class="d-block mb-3" aria-live="polite" data-sign-in-status></output>
 						<form aria-label="Sign in" novalidate data-sign-in-form>
 							<div class="mb-3">
 								<label class="form-label" for="sign-in-email">Email</label
@@ -97,9 +105,12 @@
 									class="form-control"
 									id="sign-in-email"
 									name="email"
-									type="email"
+									type="text"
+									inputmode="email"
+									autocapitalize="none"
+									spellcheck="false"
 									autocomplete="username"
-									required
+									aria-required="true"
 								/>
 								<div data-sign-in-feedback="email"></div>
 							</div>
@@ -109,10 +120,10 @@
 									<input
 										class="form-control"
 										id="sign-in-password"
-										name="password"
 										type="password"
 										autocomplete="current-password"
-										required
+										aria-required="true"
+										data-sign-in-password
 									/><button
 										class="btn btn-secondary"
 										type="button"
@@ -170,7 +181,7 @@
 							That email and password don't match an account on this page.
 						</div>
 						<div class="alert alert-success mt-3 mb-0" data-sign-in-accepted hidden>
-							<p>Signed in as Dana Ortiz for this page session.</p>
+							<p class="mb-3" data-sign-in-welcome></p>
 							<button class="btn btn-secondary" type="button" data-sign-in-signout>Sign out</button>
 						</div>
 					</div>
@@ -190,7 +201,7 @@
 									name="name"
 									type="text"
 									autocomplete="name"
-									required
+									aria-required="true"
 								/>
 								<div data-sign-in-create-feedback="name"></div>
 							</div>
@@ -200,9 +211,12 @@
 									class="form-control"
 									id="sign-in-create-email"
 									name="email"
-									type="email"
+									type="text"
+									inputmode="email"
+									autocapitalize="none"
+									spellcheck="false"
 									autocomplete="email"
-									required
+									aria-required="true"
 								/>
 								<div data-sign-in-create-feedback="email"></div>
 							</div>
@@ -214,8 +228,7 @@
 									name="password"
 									type="password"
 									autocomplete="new-password"
-									required
-									minlength="12"
+									aria-required="true"
 									aria-describedby="sign-in-create-password-help"
 								/>
 								<div class="form-text" id="sign-in-create-password-help">
@@ -231,7 +244,7 @@
 									name="confirm"
 									type="password"
 									autocomplete="new-password"
-									required
+									aria-required="true"
 								/>
 								<div data-sign-in-create-feedback="confirm"></div>
 							</div>

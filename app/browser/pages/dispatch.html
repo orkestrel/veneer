@@ -15,6 +15,7 @@
 			data-bs-toggle="offcanvas"
 			data-bs-target="#dispatch-sidebar"
 			aria-controls="dispatch-sidebar"
+			data-dispatch-menu
 		>
 			Menu
 		</button>
@@ -113,21 +114,19 @@
 								class="list-group-item list-group-item-action"
 								type="button"
 								data-dispatch-view="delayed"
-								disabled
 							>
 								Delayed</button
 							><button
 								class="list-group-item list-group-item-action"
 								type="button"
 								data-dispatch-view="due"
-								disabled
 							>
 								Due today</button
 							><button
-								class="list-group-item list-group-item-action"
+								class="list-group-item list-group-item-action active"
 								type="button"
+								aria-current="true"
 								data-dispatch-view="all"
-								disabled
 							>
 								All
 							</button>
@@ -138,6 +137,13 @@
 		</div>
 	</div>
 	<div class="col-lg-9 col-xl-10 p-3 p-lg-4">
+		<output
+			class="d-block small mb-3"
+			aria-label="Dispatch status"
+			aria-live="polite"
+			data-dispatch-statusline
+			>Showing today's figures.</output
+		>
 		<div class="tab-content">
 			<section
 				class="tab-pane fade show active"
@@ -154,7 +160,6 @@
 							class="form-select form-select-sm w-auto"
 							id="dispatch-period"
 							data-dispatch-period
-							disabled
 						>
 							<option value="today">Today</option>
 							<option value="week">This week</option>
@@ -247,7 +252,7 @@
 				<div class="row g-4">
 					<section class="col-md-6" aria-labelledby="dispatch-routes-title">
 						<h3 class="h5" id="dispatch-routes-title">Route performance</h3>
-						<table class="table table-sm">
+						<table class="table table-sm align-middle">
 							<caption>
 								Sample on-time arrivals by route
 							</caption>
@@ -274,20 +279,20 @@
 				tabindex="0"
 			>
 				<h2 class="h4">Shipments</h2>
-				<div class="row g-2 align-items-end mb-3" data-dispatch-toolbar>
+				<div class="row g-2 align-items-end" data-dispatch-toolbar>
 					<div class="col-12 col-md">
 						<label class="form-label" for="dispatch-search">Find shipment</label
 						><input
 							class="form-control"
 							id="dispatch-search"
 							type="search"
+							aria-describedby="dispatch-search-help"
 							data-dispatch-search
-							disabled
 						/>
 					</div>
 					<div class="col-12 col-md">
 						<label class="form-label" for="dispatch-status">Status</label
-						><select class="form-select" id="dispatch-status" data-dispatch-status disabled>
+						><select class="form-select" id="dispatch-status" data-dispatch-status>
 							<option value="">All statuses</option>
 							<option>In transit</option>
 							<option>Delayed</option>
@@ -296,30 +301,113 @@
 						</select>
 					</div>
 					<div class="col-12 col-md-auto">
-						<button class="btn btn-secondary" type="button" data-dispatch-clear disabled>
+						<button class="btn btn-secondary" type="button" data-dispatch-clear>
 							Clear filters
 						</button>
 					</div>
 				</div>
-				<button class="btn btn-secondary mb-2" type="button" data-dispatch-deliver disabled>
-					Mark delivered</button
-				><output class="d-block small mb-2" aria-live="polite" data-dispatch-statusline></output>
+				<p class="form-text d-flex flex-wrap column-gap-3 mb-3">
+					<span id="dispatch-search-help">Search by tracking number or destination.</span
+					><span data-dispatch-viewname>Saved view: All</span>
+				</p>
+				<div
+					class="d-flex flex-wrap align-items-center gap-2 gap-md-3 border rounded-3 bg-body-tertiary p-2 p-md-3 mb-3"
+					data-dispatch-bulk
+				>
+					<div class="form-check mb-0">
+						<input
+							class="form-check-input"
+							id="dispatch-page-select"
+							type="checkbox"
+							data-table-page
+						/><label class="form-check-label" for="dispatch-page-select">Select this page</label>
+					</div>
+					<span class="small me-md-auto" data-dispatch-selected>0 selected across pages</span>
+					<button class="btn btn-primary" type="button" data-dispatch-deliver disabled>
+						Mark delivered
+					</button>
+				</div>
 				<p class="form-text d-xl-none" id="dispatch-table-hint">
 					Scroll sideways to compare all columns.
 				</p>
 				<div
-					class="table-responsive"
+					class="table-responsive border rounded-3"
 					role="region"
 					aria-label="Shipments"
 					aria-describedby="dispatch-table-hint"
 					tabindex="0"
 				>
-					<table class="table table-hover align-middle" id="dispatch-table" data-dispatch-table>
-						<thead data-dispatch-columns></thead>
+					<table
+						class="table table-hover align-middle mb-0"
+						id="dispatch-table"
+						data-vn-table
+						data-table-key="id"
+						data-dispatch-table
+					>
+						<caption class="visually-hidden">
+							Sample shipments
+						</caption>
+						<thead data-dispatch-columns>
+							<tr>
+								<th scope="col"><span class="visually-hidden">Selection</span></th>
+								<th scope="col" data-table-column="id" data-table-cell="text">Tracking number</th>
+								<th scope="col" data-table-column="destination" data-table-cell="text">
+									<button
+										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										type="button"
+										data-table-sort="destination"
+									>
+										Destination
+									</button>
+								</th>
+								<th scope="col" data-table-column="carrier" data-table-cell="text">Carrier</th>
+								<th scope="col" data-table-column="status" data-table-cell="text">Status</th>
+								<th scope="col" data-table-column="ship" data-table-cell="text">
+									<button
+										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										type="button"
+										data-table-sort="ship"
+									>
+										Ship by
+									</button>
+								</th>
+								<th scope="col" data-table-column="eta" data-table-cell="text">
+									<button
+										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										type="button"
+										data-table-sort="eta"
+									>
+										ETA
+									</button>
+								</th>
+								<th
+									class="text-end"
+									scope="col"
+									data-table-column="parcels"
+									data-table-cell="number"
+								>
+									Parcels
+								</th>
+								<th scope="col">Actions</th>
+							</tr>
+						</thead>
 						<tbody data-dispatch-rows></tbody>
 					</table>
 				</div>
-				<nav aria-label="Shipment pages" data-dispatch-pager></nav>
+				<p class="bg-body-tertiary rounded-3 p-3 mt-3 mb-0" data-dispatch-empty hidden>
+					No shipments match these filters. Clear filters to see every shipment.
+				</p>
+				<nav
+					class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3"
+					aria-label="Shipment pages"
+					data-dispatch-pager
+				>
+					<span class="small" data-dispatch-page></span>
+					<div class="d-flex gap-2">
+						<button class="btn btn-secondary" type="button" data-dispatch-previous>Previous</button>
+						<button class="btn btn-secondary" type="button" data-dispatch-next>Next</button>
+					</div>
+				</nav>
 			</section>
 			<section
 				class="tab-pane fade"
@@ -337,4 +425,77 @@
 		</div>
 	</div>
 </div>
-<div class="toast-container position-fixed bottom-0 end-0 p-3" data-dispatch-notifications></div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-dispatch-notifications>
+	<div class="toast" aria-label="Delivery update" role="group" data-dispatch-toast>
+		<div class="d-flex align-items-center gap-2 pe-2">
+			<p class="toast-body me-auto mb-0" data-dispatch-toast-text></p>
+			<button class="btn btn-sm btn-secondary" type="button" data-dispatch-undo>Undo</button>
+			<button
+				class="btn-close"
+				type="button"
+				data-bs-dismiss="toast"
+				aria-label="Close notification"
+			></button>
+		</div>
+	</div>
+</div>
+<template data-dispatch-row>
+	<td><input class="form-check-input" type="checkbox" data-table-select /></td>
+	<th class="text-nowrap" scope="row"><span data-dispatch-cell="id"></span></th>
+	<td data-dispatch-cell="destination"></td>
+	<td class="text-nowrap" data-dispatch-cell="carrier"></td>
+	<td><span class="badge" data-dispatch-cell="status"></span></td>
+	<td class="text-nowrap"><time data-dispatch-cell="ship"></time></td>
+	<td class="text-nowrap"><time data-dispatch-cell="eta"></time></td>
+	<td class="text-end" data-dispatch-cell="parcels"></td>
+	<td>
+		<div class="dropdown">
+			<button
+				class="btn btn-sm btn-secondary dropdown-toggle"
+				type="button"
+				data-bs-toggle="dropdown"
+				aria-expanded="false"
+			>
+				Actions<span class="visually-hidden" data-dispatch-subject></span>
+			</button>
+			<ul class="dropdown-menu dropdown-menu-end">
+				<li>
+					<button class="dropdown-item" type="button" data-dispatch-deliver-row>
+						Mark delivered
+					</button>
+				</li>
+				<li>
+					<button class="dropdown-item" type="button" command="--copy" data-dispatch-copy>
+						Copy tracking number
+					</button>
+				</li>
+			</ul>
+		</div>
+	</td>
+</template>
+<template data-dispatch-route>
+	<tr>
+		<th class="fw-normal" scope="row" data-dispatch-route-title></th>
+		<td>
+			<span class="d-inline-flex flex-wrap align-items-center gap-2"
+				><span class="fw-semibold" data-dispatch-route-value></span
+				><span class="badge" data-dispatch-route-band></span
+			></span>
+		</td>
+	</tr>
+</template>
+<template data-dispatch-entry>
+	<li class="list-group-item px-0">
+		<p class="mb-0" data-dispatch-entry-text></p>
+		<time class="small text-body-secondary" data-vn-time data-dispatch-entry-time></time>
+	</li>
+</template>
+<template data-dispatch-exception>
+	<section class="alert alert-warning mb-0" data-dispatch-exception-item>
+		<h3 class="alert-heading h6" data-dispatch-exception-title></h3>
+		<p class="mb-2" data-dispatch-exception-text></p>
+		<button class="btn btn-sm btn-secondary" type="button" data-dispatch-resolve>
+			Resolve<span class="visually-hidden" data-dispatch-exception-subject></span>
+		</button>
+	</section>
+</template>
