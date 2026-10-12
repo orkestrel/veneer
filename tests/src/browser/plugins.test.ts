@@ -379,7 +379,9 @@ it('refuses a touch drop on a host of another group', async () => {
 		await sendTouch(session, 'touchEnd')
 		expect(item.parentElement).toBe(source)
 		expect(moves.calls).toEqual([])
-		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(ends.calls[0]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'unchanged' },
+		})
 	} finally {
 		await releaseTouch(session)
 		scope.destroy()
@@ -408,7 +410,9 @@ it('refuses a touch drop on an element covering a group host', async () => {
 		await sendTouch(session, 'touchEnd')
 		expect(item.parentElement).toBe(source)
 		expect(moves.calls).toEqual([])
-		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(ends.calls[0]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'unchanged' },
+		})
 	} finally {
 		await releaseTouch(session)
 		scope.destroy()
@@ -433,7 +437,9 @@ it('refuses a touch drop on a group host nested inside the moved item', async ()
 		await moveTouchDrag(session, target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
 		await sendTouch(session, 'touchEnd')
-		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(ends.calls[0]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'unchanged' },
+		})
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
@@ -460,7 +466,9 @@ it('refuses a touch drop on a host of another group nested in a sibling item', a
 		await moveTouchDrag(session, target, { x: 120, y: 30 })
 		expect(target.hasAttribute('data-vn-over')).toBe(false)
 		await sendTouch(session, 'touchEnd')
-		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item, moved: false } })
+		expect(ends.calls[0]?.[0]).toMatchObject({
+			detail: { anchor: item, members: [item], outcome: 'unchanged' },
+		})
 		expect(source.firstElementChild).toBe(item)
 		expect(moves.calls).toEqual([])
 	} finally {
@@ -658,12 +666,14 @@ it.each(DRAG_COMMAND_CASES)(
 			await userEvent.click(requireValue(button.firstElementChild))
 			expect(Array.from(host.children, (child) => child.getAttribute('aria-label'))).toEqual(order)
 			expect(events.calls.map(([event]) => event.type)).toEqual(Object.values(DRAG_EVENTS))
-			expect(events.calls[0]?.[0]).toMatchObject({ detail: { item } })
+			expect(events.calls[0]?.[0]).toMatchObject({ detail: { anchor: item, members: [item] } })
 			expect(events.calls[1]?.[0]).toMatchObject({
 				cancelable: true,
-				detail: { item, from, to, by: 'command' },
+				detail: { anchor: item, members: [item], source: host, from: [from], to, by: 'command' },
 			})
-			expect(events.calls[2]?.[0]).toMatchObject({ detail: { item, moved: true } })
+			expect(events.calls[2]?.[0]).toMatchObject({
+				detail: { anchor: item, members: [item], outcome: 'moved' },
+			})
 			expect(root.querySelector('output')?.value).toBe(`Moved to position ${to + 1} of 4`)
 			expect(document.activeElement).toBe(button)
 			expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
@@ -742,7 +752,7 @@ it.each(DRAG_COMMAND_STAGES)(
 				stage === 'start' ? [DRAG_EVENTS.start] : Object.values(DRAG_EVENTS),
 			)
 			expect(events.calls.at(-1)?.[0]).toMatchObject(
-				stage === 'start' ? { defaultPrevented: true } : { detail: { moved: false } },
+				stage === 'start' ? { defaultPrevented: true } : { detail: { outcome: 'unchanged' } },
 			)
 			events.clear()
 			await userEvent.click(button)
@@ -1091,9 +1101,11 @@ it.each(['none', 'move'])(
 			])
 			expect(events.calls[1]?.[1]).toMatchObject({
 				cancelable: true,
-				detail: { item: lamp, source, from: 0, to: 1, by: 'pointer' },
+				detail: { anchor: lamp, members: [lamp], source, from: [0], to: 1, by: 'pointer' },
 			})
-			expect(events.calls[2]?.[1]).toMatchObject({ detail: { item: lamp, moved } })
+			expect(events.calls[2]?.[1]).toMatchObject({
+				detail: { anchor: lamp, members: [lamp], outcome: moved ? 'moved' : 'unchanged' },
+			})
 			expect(readDragNames(source)).toEqual(
 				moved ? ['Trail boots', 'Gift wrap'] : ['Desk lamp', 'Trail boots', 'Gift wrap'],
 			)
@@ -1143,7 +1155,7 @@ it('drops into an empty group host through native mouse input', async () => {
 		await waitForCondition('empty group host receives the item', () => moves.count === 1)
 		expect(Array.from(destination.children)).toEqual([boots])
 		expect(moves.calls[0]?.[0]).toMatchObject({
-			detail: { item: boots, source, from: 1, to: 0, by: 'pointer' },
+			detail: { anchor: boots, members: [boots], source, from: [1], to: 0, by: 'pointer' },
 		})
 		expect(destination.nextElementSibling?.textContent).toBe(
 			'Moved to Loading dock, position 1 of 1',
@@ -1199,7 +1211,9 @@ it.each(DRAG_GROUP_REFUSALS)(
 				clickCount: 1,
 			})
 			await waitForCondition('refused drag ends the source session', () => ends.count === 1)
-			expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: lamp, moved: false } })
+			expect(ends.calls[0]?.[0]).toMatchObject({
+				detail: { anchor: lamp, members: [lamp], outcome: 'unchanged' },
+			})
 			expect([...Array.from(source.children), ...Array.from(destination.children)]).toEqual(order)
 			expect(targets.count).toBe(0)
 			expect(mutations).toEqual([])
@@ -1230,6 +1244,7 @@ it.each(DRAG_TRANSFER_AXES)(
 		const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 		try {
 			await userEvent.click(grip)
+			expect(document.activeElement).toBe(grip)
 			await userEvent.keyboard(`{Alt>}{${backward}}{/Alt}`)
 			expect(events.count).toBe(0)
 			await userEvent.keyboard(`{Alt>}{${forward}}{/Alt}`)
@@ -1242,7 +1257,7 @@ it.each(DRAG_TRANSFER_AXES)(
 				[DRAG_EVENTS.end, source.id],
 			])
 			expect(events.calls[1]?.[1]).toMatchObject({
-				detail: { item: wrap, source, from: 2, to: 1, by: 'keyboard' },
+				detail: { anchor: wrap, members: [wrap], source, from: [2], to: 1, by: 'keyboard' },
 			})
 			expect(destination.nextElementSibling?.textContent).toBe(
 				'Moved to Loading dock, position 2 of 2',
@@ -1258,7 +1273,14 @@ it.each(DRAG_TRANSFER_AXES)(
 				[DRAG_EVENTS.end, destination.id],
 			])
 			expect(events.calls[1]?.[1]).toMatchObject({
-				detail: { item: wrap, source: destination, from: 1, to: 1, by: 'keyboard' },
+				detail: {
+					anchor: wrap,
+					members: [wrap],
+					source: destination,
+					from: [1],
+					to: 1,
+					by: 'keyboard',
+				},
 			})
 			expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 2 of 3')
 			expect(document.activeElement).toBe(grip)
@@ -1266,7 +1288,7 @@ it.each(DRAG_TRANSFER_AXES)(
 			await userEvent.keyboard(`{Alt>}{${previous}}{/Alt}`)
 			expect(readDragNames(source)).toEqual(['Gift wrap', 'Desk lamp', 'Trail boots'])
 			expect(source.nextElementSibling?.textContent).toBe('Moved to position 1 of 3')
-			expect(events.calls[1]?.[1]).toMatchObject({ detail: { source, from: 1, to: 0 } })
+			expect(events.calls[1]?.[1]).toMatchObject({ detail: { source, from: [1], to: 0 } })
 		} finally {
 			scope.destroy()
 			root.remove()
@@ -1306,7 +1328,7 @@ it('moves to the adjacent group host by --forward and --backward and names the l
 			[DRAG_EVENTS.end, source.id],
 		])
 		expect(events.calls[1]?.[1]).toMatchObject({
-			detail: { item: lamp, source, from: 0, to: 0, by: 'command' },
+			detail: { anchor: lamp, members: [lamp], source, from: [0], to: 0, by: 'command' },
 		})
 		expect(destination.nextElementSibling?.textContent).toBe(
 			'Moved to Dock bay two, position 1 of 3',
@@ -1316,7 +1338,7 @@ it('moves to the adjacent group host by --forward and --backward and names the l
 		await userEvent.click(next)
 		expect(readDragNames(destination)).toEqual(['Garden hose', 'Desk lamp', 'Book bundle'])
 		expect(events.calls[1]?.[1]).toMatchObject({
-			detail: { source: destination, from: 0, to: 1, by: 'command' },
+			detail: { source: destination, from: [0], to: 1, by: 'command' },
 		})
 		expect(destination.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
 		events.clear()
@@ -1325,7 +1347,14 @@ it('moves to the adjacent group host by --forward and --backward and names the l
 		await userEvent.click(backward)
 		expect(readDragNames(source)).toEqual(['Trail boots', 'Desk lamp', 'Gift wrap'])
 		expect(events.calls[1]?.[1]).toMatchObject({
-			detail: { item: lamp, source: destination, from: 1, to: 1, by: 'command' },
+			detail: {
+				anchor: lamp,
+				members: [lamp],
+				source: destination,
+				from: [1],
+				to: 1,
+				by: 'command',
+			},
 		})
 		expect(source.nextElementSibling?.textContent).toBe('Moved to position 2 of 3')
 		expect(document.activeElement).toBe(backward)
@@ -1432,7 +1461,9 @@ it('keeps the indicator across a real nested-child crossing and reads swallowed 
 		})
 		await waitForCondition('native cancellation ends the drag', () => ends.count === 1)
 		expect(host.firstElementChild).toBe(first)
-		expect(ends.calls[0]?.[0]).toMatchObject({ detail: { item: first, moved: false } })
+		expect(ends.calls[0]?.[0]).toMatchObject({
+			detail: { anchor: first, members: [first], outcome: 'unchanged' },
+		})
 		expect(second.hasAttribute('data-vn-insert')).toBe(false)
 	} finally {
 		await releaseNativeDrag(session)

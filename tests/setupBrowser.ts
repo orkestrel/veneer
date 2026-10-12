@@ -271,7 +271,7 @@ export function renderDragGroup(
 				`<ul id="${id}" data-vn-drag="${values[index] ?? ''}" aria-label="${label}" style="position:fixed;top:${20 + index * 180}px;left:20px;width:300px;min-height:80px;margin:0;padding:0;list-style:none;${style}">${items
 					.map(
 						(name) =>
-							`<li ${keyed ? `data-vn-key="${name}"` : ''} aria-label="${name}" style="height:40px;flex:0 0 auto"><button type="button" draggable="true" aria-label="Move ${name}">Grip</button>${Object.entries(
+							`<li ${keyed ? `data-vn-key="${name}"` : ''} aria-label="${name}" style="height:40px;flex:0 1 auto"><button type="button" draggable="true" aria-label="Move ${name}">Grip</button>${Object.entries(
 								DRAG_GROUP_COMMANDS,
 							)
 								.map(
