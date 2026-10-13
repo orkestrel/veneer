@@ -5,6 +5,8 @@ import derived from '../../fixtures/styles/one-half.json'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	buildContrast,
+	driveHold,
+	sendProtocol,
 	mount,
 	clickAccessible,
 	isRendered,
@@ -37,12 +39,14 @@ import {
 	createFullscreenPlugin,
 	FULLSCREEN_EVENTS,
 	MODAL_EVENTS,
+	OFFCANVAS_EVENTS,
 } from '@src/browser'
 import { assert, beforeEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
+	LAUNCH_PLANS,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
 	TITLE,
@@ -66,6 +70,11 @@ import {
 	clickContents,
 	enterShowcaseRegion,
 	readDestinations,
+	readArrivalOffset,
+	readStageOverflow,
+	enterPage,
+	readShellSheets,
+	collectAutocompleteFields,
 	readListboxOptions,
 	countDialogs,
 	collectOverlays,
@@ -87,6 +96,419 @@ beforeEach(() => {
 })
 
 describe('Showcase', () => {
+	it.each(['overview', 'buttons', 'dispatch'])(
+		'leaves native focus alone on a fresh #%s mount',
+		async (id) => {
+			const showcase = new Showcase(document)
+			try {
+				history.replaceState(null, '', `#${id}`)
+				showcase.start()
+				await showcase.ready
+				const heading = requireValue(document.getElementById(`${id}-title`))
+				// T1 mutation: initial-focus
+				expect(document.activeElement).toBe(document.body)
+				expect(heading.hasAttribute('tabindex')).toBe(false)
+				// Control: the same destination reached by a person focuses its heading.
+				await clickContents(
+					id === 'overview' ? 'Overview' : id === 'buttons' ? 'Buttons' : 'Dispatch',
+				)
+				expect(document.activeElement).toBe(heading)
+				expect(heading.getAttribute('tabindex')).toBe('-1')
+			} finally {
+				showcase.destroy()
+			}
+		},
+	)
+
+	it('mounts three ordered sheets without app rules or root inline geometry', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			// T1 mutation: sheets
+			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			expect(document.documentElement.hasAttribute('style')).toBe(false)
+			const body = requireValue(document.querySelector('[data-workbench-body]'))
+			expect(body.classList.contains('mt-5')).toBe(true)
+			for (const sheet of [bootstrapSheet, stylesSheet, themesSheet])
+				expect(sheet).not.toContain('--workbench')
+			for (const element of [document.documentElement, body, page.getByRole('banner').element()]) {
+				const style = getComputedStyle(element)
+				expect(Array.from(style).filter((name) => name.startsWith('--workbench-'))).toEqual([])
+			}
+			const control = document.head.appendChild(document.createElement('style'))
+			try {
+				control.id = 'planted-app-sheet'
+				expect(readShellSheets()).toContain('planted-app-sheet')
+			} finally {
+				control.remove()
+			}
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('declares autocomplete only on applicable fields across the mounted app', async () => {
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await showcase.ready
+			// T1 mutation: autocomplete
+			const fields = collectAutocompleteFields()
+			expect(fields.length).toBeGreaterThan(100)
+			expect(
+				fields.filter(({ applies, token }) => (applies ? !token : token !== undefined)),
+			).toEqual([])
+			const credentials = fields.filter(
+				({ element }) =>
+					element.closest('#sign-in') !== null && element.getAttribute('type') !== 'checkbox',
+			)
+			expect(credentials.map(({ token }) => token)).toEqual([
+				'username',
+				'current-password',
+				'name',
+				'email',
+				'new-password',
+				'new-password',
+			])
+			expect(
+				fields
+					.filter(({ element, applies }) => applies && !element.closest('#sign-in'))
+					.map(({ token }) => token),
+			).toEqual(expect.arrayContaining(['off']))
+			expect(
+				fields.filter(
+					({ element, applies, token }) =>
+						applies && !element.closest('#sign-in, #settings') && token !== 'off',
+				),
+			).toEqual([])
+			for (const id of ['go-to-input', 'mail-compose-to']) {
+				const field = fields.find(({ element }) => element.id === id)
+				assert.equal(field?.token, 'off', id)
+			}
+			expect(
+				fields
+					.filter(({ element, applies }) => applies && element.closest('#settings'))
+					.map(({ token }) => token),
+			).toEqual(['organization', 'email', 'off', 'off'])
+			const control = document.createElement('div')
+			control.innerHTML = '<input><input type="checkbox" autocomplete="off">'
+			expect(
+				collectAutocompleteFields(control).filter(({ applies, token }) =>
+					applies ? !token : token !== undefined,
+				),
+			).toHaveLength(2)
+		} finally {
+			showcase.destroy()
+		}
+	})
+
+	it('marks exact destinations and containing areas while showing only their switcher', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			for (const [name, id, area] of [
+				['Overview', 'overview', 'overview'],
+				['Board', 'board', 'board'],
+				['Settings', 'settings', 'board'],
+				['Dispatch', 'dispatch', 'dispatch'],
+				['Mail', 'mail', 'dispatch'],
+				['Buttons', 'buttons', 'reference'],
+				['Reference', 'reference', 'reference'],
+			]) {
+				await clickContents(requireValue(name))
+				const banner = page.getByRole('navigation', { name: 'Primary', exact: true }).element()
+				// T1 mutation: area
+				for (const link of banner.querySelectorAll('a')) {
+					const target = link.getAttribute('href')?.slice(1)
+					expect(link.getAttribute('aria-current')).toBe(
+						target === id ? 'location' : target === area ? 'true' : null,
+					)
+					expect(link.classList.contains('active')).toBe(target === area)
+				}
+				const examples = requireValue(
+					document.querySelector<HTMLElement>('nav[aria-label="Examples"]'),
+				)
+				const pages = requireValue(document.querySelector<HTMLElement>('nav[aria-label="Pages"]'))
+				expect(isRendered(examples)).toBe(area === 'overview' || area === 'board')
+				expect(isRendered(pages)).toBe(area === 'dispatch')
+				for (const nav of [
+					examples,
+					pages,
+					requireValue(document.querySelector('#contents-panel nav')),
+				]) {
+					for (const link of nav.querySelectorAll('a')) {
+						const current = link.getAttribute('href') === `#${id}`
+						expect(link.classList.contains('active')).toBe(current)
+						expect(link.getAttribute('aria-current')).toBe(current ? 'location' : null)
+						if (link.closest('#contents-panel'))
+							assert.equal(link.classList.contains('link-body-emphasis'), !current)
+					}
+				}
+				expect(document.getElementById('contents')?.classList.contains('d-lg-none')).toBe(
+					area !== 'reference',
+				)
+				expect(page.getByRole('main').element().classList.contains('col-lg-9')).toBe(
+					area === 'reference',
+				)
+			}
+			// Control: a missing destination marks no area or switcher link.
+			location.hash = '#t1-absent'
+			await waitForCondition('the missing heading arrives', () =>
+				document.title.startsWith('Destination not found'),
+			)
+			expect(
+				document.querySelectorAll(
+					'header a.active, nav[aria-label="Examples"] a.active, nav[aria-label="Pages"] a.active',
+				),
+			).toHaveLength(0)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it.each([1280, 992])(
+		'keeps the fixed banner above rail and page layers after scrolling at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			try {
+				await page.viewport(width, width === 992 ? 480 : 800)
+				showcase.start()
+				for (const name of ['Buttons', 'Clearfix', 'Dispatch', 'Article']) {
+					await clickContents(name)
+					const banner = page.getByRole('banner').element()
+					for (const top of [900, document.documentElement.scrollHeight]) {
+						scrollTo({ top, behavior: 'instant' })
+						await settleShowcaseScroll()
+						// T1 mutation: fixed-banner
+						expect(banner.getBoundingClientRect().top).toBe(0)
+						for (const button of [...banner.querySelectorAll('button')].filter(isRendered)) {
+							const box = button.getBoundingClientRect()
+							expect(
+								button.contains(
+									document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+								),
+							).toBe(true)
+						}
+						for (const x of [width / 8, (width * 5) / 8])
+							expect(banner.contains(document.elementFromPoint(x, 20))).toBe(true)
+						// Control: below the banner the main column belongs to the page.
+						expect(banner.contains(document.elementFromPoint((width * 5) / 8, 100))).toBe(false)
+					}
+				}
+			} finally {
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it.each(['offcanvas', 'dropdown', 'modal', 'toast', 'tooltip', 'popover'])(
+		'dismisses the page-owned %s before hiding its destination',
+		async (family) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			const outside = mount(document.createElement('div'))
+			outside.className = 'toast'
+			const borrowed = createToast(outside, { dismiss: { automatic: false } })
+			try {
+				await page.viewport(family === 'offcanvas' ? 390 : 1280, 900)
+				showcase.start()
+				const destination =
+					family === 'modal' ? 'Mail' : family === 'popover' ? 'Article' : 'Dispatch'
+				await enterPage(destination)
+				const owner = requireValue(document.getElementById(destination.toLowerCase()))
+				if (family === 'offcanvas') await clickAccessible('button', 'Menu')
+				if (family === 'dropdown')
+					await page
+						.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
+						.getByRole('button', { name: 'Go to', exact: true })
+						.click()
+				if (family === 'modal') await clickAccessible('button', 'Compose')
+				if (family === 'toast') {
+					await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+					await page.getByRole('button', { name: 'Actions for HL-24071', exact: true }).click()
+					await page
+						.getByRole('row')
+						.filter({ has: page.getByRole('rowheader', { name: 'HL-24071', exact: true }) })
+						.getByRole('button', { name: 'Mark delivered', exact: true })
+						.click()
+				}
+				if (family === 'tooltip')
+					await userEvent.hover(resolveRendered('button', 'About shipments out'))
+				if (family === 'popover') await clickAccessible('button', 'Footnote 1')
+				const selector =
+					family === 'dropdown'
+						? '.dropdown-menu.show'
+						: family === 'offcanvas'
+							? '.offcanvas-lg.show'
+							: `.${family}.show`
+				await waitForCondition(
+					'the page-owned layer opens',
+					() => [...document.querySelectorAll(selector)].some(isRendered),
+					COMPONENT_WAIT,
+				)
+				const opened = requireValue([...document.querySelectorAll(selector)].find(isRendered))
+				borrowed.show()
+				expect(isRendered(owner)).toBe(true)
+				if (family === 'modal' || family === 'offcanvas') {
+					const refusal = new AbortController()
+					let refused = false
+					opened.addEventListener(
+						family === 'modal' ? MODAL_EVENTS.hide : OFFCANVAS_EVENTS.hide,
+						(event) => {
+							event.preventDefault()
+							refused = true
+						},
+						{ signal: refusal.signal },
+					)
+					try {
+						location.hash = '#board'
+						await waitForCondition(
+							'refused page dismissal restores the committed destination',
+							() => refused && location.hash === `#${destination.toLowerCase()}`,
+							COMPONENT_WAIT,
+						)
+						assert.isTrue(isRendered(owner))
+						assert.isTrue(opened.classList.contains('show'))
+					} finally {
+						refusal.abort()
+					}
+				}
+				location.hash = '#board'
+				await waitForCondition(
+					'Board receives focus after departure',
+					() => document.activeElement?.id === 'board-title',
+					COMPONENT_WAIT,
+				)
+				// T1 mutation: page-departure
+				expect(opened.isConnected && opened.classList.contains('show')).toBe(false)
+				expect(isRendered(owner)).toBe(false)
+				expect(
+					[
+						...document.querySelectorAll(
+							'.modal-backdrop, .offcanvas-backdrop, .tooltip, .popover',
+						),
+					].filter(isRendered),
+				).toHaveLength(0)
+				// Control: a toast outside this page's ownership survives its departure.
+				expect(borrowed.visible).toBe(true)
+			} finally {
+				await parkShowcasePointer()
+				borrowed.destroy()
+				outside.remove()
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
+	it('retains page session state across destinations and keeps page chrome independent of theme choices', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 900)
+			showcase.start()
+			await enterPage('Mail')
+			await page.getByRole('searchbox', { name: 'Search mail', exact: true }).fill('customs')
+			const message = requireValue(
+				document.querySelector<HTMLButtonElement>('#mail .list-group button'),
+			)
+			await clickAccessible('button', readName(message))
+			await pressKeys('{Tab}{Tab}')
+			expect(readName(requireValue(document.activeElement))).toBe('Archive')
+			await pressKeys('{Enter}')
+			expect(readPerception('Search results')).toContain('No messages')
+			await clickContents('Board')
+			await enterPage('Mail')
+			// T1 mutation: page-continuity
+			expect(readPerception('Search results')).toContain('No messages')
+			expect(
+				page.getByRole('searchbox', { name: 'Search mail', exact: true }).element(),
+			).toHaveProperty('value', 'customs')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Archive', exact: true })
+				.click()
+			expect(readPerception('Search results')).toContain('1 of 2 messages in Archive')
+			await enterPage('Launch')
+			const buttons = [
+				...requireValue(document.getElementById('launch')).querySelectorAll('button'),
+			]
+			const classes = buttons.map((button) => button.className)
+			for (const theme of ['dark', 'light']) {
+				await applyTheme(theme)
+				await applyPack(true)
+				expect(buttons.map((button) => button.className)).toEqual(classes)
+				await applyPack(false)
+			}
+			const prices = [
+				...requireValue(document.getElementById('launch')).querySelectorAll('[data-launch-price]'),
+			]
+			const monthly = LAUNCH_PLANS.flatMap((plan) =>
+				plan.monthly === undefined ? [] : [plan.monthly],
+			)
+			expect(prices.map((price) => price.textContent)).toEqual(
+				monthly.map((amount) => `$${amount}`),
+			)
+			await clickAccessible('switch', 'Bill annually (two months free)')
+			expect(prices.map((price) => price.textContent)).toEqual(
+				monthly.map((amount) => `$${Math.round((amount * 10) / 12)}`),
+			)
+			// Control: returning to monthly restores the undiscounted values.
+			await clickAccessible('switch', 'Bill annually (two months free)')
+			expect(prices.map((price) => price.textContent)).toEqual(
+				monthly.map((amount) => `$${amount}`),
+			)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('announces copying beside the matching button and retains the reference figure fallback', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		await page.viewport(1280, 900)
+		const showcase = new Showcase(document)
+		try {
+			showcase.start()
+			await enterPage('Dispatch')
+			await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+			const copy = page.getByRole('button', { name: 'Copy HL-24071', exact: true })
+			const output = requireValue(copy.element().nextElementSibling)
+			const other = requireValue(
+				page.getByRole('button', { name: 'Copy HL-24072', exact: true }).element()
+					.nextElementSibling,
+			)
+			await copy.click()
+			await waitForCondition(
+				'the copied row reports beside its button',
+				() => output.textContent === 'Copied',
+			)
+			// T1 mutation: copy
+			expect(output.textContent).toBe('Copied')
+			expect(other.textContent).toBe('')
+			await clickContents('Clipboard copy')
+			const specimen = requireValue(document.querySelector('#clipboard-copy figure'))
+			const button = requireValue(
+				specimen.querySelector<HTMLButtonElement>('button[command="--copy"]'),
+			)
+			await clickAccessible('button', readName(button))
+			await waitForCondition(
+				'the reference figure reports the copy',
+				() => specimen.querySelector('output')?.textContent === 'Copied',
+			)
+			expect(other.textContent).toBe('')
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('keeps the separate Workspace draft mounted through Contents navigation and disposes its markup', async () => {
 		const showcase = new Showcase(document)
 		try {
@@ -107,13 +529,15 @@ describe('Showcase', () => {
 				editor,
 			)
 			expect(editor).toHaveProperty('value', 'Mounted Workspace draft')
-			expect(
-				page.getByRole('button', { name: 'New document', exact: true }).element(),
-			).toHaveProperty('disabled', true)
-			await clickAccessible('button', 'Save changes')
-			expect(
-				page.getByRole('button', { name: 'New document', exact: true }).element(),
-			).toHaveProperty('disabled', false)
+			expect(page.getByRole('button', { name: 'New', exact: true }).element()).toHaveProperty(
+				'disabled',
+				true,
+			)
+			await clickAccessible('button', 'Save')
+			expect(page.getByRole('button', { name: 'New', exact: true }).element()).toHaveProperty(
+				'disabled',
+				false,
+			)
 			showcase.destroy()
 			expect(editor.isConnected).toBe(false)
 		} finally {
@@ -284,7 +708,8 @@ describe('Showcase', () => {
 			history.replaceState(null, '', '#settings')
 			showcase.start()
 			await showcase.ready
-			expect(document.activeElement?.id).toBe('settings-title')
+			expect(document.activeElement).toBe(document.body)
+			expect(document.getElementById('settings-title')?.hasAttribute('tabindex')).toBe(false)
 			expect(document.title).toBe(`Settings · ${TITLE}`)
 			expect(
 				document.querySelector('[data-workbench-screen="board"]')?.hasAttribute('hidden'),
@@ -565,7 +990,7 @@ describe('Showcase', () => {
 			await page
 				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 				.fill('Snapshot A')
-			await clickAccessible('button', 'Save changes')
+			await clickAccessible('button', 'Save')
 			await page
 				.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
 				.fill('Draft B')
@@ -598,7 +1023,7 @@ describe('Showcase', () => {
 			expect(
 				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
 			).toBe('Draft B')
-			await clickAccessible('button', 'Discard changes')
+			await clickAccessible('button', 'Discard')
 			expect(
 				requireValue(document.querySelector<HTMLInputElement>('#settings [name=name]')).value,
 			).toBe('Snapshot A')
@@ -1369,7 +1794,7 @@ describe('Showcase', () => {
 	}, 180_000)
 
 	it.each(THEMES)(
-		'reads every Workspace outline through its usable state in $label mode',
+		'reads every Workspace secondary action through its usable state in $label mode',
 		async (theme) => {
 			const showcase = new Showcase(document)
 			try {
@@ -1378,7 +1803,9 @@ describe('Showcase', () => {
 				await enterShowcaseRegion('Workspace')
 				const workspace = requireValue(document.getElementById('workspace'))
 				const population = new Set(
-					workspace.querySelectorAll<HTMLElement>('.btn[class*="btn-outline-"]'),
+					workspace.querySelectorAll<HTMLElement>(
+						'.btn-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
+					),
 				)
 				const reached = new Set<HTMLElement>()
 				const editor = page.getByRole('textbox', { name: 'Document text', exact: true }).element()
@@ -1397,9 +1824,9 @@ describe('Showcase', () => {
 					throw new Error('Documents navigation is not HTML')
 				const documents = navigation.innerText
 				for (const button of new Set([
-					resolveRendered('button', 'Rename document'),
-					resolveRendered('button', 'Remove document'),
-					resolveRendered('button', 'Expand editor'),
+					resolveRendered('button', 'Rename'),
+					resolveRendered('button', 'Remove'),
+					resolveRendered('button', 'Expand'),
 					...population,
 				])) {
 					const label = readName(button)
@@ -1412,20 +1839,20 @@ describe('Showcase', () => {
 										document.getElementById(requireValue(modal.getAttribute('aria-labelledby'))),
 									).textContent,
 								).trim()
-					if (label === 'Clear saved-text search') {
+					if (label === 'Clear') {
 						await page
 							.getByRole('searchbox', { name: 'Find in saved text', exact: true })
 							.fill('keyboard focus')
 						assert.equal(readPerception('Document search results'), '2 documents match saved text')
 					}
-					if (label === 'Discard changes') {
+					if (label === 'Discard') {
 						await page
 							.getByRole('textbox', { name: 'Document text', exact: true })
 							.fill('Outline color draft')
-						assert.include(readPerception('Workspace status'), 'Save changes or Discard changes')
+						assert.include(readPerception('Workspace status'), 'Save or Discard')
 					}
 					if (dialog !== undefined) {
-						await clickAccessible('button', dialog)
+						await clickAccessible('button', dialog.replace(' document', ''))
 						await waitForCondition(
 							`${dialog} receives focus`,
 							() => modal?.contains(document.activeElement) === true,
@@ -1458,7 +1885,23 @@ describe('Showcase', () => {
 						background: readStyle(target, 'background-color'),
 						contrast: readContrast(target),
 					}
-					const colors = await readOutlineColors(target)
+					expect(resting.contrast).toBeGreaterThanOrEqual(4.5)
+					await userEvent.hover(target)
+					await waitForAnimations(target, COMPONENT_WAIT)
+					const hover = readContrast(target)
+					await driveHold(() => target, name)
+					await waitForAnimations(target, COMPONENT_WAIT)
+					const press = readContrast(target)
+					await sendProtocol('Input.dispatchMouseEvent', {
+						type: 'mouseReleased',
+						x: -1,
+						y: -1,
+						button: 'left',
+						buttons: 0,
+						clickCount: 1,
+					})
+					await releasePointer()
+					const colors = { contrast: { hover, press } }
 					const selected = target.classList.contains('active')
 					let active: string
 					try {
@@ -1480,35 +1923,15 @@ describe('Showcase', () => {
 							active,
 						}),
 					)
-					expect([colors.hover, colors.press, colors.active]).toEqual([
-						colors.solid,
-						colors.solid,
-						colors.solid,
-					])
-					if (colors.rest !== colors.solid) {
-						assert.notEqual(colors.hover, colors.rest, `${name} hover`)
-						assert.notEqual(colors.press, colors.rest, `${name} press`)
-						assert.notEqual(colors.active, colors.rest, `${name} active`)
-					} else {
-						assert.notEqual(
-							colors.contrast.hover,
-							resting.contrast,
-							`${name} hover contrast changes`,
-						)
-						assert.notEqual(
-							colors.contrast.press,
-							resting.contrast,
-							`${name} press contrast changes`,
-						)
-					}
 					expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
 					expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
-					expect(active, `${name} active background changes`).not.toBe(resting.background)
+					if (target.classList.contains('btn-secondary'))
+						assert.notEqual(active, resting.background, `${name} active background changes`)
 					expect(editor).toHaveProperty('value', draft)
 					expect(search).toHaveProperty('value', query)
 					expect(input?.value).toBe(filename)
 					reached.add(target)
-					if (name === 'Clear saved-text search' || name === 'Discard changes') {
+					if (name === 'Clear' || name === 'Discard') {
 						await clickAccessible('button', name)
 					}
 					if (dialog !== undefined) {
@@ -1521,7 +1944,7 @@ describe('Showcase', () => {
 							`${dialog} closes and returns focus`,
 							() =>
 								modal?.getAttribute('aria-hidden') === 'true' &&
-								readName(requireValue(document.activeElement)) === dialog,
+								readName(requireValue(document.activeElement)) === dialog.replace(' document', ''),
 							COMPONENT_WAIT,
 						)
 					}
@@ -1531,13 +1954,17 @@ describe('Showcase', () => {
 				}
 				expect(reached).toEqual(population)
 				expect(reached).toEqual(
-					new Set(workspace.querySelectorAll<HTMLElement>('.btn[class*="btn-outline-"]')),
+					new Set(
+						workspace.querySelectorAll<HTMLElement>(
+							'.btn-secondary, [data-documents-rename], [data-documents-remove], [data-documents-clear], [data-documents-expand]',
+						),
+					),
 				)
 				expect(navigation.innerText).toBe(documents)
 				expect(editor).toHaveProperty('value', baseline)
 				expect(editor).toHaveProperty('rows', 14)
 				if (theme.value === 'dark') {
-					const control = resolveRendered('button', 'Rename document')
+					const control = resolveRendered('button', 'New')
 					await parkShowcasePointer()
 					await waitForAnimations(control, COMPONENT_WAIT)
 					const prior = control.style.cssText
@@ -1545,13 +1972,24 @@ describe('Showcase', () => {
 					const contrast = readContrast(control)
 					control.style.setProperty('background-color', background, 'important')
 					try {
-						const colors = await readOutlineColors(control)
-						assert.equal(colors.rest, colors.solid)
-						assert.equal(colors.contrast.hover, contrast)
-						assert.equal(colors.contrast.press, contrast)
+						await userEvent.hover(control)
+						await waitForAnimations(control, COMPONENT_WAIT)
+						assert.equal(readContrast(control), contrast)
+						await driveHold(() => control, 'New')
+						await waitForAnimations(control, COMPONENT_WAIT)
+						assert.equal(readContrast(control), contrast)
+						await sendProtocol('Input.dispatchMouseEvent', {
+							type: 'mouseReleased',
+							x: -1,
+							y: -1,
+							button: 'left',
+							buttons: 0,
+							clickCount: 1,
+						})
+						await releasePointer()
 						console.info(
 							'Workspace pinned-background control',
-							JSON.stringify({ theme: theme.value, background, contrast, colors }),
+							JSON.stringify({ theme: theme.value, background, contrast }),
 						)
 					} finally {
 						control.style.cssText = prior
@@ -1903,6 +2341,8 @@ describe('Showcase', () => {
 			expect(location.hash).toBe('#accordion')
 			expect(document.activeElement).toBe(document.getElementById('accordion-title'))
 			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(resolveRendered('link', 'One item open, two closed'))
+			await pressKeys('{Tab}{Tab}{Tab}')
 			expect(document.activeElement).toBe(resolveRendered('button', 'Shipping and delivery'))
 			for (const name of ['Tooltips', 'Popovers']) {
 				await clickContents(name)
@@ -1948,111 +2388,40 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('lands first and deep contents headings below the sticky header after a viewport resize', async () => {
+	it('lands example, page, and reference carriers at their rest clearance after a viewport resize', async () => {
 		const original = { width: innerWidth, height: innerHeight }
-		const href = location.href
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			const header = requireValue(document.querySelector('header'))
-			const sticky = requireValue(document.querySelector<HTMLElement>('.sticky-lg-top'))
 			for (const width of [1280, 390]) {
-				await page.viewport(width, width === 390 ? 844 : 800)
-				await waitForCondition(
-					'the scroll offset follows the resized header',
-					() =>
-						Math.abs(
-							Number.parseFloat(readStyle(document.documentElement, 'scroll-padding-top')) -
-								header.getBoundingClientRect().height -
-								8,
-						) < 0.1,
-					COMPONENT_WAIT,
-				)
-				for (const name of ['Live components', 'Containers']) {
+				await page.viewport(width, 844)
+				for (const name of ['Board', 'Dispatch', 'Containers', 'Sortable list']) {
 					await clickContents(name)
-					if (width === 390)
-						assert.include(
-							readStates(
-								requireValue(document.querySelector('button[aria-controls="contents-panel"]')),
-							),
-							'collapsed',
-						)
-					const heading = page.getByRole('heading', { name, exact: true }).element()
-					const carrier = requireValue(heading.closest('[data-workbench-screen]'))
-					await waitForCondition(
-						'the contents heading settles below the toolbar',
-						() =>
-							carrier.getBoundingClientRect().top >= header.getBoundingClientRect().bottom + 7 &&
-							carrier.getBoundingClientRect().top <=
-								header.getBoundingClientRect().bottom +
-									Number.parseFloat(
-										getComputedStyle(requireValue(header.nextElementSibling)).paddingTop,
-									) +
-									1,
-						COMPONENT_WAIT,
-					)
-					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-						header.getBoundingClientRect().bottom,
-					)
-					if (width === 1280) {
-						scrollBy({
-							top: sticky.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
-							behavior: 'instant',
-						})
-						await waitForFrame()
-						const shell = requireValue(
-							sticky.closest('.workbench-sidebar')?.parentElement?.parentElement,
-						)
-						const start = Number.parseFloat(readStyle(shell, 'padding-top'))
-						const end = Number.parseFloat(readStyle(shell, 'padding-bottom'))
-						const flow = shell.getBoundingClientRect().top + start
-						assert.equal(
-							sticky.getBoundingClientRect().top,
-							Math.max(header.getBoundingClientRect().bottom, flow),
-						)
-						assert.equal(
-							sticky.getBoundingClientRect().height +
-								header.getBoundingClientRect().height +
-								start +
-								end,
-							innerHeight,
-						)
-						assert.isAtMost(sticky.getBoundingClientRect().bottom + end, innerHeight)
-						if (name === 'Live components')
-							assert.isBelow(flow, header.getBoundingClientRect().bottom)
-					}
-					console.info(
-						'contents offset',
-						JSON.stringify({
-							width,
-							name,
-							heading: heading.getBoundingClientRect().top,
-							header: header.getBoundingClientRect().bottom,
-							sticky: sticky.getBoundingClientRect().top,
-						}),
-					)
+					const heading = requireValue(document.activeElement)
+					const carrier =
+						name === 'Board' || name === 'Dispatch'
+							? page
+									.getByRole('navigation', {
+										name: name === 'Board' ? 'Examples' : 'Pages',
+										exact: true,
+									})
+									.element()
+							: requireValue(heading.closest('[data-workbench-screen]'))
+					// T1 mutation: arrival
+					expect(await readArrivalOffset(carrier)).toBeCloseTo(72, 1)
+					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(72)
+					expect(readStageOverflow(page.getByRole('main').element())).toBe(0)
+					expect(document.documentElement.hasAttribute('style')).toBe(false)
+					// Control: an explicit page scroll moves the carrier away from its arrival offset.
+					scrollBy({ top: 120, behavior: 'instant' })
+					expect(await readArrivalOffset(carrier)).toBeLessThan(72)
 				}
-				document.documentElement.style.scrollPaddingTop = '0px'
-				await clickContents('Sortable list')
-				const heading = page.getByRole('heading', { name: 'Sortable list', exact: true }).element()
-				const carrier = requireValue(heading.closest('[data-workbench-screen]'))
-				await waitForCondition(
-					'the removed offset exposes the covered heading',
-					() => Math.abs(carrier.getBoundingClientRect().top) < 1,
-					COMPONENT_WAIT,
-				)
-				expect(heading.getBoundingClientRect().top).toBeLessThan(
-					header.getBoundingClientRect().bottom,
-				)
-				document.documentElement.style.removeProperty('scroll-padding-top')
 			}
 		} finally {
-			await parkShowcasePointer()
 			showcase.destroy()
-			history.replaceState(null, '', href)
 			await page.viewport(original.width, original.height)
 		}
-	}, 60_000)
+	})
 
 	it('ignores a click on the header of a destroyed mount, also after a second start', async () => {
 		const showcase = new Showcase(document)

@@ -25,7 +25,12 @@ import {
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { DIALOG_STATUS, TITLE } from '../../../app/browser/constants.js'
-import { clickContents, parkShowcasePointer } from '../../setupBrowser.js'
+import {
+	clickContents,
+	enterPage,
+	parkShowcasePointer,
+	readShellSheets,
+} from '../../setupBrowser.js'
 
 describe('application browser entry', () => {
 	it('keeps entry components through a persisted pagehide and destroys them on a later departure', async () => {
@@ -36,6 +41,18 @@ describe('application browser entry', () => {
 			],
 		)()
 		try {
+			expect(document.activeElement).toBe(document.body)
+			expect(document.getElementById('overview-title')?.hasAttribute('tabindex')).toBe(false)
+			expect(document.documentElement.hasAttribute('style')).toBe(false)
+			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			await enterPage('Launch')
+			await page.getByRole('button', { name: 'Next quote', exact: true }).click()
+			const launch = createCarousel(requireValue(document.getElementById('launch-quotes')))
+			await waitForCondition('the page carousel reaches its second quote', () => launch.index === 1)
+			await enterPage('Article')
+			const article = createScrollspy(
+				requireValue(document.querySelector<HTMLElement>('#article [data-bs-spy="scroll"]')),
+			)
 			await clickContents('Live components')
 			const wake = createWake(requireValue(document.getElementById('dispatch-checklist')))
 			const fullscreen = createFullscreen(
@@ -66,7 +83,7 @@ describe('application browser entry', () => {
 			const button = createButton(requireValue(document.getElementById('example-button')))
 			await wake.acquire()
 			expect(wake.pressed).toBe(true)
-			const components = [wake, fullscreen, sentinel, sorter, time, button]
+			const components = [wake, fullscreen, sentinel, sorter, time, button, launch, article]
 			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
 			for (const component of components) expect(component.destroyed).toBe(false)
 			expect(wake.pressed).toBe(true)

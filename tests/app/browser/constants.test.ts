@@ -10,6 +10,16 @@ import {
 	BEHAVIORS,
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
+	PAGE_SECTIONS,
+	PAGE_FRAGMENTS,
+	FILE_KINDS,
+	DISPATCH_SHIPMENTS,
+	MAIL_MESSAGES,
+	ACCOUNT_ROWS,
+	LAUNCH_PLANS,
+	LAUNCH_QUOTES,
+	LAUNCH_QUESTIONS,
+	ARTICLE_SECTIONS,
 	FILE_LIMITS,
 	FILE_PANES,
 	ENGINE_ROWS,
@@ -32,6 +42,68 @@ import { collectLeaves, isEngineRecord } from '../../setup.js'
 
 const REGISTRY: readonly string[] = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
 const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
+
+describe('page metadata', () => {
+	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
+		const ids = PAGE_SECTIONS.map((page) => page.id)
+		// T1 mutation: page-metadata
+		expect(ids).toEqual(['dispatch', 'mail', 'accounts', 'launch', 'sign-in', 'article'])
+		expect(Object.keys(PAGE_FRAGMENTS).sort()).toEqual([...ids].sort())
+		const population = [
+			...ids,
+			...EXAMPLE_SECTIONS.map((page) => page.id),
+			...SECTIONS.map((page) => page.id),
+		]
+		expect(new Set(population).size).toBe(population.length)
+		for (const page of PAGE_SECTIONS) {
+			expect(page.group).toBe('pages')
+			expect(page.scope).toBe('session')
+			expect(ICONS[page.icon]).toBeDefined()
+			expect(Object.isFrozen(page)).toBe(true)
+			expect(Object.isFrozen(page.runs)).toBe(true)
+			expect(Object.isFrozen(page.links)).toBe(true)
+			for (const run of page.runs)
+				expect(run.name in { veneer, form, table, workspace }[run.source]).toBe(true)
+			expect(page.links.filter((id) => !SECTIONS.some((section) => section.id === id))).toEqual([])
+		}
+		// Control: neither a page route nor a fabricated route is a reference section.
+		expect(
+			['dispatch', 't1-absent'].filter((id) => SECTIONS.some((section) => section.id === id)),
+		).toEqual([])
+		expect('t1AbsentEngine' in veneer).toBe(false)
+		for (const rows of [
+			DISPATCH_SHIPMENTS,
+			MAIL_MESSAGES,
+			ACCOUNT_ROWS,
+			LAUNCH_PLANS,
+			LAUNCH_QUOTES,
+			LAUNCH_QUESTIONS,
+			ARTICLE_SECTIONS,
+		]) {
+			expect(Object.isFrozen(rows)).toBe(true)
+			for (const row of rows) expect(Object.isFrozen(row)).toBe(true)
+		}
+	})
+
+	it('maps four supported file types and an unknown fallback to named icons', () => {
+		const kinds = structuredClone(FILE_KINDS.types)
+		// T1 mutation: file-kinds
+		expect(kinds).toEqual({
+			'application/pdf': { label: 'PDF', icon: 'file-earmark-pdf' },
+			'image/png': { label: 'PNG', icon: 'file-earmark-image' },
+			'image/jpeg': { label: 'JPEG', icon: 'file-earmark-image' },
+			'text/plain': { label: 'Text', icon: 'file-earmark-text' },
+		})
+		expect(FILE_KINDS.types['application/x-t1'] ?? FILE_KINDS.unknown).toEqual({
+			label: 'Unknown type',
+			icon: 'file-earmark',
+		})
+		for (const kind of [...Object.values(FILE_KINDS.types), FILE_KINDS.unknown]) {
+			expect(Object.isFrozen(kind)).toBe(true)
+			expect(ICONS[kind.icon]).toBeDefined()
+		}
+	})
+})
 
 describe('OWNERSHIP', () => {
 	it('routes every registry leaf to a first-matching row', () => {
@@ -192,6 +264,9 @@ describe('SECTIONS', () => {
 			['column-sort', 'Table column sort'],
 			['keep-screen-on', 'Keep-screen-on toggle'],
 			['clipboard-copy', 'Clipboard copy'],
+			['autocomplete', 'Autocomplete'],
+			['combobox', 'Combobox'],
+			['command-palette', 'Command palette'],
 		])
 		expect(SECTIONS.slice(-native.length)).toStrictEqual(native)
 		expect(native.filter((section) => !Object.hasOwn(FRAGMENTS, section.id))).toStrictEqual([])

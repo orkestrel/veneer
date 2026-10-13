@@ -9,6 +9,7 @@ import {
 	readName,
 	readRole,
 	readStates,
+	stageMedia,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer, createBootstrapPlugins } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -34,6 +35,8 @@ import {
 	createEngineTable,
 	createFigure,
 	createGoTo,
+	createOverview,
+	createPage,
 	createIcon,
 	createMatrix,
 	createSection,
@@ -49,6 +52,7 @@ import {
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { adoptSheet } from '../../setupStyles.js'
+import { readStageOverflow } from '../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -467,7 +471,8 @@ describe('createEngineTable', () => {
 			).toStrictEqual(ENGINE_ROWS.map((row) => row.classes))
 			expect(
 				[...host.querySelectorAll('td code')].filter(
-					(code) => code.className !== 'text-body-secondary text-nowrap',
+					(code) =>
+						code.className !== 'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap',
 				),
 			).toStrictEqual([])
 			const collapse = rows[ENGINE_ROWS.findIndex((row) => row.module === 'Collapse')]
@@ -626,6 +631,8 @@ describe('createSection', () => {
 			const adopted = adoptSheet(sheet + appSheet)
 			const host = mount(createShell(document, 'light'))
 			host.setAttribute('data-workbench-area', 'reference')
+			requireValue(host.querySelector('#contents')).classList.remove('d-lg-none')
+			requireValue(host.querySelector('main')).classList.add('col-lg-9')
 			try {
 				requireValue(host.querySelector<HTMLElement>('[data-workbench-screen="overflow"]')).hidden =
 					false
@@ -754,7 +761,10 @@ describe('createSection', () => {
 		expect(
 			codes.filter(
 				(code) =>
-					code.className !== 'text-body-secondary text-nowrap' || /\s/u.test(code.textContent),
+					code.className !==
+						(code.parentElement?.classList.contains('gap-1')
+							? 'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap'
+							: 'text-body-secondary text-nowrap') || /\s/u.test(code.textContent),
 			),
 		).toStrictEqual([])
 		const alerts = requireValue(SECTIONS.find((section) => section.id === 'alerts'))
@@ -770,8 +780,10 @@ describe('createSection', () => {
 	it('opens the engine section with the engine table', () => {
 		const engine = requireValue(SECTIONS.find((section) => section.id === ENGINE_SECTION))
 		const element = createSection(document, engine, FAMILIES)
-		expect(element.children[2]?.textContent).toBe('Scroll sideways to read every engine column.')
-		expect(element.children[3]?.getAttribute('aria-label')).toBe('Engine modules')
+		const table = requireValue(element.querySelector('[aria-label="Engine modules"]'))
+		expect(table.previousElementSibling?.textContent).toBe(
+			'Scroll sideways to read every engine column.',
+		)
 		expect(element.querySelectorAll('figure .table-responsive')).toHaveLength(0)
 	})
 
@@ -785,16 +797,104 @@ describe('createSection', () => {
 	})
 })
 
+describe('page and overview composition', () => {
+	it('frames every page with a Page heading row and prefixed, resolving fragment ids', () => {
+		const shell = createShell(document, 'light')
+		const ids = [...shell.querySelectorAll('[id]')].map((element) => element.id)
+		for (const metadata of PAGE_SECTIONS) {
+			const stage = createPage(document, metadata)
+			const frame = requireValue(stage.querySelector('[data-workbench-frame]'))
+			// T1 mutation: page-frame
+			expect(frame.className).toBe('border rounded-3 shadow-sm bg-body')
+			expect(stage.querySelector('h1')?.textContent).toBe(metadata.heading)
+			expect(stage.firstElementChild?.querySelector('p')?.textContent).toBe('Page')
+			expect(stage.querySelector('[data-workbench-icon]')).toBeNull()
+			const local = [...frame.querySelectorAll('[id]')].map((element) => element.id)
+			expect(local.length).toBeGreaterThan(0)
+			expect(new Set(local).size).toBe(local.length)
+			expect(local.filter((id) => !id.startsWith(`${metadata.id}-`))).toEqual([])
+			for (const element of frame.querySelectorAll(
+				'[data-bs-target], [aria-controls], [commandfor], [href^="#"]',
+			)) {
+				for (const attribute of ['data-bs-target', 'aria-controls', 'commandfor', 'href']) {
+					const value = element.getAttribute(attribute)
+					if (value === null) continue
+					for (const target of value.replace(/^#/u, '').split(' '))
+						expect(ids, `${metadata.id} ${attribute}`).toContain(target)
+				}
+			}
+		}
+		const absent = createPage(document, { ...requireValue(PAGE_SECTIONS[0]), id: 't1-absent' })
+		expect(absent.querySelector('[data-workbench-frame]')?.childElementCount).toBe(0)
+		expect(ids).not.toContain('t1-absent')
+	})
+
+	it('keeps Overview plates still under either motion preference and points the secondary action to pages', async () => {
+		const adopted = adoptSheet(sheet + appSheet)
+		const overview = mount(createOverview(document))
+		try {
+			for (const motion of [true, false]) {
+				await stageMedia({ motion })
+				const plates = [...overview.querySelectorAll('ol > li')]
+				expect(plates).toHaveLength(3)
+				// T1 mutation: plates
+				for (const plate of plates) expect(getComputedStyle(plate).animationName).toBe('none')
+				expect(overview.querySelector('h1')?.className).toBe('display-3 fw-bold lh-1 mb-4')
+				const action = requireValue(overview.querySelector('a.btn-secondary'))
+				expect(readName(action)).toBe('Open the pages')
+				expect(action.getAttribute('href')).toBe('#dispatch')
+				const primary = requireValue(overview.querySelector('a.btn-primary'))
+				expect(primary.getAttribute('href')).toBe('#board')
+				expect(primary.classList.contains('btn-secondary')).toBe(false)
+			}
+		} finally {
+			await stageMedia({ motion: true })
+			overview.remove()
+			adopted.release()
+		}
+	})
+
+	it('reads example gutter overflow on the main column at narrow and wide widths', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet + appSheet)
+		const shell = mount(createShell(document, 'light'))
+		try {
+			const main = requireValue(shell.querySelector('main'))
+			for (const width of [390, 1280]) {
+				await browserPage.viewport(width, 844)
+				// T1 mutation: stage-overflow
+				expect(readStageOverflow(main)).toBe(0)
+				const control = main.appendChild(document.createElement('div'))
+				control.style.width = `${width * 2}px`
+				control.style.height = '1px'
+				try {
+					expect(readStageOverflow(main)).toBeGreaterThan(0)
+				} finally {
+					control.remove()
+				}
+			}
+		} finally {
+			shell.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
+})
+
 describe('createClassList', () => {
 	it('renders each class as its own unbreakable code token in a wrapping row', () => {
 		const list = createClassList(document, ' alert  alert-warning\n\tbtn-close ')
-		expect(list.className).toBe('d-flex flex-wrap column-gap-2')
+		expect(list.className).toBe('d-flex flex-wrap gap-1')
 		expect(
 			[...list.children].map((child) => [child.tagName, child.className, child.textContent]),
 		).toStrictEqual([
-			['CODE', 'text-body-secondary text-nowrap', 'alert'],
-			['CODE', 'text-body-secondary text-nowrap', 'alert-warning'],
-			['CODE', 'text-body-secondary text-nowrap', 'btn-close'],
+			['CODE', 'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap', 'alert'],
+			[
+				'CODE',
+				'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap',
+				'alert-warning',
+			],
+			['CODE', 'd-inline-block px-1 border rounded-1 bg-body text-body text-nowrap', 'btn-close'],
 		])
 		expect(createClassList(document, ' ').childElementCount).toBe(0)
 	})
@@ -1127,6 +1227,7 @@ describe('createShell', () => {
 		const screens = [...host.querySelectorAll<HTMLElement>('[data-workbench-screen]')]
 		expect(screens.map((screen) => screen.dataset.workbenchScreen)).toStrictEqual([
 			...EXAMPLE_SECTIONS.map((section) => section.id),
+			...PAGE_SECTIONS.map((section) => section.id),
 			'reference',
 			...SECTIONS.map((section) => section.id),
 			'missing',
@@ -1140,6 +1241,9 @@ describe('createShell', () => {
 			)
 			expect(screen.dataset.workbenchTitle).toBe(section.title)
 			expect(screen.querySelector('section')?.id).toBe(section.id)
+			expect(screen.querySelector('section')?.firstElementChild?.getAttribute('aria-label')).toBe(
+				'Breadcrumb',
+			)
 			expect(screen.querySelector('h1')?.textContent).toBe(section.title)
 			expect(screen.querySelector('section')?.hasAttribute('hidden')).toBe(false)
 		}
@@ -1171,9 +1275,10 @@ describe('createShell', () => {
 		expect(references.length).toBeGreaterThan(0)
 		expect(references.filter((id) => !ids.includes(id))).toStrictEqual([])
 		const targets = [
-			...page.querySelectorAll('[aria-controls], [data-bs-target], [data-bs-parent]'),
+			...page.querySelectorAll('[aria-controls], [data-bs-target], [data-bs-parent], [commandfor]'),
 		].flatMap((element) => [
 			...(element.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean),
+			...(element.getAttribute('commandfor') ?? '').split(' ').filter(Boolean),
 			...[element.getAttribute('data-bs-target'), element.getAttribute('data-bs-parent')].flatMap(
 				(selector) => (selector === null ? [] : [selector.slice(1)]),
 			),

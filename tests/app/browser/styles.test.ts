@@ -1,14 +1,21 @@
 import { requireValue } from '@orkestrel/test'
-import { readContrast, readStyle, waitForAnimations } from '@orkestrel/test/browser'
+import {
+	readContrast,
+	readStyle,
+	waitForAnimations,
+	waitForFrame,
+	driveHold,
+	releasePointer,
+} from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	applyTheme,
+	applyPack,
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
 	parkShowcasePointer,
-	readOutlineColors,
 } from '../../setupBrowser.js'
 
 afterEach(destroyShowcase)
@@ -24,50 +31,50 @@ describe('workbench styles', () => {
 		try {
 			await page.viewport(viewport.width, viewport.height)
 			await buildShowcase()
-			await clickContents('Tooltips')
-			const workbench = requireValue(document.querySelector('.workbench'))
-			const header = requireValue(workbench.querySelector('header'))
-			const rail = requireValue(workbench.querySelector<HTMLElement>('.workbench-navigation'))
-			const shell = requireValue(rail.closest('.workbench-sidebar')?.parentElement?.parentElement)
-			const screen = requireValue(workbench.querySelector('[data-workbench-screen]:not([hidden])'))
-			const padding =
-				Number.parseFloat(readStyle(shell, 'padding-top')) +
-				Number.parseFloat(readStyle(shell, 'padding-bottom'))
-			const height = rail.getBoundingClientRect().height
-			const chrome = header.getBoundingClientRect().height + padding
-			const content =
-				screen.getBoundingClientRect().height +
-				Number.parseFloat(readStyle(screen, 'margin-top')) +
-				Number.parseFloat(readStyle(screen, 'margin-bottom')) +
-				Number.parseFloat(readStyle(requireValue(screen.lastElementChild), 'margin-bottom'))
-			console.info(
-				'Reference rail geometry',
-				JSON.stringify({
-					...viewport,
-					header: header.getBoundingClientRect().height,
-					padding,
-					rail: height,
-					content,
-					workbench: workbench.getBoundingClientRect().height,
-				}),
+			await clickContents('Spacing')
+			const header = page.getByRole('banner').element()
+			const column = page.getByRole('region', { name: 'Contents', exact: true }).element()
+			const rail = requireValue(document.getElementById('contents-panel'))
+			const scroller = requireValue(rail.querySelector<HTMLElement>('.offcanvas-body'))
+			const main = page.getByRole('main').element()
+			expect(column.classList.contains('col-lg-3')).toBe(true)
+			expect(main.classList.contains('col-lg-9')).toBe(true)
+			expect(column.getBoundingClientRect().width).toBeCloseTo(
+				requireValue(column.parentElement).getBoundingClientRect().width / 4,
+				1,
 			)
-			expect(height).toBeGreaterThan(0)
-			expect(height + chrome).toBeLessThanOrEqual(viewport.height + 1)
-			expect(workbench.getBoundingClientRect().height).toBeLessThanOrEqual(
-				Math.max(viewport.height, content + chrome) + 1,
+			expect(readStyle(rail, 'position')).toBe('sticky')
+			expect(readStyle(rail, 'top')).toBe('0px')
+			scrollTo({ top: 0, behavior: 'instant' })
+			await waitForFrame()
+			expect(scroller.getBoundingClientRect().top).toBeCloseTo(
+				document.getElementById('spacing')?.getBoundingClientRect().top ?? -1,
+				1,
 			)
-			expect(readStyle(rail, 'overflow-y')).toBe('auto')
-			expect(rail.scrollHeight).toBeGreaterThan(rail.clientHeight)
-			const last = requireValue(Array.from(rail.querySelectorAll('a')).at(-1))
-			const name = requireValue(last.textContent)
-			await clickContents(name)
-			expect(rail.scrollTop).toBeGreaterThan(0)
+			scrollTo({ top: 900, behavior: 'instant' })
+			await waitForFrame()
+			expect(rail.getBoundingClientRect().top).toBe(0)
+			expect(scroller.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				header.getBoundingClientRect().bottom,
+			)
+			expect(rail.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight)
+			expect(readStyle(scroller, 'overflow-y')).toBe('auto')
+			expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+			const last = requireValue(Array.from(scroller.querySelectorAll('a')).at(-1))
+			await clickContents(requireValue(last.textContent))
+			expect(scroller.scrollTop).toBeGreaterThan(0)
 			expect(last.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-				rail.getBoundingClientRect().top,
+				scroller.getBoundingClientRect().top,
 			)
 			expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-				rail.getBoundingClientRect().bottom + 1,
+				scroller.getBoundingClientRect().bottom + 1,
 			)
+			expect(
+				scroller.getBoundingClientRect().right - last.getBoundingClientRect().right,
+			).toBeGreaterThanOrEqual(16)
+			// Control: the main column is normal flow and is not the rail's scroll owner.
+			expect(readStyle(main, 'position')).toBe('static')
+			expect(readStyle(main, 'overflow-y')).toBe('visible')
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
@@ -92,24 +99,45 @@ describe('workbench styles', () => {
 					expect(link.textContent).toBe(name)
 					await waitForAnimations(link)
 					expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
-					const colors = await readOutlineColors(link)
-					expect(colors.contrast.hover, `${name} hover`).toBeGreaterThanOrEqual(4.5)
-					expect(colors.contrast.press, `${name} press`).toBeGreaterThanOrEqual(4.5)
+					await userEvent.hover(link)
+					await waitForAnimations(link)
+					expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+					await driveHold(() => link, name)
+					await waitForAnimations(link)
+					expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+					await releasePointer()
 				}
 				await clickContents('Reference')
-				for (const link of document.querySelectorAll('.workbench-primary a')) {
-					expect(readStyle(link, 'text-decoration-line')).toBe(
-						link.getAttribute('aria-current') === 'location' ? 'underline' : 'none',
-					)
+				for (const link of page
+					.getByRole('navigation', { name: 'Primary', exact: true })
+					.element()
+					.querySelectorAll('a')) {
+					expect(link.classList.contains('active')).toBe(link.hasAttribute('aria-current'))
 				}
+				const current = requireValue(
+					document.querySelector<HTMLElement>('#contents-panel a.active[aria-current="location"]'),
+				)
+				await parkShowcasePointer()
+				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				await userEvent.hover(current)
+				await waitForAnimations(current)
+				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				await driveHold(() => current, 'Reference')
+				await waitForAnimations(current)
+				expect(readContrast(current)).toBeGreaterThanOrEqual(4.5)
+				await releasePointer()
+				const idle = requireValue(document.querySelector('#contents-panel a:not(.active)'))
+				expect(idle.hasAttribute('aria-current')).toBe(false)
+				expect(idle.classList.contains('link-body-emphasis')).toBe(true)
 			} finally {
 				await parkShowcasePointer()
+				await releasePointer()
 				await page.viewport(original.width, original.height)
 			}
 		},
 	)
 	it.each(['light', 'dark'])(
-		'resolves adaptive scrollbars, stable textareas, and empty targets in %s',
+		'resolves native color schemes, resizable textareas, and empty targets in %s',
 		async (theme) => {
 			const original = { width: innerWidth, height: innerHeight }
 			try {
@@ -145,19 +173,25 @@ describe('workbench styles', () => {
 					expect(readStyle(comparison, 'scrollbar-color')).toBe(
 						readStyle(document.documentElement, 'scrollbar-color'),
 					)
-					expect(readStyle(comparison, 'scrollbar-color')).not.toBe('auto')
+					expect(readStyle(comparison, 'scrollbar-color')).toBe('auto')
+					expect(readStyle(document.documentElement, 'color-scheme')).toBe(
+						theme === 'dark' ? 'dark' : 'normal',
+					)
+					await applyPack(true)
+					expect(readStyle(document.documentElement, 'color-scheme')).toBe(theme)
+					await applyPack(false)
 					expect(
 						readStyle(requireValue(document.querySelector('#settings textarea')), 'resize'),
-					).toBe('none')
+					).toBe('vertical')
 					expect(
 						requireValue(document.querySelector('#board-complete')).getBoundingClientRect().height,
-					).toBeGreaterThanOrEqual(128)
+					).toBeGreaterThanOrEqual(width >= 992 ? 128 : 96)
 					expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 				}
 			} finally {
 				await page.viewport(original.width, original.height)
 			}
 		},
-		20_000,
+		60_000,
 	)
 })

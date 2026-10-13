@@ -1,4 +1,4 @@
-import { createTime } from '@src/browser'
+import { createTime, createVeneer, createWake, createFullscreen, Veneer } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -6,10 +6,13 @@ import {
 	pressKeys,
 	resolveRendered,
 	typeAccessible,
+	mount,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { SECTIONS } from '../../../app/browser/constants.js'
+import { createShell } from '../../../app/browser/factories.js'
+import { Reference } from '../../../app/browser/Reference.js'
 import {
 	COMPONENT_WAIT,
 	buildShowcase,
@@ -27,6 +30,54 @@ afterEach(() => {
 })
 
 describe('Reference', () => {
+	it('owns one root scope and releases acquired wake and fullscreen on destroy', async () => {
+		const root = mount(createShell(document, 'light'))
+		const reference = new Reference(root)
+		const scope = createVeneer(root)
+		try {
+			for (const id of ['keep-screen-on', 'fullscreen-toggle']) {
+				const section = requireValue(root.querySelector<HTMLElement>(`#${id}`))
+				requireValue(section.closest<HTMLElement>('[data-workbench-screen]')).hidden = false
+			}
+			expect(createVeneer(root)).toBe(scope)
+			expect(() => new Veneer(root)).toThrow('The root has a live scope')
+			const wake = createWake(requireValue(root.querySelector<HTMLElement>('#dispatch-checklist')))
+			const host = requireValue(root.querySelector<HTMLElement>('#fullscreen-preview'))
+			const fullscreen = createFullscreen(host)
+			// Control: the unacquired engines hold no platform resource.
+			expect(wake.pressed).toBe(false)
+			expect(fullscreen.active).toBe(false)
+			await wake.acquire()
+			expect(wake.pressed).toBe(true)
+			await page
+				.getByRole('region', { name: 'Dispatch preview', exact: true })
+				.getByRole('button', { name: 'Fullscreen', exact: true })
+				.click()
+			await waitForCondition(
+				'the reference preview enters native fullscreen',
+				() => document.fullscreenElement === host,
+				COMPONENT_WAIT,
+			)
+			expect(fullscreen.active).toBe(true)
+			// T1 mutation: reference-destroy
+			reference.destroy()
+			await waitForCondition(
+				'destroy releases fullscreen',
+				() => document.fullscreenElement === null,
+				COMPONENT_WAIT,
+			)
+			expect(wake.pressed).toBe(false)
+			expect(wake.active).toBe(false)
+			expect(scope.destroyed).toBe(true)
+			expect(fullscreen.destroyed).toBe(true)
+			reference.destroy()
+		} finally {
+			reference.destroy()
+			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			root.remove()
+		}
+	})
+
 	it('uses the same reference lifetime for a test mount and production departure', async () => {
 		await buildShowcase()
 		const time = createTime(
