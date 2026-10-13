@@ -177,6 +177,9 @@ import {
 	releaseTouch,
 	PALETTE_ACTIONS,
 	renderPaletteFixture,
+	createPortFormDocument,
+	renderComboboxFixture,
+	renderComboboxOptions,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -3360,6 +3363,67 @@ describe('listbox engine fixtures', () => {
 			)
 		} finally {
 			root.remove()
+		}
+	})
+
+	it('renders the port combobox over a native select with each optional part and the port form document', () => {
+		expect(renderComboboxOptions([{ label: 'Kiel', value: 'kiel' }], 'kiel')).toBe(
+			'<option value="kiel" selected>Kiel</option>',
+		)
+		expect(renderComboboxOptions([{ label: 'Kiel', value: 'kiel' }])).toBe(
+			'<option value="kiel">Kiel</option>',
+		)
+		const flat = renderComboboxFixture()
+		const full = renderComboboxFixture({
+			form: true,
+			groups: true,
+			blank: false,
+			required: true,
+			value: 'riga',
+			marker: 'data-port',
+		})
+		const model = createPortFormDocument({ required: true, default: 'kiel' })
+		try {
+			expect(flat.root.tagName).toBe('DIV')
+			expect(flat.host.hasAttribute('data-vn-combobox')).toBe(true)
+			expect(flat.control.labels[0]).toBe(flat.label)
+			expect(Array.from(flat.control.options, ({ value }) => value)).toEqual([
+				'',
+				...LISTBOX_PORTS.map(({ value }) => value),
+			])
+			expect([flat.control.value, flat.control.required, flat.control.name]).toEqual([
+				'',
+				false,
+				'port',
+			])
+			expect([flat.input.hidden, flat.input.name, flat.input.getAttribute('autocomplete')]).toEqual(
+				[true, '', 'off'],
+			)
+			expect(flat.frame.getAttribute('popover')).toBe('manual')
+			expect(flat.listbox.children).toHaveLength(0)
+			expect(flat.empty.parentElement).toBe(flat.frame)
+			expect(flat.next.tagName).toBe('BUTTON')
+			expect(full.root.tagName).toBe('FORM')
+			expect(full.host.hasAttribute('data-port')).toBe(true)
+			expect(
+				Array.from(full.control.querySelectorAll('optgroup'), ({ label, children }) => [
+					label,
+					children.length,
+				]),
+			).toEqual([
+				['Baltic', 8],
+				['North Sea', 8],
+			])
+			expect([full.control.value, full.control.required]).toEqual(['riga', true])
+			expect([full.next.tagName, full.next.getAttribute('name')]).toEqual(['INPUT', 'note'])
+			expect(full.control.id).not.toBe(flat.control.id)
+			expect(model.values.port).toBe('kiel')
+			expect(model.field('port')?.rule?.required).toBe(true)
+			expect(createPortFormDocument().values.port).toBeUndefined()
+		} finally {
+			model.destroy()
+			flat.root.remove()
+			full.root.remove()
 		}
 	})
 

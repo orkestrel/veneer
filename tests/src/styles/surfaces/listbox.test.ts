@@ -46,10 +46,10 @@ describe('listbox surfaces', () => {
 		}
 		const markup = `<input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS)}</div></div>`
 		const fixture = render(
-			`<div data-vn-autocomplete style="position:absolute;top:100px;left:200px;width:400px">${markup}</div><div data-vn-autocomplete style="position:absolute;top:300px;left:700px;width:300px">${markup}</div><div style="position:absolute;top:100px;left:650px;width:300px">${markup}</div>`,
+			`<div data-vn-autocomplete style="position:absolute;top:100px;left:200px;width:400px">${markup}</div><div data-vn-autocomplete style="position:absolute;top:300px;left:700px;width:300px">${markup}</div><div style="position:absolute;top:100px;left:650px;width:300px">${markup}</div><div data-vn-combobox style="position:absolute;top:150px;left:1000px;width:250px">${markup}</div>`,
 		)
 		teardown.add(() => fixture.remove())
-		const [first, second, bare] = Array.from(fixture.children)
+		const [first, second, bare, combobox] = Array.from(fixture.children)
 		const frames = Array.from(fixture.querySelectorAll<HTMLElement>('[popover]'))
 		for (const frame of frames) frame.showPopover()
 		const host = requireValue(first).getBoundingClientRect()
@@ -68,6 +68,14 @@ describe('listbox surfaces', () => {
 			other.bottom + 2,
 			other.left,
 			other.width,
+		])
+		const field = requireValue(combobox).getBoundingClientRect()
+		const popup = requireValue(frames[3]).getBoundingClientRect()
+		expect([popup.top, popup.left, popup.width, popup.height]).toEqual([
+			field.bottom + 2,
+			field.left,
+			field.width,
+			256,
 		])
 		expect(requireValue(bare).hasAttribute('data-vn-autocomplete')).toBe(false)
 		expect(readStyle(requireValue(frames[2]), 'display')).toBe('none')
@@ -162,7 +170,7 @@ describe('listbox surfaces', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			`<div data-vn-autocomplete><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}<div role="option" class="dropdown-item d-flex">Bremerhaven</div></div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Outside</div></div><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="listbox" aria-label="Actions"><div role="option" class="dropdown-item">Palette</div></div></div></div>`,
+			`<div data-vn-autocomplete><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}<div role="option" class="dropdown-item d-flex">Bremerhaven</div></div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Outside</div></div><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="listbox" aria-label="Actions"><div role="option" class="dropdown-item">Palette</div></div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="listbox" aria-label="Ports"><div role="option" class="dropdown-item">Combobox</div></div></div></div>`,
 		)
 		teardown.add(() => fixture.remove())
 		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
@@ -172,6 +180,9 @@ describe('listbox surfaces', () => {
 		)
 		const palette = requireValue(
 			fixture.querySelector<HTMLElement>('[data-vn-palette] [role="option"]'),
+		)
+		const combobox = requireValue(
+			fixture.querySelector<HTMLElement>('[data-vn-combobox] [role="option"]'),
 		)
 		frame.showPopover()
 		const readings: unknown[] = []
@@ -185,11 +196,13 @@ describe('listbox surfaces', () => {
 				readStyle(requireValue(inside), 'cursor'),
 				readStyle(requireValue(inside), 'user-select'),
 				readStyle(palette, 'cursor'),
+				combobox.getBoundingClientRect().height,
+				readStyle(combobox, 'user-select'),
 			])
 		}
 		expect(readings).toEqual([
-			[390, 44, 32, 44, 'default', 'none', 'default'],
-			[1280, 32, 32, 32, 'default', 'none', 'default'],
+			[390, 44, 32, 44, 'default', 'none', 'default', 44, 'none'],
+			[1280, 32, 32, 32, 'default', 'none', 'default', 32, 'none'],
 		])
 		requireValue(flexed).hidden = true
 		expect(readStyle(requireValue(flexed), 'display')).toBe('flex')

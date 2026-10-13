@@ -33,6 +33,8 @@ import type {
 	AutocompleteOptions,
 	PaletteEventMap,
 	PaletteOptions,
+	ComboboxEventMap,
+	ComboboxOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -370,10 +372,11 @@ export const FULLSCREEN_EVENTS: Readonly<Record<keyof FullscreenEventMap, string
 /** Supplies fullscreen options with no initial hooks. */
 export const FULLSCREEN_DEFAULTS: FullscreenOptions = Object.freeze({})
 
-/** Maps unsaved-changes hooks to their wire events. */
+/** Maps unsaved-changes and render hooks to their wire events. */
 export const FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze({
 	dirty: 'dirty.vn.form',
 	clean: 'clean.vn.form',
+	render: 'render.vn.form',
 })
 
 /** Supplies unsaved-changes options with no initial hooks. */
@@ -468,3 +471,14 @@ export const PALETTE_DEFAULTS: PaletteOptions = Object.freeze({})
 
 /** Sets how many chosen options a palette's recent group lists, most recent first. */
 export const PALETTE_RECENT = 5
+
+/** Maps combobox hooks to their wire events. */
+export const COMBOBOX_EVENTS: Readonly<Record<keyof ComboboxEventMap, string>> = Object.freeze({
+	select: 'select.vn.combobox',
+	change: 'change.vn.combobox',
+})
+
+/** Supplies combobox options with the default refusal message and no initial hooks. */
+export const COMBOBOX_DEFAULTS: Required<Pick<ComboboxOptions, 'message'>> = Object.freeze({
+	message: 'Choose an option from the list.',
+})

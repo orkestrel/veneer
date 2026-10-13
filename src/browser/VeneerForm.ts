@@ -9,7 +9,13 @@ import type {
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
 import { VeneerError } from '../core/errors.js'
 import { FORM_DEFAULTS, FORM_EVENTS } from './constants.js'
-import { bindEventMap, emitEvent, projectVeneerClasses, restoreVeneerClasses } from './helpers.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	emitEvent,
+	projectVeneerClasses,
+	restoreVeneerClasses,
+} from './helpers.js'
 
 /** Presents a native form binding with Bootstrap feedback and unsaved departure protection. */
 export class VeneerForm implements VeneerFormInterface {
@@ -20,7 +26,7 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #lifetime = new AbortController()
 	readonly #classes = new Map<Element, VeneerClassState>()
 	readonly #unbind: () => void
-	readonly #render = this.#project.bind(this)
+	readonly #render = this.#onRender.bind(this)
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
 
@@ -58,7 +64,8 @@ export class VeneerForm implements VeneerFormInterface {
 					},
 					{ signal: this.#lifetime.signal },
 				)
-			this.#project()
+			// The binding's first render ran inside its constructor, before this adapter could listen.
+			this.#onRender()
 		} catch (error) {
 			this.destroy()
 			throw error
@@ -90,6 +97,12 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#classes.clear()
 		this.#unbind()
 		this.#context.release(this)
+	}
+
+	#onRender(): void {
+		if (this.destroyed) return
+		this.#project()
+		if (!this.destroyed) emitEngineEvent(this.#element, FORM_EVENTS.render, null, false)
 	}
 
 	#project(): void {

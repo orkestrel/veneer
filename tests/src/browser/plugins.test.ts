@@ -34,6 +34,7 @@ import {
 	renderListboxFixture,
 	createCodeErrorListener,
 	renderPaletteFixture,
+	renderComboboxFixture,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -68,6 +69,7 @@ import {
 	createAutocompletePlugin,
 	createModalPlugin,
 	createPalettePlugin,
+	createComboboxPlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent, cdp } from 'vitest/browser'
@@ -1518,6 +1520,40 @@ it('writes active state only onto --fullscreen buttons', async () => {
 	}
 })
 
+it('writes pressed state onto bound buttons and skips a bound button whose role is not button', async () => {
+	const root = render(
+		'<section id="fullscreen-roles"><button type="button" commandfor="fullscreen-roles" command="--fullscreen">Fullscreen</button><button type="button" role="button" commandfor="fullscreen-roles" command="--fullscreen">Role button</button><div role="listbox" aria-label="Actions"><button type="button" role="option" commandfor="fullscreen-roles" command="--fullscreen">Fullscreen option</button></div></section>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('section'))
+	const buttons = Array.from(root.querySelectorAll('button'))
+	const changes = createRecorder<readonly [FullscreenEventMap['change']]>()
+	const scope = createVeneer(root, { plugins: [createFullscreenPlugin()] })
+	const fullscreen = createFullscreen(host, { on: { change: changes.handler } })
+	try {
+		await userEvent.click(requireValue(buttons[0]))
+		await waitForCondition('fullscreen entry arrives', () => changes.count === 1)
+		expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
+			'true',
+			'true',
+			null,
+		])
+		await userEvent.click(requireValue(buttons[2]))
+		await waitForCondition('fullscreen exit arrives', () => changes.count === 2)
+		expect(fullscreen.active).toBe(false)
+		expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
+			'false',
+			'false',
+			null,
+		])
+	} finally {
+		fullscreen.destroy()
+		scope.destroy()
+		if (document.fullscreenElement !== null) await document.exitFullscreen()
+		root.remove()
+	}
+})
+
 it('routes real clicks through commandForElement and updates every button at change time', async () => {
 	const root = render(
 		'<section id="fullscreen-host"><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Fullscreen</button></section><button type="button" commandfor="fullscreen-host" command="--fullscreen" aria-pressed="false">Outside toggle</button>',
@@ -2371,6 +2407,41 @@ it('boots marked autocomplete hosts and reports a refused anatomy without stoppi
 		scope.destroy()
 		expect(component?.destroyed).toBe(true)
 		expect(valid.input.hasAttribute('role')).toBe(false)
+	} finally {
+		scope.destroy()
+		window.removeEventListener('error', listener, { capture: true })
+		root.remove()
+	}
+})
+
+it('boots marked combobox hosts and reports a refused select without stopping boot', () => {
+	const valid = renderComboboxFixture()
+	const refused = renderComboboxFixture()
+	refused.control.multiple = true
+	const root = document.createElement('section')
+	root.append(refused.root, valid.root)
+	document.body.append(root)
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const listener = createCodeErrorListener('COMBOBOX_CONTROL', errors.handler)
+	window.addEventListener('error', listener, { capture: true })
+	const scope = createVeneer(root, { plugins: [createComboboxPlugin()] })
+	try {
+		expect(errors.count).toBe(1)
+		const registry = new Registry(document)
+		const component = registry.component(createComboboxPlugin(), valid.host)
+		expect(component?.control).toBe(valid.control)
+		expect(valid.input.hidden).toBe(false)
+		expect(registry.component(createComboboxPlugin(), refused.host)).toBeUndefined()
+		expect(refused.input.hidden).toBe(true)
+		expect(refused.listbox.children).toHaveLength(0)
+		const late = renderComboboxFixture()
+		root.append(late.root)
+		expect(registry.component(createComboboxPlugin(), late.host)).toBeUndefined()
+		expect(late.input.hidden).toBe(true)
+		scope.destroy()
+		expect(component?.destroyed).toBe(true)
+		expect(valid.input.hidden).toBe(true)
+		expect(valid.listbox.children).toHaveLength(0)
 	} finally {
 		scope.destroy()
 		window.removeEventListener('error', listener, { capture: true })

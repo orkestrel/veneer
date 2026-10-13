@@ -30,6 +30,52 @@ it('releases a binding destroyed reentrantly from its initial native render hook
 	}
 })
 
+it('emits render after each binding render, after its own projection, without a veto', async () => {
+	const root = render(
+		'<form><input class="form-control" name="title"><button type="submit">Save</button></form>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector('form'))
+	const input = requireValue(host.querySelector('input'))
+	const model = createForm({
+		fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+	})
+	const native = createRecorder<readonly []>()
+	const renders = createRecorder<readonly [Event]>()
+	const projected: boolean[] = []
+	host.addEventListener(FORM_EVENTS.render, () =>
+		projected.push(input.classList.contains('is-invalid')),
+	)
+	const adapter = createVeneerForm(host, model, {
+		binding: { on: { render: native.handler } },
+		on: { render: renders.handler },
+		guard: false,
+	})
+	try {
+		expect([native.count, renders.count]).toEqual([1, 1])
+		expect(renders.calls[0]?.[0]).toMatchObject({
+			type: FORM_EVENTS.render,
+			detail: null,
+			bubbles: true,
+			cancelable: false,
+		})
+		input.dispatchEvent(new Event('change', { bubbles: true }))
+		expect([native.count, renders.count]).toEqual([1, 1])
+		await userEvent.click(requireValue(host.querySelector('button')))
+		expect(native.count).toBeGreaterThan(1)
+		expect(renders.count).toBe(native.count)
+		expect(projected.at(-1)).toBe(true)
+		model.fill('title', 'Dispatch')
+		expect(renders.count).toBe(native.count)
+		expect(input.value).toBe('Dispatch')
+		expect(projected.at(-1)).toBe(false)
+	} finally {
+		adapter.destroy()
+		model.destroy()
+		root.remove()
+	}
+})
+
 it('acknowledges repeated saves only after persistence and retains edits made in flight', async () => {
 	const root = render(
 		'<form><input name="title"><button type="submit">Save</button><button type="reset">Reset</button></form>',

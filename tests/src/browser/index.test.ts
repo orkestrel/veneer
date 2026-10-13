@@ -34,7 +34,7 @@ describe('src browser entry', () => {
 			].map((name) => `../../../src/browser/bootstrap/${name}.ts`),
 		)
 		const additional =
-			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake|data-vn-listbox|data-vn-autocomplete|showPopover|hidePopover|CSS\.highlights|aria-activedescendant|insertReplacementText|data-vn-palette|aria-keyshortcuts/u
+			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake|data-vn-listbox|data-vn-autocomplete|showPopover|hidePopover|CSS\.highlights|aria-activedescendant|insertReplacementText|data-vn-palette|aria-keyshortcuts|data-vn-combobox/u
 		for (const source of Object.values(sources)) expect(source).not.toMatch(additional)
 		const control = import.meta.glob<string>('../../../src/browser/Drag.ts', {
 			query: '?raw',
@@ -47,12 +47,13 @@ describe('src browser entry', () => {
 				'../../../src/browser/Listbox.ts',
 				'../../../src/browser/Autocomplete.ts',
 				'../../../src/browser/Palette.ts',
+				'../../../src/browser/Combobox.ts',
 			],
 			{ query: '?raw', import: 'default', eager: true },
 		)
 		for (const source of Object.values(listbox))
 			expect(source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, '')).toMatch(additional)
-		expect(Object.keys(listbox)).toHaveLength(3)
+		expect(Object.keys(listbox)).toHaveLength(4)
 		expect(entry.createBootstrapPlugins().map(({ name }) => name)).toEqual([
 			'alert',
 			'button',
@@ -80,6 +81,7 @@ describe('src browser entry', () => {
 		expect(entry.FORM_EVENTS).toEqual({
 			dirty: 'dirty.vn.form',
 			clean: 'clean.vn.form',
+			render: 'render.vn.form',
 		})
 		expect(entry.TABLE_EVENTS).toEqual({
 			sort: 'sort.vn.table',
@@ -101,6 +103,11 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'COMBOBOX_DEFAULTS',
+				'COMBOBOX_EVENTS',
+				'Combobox',
+				'createCombobox',
+				'createComboboxPlugin',
 				'PALETTE_DEFAULTS',
 				'PALETTE_EVENTS',
 				'PALETTE_RECENT',

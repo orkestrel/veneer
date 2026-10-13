@@ -49,6 +49,8 @@ import type {
 	AutocompleteOptions,
 	PaletteInterface,
 	PaletteOptions,
+	ComboboxInterface,
+	ComboboxOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -99,6 +101,7 @@ import {
 	createSplitterPlugin,
 	createAutocompletePlugin,
 	createPalettePlugin,
+	createComboboxPlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -111,6 +114,7 @@ import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
+import { Combobox } from './Combobox.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -626,5 +630,27 @@ export function createPalette(
 		element,
 		options,
 		(context) => new Palette(element, context, registry.context(createModalPlugin()), options),
+	)
+}
+
+/**
+ * Creates or returns the registered combobox for a native select and its searchable popup.
+ * @param element - Marked `data-vn-combobox` host.
+ * @param options - Initial refusal message, status wording, and hooks, applied when configuring the lifetime.
+ * @returns The host's live combobox.
+ * @throws Thrown for a host without exactly one single native select, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
+ * @example
+ * createCombobox(host).show()
+ */
+export function createCombobox(
+	element: HTMLElement,
+	options: ComboboxOptions = {},
+): ComboboxInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createComboboxPlugin(),
+		element,
+		options,
+		(context) => new Combobox(element, context, options),
 	)
 }

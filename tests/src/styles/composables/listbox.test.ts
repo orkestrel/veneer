@@ -53,11 +53,11 @@ describe('listbox composables', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div><div role="option" class="dropdown-item" aria-selected="true">Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Outside</div></div></section>',
+			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div><div role="option" class="dropdown-item" aria-selected="true">Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Outside</div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Kiel</div></div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)
-		const [active, selected, outside] = Array.from(
+		const [active, selected, outside, chosen] = Array.from(
 			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
 		)
 		const readings: unknown[] = []
@@ -85,6 +85,9 @@ describe('listbox composables', () => {
 					readStyle(requireValue(selected), 'background-color'),
 					readStyle(requireValue(outside), 'background-color'),
 					readStyle(requireValue(outside), 'background-color', '::highlight(vn-match)'),
+					['color', 'background-color'].every(
+						(property) => readStyle(requireValue(chosen), property) === readStyle(option, property),
+					),
 				])
 			}
 		}
@@ -103,6 +106,7 @@ describe('listbox composables', () => {
 					'rgba(0, 0, 0, 0)',
 					'rgba(0, 0, 0, 0)',
 					'rgba(0, 0, 0, 0)',
+					true,
 				]),
 			),
 		)
@@ -180,11 +184,11 @@ describe('listbox composables', () => {
 		const changed = adoptSheet(control)
 		teardown.add(() => changed.release())
 		const fixture = render(
-			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div></div></div></div>',
+			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Kiel</div></div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[data-vn-active]'))
-		expect(options).toHaveLength(2)
+		expect(options).toHaveLength(3)
 		await stageMedia({ forced: true })
 		for (const option of options)
 			expect(parseColor(readStyle(option, 'background-color'))).not.toEqual(

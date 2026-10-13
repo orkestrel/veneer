@@ -71,3 +71,4 @@ export type VeneerErrorCode =
 	| 'LISTBOX_ANATOMY'
 	| 'PALETTE_KEY'
 	| 'PALETTE_MODAL'
+	| 'COMBOBOX_CONTROL'

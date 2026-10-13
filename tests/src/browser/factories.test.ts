@@ -3,6 +3,7 @@ import {
 	createAdapterTableDocument,
 	renderListboxFixture,
 	renderPaletteFixture,
+	renderComboboxFixture,
 } from '../../setupBrowser.js'
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
@@ -54,6 +55,10 @@ import {
 	Palette,
 	createPalette,
 	createPalettePlugin,
+	COMBOBOX_EVENTS,
+	Combobox,
+	createCombobox,
+	createComboboxPlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
@@ -554,6 +559,34 @@ it('replaces a markup-built palette with explicit hooks, keeps the configured li
 	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 	expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
 	const replacement = createPalette(fixture.host, { key: 'k' })
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+	fixture.root.remove()
+})
+
+it('replaces a markup-built combobox with explicit hooks and keeps the configured lifetime', () => {
+	const fixture = renderComboboxFixture({ value: 'kiel' })
+	const automatic = createComboboxPlugin().create(fixture.host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createCombobox(fixture.host, { on: { select: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Combobox)
+		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
+		expect(fixture.listbox.querySelectorAll('[data-vn-value="kiel"]')).toHaveLength(1)
+		expect(createCombobox(fixture.host)).toBe(configured)
+		expect(createCombobox(fixture.host, { on: { select: second.handler } })).toBe(configured)
+		fixture.host.dispatchEvent(new Event(COMBOBOX_EVENTS.select))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
+	expect(fixture.listbox.children).toHaveLength(0)
+	expect(fixture.control.value).toBe('kiel')
+	const replacement = createCombobox(fixture.host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	fixture.root.remove()

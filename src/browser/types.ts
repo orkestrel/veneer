@@ -2688,12 +2688,14 @@ export interface VeneerFormInterface extends ComponentInterface {
 	destroy(): void
 }
 
-/** Maps form dirtiness transitions to their notifications. */
+/** Maps form dirtiness transitions and binding renders to their notifications. */
 export interface VeneerFormEventMap {
 	/** Announces that the form document differs from its baseline. */
 	readonly dirty: ComponentEvent
 	/** Announces that the form document matches its baseline. */
 	readonly clean: ComponentEvent
+	/** Announces, without a veto, that the native binding wrote the document into the form's controls and the adapter projected its presentation. */
+	readonly render: ComponentEvent
 }
 
 /** Configures native form binding, departure protection, and dirtiness notifications. */
@@ -3051,8 +3053,8 @@ export interface ListboxSelection {
 	readonly value: string
 	/** Carries the option's label. */
 	readonly label: string
-	/** Names the input path: a key, a pointer click or tap, or a method call. */
-	readonly by: 'keyboard' | 'pointer' | 'api'
+	/** Names the input path: a key, a pointer click or tap, a method call, or the field losing focus. */
+	readonly by: 'keyboard' | 'pointer' | 'api' | 'blur'
 }
 
 /**
@@ -3300,4 +3302,109 @@ export interface PaletteOptions {
 	readonly describe?: ListboxDescribeHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<PaletteEventMap>
+}
+
+/**
+ * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
+ *
+ * @remarks
+ * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused through custom validity when the field loses focus.
+ *
+ * @example
+ * ```ts
+ * function reset(combobox: ComboboxInterface): string {
+ * 	combobox.clear()
+ * 	return combobox.value
+ * }
+ * ```
+ */
+export interface ComboboxInterface extends ComponentInterface {
+	/** Returns the text-like input the person types into. */
+	readonly input: HTMLInputElement
+	/** Returns the borrowed native select that holds the value. */
+	readonly control: HTMLSelectElement
+	/** Returns the `[role="listbox"]` element the engine renders the select's options into. */
+	readonly listbox: HTMLElement
+	/** If `true`, the popup shows; if `false`, it is closed. */
+	readonly visible: boolean
+	/** Returns the active option, absent when none is active. */
+	readonly active: HTMLElement | undefined
+	/** Returns the select's value, an empty string when no option with a value is chosen. */
+	readonly value: string
+	/** Returns the rendered option of the select's chosen option, absent when the chosen option has an empty value or none is chosen. */
+	readonly option: HTMLElement | undefined
+	/**
+	 * Opens the popup over every option with the chosen option active.
+	 * @returns True if the popup opened; false when it already shows or the field is unavailable.
+	 */
+	show(): boolean
+	/**
+	 * Closes the popup and keeps the text.
+	 * @returns True if the popup closed; false when it was closed.
+	 */
+	hide(): boolean
+	/**
+	 * Commits an option through the cancelable select event.
+	 * @param option - Enabled rendered option of this field's listbox.
+	 * @returns True if the option was committed; false when the option is refused or the select event is prevented.
+	 */
+	select(option: HTMLElement): boolean
+	/** Renders the select's options again and writes its chosen option into the field, clearing a refusal. */
+	refresh(): void
+	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal. */
+	clear(): void
+}
+
+/**
+ * Carries one committed combobox value transition.
+ *
+ * @remarks
+ * `from` and `to` are absent where no option with a value is chosen.
+ *
+ * @example
+ * ```ts
+ * function readTarget(change: ComboboxChange): string {
+ * 	return change.to?.value ?? ''
+ * }
+ * ```
+ */
+export interface ComboboxChange {
+	/** Carries the option chosen before the commit. */
+	readonly from?: ListboxOption
+	/** Carries the option chosen by the commit. */
+	readonly to?: ListboxOption
+	/** Names the input path of the commit. */
+	readonly by: ListboxSelection['by']
+}
+
+/**
+ * Maps combobox hooks to the events their wire names dispatch.
+ *
+ * @example
+ * ```ts
+ * type Change = ComboboxEventMap['change']
+ * ```
+ */
+export interface ComboboxEventMap {
+	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
+	readonly select: ComponentEvent<ListboxSelection>
+	/** Reports a changed value after the select's input and change events and the popup's closing. */
+	readonly change: ComponentEvent<ComboboxChange>
+}
+
+/**
+ * Configures the combobox's refusal message, status sentence, and initial hooks.
+ *
+ * @example
+ * ```ts
+ * const options: ComboboxOptions = { message: 'Choose a port from the list.' }
+ * ```
+ */
+export interface ComboboxOptions {
+	/** Words the custom validity that refused text sets on the field and the select; blank text falls back to the default. Default: `Choose an option from the list.` */
+	readonly message?: string
+	/** Supplies the status sentence. Default: `describeListboxCount`. */
+	readonly describe?: ListboxDescribeHandler
+	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
+	readonly on?: ComponentHooks<ComboboxEventMap>
 }

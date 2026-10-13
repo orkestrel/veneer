@@ -1,11 +1,17 @@
 @use 'sass:map';
 @use '../../bootstrap/maps';
 
+// The combobox host reads this default through the frame's fallback, so the token keeps its one
+// declaration site on the autocomplete host and a page can still set it on either host.
+$height: 16rem;
+
 // One anchor name serves every field on a page, because `anchor-scope` keeps each frame on its own host.
 @layer surfaces {
 	[data-vn-autocomplete] {
-		--vn-listbox-height: 16rem;
+		--vn-listbox-height: #{$height};
+	}
 
+	:is([data-vn-autocomplete], [data-vn-combobox]) {
 		anchor-name: --vn-listbox;
 		anchor-scope: --vn-listbox;
 	}
@@ -13,7 +19,7 @@
 	// Bootstrap's `.dropdown-menu` hides the frame and places it absolutely, so the open frame
 	// restates both. The spacer sits only on the side facing the field, and `flip-block` carries it
 	// across, so the frame's margin box fits the room `position-area` leaves.
-	[data-vn-autocomplete] :popover-open {
+	:is([data-vn-autocomplete], [data-vn-combobox]) :popover-open {
 		position: fixed;
 		inset: auto;
 		display: block;
@@ -25,20 +31,23 @@
 		position-try-order: most-block-size;
 		position-visibility: anchors-visible;
 		inline-size: anchor-size(inline);
-		max-block-size: min(var(--vn-listbox-height), calc(100% - var(--bs-dropdown-spacer, 0.125rem)));
+		max-block-size: min(
+			var(--vn-listbox-height, #{$height}),
+			calc(100% - var(--bs-dropdown-spacer, 0.125rem))
+		);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
 
 	// The palette's options share the pointer guard and the touch target; its list is in flow.
-	:is([data-vn-autocomplete], [data-vn-palette]) [role='option'] {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) [role='option'] {
 		cursor: default;
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
 
 	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
-		:is([data-vn-autocomplete], [data-vn-palette]) [role='option'] {
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) [role='option'] {
 			padding-block: 0.625rem;
 		}
 	}

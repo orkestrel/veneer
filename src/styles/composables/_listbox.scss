@@ -3,19 +3,21 @@
 // the first defined name wins. The paint partial ties both fills to the primary, so a pack that
 // retunes the primary moves the active option with every menu and list.
 @layer composables {
-	:is([data-vn-autocomplete], [data-vn-palette]) [role='option'][data-vn-active] {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
+		[role='option'][data-vn-active] {
 		color: var(--bs-dropdown-link-active-color, var(--bs-list-group-active-color));
 		background-color: var(--bs-dropdown-link-active-bg, var(--bs-list-group-active-bg));
 		border-color: var(--bs-list-group-active-border-color);
 	}
 
-	:is([data-vn-autocomplete], [data-vn-palette]) ::highlight(vn-match) {
+	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette]) ::highlight(vn-match) {
 		color: var(--bs-highlight-color);
 		background-color: var(--bs-highlight-bg);
 	}
 
 	@media (forced-colors: active) {
-		:is([data-vn-autocomplete], [data-vn-palette]) [role='option'][data-vn-active] {
+		:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette])
+			[role='option'][data-vn-active] {
 			color: HighlightText;
 			background-color: Highlight;
 			forced-color-adjust: none;

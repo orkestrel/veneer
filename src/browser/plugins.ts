@@ -12,6 +12,7 @@ import type {
 	SplitterOptions,
 	AutocompleteOptions,
 	PaletteOptions,
+	ComboboxOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -62,6 +63,7 @@ import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
+import { Combobox } from './Combobox.js'
 import { Registry } from './Registry.js'
 
 /**
@@ -595,7 +597,14 @@ export function createFullscreenPlugin(): PluginInterface<Fullscreen> {
 				for (const button of host.ownerDocument.querySelectorAll(
 					'button[command="--fullscreen"][commandfor]',
 				)) {
-					if (button instanceof HTMLButtonElement && button.commandForElement === host)
+					// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
+					// role, such as a palette option, keeps its own state.
+					const role = button.getAttribute('role')
+					if (
+						button instanceof HTMLButtonElement &&
+						button.commandForElement === host &&
+						(role === null || role === 'button')
+					)
 						button.setAttribute('aria-pressed', String(component.active))
 				}
 			},
@@ -837,5 +846,21 @@ export function createPalettePlugin(
 		create: (element, context) =>
 			new Palette(element, context, new Registry(element.ownerDocument).context(modals), options),
 		boot: { selector: '.modal[data-vn-palette]' },
+	})
+}
+
+/**
+ * Creates the combobox plugin without registering components or listeners.
+ * @param options - Refusal message, status wording, and selection hooks.
+ * @returns The frozen combobox plugin.
+ * @example
+ * createComboboxPlugin({ message: 'Choose a port from the list.' })
+ */
+export function createComboboxPlugin(options: ComboboxOptions = {}): PluginInterface<Combobox> {
+	return buildPlugin<Combobox>({
+		name: 'combobox',
+		is: (value): value is Combobox => isInstance(value, Combobox),
+		create: (element, context) => new Combobox(element, context, options),
+		boot: { selector: '[data-vn-combobox]' },
 	})
 }

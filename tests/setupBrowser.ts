@@ -7982,3 +7982,117 @@ export function renderPaletteFixture(options: PaletteFixtureOptions = {}): Palet
 		section: (slug: string) => requireValue(document.getElementById(`${key}-${slug}`)),
 	})
 }
+
+/**
+ * Renders one native `option` per port, carrying the port's value and showing its label.
+ * @param ports - Ports in author order.
+ * @param value - The value whose option carries `selected`. Default: none.
+ * @returns The option markup.
+ */
+export function renderComboboxOptions(
+	ports: ReadonlyArray<{ readonly label: string; readonly value: string }>,
+	value?: string,
+): string {
+	return ports
+		.map(
+			(port) =>
+				`<option value="${port.value}"${port.value === value ? ' selected' : ''}>${port.label}</option>`,
+		)
+		.join('')
+}
+
+/**
+ * Creates the caller-owned form document a combobox fixture's form binds: a `port` select over `LISTBOX_PORTS` and a `note` text field.
+ * @param port - The port field's `required` rule and default value. Default: optional with no default.
+ * @returns The form document.
+ */
+export function createPortFormDocument(
+	port: { readonly required?: boolean; readonly default?: string } = {},
+): FormInterface {
+	return createForm({
+		fields: [
+			{
+				name: 'port',
+				label: 'Destination port',
+				control: 'select',
+				choices: LISTBOX_PORTS.map(({ value, label }) => ({ value, label })),
+				...(port.default === undefined ? {} : { default: port.default }),
+				...(port.required === true ? { rule: { required: true } } : {}),
+			},
+			{ name: 'note', control: 'text' },
+		],
+	})
+}
+
+/** Configures the combobox fixture's container, select options, chosen value, and host marker. */
+export interface ComboboxFixtureOptions {
+	/** If `true`, a native form wraps the field and a following named note field; if `false`, a plain container does. Default: false. */
+	readonly form?: boolean
+	/** If `true`, the ports sit in one `optgroup` per sea; if `false`, the select is flat. Default: false. */
+	readonly groups?: boolean
+	/** If `true`, the select opens with a `Choose a port` option whose value is empty. Default: true. */
+	readonly blank?: boolean
+	/** If `true`, the select carries `required`. Default: false. */
+	readonly required?: boolean
+	/** Names the port the select's markup chooses with `selected`. Default: none. */
+	readonly value?: string
+	/** Names the host attribute. Default: `data-vn-combobox`. */
+	readonly marker?: string
+}
+
+/** Carries the connected combobox fixture and its parts. */
+export interface ComboboxFixture {
+	readonly root: HTMLElement
+	readonly label: HTMLLabelElement
+	readonly host: HTMLElement
+	readonly control: HTMLSelectElement
+	readonly input: HTMLInputElement
+	readonly frame: HTMLElement
+	readonly listbox: HTMLElement
+	readonly empty: HTMLElement
+	/** Names the following field: a named text input inside the form, or a button in a plain container. */
+	readonly next: HTMLElement
+}
+
+/**
+ * Renders a connected port combobox over `LISTBOX_PORTS`: a label for a native select, the hidden
+ * text input, and a `popover="manual"` frame with an empty listbox and a `No matching ports` row.
+ * @param options - Container, select options, chosen value, and host marker.
+ * @returns The fixture's parts; the caller removes `root`.
+ */
+export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): ComboboxFixture {
+	const key = `combobox-${crypto.randomUUID()}`
+	const ports = options.groups
+		? [...new Set(LISTBOX_PORTS.map(({ sea }) => sea))]
+				.map(
+					(sea) =>
+						`<optgroup label="${sea}">${renderComboboxOptions(
+							LISTBOX_PORTS.filter((port) => port.sea === sea),
+							options.value,
+						)}</optgroup>`,
+				)
+				.join('')
+		: renderComboboxOptions(LISTBOX_PORTS, options.value)
+	const blank = options.blank === false ? '' : '<option value="">Choose a port</option>'
+	const next =
+		options.form === true
+			? `<input class="form-control" name="note" aria-label="Note">`
+			: '<button type="button">Next field</button>'
+	const root = document.createElement(options.form === true ? 'form' : 'div')
+	root.innerHTML = `<label class="form-label" for="${key}">Destination port</label><div ${options.marker ?? 'data-vn-combobox'}><select class="form-select" id="${key}" name="port"${options.required === true ? ' required' : ''}>${blank}${ports}</select><input class="form-select" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" hidden><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"></div><p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p></div></div>${next}`
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('div'))
+	return Object.freeze({
+		root,
+		label: requireValue(root.querySelector('label')),
+		host,
+		control: requireValue(host.querySelector('select')),
+		input: requireValue(host.querySelector<HTMLInputElement>('input')),
+		frame: requireValue(host.querySelector<HTMLElement>('[popover]')),
+		listbox: requireValue(host.querySelector<HTMLElement>('[role="listbox"]')),
+		empty: requireValue(host.querySelector<HTMLElement>('[data-vn-empty]')),
+		next: requireValue(
+			root.lastElementChild instanceof HTMLElement ? root.lastElementChild : undefined,
+		),
+	})
+}
