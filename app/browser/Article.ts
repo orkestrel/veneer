@@ -1,5 +1,5 @@
 import type { PageInterface } from './types.js'
-import { Registry, createPopoverPlugin } from '@src/browser'
+import { Registry, TIP_EVENTS, createPopoverPlugin } from '@src/browser'
 
 /**
  * Composes the engineering journal page over the shared scope's scrollspy, popover, relative time,
@@ -66,13 +66,23 @@ export class Article implements PageInterface {
 	}
 
 	// A footnote stays open until its own trigger, Escape, or another click closes it, so one open
-	// footnote never hides the next.
+	// footnote never hides the next. A close that arrives while a footnote is still opening waits
+	// for the opening to finish and then hides it, so the person's request is kept, not dropped.
 	#dismiss(keep: Element | null): void {
 		const registry = new Registry(this.#stage.ownerDocument)
 		for (const trigger of this.#stage.querySelectorAll<HTMLElement>('[data-bs-toggle="popover"]')) {
 			if (trigger === keep) continue
 			const popover = registry.component(createPopoverPlugin(), trigger)
-			if (popover?.phase === 'shown') popover.hide()
+			if (popover === undefined) continue
+			if (popover.phase === 'shown') popover.hide()
+			else if (popover.phase === 'showing')
+				trigger.addEventListener(
+					TIP_EVENTS.popover.open,
+					() => {
+						if (popover.phase === 'shown') popover.hide()
+					},
+					{ once: true, signal: this.#lifetime.signal },
+				)
 		}
 	}
 }
