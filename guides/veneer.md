@@ -3610,9 +3610,10 @@ The contrast population is every rendered text and state mark the app authors: t
 the examples, the pages, figure chrome, the index, headings, leads, tables, and overlays, in every
 reached state, in both color modes, under Bootstrap's look and under One Half. Text must read 4.5:1
 and a non-text state mark 3:1. The population excludes, by name, the stock focus rings on Bootstrap
-component classes (library gap 16), disabled controls (library gap 18), the reference specimen
-interiors, whose isolation the reference proofs read, and the clipped skip link while it is
-unfocused. The
+component classes (library gap 16), disabled controls (library gap 18), the rest boundary of an
+unchecked check box or a form control, which Bootstrap's `--bs-border-color` draws under 3:1 in
+every look (library gap 41), the reference specimen interiors, whose isolation the reference proofs
+read, and the clipped skip link while it is unfocused. The
 `reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
 case measures Overview, every example, and every page in both modes; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).

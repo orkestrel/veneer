@@ -182,7 +182,7 @@ export const RECORDS_TEMPLATE = `
  <div class="col-auto"><button type="button" class="btn btn-secondary" data-record-clear>Clear</button></div>
  <div class="col-auto ms-auto"><button type="button" class="btn btn-secondary" data-record-reset>Reset</button></div>
 </div>
-<div class="border rounded-3 bg-body-tertiary p-2 p-md-3 mb-3">
+<div class="border rounded-3 bg-body p-2 p-md-3 mb-3">
  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
   <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-table-page><span class="form-check-label">Select this page</span></label>
   <span data-record-selected class="small me-md-auto">0 selected across pages</span>
