@@ -33,6 +33,7 @@ import {
 	moveTouchDrag,
 	renderListboxFixture,
 	createCodeErrorListener,
+	renderPaletteFixture,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -65,6 +66,8 @@ import {
 	createWake,
 	createWakePlugin,
 	createAutocompletePlugin,
+	createModalPlugin,
+	createPalettePlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent, cdp } from 'vitest/browser'
@@ -2368,6 +2371,44 @@ it('boots marked autocomplete hosts and reports a refused anatomy without stoppi
 		scope.destroy()
 		expect(component?.destroyed).toBe(true)
 		expect(valid.input.hasAttribute('role')).toBe(false)
+	} finally {
+		scope.destroy()
+		window.removeEventListener('error', listener, { capture: true })
+		root.remove()
+	}
+})
+
+it('boots marked palette hosts over their modals and reports a second shortcut claim without stopping boot', () => {
+	const first = renderPaletteFixture()
+	const second = renderPaletteFixture()
+	const unmarked = renderPaletteFixture()
+	unmarked.host.removeAttribute('data-vn-palette')
+	const root = document.createElement('section')
+	root.append(first.root, second.root, unmarked.root)
+	document.body.append(root)
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const listener = createCodeErrorListener('PALETTE_KEY', errors.handler)
+	window.addEventListener('error', listener, { capture: true })
+	const scope = createVeneer(root, { plugins: [createPalettePlugin({ key: 'k' })] })
+	try {
+		expect(errors.count).toBe(1)
+		const registry = new Registry(document)
+		const component = registry.component(createPalettePlugin(), first.host)
+		expect(component?.input).toBe(first.input)
+		expect(component?.modal).toBe(registry.component(createModalPlugin(), first.host))
+		expect(first.input.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
+		for (const fixture of [second, unmarked]) {
+			expect(registry.component(createPalettePlugin(), fixture.host)).toBeUndefined()
+			expect(registry.component(createModalPlugin(), fixture.host)).toBeUndefined()
+			expect(fixture.input.hasAttribute('role')).toBe(false)
+		}
+		const late = renderPaletteFixture()
+		root.append(late.root)
+		expect(registry.component(createPalettePlugin(), late.host)).toBeUndefined()
+		scope.destroy()
+		expect(component?.destroyed).toBe(true)
+		expect(component?.modal.destroyed).toBe(true)
+		expect(first.input.hasAttribute('aria-keyshortcuts')).toBe(false)
 	} finally {
 		scope.destroy()
 		window.removeEventListener('error', listener, { capture: true })

@@ -11,6 +11,7 @@ import type {
 	IntakeOptions,
 	SplitterOptions,
 	AutocompleteOptions,
+	PaletteOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -32,6 +33,7 @@ import {
 	FULLSCREEN_EVENTS,
 	WAKE_EVENTS,
 	DRAG_DEFAULTS,
+	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
 import { Drag } from './Drag.js'
@@ -59,6 +61,8 @@ import { isTableBindingError } from '@orkestrel/table/browser'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
+import { Palette } from './Palette.js'
+import { Registry } from './Registry.js'
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -809,5 +813,29 @@ export function createAutocompletePlugin(
 		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
 		create: (element, context) => new Autocomplete(element, context, options),
 		boot: { selector: '[data-vn-autocomplete]' },
+	})
+}
+
+/**
+ * Creates the command palette plugin without registering components or listeners.
+ * @remarks
+ * Each booted palette borrows the live modal on its host through the document registry, or
+ * constructs one there that it destroys with itself. A `key` in the shared options claims the
+ * shortcut for the first booted palette only; a second host reports `PALETTE_KEY` and stays inert.
+ * @param options - Shortcut key, status wording, and activation hooks.
+ * @returns The frozen palette plugin.
+ * @example
+ * createPalettePlugin({ key: 'k' })
+ */
+export function createPalettePlugin(
+	options: PaletteOptions = PALETTE_DEFAULTS,
+): PluginInterface<Palette> {
+	const modals = createModalPlugin()
+	return buildPlugin<Palette>({
+		name: 'palette',
+		is: (value): value is Palette => isInstance(value, Palette),
+		create: (element, context) =>
+			new Palette(element, context, new Registry(element.ownerDocument).context(modals), options),
+		boot: { selector: '.modal[data-vn-palette]' },
 	})
 }

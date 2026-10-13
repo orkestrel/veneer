@@ -30,14 +30,15 @@
 		overscroll-behavior: contain;
 	}
 
-	[data-vn-autocomplete] [role='option'] {
+	// The palette's options share the pointer guard and the touch target; its list is in flow.
+	:is([data-vn-autocomplete], [data-vn-palette]) [role='option'] {
 		cursor: default;
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
 
 	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
-		[data-vn-autocomplete] [role='option'] {
+		:is([data-vn-autocomplete], [data-vn-palette]) [role='option'] {
 			padding-block: 0.625rem;
 		}
 	}

@@ -31,6 +31,8 @@ import type {
 	SplitterOptions,
 	AutocompleteEventMap,
 	AutocompleteOptions,
+	PaletteEventMap,
+	PaletteOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -455,3 +457,14 @@ export const AUTOCOMPLETE_DEFAULTS: AutocompleteOptions = Object.freeze({})
 
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
 export const LISTBOX_SETTLE = 500
+
+/** Maps palette hooks to their wire events. */
+export const PALETTE_EVENTS: Readonly<Record<keyof PaletteEventMap, string>> = Object.freeze({
+	select: 'select.vn.palette',
+})
+
+/** Supplies palette options with no shortcut, the default status sentence, and no initial hooks. */
+export const PALETTE_DEFAULTS: PaletteOptions = Object.freeze({})
+
+/** Sets how many chosen options a palette's recent group lists, most recent first. */
+export const PALETTE_RECENT = 5

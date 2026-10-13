@@ -208,17 +208,24 @@
 					></div>
 					<div class="mb-3">
 						<label class="form-label" for="mail-compose-to">To (required)</label>
-						<input
-							class="form-control"
-							id="mail-compose-to"
-							name="to"
-							type="text"
-							inputmode="email"
-							autocomplete="off"
-							spellcheck="false"
-							aria-required="true"
-							maxlength="254"
-						/>
+						<div data-vn-autocomplete data-mail-recipient>
+							<input
+								class="form-control"
+								id="mail-compose-to"
+								name="to"
+								type="text"
+								inputmode="email"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								enterkeyhint="next"
+								aria-required="true"
+								maxlength="254"
+							/>
+							<div class="dropdown-menu" popover="manual">
+								<div role="listbox" aria-label="Contacts" data-mail-contacts></div>
+							</div>
+						</div>
 						<div class="text-break" data-mail-feedback="to"></div>
 					</div>
 					<div class="mb-3">

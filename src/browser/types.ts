@@ -3241,3 +3241,63 @@ export interface AutocompleteOptions {
 	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
 	readonly on?: ComponentHooks<AutocompleteEventMap>
 }
+
+/**
+ * Describes a command palette: a filtered list of actions inside the engine's Bootstrap modal.
+ *
+ * @remarks
+ * The palette borrows the host's live modal or constructs and owns one. Opening empties the query, lists every option with the first active, and focuses the input. An activation hides the modal, returns focus to the element focused before it opened, and then clicks the option, so a link navigates, a `button` with `command` and `commandfor` runs its invoker command, and any other option reaches its own click listener.
+ *
+ * @example
+ * ```ts
+ * function open(palette: PaletteInterface): void {
+ * 	if (palette.modal.phase === 'hidden') palette.modal.show()
+ * }
+ * ```
+ */
+export interface PaletteInterface extends ComponentInterface {
+	/** Returns the borrowed or owned modal that shows the palette. */
+	readonly modal: ModalInterface
+	/** Returns the borrowed text-like input. */
+	readonly input: HTMLInputElement
+	/** Returns the `[role="listbox"]` element. */
+	readonly listbox: HTMLElement
+	/** Returns the active option, absent when none is active. */
+	readonly active: HTMLElement | undefined
+	/**
+	 * Activates an option through the cancelable select event, after the modal hides.
+	 * @param option - Enabled option of this palette's listbox, or a recent copy of one.
+	 * @returns True if the modal began hiding toward the activation; false when the palette is not shown, the option is refused, or the select event or the modal's hide is prevented.
+	 */
+	select(option: HTMLElement): boolean
+}
+
+/**
+ * Maps palette hooks to the events their wire names dispatch.
+ *
+ * @example
+ * ```ts
+ * type Select = PaletteEventMap['select']
+ * ```
+ */
+export interface PaletteEventMap {
+	/** Proposes an activation before the modal hides; prevention keeps the palette open. The detail names the source option, never a recent copy. */
+	readonly select: ComponentEvent<ListboxSelection>
+}
+
+/**
+ * Configures the palette's shortcut, status sentence, and initial hooks.
+ *
+ * @example
+ * ```ts
+ * const options: PaletteOptions = { key: 'k' }
+ * ```
+ */
+export interface PaletteOptions {
+	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document. Default: no shortcut. */
+	readonly key?: string
+	/** Supplies the status sentence. Default: `describeListboxCount`. */
+	readonly describe?: ListboxDescribeHandler
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<PaletteEventMap>
+}

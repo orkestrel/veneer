@@ -108,6 +108,69 @@ describe('listbox composables', () => {
 		)
 	})
 
+	it('paints a palette option with the active tokens of its dropdown menu or list group at 4.5:1 in light, dark, One Half light, and One Half dark', () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<section><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Board</div></div><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div><div role="option" class="list-group-item">Records</div></div></div><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Outside</div></div></section>',
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const [menu, list, idle, outside] = Array.from(
+			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
+		)
+		const readings: unknown[] = []
+		for (const pack of ['', 'one-half']) {
+			surface.setAttribute('data-vn-theme', pack === '' ? 'default' : pack)
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-bs-theme', mode)
+				const reading: unknown[] = [pack, mode]
+				for (const [option, prefix] of [
+					[requireValue(menu), '--bs-dropdown-link-active'],
+					[requireValue(list), '--bs-list-group-active'],
+				] as const) {
+					const ink = requireValue(parseColor(readStyle(option, 'color')))
+					const fill = requireValue(parseColor(readStyle(option, 'background-color')))
+					reading.push(
+						matchesColor(ink, readToken(option, `${prefix}-color`)),
+						matchesColor(fill, readToken(option, `${prefix}-bg`)),
+						matchesColor(fill, readToken(option, '--bs-primary')),
+						measureContrast(ink, fill) >= 4.5,
+					)
+				}
+				const border = requireValue(parseColor(readStyle(requireValue(list), 'border-top-color')))
+				const rest = requireValue(parseColor(readStyle(requireValue(idle), 'background-color')))
+				const bare = requireValue(parseColor(readStyle(requireValue(outside), 'background-color')))
+				reading.push(
+					matchesColor(
+						border,
+						readToken(requireValue(list), '--bs-list-group-active-border-color'),
+					),
+					matchesColor(rest, readToken(requireValue(idle), '--bs-list-group-bg')),
+					matchesColor(bare, readToken(requireValue(outside), '--bs-list-group-bg')),
+					matchesColor(bare, readToken(requireValue(outside), '--bs-list-group-active-bg')),
+				)
+				readings.push(reading)
+			}
+		}
+		expect(readings).toEqual(
+			['', 'one-half'].flatMap((pack) =>
+				['light', 'dark'].map((mode) => [
+					pack,
+					mode,
+					...[true, true, true, true],
+					...[true, true, true, true],
+					true,
+					true,
+					true,
+					false,
+				]),
+			),
+		)
+	})
+
 	it('paints the active option in Highlight under forced colors while a background-only control loses its mark', async () => {
 		teardown.add(() => releaseMedia())
 		const dependency = adoptSheet(bootstrap)
@@ -117,18 +180,22 @@ describe('listbox composables', () => {
 		const changed = adoptSheet(control)
 		teardown.add(() => changed.release())
 		const fixture = render(
-			'<div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div></div></div>',
+			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" data-vn-active>Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" data-vn-active>Files</div></div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
-		const option = requireValue(fixture.querySelector<HTMLElement>('[data-vn-active]'))
+		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[data-vn-active]'))
+		expect(options).toHaveLength(2)
 		await stageMedia({ forced: true })
-		expect(parseColor(readStyle(option, 'background-color'))).not.toEqual(
-			parseCSSColor('Highlight'),
-		)
+		for (const option of options)
+			expect(parseColor(readStyle(option, 'background-color'))).not.toEqual(
+				parseCSSColor('Highlight'),
+			)
 		changed.release()
 		const correct = adoptSheet(styles)
 		teardown.add(() => correct.release())
-		expect(parseColor(readStyle(option, 'background-color'))).toEqual(parseCSSColor('Highlight'))
-		expect(parseColor(readStyle(option, 'color'))).toEqual(parseCSSColor('HighlightText'))
+		for (const option of options) {
+			expect(parseColor(readStyle(option, 'background-color'))).toEqual(parseCSSColor('Highlight'))
+			expect(parseColor(readStyle(option, 'color'))).toEqual(parseCSSColor('HighlightText'))
+		}
 	})
 })

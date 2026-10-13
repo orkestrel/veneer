@@ -162,13 +162,16 @@ describe('listbox surfaces', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			`<div data-vn-autocomplete><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}<div role="option" class="dropdown-item d-flex">Bremerhaven</div></div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Outside</div></div>`,
+			`<div data-vn-autocomplete><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}<div role="option" class="dropdown-item d-flex">Bremerhaven</div></div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Outside</div></div><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="listbox" aria-label="Actions"><div role="option" class="dropdown-item">Palette</div></div></div></div>`,
 		)
 		teardown.add(() => fixture.remove())
 		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
 		const [inside, , flexed] = Array.from(frame.querySelectorAll<HTMLElement>('[role="option"]'))
 		const outside = requireValue(
 			fixture.querySelector<HTMLElement>('.position-static .dropdown-item'),
+		)
+		const palette = requireValue(
+			fixture.querySelector<HTMLElement>('[data-vn-palette] [role="option"]'),
 		)
 		frame.showPopover()
 		const readings: unknown[] = []
@@ -178,13 +181,15 @@ describe('listbox surfaces', () => {
 				target,
 				requireValue(inside).getBoundingClientRect().height,
 				outside.getBoundingClientRect().height,
+				palette.getBoundingClientRect().height,
 				readStyle(requireValue(inside), 'cursor'),
 				readStyle(requireValue(inside), 'user-select'),
+				readStyle(palette, 'cursor'),
 			])
 		}
 		expect(readings).toEqual([
-			[390, 44, 32, 'default', 'none'],
-			[1280, 32, 32, 'default', 'none'],
+			[390, 44, 32, 44, 'default', 'none', 'default'],
+			[1280, 32, 32, 32, 'default', 'none', 'default'],
 		])
 		requireValue(flexed).hidden = true
 		expect(readStyle(requireValue(flexed), 'display')).toBe('flex')

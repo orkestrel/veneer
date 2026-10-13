@@ -1,5 +1,6 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
+	AutocompleteInterface,
 	ModalInterface,
 	OffcanvasInterface,
 	TimeInterface,
@@ -11,13 +12,14 @@ import { Form } from '@orkestrel/form'
 import {
 	MODAL_EVENTS,
 	OFFCANVAS_EVENTS,
+	createAutocomplete,
 	createModal,
 	createOffcanvas,
 	createTime,
 	createToast,
 	createVeneerForm,
 } from '@src/browser'
-import { ACCESS_ACCOUNT, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
+import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement } from './helpers.js'
 
@@ -29,7 +31,9 @@ import { buildElement } from './helpers.js'
  * unread badges, and the Flagged view derive from that copy. The folders and reader are
  * `offcanvas-lg` panels that this controller creates directly; below `lg` choosing a message
  * shows the reader as a drawer, and closing it returns focus to the chosen message. Compose
- * binds a fresh `Form` each time the dialog opens and releases it when the dialog closes.
+ * binds a fresh `Form` each time the dialog opens and releases it when the dialog closes. The To
+ * field suggests the correspondents in `MAIL_CONTACTS` and admits any address; the field is
+ * created once with the dialog and destroyed with the page.
  */
 export class Mail implements PageInterface {
 	readonly #stage: HTMLElement
@@ -58,6 +62,7 @@ export class Mail implements PageInterface {
 	readonly #folders: OffcanvasInterface
 	readonly #drawer: OffcanvasInterface
 	readonly #modal: ModalInterface
+	readonly #recipient: AutocompleteInterface
 	readonly #toast: ToastInterface
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLButtonElement>()
@@ -147,6 +152,8 @@ export class Mail implements PageInterface {
 		const status = stage.querySelector<HTMLOutputElement>('output[data-mail-status]')
 		const dialog = stage.querySelector<HTMLElement>('[data-mail-modal]')
 		const form = stage.querySelector<HTMLFormElement>('form[data-mail-form]')
+		const recipient = stage.querySelector<HTMLElement>('[data-mail-recipient]')
+		const contacts = stage.querySelector<HTMLElement>('[data-mail-contacts]')
 		const toast = stage.querySelector<HTMLElement>('[data-mail-toast]')
 		const receipt = stage.querySelector<HTMLElement>('[data-mail-receipt]')
 		const undo = stage.querySelector<HTMLButtonElement>('button[data-mail-undo]')
@@ -172,6 +179,8 @@ export class Mail implements PageInterface {
 			status === null ||
 			dialog === null ||
 			form === null ||
+			recipient === null ||
+			contacts === null ||
 			toast === null ||
 			receipt === null ||
 			undo === null
@@ -226,6 +235,10 @@ export class Mail implements PageInterface {
 		this.#folders = createOffcanvas(folders)
 		this.#drawer = createOffcanvas(reader)
 		this.#modal = createModal(dialog)
+		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
+		this.#recipient = createAutocomplete(recipient, {
+			describe: (count, query) => this.#describe(count, query),
+		})
 		this.#toast = createToast(toast, { dismiss: { automatic: false } })
 		const settings = { signal: this.#lifetime.signal }
 		stage.addEventListener('click', (event) => this.#act(event), settings)
@@ -280,6 +293,7 @@ export class Mail implements PageInterface {
 		this.#clock = undefined
 		this.#folders.destroy()
 		this.#drawer.destroy()
+		this.#recipient.destroy()
 		this.#modal.destroy()
 		this.#toast.destroy()
 		this.#filed = undefined
@@ -424,6 +438,24 @@ export class Mail implements PageInterface {
 	// Names the message count in the result sentence.
 	#noun(count: number): string {
 		return count === 1 ? 'message' : 'messages'
+	}
+
+	// The name leads and the address follows on its own line; a pick writes the address.
+	#contact(contact: Pick<MailMessage, 'sender' | 'email'>): HTMLElement {
+		const document = this.#stage.ownerDocument
+		const option = buildElement(document, 'div', 'dropdown-item', contact.sender)
+		option.setAttribute('role', 'option')
+		option.dataset.vnValue = contact.email
+		option.dataset.vnLabel = contact.sender
+		option.append(' ', buildElement(document, 'span', 'd-block small', contact.email))
+		return option
+	}
+
+	// Counts the contacts the typed text matches; a blank field says nothing.
+	#describe(count: number, query: string): string {
+		if (query.trim() === '') return ''
+		if (count === 0) return 'No matching contacts'
+		return count === 1 ? '1 contact' : `${count} contacts`
 	}
 
 	#read(): void {

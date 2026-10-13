@@ -1,0 +1,53 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="autocomplete-ports-title">
+			<div class="card-body">
+				<label class="form-label" for="autocomplete-port">Destination port</label>
+				<div data-vn-autocomplete>
+					<input
+						class="form-control"
+						id="autocomplete-port"
+						type="text"
+						inputmode="text"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						enterkeyhint="done"
+					/>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Ports">
+							<div role="option" class="dropdown-item" data-vn-value="gdansk">Gdańsk</div>
+							<div role="option" class="dropdown-item" data-vn-value="gdynia">Gdynia</div>
+							<div role="option" class="dropdown-item" data-vn-value="szczecin">Szczecin</div>
+							<div role="option" class="dropdown-item" data-vn-value="swinoujscie">Świnoujście</div>
+							<div role="option" class="dropdown-item" data-vn-value="klaipeda">Klaipėda</div>
+							<div role="option" class="dropdown-item" data-vn-value="riga">Rīga</div>
+							<div role="option" class="dropdown-item" data-vn-value="tallinn">Tallinn</div>
+							<div role="option" class="dropdown-item" data-vn-value="kiel">Kiel</div>
+							<div role="option" class="dropdown-item" data-vn-value="goteborg">Göteborg</div>
+							<div role="option" class="dropdown-item" data-vn-value="arhus">Århus</div>
+							<div role="option" class="dropdown-item" data-vn-value="aalborg">Aalborg</div>
+							<div role="option" class="dropdown-item" data-vn-value="hamburg">Hamburg</div>
+							<div role="option" class="dropdown-item" data-vn-value="bremerhaven">Bremerhaven</div>
+							<div role="option" class="dropdown-item" data-vn-value="rotterdam">Rotterdam</div>
+							<div role="option" class="dropdown-item" data-vn-value="antwerp">Antwerp</div>
+							<div role="option" class="dropdown-item" data-vn-value="felixstowe">Felixstowe</div>
+						</div>
+					</div>
+				</div>
+				<output
+					class="d-block small text-body-secondary mt-2"
+					aria-live="polite"
+					aria-label="Port status"
+				></output>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="autocomplete-ports-title" class="d-block fw-semibold">Port suggestions</span>
+				<span class="d-block text-body-secondary"
+					>Type part of a port name, with or without accents. A pick writes the port's code into the
+					field; any other text stays as you typed it.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

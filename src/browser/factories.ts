@@ -47,6 +47,8 @@ import type {
 	SplitterOptions,
 	AutocompleteInterface,
 	AutocompleteOptions,
+	PaletteInterface,
+	PaletteOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -68,6 +70,7 @@ import {
 	TIME_DEFAULTS,
 	WAKE_DEFAULTS,
 	AUTOCOMPLETE_DEFAULTS,
+	PALETTE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
 import { Drag } from './Drag.js'
@@ -95,6 +98,7 @@ import {
 	createIntakePlugin,
 	createSplitterPlugin,
 	createAutocompletePlugin,
+	createPalettePlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -106,6 +110,7 @@ import { VeneerError } from '../core/errors.js'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
 import { Autocomplete } from './Autocomplete.js'
+import { Palette } from './Palette.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -599,5 +604,27 @@ export function createAutocomplete(
 		element,
 		options,
 		(context) => new Autocomplete(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered command palette for a modal host.
+ * @param element - Marked `.modal[data-vn-palette]` host.
+ * @param options - Initial shortcut key, status wording, and hooks, applied when configuring the lifetime.
+ * @returns The host's live palette.
+ * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
+ * @example
+ * createPalette(host, { key: 'k' }).modal.show()
+ */
+export function createPalette(
+	element: HTMLElement,
+	options: PaletteOptions = PALETTE_DEFAULTS,
+): PaletteInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createPalettePlugin(),
+		element,
+		options,
+		(context) => new Palette(element, context, registry.context(createModalPlugin()), options),
 	)
 }

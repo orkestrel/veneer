@@ -304,143 +304,152 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
-| Name                         | Kind      | Summary                                                                                                                            |
-| ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Copier`                     | class     | Owns a host's cancelable clipboard writes and result notifications.                                                                |
-| `CopierInterface`            | interface | Describes a host whose text can be copied to the clipboard.                                                                        |
-| `CopierOptions`              | interface | Configures the initial copy and result hooks.                                                                                      |
-| `CopierEventMap`             | interface | Maps copy notifications to their payloads.                                                                                         |
-| `COPIER_EVENTS`              | const     | Maps copy hooks to their wire events.                                                                                              |
-| `COPIER_DEFAULTS`            | const     | Supplies copy options with no initial hooks.                                                                                       |
-| `createCopier`               | function  | Creates or returns the registered copy controller for a text host.                                                                 |
-| `createCopierPlugin`         | function  | Creates the copy plugin without registering components or listeners.                                                               |
-| `Drag`                       | class     | Owns a list's native drag session, cancelable moves, and position announcement.                                                    |
-| `DragInterface`              | interface | Describes a list controller that receives native pointer and keyboard input.                                                       |
-| `DragOptions`                | interface | Configures sortable-list ownership and initial hooks.                                                                              |
-| `DragSelectionHandler`       | type      | Resolves the source host's selected direct children at session preparation.                                                        |
-| `DragOutcome`                | type      | Names the verified terminal state of an admitted drag.                                                                             |
-| `DragSession`                | interface | Captures immutable source membership before admission.                                                                             |
-| `DragProposal`               | interface | Describes one proposed move of ordered stable-keyed members between model-owned lists.                                             |
-| `DragCommitHandler`          | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order.                                        |
-| `readDragKeys`               | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                                                       |
-| `DragEventMap`               | interface | Maps sortable-list notifications to their payloads.                                                                                |
-| `DragSlotInput`              | interface | Supplies ordered item geometry and a pointer for slot resolution.                                                                  |
-| `DragSlotResult`             | interface | Describes an insertion among the remaining items and its adjacent physical edge.                                                   |
-| `findSlot`                   | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM.                                              |
-| `DragScrollInput`            | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.                                                     |
-| `DragScrollResult`           | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                                                             |
-| `computeScroll`              | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.                                                |
-| `DRAG_EVENTS`                | const     | Maps sortable-list hooks to their wire events.                                                                                     |
-| `DRAG_DEFAULTS`              | const     | Supplies sortable-list options with no initial hooks.                                                                              |
-| `DRAG_SLOP`                  | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts.                                              |
-| `DRAG_SCROLL`                | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.                                                  |
-| `createDrag`                 | function  | Creates or returns the registered sortable-list controller for a host.                                                             |
-| `createDragPlugin`           | function  | Creates the sortable-list plugin without registering components or listeners.                                                      |
-| `Fullscreen`                 | class     | Owns a host's cancelable fullscreen requests and platform notifications.                                                           |
-| `FullscreenInterface`        | interface | Describes a host's platform fullscreen session.                                                                                    |
-| `FullscreenOptions`          | interface | Configures the initial fullscreen hooks.                                                                                           |
-| `FullscreenEventMap`         | interface | Maps fullscreen notifications to their payloads.                                                                                   |
-| `FULLSCREEN_EVENTS`          | const     | Maps fullscreen hooks to their wire events.                                                                                        |
-| `FULLSCREEN_DEFAULTS`        | const     | Supplies fullscreen options with no initial hooks.                                                                                 |
-| `createFullscreen`           | function  | Creates or returns the registered fullscreen controller for a host.                                                                |
-| `createFullscreenPlugin`     | function  | Creates the fullscreen plugin without registering components or listeners.                                                         |
-| `Time`                       | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.                                                            |
-| `TimeInterface`              | interface | Describes a host whose text follows its datetime attribute.                                                                        |
-| `TimeOptions`                | interface | Configures the initial relative-time hooks.                                                                                        |
-| `TimeEventMap`               | interface | Maps relative-time notifications to their payloads.                                                                                |
-| `TIME_EVENTS`                | const     | Maps relative-time hooks to their wire events.                                                                                     |
-| `TIME_DEFAULTS`              | const     | Supplies relative-time options with no initial hooks.                                                                              |
-| `createTime`                 | function  | Creates or returns the registered relative-time controller for a host.                                                             |
-| `createTimePlugin`           | function  | Creates the relative-time plugin without registering components or listeners.                                                      |
-| `VeneerForm`                 | class     | Presents a native form binding with Bootstrap feedback and unsaved departure protection.                                           |
-| `VeneerFormInterface`        | interface | Presents a borrowed form document through its native binding and Bootstrap feedback.                                               |
-| `VeneerFormOptions`          | interface | Configures native form binding, departure protection, and dirtiness notifications.                                                 |
-| `VeneerFormEventMap`         | interface | Maps form dirtiness transitions to their notifications.                                                                            |
-| `VeneerFormDocumentHandler`  | type      | Resolves the explicit document borrowed by an admitted native form.                                                                |
-| `FORM_EVENTS`                | const     | Maps unsaved-changes hooks to their wire events.                                                                                   |
-| `FORM_DEFAULTS`              | const     | Supplies unsaved-changes options with no initial hooks.                                                                            |
-| `createVeneerForm`           | function  | Creates or returns the registered Bootstrap adapter for a borrowed form document.                                                  |
-| `createFormPlugin`           | function  | Creates the form presentation plugin with an explicit document resolver.                                                           |
-| `VeneerTable`                | class     | Presents a native table binding with Bootstrap selection and cancelable sort notifications.                                        |
-| `VeneerTableInterface`       | interface | Presents a borrowed table document through its native binding and Bootstrap selection.                                             |
-| `VeneerTableEventMap`        | interface | Maps native sort requests, rendered selection, and failures to DOM notifications.                                                  |
-| `VeneerTableOptions`         | interface | Configures native table binding and presentation notifications.                                                                    |
-| `VeneerTableDocumentHandler` | type      | Resolves the explicit document borrowed by an admitted native table.                                                               |
-| `TABLE_EVENTS`               | const     | Maps native table hooks to their wire events.                                                                                      |
-| `TABLE_DEFAULTS`             | const     | Supplies column sorting options with no initial hooks.                                                                             |
-| `createVeneerTable`          | function  | Creates or returns the registered Bootstrap adapter for a borrowed table document.                                                 |
-| `createTablePlugin`          | function  | Creates the table presentation plugin with an explicit document resolver.                                                          |
-| `VeneerClassState`           | interface | Records authored and projected class membership without owning unrelated presentation.                                             |
-| `projectVeneerClasses`       | function  | Projects class membership while retaining the authored state of each owned class.                                                  |
-| `restoreVeneerClasses`       | function  | Restores only class membership still carrying the adapter's last projection.                                                       |
-| `Wake`                       | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                                                          |
-| `WakeInterface`              | interface | Describes a host's screen wake lock and retained intent.                                                                           |
-| `WakeOptions`                | interface | Configures the initial screen wake lock hooks.                                                                                     |
-| `WakeEventMap`               | interface | Maps screen wake lock notifications to their payloads.                                                                             |
-| `WAKE_EVENTS`                | const     | Maps screen wake lock hooks to their wire events.                                                                                  |
-| `WAKE_DEFAULTS`              | const     | Supplies screen wake lock options with no initial hooks.                                                                           |
-| `createWake`                 | function  | Creates or returns the registered screen wake lock controller for a host.                                                          |
-| `createWakePlugin`           | function  | Creates the screen wake lock plugin without registering components or listeners.                                                   |
-| `Intake`                     | class     | Owns atomic file admission from a contained native input and external file drops.                                                  |
-| `IntakeInterface`            | interface | Describes atomic delivery from a contained native file input or file drop.                                                         |
-| `IntakeBatch`                | interface | Carries an ordered immutable snapshot of native file references.                                                                   |
-| `IntakeIssue`                | interface | Describes a batch or indexed file admission failure.                                                                               |
-| `IntakeOptions`              | interface | Configures file metadata limits and admission hooks.                                                                               |
-| `IntakeEventMap`             | interface | Maps file admission proposals, deliveries, and atomic refusals.                                                                    |
-| `IntakeSnapshot`             | interface | Carries the immutable native validation constraints of one batch.                                                                  |
-| `IntakePayload`              | interface | Carries synchronously read file-drop payloads and unreadable-entry issues.                                                         |
-| `INTAKE_EVENTS`              | const     | Maps file admission hooks to their wire events.                                                                                    |
-| `INTAKE_MIME`                | const     | Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.                                              |
-| `createIntake`               | function  | Creates or returns the registered intake for an explicit borrowed native input.                                                    |
-| `createIntakePlugin`         | function  | Creates the intake plugin with exact native-input id resolution.                                                                   |
-| `parseIntakeAccept`          | function  | Parses native accept tokens while refusing malformed nonempty restrictions.                                                        |
-| `readIntakeSnapshot`         | function  | Reads a file input's authoritative constraints for one atomic batch.                                                               |
-| `hasIntakeFiles`             | function  | Recognizes declared file transfers without claiming text or unidentified drags.                                                    |
-| `readIntakePayload`          | function  | Reads native drop files synchronously and records unreadable file entries.                                                         |
-| `auditIntakeFiles`           | function  | Audits native file metadata against one immutable batch constraint snapshot.                                                       |
-| `Splitter`                   | class     | Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback.                                              |
-| `SplitterInterface`          | interface | Describes an explicit paired-pane separator and its lifetime.                                                                      |
-| `SplitterOptions`            | interface | Configures pane bounds, physical axis, collapse, and hooks.                                                                        |
-| `SplitterChange`             | interface | Carries one proposed or committed pane percentage transition.                                                                      |
-| `SplitterEventMap`           | interface | Maps captured gesture and pane transition notifications.                                                                           |
-| `SplitterAnatomy`            | interface | Carries validated direct paired-pane anatomy.                                                                                      |
-| `SplitterGeometry`           | interface | Carries physical pane geometry used by one captured gesture.                                                                       |
-| `SplitterGesture`            | interface | Carries a captured pointer's starting size and physical geometry.                                                                  |
-| `SPLITTER_EVENTS`            | const     | Maps pane interaction hooks to their wire events.                                                                                  |
-| `SPLITTER_DEFAULTS`          | const     | Supplies expanded pane bounds and physical interaction defaults.                                                                   |
-| `createSplitter`             | function  | Creates or returns the registered paired-pane separator engine.                                                                    |
-| `createSplitterPlugin`       | function  | Creates the paired-pane plugin without registering components or listeners.                                                        |
-| `readSplitterAnatomy`        | function  | Validates the direct pane markers, primary identity, and authored separator name.                                                  |
-| `readSplitterGeometry`       | function  | Measures physical pane space and placement independently of logical direction.                                                     |
-| `EngineProjection`           | interface | Records authored and latest projected values of an owned DOM property.                                                             |
-| `emitEngineEvent`            | function  | Emits an engine event with explicit cancellation semantics and frozen detail.                                                      |
-| `projectEngineProperty`      | function  | Projects one DOM property while retaining its authored value and priority.                                                         |
-| `restoreEngineProperties`    | function  | Restores each property only while it still matches the latest projection.                                                          |
-| `Listbox`                    | class     | Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence. |
-| `ListboxInterface`           | interface | Describes the input-driven listbox every listbox kind composes.                                                                    |
-| `ListboxOptions`             | interface | Configures the shared listbox engine.                                                                                              |
-| `ListboxAnatomy`             | interface | Carries the validated parts of one input-driven listbox.                                                                           |
-| `ListboxOption`              | interface | Carries one option's submitted value and displayed label.                                                                          |
-| `ListboxRange`               | interface | Carries one matched span in source text indices, end exclusive.                                                                    |
-| `ListboxFolding`             | interface | Carries folded text and the source index of each folded code unit.                                                                 |
-| `ListboxSelection`           | interface | Carries one proposed or committed option choice.                                                                                   |
-| `ListboxSelectHandler`       | type      | Receives a commit request from Enter, Tab on a popup, a click, or a tap.                                                           |
-| `ListboxDescribeHandler`     | type      | Returns the polite status sentence for a filter result; an empty string announces nothing.                                         |
-| `ListboxShowHandler`         | type      | Decides whether typed text shows the list, given the enabled match count and the query.                                            |
-| `LISTBOX_SETTLE`             | const     | Sets the milliseconds a listbox waits after its last filter before writing the status sentence.                                    |
-| `computeFolding`             | function  | Folds text per code point for listbox matching and keeps the source index of each folded unit.                                     |
-| `computeMatch`               | function  | Matches every whitespace-separated query token as a folded substring of the text, in any order.                                    |
-| `readListboxOption`          | function  | Reads one option's value and label from its markers or its text.                                                                   |
-| `readListboxAnatomy`         | function  | Reads and validates the host, input, frame, listbox, and empty row of one listbox field.                                           |
-| `describeListboxCount`       | function  | Describes a filter result as the default polite status sentence.                                                                   |
-| `Autocomplete`               | class     | Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads.                        |
-| `AutocompleteInterface`      | interface | Describes a free-text field whose suggestions show in a popup listbox.                                                             |
-| `AutocompleteOptions`        | interface | Configures the autocomplete's status sentence and initial hooks.                                                                   |
-| `AutocompleteEventMap`       | interface | Maps autocomplete hooks to the events their wire names dispatch.                                                                   |
-| `AUTOCOMPLETE_EVENTS`        | const     | Maps autocomplete hooks to their wire events.                                                                                      |
-| `AUTOCOMPLETE_DEFAULTS`      | const     | Supplies autocomplete options with the default status sentence and no initial hooks.                                               |
-| `createAutocomplete`         | function  | Creates or returns the registered autocomplete for a free-text field and its suggestion popup.                                     |
-| `createAutocompletePlugin`   | function  | Creates the autocomplete plugin without registering components or listeners.                                                       |
+| Name                         | Kind      | Summary                                                                                                                                        |
+| ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Copier`                     | class     | Owns a host's cancelable clipboard writes and result notifications.                                                                            |
+| `CopierInterface`            | interface | Describes a host whose text can be copied to the clipboard.                                                                                    |
+| `CopierOptions`              | interface | Configures the initial copy and result hooks.                                                                                                  |
+| `CopierEventMap`             | interface | Maps copy notifications to their payloads.                                                                                                     |
+| `COPIER_EVENTS`              | const     | Maps copy hooks to their wire events.                                                                                                          |
+| `COPIER_DEFAULTS`            | const     | Supplies copy options with no initial hooks.                                                                                                   |
+| `createCopier`               | function  | Creates or returns the registered copy controller for a text host.                                                                             |
+| `createCopierPlugin`         | function  | Creates the copy plugin without registering components or listeners.                                                                           |
+| `Drag`                       | class     | Owns a list's native drag session, cancelable moves, and position announcement.                                                                |
+| `DragInterface`              | interface | Describes a list controller that receives native pointer and keyboard input.                                                                   |
+| `DragOptions`                | interface | Configures sortable-list ownership and initial hooks.                                                                                          |
+| `DragSelectionHandler`       | type      | Resolves the source host's selected direct children at session preparation.                                                                    |
+| `DragOutcome`                | type      | Names the verified terminal state of an admitted drag.                                                                                         |
+| `DragSession`                | interface | Captures immutable source membership before admission.                                                                                         |
+| `DragProposal`               | interface | Describes one proposed move of ordered stable-keyed members between model-owned lists.                                                         |
+| `DragCommitHandler`          | type      | Commits a proposal synchronously and returns true after rendering the accepted keyed order.                                                    |
+| `readDragKeys`               | function  | Reads the unique nonempty keys of a model-owned drag host's direct children.                                                                   |
+| `DragEventMap`               | interface | Maps sortable-list notifications to their payloads.                                                                                            |
+| `DragSlotInput`              | interface | Supplies ordered item geometry and a pointer for slot resolution.                                                                              |
+| `DragSlotResult`             | interface | Describes an insertion among the remaining items and its adjacent physical edge.                                                               |
+| `findSlot`                   | function  | Resolves a pointer to an insertion index and a physical edge without reading the DOM.                                                          |
+| `DragScrollInput`            | interface | Supplies a scroll container's visible rectangle and a pointer for auto-scroll.                                                                 |
+| `DragScrollResult`           | interface | Describes one auto-scroll step in CSS pixels along each physical axis.                                                                         |
+| `computeScroll`              | function  | Computes one auto-scroll step from a pointer's depth into a container's edge zones.                                                            |
+| `DRAG_EVENTS`                | const     | Maps sortable-list hooks to their wire events.                                                                                                 |
+| `DRAG_DEFAULTS`              | const     | Supplies sortable-list options with no initial hooks.                                                                                          |
+| `DRAG_SLOP`                  | const     | Sets the CSS pixel distance that a touch or pen press travels before its drag starts.                                                          |
+| `DRAG_SCROLL`                | const     | Sets the auto-scroll edge-zone depth and the largest per-move step in CSS pixels.                                                              |
+| `createDrag`                 | function  | Creates or returns the registered sortable-list controller for a host.                                                                         |
+| `createDragPlugin`           | function  | Creates the sortable-list plugin without registering components or listeners.                                                                  |
+| `Fullscreen`                 | class     | Owns a host's cancelable fullscreen requests and platform notifications.                                                                       |
+| `FullscreenInterface`        | interface | Describes a host's platform fullscreen session.                                                                                                |
+| `FullscreenOptions`          | interface | Configures the initial fullscreen hooks.                                                                                                       |
+| `FullscreenEventMap`         | interface | Maps fullscreen notifications to their payloads.                                                                                               |
+| `FULLSCREEN_EVENTS`          | const     | Maps fullscreen hooks to their wire events.                                                                                                    |
+| `FULLSCREEN_DEFAULTS`        | const     | Supplies fullscreen options with no initial hooks.                                                                                             |
+| `createFullscreen`           | function  | Creates or returns the registered fullscreen controller for a host.                                                                            |
+| `createFullscreenPlugin`     | function  | Creates the fullscreen plugin without registering components or listeners.                                                                     |
+| `Time`                       | class     | Owns a host's relative text, boundary timeout, and visibility lifetime.                                                                        |
+| `TimeInterface`              | interface | Describes a host whose text follows its datetime attribute.                                                                                    |
+| `TimeOptions`                | interface | Configures the initial relative-time hooks.                                                                                                    |
+| `TimeEventMap`               | interface | Maps relative-time notifications to their payloads.                                                                                            |
+| `TIME_EVENTS`                | const     | Maps relative-time hooks to their wire events.                                                                                                 |
+| `TIME_DEFAULTS`              | const     | Supplies relative-time options with no initial hooks.                                                                                          |
+| `createTime`                 | function  | Creates or returns the registered relative-time controller for a host.                                                                         |
+| `createTimePlugin`           | function  | Creates the relative-time plugin without registering components or listeners.                                                                  |
+| `VeneerForm`                 | class     | Presents a native form binding with Bootstrap feedback and unsaved departure protection.                                                       |
+| `VeneerFormInterface`        | interface | Presents a borrowed form document through its native binding and Bootstrap feedback.                                                           |
+| `VeneerFormOptions`          | interface | Configures native form binding, departure protection, and dirtiness notifications.                                                             |
+| `VeneerFormEventMap`         | interface | Maps form dirtiness transitions to their notifications.                                                                                        |
+| `VeneerFormDocumentHandler`  | type      | Resolves the explicit document borrowed by an admitted native form.                                                                            |
+| `FORM_EVENTS`                | const     | Maps unsaved-changes hooks to their wire events.                                                                                               |
+| `FORM_DEFAULTS`              | const     | Supplies unsaved-changes options with no initial hooks.                                                                                        |
+| `createVeneerForm`           | function  | Creates or returns the registered Bootstrap adapter for a borrowed form document.                                                              |
+| `createFormPlugin`           | function  | Creates the form presentation plugin with an explicit document resolver.                                                                       |
+| `VeneerTable`                | class     | Presents a native table binding with Bootstrap selection and cancelable sort notifications.                                                    |
+| `VeneerTableInterface`       | interface | Presents a borrowed table document through its native binding and Bootstrap selection.                                                         |
+| `VeneerTableEventMap`        | interface | Maps native sort requests, rendered selection, and failures to DOM notifications.                                                              |
+| `VeneerTableOptions`         | interface | Configures native table binding and presentation notifications.                                                                                |
+| `VeneerTableDocumentHandler` | type      | Resolves the explicit document borrowed by an admitted native table.                                                                           |
+| `TABLE_EVENTS`               | const     | Maps native table hooks to their wire events.                                                                                                  |
+| `TABLE_DEFAULTS`             | const     | Supplies column sorting options with no initial hooks.                                                                                         |
+| `createVeneerTable`          | function  | Creates or returns the registered Bootstrap adapter for a borrowed table document.                                                             |
+| `createTablePlugin`          | function  | Creates the table presentation plugin with an explicit document resolver.                                                                      |
+| `VeneerClassState`           | interface | Records authored and projected class membership without owning unrelated presentation.                                                         |
+| `projectVeneerClasses`       | function  | Projects class membership while retaining the authored state of each owned class.                                                              |
+| `restoreVeneerClasses`       | function  | Restores only class membership still carrying the adapter's last projection.                                                                   |
+| `Wake`                       | class     | Owns a host's screen wake lock, retained intent, and visibility lifetime.                                                                      |
+| `WakeInterface`              | interface | Describes a host's screen wake lock and retained intent.                                                                                       |
+| `WakeOptions`                | interface | Configures the initial screen wake lock hooks.                                                                                                 |
+| `WakeEventMap`               | interface | Maps screen wake lock notifications to their payloads.                                                                                         |
+| `WAKE_EVENTS`                | const     | Maps screen wake lock hooks to their wire events.                                                                                              |
+| `WAKE_DEFAULTS`              | const     | Supplies screen wake lock options with no initial hooks.                                                                                       |
+| `createWake`                 | function  | Creates or returns the registered screen wake lock controller for a host.                                                                      |
+| `createWakePlugin`           | function  | Creates the screen wake lock plugin without registering components or listeners.                                                               |
+| `Intake`                     | class     | Owns atomic file admission from a contained native input and external file drops.                                                              |
+| `IntakeInterface`            | interface | Describes atomic delivery from a contained native file input or file drop.                                                                     |
+| `IntakeBatch`                | interface | Carries an ordered immutable snapshot of native file references.                                                                               |
+| `IntakeIssue`                | interface | Describes a batch or indexed file admission failure.                                                                                           |
+| `IntakeOptions`              | interface | Configures file metadata limits and admission hooks.                                                                                           |
+| `IntakeEventMap`             | interface | Maps file admission proposals, deliveries, and atomic refusals.                                                                                |
+| `IntakeSnapshot`             | interface | Carries the immutable native validation constraints of one batch.                                                                              |
+| `IntakePayload`              | interface | Carries synchronously read file-drop payloads and unreadable-entry issues.                                                                     |
+| `INTAKE_EVENTS`              | const     | Maps file admission hooks to their wire events.                                                                                                |
+| `INTAKE_MIME`                | const     | Matches normalized exact MIME spelling with HTTP token punctuation and no parameters.                                                          |
+| `createIntake`               | function  | Creates or returns the registered intake for an explicit borrowed native input.                                                                |
+| `createIntakePlugin`         | function  | Creates the intake plugin with exact native-input id resolution.                                                                               |
+| `parseIntakeAccept`          | function  | Parses native accept tokens while refusing malformed nonempty restrictions.                                                                    |
+| `readIntakeSnapshot`         | function  | Reads a file input's authoritative constraints for one atomic batch.                                                                           |
+| `hasIntakeFiles`             | function  | Recognizes declared file transfers without claiming text or unidentified drags.                                                                |
+| `readIntakePayload`          | function  | Reads native drop files synchronously and records unreadable file entries.                                                                     |
+| `auditIntakeFiles`           | function  | Audits native file metadata against one immutable batch constraint snapshot.                                                                   |
+| `Splitter`                   | class     | Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback.                                                          |
+| `SplitterInterface`          | interface | Describes an explicit paired-pane separator and its lifetime.                                                                                  |
+| `SplitterOptions`            | interface | Configures pane bounds, physical axis, collapse, and hooks.                                                                                    |
+| `SplitterChange`             | interface | Carries one proposed or committed pane percentage transition.                                                                                  |
+| `SplitterEventMap`           | interface | Maps captured gesture and pane transition notifications.                                                                                       |
+| `SplitterAnatomy`            | interface | Carries validated direct paired-pane anatomy.                                                                                                  |
+| `SplitterGeometry`           | interface | Carries physical pane geometry used by one captured gesture.                                                                                   |
+| `SplitterGesture`            | interface | Carries a captured pointer's starting size and physical geometry.                                                                              |
+| `SPLITTER_EVENTS`            | const     | Maps pane interaction hooks to their wire events.                                                                                              |
+| `SPLITTER_DEFAULTS`          | const     | Supplies expanded pane bounds and physical interaction defaults.                                                                               |
+| `createSplitter`             | function  | Creates or returns the registered paired-pane separator engine.                                                                                |
+| `createSplitterPlugin`       | function  | Creates the paired-pane plugin without registering components or listeners.                                                                    |
+| `readSplitterAnatomy`        | function  | Validates the direct pane markers, primary identity, and authored separator name.                                                              |
+| `readSplitterGeometry`       | function  | Measures physical pane space and placement independently of logical direction.                                                                 |
+| `EngineProjection`           | interface | Records authored and latest projected values of an owned DOM property.                                                                         |
+| `emitEngineEvent`            | function  | Emits an engine event with explicit cancellation semantics and frozen detail.                                                                  |
+| `projectEngineProperty`      | function  | Projects one DOM property while retaining its authored value and priority.                                                                     |
+| `restoreEngineProperties`    | function  | Restores each property only while it still matches the latest projection.                                                                      |
+| `Listbox`                    | class     | Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.             |
+| `ListboxInterface`           | interface | Describes the input-driven listbox every listbox kind composes.                                                                                |
+| `ListboxOptions`             | interface | Configures the shared listbox engine.                                                                                                          |
+| `ListboxAnatomy`             | interface | Carries the validated parts of one input-driven listbox.                                                                                       |
+| `ListboxOption`              | interface | Carries one option's submitted value and displayed label.                                                                                      |
+| `ListboxRange`               | interface | Carries one matched span in source text indices, end exclusive.                                                                                |
+| `ListboxFolding`             | interface | Carries folded text and the source index of each folded code unit.                                                                             |
+| `ListboxSelection`           | interface | Carries one proposed or committed option choice.                                                                                               |
+| `ListboxSelectHandler`       | type      | Receives a commit request from Enter, Tab on a popup, a click, or a tap.                                                                       |
+| `ListboxDescribeHandler`     | type      | Returns the polite status sentence for a filter result; an empty string announces nothing.                                                     |
+| `ListboxShowHandler`         | type      | Decides whether typed text shows the list, given the enabled match count and the query.                                                        |
+| `LISTBOX_SETTLE`             | const     | Sets the milliseconds a listbox waits after its last filter before writing the status sentence.                                                |
+| `computeFolding`             | function  | Folds text per code point for listbox matching and keeps the source index of each folded unit.                                                 |
+| `computeMatch`               | function  | Matches every whitespace-separated query token as a folded substring of the text, in any order.                                                |
+| `readListboxOption`          | function  | Reads one option's value and label from its markers or its text.                                                                               |
+| `readListboxAnatomy`         | function  | Reads and validates the host, input, frame, listbox, and empty row of one listbox field.                                                       |
+| `describeListboxCount`       | function  | Describes a filter result as the default polite status sentence.                                                                               |
+| `Autocomplete`               | class     | Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads.                                    |
+| `AutocompleteInterface`      | interface | Describes a free-text field whose suggestions show in a popup listbox.                                                                         |
+| `AutocompleteOptions`        | interface | Configures the autocomplete's status sentence and initial hooks.                                                                               |
+| `AutocompleteEventMap`       | interface | Maps autocomplete hooks to the events their wire names dispatch.                                                                               |
+| `AUTOCOMPLETE_EVENTS`        | const     | Maps autocomplete hooks to their wire events.                                                                                                  |
+| `AUTOCOMPLETE_DEFAULTS`      | const     | Supplies autocomplete options with the default status sentence and no initial hooks.                                                           |
+| `createAutocomplete`         | function  | Creates or returns the registered autocomplete for a free-text field and its suggestion popup.                                                 |
+| `createAutocompletePlugin`   | function  | Creates the autocomplete plugin without registering components or listeners.                                                                   |
+| `Palette`                    | class     | Owns a command palette: a filtered list of actions in a Bootstrap modal, its shortcut, its recent group, and activation after the modal hides. |
+| `PaletteInterface`           | interface | Describes a command palette: a filtered list of actions inside the engine's Bootstrap modal.                                                   |
+| `PaletteOptions`             | interface | Configures the palette's shortcut, status sentence, and initial hooks.                                                                         |
+| `PaletteEventMap`            | interface | Maps palette hooks to the events their wire names dispatch.                                                                                    |
+| `PALETTE_EVENTS`             | const     | Maps palette hooks to their wire events.                                                                                                       |
+| `PALETTE_DEFAULTS`           | const     | Supplies palette options with no shortcut, the default status sentence, and no initial hooks.                                                  |
+| `PALETTE_RECENT`             | const     | Sets how many chosen options a palette's recent group lists, most recent first.                                                                |
+| `createPalette`              | function  | Creates or returns the registered command palette for a modal host.                                                                            |
+| `createPalettePlugin`        | function  | Creates the command palette plugin without registering components or listeners.                                                                |
 
 ## Methods
 
@@ -495,6 +504,18 @@ controller exposes these methods.
 | `hide`    | `boolean` | Closes the popup and keeps the text.                          |
 | `select`  | `boolean` | Commits an option through the cancelable select event.        |
 | `destroy` | `void`    | Tears the component down and releases every resource it owns. |
+
+#### `PaletteInterface`
+
+The readonly `modal` property exposes the borrowed or owned modal that shows the palette, and the
+readonly `input` and `listbox` properties expose the search field and its listbox. The readonly
+`active` property returns the active option. Open and close the palette through `modal`. The
+controller exposes these methods.
+
+| Method    | Returns   | Summary                                                                         |
+| --------- | --------- | ------------------------------------------------------------------------------- |
+| `select`  | `boolean` | Activates an option through the cancelable select event, after the modal hides. |
+| `destroy` | `void`    | Tears the component down and releases every resource it owns.                   |
 
 #### `WakeInterface`
 
@@ -2373,24 +2394,122 @@ and `stays above an open modal and offcanvas panel and stops Escape at its open 
 the commit, the tap, and the overlays; see the
 [autocomplete proofs](../tests/src/browser/Autocomplete.test.ts).
 
+### Command palette
+
+Use `createPalette(element, options)` on a `.modal[data-vn-palette]` host, or compose
+`createPalettePlugin(options)` to boot marked hosts at load; a host inserted later waits for its
+factory. The host is a Bootstrap modal whose header holds a visually hidden title, the search
+field, and the close button, and whose body holds the listbox in a static `dropdown-menu` frame
+with an optional empty row beside it. The list stays in flow: a host that is not a `.modal` throws
+`PALETTE_MODAL`, and a popover frame throws `LISTBOX_ANATOMY`. Leave `fade` off the modal, so the
+field takes focus in the same task as the press that opened it. The following markup offers the
+page's sections and actions:
+
+```text
+<div class="modal" id="actions" tabindex="-1" aria-labelledby="actions-title" data-vn-palette>
+	<div class="modal-dialog modal-dialog-scrollable">
+		<div class="modal-content">
+			<div class="modal-header gap-2">
+				<h2 class="visually-hidden" id="actions-title">Actions</h2>
+				<input class="form-control" type="text" aria-labelledby="actions-title"
+					autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body p-0">
+				<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+					<div role="listbox" aria-label="Actions">
+						<div role="group" aria-labelledby="actions-recent" data-vn-recent>
+							<div role="presentation" id="actions-recent">Recent</div>
+						</div>
+						<div role="group" aria-labelledby="actions-sections">
+							<div role="presentation" id="actions-sections">Sections</div>
+							<a role="option" class="dropdown-item" href="#board">Board</a>
+							<button role="option" type="button" class="dropdown-item"
+								command="--copy" commandfor="reference">Copy the reference</button>
+						</div>
+					</div>
+					<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+```
+
+The palette borrows the live `Modal` on its host through the registry, or constructs one and
+registers it there; `destroy` destroys only a modal the palette constructed. Open and close the
+palette through `palette.modal`, a `data-bs-toggle="modal"` trigger, or the shortcut. On
+`show.bs.modal` the palette records the focused element, empties the query, and lists every
+option; on `shown.bs.modal` it focuses the field and makes the first option active. Typing filters
+the options, a group left with no visible option hides, and the empty row shows when nothing
+matches. Enter with no active option does nothing, and Escape closes the modal. The status
+sentence's `output` sits in the host, inside the modal. The
+`opens through the data API trigger, focuses the input, lists every option with the first active, and empties the query on each open`
+and `hides emptied groups, shows the empty row when nothing matches, and announces inside the modal`
+cases pin the opening and the filter.
+
+Enter, a click, or a tap dispatches the cancelable `select.vn.palette`, which carries a
+`ListboxSelection` naming the option. Unless it is prevented, the modal hides. After
+`hidden.bs.modal` has reached every listener on the host, the data API's focus return included,
+the palette returns focus to the element focused before it opened when focus is still on the page
+body or in the modal, records the option as recent, and clicks it. A link option navigates, an
+option that is a `button` with `command` and `commandfor` runs its invoker command and the
+composed plugin that serves it, such as `createCopierPlugin` for `--copy`, and any other option
+reaches its own click listener. The palette stops a press on an option at the window's capture
+phase, before a scope's capture routes, so the option's click runs once. A prevented select or a
+prevented `hide.bs.modal` keeps the palette open and clicks nothing. Chromium 153 focuses a
+focusable fragment target while it follows the link, before `hashchange`. The
+`restores focus to the opener and then follows a link option on Enter and on a click`,
+`runs an invoker-command option once through its plugin after the modal hides`,
+`activates a listener option once after the modal hides on Enter, a click, and a touch tap`, and
+`keeps the palette open and clicks nothing when select or the modal hide is prevented` cases pin
+the order.
+
+With `key`, a letter or digit, Control or Meta with that key opens and closes the palette from
+anywhere in the document and prevents the browser's own shortcut. The shortcut does nothing, and
+prevents nothing, when Alt or Shift is held, the key repeats, composition is running, another
+listener already prevented the event, or another shown modal or an offcanvas panel with
+`aria-modal="true"` is open. A key that is not one letter or digit, or a key another live palette
+of the document holds, throws `PALETTE_KEY`. The palette projects `aria-keyshortcuts`, such as
+`Control+K Meta+K`, on the field and restores it on `destroy`. The
+`opens on Control+K and Meta+K, suppresses the default, and closes on the second press`,
+`refuses to open over an open modal or offcanvas panel and opens once they close`, and
+`refuses a second live palette claiming the same key in one document` cases pin the shortcut.
+
+A `[role="group"][data-vn-recent]` group in the listbox receives copies of the last
+`PALETTE_RECENT` activated options, most recent first, each with its source's ID and a `-recent`
+suffix. The copies show only while the query is blank, so a filtered list never shows an option
+twice, and activating a copy activates its source. The list lives for the palette's lifetime;
+nothing is stored. The
+`lists up to five recent options for a blank query, most recent first, and hides them while filtering`
+and `destroys a modal it constructed and leaves a borrowed one` cases pin the recent group and the
+teardown. The styles sheet paints the active option with the active tokens of its frame:
+`--bs-dropdown-link-active-color` on `--bs-dropdown-link-active-bg` in a dropdown menu and
+`--bs-list-group-active-color` on `--bs-list-group-active-bg` in a list group, as the
+`paints a palette option with the active tokens of its dropdown menu or list group at 4.5:1 in light, dark, One Half light, and One Half dark`
+case pins. See the [palette proofs](../tests/src/browser/Palette.test.ts) and the
+[listbox composable proofs](../tests/src/styles/composables/listbox.test.ts).
+
 ### Native departures
 
 The native modules have no Bootstrap counterparts. The following rows record platform readings in
 the desktop proofs (input, top layer, permission, and page lifecycle) and the device behavior
 those proofs don't establish.
 
-| Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                                | Proof                                                                                                                                                                                   |
-| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished. | See the [controller proofs](../tests/src/browser/Wake.test.ts).                                                                                                                         |
-| Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                         | See the [routing proofs](../tests/src/browser/plugins.test.ts).                                                                                                                         |
-| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `outcome: 'unchanged'`.            | The injected key reaches no document listener and doesn't cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation isn't established by that reading.                   | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/plugins.test.ts).        |
-| Touch dragging on Android                           | Real Android touch input              | No counterpart                                                    | Unestablished.                                                                                       | No device proof ran. Emulated touch through the browser protocol under desktop Chromium 141 and 153 is the proof that exists, and it can't show a device's gesture, scroll, or long-press handling.                                   | `reorders by touch with start, move, and end while the source keeps its place`; see the [module proofs](../tests/src/browser/Drag.test.ts).                                             |
-| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key doesn't exit fullscreen. Physical Escape isn't established by this reading.                                                                                                                                          | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                                     |
-| Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                               |
-| Virtual keyboard, Chromium 153                      | 390 × 844 resized to 390 × 544        | No counterpart                                                    | The popup's block size follows the resized layout viewport.                                          | Desktop Chromium has no virtual keyboard. Resizing the viewport stands in for `interactive-widget=resizes-content`, which Android Chrome applies. iOS Safari ignores the key, so a popup there can extend under its keyboard.         | `bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport`; see the [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).                   |
-| Touch selection on Android and iOS                  | Real device touch                     | No counterpart                                                    | Unestablished.                                                                                       | Emulated touch through the browser protocol under desktop Chromium 153 is the proof that exists, and it can't show a device's tap timing, scroll, or long press.                                                                      | `selects on the first touch tap at 390 while the input keeps focus, and a touch drag scrolls without a pick`; see the [autocomplete proofs](../tests/src/browser/Autocomplete.test.ts). |
-| Listbox screen readers                              | VoiceOver on iOS, TalkBack, NVDA      | No counterpart                                                    | Unestablished beyond the accessibility tree.                                                         | The proofs read the computed accessibility tree through the browser protocol. iOS VoiceOver is known to ignore `aria-activedescendant` changes, and no device run checked its swipe path.                                             | `reads the active option through activedescendant and selected in the accessibility tree`; see the [listbox proofs](../tests/src/browser/Listbox.test.ts).                              |
-| Anchor positioning outside Chromium                 | Safari 26, Firefox                    | No counterpart                                                    | Unestablished.                                                                                       | The floor is Chromium 153. Safari ships anchor positioning and ignores `interactive-widget`; Firefox support wasn't checked. Without anchoring, the popup sits at the platform's default popover position.                            | No proof runs outside Chromium.                                                                                                                                                         |
+| Scenario                                            | Path                                  | Bootstrap                                                         | Engine                                                                                               | Reason                                                                                                                                                                                                                                                                  | Proof                                                                                                                                                                                   |
+| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wake visibility recovery, Chromium 141 and 153      | CDP focus and lifecycle probes        | No counterpart                                                    | External sentinel release reports `active: false` while intent remains pressed.                      | `Emulation.setFocusEmulationEnabled` false/true and `Page.setWebLifecycleState` frozen/active leave the document visible and dispatch no visibility change. Recovery after a real hidden-to-visible transition remains unestablished.                                   | See the [controller proofs](../tests/src/browser/Wake.test.ts).                                                                                                                         |
+| Wake default permission, Chromium 141 and 153       | Harness without a wake grant          | No counterpart                                                    | Acquisition succeeds; the permission query reports `granted`.                                        | The catalog predicted refusal without a grant. The harness grants no wake permission; the denial proof explicitly sets the test context permission to denied.                                                                                                           | See the [routing proofs](../tests/src/browser/plugins.test.ts).                                                                                                                         |
+| Escape during native dragging, Chromium 141 and 153 | CDP mouse and raw Escape key          | No counterpart                                                    | No document `keydown`; native cancellation ends on `dragend` with `outcome: 'unchanged'`.            | The injected key reaches no document listener and doesn't cancel this session. The proof then explicitly sends the browser protocol’s `dragCancel`; physical Escape cancellation isn't established by that reading.                                                     | `keeps the indicator across a real nested-child crossing and reads swallowed Escape before native cancellation`; see the [routing proofs](../tests/src/browser/plugins.test.ts).        |
+| Touch dragging on Android                           | Real Android touch input              | No counterpart                                                    | Unestablished.                                                                                       | No device proof ran. Emulated touch through the browser protocol under desktop Chromium 141 and 153 is the proof that exists, and it can't show a device's gesture, scroll, or long-press handling.                                                                     | `reorders by touch with start, move, and end while the source keeps its place`; see the [module proofs](../tests/src/browser/Drag.test.ts).                                             |
+| Escape during fullscreen, Chromium 141 and 153      | Harness keyboard                      | No counterpart                                                    | The injected key leaves the session active; `document.exitFullscreen()` then relays `active: false`. | The headless key doesn't exit fullscreen. Physical Escape isn't established by this reading.                                                                                                                                                                            | `preserves a prevented entry and exit and reads Escape through the platform`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                                     |
+| Tooltip during fullscreen, Chromium 141 and 153     | Bootstrap tooltip with body container | The tooltip is outside the fullscreen top-layer host and covered. | The platform covers the body tooltip; a container inside the host remains visible.                   | Set the tooltip's `container` inside the fullscreen host. The proof reads nonempty tooltip geometry and hit-tests its center against the opaque host and the inside-container control.                                                                                  | `reads the Bootstrap body tooltip behind fullscreen and the host-container remedy`; see the [controller proofs](../tests/src/browser/Fullscreen.test.ts).                               |
+| Virtual keyboard, Chromium 153                      | 390 × 844 resized to 390 × 544        | No counterpart                                                    | The popup's block size follows the resized layout viewport.                                          | Desktop Chromium has no virtual keyboard. Resizing the viewport stands in for `interactive-widget=resizes-content`, which Android Chrome applies. iOS Safari ignores the key, so a popup there can extend under its keyboard.                                           | `bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport`; see the [listbox sheet proofs](../tests/src/styles/surfaces/listbox.test.ts).                   |
+| Touch selection on Android and iOS                  | Real device touch                     | No counterpart                                                    | Unestablished.                                                                                       | Emulated touch through the browser protocol under desktop Chromium 153 is the proof that exists, and it can't show a device's tap timing, scroll, or long press.                                                                                                        | `selects on the first touch tap at 390 while the input keeps focus, and a touch drag scrolls without a pick`; see the [autocomplete proofs](../tests/src/browser/Autocomplete.test.ts). |
+| Listbox screen readers                              | VoiceOver on iOS, TalkBack, NVDA      | No counterpart                                                    | Unestablished beyond the accessibility tree.                                                         | The proofs read the computed accessibility tree through the browser protocol. iOS VoiceOver is known to ignore `aria-activedescendant` changes, and no device run checked its swipe path.                                                                               | `reads the active option through activedescendant and selected in the accessibility tree`; see the [listbox proofs](../tests/src/browser/Listbox.test.ts).                              |
+| Anchor positioning outside Chromium                 | Safari 26, Firefox                    | No counterpart                                                    | Unestablished.                                                                                       | The floor is Chromium 153. Safari ships anchor positioning and ignores `interactive-widget`; Firefox support wasn't checked. Without anchoring, the popup sits at the platform's default popover position.                                                              | No proof runs outside Chromium.                                                                                                                                                         |
+| Physical Control+K, Chromium 153                    | Browser shortcut                      | No counterpart                                                    | Unestablished.                                                                                       | Keys sent through the browser protocol reach the page and never the browser's own interface, so the proof reads the page's `defaultPrevented` on the keydown. Whether a physical Control+K reaches the page before the browser's own search shortcut isn't established. | `opens on Control+K and Meta+K, suppresses the default, and closes on the second press`; see the [palette proofs](../tests/src/browser/Palette.test.ts).                                |
+| Palette link focus, Chromium 153                    | Option click on a fragment link       | No counterpart                                                    | The platform focuses a focusable fragment target while it follows the link, before `hashchange`.     | The palette returns focus to the opener before it clicks the option, so the navigation's focus lands last and a hash router that focuses the destination on `hashchange` finds it focused.                                                                              | `restores focus to the opener and then follows a link option on Enter and on a click`; see the [palette proofs](../tests/src/browser/Palette.test.ts).                                  |
 
 ## Vue entry
 
@@ -2691,17 +2810,17 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                     | Layer         | Rules                                                                                    |
-| --------------------------- | ------------- | ---------------------------------------------------------------------------------------- |
-| `elements/_controls.scss`   | `elements`    | Neutral defaults on admitted individual controls                                         |
-| `components/_tabs.scss`     | `components`  | The `level` tab content's shared pane cell and pane visibility                           |
-| `components/_paint.scss`    | `components`  | Bootstrap's compiled variant and state paint, read through tokens                        |
-| `surfaces/_drag.scss`       | `surfaces`    | The sortable handle's cursor, touch action, and selection                                |
-| `surfaces/_listbox.scss`    | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets        |
-| `composables/_drag.scss`    | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                    |
-| `composables/_listbox.scss` | `composables` | The active option's paint, the matched-text highlight, and the forced-colors active mark |
-| `composables/_sort.scss`    | `composables` | The sorted table header's direction mark                                                 |
-| `modifiers/_drag.scss`      | `modifiers`   | The sortable's `drag-KEY` variant classes                                                |
+| Partial                     | Layer         | Rules                                                                                                                     |
+| --------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `elements/_controls.scss`   | `elements`    | Neutral defaults on admitted individual controls                                                                          |
+| `components/_tabs.scss`     | `components`  | The `level` tab content's shared pane cell and pane visibility                                                            |
+| `components/_paint.scss`    | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                         |
+| `surfaces/_drag.scss`       | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                 |
+| `surfaces/_listbox.scss`    | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                         |
+| `composables/_drag.scss`    | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                     |
+| `composables/_listbox.scss` | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark |
+| `composables/_sort.scss`    | `composables` | The sorted table header's direction mark                                                                                  |
+| `modifiers/_drag.scss`      | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                 |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,

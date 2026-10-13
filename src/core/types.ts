@@ -69,3 +69,5 @@ export type VeneerErrorCode =
 	| 'SPLITTER_OPTIONS'
 	| 'SPLITTER_SIZE'
 	| 'LISTBOX_ANATOMY'
+	| 'PALETTE_KEY'
+	| 'PALETTE_MODAL'

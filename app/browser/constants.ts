@@ -138,6 +138,12 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'The compose dialog.',
 			}),
 			Object.freeze({
+				name: 'createAutocomplete',
+				label: 'Autocomplete',
+				source: 'veneer',
+				role: 'The To field suggestions.',
+			}),
+			Object.freeze({
 				name: 'createToast',
 				label: 'Toast',
 				source: 'veneer',
@@ -175,6 +181,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			'modal',
 			'toasts',
 			'validation',
+			'autocomplete',
 			'relative-time',
 			'clipboard-copy',
 		]),
@@ -1457,6 +1464,23 @@ export const ACCESS_ACCOUNT: AccessAccount = Object.freeze({
 	digest: 'c7094cc84be0445d9e433ede2ecc407ffe707343f044fab9195ee0f601363622',
 })
 
+/**
+ * Lists the correspondents the compose To field suggests: one entry per distinct address in
+ * `MAIL_MESSAGES`, in message order, without the account's own address.
+ *
+ * @example
+ * ```ts
+ * MAIL_CONTACTS[0]?.email // 'marta@balticbroker.test'
+ * ```
+ */
+export const MAIL_CONTACTS: ReadonlyArray<Pick<MailMessage, 'sender' | 'email'>> = Object.freeze(
+	MAIL_MESSAGES.filter(
+		(message, index) =>
+			message.email !== ACCESS_ACCOUNT.email &&
+			MAIL_MESSAGES.findIndex((other) => other.email === message.email) === index,
+	).map((message) => Object.freeze({ sender: message.sender, email: message.email })),
+)
+
 /** Names the article headings for both contents views and scrollspy. */
 export const ARTICLE_SECTIONS: readonly ArticleSection[] = Object.freeze([
 	Object.freeze({
@@ -2505,6 +2529,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		title: 'Clipboard copy',
 		group: NATIVE_GROUP,
 		lead: 'Copy a text block, a field value, or a note with a command button; the status beside each button reports the result.',
+	}),
+	Object.freeze({
+		id: 'autocomplete',
+		title: 'Autocomplete',
+		group: NATIVE_GROUP,
+		lead: 'Type a port; pick a suggestion or keep what you typed.',
+		hint: 'Suggestions for typed text',
 	}),
 ])
 

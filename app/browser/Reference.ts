@@ -2,6 +2,8 @@ import type { WakeReading } from './types.js'
 import type { CarouselInterface } from '@src/browser'
 import {
 	createVeneer,
+	createAutocomplete,
+	createAutocompletePlugin,
 	createWake,
 	createWakePlugin,
 	createBootstrapPlugins,
@@ -57,6 +59,7 @@ export class Reference {
 				createTooltipPlugin({ boot: true }),
 				createPopoverPlugin({ boot: true }),
 				createCopierPlugin(),
+				createAutocompletePlugin(),
 				createDragPlugin(),
 				createFullscreenPlugin(),
 				createTimePlugin(),
@@ -134,6 +137,31 @@ export class Reference {
 				},
 			})
 			lifetime.signal.addEventListener('abort', () => wake.destroy(), { once: true })
+		}
+		for (const host of root.querySelectorAll<HTMLElement>('#autocomplete [data-vn-autocomplete]')) {
+			// The engine's own status output sits inside the host, so the readout is the host's sibling.
+			const output = host.parentElement?.querySelector<HTMLOutputElement>(':scope > output') ?? null
+			const autocomplete = createAutocomplete(host, {
+				on: {
+					change: (event) => {
+						if (output !== null) output.value = `Picked: ${event.detail.label}`
+					},
+				},
+			})
+			// A typed edit replaces a pick, so the readout never names a port the field no longer holds.
+			host.addEventListener(
+				'input',
+				(event) => {
+					if (
+						output !== null &&
+						event instanceof InputEvent &&
+						event.inputType !== 'insertReplacementText'
+					)
+						output.value = ''
+				},
+				{ signal: lifetime.signal },
+			)
+			lifetime.signal.addEventListener('abort', () => autocomplete.destroy(), { once: true })
 		}
 		for (const host of root.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
 			const fullscreen = createFullscreen(host, {

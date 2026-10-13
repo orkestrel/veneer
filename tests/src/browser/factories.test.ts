@@ -2,6 +2,7 @@ import {
 	createAdapterFormDocument,
 	createAdapterTableDocument,
 	renderListboxFixture,
+	renderPaletteFixture,
 } from '../../setupBrowser.js'
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
@@ -49,6 +50,10 @@ import {
 	Autocomplete,
 	createAutocomplete,
 	createAutocompletePlugin,
+	PALETTE_EVENTS,
+	Palette,
+	createPalette,
+	createPalettePlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
@@ -515,6 +520,40 @@ it('replaces a markup-built autocomplete with explicit hooks and keeps the confi
 	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 	expect(fixture.input.hasAttribute('role')).toBe(false)
 	const replacement = createAutocomplete(fixture.host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+	fixture.root.remove()
+})
+
+it('replaces a markup-built palette with explicit hooks, keeps the configured lifetime, and refuses a host that is not a modal', () => {
+	const fixture = renderPaletteFixture()
+	const automatic = createPalettePlugin().create(fixture.host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createPalette(fixture.host, { key: 'k', on: { select: first.handler } })
+	const plain = document.createElement('div')
+	plain.setAttribute('data-vn-palette', '')
+	document.body.append(plain)
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(automatic.modal.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Palette)
+		expect(configured.modal.destroyed).toBe(false)
+		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
+		expect(createPalette(fixture.host)).toBe(configured)
+		expect(createPalette(fixture.host, { on: { select: second.handler } })).toBe(configured)
+		fixture.host.dispatchEvent(new Event(PALETTE_EVENTS.select))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+		expect(() => createPalette(plain)).toThrow(expect.objectContaining({ code: 'PALETTE_MODAL' }))
+		expect(new Registry(document).component(createModalPlugin(), plain)).toBeUndefined()
+	} finally {
+		configured.destroy()
+		plain.remove()
+	}
+	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
+	expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
+	const replacement = createPalette(fixture.host, { key: 'k' })
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
 	fixture.root.remove()

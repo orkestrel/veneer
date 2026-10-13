@@ -7815,3 +7815,108 @@ export function readListboxState(fixture: ListboxFixture): readonly unknown[] {
 export function readHighlightText(name: string): readonly string[] {
 	return Array.from(CSS.highlights.get(name) ?? [], (range) => String(range)).sort()
 }
+
+/**
+ * Lists the palette fixture's options in author order with the group and the dispatch path of each:
+ * a link to a fixture section, a `--copy` invoker button, a plain option a page listener serves, or
+ * a plain option that carries `aria-disabled="true"`.
+ */
+export const PALETTE_ACTIONS = Object.freeze([
+	Object.freeze({ label: 'Board', slug: 'board', group: 'Sections', path: 'link' }),
+	Object.freeze({ label: 'Files', slug: 'files', group: 'Sections', path: 'link' }),
+	Object.freeze({ label: 'Records', slug: 'records', group: 'Sections', path: 'link' }),
+	Object.freeze({ label: 'Copy the reference', slug: 'copy', group: 'Actions', path: 'command' }),
+	Object.freeze({ label: 'Notify the desk', slug: 'notify', group: 'Actions', path: 'listener' }),
+	Object.freeze({ label: 'Print the manifest', slug: 'print', group: 'Actions', path: 'listener' }),
+	Object.freeze({
+		label: 'Refresh the rates',
+		slug: 'refresh',
+		group: 'Actions',
+		path: 'listener',
+	}),
+	Object.freeze({ label: 'Archive the run', slug: 'archive', group: 'Actions', path: 'disabled' }),
+] as const)
+
+/** Configures the palette fixture's recent group, empty row, modal fade, and frame. */
+export interface PaletteFixtureOptions {
+	/** If `true`, the listbox opens with a `[data-vn-recent]` group. Default: true. */
+	readonly recent?: boolean
+	/** If `true`, the frame carries a `No matching actions` empty row. Default: true. */
+	readonly empty?: boolean
+	/** If `true`, the modal host carries Bootstrap's `fade` class. Default: false. */
+	readonly fade?: boolean
+	/** If `true`, the frame is a manual popover, which the palette refuses. Default: false. */
+	readonly popup?: boolean
+}
+
+/** Carries the connected palette fixture and its parts. */
+export interface PaletteFixture {
+	readonly root: HTMLElement
+	/** Names the `data-bs-toggle="modal"` button that opens the palette through the data API. */
+	readonly opener: HTMLButtonElement
+	readonly host: HTMLElement
+	readonly input: HTMLInputElement
+	readonly frame: HTMLElement
+	readonly listbox: HTMLElement
+	readonly recent: HTMLElement | undefined
+	readonly empty: HTMLElement | undefined
+	/** Lists the authored options in `PALETTE_ACTIONS` order. */
+	readonly options: readonly HTMLElement[]
+	/** Names the element the `--copy` option's `commandfor` names. */
+	readonly reference: HTMLElement
+	/** Resolves the fixture section a link option's slug names. */
+	section(slug: string): HTMLElement
+}
+
+/**
+ * Renders a connected command palette over `PALETTE_ACTIONS`: an opener, a modal host without
+ * `fade` holding the search input in its header and a static `dropdown-menu` frame in its body, and
+ * the sections and reference the options reach.
+ * @param options - Recent group, empty row, fade, and frame.
+ * @returns The fixture's parts; the caller removes `root`.
+ */
+export function renderPaletteFixture(options: PaletteFixtureOptions = {}): PaletteFixture {
+	const key = `palette-${crypto.randomUUID()}`
+	const groups = [...new Set(PALETTE_ACTIONS.map(({ group }) => group))]
+		.map((group, index) => {
+			const items = PALETTE_ACTIONS.filter((action) => action.group === group)
+				.map(({ label, slug, path }) =>
+					path === 'link'
+						? `<a role="option" class="dropdown-item" href="#${key}-${slug}">${label}</a>`
+						: path === 'command'
+							? `<button role="option" type="button" class="dropdown-item" command="--copy" commandfor="${key}-reference">${label}</button>`
+							: `<div role="option" class="dropdown-item"${path === 'disabled' ? ' aria-disabled="true"' : ''} data-vn-value="${slug}">${label}</div>`,
+				)
+				.join('')
+			return `<div role="group" aria-labelledby="${key}-group-${index}"><div role="presentation" id="${key}-group-${index}" class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">${group}</div>${items}</div>`
+		})
+		.join('')
+	const recent =
+		options.recent === false
+			? ''
+			: `<div role="group" aria-labelledby="${key}-recent" data-vn-recent><div role="presentation" id="${key}-recent" class="small fw-semibold text-uppercase text-body-secondary px-3 pt-2 pb-1">Recent</div></div>`
+	const sections = PALETTE_ACTIONS.filter(({ path }) => path === 'link')
+		.map(
+			({ label, slug }) =>
+				`<section id="${key}-${slug}" tabindex="-1" aria-label="${label}"><h2>${label}</h2></section>`,
+		)
+		.join('')
+	const root = document.createElement('div')
+	root.innerHTML = `<button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#${key}">Actions</button><code id="${key}-reference">REF-2041</code>${sections}<div class="modal${options.fade === true ? ' fade' : ''}" id="${key}" tabindex="-1" aria-labelledby="${key}-title" data-vn-palette><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header gap-2"><h2 class="visually-hidden" id="${key}-title">Actions</h2><input class="form-control" type="text" aria-labelledby="${key}-title" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body p-0"><div class="dropdown-menu position-static d-block w-100 border-0 rounded-0"${options.popup === true ? ' popover="manual"' : ''}><div role="listbox" aria-label="Actions">${recent}${groups}</div>${options.empty === false ? '' : '<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>'}</div></div></div></div></div>`
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-palette]'))
+	const listbox = requireValue(host.querySelector<HTMLElement>('[role="listbox"]'))
+	return Object.freeze({
+		root,
+		opener: requireValue(root.querySelector<HTMLButtonElement>('[data-bs-toggle="modal"]')),
+		host,
+		input: requireValue(host.querySelector<HTMLInputElement>('input')),
+		frame: requireValue(host.querySelector<HTMLElement>('.dropdown-menu')),
+		listbox,
+		recent: listbox.querySelector<HTMLElement>('[data-vn-recent]') ?? undefined,
+		empty: host.querySelector<HTMLElement>('[data-vn-empty]') ?? undefined,
+		options: Object.freeze(Array.from(listbox.querySelectorAll<HTMLElement>('[role="option"]'))),
+		reference: requireValue(root.querySelector<HTMLElement>('code')),
+		section: (slug: string) => requireValue(document.getElementById(`${key}-${slug}`)),
+	})
+}

@@ -173,6 +173,8 @@ import {
 	renderListboxOptions,
 	tapTouch,
 	releaseTouch,
+	PALETTE_ACTIONS,
+	renderPaletteFixture,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -3306,6 +3308,51 @@ describe('listbox engine fixtures', () => {
 			)
 		} finally {
 			root.remove()
+		}
+	})
+
+	it('renders the palette over its actions with an opener, the reached sections and reference, and each optional part', () => {
+		expect(new Set(PALETTE_ACTIONS.map(({ slug }) => slug)).size).toBe(PALETTE_ACTIONS.length)
+		const full = renderPaletteFixture()
+		const bare = renderPaletteFixture({ recent: false, empty: false, fade: true, popup: true })
+		try {
+			expect(full.host.matches('.modal[data-vn-palette]:not(.fade)')).toBe(true)
+			expect(full.opener.getAttribute('data-bs-target')).toBe(`#${full.host.id}`)
+			expect(full.input.getAttribute('autocomplete')).toBe('off')
+			expect(full.input.closest('.modal-header')).not.toBeNull()
+			expect(full.frame.contains(full.listbox)).toBe(true)
+			expect(full.frame.hasAttribute('popover')).toBe(false)
+			expect(full.frame.contains(full.input)).toBe(false)
+			expect(full.empty?.parentElement).toBe(full.frame)
+			expect(full.recent?.parentElement).toBe(full.listbox)
+			expect(full.recent?.querySelectorAll('[role="option"]')).toHaveLength(0)
+			expect(full.options.map(({ textContent }) => textContent)).toEqual(
+				PALETTE_ACTIONS.map(({ label }) => label),
+			)
+			expect(
+				full.options.map((option) =>
+					['href', 'command', 'commandfor', 'aria-disabled'].map((name) =>
+						option.getAttribute(name),
+					),
+				),
+			).toEqual(
+				PALETTE_ACTIONS.map(({ slug, path }) => [
+					path === 'link' ? `#${full.section(slug).id}` : null,
+					path === 'command' ? '--copy' : null,
+					path === 'command' ? full.reference.id : null,
+					path === 'disabled' ? 'true' : null,
+				]),
+			)
+			expect(full.reference.textContent).toBe('REF-2041')
+			expect(() => full.section('missing')).toThrow('Value is required')
+			expect(bare.host.classList.contains('fade')).toBe(true)
+			expect(bare.frame.getAttribute('popover')).toBe('manual')
+			expect(bare.recent).toBeUndefined()
+			expect(bare.empty).toBeUndefined()
+			expect(bare.host.id).not.toBe(full.host.id)
+		} finally {
+			full.root.remove()
+			bare.root.remove()
 		}
 	})
 })
