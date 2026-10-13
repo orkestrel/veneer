@@ -1344,9 +1344,9 @@ export async function openGoTo(shortcut = true): Promise<void> {
  * @param name - The specimen's accessible region name.
  */
 export async function enterShowcaseRegion(name: string): Promise<void> {
-	const { EXAMPLE_SECTIONS, TITLE } = await import('@app/browser')
+	const { EXAMPLE_SECTIONS, SECTIONS, TITLE } = await import('@app/browser')
 	const title = name === 'Live examples' ? 'Live components' : name
-	const section = EXAMPLE_SECTIONS.find((candidate) => candidate.title === title)
+	const section = [...EXAMPLE_SECTIONS, ...SECTIONS].find((candidate) => candidate.title === title)
 	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
 	if (document.title !== `${title} · ${TITLE}`) await clickContents(label)
 }

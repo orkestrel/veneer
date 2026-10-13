@@ -1635,7 +1635,8 @@ feedback associations, submit, and reset belong to `@orkestrel/form/browser`.
 
 Group native options under `binding`. Supplied feedback destinations receive
 `invalid-feedback` and visible feedback receives `d-block`; summary destinations receive
-`alert alert-danger` while their native summary is visible. Controls receive `is-invalid`
+`alert alert-danger` while their native summary is visible, and the summary's links receive
+`alert-link` with it, so they read on the danger alert. Controls receive `is-invalid`
 only when the native binding exposes touched invalidity. Teardown restores owned presentation
 without removing unrelated authored or external classes.
 

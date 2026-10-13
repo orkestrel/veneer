@@ -152,6 +152,15 @@ export class VeneerForm implements VeneerFormInterface {
 					this.#classes.get(summary),
 				),
 			)
+			// The binding's summary links are ordinary anchors, whose link color reads under 4.5:1 on
+			// the danger alert, so each takes Bootstrap's alert-link treatment while the alert shows.
+			for (const link of summary.querySelectorAll<HTMLElement>('[data-form-summary] a')) {
+				present.add(link)
+				this.#classes.set(
+					link,
+					projectVeneerClasses(link, { 'alert-link': visible }, this.#classes.get(link)),
+				)
+			}
 		}
 		for (const [element, state] of this.#classes)
 			if (!present.has(element)) {

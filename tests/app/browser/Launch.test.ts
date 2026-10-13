@@ -141,6 +141,18 @@ describe('Launch', () => {
 				.element(page.getByRole('combobox', { name: 'Fleet size', exact: true }))
 				.toHaveValue('small')
 			expect(dialog.getByRole('status').elements()).toHaveLength(0)
+			// A pointer press on Cancel while the empty Name field holds focus closes the dialog: the
+			// press blurs the field, whose error would grow the dialog and move the footer under the
+			// pointer before the click lands (T4's reading).
+			await waitForAnimations(dialog.element())
+			expect(document.activeElement).toBe(
+				page.getByRole('textbox', { name: 'Name (required)', exact: true }).element(),
+			)
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'the fresh contact dialog closes',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
 		} finally {
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)

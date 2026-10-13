@@ -84,9 +84,10 @@ export class Launch implements PageInterface {
 			},
 			{ signal },
 		)
-		// Pressing Send must not blur the field being edited: the blur shows its error, the dialog grows,
-		// the footer moves, and the press would end on the form instead of the button.
-		send.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
+		// Pressing Send or Cancel must not blur the field being edited: the blur shows its error, the
+		// dialog grows, the footer moves, and the press would end on the form instead of the button.
+		for (const button of [send, cancel])
+			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		annual.addEventListener('change', () => this.#price(), { signal })
 		for (const button of stage.querySelectorAll<HTMLButtonElement>('[data-launch-contact]'))

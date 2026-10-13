@@ -186,6 +186,12 @@ export class Accounts {
 		this.#toast = createToast(toast)
 		this.#tab = createTab(tab)
 		const signal = this.#lifetime.signal
+		// Pressing Save or Cancel must not blur the field being edited: the blur shows its error, the
+		// dialog grows, the footer moves, and the press would end on the form instead of the button.
+		for (const button of form.querySelectorAll<HTMLButtonElement>(
+			'[data-accounts-cancel], button[type="submit"]',
+		))
+			button.addEventListener('mousedown', (event) => event.preventDefault(), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
 			'input',

@@ -3,7 +3,7 @@ import type { PluginInterface, VeneerForm } from '@src/browser'
 import { createForm, STRING_LIMIT } from '@orkestrel/form'
 import { createAdapterFormDocument } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { readContrast, render } from '@orkestrel/test/browser'
 import { createVeneerForm, createFormPlugin, Registry, FORM_EVENTS } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { expect, it } from 'vitest'
@@ -175,11 +175,22 @@ it('projects touched validation feedback and restores authored presentation', as
 		expect(getComputedStyle(feedback).display).toBe('block')
 		expect(summary.classList.contains('alert-danger')).toBe(true)
 		expect(feedback.textContent?.length).toBeGreaterThan(0)
+		// The summary's links take alert-link while the alert shows, so they read on its fill
+		// (T4's reading: an ordinary link color reads 3.37:1 on the danger alert).
+		const links = Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary] a'))
+		expect(links.length).toBeGreaterThan(0)
+		for (const link of links) {
+			expect(link.classList.contains('alert-link')).toBe(true)
+			expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
+		}
 		await userEvent.type(input, 'Valid')
 		expect(input.classList.contains('is-invalid')).toBe(false)
 		expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(true)
 		expect(feedback.classList.contains('d-block')).toBe(false)
 		expect(getComputedStyle(feedback).display).toBe('none')
+		expect(summary.classList.contains('alert-danger')).toBe(false)
+		for (const link of summary.querySelectorAll('[data-form-summary] a'))
+			expect(link.classList.contains('alert-link')).toBe(false)
 		const event = new Event('beforeunload', { cancelable: true })
 		window.dispatchEvent(event)
 		expect(event.defaultPrevented).toBe(false)
