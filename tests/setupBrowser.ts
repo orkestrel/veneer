@@ -1738,8 +1738,14 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 			'data-bs-theme',
 			requireValue(document.documentElement.getAttribute('data-bs-theme')),
 		)
-		for (const id of ['veneer-bootstrap', 'veneer-styles'])
-			isolated.head.append(requireValue(document.getElementById(id)).cloneNode(true))
+		// The reference follows the mounted look: the pack attribute and the themes sheet travel
+		// with the mode, so a One Half reading compares against One Half's published values.
+		const pack = document.documentElement.getAttribute('data-vn-theme')
+		if (pack !== null) isolated.documentElement.setAttribute('data-vn-theme', pack)
+		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']) {
+			const sheet = document.getElementById(id)
+			if (sheet !== null) isolated.head.append(sheet.cloneNode(true))
+		}
 		const root = element.closest('section') ?? element
 		const clone = root.cloneNode(true)
 		if (!(clone instanceof Element)) throw new Error('Reference clone is not an element')

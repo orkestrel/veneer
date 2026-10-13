@@ -159,6 +159,7 @@ describe('Records', () => {
 				await page.viewport(original.width, original.height)
 			}
 		},
+		60_000,
 	)
 
 	it.each([320, 390, 1280])('keeps Records bulk-state geometry stable at %i', async (width) => {

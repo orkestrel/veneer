@@ -48,7 +48,7 @@ describe('Dispatch', () => {
 		}
 	})
 
-	it('applies each saved view and reaches Mail through Go to', async () => {
+	it('applies each saved view and reaches Mail through Switch to', async () => {
 		try {
 			await page.viewport(1280, 900)
 			await buildShowcase()
@@ -75,10 +75,10 @@ describe('Dispatch', () => {
 			await page.getByRole('button', { name: 'All', exact: true }).click()
 			expect(readPerception('Dispatch status')).toBe('All shipments: 12 shipments.')
 			const navbar = page.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
-			await navbar.getByRole('button', { name: 'Go to', exact: true }).click()
+			await navbar.getByRole('button', { name: 'Switch to', exact: true }).click()
 			await navbar.getByRole('link', { name: 'Mail', exact: true }).click()
 			await waitForCondition(
-				'Go to arrives at Mail',
+				'Switch to arrives at Mail',
 				() => document.title === 'Mail · Veneer showcase',
 			)
 			expect(

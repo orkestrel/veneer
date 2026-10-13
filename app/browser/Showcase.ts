@@ -225,6 +225,21 @@ export class Showcase {
 		this.#pages = createPages(document, page)
 		this.#reference = new Reference(page)
 		this.#locate(true)
+		// On a fresh load the entry script runs before the document finishes loading, and the browser
+		// then scrolls to the fragment on its own, over this arrival. The arrival runs once more in
+		// the frame after `load`, behind the browser's scroll, so the carrier lands at the rest offset.
+		const realm = document.defaultView
+		if (realm !== null)
+			realm.addEventListener(
+				'load',
+				() =>
+					realm.requestAnimationFrame(() =>
+						realm.requestAnimationFrame(() => {
+							if (!signal.aborted) this.#locate(true)
+						}),
+					),
+				{ once: true, signal },
+			)
 	}
 
 	/**

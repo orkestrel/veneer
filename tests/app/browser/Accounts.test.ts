@@ -219,4 +219,34 @@ describe('Accounts', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it('keeps a pointer press on Save or Cancel under the button while an invalid field holds focus', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Accounts')
+			await page.getByRole('button', { name: 'New', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'New account', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
+			// The empty required Name holds focus, so the press blurs it, its feedback shows, and the
+			// footer would move under the pointer before the click lands (ruling 45).
+			await name.fill('')
+			expect(document.activeElement).toBe(name.element())
+			await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+			expect(readPerception('Check the account')).toContain('Enter a name for the account.')
+			expect(page.getByRole('dialog').elements()).toHaveLength(1)
+			await name.fill('')
+			expect(document.activeElement).toBe(name.element())
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'the editor closes from the pointer press',
+				() => page.getByRole('dialog').elements().length === 0,
+			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 })

@@ -158,6 +158,61 @@ describe('tabs components', () => {
 		])
 	})
 
+	it('keeps the active level pane hidden inside a hidden ancestor, beside a planted visible control', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		// A closed drawer or dialog parks its content at `visibility: hidden`; the active pane
+		// inherits that rather than forcing itself visible, so it stays out of the tab order.
+		const fixture = render(`<div style="visibility: hidden">${MARKUP}</div>`)
+		teardown.add(() => fixture.remove())
+		const content = requireValue(fixture.querySelector('.tab-content'))
+		const panes = Array.from(content.children)
+		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
+			createTab(toggle),
+		)
+		for (const tab of tabs) teardown.add(() => tab.destroy())
+		requireValue(tabs[1]).show()
+		const outside = render('<button type="button">Outside</button>')
+		teardown.add(() => outside.remove())
+		const readings: unknown[] = []
+		for (const planted of [false, true]) {
+			const visible = planted
+				? adoptSheet('.tab-content.level > .tab-pane.active { visibility: visible }')
+				: undefined
+			try {
+				readings.push({
+					visibility: panes.map((pane) => readStyle(pane, 'visibility')),
+					panels: page
+						.getByRole('tabpanel')
+						.elements()
+						.map((panel) => panel.id),
+					actions: ['Short action', 'Tall action', 'Middle action'].filter(
+						(name) => page.getByRole('button', { name, exact: true }).elements().length > 0,
+					),
+				})
+			} finally {
+				visible?.release()
+			}
+		}
+		expect(readings).toEqual([
+			{ visibility: ['hidden', 'hidden', 'hidden'], panels: [], actions: [] },
+			{
+				visibility: ['hidden', 'visible', 'hidden'],
+				panels: ['level-tall'],
+				actions: ['Tall action'],
+			},
+		])
+		// The wrapper's own visibility still rules the page: made visible, the active pane shows.
+		requireValue(fixture.querySelector<HTMLElement>('div')).style.visibility = 'visible'
+		expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual([
+			'hidden',
+			'visible',
+			'hidden',
+		])
+	})
+
 	it('runs the pane fade on show inside a level content, where an immediate pane runs none', async () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)

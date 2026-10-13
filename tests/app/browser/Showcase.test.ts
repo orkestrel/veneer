@@ -122,6 +122,50 @@ describe('Showcase', () => {
 		},
 	)
 
+	it.each([
+		['board', 'Examples'],
+		['dispatch', 'Pages'],
+	])(
+		'lands a fresh #%s load at its rest clearance behind the browser fragment scroll',
+		async (id, carrierName) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			try {
+				await page.viewport(390, 844)
+				history.replaceState(null, '', `#${id}`)
+				showcase.start()
+				await showcase.ready
+				await settleShowcaseScroll()
+				const carrier = page.getByRole('navigation', { name: carrierName, exact: true }).element()
+				expect(carrier.getBoundingClientRect().top).toBeCloseTo(72, 1)
+				// The browser scrolls to the fragment on its own once the document loads, after the entry
+				// script's arrival; the shell arrives again in the frame after `load` (reviewer's B1).
+				requireValue(document.getElementById(id)).scrollIntoView({
+					block: 'start',
+					behavior: 'instant',
+				})
+				await waitForFrame()
+				expect(carrier.getBoundingClientRect().top).toBeLessThan(72)
+				window.dispatchEvent(new Event('load'))
+				await waitForCondition(
+					'the shell arrives again behind the browser scroll',
+					() => Math.abs(carrier.getBoundingClientRect().top - 72) < 1,
+					COMPONENT_WAIT,
+				)
+				expect(document.activeElement).toBe(document.body)
+				// Control: a second `load` never fires in a document, and a later explicit scroll stands.
+				scrollBy({ top: 120, behavior: 'instant' })
+				window.dispatchEvent(new Event('load'))
+				await waitForFrame()
+				await waitForFrame()
+				expect(carrier.getBoundingClientRect().top).toBeLessThan(72)
+			} finally {
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('mounts three ordered sheets without app rules or root inline geometry', async () => {
 		const showcase = new Showcase(document)
 		try {
@@ -328,7 +372,7 @@ describe('Showcase', () => {
 				if (family === 'dropdown')
 					await page
 						.getByRole('navigation', { name: 'Harborline Dispatch', exact: true })
-						.getByRole('button', { name: 'Go to', exact: true })
+						.getByRole('button', { name: 'Switch to', exact: true })
 						.click()
 				if (family === 'modal') await clickAccessible('button', 'Compose')
 				if (family === 'toast') {
@@ -552,7 +596,7 @@ describe('Showcase', () => {
 			showcase.start()
 			await openContents()
 			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill(query)
-			expect(document.getElementById('contents-results')?.textContent).toBe('1 matching sections')
+			expect(document.getElementById('contents-results')?.textContent).toBe('1 matching section')
 			const link = page.getByRole('region', { name: 'Contents', exact: true }).getByRole('link', {
 				name: 'Files Resizable and collapsible panes',
 				exact: true,
@@ -2098,8 +2142,8 @@ describe('Showcase', () => {
 			const header = requireValue(document.querySelector('header'))
 			const bar = requireValue(header.firstElementChild)
 			const brand = requireValue(bar.querySelector('a[href="#overview"]'))
-			for (const width of [390, 767, 768, 769, 991, 992, 993, 1280]) {
-				await page.viewport(width, width === 390 ? 844 : 800)
+			for (const width of [320, 360, 375, 390, 767, 768, 769, 991, 992, 993, 1280]) {
+				await page.viewport(width, width < 576 ? 844 : 800)
 				for (const theme of ['Light', 'Dark']) {
 					await clickAccessible('button', theme)
 					await applyPack(theme === 'Dark')
@@ -2261,7 +2305,7 @@ describe('Showcase', () => {
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(field)
 			await typeAccessible('Find a section', 'Panes')
-			expect(results.textContent).toBe('1 matching sections')
+			expect(results.textContent).toBe('1 matching section')
 			expect(isRendered(clear)).toBe(true)
 			await pressKeys('{Enter}')
 			const files = region
@@ -2280,7 +2324,7 @@ describe('Showcase', () => {
 			expect(location.hash).toBe('#files')
 			await openContents()
 			expect(field).toHaveProperty('value', 'Panes')
-			expect(results.textContent).toBe('1 matching sections')
+			expect(results.textContent).toBe('1 matching section')
 			await region.getByRole('button', { name: 'Clear', exact: true }).click()
 			expect(document.activeElement).toBe(field)
 			expect(field).toHaveProperty('value', '')
@@ -2395,7 +2439,9 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			for (const width of [1280, 390]) {
+			// 375, 360, and 320 read the one-row banner below sm, where the reviewer found the two-row
+			// banner over the 72px rest offset (ruling 48).
+			for (const width of [1280, 390, 375, 360, 320]) {
 				await page.viewport(width, 844)
 				for (const name of ['Board', 'Dispatch', 'Containers', 'Sortable list']) {
 					await clickContents(name)
@@ -2423,7 +2469,7 @@ describe('Showcase', () => {
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
 		}
-	})
+	}, 60_000)
 
 	it('ignores a click on the header of a destroyed mount, also after a second start', async () => {
 		const showcase = new Showcase(document)
@@ -2799,10 +2845,12 @@ describe('Go to', () => {
 				const reading = readDestinations()
 				console.info('Destinations', JSON.stringify({ query, ...reading }))
 				expect(reading.palette).toStrictEqual(contents)
+				const sentence =
+					anchor.length === 1 ? '1 matching section' : `${anchor.length} matching sections`
 				expect(results.textContent).toBe(
 					anchor.length === 0
 						? 'No matching sections. Clear your search to see all sections.'
-						: `${anchor.length} matching sections`,
+						: sentence,
 				)
 				const empty = requireValue(modal.querySelector<HTMLElement>('[data-vn-empty]'))
 				expect(empty.hidden).toBe(anchor.length > 0)
@@ -2810,7 +2858,7 @@ describe('Go to', () => {
 					'the Go to status settles',
 					() =>
 						modal.querySelector('output')?.textContent ===
-						(anchor.length === 0 ? 'No matching sections' : `${anchor.length} matching sections`),
+						(anchor.length === 0 ? 'No matching sections' : sentence),
 					COMPONENT_WAIT,
 				)
 				await pressKeys('{Escape}')

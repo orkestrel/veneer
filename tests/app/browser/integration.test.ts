@@ -9,12 +9,12 @@ import {
 	removeDatabase,
 	CANVAS_COLOR,
 	MEDIA_STAGE,
-	readBackdrop,
 	releaseMedia,
 	buildCensus,
 	buildContrast,
 	buildEscapes,
 	clickAccessible,
+	clickDisclosure,
 	clickAccessibleWithin,
 	chooseAccessible,
 	fillAccessible,
@@ -43,6 +43,7 @@ import {
 	readRootToken,
 	readToken,
 	readStates,
+	readText,
 	readStyle,
 	readValue,
 	resolveAccessible,
@@ -61,7 +62,10 @@ import { CLASS_NAMES } from '@src/core'
 import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
 import {
+	BEHAVIORS,
+	VERSIONS,
 	PACK_STORAGE,
+	PAGE_SECTIONS,
 	PREFERENCES_DATABASE,
 	SECTIONS,
 	THEMES,
@@ -77,6 +81,16 @@ import {
 	PACK_BACKGROUNDS,
 	PACK_LABEL,
 	PACK_SCENARIOS,
+	PACK_SCREENS,
+	readShellSheets,
+	readStageOverflow,
+	enterPage,
+	collectPageControls,
+	collectStateMarks,
+	readMarkContrast,
+	collectAutocompleteFields,
+	visitPackScreen,
+	describeSubject,
 	PANE_TERMS,
 	applyPack,
 	applyTheme,
@@ -115,6 +129,8 @@ import {
 	readReferenceIsolation,
 	REFERENCE_PROPERTIES,
 	openContents,
+	openGoTo,
+	readDestinations,
 	clickContents,
 	clickDialogControl,
 	clickNavigationControl,
@@ -127,6 +143,7 @@ import {
 	waitForPaint,
 	isCDPSender,
 	sendTouch,
+	tapTouch,
 	sendPen,
 	releaseNativeDrag,
 	releaseTouch,
@@ -142,30 +159,6 @@ const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
-// The ten destinations the One Half journey reads, in visiting order. Each names the banner area
-// whose link reaches it at 992 and wider, and the capture state its reading earns.
-const PACK_SCREENS: ReadonlyArray<{
-	readonly id: string
-	readonly title: string
-	readonly area: 'Overview' | 'Examples' | 'Pages' | 'Reference'
-	readonly state: string
-}> = Object.freeze([
-	{ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' },
-	{ id: 'buttons', title: 'Buttons', area: 'Reference', state: 'one-half-buttons' },
-	{ id: 'tables', title: 'Tables', area: 'Reference', state: 'one-half-tables' },
-	{
-		id: 'checks-radios',
-		title: 'Checks and radios',
-		area: 'Reference',
-		state: 'one-half-checks-radios',
-	},
-	{ id: 'validation', title: 'Validation', area: 'Reference', state: 'one-half-validation' },
-	{ id: 'navs-tabs', title: 'Navs and tabs', area: 'Reference', state: 'one-half-navs-tabs' },
-	{ id: 'list-group', title: 'List group', area: 'Reference', state: 'one-half-list-group' },
-	{ id: 'board', title: 'Board', area: 'Examples', state: 'one-half-board' },
-	{ id: 'dispatch', title: 'Dispatch', area: 'Pages', state: 'one-half-dispatch' },
-	{ id: 'settings', title: 'Settings', area: 'Examples', state: 'one-half-settings' },
-])
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-descendant',
@@ -193,6 +186,9 @@ const STATES: readonly string[] = Object.freeze([
 	'board-group-moved',
 	'workspace-clean',
 	'workspace-dirty',
+	'workspace-saved',
+	'workspace-search-match',
+	'workspace-expanded',
 	'workspace-search-empty',
 	'workspace-rename-collision',
 	'workspace-remove-confirmation',
@@ -211,9 +207,49 @@ const STATES: readonly string[] = Object.freeze([
 	'files-rejected',
 	'files-collapsed',
 	'files-restored',
+	'files-full',
 	'utility-screen',
-	'native-screen',
+	'form-controls-screen',
 	'overlay-screen',
+	'mail-screen',
+	'mail-reader',
+	'mail-archived',
+	'mail-empty',
+	'mail-compose-invalid',
+	'mail-compose-suggestions',
+	'dispatch-screen',
+	'dispatch-shipments',
+	'dispatch-sidebar',
+	'dispatch-undo',
+	'accounts-screen',
+	'accounts-detail',
+	'accounts-editor-invalid',
+	'accounts-saved',
+	'launch-screen',
+	'launch-annual',
+	'launch-contact-sent',
+	'article-screen',
+	'article-toc',
+	'article-copied',
+	'sign-in-screen',
+	'sign-in-invalid',
+	'sign-in-refused',
+	'sign-in-accepted',
+	'sign-in-created',
+	'go-to-open',
+	'go-to-filtered',
+	'go-to-empty',
+	'go-to-recent',
+	'overview-stack',
+	'page-footer',
+	'contents-current',
+	'contents-filtered',
+	'contents-empty',
+	'reference-anchor',
+	'autocomplete-open',
+	'autocomplete-folded',
+	'command-palette-open',
+	'board-runs-open',
 	...PACK_SCREENS.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
@@ -223,6 +259,17 @@ const PORTFOLIO = createPortfolio({
 	directory: inject('directory'),
 	enabled: CAPTURE,
 })
+const DRAWER_PORTFOLIO =
+	OWN.width === 390
+		? createPortfolio({
+				states: ['contents-first-focused'],
+				variants: VARIANTS.filter(({ width }) => width === 390),
+				variant: VARIANT,
+				directory: inject('directory'),
+				enabled: CAPTURE,
+			})
+		: undefined
+const COMPONENT_FILES = ['files-over--light-1280.png', 'workspace-failed--light-1280.png']
 const FAMILIES: ReadonlySet<string> = new Set([
 	'Journey',
 	'Transport',
@@ -238,40 +285,6 @@ const JOURNAL = createJournal()
 const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
-
-// Reaches one pack destination through the navigation a person sees at the variant's width: the
-// Contents drawer below 992, and from 992 the banner's area link, then the Examples pill or the
-// reference rail the area shows. Resolves once the document title names the destination.
-async function visitPackScreen(screen: (typeof PACK_SCREENS)[number]): Promise<void> {
-	if (innerWidth < 992) await clickContents(screen.title)
-	else {
-		await page
-			.getByRole('navigation', { name: 'Primary', exact: true })
-			.getByRole('link', { name: screen.area, exact: true })
-			.click({ timeout: COMPONENT_WAIT.budget })
-		if (screen.area === 'Reference') await clickContents(screen.title)
-		else if (screen.area === 'Examples' && screen.title !== 'Board')
-			await page
-				.getByRole('navigation', { name: 'Examples', exact: true })
-				.getByRole('link', { name: screen.title, exact: true })
-				.click({ timeout: COMPONENT_WAIT.budget })
-	}
-	await waitForCondition(
-		`${screen.title} becomes the current destination`,
-		() => document.title === `${screen.title} · ${TITLE}`,
-		COMPONENT_WAIT,
-	)
-	await settleShowcaseScroll()
-	await waitForPaint()
-}
-
-// Names a text subject by its tag, classes, and leading text, with the colors it resolved and the
-// ratio they read, so a failing reading names the element a person would point at.
-function describeSubject(element: Element, ratio: number): string {
-	const classes = (element.getAttribute('class') ?? '').trim().replaceAll(/\s+/g, '.')
-	const text = (element.textContent ?? '').trim().replaceAll(/\s+/g, ' ').slice(0, 40)
-	return `${element.localName}${classes === '' ? '' : `.${classes}`} "${text}" ${readStyle(element, 'color')} on ${readBackdrop(element, CANVAS_COLOR).join(',')} reads ${ratio.toFixed(2)}`
-}
 
 beforeAll(async () => {
 	JOURNAL.start()
@@ -293,12 +306,1140 @@ afterEach(async () => {
 })
 
 describe('showcase journeys', () => {
+	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Autocomplete Suggestions for typed text')
+		const region = page.getByRole('region', { name: 'Autocomplete', exact: true }).element()
+		await page.getByRole('combobox', { name: 'Destination port', exact: true }).fill('gd')
+		await expect.element(page.getByRole('listbox', { name: 'Ports', exact: true })).toBeVisible()
+		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk', 'Gdynia'])
+		await PORTFOLIO.place('autocomplete-open', region)
+		placed.add('autocomplete-open')
+		await page.getByRole('combobox', { name: 'Destination port', exact: true }).fill('gdansk')
+		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk'])
+		await PORTFOLIO.place('autocomplete-folded', region)
+		placed.add('autocomplete-folded')
+		await pressKeys('{ArrowDown}{Enter}')
+		expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
+		expect(page.getByRole('listbox', { name: 'Ports', exact: true }).elements()).toHaveLength(0)
+		await page
+			.getByRole('combobox', { name: 'Destination port', exact: true })
+			.fill('unmatched port')
+		expect(page.getByRole('option').elements()).toHaveLength(0)
+		await pressKeys('{Escape}')
+		expect(readValue('combobox', 'Destination port')).toBe('unmatched port')
+		await clickContents('Command palette Actions in a searchable dialog')
+		await clickAccessible('button', 'Actions')
+		const dialog = page.getByRole('dialog', { name: 'Actions', exact: true })
+		await expect.element(dialog).toBeVisible()
+		await waitForAnimations(dialog.element())
+		expect(dialog.getByRole('option').elements()).toHaveLength(3)
+		await PORTFOLIO.place('command-palette-open', dialog.element())
+		placed.add('command-palette-open')
+		await page.getByRole('combobox', { name: 'Actions', exact: true }).fill('copy')
+		expect(dialog.getByRole('option').elements().map(readName)).toEqual(['Copy the dispatch note'])
+		await pressKeys('{Enter}')
+		await waitForText(
+			'copy action reports locally',
+			() => readPerception('Action status'),
+			'Copied',
+			{ exact: true },
+		)
+		expect(countDialogs('Actions')).toBe(0)
+		expect(readFocus()).toBe('Actions')
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
+
+	it('opens the Board disclosure through its summary while preserving the board', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Board')
+		await clickDisclosure('What runs here: Drag, Modal')
+		const summary = requireValue(document.activeElement)
+		expect(requireValue(summary.parentElement)).toHaveProperty('open', true)
+		expect(readPerception('Board status')).toBe('Board ready.')
+		await PORTFOLIO.place('board-runs-open')
+		placed.add('board-runs-open')
+		await clickDisclosure('What runs here: Drag, Modal')
+		expect(requireValue(summary.parentElement)).toHaveProperty('open', false)
+		expect(readPerception('Board status')).toBe('Board ready.')
+		proven.add('Journey')
+	}, 60_000)
+
+	it('chooses Sortable list through Go to by keyboard in both looks and refuses the open drawer', async () => {
+		await buildJourney(OWN, CAPTURE)
+		for (const packed of [false, true]) {
+			await applyPack(packed)
+			if (OWN.width === 390) {
+				await openContents()
+				await pressKeys('{Control>}k{/Control}')
+				assert.equal(countDialogs('Go to'), 0)
+				assert.isTrue(
+					isRendered(page.getByRole('button', { name: 'Close contents', exact: true }).element()),
+				)
+				await clickAccessible('button', 'Close contents')
+				await waitForCondition(
+					'Contents releases the shortcut',
+					() => collectOverlays().length === 0,
+				)
+			}
+			await openGoTo()
+			expect(countDialogs('Go to')).toBe(1)
+			expect(readDestinations().palette.length).toBeGreaterThan(90)
+			if (!packed) {
+				await PORTFOLIO.place('go-to-open')
+				placed.add('go-to-open')
+			}
+			await pressKeys('unmatched-destination')
+			expect(readDestinations().palette).toEqual([])
+			await expect
+				.element(page.getByRole('dialog', { name: 'Go to', exact: true }))
+				.toHaveTextContent('No matching sections')
+			if (!packed) {
+				await PORTFOLIO.place('go-to-empty')
+				placed.add('go-to-empty')
+			}
+			await page.getByRole('combobox', { name: 'Go to', exact: true }).fill('sortable')
+			expect(readDestinations().palette).toEqual(['#sortable-list'])
+			if (!packed) {
+				await PORTFOLIO.place('go-to-filtered')
+				placed.add('go-to-filtered')
+			}
+			await pressKeys('{ArrowDown}{Enter}')
+			await waitForCondition(
+				'Sortable list receives keyboard arrival',
+				() => document.activeElement?.id === 'sortable-list-title',
+			)
+			expect(location.hash).toBe('#sortable-list')
+			expect(countDialogs('Go to')).toBe(0)
+			await openGoTo()
+			await expect
+				.element(page.getByRole('group', { name: 'Recent', exact: true }))
+				.toHaveTextContent('Sortable list')
+			if (!packed) {
+				await PORTFOLIO.place(
+					'go-to-recent',
+					OWN.width >= 992
+						? page.getByRole('dialog', { name: 'Go to', exact: true }).element()
+						: undefined,
+				)
+				placed.add('go-to-recent')
+			}
+			await pressKeys('{Escape}')
+			await waitForCondition('Escape leaves the selected page', () => countDialogs('Go to') === 0)
+			expect(location.hash).toBe('#sortable-list')
+		}
+		proven.add('Journey')
+		proven.add('Refusal')
+	}, 120_000)
+
+	it('reads Launch pricing, refuses an empty request, and sends through Contact sales', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Launch')
+			const pricing = page.getByRole('region', { name: 'Pricing', exact: true })
+			const enterprise = requireValue(
+				pricing.getByRole('heading', { name: 'Enterprise', exact: true }).element().parentElement,
+			)
+			const control = readText(enterprise)
+			expect(readText(pricing.element())).toContain('Prices shown per month, billed monthly.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('launch-screen')
+					placed.add('launch-screen')
+				}
+			}
+			await page
+				.getByRole('switch', { name: 'Bill annually (two months free)', exact: true })
+				.click()
+			expect(readText(pricing.element())).toContain(
+				'Prices shown per month, billed annually: Starter $290 a year and Team $790 a year.',
+			)
+			expect(readText(enterprise)).toBe(control)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('launch-annual')
+					placed.add('launch-annual')
+				}
+			}
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+			const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await clickDialogControl('Contact sales', 'Send')
+			expect(readPerception('Check your request')).toContain('Enter a value for this field.')
+			expect(dialog.getByRole('status').elements()).toHaveLength(0)
+			await typeAccessible('Name (required)', 'Dana Ortiz')
+			await typeAccessible('Work email (required)', 'dana@harborline.test')
+			await clickDialogControl('Contact sales', 'Send')
+			await expect
+				.element(dialog.getByRole('status'))
+				.toHaveTextContent(
+					'Thanks, Dana Ortiz. This sample keeps your request on this page; nobody will contact you.',
+				)
+			expect(dialog.getByRole('button', { name: 'Send', exact: true }).elements()).toHaveLength(0)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('launch-contact-sent')
+					placed.add('launch-contact-sent')
+				}
+			}
+			await clickDialogControl('Contact sales', 'Close')
+			await waitForCondition('contact closes', () => countDialogs() === 0)
+			await enterPage('Mail')
+			await enterPage('Launch')
+			expect(
+				page
+					.getByRole('switch', { name: 'Bill annually (two months free)', exact: true })
+					.element(),
+			).toHaveProperty('checked', true)
+			await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(1).click()
+			await expect
+				.element(page.getByRole('textbox', { name: 'Name (required)', exact: true }))
+				.toHaveValue('')
+			await expect
+				.element(page.getByRole('textbox', { name: 'Work email (required)', exact: true }))
+				.toHaveValue('')
+			await waitForAnimations(dialog.element())
+			await clickDialogControl('Contact sales', 'Cancel')
+			await waitForCondition('fresh request closes', () => countDialogs() === 0)
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Launch')
+			expect(
+				page
+					.getByRole('switch', { name: 'Bill annually (two months free)', exact: true })
+					.element(),
+			).toHaveProperty('checked', false)
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
+	it('reads Article sections, dismisses footnotes, and copies only the requested snippet', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Article')
+			const toc = page.getByRole('navigation', { name: 'In this article', exact: true })
+			expect(toc.getByRole('link', { name: 'Handover', exact: true }).elements()).toHaveLength(1)
+			expect(
+				toc.getByRole('link', { name: 'Missing section', exact: true }).elements(),
+			).toHaveLength(0)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('article-screen')
+					placed.add('article-screen')
+				}
+			}
+			await toc.getByRole('link', { name: 'Handover', exact: true }).click()
+			await settleShowcaseScroll()
+			expect(location.hash).toBe('#article-handover')
+			if (OWN.width >= 992)
+				assert.isAtLeast(
+					toc.element().getBoundingClientRect().top,
+					page.getByRole('banner').element().getBoundingClientRect().bottom,
+				)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('article-toc')
+					placed.add('article-toc')
+				}
+			}
+			await clickAccessible('button', 'Footnote 1')
+			await expect.element(page.getByRole('tooltip')).toHaveTextContent('Footnote 1')
+			expect(
+				page
+					.getByRole('button', { name: 'Footnote 2', exact: true })
+					.element()
+					.getAttribute('aria-describedby'),
+			).toBeNull()
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'footnote dismissed',
+				() => page.getByRole('tooltip').elements().length === 0,
+			)
+			const snippet = page
+				.getByRole('region', { name: 'Timeline', exact: true })
+				.getByRole('button', { name: 'Copy', exact: true })
+			const share = page
+				.getByRole('region', { name: 'Share', exact: true })
+				.getByRole('button', { name: 'Copy', exact: true })
+			await snippet.click()
+			await waitForCondition(
+				'snippet copied',
+				() => readText(requireValue(snippet.element().nextElementSibling)) === 'Copied',
+			)
+			expect(readText(requireValue(share.element().nextElementSibling))).toBe('')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('article-copied')
+					placed.add('article-copied')
+				}
+			}
+			await enterPage('Mail')
+			await enterPage('Article')
+			expect(readText(requireValue(snippet.element().nextElementSibling))).toBe('Copied')
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Article')
+			expect(readText(requireValue(snippet.element().nextElementSibling))).toBe('')
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
+	it('refuses incomplete and unknown Sign in, accepts Fill, and creates a session account', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Sign in')
+			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+			expect(
+				page
+					.getByRole('form', { name: 'Sign in', exact: true })
+					.getByLabelText('Password', { exact: true })
+					.element(),
+			).toHaveProperty('type', 'password')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('sign-in-screen')
+					placed.add('sign-in-screen')
+				}
+			}
+			await clickAccessible('button', 'Sign in')
+			expect(readPerception('Check your sign-in')).toContain('Fill in this field.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('sign-in-invalid')
+					placed.add('sign-in-invalid')
+				}
+			}
+			await clickAccessible('button', 'Fill')
+			expect(readFocus()).toBe('Sign in')
+			await typeAccessible('Email', 'unknown@harborline.test')
+			await clickAccessible('button', 'Sign in')
+			await expect
+				.element(
+					page.getByText("That email and password don't match an account on this page.", {
+						exact: true,
+					}),
+				)
+				.toBeVisible()
+			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('sign-in-refused')
+					placed.add('sign-in-refused')
+				}
+			}
+			await clickAccessible('button', 'Fill')
+			await clickAccessible('button', 'Sign in')
+			await expect
+				.element(page.getByRole('button', { name: 'Sign out', exact: true }))
+				.toBeVisible()
+			expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements()).toHaveLength(0)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('sign-in-accepted')
+					placed.add('sign-in-accepted')
+				}
+			}
+			await enterPage('Mail')
+			await enterPage('Sign in')
+			await expect
+				.element(page.getByRole('button', { name: 'Sign out', exact: true }))
+				.toBeVisible()
+			await clickAccessible('button', 'Sign out')
+			await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+			await waitForCondition('Create account fields settle', () =>
+				page.getByRole('textbox', { name: 'Name', exact: true }).elements().some(isReachable),
+			)
+			await typeAccessible('Name', 'Journey reader')
+			await typeAccessible('Work email', 'journey-reader@harborline.test')
+			const credential = crypto.randomUUID()
+			await page
+				.getByRole('form', { name: 'Create account', exact: true })
+				.getByLabelText('Password', { exact: true })
+				.fill(credential)
+			await page
+				.getByRole('form', { name: 'Create account', exact: true })
+				.getByLabelText('Confirm password', { exact: true })
+				.fill(credential)
+			await clickAccessible('button', 'Create')
+			await expect
+				.element(
+					page.getByText('Account created for this page session. Sign in to continue.', {
+						exact: true,
+					}),
+				)
+				.toBeVisible()
+			expect(readValue('textbox', 'Email')).toBe('journey-reader@harborline.test')
+			expect(
+				page
+					.getByRole('form', { name: 'Sign in', exact: true })
+					.getByLabelText('Password', { exact: true })
+					.element(),
+			).toHaveProperty('type', 'password')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('sign-in-created')
+					placed.add('sign-in-created')
+				}
+			}
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Sign in')
+			expect(readValue('textbox', 'Email')).toBe('')
+			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
+	it('filters Accounts, edits through refusal and recovery, and moves only the selected proposal', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Accounts')
+			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+			expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('accounts-screen')
+					placed.add('accounts-screen')
+				}
+			}
+			await page.getByRole('button', { name: 'Open Northwind Freight', exact: true }).click()
+			const drawer = page.getByRole('dialog', { name: 'Northwind Freight', exact: true })
+			await expect.element(drawer).toBeVisible()
+			await drawer.getByRole('tab', { name: 'Contacts', exact: true }).click()
+			await expect
+				.element(page.getByRole('tabpanel', { name: 'Contacts', exact: true }))
+				.toHaveTextContent('Sample contacts. Nothing is sent from this page.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('accounts-detail')
+					placed.add('accounts-detail')
+				}
+			}
+			await drawer.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Edit account', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await typeAccessible('Name (required)', '')
+			await clickDialogControl('Edit account', 'Save')
+			expect(readPerception('Check the account')).toContain('Enter a name for the account.')
+			expect(readValue('textbox', 'Name (required)')).toBe('')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('accounts-editor-invalid')
+					placed.add('accounts-editor-invalid')
+				}
+			}
+			await typeAccessible('Name (required)', 'Northwind Freight Group')
+			await clickDialogControl('Edit account', 'Save')
+			await waitForCondition(
+				'the Accounts editor closes after saving',
+				() => dialog.elements().length === 0,
+				COMPONENT_WAIT,
+			)
+			await expect
+				.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
+				.toBeVisible()
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Northwind Freight Group saved.' }))
+				.toBeVisible()
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('accounts-saved')
+					placed.add('accounts-saved')
+				}
+			}
+			await page.getByRole('button', { name: 'Proposal 3 accounts', exact: true }).click()
+			expect(readPerception('Accounts status')).toBe('3 of 12 accounts match these filters.')
+			await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
+			expect(readStates(resolveRendered('checkbox', 'Select Vistula Foods'))).not.toContain(
+				'checked',
+			)
+			await page.getByRole('button', { name: 'Move', exact: true }).click()
+			await page.getByRole('button', { name: 'Contract', exact: true }).click()
+			expect(readPerception('Accounts status')).toBe(
+				'1 account moved to Contract. It no longer matches these filters.',
+			)
+			expect(
+				page.getByRole('button', { name: 'Open Baltic Reefer Lines', exact: true }).elements(),
+			).toHaveLength(0)
+			await expect
+				.element(page.getByRole('button', { name: 'Open Vistula Foods', exact: true }))
+				.toBeVisible()
+			await enterPage('Mail')
+			await enterPage('Accounts')
+			await expect
+				.element(page.getByRole('button', { name: 'Proposal 2 accounts', exact: true }))
+				.toHaveAttribute('aria-pressed', 'true')
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+			await expect
+				.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
+				.toBeVisible()
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Accounts')
+			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+			expect(
+				page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }).elements(),
+			).toHaveLength(0)
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
+	it('changes Dispatch periods and saved views, delivers a selection, and undoes it', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Dispatch')
+			expect(readValue('combobox', 'Period')).toBe('today')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('dispatch-screen')
+					placed.add('dispatch-screen')
+				}
+			}
+			await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
+			expect(readPerception('Dispatch status')).toBe("Showing this week's figures.")
+			if (OWN.width < 992) await clickAccessible('button', 'Menu')
+			await expect.element(page.getByRole('tab', { name: 'Shipments', exact: true })).toBeVisible()
+			await waitForAnimations(document.body)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('dispatch-sidebar')
+					placed.add('dispatch-sidebar')
+				}
+			}
+			await page.getByRole('button', { name: 'Saved views', exact: true }).click()
+			await page.getByRole('button', { name: 'Delayed', exact: true }).click()
+			await waitForCondition(
+				'Dispatch selection leaves the drawer',
+				() =>
+					page.getByRole('dialog', { name: 'Dispatch menu', exact: true }).elements().length === 0,
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Dispatch status')).toBe('Delayed view: 3 shipments.')
+			expect(readRefusal('button', 'Mark delivered')).toContain('not visible and focus-reachable')
+			expect(
+				page.getByRole('checkbox', { name: 'Select HL-24071', exact: true }).elements(),
+			).toHaveLength(0)
+			await page.getByRole('checkbox', { name: 'Select HL-24072', exact: true }).click()
+			expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).toContain('checked')
+			await waitForAnimations(document.body)
+			const contrast = buildContrast(3)
+			mount(contrast.root)
+			try {
+				expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(3)
+				expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(3)
+			} finally {
+				contrast.root.remove()
+			}
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => ({
+							id: element.id,
+							ratio: readMarkContrast(element),
+							paint: readStyle(element, 'background-color'),
+						})),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('dispatch-shipments')
+					placed.add('dispatch-shipments')
+				}
+			}
+			await page.getByRole('button', { name: 'Mark delivered', exact: true }).click()
+			expect(readPerception('Dispatch status')).toBe(
+				'1 shipment marked delivered. Undo is in the notification.',
+			)
+			expect(
+				page.getByRole('checkbox', { name: 'Select HL-24072', exact: true }).elements(),
+			).toHaveLength(0)
+			await page.getByRole('button', { name: 'Undo', exact: true }).click()
+			expect(readPerception('Dispatch status')).toBe(
+				'Delivery undone. 1 shipment returns to the previous status.',
+			)
+			expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).toContain('checked')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('dispatch-undo')
+					placed.add('dispatch-undo')
+				}
+			}
+			await enterPage('Mail')
+			await enterPage('Dispatch')
+			expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).toContain('checked')
+			expect(readValue('combobox', 'Status')).toBe('Delayed')
+			if (OWN.width < 992) await clickAccessible('button', 'Menu')
+			await page.getByRole('tab', { name: 'Overview', exact: true }).click()
+			await waitForAnimations(document.body)
+			await waitForCondition(
+				'choosing Overview releases the Dispatch drawer',
+				() =>
+					page.getByRole('dialog', { name: 'Dispatch menu', exact: true }).elements().length === 0,
+				COMPONENT_WAIT,
+			)
+			await expect
+				.element(page.getByRole('combobox', { name: 'Period', exact: true }))
+				.toHaveValue('week')
+			if (OWN.width < 992) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+			await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+			await page
+				.getByRole('button', { name: 'Resolve Customs document check', exact: true })
+				.click()
+			expect(readPerception('Dispatch status')).toBe(
+				'Customs document check resolved. 2 open exceptions left; Activity lists the change.',
+			)
+			await waitForCondition(
+				'Exceptions releases the drawer',
+				() =>
+					page.getByRole('dialog', { name: 'Dispatch menu', exact: true }).elements().length === 0,
+			)
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Dispatch')
+			expect(readValue('combobox', 'Period')).toBe('today')
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
+	it('reads, archives, undoes, filters, and composes Mail through its visible controls', async () => {
+		for (const packed of [false, true]) {
+			await buildJourney(OWN, CAPTURE)
+			await applyPack(packed)
+			await enterPage('Mail')
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
+			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-screen')
+					placed.add('mail-screen')
+				}
+			}
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button', { name: /Customs documents for Hamburg/u })
+				.click()
+			await expect
+				.element(page.getByRole('heading', { name: 'Customs documents for Hamburg', exact: true }))
+				.toBeVisible()
+			await waitForAnimations(document.body)
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-reader')
+					placed.add('mail-reader')
+				}
+			}
+			const archive = page.getByRole('button', { name: 'Archive', exact: true })
+			// At desktop the folder and reader both say Archive. The reader action is outside navigation.
+			const action = archive.elements().find((element) => element.closest('nav') === null)
+			await userEvent.click(requireValue(action))
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+				.toBeVisible()
+			await waitForAnimations(document.body)
+			await waitForCondition(
+				'archiving releases the reader so Undo is reachable',
+				() => {
+					const undo = page.getByRole('button', { name: 'Undo', exact: true }).elements()[0]
+					return undo !== undefined && isReachable(undo)
+				},
+				COMPONENT_WAIT,
+			)
+			expect(readPerception('Search results')).toBe('5 messages in Inbox, 2 unread.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-archived')
+					placed.add('mail-archived')
+				}
+			}
+			await clickAccessible('button', 'Undo')
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+				.toBeVisible()
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
+			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+			await typeAccessible('Search mail', 'absent-mail')
+			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
+			expect(
+				page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').elements(),
+			).toHaveLength(1)
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-empty')
+					placed.add('mail-empty')
+				}
+			}
+			await clickAccessible('button', 'Clear')
+			expect(readValue('searchbox', 'Search mail')).toBe('')
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			await clickAccessible('button', 'Compose')
+			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await clickDialogControl('Compose message', 'Send')
+			expect(readPerception('Check your message')).toContain(
+				'To: Enter the email address this message goes to.',
+			)
+			expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
+			expect(readPerception('Check your message')).toContain('Message: Write a message.')
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-compose-invalid')
+					placed.add('mail-compose-invalid')
+				}
+			}
+			await typeAccessible('To (required)', 'desk')
+			const options = page
+				.getByRole('listbox', { name: 'Contacts', exact: true })
+				.getByRole('option')
+			expect(options.elements().map(readName)).toEqual([
+				'Elias Berg desk@northsea.test',
+				'Harbor Express desk desk@harborexpress.test',
+			])
+			{
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await PORTFOLIO.place('mail-compose-suggestions')
+					placed.add('mail-compose-suggestions')
+				}
+			}
+			if (OWN.width === 390) {
+				const session: unknown = cdp()
+				if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+				try {
+					await tapTouch(session, options.nth(1).element())
+				} finally {
+					await releaseTouch(session)
+				}
+			} else await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
+			expect(readValue('combobox', 'To (required)')).toBe('desk@harborexpress.test')
+			expect(readName(requireValue(document.activeElement))).toBe('To (required)')
+			expect(page.getByRole('listbox', { name: 'Contacts', exact: true }).elements()).toHaveLength(
+				0,
+			)
+			await typeAccessible('Subject (required)', 'Journey dispatch confirmation')
+			await typeAccessible('Message (required)', 'The shipment leaves this afternoon.')
+			await clickDialogControl('Compose message', 'Send')
+			await waitForCondition(
+				'the sent compose closes',
+				() => dialog.elements().length === 0,
+				COMPONENT_WAIT,
+			)
+			await expect
+				.element(
+					page.getByRole('status').filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
+				)
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+			if (OWN.width < 992) await clickAccessible('button', 'Folders')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Sent', exact: true })
+				.click()
+			await waitForAnimations(document.body)
+			expect(readPerception('Search results')).toBe('2 messages in Sent, 0 unread.')
+			await enterPage('Launch')
+			await enterPage('Mail')
+			expect(readPerception('Search results')).toBe('2 messages in Sent, 0 unread.')
+			expect(
+				page
+					.getByRole('region', { name: 'Sent', exact: true })
+					.getByRole('button', { name: /Journey dispatch confirmation/u })
+					.elements(),
+			).toHaveLength(1)
+			await applyPack(true)
+			await buildShowcase()
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(THEME)
+			await enterPage('Mail')
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
+			proven.add('Journey')
+			proven.add('Refusal')
+			proven.add('Transport')
+		}
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
+		}
+	}, 120_000)
+
 	it('moves a noncontiguous Board selection in stable order through commands and Alt keys', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Board')
 		expect(readPerception('Plan a release')).toContain('No cards selected.')
-		expect(readRefusal('button', 'Clear selection')).toBe(
-			'Interactive target "Clear selection" is not visible and focus-reachable',
+		expect(readRefusal('button', 'Clear')).toBe(
+			'Interactive target "Clear" is not visible and focus-reachable',
 		)
 		await traverseAccessible('Select Review navigation labels')
 		await pressKeys(' ')
@@ -310,7 +1451,7 @@ describe('showcase journeys', () => {
 		await clickAccessible('checkbox', 'Select Test preference recovery')
 		await waitForState('checkbox', 'Select Review navigation labels', 'checked', { absent: true })
 		expect(readPerception('Plan a release')).toContain('1 card selected in In progress.')
-		await clickAccessible('button', 'Clear selection')
+		await clickAccessible('button', 'Clear')
 		await waitForState('checkbox', 'Select Test preference recovery', 'checked', { absent: true })
 		expect(readPerception('Plan a release')).toContain('No cards selected.')
 		await clickAccessible('button', 'Add card')
@@ -324,7 +1465,7 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		await typeAccessible('Card title', 'Verify grouped movement')
-		await clickDialogControl('Add card', 'Save card')
+		await clickDialogControl('Add card', 'Save')
 		await waitForText(
 			'added group fixture',
 			() => readPerception('Board status'),
@@ -528,21 +1669,15 @@ describe('showcase journeys', () => {
 		await waitForText(
 			'dirty document recovery',
 			() => readPerception('Workspace status'),
-			'Unsaved changes. Save changes or Discard changes before choosing, creating, renaming, or removing another document.',
+			'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.',
 			{ exact: true },
 		)
-		for (const name of [
-			'accessibility-checklist.txt',
-			'handoff.txt',
-			'New document',
-			'Rename document',
-			'Remove document',
-		])
+		for (const name of ['accessibility-checklist.txt', 'handoff.txt', 'New', 'Rename', 'Remove'])
 			expect(readRefusal('button', name)).toBe(
 				`Interactive target "${name}" is not visible and focus-reachable`,
 			)
-		expect(readRefusal('button', 'Save changes')).toBeUndefined()
-		expect(readRefusal('button', 'Discard changes')).toBeUndefined()
+		expect(readRefusal('button', 'Save')).toBeUndefined()
+		expect(readRefusal('button', 'Discard')).toBeUndefined()
 		await PORTFOLIO.place('workspace-dirty')
 		placed.add('workspace-dirty')
 		JOURNAL.record(
@@ -555,7 +1690,7 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe(
 			'Acknowledged release\nRepeated text and repeated text.\nLiteral [release].',
 		)
-		await traverseAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await traverseAccessibleWithin('Write session documents', 'button', 'Save')
 		await pressKeys('{Enter}')
 		await waitForText(
 			'session text saved',
@@ -563,11 +1698,13 @@ describe('showcase journeys', () => {
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
-		expect(readRefusal('button', 'Discard changes')).toBe(
-			'Interactive target "Discard changes" is not visible and focus-reachable',
+		await PORTFOLIO.place('workspace-saved')
+		placed.add('workspace-saved')
+		expect(readRefusal('button', 'Discard')).toBe(
+			'Interactive target "Discard" is not visible and focus-reachable',
 		)
 		await typeAccessible('Document text', 'Second acknowledged baseline')
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'repeated save acknowledged',
 			() => readPerception('Workspace status'),
@@ -575,11 +1712,11 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		await typeAccessible('Document text', 'Discard this later draft')
-		await clickAccessibleWithin('Write session documents', 'button', 'Discard changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Discard')
 		expect(readValue('textbox', 'Document text')).toBe('Second acknowledged baseline')
 		expect(readPerception('Workspace status')).toBe('Changes discarded.')
 		await typeAccessible('Document text', '')
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'empty save acknowledged',
 			() => readPerception('Workspace status'),
@@ -587,7 +1724,7 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		await typeAccessible('Document text', 'Discard to empty')
-		await clickAccessibleWithin('Write session documents', 'button', 'Discard changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Discard')
 		expect(readValue('textbox', 'Document text')).toBe('')
 		await clickAccessible('button', 'handoff.txt')
 		await clickAccessible('button', 'release-notes.txt')
@@ -616,6 +1753,8 @@ describe('showcase journeys', () => {
 				.elements()
 				.map(readName),
 		).toEqual(['release-notes.txt', 'accessibility-checklist.txt'])
+		await PORTFOLIO.place('workspace-search-match')
+		placed.add('workspace-search-match')
 		await typeAccessible('Document text', 'Draft-only token')
 		await typeAccessible('Find in saved text', 'Draft-only token')
 		expect(readPerception('Document search results')).toBe(
@@ -629,11 +1768,11 @@ describe('showcase journeys', () => {
 			'Workspace saved-text no-results',
 			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
 		)
-		await clickAccessible('button', 'Clear saved-text search')
+		await clickAccessible('button', 'Clear')
 		expect(readValue('searchbox', 'Find in saved text')).toBe('')
 		expect(readPerception('Document search results')).toBe('3 saved documents')
 		await typeAccessible('Document text', 'Literal [release]\nLiteral [release]\nOther saved line')
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'search baseline saved',
 			() => readPerception('Workspace status'),
@@ -664,7 +1803,7 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe(
 			'Literal [release]\nLiteral [release]\nOther saved line',
 		)
-		await clickAccessible('button', 'Clear saved-text search')
+		await clickAccessible('button', 'Clear')
 		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
 		JOURNAL.record(
 			'search',
@@ -676,7 +1815,7 @@ describe('showcase journeys', () => {
 	it('creates and renames Workspace documents without clobbering a collision', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
-		await clickAccessible('button', 'New document')
+		await clickAccessible('button', 'New')
 		await waitForCondition(
 			'new document naming dialog opens',
 			() =>
@@ -688,7 +1827,7 @@ describe('showcase journeys', () => {
 		)
 		expect(readValue('textbox', 'Document name')).toBe('untitled-1.txt')
 		await typeAccessible('Document name', '  accepted-name.txt  ')
-		await clickDialogControl('New document', 'Create document')
+		await clickDialogControl('New document', 'Create')
 		await waitForCondition(
 			'create dialog closes',
 			() =>
@@ -702,14 +1841,14 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe('')
 		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document text'))
 		await typeAccessible('Document text', 'Created text survives a name collision')
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'created saved text acknowledged',
 			() => readPerception('Workspace status'),
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
-		await clickAccessible('button', 'Rename document')
+		await clickAccessible('button', 'Rename')
 		await waitForCondition(
 			'rename naming dialog opens',
 			() =>
@@ -720,7 +1859,7 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		await typeAccessible('Document name', 'handoff.txt')
-		await clickDialogControl('Rename document', 'Rename document')
+		await clickDialogControl('Rename document', 'Rename')
 		expect(
 			page
 				.getByRole('navigation', { name: 'Documents', exact: true })
@@ -753,7 +1892,7 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs() === 0 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Rename document' &&
+				readName(document.activeElement) === 'Rename' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
@@ -764,7 +1903,7 @@ describe('showcase journeys', () => {
 		)
 		await clickAccessible('button', 'accepted-name.txt')
 		expect(readValue('textbox', 'Document text')).toBe('Created text survives a name collision')
-		await clickAccessible('button', 'Rename document')
+		await clickAccessible('button', 'Rename')
 		await waitForCondition(
 			'successful rename dialog opens',
 			() =>
@@ -775,13 +1914,13 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		await typeAccessible('Document name', '  renamed-name.txt  ')
-		await clickDialogControl('Rename document', 'Rename document')
+		await clickDialogControl('Rename document', 'Rename')
 		await waitForCondition(
 			'rename dialog closes',
 			() =>
 				countDialogs() === 0 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Rename document' &&
+				readName(document.activeElement) === 'Rename' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
@@ -797,7 +1936,7 @@ describe('showcase journeys', () => {
 	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
-		await clickAccessible('button', 'Remove document')
+		await clickAccessible('button', 'Remove')
 		await waitForCondition(
 			'remove confirmation opens',
 			() =>
@@ -824,13 +1963,13 @@ describe('showcase journeys', () => {
 			() =>
 				countDialogs() === 0 &&
 				document.activeElement !== null &&
-				readName(document.activeElement) === 'Remove document' &&
+				readName(document.activeElement) === 'Remove' &&
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
 		expect(readStates(resolveRendered('button', 'release-notes.txt'))).toContain('current')
 		for (const name of ['release-notes.txt', 'accessibility-checklist.txt', 'handoff.txt']) {
-			await clickAccessible('button', 'Remove document')
+			await clickAccessible('button', 'Remove')
 			await waitForCondition(
 				'removal dialog opens',
 				() =>
@@ -841,13 +1980,13 @@ describe('showcase journeys', () => {
 				COMPONENT_WAIT,
 			)
 			expect(readPerception('Remove document')).toContain(`Remove ${name}?`)
-			await clickDialogControl('Remove document', 'Remove document')
+			await clickDialogControl('Remove document', 'Remove')
 			const destination =
 				name === 'release-notes.txt'
 					? 'accessibility-checklist.txt'
 					: name === 'accessibility-checklist.txt'
 						? 'handoff.txt'
-						: 'New document'
+						: 'New'
 			try {
 				await waitForCondition(
 					'confirmed removal closes and restores focus',
@@ -877,7 +2016,7 @@ describe('showcase journeys', () => {
 			expect(document.activeElement).not.toBe(document.body)
 		}
 		expect(readPerception('Write session documents')).toContain(
-			'No documents yet. Choose New document to start writing.',
+			'No documents yet. Choose New to start writing.',
 		)
 		expect(readPerception('Document search results')).toBe('0 saved documents')
 		expect(readRefusal('textbox', 'Document text')).toBe(
@@ -890,7 +2029,7 @@ describe('showcase journeys', () => {
 			'Workspace empty tree and focus',
 			`${describeTree(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}\n${describeFocus(page.getByRole('region', { name: 'Write session documents', exact: true }).element())}`,
 		)
-		await traverseAccessible('New document')
+		await traverseAccessible('New')
 		await pressKeys('{Enter}')
 		await waitForCondition(
 			'empty recovery dialog opens',
@@ -901,7 +2040,7 @@ describe('showcase journeys', () => {
 				isReachable(document.activeElement),
 			COMPONENT_WAIT,
 		)
-		await clickDialogControl('New document', 'Create document')
+		await clickDialogControl('New document', 'Create')
 		await waitForCondition(
 			'empty recovery dialog closes',
 			() =>
@@ -913,7 +2052,7 @@ describe('showcase journeys', () => {
 		)
 		expect(readValue('textbox', 'Document text')).toBe('')
 		await typeAccessible('Document text', 'Recovered workspace text')
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'empty recovery saved',
 			() => readPerception('Workspace status'),
@@ -939,7 +2078,7 @@ describe('showcase journeys', () => {
 		await buildJourney(OWN, false)
 		await clickContents('Workspace')
 		const name = `${'release-review-'.repeat(10)}notes.txt`
-		await clickAccessible('button', 'New document')
+		await clickAccessible('button', 'New')
 		await waitForCondition(
 			'long-name dialog opens',
 			() =>
@@ -950,7 +2089,7 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		await fillAccessible('Document name', name)
-		await clickDialogControl('New document', 'Create document')
+		await clickDialogControl('New document', 'Create')
 		await waitForCondition(
 			'long-name dialog closes',
 			() =>
@@ -964,7 +2103,7 @@ describe('showcase journeys', () => {
 			'Document text',
 			`${'Saved multiline review text.\n'.repeat(100)}Final saved line.`,
 		)
-		await clickAccessibleWithin('Write session documents', 'button', 'Save changes')
+		await clickAccessibleWithin('Write session documents', 'button', 'Save')
 		await waitForText(
 			'long text saved',
 			() => readPerception('Workspace status'),
@@ -983,7 +2122,7 @@ describe('showcase journeys', () => {
 					.element()
 				const text = resolveRendered('textbox', 'Document text')
 				const heading = page.getByRole('heading', { name, exact: true }).element()
-				expect(workspace.scrollWidth).toBeLessThanOrEqual(workspace.clientWidth + 1)
+				expect(readStageOverflow(page.getByRole('main').element())).toBeLessThanOrEqual(1)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1)
 				expect(navigation.scrollWidth).toBeLessThanOrEqual(navigation.clientWidth + 1)
 				expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1)
@@ -993,18 +2132,17 @@ describe('showcase journeys', () => {
 						? navigation.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top
 						: navigation.getBoundingClientRect().right < heading.getBoundingClientRect().left,
 				).toBe(true)
-				await traverseAccessibleWithin('Write session documents', 'button', 'Expand editor')
+				await traverseAccessibleWithin('Write session documents', 'button', 'Expand')
 				await pressKeys('{Enter}')
-				await waitForState('button', 'Reduce editor', 'expanded')
+				await waitForState('button', 'Reduce', 'expanded')
 				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
-				await clickAccessible('button', 'Reduce editor')
-				await waitForState('button', 'Expand editor', 'collapsed')
-				for (const action of [
-					'New document',
-					'Rename document',
-					'Remove document',
-					'Save changes',
-				]) {
+				if (width === OWN.width) {
+					await PORTFOLIO.place('workspace-expanded')
+					placed.add('workspace-expanded')
+				}
+				await clickAccessible('button', 'Reduce')
+				await waitForState('button', 'Expand', 'collapsed')
+				for (const action of ['New', 'Rename', 'Remove', 'Save']) {
 					await traverseAccessibleWithin('Write session documents', 'button', action)
 					const button = resolveRendered('button', action)
 					expect(isReachable(button)).toBe(true)
@@ -1021,10 +2159,10 @@ describe('showcase journeys', () => {
 							.getByRole('navigation', { name: 'Documents', exact: true })
 							.getByRole('button')
 							.elements(),
-						resolveRendered('button', 'New document'),
-						resolveRendered('button', 'Rename document'),
-						resolveRendered('button', 'Remove document'),
-						resolveRendered('button', 'Save changes'),
+						resolveRendered('button', 'New'),
+						resolveRendered('button', 'Rename'),
+						resolveRendered('button', 'Remove'),
+						resolveRendered('button', 'Save'),
 					]
 					for (const subject of subjects) {
 						const ratio = readContrast(subject)
@@ -1045,11 +2183,10 @@ describe('showcase journeys', () => {
 				)
 				await clickContents('Board')
 				await clickAccessible('checkbox', 'Select Review navigation labels')
-				const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
-				expect(board.scrollWidth).toBeLessThanOrEqual(board.clientWidth + 1)
+				expect(readStageOverflow(page.getByRole('main').element())).toBeLessThanOrEqual(1)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1)
-				await traverseAccessible('Clear selection')
-				const clear = resolveRendered('button', 'Clear selection')
+				await traverseAccessible('Clear')
+				const clear = resolveRendered('button', 'Clear')
 				expect(readContrast(clear)).toBeGreaterThanOrEqual(4.5)
 				const checkbox = resolveRendered('checkbox', 'Select Review navigation labels')
 				if (!(checkbox instanceof HTMLInputElement))
@@ -1085,7 +2222,35 @@ describe('showcase journeys', () => {
 					.map(readName),
 			).toEqual(['Files Resizable and collapsible panes'])
 			if (term === 'panes') {
-				await PORTFOLIO.place('files-pane-result')
+				assert.equal(
+					requireValue(document.getElementById('contents-results')).textContent,
+					'1 matching section',
+				)
+				await PORTFOLIO.place(
+					'contents-filtered',
+					page.getByRole('region', { name: 'Contents', exact: true }).element(),
+				)
+				placed.add('contents-filtered')
+				if (OWN.width === 390) {
+					await pressKeys('{Enter}')
+					assert.equal(
+						document.activeElement,
+						page
+							.getByRole('region', { name: 'Contents', exact: true })
+							.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
+							.element(),
+					)
+					assert.notEqual(location.hash, '#files')
+					await requireValue(DRAWER_PORTFOLIO).place(
+						'contents-first-focused',
+						requireValue(document.getElementById('contents-panel')),
+					)
+					placed.add('contents-first-focused')
+				}
+				await PORTFOLIO.place(
+					'files-pane-result',
+					OWN.width >= 992 ? requireValue(document.getElementById('contents-panel')) : undefined,
+				)
 				placed.add('files-pane-result')
 				JOURNAL.record(
 					'observe',
@@ -1111,9 +2276,9 @@ describe('showcase journeys', () => {
 			await waitForState('button', 'Show list', 'collapsed')
 			await clickAccessible('button', 'Show list')
 			await waitForState('button', 'Hide list', 'expanded')
-			await clickAccessible('button', 'Reset files')
+			await clickAccessible('button', 'Reset')
 			await openContents()
-			await clickAccessibleWithin('Contents', 'button', 'Clear search')
+			await clickAccessibleWithin('Contents', 'button', 'Clear')
 		}
 		JOURNAL.record('discover', 'Files visible pane hint', readPerception('Contents'))
 	}, 120_000)
@@ -1204,8 +2369,7 @@ describe('showcase journeys', () => {
 			'Interactive target "Larger list" is not visible and focus-reachable',
 		)
 		await pressKeys('{Shift>}{Tab}{/Shift}')
-		expect(readName(requireValue(document.activeElement))).toBe('Larger list')
-		await pressKeys('{Enter}')
+		expect(document.activeElement).toBe(input)
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
 		await PORTFOLIO.place('files-collapsed')
 		placed.add('files-collapsed')
@@ -1225,7 +2389,7 @@ describe('showcase journeys', () => {
 		expect(readStyle(panes, 'flex-direction')).toBe(OWN.width < 768 ? 'column' : 'row')
 		expect(readStyle(content, 'overflow')).toBe('auto')
 		expect(readStyle(content, 'padding-top')).toBe('16px')
-		expect(screen.scrollWidth).toBeLessThanOrEqual(screen.clientWidth)
+		expect(readStageOverflow(page.getByRole('main').element())).toBe(0)
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 		const subjects = [
 			input,
@@ -1243,6 +2407,33 @@ describe('showcase journeys', () => {
 		} finally {
 			contrast.root.remove()
 		}
+		for (const batch of [4, 5])
+			await chooseAccessible(
+				'Add files',
+				Array.from({ length: batch }, (_, index) => ({
+					name: `capacity-${batch}-${index}.txt`,
+					mime: 'text/plain',
+					bytes: [78],
+				})),
+			)
+		await waitForText(
+			'Files reaches capacity',
+			() => readPerception('Files status'),
+			'5 files added. 10 held on this page.',
+			{ exact: true },
+		)
+		await chooseAccessible('Add files', [
+			{ name: 'over-capacity.txt', mime: 'text/plain', bytes: [78] },
+		])
+		await waitForText(
+			'Files refuses an eleventh file',
+			() => readPerception('Files status'),
+			'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
+			{ exact: true },
+		)
+		expect(readPerception('File list')).toContain('10 files')
+		await PORTFOLIO.place('files-full')
+		placed.add('files-full')
 		const files = expandCaptures(
 			[
 				'files-pane-result',
@@ -1251,6 +2442,7 @@ describe('showcase journeys', () => {
 				'files-rejected',
 				'files-collapsed',
 				'files-restored',
+				'files-full',
 			],
 			[OWN],
 		)
@@ -1264,7 +2456,12 @@ describe('showcase journeys', () => {
 				(await commands.showcaseFiles()).filter(
 					(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
 				),
-				[...files].sort(),
+				[
+					...files,
+					...COMPONENT_FILES.filter(
+						(name) => name.startsWith('files-') && name.endsWith(`--${VARIANT}.png`),
+					),
+				].sort(),
 			)
 		await commands.writeFile(
 			`tmp/journey/${VARIANT}-files.txt`,
@@ -1309,7 +2506,7 @@ describe('showcase journeys', () => {
 				expect(separator.getAttribute('aria-orientation')).toBe('horizontal')
 				const input = resolveFileInput('Add files')
 				expect(readStyle(input, 'font-size')).toBe('16px')
-				expect(screen.scrollWidth).toBeLessThanOrEqual(screen.clientWidth)
+				expect(readStageOverflow(page.getByRole('main').element())).toBe(0)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
 				for (const region of ['File list', 'File details']) {
 					const content = page.getByRole('region', { name: region, exact: true }).element()
@@ -1341,20 +2538,23 @@ describe('showcase journeys', () => {
 					].join('\n'),
 				)
 				const list = page.getByRole('region', { name: 'File list', exact: true }).element()
-				const clippedRemove = resolveRendered('button', `Remove ${name}, file-1`)
-				expect(clippedRemove.getBoundingClientRect().bottom).toBeGreaterThan(innerHeight)
+				expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight)
+				expect(list.scrollTop).toBe(0)
 				await traverseAccessibleWithin('Files', 'button', `Remove ${name}, file-1`)
 				const remove = resolveRendered('button', `Remove ${name}, file-1`)
-				await waitForCondition('Files 320 Remove reaches viewport and list scroller', () => {
-					const bounds = remove.getBoundingClientRect()
-					const frame = list.getBoundingClientRect()
-					return (
-						bounds.top >= Math.max(0, frame.top) &&
-						bounds.bottom <= Math.min(innerHeight, frame.bottom)
-					)
-				})
+				await waitForCondition(
+					'Files 320 Remove reaches the viewport inside the unscrolled list',
+					() => {
+						const bounds = remove.getBoundingClientRect()
+						const frame = list.getBoundingClientRect()
+						return (
+							bounds.top >= Math.max(0, frame.top) &&
+							bounds.bottom <= Math.min(innerHeight, frame.bottom)
+						)
+					},
+				)
 				expect(document.activeElement).toBe(remove)
-				expect(list.scrollTop).toBeGreaterThan(0)
+				expect(list.scrollTop).toBe(0)
 				await pressKeys('{Tab}')
 				expect(readName(requireValue(document.activeElement))).toBe('File list size')
 				await pressKeys('{Tab}')
@@ -1412,8 +2612,8 @@ describe('showcase journeys', () => {
 		expect(() => resolveFileInput('Add files')).toThrow(
 			'Native file target "Add files" is not visible and focus-reachable',
 		)
-		expect(readRefusal('button', 'Reset files')).toBe(
-			'Interactive target "Reset files" is not visible and focus-reachable',
+		expect(readRefusal('button', 'Reset')).toBe(
+			'Interactive target "Reset" is not visible and focus-reachable',
 		)
 		await clickContents('Files Resizable and collapsible panes')
 		expect(readPerception('File details')).toContain('same.txt')
@@ -1450,12 +2650,12 @@ describe('showcase journeys', () => {
 		await waitForText(
 			'Files held-list veto',
 			() => readPerception('Files status'),
-			'No files added. Hold up to 10 files on this page. Remove files or reset to make room.',
+			'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
 			{ exact: true },
 		)
 		expect(readPerception('File list')).toContain('10 files')
 		await clickAccessible('button', 'Hide list')
-		await clickAccessible('button', 'Reset files')
+		await clickAccessible('button', 'Reset')
 		await waitForText(
 			'Files clears its local session',
 			() => readPerception('Files status'),
@@ -1477,7 +2677,7 @@ describe('showcase journeys', () => {
 		proven.add('Journey')
 		proven.add('Refusal')
 	}, 120_000)
-	it('arrives through native descendant entry with visible focus and closed component ownership', async () => {
+	it('arrives through native descendant entry with native body focus and closed component ownership', async () => {
 		await buildJourney(OWN, CAPTURE)
 		for (const id of ['overview-title', 'example-modal', 'board-editor']) {
 			destroyShowcase()
@@ -1498,14 +2698,10 @@ describe('showcase journeys', () => {
 					: id === 'example-modal'
 						? 'modal-descendant'
 						: 'editor-descendant'
-			await waitForCondition(
-				'native descendant arrival focuses its visible heading',
-				() => document.activeElement?.id === `${owner}-title`,
-			)
 			const heading = page.getByRole('heading', { name, exact: true }).element()
-			expect(document.activeElement).toBe(heading)
+			expect(document.activeElement).toBe(document.body)
+			expect(heading.hasAttribute('tabindex')).toBe(false)
 			expect(readRole(heading)).toBe('heading')
-			expect(readFocus()).toBe(id === 'overview-title' ? 'Bootstrap.\nPut to work.' : name)
 			expect(isRendered(heading)).toBe(true)
 			expect(location.hash).toBe(`#${id}`)
 			expect(document.title).toBe(
@@ -1527,11 +2723,7 @@ describe('showcase journeys', () => {
 			expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				page.getByRole('banner').element().getBoundingClientRect().bottom,
 			)
-			JOURNAL.record(
-				'arrive',
-				`#${id}`,
-				`${document.title}; focus=${readRole(heading)} ${readName(heading)}`,
-			)
+			JOURNAL.record('arrive', `#${id}`, `${document.title}; focus=body`)
 			JOURNAL.record(
 				'observe',
 				`${state} accessibility`,
@@ -1543,7 +2735,10 @@ describe('showcase journeys', () => {
 				describeFocus(page.getByRole('main').element()),
 			)
 			placed.add(state)
-			await PORTFOLIO.place(state)
+			await PORTFOLIO.place(
+				state,
+				owner === 'live-components' ? requireValue(heading.parentElement) : undefined,
+			)
 		}
 		proven.add('Journey')
 	})
@@ -1560,7 +2755,7 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Card title')).toBe('Check route continuity')
 		await PORTFOLIO.place('card-editor-screen')
 		placed.add('card-editor-screen')
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		await waitForText(
 			'card is added',
 			() => readPerception('Board status'),
@@ -1582,7 +2777,7 @@ describe('showcase journeys', () => {
 		await page
 			.getByRole('textbox', { name: 'Card title', exact: true })
 			.fill('Verify route continuity')
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'edited card restores focus',
 			() => readName(requireValue(document.activeElement)) === 'Edit Verify route continuity',
@@ -1599,8 +2794,8 @@ describe('showcase journeys', () => {
 			page.getByRole('listitem', { name: 'Verify route continuity', exact: true }).element(),
 		).toBe(card)
 		expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
-		expect(readRefusal('button', 'Save changes')).toBe(
-			'Interactive target "Save changes" is not visible and focus-reachable',
+		expect(readRefusal('button', 'Save')).toBe(
+			'Interactive target "Save" is not visible and focus-reachable',
 		)
 		expect(readRefusal('searchbox', 'Find by title')).toBe(
 			'Interactive target "Find by title" is not visible and focus-reachable',
@@ -1629,7 +2824,12 @@ describe('showcase journeys', () => {
 		expect(requireValue(document.getElementById('contents-results')).textContent).toContain(
 			'No matching sections',
 		)
-		await clickAccessible('button', 'Clear search')
+		await PORTFOLIO.place(
+			'contents-empty',
+			page.getByRole('region', { name: 'Contents', exact: true }).element(),
+		)
+		placed.add('contents-empty')
+		await clickAccessible('button', 'Clear')
 		expect(readValue('searchbox', 'Find a section')).toBe('')
 		await clickContents('Settings')
 		expect(readValue('textbox', 'Workspace display name (required)')).toBe('Draft through search')
@@ -1694,7 +2894,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('captured@example.test')
-			await clickAccessible('button', 'Save changes')
+			await clickAccessible('button', 'Save')
 			await waitForText(
 				'save is pending',
 				() => readPerception('Workspace preferences'),
@@ -1778,7 +2978,10 @@ describe('showcase journeys', () => {
 			isRendered(page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()),
 			'the live tooltip renders before capture',
 		).toBe(true)
-		await PORTFOLIO.place('overlay-screen')
+		await PORTFOLIO.place(
+			'overlay-screen',
+			page.getByRole('region', { name: 'Tooltips', exact: true }).element(),
+		)
 		expect(
 			isRendered(page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()),
 			'the live tooltip survives capture',
@@ -1788,7 +2991,7 @@ describe('showcase journeys', () => {
 		JOURNAL.record('observe', 'Live overlay accessibility', describeTree(document.body))
 		await clickContents('Form controls')
 		const leak = document.createElement('style')
-		leak.textContent = '.workbench #form-controls input { letter-spacing: 7px !important; }'
+		leak.textContent = '[data-workbench] #form-controls input { letter-spacing: 7px !important; }'
 		document.head.append(leak)
 		try {
 			expect(await readReferenceIsolation(resolveAccessible('textbox', 'Email address'))).toContain(
@@ -2230,7 +3433,9 @@ describe('showcase journeys', () => {
 	it('reorders dispatch priorities by clicking the move buttons only', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Sortable list')
-		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+		const scope = createVeneer(
+			requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+		)
 		try {
 			await clickAccessible('button', 'Move Review orders down')
 			expect(
@@ -2272,7 +3477,9 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
-			const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			const scope = createVeneer(
+				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+			)
 			const queue = page.getByRole('list', { name: 'Returns queue', exact: true }).element()
 			const color = readToken(queue, '--bs-success-text-emphasis')
 			const painted: Array<{
@@ -2344,7 +3551,9 @@ describe('showcase journeys', () => {
 	it('reorders the native sortable list by pointer and keyboard', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Sortable list')
-		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+		const scope = createVeneer(
+			requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+		)
 		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
 		expect(list.tagName).toBe('UL')
 		expect(list.nextElementSibling?.getAttribute('aria-label')).toBe('Sort status')
@@ -2446,7 +3655,9 @@ describe('showcase journeys', () => {
 		async () => {
 			await buildJourney(OWN, CAPTURE)
 			await clickContents('Sortable list')
-			const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			const scope = createVeneer(
+				requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+			)
 			const session: unknown = cdp()
 			if (!isCDPSender(session)) throw new Error('Missing CDP sender')
 			try {
@@ -2502,7 +3713,9 @@ describe('showcase journeys', () => {
 	it('moves a parcel across the board by pointer, keyboard, and command', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Sortable list')
-		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+		const scope = createVeneer(
+			requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+		)
 		const queue = page.getByRole('list', { name: 'Packing queue', exact: true }).element()
 		const dock = page.getByRole('list', { name: 'Loading dock', exact: true }).element()
 		expect(queue.getAttribute('data-vn-drag')).toBe(dock.getAttribute('data-vn-drag'))
@@ -2510,9 +3723,18 @@ describe('showcase journeys', () => {
 			// The board items wrap at 390 px, so a point in the grip's lower quarter sits above the
 			// item's midpoint; the item's own height places the drop past it at every journey width.
 			const hose = page.getByRole('listitem', { name: 'Garden hose', exact: true }).element()
+			// Keep both ends visible so the provider does not scroll the target during the native drag.
+			resolveRendered('button', 'Move Desk lamp').scrollIntoView({
+				block: 'center',
+				behavior: 'instant',
+			})
+			await settleShowcaseScroll()
 			await userEvent.dragAndDrop(resolveRendered('button', 'Move Desk lamp'), hose, {
 				targetPosition: { x: 10, y: hose.getBoundingClientRect().height * 0.75 },
 			})
+			await waitForCondition('the pointer transfer settles', () =>
+				Array.from(dock.children, readName).includes('Desk lamp'),
+			)
 			expect(
 				[queue, dock].map((list) => Array.from(list.children, (item) => readName(item))),
 			).toEqual([
@@ -2556,7 +3778,9 @@ describe('showcase journeys', () => {
 	it('copies a text block, an edited field value, and a note through the copy buttons', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Clipboard copy')
-		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+		const scope = createVeneer(
+			requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+		)
 		const paste = document.createElement('textarea')
 		paste.setAttribute('aria-label', 'Paste copy')
 		document.body.append(paste)
@@ -2606,7 +3830,9 @@ describe('showcase journeys', () => {
 		const descriptor = requireValue(
 			Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard'),
 		)
-		const scope = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+		const scope = createVeneer(
+			requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+		)
 		const listeners = new AbortController()
 		try {
 			Reflect.deleteProperty(Navigator.prototype, 'clipboard')
@@ -2634,9 +3860,27 @@ describe('showcase journeys', () => {
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
 		try {
 			await buildJourney(OWN, CAPTURE)
+			await buildShowcase()
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
 			const heading = requireValue(document.getElementById('overview-title'))
+			expect(document.activeElement).toBe(document.body)
+			const plates = page
+				.getByRole('list', { name: 'How this page is built', exact: true })
+				.element()
+			expect(plates.children).toHaveLength(3)
+			expect(readText(plates)).toContain(
+				`${collectNames(CLASS_NAMES.bootstrap).length.toLocaleString('en')} classes`,
+			)
+			expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
+			expect(readText(plates)).toContain(`Bootstrap ${VERSIONS.bootstrap} CSS`)
+			for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
+			await PORTFOLIO.place('overview-stack', plates)
+			placed.add('overview-stack')
+			const footer = page.getByRole('contentinfo').element()
+			expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
+			await PORTFOLIO.place('page-footer', footer)
+			placed.add('page-footer')
 			expect(isRendered(heading)).toBe(true)
 			expect(document.title).toContain('Overview')
 			expect(readPerception('Showcase state')).toBe(`${THEME_LABELS[THEME]} color mode`)
@@ -2649,7 +3893,7 @@ describe('showcase journeys', () => {
 			expect(isRendered(summary)).toBe(OWN.width === 390)
 			if (OWN.width === 390) {
 				assert.equal(readRole(summary), 'button')
-				assert.equal(readName(summary), 'Contents')
+				assert.equal(summary, page.getByRole('button', { name: 'Contents', exact: true }).element())
 				assert.include(readStates(summary), 'collapsed')
 				assert.throws(
 					() => resolveRendered('link', 'Containers'),
@@ -2696,9 +3940,11 @@ describe('showcase journeys', () => {
 				// Every banner control shares the first row, and the banner is that one row tall: a
 				// wrapped control would add a second row of button height to the banner.
 				const controls = [...banner.querySelectorAll<HTMLElement>('.btn')].filter(isRendered)
-				assert.deepEqual(
-					controls.map(readName).sort(),
-					[...THEMES.map(({ label }) => label), PACK_LABEL, 'Contents'].sort(),
+				assert.sameMembers(
+					controls,
+					[...THEMES.map(({ label }) => label), PACK_LABEL, 'Contents'].map((name) =>
+						page.getByRole('button', { name, exact: true }).element(),
+					),
 				)
 				assert.equal(
 					new Set(controls.map((control) => control.getBoundingClientRect().top)).size,
@@ -2790,7 +4036,7 @@ describe('showcase journeys', () => {
 		await page
 			.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			.fill('invalid')
-		await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+		await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 		expect(
 			page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
@@ -2820,7 +4066,7 @@ describe('showcase journeys', () => {
 		await page
 			.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			.fill('release@example.test')
-		await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+		await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 		await waitForCondition(
 			'transaction completion is visible',
 			() =>
@@ -2899,11 +4145,11 @@ describe('showcase journeys', () => {
 		expect(selection.textContent).toBe('2 selected across pages')
 		expect(pagination.textContent).toContain('Page 2')
 		expect(resolveAccessible('checkbox', 'Select Theme contrast')).toHaveProperty('checked', true)
-		await clickAccessibleWithin('Review the work', 'button', 'Mark selected reviewed')
+		await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
 		JOURNAL.record(
 			'review',
-			'Mark selected reviewed',
+			'Mark reviewed',
 			JSON.stringify({
 				selection: selection.textContent,
 				page: pagination.textContent,
@@ -2941,11 +4187,11 @@ describe('showcase journeys', () => {
 		JOURNAL.record('observe', 'Reviewed Records page 1', readPerception('Work records'))
 		await PORTFOLIO.place('records-reviewed')
 		placed.add('records-reviewed')
-		await clickAccessibleWithin('Review the work', 'button', 'Undo review')
+		await clickAccessibleWithin('Review the work', 'button', 'Undo')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
 		JOURNAL.record(
 			'undo',
-			'Undo review',
+			'Undo',
 			JSON.stringify({
 				selection: selection.textContent,
 				page: pagination.textContent,
@@ -2983,9 +4229,7 @@ describe('showcase journeys', () => {
 		expect(readPerception('Records status')).toBe('0 matching records.')
 		expect(readPerception('Review the work')).toContain('No records match these filters.')
 		expect(readValue('searchbox', 'Find by title')).toBe('no such sample')
-		expect(isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear filters'))).toBe(
-			true,
-		)
+		expect(isReachable(resolveAccessibleWithin('Review the work', 'button', 'Clear'))).toBe(true)
 		const empty = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records empty accessibility', describeTree(empty))
 		JOURNAL.record('observe', 'Records empty focus order', describeFocus(empty))
@@ -3000,13 +4244,13 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear')
 		expect(readValue('searchbox', 'Find by title')).toBe('')
 		expect(pagination.textContent).toContain('Page 1')
 		expect(readPerception('Records status')).not.toBe('0 matching records.')
 		JOURNAL.record(
 			'clear',
-			'Clear filters',
+			'Clear',
 			JSON.stringify({
 				selection: selection.textContent,
 				page: pagination.textContent,
@@ -3038,16 +4282,16 @@ describe('showcase journeys', () => {
 			['select', 'Select Navigation labels'],
 			['page', 'Records Next'],
 			['select', 'Select Theme contrast'],
-			['review', 'Mark selected reviewed'],
+			['review', 'Mark reviewed'],
 			['observe', 'Reviewed Records page 2'],
 			['observe', 'Reviewed Records page 1'],
-			['undo', 'Undo review'],
+			['undo', 'Undo'],
 			['observe', 'Restored Records page 1'],
 			['observe', 'Restored Records page 2'],
 			['observe', 'Records empty accessibility'],
 			['observe', 'Records empty focus order'],
 			['filter', 'Find by title: no such sample'],
-			['clear', 'Clear filters'],
+			['clear', 'Clear'],
 			['observe', 'Records accessibility'],
 			['observe', 'Records focus order'],
 		])
@@ -3065,6 +4309,111 @@ describe('showcase journeys', () => {
 		)
 		proven.add('Journey')
 	}, 60_000)
+})
+
+describe('showcase transport', () => {
+	it.each(PAGE_SECTIONS)(
+		'retains $title through navigation and resets its session while remembering both theme choices',
+		async (section) => {
+			await buildJourney(OWN, false)
+			await enterPage(section.title)
+			if (section.id === 'dispatch') {
+				await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
+				await waitForText(
+					'Dispatch changes its reporting period',
+					() => readPerception('Dispatch status'),
+					"Showing this week's figures.",
+					{ exact: true },
+				)
+			} else if (section.id === 'mail') {
+				await typeAccessible('Search mail', 'customs')
+				assert.include(readPerception('Search results'), 'customs')
+			} else if (section.id === 'accounts') {
+				await typeAccessible('Find account', 'north')
+				await waitForText(
+					'Accounts filters the session',
+					() => readPerception('Accounts status'),
+					'1 of 12 accounts match these filters.',
+					{ exact: true },
+				)
+			} else if (section.id === 'launch') {
+				await clickAccessible('switch', 'Bill annually (two months free)')
+				assert.include(
+					readStates(resolveRendered('switch', 'Bill annually (two months free)')),
+					'checked',
+				)
+			} else if (section.id === 'sign-in') {
+				await clickAccessible('button', 'Fill')
+				await clickAccessible('button', 'Sign in')
+				await waitForCondition(
+					'Sign in accepts the sample account',
+					() => readRefusal('button', 'Sign out') === undefined,
+				)
+			} else {
+				await clickAccessibleWithin('Timeline', 'button', 'Copy')
+				await waitForCondition(
+					'Article remembers its local copy receipt',
+					() =>
+						readText(
+							requireValue(
+								resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling,
+							),
+						) === 'Copied',
+				)
+			}
+			await enterPage(section.id === 'mail' ? 'Launch' : 'Mail')
+			expect(document.title).not.toBe(`${section.title} · ${TITLE}`)
+			await enterPage(section.title)
+			if (section.id === 'dispatch') assert.equal(readValue('combobox', 'Period'), 'week')
+			else if (section.id === 'mail') assert.equal(readValue('searchbox', 'Search mail'), 'customs')
+			else if (section.id === 'accounts')
+				assert.equal(readValue('searchbox', 'Find account'), 'north')
+			else if (section.id === 'launch')
+				assert.include(
+					readStates(resolveRendered('switch', 'Bill annually (two months free)')),
+					'checked',
+				)
+			else if (section.id === 'sign-in') assert.isUndefined(readRefusal('button', 'Sign out'))
+			else
+				assert.equal(
+					readText(
+						requireValue(resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling),
+					),
+					'Copied',
+				)
+			await applyPack(true)
+			await buildShowcase()
+			expect(readTheme()).toBe(THEME)
+			expect(readPack()).toBe('one-half')
+			await enterPage(section.title)
+			if (section.id === 'dispatch') assert.equal(readValue('combobox', 'Period'), 'today')
+			else if (section.id === 'mail') {
+				assert.equal(readValue('searchbox', 'Search mail'), '')
+				assert.equal(readPerception('Search results'), '6 messages in Inbox, 4 unread.')
+			} else if (section.id === 'accounts') {
+				assert.equal(readValue('searchbox', 'Find account'), '')
+				assert.equal(readPerception('Accounts status'), 'All 12 accounts shown.')
+			} else if (section.id === 'launch')
+				assert.notInclude(
+					readStates(resolveRendered('switch', 'Bill annually (two months free)')),
+					'checked',
+				)
+			else if (section.id === 'sign-in')
+				assert.equal(
+					page.getByRole('button', { name: 'Sign out', exact: true }).elements().length,
+					0,
+				)
+			else
+				assert.equal(
+					readText(
+						requireValue(resolveAccessibleWithin('Timeline', 'button', 'Copy').nextElementSibling),
+					),
+					'',
+				)
+			proven.add('Transport')
+		},
+		60_000,
+	)
 
 	it('transports Settings through pending and cancellation without discarding the current draft', async () => {
 		const start = JOURNAL.steps.length
@@ -3076,7 +4425,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('draft@example.test')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 			await waitForCondition(
 				'pending transaction is visible',
 				() =>
@@ -3111,7 +4460,7 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-pending')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Cancel saving')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Cancel')
 			block.release()
 			await block.done
 			await waitForCondition(
@@ -3183,7 +4532,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('draft@example.test')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 			await waitForCondition(
 				'revision conflict is visible',
 				() =>
@@ -3216,7 +4565,7 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-conflict')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Reload saved preferences')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Reload')
 			await waitForCondition(
 				'other connection revision is visible',
 				() => readValue('textbox', 'Workspace display name (required)') === 'Another tab',
@@ -3277,8 +4626,8 @@ describe('showcase journeys', () => {
 			await typeAccessible('Workspace display name (required)', 'Preview draft')
 			await typeAccessible('Contact email (required)', 'preview@example.test')
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
-			expect(readRefusal('button', 'Save changes')).toBe(
-				'Interactive target "Save changes" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Save')).toBe(
+				'Interactive target "Save" is not visible and focus-reachable',
 			)
 			await pressKeys('{Enter}')
 			expect(readPerception('Workspace preferences')).toContain('Device storage is unavailable.')
@@ -3300,7 +4649,7 @@ describe('showcase journeys', () => {
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Preview draft')
 			expect(readValue('textbox', 'Contact email (required)')).toBe('preview@example.test')
 			expect(await reader.read()).toBeUndefined()
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 			await waitForText(
 				'recovered storage acknowledges the real save',
 				() => readPerception('Workspace preferences'),
@@ -3327,7 +4676,7 @@ describe('showcase journeys', () => {
 			await page
 				.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 				.fill('retry@example.test')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Save changes')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Save')
 			await waitForCondition(
 				'transaction failure is visible',
 				() =>
@@ -3444,7 +4793,7 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-recovery')
-			await clickAccessibleWithin('Workspace preferences', 'button', 'Reset saved preferences')
+			await clickAccessibleWithin('Workspace preferences', 'button', 'Reset')
 			await waitForCondition(
 				'recovered preferences can be edited',
 				() => !document.querySelector('#settings fieldset')?.hasAttribute('disabled'),
@@ -3489,7 +4838,9 @@ describe('showcase journeys', () => {
 			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	}, 60_000)
+})
 
+describe('showcase journeys', () => {
 	it('J2 reaches the skip link, themes, navigation, and a specimen field by keyboard', async () => {
 		await buildJourney(OWN, false)
 		await traverseAccessible('Skip to content')
@@ -3546,7 +4897,7 @@ describe('showcase journeys', () => {
 		try {
 			// The fragment landing reads the same rest position at reduced motion; the last section keeps the default-motion landing in every variant.
 			await buildJourney(OWN, CAPTURE)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
 			const visited = new Set<string>()
 			const census = new Set<string>()
@@ -3554,8 +4905,10 @@ describe('showcase journeys', () => {
 			const contents = page.getByRole('region', { name: 'Contents', exact: true })
 			for (const section of SECTIONS) {
 				await openContents()
+				const label =
+					section.hint === undefined ? section.title : `${section.title} ${section.hint}`
 				expect(
-					isReachable(contents.getByRole('link', { name: section.title, exact: true }).element()),
+					isReachable(contents.getByRole('link', { name: label, exact: true }).element()),
 				).toBe(true)
 				const heading = requireValue(document.getElementById(`${section.id}-title`))
 				if (!CAPTURE && section === SECTIONS.at(-1)) {
@@ -3566,7 +4919,7 @@ describe('showcase journeys', () => {
 						section !== SECTIONS.at(-1) ||
 						getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
 				).toBe(true)
-				await clickContents(section.title)
+				await clickContents(label)
 				visited.add(section.id)
 				expect(document.title).toContain(section.title)
 				expect(readPage()).not.toMatch(LEAKED_VALUES)
@@ -3618,15 +4971,40 @@ describe('showcase journeys', () => {
 				expect(unhinted).toEqual([])
 				placed.add(section.id)
 				await PORTFOLIO.place(section.id, region)
+				if (section.id === 'buttons') {
+					await openContents()
+					const current = contents.getByRole('link', { name: 'Buttons', exact: true }).element()
+					assert.equal(current.getAttribute('aria-current'), 'location')
+					await PORTFOLIO.place(
+						'contents-current',
+						requireValue(document.getElementById('contents-panel')),
+					)
+					placed.add('contents-current')
+					await clickContents('Buttons')
+				}
 				if (section.id === 'display') {
-					await PORTFOLIO.place('utility-screen')
+					await PORTFOLIO.place('utility-screen', region)
 					placed.add('utility-screen')
 				}
 				if (section.id === 'form-controls') {
 					await typeAccessible('Email address', 'reference@example.test')
 					assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
-					await PORTFOLIO.place('native-screen')
-					placed.add('native-screen')
+					await PORTFOLIO.place('form-controls-screen', region)
+					placed.add('form-controls-screen')
+				}
+				const strip = page
+					.elementLocator(region)
+					.getByRole('navigation', { name: 'On this page', exact: true })
+				if (strip.elements().length > 0) {
+					const link = strip.getByRole('link').nth(0)
+					const href = link.element().getAttribute('href')
+					await link.click()
+					await settleShowcaseScroll()
+					assert.equal(location.hash, href)
+					if (section.id === 'buttons') {
+						await PORTFOLIO.place('reference-anchor', region)
+						placed.add('reference-anchor')
+					}
 				}
 			}
 			expect(visited).toEqual(new Set(SECTIONS.map(({ id }) => id)))
@@ -3639,7 +5017,10 @@ describe('showcase journeys', () => {
 			await clickContents('Reference')
 			expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
 			placed.add('reference-composition')
-			await PORTFOLIO.place('reference-composition')
+			await PORTFOLIO.place(
+				'reference-composition',
+				page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
+			)
 			JOURNAL.record(
 				'observe',
 				'Reference accessibility',
@@ -3747,7 +5128,9 @@ describe('showcase journeys', () => {
 			try {
 				await buildJourney(OWN, VARIANT === 'light-390')
 				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(VARIANT !== 'light-390')
-				const engine = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				const engine = createVeneer(
+					requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+				)
 				try {
 					expect(collectOverlays()).toEqual([])
 					expect(countDialogs()).toBe(0)
@@ -3949,6 +5332,145 @@ describe('showcase journeys', () => {
 })
 
 describe('showcase refusals', () => {
+	it('refuses Dispatch delivery without a selection and releases it only for selected shipments', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Dispatch')
+		if (OWN.width < 992) await clickAccessible('button', 'Menu')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		await waitForCondition(
+			'Shipments becomes reachable after the drawer closes',
+			() => readRefusal('checkbox', 'Select HL-24071') === undefined,
+		)
+		await waitForAnimations(document.body)
+		expect(readRefusal('button', 'Mark delivered')).toBe(
+			'Interactive target "Mark delivered" is not visible and focus-reachable',
+		)
+		expect(readRefusal('checkbox', 'Select HL-24071')).toBeUndefined()
+		await clickAccessible('checkbox', 'Select HL-24071')
+		expect(readRefusal('button', 'Mark delivered')).toBeUndefined()
+		expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).not.toContain('checked')
+		await clickAccessible('checkbox', 'Select HL-24071')
+		expect(readRefusal('button', 'Mark delivered')).toBe(
+			'Interactive target "Mark delivered" is not visible and focus-reachable',
+		)
+		proven.add('Refusal')
+	})
+
+	it('refuses Mail reader actions before selection and withholds Send after Cancel', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Mail')
+		expect(readRefusal('button', 'Reply')).toBe(
+			'Interactive target "Reply" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Compose')).toBeUndefined()
+		await clickAccessible('button', 'Compose')
+		await expect
+			.element(page.getByRole('dialog', { name: 'Compose message', exact: true }))
+			.toBeVisible()
+		await waitForAnimations(document.body)
+		expect(readRefusal('button', 'Send')).toBeUndefined()
+		await clickDialogControl('Compose message', 'Send')
+		expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
+		expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
+		await clickDialogControl('Compose message', 'Cancel')
+		await waitForCondition('Cancel withholds the compose dialog', () => countDialogs() === 0)
+		expect(readRefusal('button', 'Send')).toBe(
+			'Interactive target "Send" is not visible and focus-reachable',
+		)
+		proven.add('Refusal')
+	})
+
+	it('refuses Accounts bulk actions without selection and keeps an invalid editor open', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Accounts')
+		expect(readRefusal('button', 'Assign to me')).toBe(
+			'Interactive target "Assign to me" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Move')).toBe(
+			'Interactive target "Move" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'New')).toBeUndefined()
+		await clickAccessible('button', 'New')
+		await expect
+			.element(page.getByRole('dialog', { name: 'New account', exact: true }))
+			.toBeVisible()
+		await waitForAnimations(document.body)
+		await clickDialogControl('New account', 'Save')
+		expect(readPerception('Check the account')).toContain('Enter a name for the account.')
+		expect(countDialogs('New account')).toBe(1)
+		await clickDialogControl('New account', 'Cancel')
+		await waitForCondition('Cancel withholds the account editor', () => countDialogs() === 0)
+		expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
+		proven.add('Refusal')
+	})
+
+	it('refuses an empty Launch request and withholds its fields after Cancel', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Launch')
+		await page.getByRole('button', { name: 'Contact sales', exact: true }).nth(0).click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Contact sales', exact: true }))
+			.toBeVisible()
+		await waitForAnimations(document.body)
+		expect(readRefusal('textbox', 'Name (required)')).toBeUndefined()
+		await clickDialogControl('Contact sales', 'Send')
+		expect(readPerception('Check your request')).toContain('Enter a value for this field.')
+		expect(
+			page
+				.getByRole('dialog', { name: 'Contact sales', exact: true })
+				.getByRole('status')
+				.elements(),
+		).toHaveLength(0)
+		await clickDialogControl('Contact sales', 'Cancel')
+		await waitForCondition('Cancel withholds Contact sales', () => countDialogs() === 0)
+		expect(readRefusal('textbox', 'Name (required)')).toBe(
+			'Interactive target "Name (required)" is not visible and focus-reachable',
+		)
+		proven.add('Refusal')
+	})
+
+	it('refuses empty Sign in and withholds inactive Create account fields', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Sign in')
+		expect(readRefusal('textbox', 'Work email')).toBe(
+			'Interactive target "Work email" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Fill')).toBeUndefined()
+		await clickAccessible('button', 'Sign in')
+		expect(readPerception('Check your sign-in')).toContain('Fill in this field.')
+		expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+		await page.getByRole('tab', { name: 'Create account', exact: true }).click()
+		await waitForCondition(
+			'Create account exposes its fields',
+			() => readRefusal('textbox', 'Work email') === undefined,
+		)
+		await waitForAnimations(document.body)
+		expect(readRefusal('textbox', 'Work email')).toBeUndefined()
+		expect(readRefusal('textbox', 'Email')).toBe(
+			'Interactive target "Email" is not visible and focus-reachable',
+		)
+		proven.add('Refusal')
+	})
+
+	it('refuses Article controls after departure and leaves the arriving page reachable', async () => {
+		await buildJourney(OWN, false)
+		await enterPage('Article')
+		expect(readRefusal('button', 'Footnote 1')).toBeUndefined()
+		await clickAccessible('button', 'Footnote 1')
+		await expect.element(page.getByRole('tooltip')).toHaveTextContent('Footnote 1')
+		await pressKeys('{Escape}')
+		await waitForCondition(
+			'Escape dismisses the footnote',
+			() => page.getByRole('tooltip').elements().length === 0,
+		)
+		await enterPage('Mail')
+		expect(readRefusal('button', 'Footnote 1')).toBe(
+			'Interactive target "Footnote 1" is not visible and focus-reachable',
+		)
+		expect(readRefusal('button', 'Compose')).toBeUndefined()
+		proven.add('Refusal')
+	})
+
 	it.each(
 		JOURNEY_PLACEMENTS.shared
 			.filter((variant) => variant === VARIANT)
@@ -3959,6 +5481,7 @@ describe('showcase refusals', () => {
 				'Records',
 				'Files',
 				'Workspace',
+				...PAGE_SECTIONS.map(({ title }) => title),
 				'Reference',
 				...SECTIONS.map(({ title }) => title),
 			]),
@@ -3967,10 +5490,18 @@ describe('showcase refusals', () => {
 		async (destination) => {
 			try {
 				await buildJourney(OWN, false)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				await enterShowcaseRegion(destination)
 				expect(document.title).toBe(`${destination} · ${TITLE}`)
 				const stops = collectShowcaseTabStops()
+				if (PAGE_SECTIONS.some(({ title }) => title === destination)) {
+					const controls = collectPageControls(destination)
+					assert.isAbove(controls.length, 0)
+					assert.deepEqual(
+						controls.filter(({ element }) => !stops.includes(element)).map(({ name }) => name),
+						[],
+					)
+				}
 				await traverseAccessible('Skip to content')
 				const reached = await walkShowcaseFocus()
 				expect(stops.length).toBeGreaterThan(0)
@@ -3991,7 +5522,9 @@ describe('showcase refusals', () => {
 						continue
 					}
 					if (control.matches('.visually-hidden-focusable')) continue
-					if (!(await readShowcasePointer(control))) blocked.push(readName(control))
+					if (!(await readShowcasePointer(control))) {
+						blocked.push(`${readRole(control)} ${readName(control)} #${control.id}`)
+					}
 				}
 				expect(blocked).toEqual([])
 				proven.add('Refusal')
@@ -4008,7 +5541,7 @@ describe('showcase refusals', () => {
 				try {
 					for (const specimen of DISABLED_SPECIMENS) {
 						await buildJourney(OWN, false)
-						createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+						createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 						await enterShowcaseRegion(specimen.region)
 						if ('opener' in specimen) {
 							await clickAccessible('button', specimen.opener)
@@ -4097,7 +5630,9 @@ describe('showcase refusals', () => {
 				expect(frozen.some((element) => element.matches('.nav-link.active'))).toBe(true)
 				expect(frozen.some((element) => element.matches('.alert-dismissible'))).toBe(true)
 				const before = readFrozenShowcase(frozen)
-				const engine = createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				const engine = createVeneer(
+					requireValue(document.querySelector<HTMLElement>('[data-workbench]')),
+				)
 				try {
 					expect(readFrozenShowcase(frozen)).toEqual(before)
 					for (const root of frozen) {
@@ -4152,6 +5687,135 @@ describe('showcase refusals', () => {
 })
 
 describe('showcase matrix', () => {
+	it('includes authored captions in contrast while isolating specimen interiors in both looks', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Buttons')
+		const figure = page.getByRole('figure', { name: 'Outline variants', exact: true })
+		const caption = figure.getByText('Outline variants', { exact: true }).element()
+		const specimen = figure.getByRole('button', { name: 'Secondary', exact: true }).element()
+		expect(await readReferenceIsolation(specimen)).toEqual([])
+		for (const packed of [false, true]) {
+			await applyPack(packed)
+			const subjects = collectContrastSubjects()
+			expect(subjects.length).toBeGreaterThan(0)
+			expect(subjects).toContain(caption)
+			expect(subjects).not.toContain(specimen)
+			expect(collectTextSubjects(document.body)).toContain(caption)
+			expect(collectTextSubjects(document.body)).not.toContain(specimen)
+			expect(readContrast(caption)).toBeGreaterThanOrEqual(4.5)
+			const unreadable = document.createElement('style')
+			unreadable.textContent = `#${caption.id} { color: rgb(127, 127, 127) !important; background-color: rgb(127, 127, 127) !important; }`
+			document.head.append(unreadable)
+			try {
+				expect(
+					collectContrastSubjects().filter((subject) => readContrast(subject) < 4.5),
+				).toContain(caption)
+				expect(
+					collectTextSubjects(document.body).filter((subject) => readContrast(subject) < 4.5),
+				).toContain(caption)
+			} finally {
+				unreadable.remove()
+			}
+			expect(readContrast(caption)).toBeGreaterThanOrEqual(4.5)
+		}
+		proven.add('Matrix')
+	})
+
+	it('compares the One Half reference with the same published theme and detects inherited leaks', async () => {
+		await buildJourney(OWN, false)
+		await clickContents('Form controls')
+		const field = resolveAccessible('textbox', 'Email address')
+		expect(await readReferenceIsolation(field)).toEqual([])
+		await applyPack(true)
+		expect(readPack()).toBe('one-half')
+		expect(await readReferenceIsolation(field)).toEqual([])
+		const leak = document.createElement('style')
+		leak.textContent = '[data-workbench] #form-controls input { letter-spacing: 7px !important; }'
+		document.head.append(leak)
+		try {
+			expect(await readReferenceIsolation(field)).toContain('letter-spacing: 7px != normal')
+		} finally {
+			leak.remove()
+		}
+		expect(await readReferenceIsolation(field)).toEqual([])
+		proven.add('Matrix')
+	})
+
+	it.each(PAGE_SECTIONS)(
+		'reads $title text, state marks, controls, and autocomplete in both looks',
+		async (section) => {
+			await buildJourney(OWN, false)
+			for (const packed of [false, true]) {
+				await applyPack(packed)
+				const heading = await enterPage(section.title)
+				const screen = page.getByRole('region', { name: section.heading, exact: true }).element()
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(subjects).toContain(heading)
+				const below = subjects
+					.map((element) => ({
+						element: `${element.localName}#${element.id}`,
+						ratio: readContrast(element, CANVAS_COLOR),
+					}))
+					.filter(({ ratio }) => ratio < 4.5)
+				expect(below).toEqual([])
+				const marks = collectStateMarks(document.body)
+				expect(marks.length).toBeGreaterThan(0)
+				expect(
+					marks
+						.map((mark) => ({
+							element: `${mark.localName}#${mark.id}`,
+							ratio: readMarkContrast(mark),
+						}))
+						.filter(({ ratio }) => ratio < 3),
+				).toEqual([])
+				const controls = collectPageControls(section.title)
+				expect(controls.length).toBeGreaterThan(0)
+				expect(controls.every(({ element, name }) => screen.contains(element) && name !== '')).toBe(
+					true,
+				)
+				expect(
+					controls.some(
+						({ element }) =>
+							element === page.getByRole('button', { name: 'One Half', exact: true }).element(),
+					),
+				).toBe(false)
+				expect(readStageOverflow(page.getByRole('main').element())).toBe(0)
+				const fields = collectAutocompleteFields(screen)
+				expect(
+					fields
+						.filter(({ applies, token }) =>
+							applies ? token === undefined || token === '' : token !== undefined,
+						)
+						.map(({ element }) => element.id),
+				).toEqual([])
+				const contrast = buildContrast(4.5)
+				mount(contrast.root)
+				try {
+					expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+					expect(readContrast(contrast.refused)).toBeLessThan(4.5)
+					expect(readContrast(contrast.accepted)).toBeGreaterThanOrEqual(4.5)
+				} finally {
+					contrast.root.remove()
+				}
+				console.info(
+					'Page matrix',
+					JSON.stringify({
+						variant: VARIANT,
+						page: section.title,
+						packed,
+						subjects: subjects.length,
+						marks: marks.length,
+						controls: controls.length,
+						fields: fields.length,
+					}),
+				)
+			}
+			proven.add('Matrix')
+		},
+		60_000,
+	)
+
 	it('reads resolved values, the census, and contrast under its declared variant', async () => {
 		try {
 			await buildJourney(OWN, true)
@@ -4185,14 +5849,19 @@ describe('showcase matrix', () => {
 								census.tokens.includes(name),
 						),
 						UNDECLARED_CLASS_NAMES.slide,
-						...ICON_TOKENS,
+						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
 						'bi',
 						control.mark,
 						control.token,
 					]),
 				)
 				expect(census.undeclared).toEqual(
-					[UNDECLARED_CLASS_NAMES.slide, ...ICON_TOKENS, control.mark, control.token].sort(),
+					[
+						UNDECLARED_CLASS_NAMES.slide,
+						...ICON_TOKENS.filter((token) => census.tokens.includes(token)),
+						control.mark,
+						control.token,
+					].sort(),
 				)
 			} finally {
 				control.root.remove()
@@ -4200,16 +5869,11 @@ describe('showcase matrix', () => {
 
 			await clickContents('Reference')
 			const sticky = requireValue(document.getElementById('contents-panel'))
-			const height = page.getByRole('banner').element().getBoundingClientRect().height
-			const shell = requireValue(sticky.closest('.workbench-sidebar')?.parentElement?.parentElement)
-			const padding =
-				Number.parseFloat(readStyle(shell, 'padding-top')) +
-				Number.parseFloat(readStyle(shell, 'padding-bottom'))
+			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			expect([...sticky.style]).toEqual([])
-			expect(readRootToken('--workbench-header')).toBe(`${height}px`)
-			expect(readStyle(sticky, 'max-height')).toBe(
-				OWN.width >= 992 ? `${innerHeight - height - padding}px` : 'none',
-			)
+			expect(readRootToken('--workbench-header')).toBe('')
+			expect(readStyle(sticky, 'height')).toBe(`${innerHeight}px`)
+			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
 			const panes = requireValue(document.querySelector<HTMLElement>('[data-vn-splitter]'))
 			expect([...panes.style]).toEqual(['--vn-splitter-size'])
 			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe('45')
@@ -4232,6 +5896,7 @@ describe('showcase matrix', () => {
 			await openContents()
 			const subjects = collectContrastSubjects()
 			const ratios = subjects.map((subject) => readContrast(subject))
+			expect(subjects.length).toBeGreaterThan(0)
 			expect(ratios.filter((ratio) => ratio < 4.5)).toEqual([])
 			rows.push(
 				...subjects.map(
@@ -4578,22 +6243,30 @@ describe('showcase portfolio', () => {
 			expect(PORTFOLIO.files).toEqual(files)
 			expect(new Set(files).size).toBe(files.length)
 			expect(files.length).toBe(STATES.length * VARIANTS.length)
-			expect(placed).toEqual(new Set(STATES))
+			const ownStates = [...STATES, ...(OWN.width === 390 ? ['contents-first-focused'] : [])]
+			expect(placed).toEqual(new Set(ownStates))
 			expect(new Set(PORTFOLIO.placements)).toEqual(new Set(CAPTURE ? STATES : []))
 			const missingInvalid = new Set(placed)
 			missingInvalid.delete('settings-invalid')
-			expect(missingInvalid).not.toEqual(new Set(STATES))
+			expect(missingInvalid).not.toEqual(new Set(ownStates))
 			const missingEmpty = new Set(placed)
 			missingEmpty.delete('records-empty')
-			expect(missingEmpty).not.toEqual(new Set(STATES))
-			const written = PORTFOLIO.paths.map((path) => path.replaceAll('\\', '/').split('/').at(-1))
+			expect(missingEmpty).not.toEqual(new Set(ownStates))
+			const written = [...PORTFOLIO.paths, ...(DRAWER_PORTFOLIO?.paths ?? [])].map((path) =>
+				path.replaceAll('\\', '/').split('/').at(-1),
+			)
 			expect(new Set(written).size).toBe(written.length)
-			expect([...written].sort()).toEqual(CAPTURE ? [...expandCaptures(STATES, [OWN])].sort() : [])
+			expect([...written].sort()).toEqual(
+				CAPTURE ? [...expandCaptures(ownStates, [OWN])].sort() : [],
+			)
 			if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
 			else
 				assert.deepEqual(
 					(await commands.showcaseFiles()).filter((name) => name.endsWith(`--${VARIANT}.png`)),
-					[...expandCaptures(STATES, [OWN])].sort(),
+					[
+						...expandCaptures(ownStates, [OWN]),
+						...COMPONENT_FILES.filter((name) => name.endsWith(`--${VARIANT}.png`)),
+					].sort(),
 				)
 			if (CAPTURE) proven.add('Capture')
 			await commands.writeFile(
@@ -4616,6 +6289,8 @@ describe('showcase portfolio', () => {
 					'',
 					'## Captures',
 					...written.map((name) => name ?? ''),
+					'Component captures supplied by app:browser:',
+					...COMPONENT_FILES,
 					'',
 				].join('\n'),
 			)

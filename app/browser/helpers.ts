@@ -241,8 +241,9 @@ export function describeState(theme: Theme, pack?: Pack): string {
  *
  * @param count - The number of matching destinations.
  * @param query - The typed query.
- * @returns An empty string for a blank query, `No matching sections` when nothing matches, and
- * `N matching sections` otherwise, which the contents search also writes.
+ * @returns An empty string for a blank query, `No matching sections` when nothing matches,
+ * `1 matching section` for one, and `N matching sections` otherwise, which the contents search
+ * also writes.
  *
  * @example
  * ```ts
@@ -251,7 +252,8 @@ export function describeState(theme: Theme, pack?: Pack): string {
  */
 export function describeSections(count: number, query: string): string {
 	if (query.trim() === '') return ''
-	return count === 0 ? 'No matching sections' : `${count} matching sections`
+	if (count === 0) return 'No matching sections'
+	return count === 1 ? '1 matching section' : `${count} matching sections`
 }
 
 /**

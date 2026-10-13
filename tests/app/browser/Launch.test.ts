@@ -144,9 +144,11 @@ describe('Launch', () => {
 			// A pointer press on Cancel while the empty Name field holds focus closes the dialog: the
 			// press blurs the field, whose error would grow the dialog and move the footer under the
 			// pointer before the click lands (T4's reading).
-			await waitForAnimations(dialog.element())
-			expect(document.activeElement).toBe(
-				page.getByRole('textbox', { name: 'Name (required)', exact: true }).element(),
+			await waitForCondition(
+				'the reopened dialog focuses its Name field',
+				() =>
+					document.activeElement ===
+					page.getByRole('textbox', { name: 'Name (required)', exact: true }).element(),
 			)
 			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 			await waitForCondition(

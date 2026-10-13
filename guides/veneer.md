@@ -3054,8 +3054,10 @@ at every tab, with no script. Bootstrap removes an inactive pane from layout wit
 so without the class the content's height follows the active pane. The `components/_tabs.scss`
 partial writes three rules in the `components` layer: `.tab-content.level` is a one-column grid
 whose track has a zero minimum, every `.tab-pane` child shares that one cell and stays displayed
-under `visibility: hidden`, and the `.active` pane is `visibility: visible`. A hidden pane still
-sizes the cell, and it stays out of the tab order and the accessibility tree. The Tab engine keeps
+under `visibility: hidden`, and the `.active` pane is `visibility: inherit`, so it shows on the page
+and stays hidden inside a closed drawer or dialog that parks its content at `visibility: hidden`. A
+hidden pane still sizes the cell, and it stays out of the tab order and the accessibility tree. The
+Tab engine keeps
 toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity transition. The zero
 track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
 size. The `CLASS_NAMES.veneer.modifiers.level` member names the class.
@@ -3066,6 +3068,9 @@ case reads a 300px content and an unmoved pane at every tab, where the unlevelle
 the active pane. The
 `keeps inactive level panes out of the tab order and the accessibility tree, beside a planted visible control`
 case walks the Tab key and reads the tab panels, the
+`keeps the active level pane hidden inside a hidden ancestor, beside a planted visible control`
+case reads the panes under a hidden wrapper, where a planted `visibility: visible` on the active
+pane puts it back into the accessibility tree, the
 `runs the pane fade on show inside a level content, where an immediate pane runs none` case reads
 the incoming pane's opacity transition, and the
 `keeps a wide scrolling pane inside the level content inline size, beside an unlevelled Bootstrap control`
@@ -3498,7 +3503,8 @@ accents and matches when every word of the query occurs in any order, so `panes 
 Files as `resizable panes` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
-focus in the field. The count sentence reads `N matching sections`, and an empty result reads
+focus in the field. The count sentence reads `N matching sections`, or `1 matching section` for
+one, and an empty result reads
 `No matching sections. Clear your search to see all sections.` without hiding the current task.
 Native hash links mark their destination with `aria-current="location"`, and the current link
 trades `link-body-emphasis` for `active`. The
@@ -3560,8 +3566,9 @@ as the `dismisses Go to on Back before focusing the arriving page heading` case 
 case reads its anatomy against the Contents; see the
 [factory proofs](../tests/app/browser/factories.test.ts).
 
-The Dispatch page's own app bar carries a separate Go to menu, a Bootstrap dropdown that links to
-Mail, Accounts, and Article; it is page content, not the shell's palette.
+The Dispatch page's own app bar carries a Switch to menu, a Bootstrap dropdown that links to Mail,
+Accounts, and Article; it is page content, not the shell's palette, and its name keeps the two
+controls apart from `md`, where both render.
 
 ### Arrival
 
@@ -3808,7 +3815,7 @@ the bulk strip and in each row's Actions menu, sets the chosen shipments to Deli
 toast with Undo that restores their previous status, and each row's Copy writes its tracking number
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. The polite Dispatch status reports each change. The
-`applies each saved view and reaches Mail through Go to`,
+`applies each saved view and reaches Mail through Switch to`,
 `keeps the level container at its tallest pane when the active tab changes at 1280`,
 `reprices every period metric while route performance stays fixed`,
 `filters and pages shipments while retaining selection outside the visible page`,

@@ -10,7 +10,9 @@
 
 	// Visibility, not display, hides an inactive pane: a hidden pane still sizes the cell, and it
 	// stays out of the tab order and the accessibility tree. Bootstrap's `fade` keeps its own
-	// opacity transition, and the Tab engine keeps toggling `active` and `show`.
+	// opacity transition, and the Tab engine keeps toggling `active` and `show`. The active pane
+	// inherits its visibility rather than forcing it visible, so a closed drawer or dialog that
+	// holds the tabs keeps the pane hidden and out of the tab order with the rest of its content.
 	.tab-content.level > .tab-pane {
 		display: block;
 		grid-area: 1 / 1;
@@ -18,6 +20,6 @@
 	}
 
 	.tab-content.level > .tab-pane.active {
-		visibility: visible;
+		visibility: inherit;
 	}
 }

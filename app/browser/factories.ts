@@ -1493,7 +1493,10 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	title.href = '#overview'
 	const mark = buildElement(document, 'span', 'd-inline-flex rounded-2 text-bg-primary p-1')
 	mark.append(createIcon(document, 'layers-half'))
-	title.append(mark, 'Veneer')
+	// Below sm the mark stands for the name, which the link's label keeps at every width, so the
+	// one-row banner holds from 320 beside the three choices and the Contents glyph.
+	title.setAttribute('aria-label', 'Veneer')
+	title.append(mark, buildElement(document, 'span', 'd-none d-sm-inline', 'Veneer'))
 	brand.append(
 		title,
 		buildElement(
@@ -1506,11 +1509,16 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	// gap-1 keeps the brand, the Light, Dark, and One Half choices, and Contents on one 390px row.
 	const controls = buildElement(document, 'div', 'd-flex align-items-center gap-1 ms-auto ms-md-0')
 	const disclosure = buildElement(document, 'div', 'd-lg-none')
+	// The row has no room for the word at 320 or beside the nav at md, so the button shows the list
+	// glyph with its name visually hidden wherever it renders, and the one-row banner holds from 320.
 	const summary = buildElement(
 		document,
 		'button',
 		`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}`,
-		'Contents',
+	)
+	summary.append(
+		createIcon(document, 'list'),
+		buildElement(document, 'span', 'visually-hidden', 'Contents'),
 	)
 	summary.setAttribute('aria-controls', 'contents-panel')
 	summary.setAttribute('aria-expanded', 'false')

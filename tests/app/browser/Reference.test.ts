@@ -111,14 +111,14 @@ describe('Reference', () => {
 		expect(readListboxOptions(listbox)).toStrictEqual(['Århus'])
 		expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual(['Årh'])
 		await pressKeys('{ArrowDown}{Enter}')
-		expect(input.value).toBe('arhus')
+		expect(input.value).toBe('Århus')
 		expect(output.value).toBe('Picked: Århus')
 		expect(frame.matches(':popover-open')).toBe(false)
-		// A pointer pick writes the code and names the port.
+		// A pointer pick writes the port's name, accent kept, and names the port (ruling 49).
 		await typeAccessible('Destination port', 'gd')
 		expect(readListboxOptions(listbox)).toStrictEqual(['Gdańsk', 'Gdynia'])
 		await page.getByRole('option', { name: 'Gdańsk', exact: true }).click()
-		expect(input.value).toBe('gdansk')
+		expect(input.value).toBe('Gdańsk')
 		expect(output.value).toBe('Picked: Gdańsk')
 		expect(document.activeElement).toBe(input)
 		// Control: text that matches no port stays as typed, closes the list, and clears the pick.

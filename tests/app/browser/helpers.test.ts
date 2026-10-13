@@ -248,7 +248,7 @@ describe('describeSections', () => {
 		expect(describeSections(97, '')).toBe('')
 		expect(describeSections(97, '   ')).toBe('')
 		expect(describeSections(0, 'harbor zzz')).toBe('No matching sections')
-		expect(describeSections(1, 'panes')).toBe('1 matching sections')
+		expect(describeSections(1, 'panes')).toBe('1 matching section')
 		expect(describeSections(2, 'board')).toBe('2 matching sections')
 	})
 })
