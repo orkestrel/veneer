@@ -9,6 +9,9 @@ import {
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
+	createDragEvent,
+	createPortfolio,
+	expandCaptures,
 	pressKeys,
 	readPerception,
 	readStates,
@@ -16,10 +19,10 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { cdp, page } from 'vitest/browser'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, inject, it } from 'vitest'
 import {
 	buildShowcase,
-	clickContents,
+	applyTheme,
 	destroyShowcase,
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
@@ -27,6 +30,7 @@ import {
 	isCDPSender,
 	readCDPPoint,
 	releaseNativeDrag,
+	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
 afterEach(() => {
@@ -35,9 +39,84 @@ afterEach(() => {
 })
 
 describe('Files', () => {
+	it('paints the whole intake window during a file drag and clears it on departure', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 844)
+			await buildShowcase()
+			await applyTheme('light')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
+			const bar = page.getByRole('group', { name: 'Panes', exact: true })
+			const window = requireValue(bar.element().parentElement)
+			const band = requireValue(window.firstElementChild)
+			const input = page.getByLabelText('Add files', { exact: true }).element()
+			const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+			expect(window.getAttribute('data-vn-intake')).toBe(input.id)
+			expect(band.contains(input)).toBe(true)
+			expect(band.contains(status)).toBe(true)
+			expect(input.getBoundingClientRect().height).toBeGreaterThan(0)
+			expect(status.getBoundingClientRect().width).toBeCloseTo(
+				band.getBoundingClientRect().width - 32,
+				0,
+			)
+			expect(
+				bar
+					.getByRole('button')
+					.elements()
+					.map((button) => button.textContent),
+			).toEqual(['Hide list', 'Smaller list', 'Larger list', 'Reset'])
+			expect(window.hasAttribute('data-vn-over')).toBe(false)
+			const transfer = new DataTransfer()
+			transfer.items.add(new File(['over'], 'over.txt', { type: 'text/plain' }))
+			window.dispatchEvent(
+				createDragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+			)
+			window.dispatchEvent(
+				createDragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+			)
+			expect(window.hasAttribute('data-vn-over')).toBe(true)
+			expect(getComputedStyle(window).outlineStyle).toBe('dashed')
+			expect(getComputedStyle(window).outlineWidth).toBe('2px')
+			expect(getComputedStyle(window).backgroundColor).not.toBe(
+				getComputedStyle(band).backgroundColor,
+			)
+			expect(band.hasAttribute('data-vn-over')).toBe(false)
+			const states = ['files-over']
+			const variants = [{ name: 'light-1280', width: 1280, height: 844 }]
+			const portfolio = createPortfolio({
+				states,
+				variants,
+				variant: 'light-1280',
+				directory: '../../../tmp/captures/states',
+				enabled: inject('capture') === true,
+			})
+			const placed = new Set<string>()
+			await portfolio.place('files-over', window)
+			placed.add('files-over')
+			expect([...placed]).toEqual(states)
+			expect(portfolio.files).toEqual(expandCaptures(states, variants))
+			expect(new Set(portfolio.files).size).toBe(portfolio.files.length)
+			expect(portfolio.paths.map((path) => path.split(/[\\/]/u).at(-1))).toEqual(
+				inject('capture') ? portfolio.files : [],
+			)
+			window.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer, bubbles: true }))
+			expect(window.hasAttribute('data-vn-over')).toBe(false)
+			expect(readPerception('Files status')).toBe('No files added.')
+			expect(readPerception('File list')).toContain('0 files')
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('translates sparse refusal event fixtures without blaming good.txt after unreadable gaps', async () => {
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
@@ -101,7 +180,10 @@ describe('Files', () => {
 			try {
 				await page.viewport(1280, 844)
 				await buildShowcase()
-				await clickContents('Files Resizable and collapsible panes')
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Files', exact: true })
+					.click()
 				const input = page.getByLabelText('Add files', { exact: true }).element()
 				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 				dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
@@ -202,7 +284,10 @@ describe('Files', () => {
 
 	it('admits equivalent picker and drop handler fixtures, preserving empty selections', async () => {
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		expect(input).toBeInstanceOf(HTMLInputElement)
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
@@ -235,7 +320,10 @@ describe('Files', () => {
 
 	it('refuses a mixed batch atomically and reports every issue from handler fixtures', async () => {
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const valid = new File(['accepted'], 'accepted.txt', { type: 'text/plain' })
@@ -243,6 +331,10 @@ describe('Files', () => {
 			type: 'application/octet-stream',
 		})
 		dispatchIntakeSelection(input, [valid, invalid])
+		const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+		expect(status.classList.contains('text-danger-emphasis')).toBe(true)
+		expect(status.firstElementChild?.classList.contains('bi-exclamation-triangle-fill')).toBe(true)
+		expect(status.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
 		expect(readPerception('Files status')).toBe(
 			'No files added. unaccepted.exe must be PDF, PNG, JPEG, or plain text. unaccepted.exe exceeds 5 MiB.',
 		)
@@ -259,11 +351,18 @@ describe('Files', () => {
 		)
 		expect(readPerception('Files status')).toBe('No files added. Choose up to 5 files per batch.')
 		expect(readPerception('File list')).toContain('0 files')
+		dispatchIntakeSelection(input, [valid])
+		expect(status.classList.contains('text-danger-emphasis')).toBe(false)
+		expect(status.children).toHaveLength(0)
+		expect(readPerception('File list')).toContain('1 file')
 	})
 
 	it('vetoes additions beyond the held-list cap separately from the engine batch cap', async () => {
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const batch = Array.from({ length: 5 }, (_, index) => new File(['text'], `record-${index}.txt`))
@@ -272,15 +371,24 @@ describe('Files', () => {
 		expect(readPerception('File list')).toContain('10 files')
 		dispatchIntakeSelection(input, [requireValue(batch[0])])
 		expect(readPerception('Files status')).toBe(
-			'No files added. Hold up to 10 files on this page. Remove files or reset to make room.',
+			'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
 		)
 		expect(readPerception('File list')).toContain('10 files')
 		expect(input.value).toBe('')
+		expect(
+			page
+				.getByRole('status', { name: 'Files status', exact: true })
+				.element()
+				.classList.contains('text-danger-emphasis'),
+		).toBe(true)
 	})
 
 	it('renders safe metadata and independent duplicate identities with removal focus', async () => {
 		await buildShowcase()
-		await clickContents('Files Resizable and collapsible panes')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
 		const input = page.getByLabelText('Add files', { exact: true }).element()
 		if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 		const file = new File(['text'], '<img src=x onerror=throw(1)>.txt', {
@@ -297,6 +405,9 @@ describe('Files', () => {
 		expect(readPerception('File details')).toContain(
 			new Date(1700000000000).toLocaleString('en-US'),
 		)
+		expect(readPerception('File details')).toContain(
+			`Name ${file.name} Declared type Unknown Size 4 bytes Last modified ${new Date(1700000000000).toLocaleString('en-US')}`,
+		)
 		expect(document.querySelector('#files img')).toBeNull()
 		const first = page
 			.getByRole('button', { name: `Select ${file.name}, file-1`, exact: true })
@@ -306,10 +417,37 @@ describe('Files', () => {
 			.element()
 		expect(readStates(first)).toContain('pressed=true')
 		expect(readStates(second)).toContain('pressed=false')
+		expect(first.textContent).toContain('Unknown type · 4 bytes · file-1')
+		expect(first.firstElementChild?.firstElementChild?.classList.contains('bi-file-earmark')).toBe(
+			true,
+		)
+		for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none']) {
+			expect(first.classList.contains(token)).toBe(false)
+			expect(second.classList.contains(token)).toBe(true)
+		}
+		expect(first.classList.contains('btn-primary')).toBe(true)
+		expect(second.classList.contains('btn-primary')).toBe(false)
+		expect(getComputedStyle(first).color).toBe('rgb(255, 255, 255)')
+		expect(getComputedStyle(first).backgroundColor).toBe('rgb(13, 110, 253)')
+		expect(getComputedStyle(requireValue(first.lastElementChild?.lastElementChild)).color).toBe(
+			'rgb(255, 255, 255)',
+		)
+		const remove = page
+			.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true })
+			.element()
+		expect(remove.textContent).toBe('')
+		expect(remove.firstElementChild?.classList.contains('bi-x-lg')).toBe(true)
+		expect(getComputedStyle(remove).textDecorationLine).toBe('none')
 		await clickAccessible('button', `Select ${file.name}, file-2`)
 		expect(document.activeElement).toBe(second)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(readStates(first)).toContain('pressed=false')
+		for (const token of ['btn-link', 'link-body-emphasis', 'text-decoration-none']) {
+			expect(first.classList.contains(token)).toBe(true)
+			expect(second.classList.contains(token)).toBe(false)
+		}
+		expect(first.classList.contains('btn-primary')).toBe(false)
+		expect(second.classList.contains('btn-primary')).toBe(true)
 		await clickAccessible('button', `Remove ${file.name}, file-1`)
 		expect(readStates(second)).toContain('pressed=true')
 		expect(document.activeElement).toBe(second)
@@ -333,7 +471,10 @@ describe('Files', () => {
 		try {
 			await page.viewport(1280, 800)
 			await buildShowcase()
-			await clickContents('Files Resizable and collapsible panes')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
 			const input = page.getByLabelText('Add files', { exact: true }).element()
 			if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 			dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
@@ -341,6 +482,13 @@ describe('Files', () => {
 				.getByRole('separator', { name: 'File list size', exact: true })
 				.element()
 			const panes = requireValue(separator.parentElement)
+			const frame = requireValue(panes.parentElement)
+			expect(frame.classList.contains('ratio')).toBe(true)
+			expect(frame.classList.contains('ratio-21x9')).toBe(true)
+			expect(frame.classList.contains('vh-100')).toBe(false)
+			expect(
+				frame.getBoundingClientRect().width / frame.getBoundingClientRect().height,
+			).toBeCloseTo(21 / 9, 2)
 			const originalEngine = requireValue(
 				new Registry(document).component(createSplitterPlugin(), panes),
 			)
@@ -356,6 +504,10 @@ describe('Files', () => {
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
 			expect(originalEngine.destroyed).toBe(true)
+			expect(frame.classList.contains('vh-100')).toBe(true)
+			expect(frame.classList.contains('ratio')).toBe(false)
+			expect(frame.classList.contains('ratio-21x9')).toBe(false)
+			expect(frame.getBoundingClientRect().height).toBe(844)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			expect(document.activeElement).toBe(input)
 			await clickAccessible('button', 'Hide list')
@@ -379,16 +531,53 @@ describe('Files', () => {
 				() => separator.getAttribute('aria-orientation') === 'vertical',
 			)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
-			await clickContents('Board')
-			await page.viewport(390, 844)
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Board', exact: true })
+				.click()
+			await page.viewport(320, 844)
 			expect(separator.getAttribute('aria-orientation')).toBe('vertical')
-			await clickContents('Files Resizable and collapsible panes')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: 'Files', exact: true })
+				.click()
 			await waitForCondition(
 				'Files deferred axis reconciliation',
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
 			expect(readPerception('File list')).toContain('retained.txt')
 			expect(readPerception('File details')).toContain('retained.txt')
+			await settleShowcaseScroll()
+			const list = page.getByRole('region', { name: 'File list', exact: true }).element()
+			const remove = page
+				.getByRole('button', { name: 'Remove retained.txt, file-1', exact: true })
+				.element()
+			expect(list.scrollHeight).toBe(list.clientHeight)
+			expect(frame.getBoundingClientRect().height).toBe(844)
+			expect(remove.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				list.getBoundingClientRect().top,
+			)
+			expect(remove.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				list.getBoundingClientRect().bottom,
+			)
+			// The banner wraps to two rows at 320, so the first row can start under the fold; the
+			// document scroll reaches it whole and the list itself never scrolls (ruling 42).
+			// The root scrolls smoothly and lands on a whole pixel, so the reading rounds the box.
+			remove.scrollIntoView({ block: 'nearest' })
+			await waitForCondition('the document scroll reaches Remove whole', () => {
+				const box = remove.getBoundingClientRect()
+				return Math.round(box.top) >= 0 && Math.round(box.bottom) <= innerHeight
+			})
+			const reached = remove.getBoundingClientRect()
+			expect(list.scrollTop).toBe(0)
+			expect(
+				remove.contains(
+					document.elementFromPoint(
+						reached.left + reached.width / 2,
+						reached.top + reached.height / 2,
+					),
+				),
+			).toBe(true)
 			await clickAccessible('button', 'Reset')
 			expect(separator.getAttribute('aria-valuenow')).toBe('45')
 			expect(separator.getAttribute('aria-valuetext')).toBe('45%')

@@ -59,6 +59,8 @@ describe('Records', () => {
 					}),
 				)
 				expect(identity.textContent).toBe('Navigation labelsWK-101')
+				expect(getComputedStyle(requireValue(identity.firstElementChild)).whiteSpace).toBe('nowrap')
+				expect(getComputedStyle(requireValue(identity.lastElementChild)).whiteSpace).toBe('normal')
 				for (const subject of subjects) {
 					const box = subject.getBoundingClientRect()
 					expect(box.width).toBeGreaterThan(0)
@@ -97,9 +99,9 @@ describe('Records', () => {
 					await settleShowcaseScroll()
 					const search = region.getByRole('searchbox', { name: 'Find by title', exact: true })
 					const status = region.getByRole('combobox', { name: 'Status', exact: true })
-					const clear = region.getByRole('button', { name: 'Clear filters', exact: true })
-					const review = region.getByRole('button', { name: 'Mark selected reviewed', exact: true })
-					const undo = region.getByRole('button', { name: 'Undo review', exact: true })
+					const clear = region.getByRole('button', { name: 'Clear', exact: true })
+					const review = region.getByRole('button', { name: 'Mark reviewed', exact: true })
+					const undo = region.getByRole('button', { name: 'Undo', exact: true })
 					const selection = region.getByRole('checkbox', { name: 'Select this page', exact: true })
 					const controls = [search, status, clear, review, undo, selection]
 					for (const control of controls) {
@@ -178,16 +180,27 @@ describe('Records', () => {
 				const region = page.getByRole('region', { name: 'Review the work', exact: true })
 				const row = region.getByRole('row', { name: /Navigation labels/u })
 				const baseline = row.element().getBoundingClientRect().top + scrollY
-				const undo = region.getByRole('button', { name: 'Undo review', exact: true }).element()
+				const undo = region.getByRole('button', { name: 'Undo', exact: true }).element()
 				const undoBox = undo.getBoundingClientRect()
 				const undoTop = undoBox.top + scrollY
+				const status = page.getByRole('status', { name: 'Records status', exact: true }).element()
+				const sizer = requireValue(status.previousElementSibling)
+				expect(sizer.textContent).toBe('8 selected records marked reviewed. Undo is available.')
+				expect(sizer.getAttribute('aria-hidden')).toBe('true')
+				expect(sizer.classList.contains('invisible')).toBe(true)
+				expect(getComputedStyle(sizer).visibility).toBe('hidden')
+				expect(getComputedStyle(status).visibility).toBe('visible')
+				expect(sizer.getBoundingClientRect().height).toBeGreaterThan(0)
 				for (const { role, name, state } of [
 					{ role: 'checkbox', name: 'Select Navigation labels', state: 'selected' },
-					{ role: 'button', name: 'Mark selected reviewed', state: 'reviewed' },
-					{ role: 'button', name: 'Undo review', state: 'undo' },
+					{ role: 'button', name: 'Mark reviewed', state: 'reviewed' },
+					{ role: 'button', name: 'Undo', state: 'undo' },
 				]) {
 					await clickAccessibleWithin('Review the work', role, name)
 					await settleShowcaseScroll()
+					expect(status.getBoundingClientRect().height).toBeLessThanOrEqual(
+						sizer.getBoundingClientRect().height,
+					)
 					expect(
 						row.element().getBoundingClientRect().top + scrollY,
 						`${theme}/${width}/${state}: row position`,
@@ -216,15 +229,15 @@ describe('Records', () => {
 					() => readPerception('Records status') === '0 matching records.',
 				)
 				expect(readPerception('Review the work')).toContain(
-					'No records match these filters. Clear filters to restore the sample records.',
+					'No records match these filters. Clear the filters to restore the sample records.',
 				)
-				await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+				await clickAccessibleWithin('Review the work', 'button', 'Clear')
 				await waitForCondition(
 					'Records restored',
 					() => readPerception('Records status') === '8 matching records.',
 				)
 				expect(row.element().getBoundingClientRect().top + scrollY).toBeCloseTo(baseline, 1)
-				await clickAccessibleWithin('Review the work', 'button', 'Reset example')
+				await clickAccessibleWithin('Review the work', 'button', 'Reset')
 			}
 		} finally {
 			await page.viewport(original.width, original.height)
@@ -247,7 +260,7 @@ describe('Records', () => {
 		expect(readPerception('Records status')).toBe('2 matching records.')
 		await clickAccessibleWithin('Review the work', 'checkbox', 'Select this page')
 		expect(region.element().textContent).toContain('2 selected across pages')
-		await clickAccessibleWithin('Review the work', 'button', 'Mark selected reviewed')
+		await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
 		expect(
 			region
 				.getByRole('row', { name: /Narrow layout review/u })
@@ -260,7 +273,7 @@ describe('Records', () => {
 				.getByRole('cell', { name: 'Reviewed', exact: true })
 				.element().textContent,
 		).toBe('Reviewed')
-		await clickAccessibleWithin('Review the work', 'button', 'Undo review')
+		await clickAccessibleWithin('Review the work', 'button', 'Undo')
 		expect(
 			region
 				.getByRole('row', { name: /Narrow layout review/u })
@@ -273,7 +286,7 @@ describe('Records', () => {
 				.getByRole('cell', { name: 'Reviewed', exact: true })
 				.element().textContent,
 		).toBe('Reviewed')
-		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear')
 		expect(region.element().textContent).toContain('2 selected across pages')
 		for (const title of ['Title', 'Updated']) {
 			await clickAccessibleWithin('Review the work', 'button', title)
@@ -323,7 +336,7 @@ describe('Records', () => {
 		expect(
 			page.getByRole('region', { name: 'Review the work', exact: true }).element().textContent,
 		).toContain('2 selected across pages')
-		await clickAccessibleWithin('Review the work', 'button', 'Mark selected reviewed')
+		await clickAccessibleWithin('Review the work', 'button', 'Mark reviewed')
 		expect(readPerception('Records status')).toContain('2 selected records marked reviewed')
 		const region = page.getByRole('region', { name: 'Review the work', exact: true })
 		const theme = region.getByRole('row', { name: /Theme contrast/u })
@@ -351,7 +364,7 @@ describe('Records', () => {
 				.getByRole('cell', { name: 'Reviewed', exact: true })
 				.element().textContent,
 		).toBe('Reviewed')
-		await clickAccessibleWithin('Review the work', 'button', 'Undo review')
+		await clickAccessibleWithin('Review the work', 'button', 'Undo')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
 		expect(navigation.getByRole('cell', { name: 'Open', exact: true }).element().textContent).toBe(
 			'Open',
@@ -374,7 +387,7 @@ describe('Records', () => {
 				.getByRole('cell', { name: 'Open', exact: true })
 				.element().textContent,
 		).toBe('Open')
-		await clickAccessibleWithin('Review the work', 'button', 'Reset example')
+		await clickAccessibleWithin('Review the work', 'button', 'Reset')
 		await waitForCondition(
 			'reset selection is projected',
 			() =>
@@ -465,7 +478,7 @@ describe('Records', () => {
 			page.getByRole('region', { name: 'Review the work', exact: true }).element().textContent,
 		).toContain('No records match these filters')
 		expect(readPerception('Records status')).toBe('0 matching records.')
-		await clickAccessibleWithin('Review the work', 'button', 'Clear filters')
+		await clickAccessibleWithin('Review the work', 'button', 'Clear')
 		expect(readPerception('Records status')).toBe('8 matching records.')
 		await page.getByRole('combobox', { name: 'Rows per page', exact: true }).selectOptions('10')
 		expect(page.getByRole('checkbox', { name: /^Select (?!this page)/ }).elements()).toHaveLength(8)

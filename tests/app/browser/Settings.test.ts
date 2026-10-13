@@ -1,7 +1,6 @@
 import type { FormSubmission } from '@orkestrel/form'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
-import appSheet from '../../../app/browser/styles.css?raw'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	removeDatabase,
@@ -23,7 +22,6 @@ import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
 	buildShowcase,
-	clickContents,
 	destroyShowcase,
 	holdPreferenceFixture,
 	openPreferenceFixture,
@@ -32,7 +30,7 @@ import {
 
 describe('Settings', () => {
 	it.each([1280, 390, 320])(
-		'keeps Save changes stationary through invalid email blur at %s',
+		'keeps Save stationary through invalid email blur at %s',
 		async (width) => {
 			const original = { width: innerWidth, height: innerHeight }
 			const listening = new AbortController()
@@ -40,10 +38,27 @@ describe('Settings', () => {
 			try {
 				await page.viewport(width, 844)
 				await buildShowcase()
-				await clickContents('Settings')
+				await page
+					.getByRole('navigation', { name: 'Examples', exact: true })
+					.getByRole('link', { name: 'Settings', exact: true })
+					.click()
 				const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
-				const save = page.getByRole('button', { name: 'Save changes', exact: true })
+				const save = page.getByRole('button', { name: 'Save', exact: true })
 				const form = requireValue(document.querySelector<HTMLFormElement>('#settings form'))
+				const name = page
+					.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+					.element()
+				const fields = requireValue(name.parentElement?.parentElement?.parentElement)
+				const section = requireValue(fields.parentElement)
+				expect(fields.classList.contains('col-lg-8')).toBe(true)
+				expect(
+					fields.getBoundingClientRect().width / section.getBoundingClientRect().width,
+				).toBeCloseTo(width >= 992 ? 2 / 3 : 1, 2)
+				const summary = page
+					.getByRole('textbox', { name: 'Summary (optional)', exact: true })
+					.element()
+				expect(readStyle(summary, 'resize')).toBe('vertical')
+				expect(readStyle(email.element(), 'resize')).toBe('none')
 				form.addEventListener('submit', () => submissions.handler(), { signal: listening.signal })
 				await email.fill('invalid')
 				const before = save.element().getBoundingClientRect().top + scrollY
@@ -85,12 +100,13 @@ describe('Settings', () => {
 				expect(destination.scrollHeight).toBeLessThanOrEqual(destination.clientHeight)
 				await email.fill('a'.repeat(200))
 				await page.getByRole('combobox', { name: 'Digest cadence', exact: true }).click()
-				expect(wrapper.getBoundingClientRect().height).toBeGreaterThan(
-					Number.parseFloat(readStyle(wrapper, 'min-block-size')),
-				)
+				expect(readStyle(destination, 'position')).toBe('static')
 				expect(destination.scrollHeight).toBeLessThanOrEqual(destination.clientHeight)
-				expect(save.element().getBoundingClientRect().top).toBeGreaterThan(
-					feedback.getBoundingClientRect().bottom,
+				expect(save.element().getBoundingClientRect().bottom).toBeLessThan(
+					page
+						.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+						.element()
+						.getBoundingClientRect().top,
 				)
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 			} finally {
@@ -121,8 +137,8 @@ describe('Settings', () => {
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Unsaved draft')
 			expect(document.values.name).toBe('Unsaved draft')
 			expect(document.dirty).toBe(true)
-			expect(readRefusal('button', 'Save changes')).toBe(
-				'Interactive target "Save changes" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Save')).toBe(
+				'Interactive target "Save" is not visible and focus-reachable',
 			)
 			await pressKeys('{Enter}')
 			expect(document.pending).toBeUndefined()
@@ -134,7 +150,7 @@ describe('Settings', () => {
 			expect(document.pending).toBeUndefined()
 			expect(document.baseline.name).toBe('My workspace')
 			expect(status.textContent).toBe(unavailable)
-			await clickAccessible('Discard changes')
+			await clickAccessible('Discard')
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('My workspace')
 			expect(document.dirty).toBe(false)
 			expect(status.textContent).toBe(unavailable)
@@ -196,7 +212,7 @@ describe('Settings', () => {
 				expect(host.querySelector('[data-settings-status]')?.textContent).toBe(
 					'Checking device storage… You can keep editing.',
 				)
-				for (const name of ['Save changes', 'Retry', 'Discard changes'])
+				for (const name of ['Save', 'Retry', 'Discard'])
 					expect(readRefusal('button', name)).toBe(
 						`Interactive target "${name}" is not visible and focus-reachable`,
 					)
@@ -225,7 +241,7 @@ describe('Settings', () => {
 				expect(readValue('textbox', 'Contact email (required)')).toBe('')
 				expect(readValue('textbox', 'Summary (optional)')).toBe('')
 				expect(host.querySelector('[data-settings-status]')?.textContent).toBe('Unsaved changes')
-				await clickAccessible('Discard changes')
+				await clickAccessible('Discard')
 				expect(readValue('textbox', 'Contact email (required)')).toBe('saved@example.test')
 				expect(recovered.dirty).toBe(false)
 			} finally {
@@ -261,7 +277,7 @@ describe('Settings', () => {
 			expect(settings.document).toBe(fallback)
 			expect(readValue('textbox', 'Workspace display name (required)')).toBe('Recovery draft')
 			await expect(reader.read()).rejects.toMatchObject({ code: 'invalid' })
-			await clickAccessible('Reset saved preferences')
+			await clickAccessible('Reset')
 			await waitForCondition('recovery replaces the baseline', () => settings.document !== fallback)
 			expect(settings.document?.values.name).toBe('Recovery draft')
 			expect(settings.document?.dirty).toBe(true)
@@ -318,7 +334,7 @@ describe('Settings', () => {
 		const database = `settings-${crypto.randomUUID()}`
 		const host = document.createElement('section')
 		const style = document.createElement('style')
-		style.textContent = bootstrapSheet + stylesSheet + appSheet
+		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
 		host.className = 'container p-3'
 		document.body.append(host)
@@ -367,9 +383,7 @@ describe('Settings', () => {
 					)
 					expect(feedback.hidden).toBe(false)
 					expect(feedback.scrollHeight).toBeLessThanOrEqual(feedback.clientHeight)
-					expect(save.getBoundingClientRect().top).toBeGreaterThan(
-						feedback.getBoundingClientRect().bottom,
-					)
+					expect(save.getBoundingClientRect().bottom).toBeLessThan(name.getBoundingClientRect().top)
 					expect(getComputedStyle(feedback.parentElement ?? feedback).display).not.toBe('none')
 					expect(email.getAttribute('aria-describedby')).toContain(feedback.id)
 					await userEvent.click(
@@ -643,7 +657,7 @@ describe('Settings', () => {
 		await writePreferenceFixture(database, { id: 'workspace', version: 99 })
 		const host = document.createElement('section')
 		const style = document.createElement('style')
-		style.textContent = bootstrapSheet + stylesSheet + appSheet
+		style.textContent = bootstrapSheet + stylesSheet
 		document.head.append(style)
 		const prior = document.documentElement.getAttribute('data-bs-theme')
 		document.body.append(host)
@@ -674,7 +688,7 @@ describe('Settings', () => {
 					const hover = readContrast(button)
 					expect(hover, `${theme}: hover`).toBeGreaterThanOrEqual(4.5)
 					await userEvent.hover(requireValue(host.querySelector('[data-settings-status]')))
-					await traverseAccessible('Reset saved preferences')
+					await traverseAccessible('Reset')
 					await waitForAnimations(button)
 					expect(button.matches(':focus-visible')).toBe(true)
 					const focus = readContrast(button)

@@ -9,7 +9,7 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { buildShowcase, destroyShowcase } from '../../setupBrowser.js'
+import { buildShowcase, destroyShowcase, DOCUMENT_WIDTHS } from '../../setupBrowser.js'
 
 afterEach(destroyShowcase)
 
@@ -17,6 +17,10 @@ describe('Board', () => {
 	it('selects native checkboxes without dragging, replaces column scope, and clears the last selection', async () => {
 		await buildShowcase()
 		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		const clear = page.getByRole('button', { name: 'Clear', exact: true }).element()
+		const add = page.getByRole('button', { name: 'Add card', exact: true }).element()
+		expect(clear.parentElement).toBe(add.parentElement)
+		expect(clear.nextElementSibling).toBe(add)
 		const starts = createRecorder<readonly [Event]>()
 		const lifetime = new AbortController()
 		board.addEventListener(DRAG_EVENTS.start, starts.handler, { signal: lifetime.signal })
@@ -50,13 +54,14 @@ describe('Board', () => {
 				.getByRole('checkbox', { name: 'Select Test preference recovery', exact: true })
 				.click()
 			expect(board.querySelector('[data-board-selection]')?.textContent).toBe('No cards selected.')
-			expect(
-				page.getByRole('button', { name: 'Clear selection', exact: true }).element(),
-			).toHaveProperty('disabled', true)
+			expect(page.getByRole('button', { name: 'Clear', exact: true }).element()).toHaveProperty(
+				'disabled',
+				true,
+			)
 			await page
 				.getByRole('checkbox', { name: 'Select Review navigation labels', exact: true })
 				.click()
-			await clickAccessibleWithin('Plan a release', 'button', 'Clear selection')
+			await clickAccessibleWithin('Plan a release', 'button', 'Clear')
 			expect(board.querySelectorAll('[data-board-select]:checked').length).toBe(0)
 			expect(board.querySelector('[data-board-selection]')?.textContent).toBe('No cards selected.')
 			expect(starts.count).toBe(0)
@@ -79,7 +84,7 @@ describe('Board', () => {
 			() => document.activeElement?.id === 'board-card-title',
 		)
 		await typeAccessible('Card title', 'Check release handoff')
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'group fixture editor closes',
 			() => page.getByRole('dialog').elements().length === 0,
@@ -313,10 +318,30 @@ describe('Board', () => {
 			const card = page
 				.getByRole('listitem', { name: 'Review navigation labels', exact: true })
 				.element()
+			const complete = page.getByRole('list', { name: 'Complete', exact: true }).element()
+			const planned = page.getByRole('list', { name: 'Planned', exact: true }).element()
+			const hint = requireValue(complete.previousElementSibling)
+			expect(hint.tagName).toBe('P')
+			expect(hint.hasAttribute('data-board-empty')).toBe(true)
+			expect(hint.textContent).toBe('Drop a card here, or move one with its buttons.')
+			expect(hint).toHaveProperty('hidden', false)
+			expect(planned.previousElementSibling).toHaveProperty('hidden', true)
+			expect(complete.classList.contains('py-5')).toBe(true)
+			expect(planned.classList.contains('py-5')).toBe(false)
+			for (const width of DOCUMENT_WIDTHS) {
+				await page.viewport(width, 900)
+				expect(complete.getBoundingClientRect().height).toBeGreaterThanOrEqual(96)
+			}
+			await page.viewport(1280, 900)
+			expect(
+				requireValue(complete.parentElement?.parentElement).getBoundingClientRect().height,
+			).toBe(requireValue(planned.parentElement?.parentElement).getBoundingClientRect().height)
 			await userEvent.dragAndDrop(
 				page.getByRole('button', { name: 'Move Review navigation labels', exact: true }),
 				page.getByRole('list', { name: 'Complete', exact: true }),
 			)
+			expect(hint).toHaveProperty('hidden', true)
+			expect(complete.classList.contains('py-5')).toBe(false)
 			expect(card.parentElement?.getAttribute('aria-label')).toBe('Complete')
 			expect(readPerception('Board status')).toContain('moved to Complete')
 		} finally {
@@ -329,6 +354,18 @@ describe('Board', () => {
 		const card = page
 			.getByRole('listitem', { name: 'Review navigation labels', exact: true })
 			.element()
+		const command = page
+			.getByRole('button', { name: 'Next stage Review navigation labels', exact: true })
+			.element()
+		expect(command.classList.contains('text-decoration-none')).toBe(true)
+		expect(command.textContent).toBe('→')
+		expect(getComputedStyle(command).textDecorationLine).toBe('none')
+		expect(
+			page
+				.getByRole('button', { name: 'Edit Review navigation labels', exact: true })
+				.element()
+				.classList.contains('text-decoration-none'),
+		).toBe(false)
 		expect(
 			[...document.querySelectorAll('[data-board-count]')].map((count) => count.textContent),
 		).toStrictEqual(['2', '1', '0'])
@@ -380,10 +417,10 @@ describe('Board', () => {
 			'card editor opens',
 			() => document.activeElement?.id === 'board-card-title',
 		)
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true')
 		await typeAccessible('Card title', 'Check recovery copy')
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'card editor closes',
 			() => page.getByRole('dialog').elements().length === 0,
@@ -399,7 +436,7 @@ describe('Board', () => {
 		await page
 			.getByRole('textbox', { name: 'Card title', exact: true })
 			.fill('Check recovery notes')
-		await clickAccessible('button', 'Save card')
+		await clickAccessible('button', 'Save')
 		await waitForCondition(
 			'edited card returns focus',
 			() => document.activeElement?.getAttribute('aria-label') === 'Edit Check recovery notes',
