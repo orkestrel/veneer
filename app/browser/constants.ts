@@ -2537,6 +2537,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Type a port; pick a suggestion or keep what you typed.',
 		hint: 'Suggestions for typed text',
 	}),
+	Object.freeze({
+		id: 'command-palette',
+		title: 'Command palette',
+		group: NATIVE_GROUP,
+		lead: 'Open the actions, then run one with Enter or a tap.',
+		hint: 'Actions in a searchable dialog',
+	}),
 ])
 
 /**

@@ -10,6 +10,7 @@ import {
 	describeCopyFailure,
 	describeFileSize,
 	describeFileRefusal,
+	describeSections,
 	describeState,
 	describeWakeRefusal,
 	resolvePack,
@@ -239,6 +240,16 @@ describe('describeState', () => {
 		expect(describeState('light', 'one-half')).toBe('Light color mode with the One Half theme')
 		expect(describeState('dark', 'one-half')).toBe('Dark color mode with the One Half theme')
 		expect(describeState('dark', undefined)).toBe('Dark color mode')
+	})
+})
+
+describe('describeSections', () => {
+	it('stays silent for a blank query and counts matching sections otherwise', () => {
+		expect(describeSections(97, '')).toBe('')
+		expect(describeSections(97, '   ')).toBe('')
+		expect(describeSections(0, 'harbor zzz')).toBe('No matching sections')
+		expect(describeSections(1, 'panes')).toBe('1 matching sections')
+		expect(describeSections(2, 'board')).toBe('2 matching sections')
 	})
 })
 

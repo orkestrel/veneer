@@ -1275,6 +1275,68 @@ export async function clickContents(name: string): Promise<void> {
 	)
 }
 
+/** Carries the destinations a query leaves visible in the showcase's two lists of sections. */
+export interface DestinationReading {
+	/** Carries the `href` of each visible contents link, in document order. */
+	readonly contents: readonly string[]
+	/** Carries the `href` of each visible Go to option outside the Recent group, in document order. */
+	readonly palette: readonly string[]
+}
+
+/**
+ * Reads the destinations the mounted showcase's contents and Go to lists leave visible.
+ * @returns The `href` of every contents link and of every Go to option outside the Recent group
+ * that no `hidden` element withholds, each list in document order.
+ * @example
+ * ```ts
+ * readDestinations().contents // ['#files'] after a contents search for panes
+ * ```
+ */
+export function readDestinations(): DestinationReading {
+	return Object.freeze({
+		contents: Object.freeze(
+			Array.from(document.querySelectorAll('#contents-panel nav a'))
+				.filter((link) => link.closest('[hidden]') === null)
+				.map((link) => String(link.getAttribute('href'))),
+		),
+		palette: Object.freeze(
+			Array.from(document.querySelectorAll('#go-to [role="option"]'))
+				.filter(
+					(option) =>
+						option.closest('[hidden]') === null && option.closest('[data-vn-recent]') === null,
+				)
+				.map((option) => String(option.getAttribute('href'))),
+		),
+	})
+}
+
+/**
+ * Opens the mounted showcase's Go to palette and waits until its field holds focus.
+ * @param shortcut - If `true`, presses Control+K; if `false`, clicks the header's Go to button,
+ * which renders from `md`. Default: `true`.
+ * @returns A promise that resolves after the palette shows with its field focused.
+ * @throws Thrown when the palette is missing, the button is not rendered, or the palette does not
+ * open within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await openGoTo()
+ * document.activeElement?.id // 'go-to-input'
+ * ```
+ */
+export async function openGoTo(shortcut = true): Promise<void> {
+	const modal = requireValue(document.getElementById('go-to'))
+	if (shortcut) await pressKeys('{Control>}k{/Control}')
+	else await clickAccessible('button', 'Go to')
+	await waitForCondition(
+		'Go to shows with its field focused',
+		() =>
+			modal.classList.contains('show') &&
+			document.activeElement === modal.querySelector('input') &&
+			readStyle(modal, 'display') === 'block',
+		COMPONENT_WAIT,
+	)
+}
+
 /** Enters a reference region through the visible navigation when its destination is inactive.
  * @param name - The specimen's accessible region name.
  */

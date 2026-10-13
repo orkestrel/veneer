@@ -13,6 +13,7 @@ import {
 	createDragPlugin,
 	createFullscreen,
 	createFullscreenPlugin,
+	createPalettePlugin,
 	createVeneerForm,
 	createTimePlugin,
 	createVeneerTable,
@@ -60,6 +61,7 @@ export class Reference {
 				createPopoverPlugin({ boot: true }),
 				createCopierPlugin(),
 				createAutocompletePlugin(),
+				createPalettePlugin(),
 				createDragPlugin(),
 				createFullscreenPlugin(),
 				createTimePlugin(),
@@ -163,7 +165,10 @@ export class Reference {
 			)
 			lifetime.signal.addEventListener('abort', () => autocomplete.destroy(), { once: true })
 		}
-		for (const host of root.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
+		// The command palette specimen's preview reports its full-screen state the same way.
+		for (const host of root.querySelectorAll<HTMLElement>(
+			'#fullscreen-preview, #command-palette-preview',
+		)) {
 			const fullscreen = createFullscreen(host, {
 				on: {
 					change: (event) => {

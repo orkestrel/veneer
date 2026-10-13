@@ -1,12 +1,20 @@
-import { requireValue } from '@orkestrel/test'
-import { readClasses } from '@orkestrel/test/browser'
+import { requireValue, waitForCondition } from '@orkestrel/test'
+import { clickAccessible, pressKeys, readClasses, resolveRendered } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { FRAGMENTS, OWNERSHIP, SECTIONS } from '../../../../app/browser/constants.js'
 import { createSection } from '../../../../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../../../../app/browser/helpers.js'
 import { ICONS } from '../../../../app/browser/templates.js'
+import {
+	COMPONENT_WAIT,
+	buildShowcase,
+	clickContents,
+	destroyShowcase,
+	readListboxOptions,
+} from '../../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -212,6 +220,77 @@ describe('section census', () => {
 		const planted = requireValue(frozen.find((element) => element.matches('.modal')))
 		requireValue(planted.querySelector('button')).setAttribute('data-bs-dismiss', 'modal')
 		expect(planted.querySelector(ROUTES)).not.toBeNull()
+	})
+
+	it("runs the command palette specimen's copy, full-screen, and link actions after its dialog closes", async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			await clickContents('Command palette Actions in a searchable dialog')
+			const section = requireValue(document.getElementById('command-palette'))
+			const palette = requireValue(section.querySelector<HTMLElement>('.modal[data-vn-palette]'))
+			const field = requireValue(palette.querySelector('input'))
+			const listbox = requireValue(palette.querySelector('[role="listbox"]'))
+			const preview = requireValue(document.getElementById('command-palette-preview'))
+			const status = requireValue(section.querySelector('output[aria-label="Action status"]'))
+			const actions = resolveRendered('button', 'Actions')
+			// Control: the specimen claims no shortcut, so Control+K stays with Go to.
+			expect(field.hasAttribute('aria-keyshortcuts')).toBe(false)
+			expect(status.textContent).toBe('')
+			for (const [query, label] of [
+				['copy', 'Copy the dispatch note'],
+				['full', 'Full screen'],
+				['full', 'Full screen'],
+			] as const) {
+				await clickAccessible('button', 'Actions')
+				await waitForCondition(
+					'the actions open with their field focused',
+					() => palette.classList.contains('show') && document.activeElement === field,
+					COMPONENT_WAIT,
+				)
+				expect(readListboxOptions(listbox).map((text) => text.trim())).toStrictEqual([
+					'Copy the dispatch note',
+					'Full screen',
+					'Go to Sortable list',
+				])
+				await pressKeys(query)
+				expect(readListboxOptions(listbox).map((text) => text.trim())).toStrictEqual([label])
+				const active = document.fullscreenElement
+				await pressKeys('{Enter}')
+				await waitForCondition(
+					`${label} runs after the actions close`,
+					() =>
+						!palette.classList.contains('show') &&
+						(query === 'copy'
+							? status.textContent === 'Copied'
+							: active === null
+								? document.fullscreenElement === preview && status.textContent === 'Fullscreen'
+								: document.fullscreenElement === null && status.textContent === 'Windowed'),
+					COMPONENT_WAIT,
+				)
+				expect(document.activeElement).toBe(actions)
+			}
+			await clickAccessible('button', 'Actions')
+			await waitForCondition(
+				'the actions open for the link',
+				() => palette.classList.contains('show') && document.activeElement === field,
+				COMPONENT_WAIT,
+			)
+			await pressKeys('sortable{Enter}')
+			await waitForCondition(
+				'the link lands on the Sortable list heading',
+				() => document.activeElement?.id === 'sortable-list-title',
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#sortable-list')
+			expect(palette.classList.contains('show')).toBe(false)
+		} finally {
+			if (document.fullscreenElement !== null) await document.exitFullscreen()
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+			await page.viewport(original.width, original.height)
+		}
 	})
 
 	it('admits the icon tokens the icon templates name, and no other bi- token', () => {

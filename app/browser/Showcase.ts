@@ -1,4 +1,10 @@
-import type { ToastInterface, OffcanvasInterface, ModalInterface, TipInterface } from '@src/browser'
+import type {
+	ToastInterface,
+	OffcanvasInterface,
+	ModalInterface,
+	PaletteInterface,
+	TipInterface,
+} from '@src/browser'
 import type { Pack, PageInterface, Theme } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
@@ -16,12 +22,14 @@ import {
 	TOAST_EVENTS,
 	TIP_EVENTS,
 	Registry,
+	computeMatch,
 	createModalPlugin,
 	createOffcanvasPlugin,
 	createDropdownPlugin,
 	createTooltipPlugin,
 	createPopoverPlugin,
 	createOffcanvas,
+	createPalette,
 	createToast,
 	createToastPlugin,
 } from '@src/browser'
@@ -37,7 +45,13 @@ import {
 	THEME_STORAGE,
 } from './constants.js'
 import { createPages, createShell } from './factories.js'
-import { describeCopyFailure, describeState, resolvePack, resolveTheme } from './helpers.js'
+import {
+	describeCopyFailure,
+	describeSections,
+	describeState,
+	resolvePack,
+	resolveTheme,
+} from './helpers.js'
 
 /** Mounts the workbench, reference controllers, and persisted color mode and theme pack.
  * Owns one responsive Offcanvas navigation scope and releases every child on departure.
@@ -57,6 +71,7 @@ export class Showcase {
 	#settings: Settings | undefined
 
 	#navigation: OffcanvasInterface | undefined
+	#palette: PaletteInterface | undefined
 	#arrival: AbortController | undefined
 	#location = ''
 	#page: HTMLElement | undefined
@@ -98,7 +113,8 @@ export class Showcase {
 	 * document title, the root color mode, and the root theme pack, appends the page to the body, and
 	 * listens to the header's buttons, to clicks and submissions in the main region, to the copier's
 	 * results, and to the example dialog's open and close events.
-	 * Composes real Offcanvas navigation and the example and reference controllers. A `pagehide` event on the
+	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
+	 * and the example and reference controllers. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
 	 * The first arrival scrolls the current destination into view and moves no focus, so a fresh
 	 * load leaves focus on the body; every later arrival focuses the destination's heading.
@@ -152,9 +168,9 @@ export class Showcase {
 		for (const name of [MODAL_EVENTS.open, MODAL_EVENTS.close])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
-		page
-			.querySelector('#contents-search')
-			?.addEventListener('input', () => this.#search(), { signal })
+		const search = page.querySelector<HTMLInputElement>('#contents-search')
+		search?.addEventListener('input', () => this.#search(), { signal })
+		search?.addEventListener('keydown', (event) => this.#advance(event), { signal })
 		page.querySelector('#contents-clear')?.addEventListener(
 			'click',
 			() => {
@@ -190,6 +206,9 @@ export class Showcase {
 					{ signal },
 				)
 		}
+		// The palette exists before the reference scope boots, so the scope keeps it and its key.
+		const jump = page.querySelector<HTMLElement>('#go-to')
+		if (jump !== null) this.#palette = createPalette(jump, { key: 'k', describe: describeSections })
 		const board = page.querySelector<HTMLElement>('#board')
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
@@ -212,7 +231,7 @@ export class Showcase {
 	 * Removes the page and its sheets, and restores the title, root theme, and inline style.
 	 *
 	 * @remarks
-	 * Destroys page controllers and factory-created toasts.
+	 * Destroys page controllers, the Go to palette, and factory-created toasts.
 	 * Does nothing when the showcase is not mounted.
 	 * A later `start` mounts the page again.
 	 *
@@ -248,6 +267,8 @@ export class Showcase {
 		this.#settings = undefined
 		this.#navigation?.destroy()
 		this.#navigation = undefined
+		this.#palette?.destroy()
+		this.#palette = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.destroy()
 		this.#toasts.clear()
@@ -304,25 +325,45 @@ export class Showcase {
 		const page = this.#page
 		const input = page?.querySelector<HTMLInputElement>('#contents-search')
 		if (page === undefined || input === undefined || input === null) return
-		const query = input.value.trim().toLocaleLowerCase('en')
+		// Go to filters through the same matcher, so both find the same destinations for one query.
+		const query = input.value
 		let count = 0
 		for (const link of page.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a')) {
-			const matches = link.textContent.toLocaleLowerCase('en').includes(query)
+			const matches = computeMatch(link.textContent, query) !== undefined
 			if (link.parentElement !== null) link.parentElement.hidden = !matches
 			if (matches) count += 1
 		}
 		for (const group of page.querySelectorAll<HTMLElement>('#contents-panel nav .col'))
 			group.hidden = !Array.from(group.querySelectorAll('li')).some((entry) => !entry.hidden)
+		const blank = query.trim() === ''
 		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
-		if (clear !== null) clear.hidden = query === ''
+		if (clear !== null) clear.hidden = blank
 		const output = page.querySelector<HTMLOutputElement>('#contents-results')
 		if (output !== null)
 			output.value =
-				query === ''
-					? ''
-					: count === 0
-						? 'No matching sections. Clear your search to see all sections.'
-						: `${count} matching sections`
+				!blank && count === 0
+					? `${describeSections(count, query)}. Clear your search to see all sections.`
+					: describeSections(count, query)
+	}
+
+	// Enter takes focus to the first visible match, so a phone's keyboard closes over the results.
+	#advance(event: KeyboardEvent): void {
+		if (
+			event.key !== 'Enter' ||
+			event.isComposing ||
+			event.defaultPrevented ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey
+		)
+			return
+		const link = Array.from(
+			this.#page?.querySelectorAll<HTMLAnchorElement>('#contents-panel nav a') ?? [],
+		).find((candidate) => candidate.closest('[hidden]') === null)
+		if (link === undefined) return
+		event.preventDefault()
+		link.focus()
 	}
 
 	#locate(initial = false): void {

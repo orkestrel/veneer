@@ -33,6 +33,7 @@ import {
 	createContents,
 	createEngineTable,
 	createFigure,
+	createGoTo,
 	createIcon,
 	createMatrix,
 	createSection,
@@ -818,7 +819,9 @@ describe('createContents', () => {
 			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
 		).toStrictEqual(SECTIONS.map((section) => `#${section.id}`))
 		expect([...navigation.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual(
-			SECTIONS.map((section) => section.title),
+			SECTIONS.map((section) =>
+				section.hint === undefined ? section.title : `${section.title} ${section.hint}`,
+			),
 		)
 		expect([...navigation.querySelectorAll('p')].map((label) => label.textContent)).toStrictEqual(
 			GROUPS.map((group) => group.title),
@@ -832,6 +835,113 @@ describe('createContents', () => {
 			SECTIONS,
 		)
 		expect(navigation.querySelectorAll('p')).toHaveLength(GROUPS.length)
+	})
+})
+
+describe('createGoTo', () => {
+	it('renders one Go to option per Contents destination in Contents order under the Contents group labels', () => {
+		const page = createShell(document, 'light')
+		const contents = requireValue(page.querySelector('#contents-panel nav'))
+		const palette = requireValue(page.querySelector<HTMLElement>('#go-to'))
+		expect(palette.className).toBe('modal')
+		expect(palette.parentElement).toBe(page)
+		expect(
+			['tabindex', 'aria-labelledby', 'data-vn-palette'].map((name) => palette.getAttribute(name)),
+		).toStrictEqual(['-1', 'go-to-title', ''])
+		expect(palette.querySelector('.modal-dialog')?.className).toBe(
+			'modal-dialog modal-dialog-scrollable',
+		)
+		const title = requireValue(palette.querySelector('h2'))
+		expect([title.id, title.className, title.textContent]).toStrictEqual([
+			'go-to-title',
+			'visually-hidden',
+			'Go to',
+		])
+		const field = requireValue(palette.querySelector('input'))
+		expect(
+			[
+				'type',
+				'autocomplete',
+				'autocapitalize',
+				'spellcheck',
+				'enterkeyhint',
+				'aria-labelledby',
+			].map((name) => field.getAttribute(name)),
+		).toStrictEqual(['search', 'off', 'none', 'false', 'go', 'go-to-title'])
+		expect(field.parentElement?.className).toBe('modal-header gap-2')
+		expect(readName(requireValue(palette.querySelector('.btn-close')))).toBe('Close')
+		const frame = requireValue(palette.querySelector('.dropdown-menu'))
+		expect(frame.className).toBe('dropdown-menu position-static d-block w-100 border-0 rounded-0')
+		expect(frame.parentElement?.className).toBe('modal-body p-0')
+		const listbox = requireValue(frame.querySelector('[role="listbox"]'))
+		expect(listbox.getAttribute('aria-labelledby')).toBe('go-to-title')
+		const groups = [...listbox.querySelectorAll(':scope > [role="group"]')]
+		const recent = requireValue(groups[0])
+		expect(recent.hasAttribute('data-vn-recent')).toBe(true)
+		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+		expect(recent.querySelector('[role="presentation"]')?.textContent).toBe('Recent')
+		expect(recent.getAttribute('aria-labelledby')).toBe(
+			recent.querySelector('[role="presentation"]')?.id,
+		)
+		// One option per contents link, in its order, with its text and destination.
+		const links = [...contents.querySelectorAll('a')]
+		const options = [...listbox.querySelectorAll('[role="option"]')]
+		expect(links.length).toBeGreaterThan(90)
+		expect(options.map((option) => option.getAttribute('href'))).toStrictEqual(
+			links.map((link) => link.getAttribute('href')),
+		)
+		expect(options.map((option) => option.textContent)).toStrictEqual(
+			links.map((link) => link.textContent),
+		)
+		expect(new Set(options.map((option) => option.className))).toStrictEqual(
+			new Set(['dropdown-item text-wrap']),
+		)
+		expect(
+			options.flatMap((option) =>
+				[...option.querySelectorAll('span')].map((span) => span.className),
+			),
+		).toStrictEqual(
+			links.flatMap((link) => [...link.querySelectorAll('span')].map(() => 'd-block small')),
+		)
+		// Each group carries its contents label, its classes, and its icon.
+		const labels = [...contents.querySelectorAll('p')]
+		const named = groups.slice(1)
+		expect(
+			named.map((group) => group.querySelector('[role="presentation"]')?.textContent),
+		).toStrictEqual(labels.map((label) => label.textContent))
+		for (const [index, group] of named.entries()) {
+			const label = requireValue(group.querySelector('[role="presentation"]'))
+			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
+			expect(label.className).toBe(
+				'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2 px-3 pt-2 pb-1',
+			)
+			expect(label.querySelector('svg')?.getAttribute('class')).toBe(
+				labels[index]?.querySelector('svg')?.getAttribute('class'),
+			)
+			expect(
+				[...group.querySelectorAll('[role="option"]')].map((option) => option.getAttribute('href')),
+			).toStrictEqual(
+				[...requireValue(labels[index]?.nextElementSibling).querySelectorAll('a')].map((link) =>
+					link.getAttribute('href'),
+				),
+			)
+		}
+		const empty = requireValue(frame.querySelector('[data-vn-empty]'))
+		expect([empty.tagName, empty.className, empty.textContent]).toStrictEqual([
+			'P',
+			'dropdown-item-text mb-0',
+			'No matching sections',
+		])
+		expect(listbox.contains(empty)).toBe(false)
+		// Control: a group with no section is left out, as the contents leave it out.
+		const sparse = createGoTo(
+			document,
+			[...GROUPS, { id: 'veneer-empty', title: 'Empty' }],
+			SECTIONS,
+		)
+		expect(sparse.querySelectorAll('[role="listbox"] > [role="group"]')).toHaveLength(
+			GROUPS.length + 1,
+		)
 	})
 })
 
@@ -876,13 +986,22 @@ describe('createShell', () => {
 				'Light',
 				'Dark',
 				'One Half',
+				'Go to',
 				'Contents',
 			])
 			for (const control of controls) {
 				expect(control.className).toBe(
-					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}`,
+					`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'}${pressed.includes(control) ? ' active' : ''}${control.textContent === 'Go to' ? ' d-none d-md-inline-block' : ''}`,
 				)
 			}
+			// Go to opens the palette through the modal data API from md; Contents stays below lg.
+			const jump = requireValue(controls.find((control) => control.textContent === 'Go to'))
+			expect(
+				['type', 'data-bs-toggle', 'data-bs-target', 'aria-keyshortcuts'].map((name) =>
+					jump.getAttribute(name),
+				),
+			).toStrictEqual(['button', 'modal', '#go-to', 'Control+K Meta+K'])
+			expect(jump.nextElementSibling?.className).toBe('d-lg-none')
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
 			expect(status.textContent).toBe(describeState(theme))

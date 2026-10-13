@@ -21,8 +21,10 @@ import {
 	createAdapterTableDocument,
 	buildEnginePlugin,
 	openContents,
+	openGoTo,
 	clickContents,
 	enterShowcaseRegion,
+	readDestinations,
 	DOCUMENT_WIDTHS,
 	PANE_TERMS,
 	BOARD_INPUTS,
@@ -579,6 +581,56 @@ describe('showcase mount', () => {
 			await page.viewport(original.width, original.height)
 		}
 	})
+	it('reads the visible Contents and Go to destinations and opens Go to from its button', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(1280, 800)
+			await buildShowcase()
+			const all = readDestinations()
+			expect(Object.isFrozen(all)).toBe(true)
+			expect(Object.isFrozen(all.contents)).toBe(true)
+			expect(Object.isFrozen(all.palette)).toBe(true)
+			expect(all.contents).toEqual(expect.arrayContaining(['#overview', '#files', '#accordion']))
+			expect(all.palette).toStrictEqual(all.contents)
+			await openGoTo(false)
+			expect(document.activeElement?.id).toBe('go-to-input')
+			await pressKeys('panes')
+			expect(readDestinations()).toStrictEqual({ contents: all.contents, palette: ['#files'] })
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'Go to lands on Files',
+				() => document.activeElement?.id === 'files-title',
+				COMPONENT_WAIT,
+			)
+			// Control: the Recent copy of Files stays out of the reading, so Files counts once.
+			await openGoTo(false)
+			expect(document.querySelector('#go-to [data-vn-recent] [href="#files"]')).not.toBeNull()
+			expect(readDestinations().palette).toStrictEqual(all.contents)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Go to closes',
+				() => !requireValue(document.getElementById('go-to')).classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+			// Control: a link inside a hidden element leaves the contents reading.
+			const item = requireValue(
+				document.querySelector('#contents-panel nav a[href="#files"]')?.parentElement,
+			)
+			item.hidden = true
+			expect(readDestinations().contents).toStrictEqual(
+				all.contents.filter((href) => href !== '#files'),
+			)
+			item.hidden = false
+			// Control: below md the button is not rendered, so the button route refuses.
+			await page.viewport(390, 844)
+			await expect(openGoTo(false)).rejects.toThrow('Go to')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', `${location.pathname}${location.search}`)
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('prepares every journey mount at its declared viewport and color mode', async () => {
 		try {
 			const original = { width: innerWidth, height: innerHeight }

@@ -237,6 +237,24 @@ export function describeState(theme: Theme, pack?: Pack): string {
 }
 
 /**
+ * Describes how many destinations a contents or Go to query matches.
+ *
+ * @param count - The number of matching destinations.
+ * @param query - The typed query.
+ * @returns An empty string for a blank query, `No matching sections` when nothing matches, and
+ * `N matching sections` otherwise, which the contents search also writes.
+ *
+ * @example
+ * ```ts
+ * describeSections(2, 'board') // '2 matching sections'
+ * ```
+ */
+export function describeSections(count: number, query: string): string {
+	if (query.trim() === '') return ''
+	return count === 0 ? 'No matching sections' : `${count} matching sections`
+}
+
+/**
  * Collects each class name under the first ownership row that matches it.
  *
  * @param names - The class names to route.

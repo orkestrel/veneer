@@ -128,9 +128,30 @@ describe('Palette', () => {
 			{ signal: listeners.signal },
 		)
 		try {
-			for (const family of ['modal', 'offcanvas'] as const) {
+			// A frozen specimen keeps `modal show` in flow without aria-modal: it holds no page and
+			// refuses nothing, so the shortcut still opens the palette beside it.
+			const frozen = document.createElement('div')
+			frozen.className = 'modal show d-block position-static'
+			frozen.innerHTML =
+				'<div class="modal-dialog"><div class="modal-content"><div class="modal-body">Frozen</div></div></div>'
+			document.body.append(frozen)
+			try {
+				fixture.opener.focus()
+				await userEvent.keyboard('{Control>}k{/Control}')
+				expect(palette.modal.phase).toBe('shown')
+				await userEvent.keyboard('{Escape}')
+				await waitForCondition('the palette hides', () => palette.modal.phase === 'hidden')
+			} finally {
+				frozen.remove()
+			}
+			for (const family of ['modal', 'offcanvas', 'offcanvas-lg'] as const) {
 				const panel = document.createElement('div')
-				panel.className = family === 'modal' ? 'modal' : 'offcanvas offcanvas-start'
+				panel.className =
+					family === 'modal'
+						? 'modal'
+						: family === 'offcanvas'
+							? 'offcanvas offcanvas-start'
+							: 'offcanvas-lg offcanvas-start'
 				panel.tabIndex = -1
 				panel.setAttribute('aria-label', 'Dispatch')
 				panel.innerHTML =

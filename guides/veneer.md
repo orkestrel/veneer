@@ -2468,8 +2468,10 @@ the order.
 With `key`, a letter or digit, Control or Meta with that key opens and closes the palette from
 anywhere in the document and prevents the browser's own shortcut. The shortcut does nothing, and
 prevents nothing, when Alt or Shift is held, the key repeats, composition is running, another
-listener already prevented the event, or another shown modal or an offcanvas panel with
-`aria-modal="true"` is open. A key that is not one letter or digit, or a key another live palette
+listener already prevented the event, or another dialog or drawer the engine holds open is on the
+page: the Modal and Offcanvas engines write `aria-modal="true"` while they show, whatever class the
+panel wears, and a frozen `modal show` drawn in flow never carries it, so it refuses nothing. A key
+that is not one letter or digit, or a key another live palette
 of the document holds, throws `PALETTE_KEY`. The palette projects `aria-keyshortcuts`, such as
 `Control+K Meta+K`, on the field and restores it on `destroy`. The
 `opens on Control+K and Meta+K, suppresses the default, and closes on the second press`,
@@ -3463,7 +3465,10 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 The fixed banner holds the Overview brand link, the Light and Dark choices, the One Half choice,
 and the narrow-screen Contents button on one row. From `md`, its Overview, Examples, and Reference links appear; Examples targets
-Board. Exact destination links receive `aria-current="location"`.
+Board. From `md`, the Go to button joins the row before Contents and opens the Go to palette; below
+`md` it isn't rendered, so the 390 px row keeps its room, and the Contents drawer is the route.
+The color mode buttons repaint Go to with the same outline variant as the other banner buttons.
+Exact destination links receive `aria-current="location"`.
 Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
 rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
 anchor clearance and the wide sidebar's position and maximum height. Destroy restores the previous
@@ -3476,9 +3481,17 @@ retained reference section. Task destinations also expose their example links an
 reference. The Files link includes the visible hint Resizable and collapsible panes, so searches
 for panes, resizable, or collapsible find that destination. Its heading, example link, and `#files`
 hash keep the Files name.
-Find a section filters only the navigation; Clear search restores it. Empty search results are
+Find a section filters only the navigation; Clear restores it and returns focus to the field. The
+filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
+accents and matches when every word of the query occurs in any order, so `panes resizable` finds
+Files as `resizable panes` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
+`spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
+first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
+focus in the field. The count sentence reads `N matching sections`, and empty search results are
 announced without hiding the current task. Native hash links mark their destination with
-`aria-current="location"`.
+`aria-current="location"`. The
+`moves focus from the Contents search to the first match on Enter and keeps Clear and the count sentence`
+case drives the field at 390 px; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The same `.offcanvas-lg` panel is a real Veneer Offcanvas below 992 px and a sticky sidebar on
 reference destinations from that breakpoint. Overview and task destinations use the complete
@@ -3487,6 +3500,37 @@ focus trap, backdrop, body lock, Escape and
 dismiss controls. A link pick closes it and transfers focus to the destination section, so the
 next Tab reaches the section's first control. Crossing lg releases modal state. Focused proofs
 cover 320, 390, 991, 992, 993, and 1280 px.
+
+### Go to
+
+Go to is a command palette over the Contents destinations, an accelerator beside the visible
+navigation. `createGoTo(document, groups, sections)` builds it from the groups and sections
+`createContents` takes, and `createShell` passes both the same lists, so the two can't drift. The
+shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without `fade`, with a
+`modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
+close button. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
+frame: an empty `[data-vn-recent]` Recent group, then one group per Contents group, labelled with
+the Contents label classes and icon, then the `No matching sections` empty row. Each option is an
+`a.dropdown-item.text-wrap[role="option"]` linking to its section, with the section's hint on a
+`span.d-block.small` line, so its text equals its Contents link's text. The field declares
+`autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
+
+`Showcase.start` composes `createPalette` on it with `key: 'k'` and `describeSections` for the
+status sentence, before the reference scope boots, and `destroy` destroys it. The header button
+opens it from `md`, and Control+K or Meta+K opens it at any width while no drawer or dialog is open.
+Typing filters the options through `computeMatch`, the matcher the Contents search uses, so both
+find the same destinations for the same query. Enter, a click, or a tap closes the palette, returns
+focus to the element that opened it, and follows the option's link, so the destination lands as a
+Contents link does, with focus on its heading. While the query is blank, the Recent group lists up
+to five destinations chosen in this page session, most recent first. The
+`opens Go to from the header button and Control+K and lands on the chosen destination with its heading focused`,
+`finds the same destinations as the Contents search for the same query`,
+`lists the last destination under Recent on the next open`, and
+`ignores Control+K while the Contents drawer or another dialog is open` cases drive it by keyboard
+and pointer; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The
+`renders one Go to option per Contents destination in Contents order under the Contents group labels`
+case reads its anatomy against the Contents; see the
+[factory proofs](../tests/app/browser/factories.test.ts).
 
 ### Color mode and theme
 
@@ -3598,15 +3642,21 @@ icon font's stylesheet. No loaded sheet declares a `bi-NAME` class, so the page 
 
 The following specimens exercise the native modules:
 
-| Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                              |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                |
-| Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too. |
-| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                |
-| Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                       |
-| Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                       |
-| Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                      |
-| Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                              |
+| Specimen                | Control                                                                                                                                                        | Result                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copy button             | The copy button, composed through `createCopierPlugin()` in `app/browser/Reference.ts`                                                                         | A polite `Copy status` output reads `Copied` after success, and after a failure it names the reason.                                                                                                                                                                                                     |
+| Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createDragPlugin()` in `app/browser/Reference.ts` | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line and the drop tint in the success emphasis color, over its warning row too.      |
+| Keep-screen-on toggle   | The Keep screen on button, composed through `createWakePlugin()` in `app/browser/Reference.ts`                                                                 | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a detail list beside it prints the facts behind the reason.                                                                                     |
+| Fullscreen toggle       | The Fullscreen button, composed through `createFullscreenPlugin()` in `app/browser/Reference.ts`                                                               | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                            |
+| Relative time           | The card footer and dispatch table, composed through `createTimePlugin()` in `app/browser/Reference.ts`                                                        | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                            |
+| Acknowledged form edits | The Dispatch preferences form, composed through `createVeneerForm()` in `app/browser/Reference.ts`                                                             | The session-only specimen acknowledges a Form receipt on Save and restores its baseline on Reset. Settings demonstrates actual device persistence; submitting alone never acknowledges a save.                                                                                                           |
+| Table column sort       | The Dispatch table, composed through `createVeneerTable()` in `app/browser/Reference.ts`                                                                       | Header buttons cycle ascending, descending, and store order. The polite Dispatch sort status output names the column and direction, or reads Unsorted.                                                                                                                                                   |
+| Command palette         | The Actions button and its palette, composed through `createPalettePlugin()` in `app/browser/Reference.ts`, with no shortcut                                   | Enter, a click, or a tap closes the palette and runs the option: Copy the dispatch note copies the note and the polite Action status output reads `Copied`; Full screen toggles the preview, which holds the palette, and the output reads Fullscreen or Windowed; Go to Sortable list follows its link. |
+
+The `runs the command palette specimen's copy, full-screen, and link actions after its dialog closes`
+case runs each option by keyboard through the mounted showcase and reads the status, the
+full-screen element, and the arrival; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts).
 
 After a refused acquisition, the Keep-screen-on toggle's polite output names one reason, chosen
 in this order: the page isn't in a secure context; the browser has no screen lock, read from a

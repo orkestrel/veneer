@@ -1,0 +1,97 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="command-palette-actions-title">
+			<div
+				id="command-palette-preview"
+				class="card-body bg-body overflow-auto"
+				role="region"
+				aria-label="Dispatch note preview"
+			>
+				<pre
+					id="command-palette-note"
+					class="bg-body-tertiary border rounded-2 p-3 mb-3"
+					role="region"
+					aria-label="Dispatch note"
+				><code>DSP-2051
+Baltic Freight
+Collect 2026-10-14 08:00</code></pre>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					data-bs-toggle="modal"
+					data-bs-target="#command-palette-actions"
+				>
+					Actions
+				</button>
+				<output class="ms-2" aria-live="polite" aria-label="Action status"></output>
+				<div
+					id="command-palette-actions"
+					class="modal"
+					tabindex="-1"
+					aria-labelledby="command-palette-actions-label"
+					data-vn-palette
+				>
+					<div class="modal-dialog modal-dialog-scrollable">
+						<div class="modal-content">
+							<div class="modal-header gap-2">
+								<h2 id="command-palette-actions-label" class="visually-hidden">Actions</h2>
+								<input
+									class="form-control"
+									type="search"
+									placeholder="Find an action"
+									aria-labelledby="command-palette-actions-label"
+									autocomplete="off"
+									autocapitalize="none"
+									spellcheck="false"
+									enterkeyhint="go"
+								/>
+								<button
+									type="button"
+									class="btn-close flex-shrink-0"
+									data-bs-dismiss="modal"
+									aria-label="Close"
+								></button>
+							</div>
+							<div class="modal-body p-0">
+								<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
+									<div role="listbox" aria-labelledby="command-palette-actions-label">
+										<button
+											type="button"
+											role="option"
+											class="dropdown-item text-wrap"
+											command="--copy"
+											commandfor="command-palette-note"
+										>
+											Copy the dispatch note
+										</button>
+										<button
+											type="button"
+											role="option"
+											class="dropdown-item text-wrap"
+											command="--fullscreen"
+											commandfor="command-palette-preview"
+										>
+											Full screen
+										</button>
+										<a role="option" class="dropdown-item text-wrap" href="#sortable-list"
+											>Go to Sortable list</a
+										>
+									</div>
+									<p class="dropdown-item-text mb-0" data-vn-empty>No matching actions</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="command-palette-actions-title" class="d-block fw-semibold">Dispatch actions</span>
+				<span class="d-block text-body-secondary"
+					>Open Actions and type to filter. Enter, a click, or a tap closes the list and runs the
+					action: it copies the note, shows this preview in full screen, or follows the link. The
+					status beside Actions reports a copy or a full-screen change.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

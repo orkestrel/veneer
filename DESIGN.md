@@ -18,7 +18,7 @@ Showcase's ResizeObserver produces --workbench-header on the root from the rende
 
 At 320 and 390 CSS px the navigation is a real modal Offcanvas drawer, Board columns stack, form fields form one reading column, and Records retains a named horizontal comparison scroller. Search, filters, page controls, and bulk actions remain outside the scroller. The page uses ordinary document scrolling.
 
-From md, the primary header links appear. At Bootstrap lg (992 px), the same navigation becomes a persistent sidebar on reference destinations; examples retain the complete container and Board columns expand. Opening the drawer and crossing lg must release its backdrop, focus trap, and body lock. Forms stay bounded independently of the comparison table. Long names wrap; native controls and action labels retain their font size.
+From md, the primary header links appear, and Go to joins the banner row beside Contents; below md the Contents drawer is the route and the banner keeps one row. Suggestion lists open under their field and move above it when the room below is smaller. At Bootstrap lg (992 px), the same navigation becomes a persistent sidebar on reference destinations; examples retain the complete container and Board columns expand. Opening the drawer and crossing lg must release its backdrop, focus trap, and body lock. Forms stay bounded independently of the comparison table. Long names wrap; native controls and action labels retain their font size.
 
 Visual acceptance requires captured light/dark, 1280/390 states, the One Half states in each of those variants, plus focused 320 and lg-boundary readings. Source inspection alone does not establish acceptance.
 

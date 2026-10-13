@@ -22,6 +22,7 @@ import {
 	resolveAccessible,
 	pressKeys,
 	releasePointer,
+	typeAccessible,
 } from '@orkestrel/test/browser'
 import {
 	Registry,
@@ -61,8 +62,11 @@ import {
 	fillStorage,
 	readMarkContrast,
 	openContents,
+	openGoTo,
 	clickContents,
 	enterShowcaseRegion,
+	readDestinations,
+	readListboxOptions,
 	countDialogs,
 	collectOverlays,
 	applyTheme,
@@ -1064,8 +1068,11 @@ describe('Showcase', () => {
 	})
 
 	it('reads every header button at 4.5:1 or more, pressed or not, in both color modes and both themes', async () => {
+		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
+			// Between md and lg the banner shows Go to and Contents together.
+			await page.viewport(800, 900)
 			showcase.start()
 			await clickContents('Containers')
 			for (const [theme, pack] of [
@@ -1123,6 +1130,16 @@ describe('Showcase', () => {
 					expect(button.classList.contains('btn-outline-light')).toBe(theme === 'Dark')
 					expect(button.classList.contains('text-body-emphasis')).toBe(false)
 				}
+				const jump = resolveRendered('button', 'Go to')
+				const jumping = await readOutlineColors(jump)
+				console.info(
+					'Go to contrast',
+					JSON.stringify({ theme, pack, rest: readContrast(jump), contrast: jumping.contrast }),
+				)
+				expect(readContrast(jump)).toBeGreaterThanOrEqual(4.5)
+				expect(jumping.contrast.hover).toBeGreaterThanOrEqual(4.5)
+				expect(jumping.contrast.press).toBeGreaterThanOrEqual(4.5)
+				await parkShowcasePointer()
 				const summary = requireValue(
 					document.querySelector('button[aria-controls="contents-panel"]'),
 				)
@@ -1171,6 +1188,7 @@ describe('Showcase', () => {
 			await releasePointer()
 			showcase.destroy()
 			localStorage.removeItem(PACK_STORAGE)
+			await page.viewport(original.width, original.height)
 		}
 	}, 120_000)
 
@@ -1676,6 +1694,26 @@ describe('Showcase', () => {
 					expect(controls.map((control) => control.textContent)).toEqual(
 						expect.arrayContaining(['Light', 'Dark', PACK_LABEL]),
 					)
+					// Go to joins the row from md and stays out of it below, so the 390 row keeps its room.
+					const jump = requireValue(header.querySelector('[data-bs-target="#go-to"]'))
+					expect(isRendered(jump)).toBe(width >= 768)
+					expect(controls.includes(requireValue(jump.closest('.btn')))).toBe(width >= 768)
+					console.info(
+						'Banner widths',
+						JSON.stringify({
+							width,
+							theme,
+							bar: [bar.clientWidth, bar.scrollWidth],
+							parts: [...bar.children].filter(isRendered).map((part) => {
+								const rect = part.getBoundingClientRect()
+								return [part.tagName, Math.round(rect.left), Math.round(rect.right)]
+							}),
+						}),
+					)
+					expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
+					expect(
+						controls.filter((control) => control.getBoundingClientRect().right > innerWidth),
+					).toEqual([])
 					expect(
 						controls.filter((control) => control.getBoundingClientRect().top !== row.top),
 					).toEqual([])
@@ -1732,7 +1770,10 @@ describe('Showcase', () => {
 			expect(document.getElementById('contents-results')?.textContent).toContain(
 				'No matching sections',
 			)
-			await clickAccessible('button', 'Clear search')
+			await page
+				.getByRole('region', { name: 'Contents', exact: true })
+				.getByRole('button', { name: 'Clear', exact: true })
+				.click()
 			expect(document.activeElement?.id).toBe('contents-search')
 			await page.getByRole('searchbox', { name: 'Find a section', exact: true }).fill('Board')
 			expect(document.getElementById('contents-results')?.textContent).toBe('2 matching sections')
@@ -1750,6 +1791,69 @@ describe('Showcase', () => {
 			expect(document.querySelector('#board [data-board-add]')).not.toBeNull()
 		} finally {
 			showcase.destroy()
+		}
+	})
+
+	it('moves focus from the Contents search to the first match on Enter and keeps Clear and the count sentence', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(390, 844)
+			showcase.start()
+			await showcase.ready
+			await openContents()
+			const panel = requireValue(document.getElementById('contents-panel'))
+			const region = page.getByRole('region', { name: 'Contents', exact: true })
+			const field = resolveRendered('searchbox', 'Find a section')
+			const results = requireValue(document.getElementById('contents-results'))
+			const clear = requireValue(document.getElementById('contents-clear'))
+			expect(
+				['autocomplete', 'autocapitalize', 'spellcheck', 'enterkeyhint'].map((name) =>
+					field.getAttribute(name),
+				),
+			).toStrictEqual(['off', 'none', 'false', 'next'])
+			const everything = readDestinations().contents
+			// Control: with nothing visible, Enter leaves focus in the field.
+			await typeAccessible('Find a section', 'harbor zzz')
+			expect(results.textContent).toBe(
+				'No matching sections. Clear your search to see all sections.',
+			)
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(field)
+			await typeAccessible('Find a section', 'Panes')
+			expect(results.textContent).toBe('1 matching sections')
+			expect(isRendered(clear)).toBe(true)
+			await pressKeys('{Enter}')
+			const files = region
+				.getByRole('link', { name: 'Files Resizable and collapsible panes', exact: true })
+				.element()
+			expect(document.activeElement).toBe(files)
+			expect(panel.classList.contains('show')).toBe(true)
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the Files heading takes focus and the drawer folds',
+				() =>
+					document.activeElement?.id === 'files-title' &&
+					readStyle(panel, 'visibility') === 'hidden',
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#files')
+			await openContents()
+			expect(field).toHaveProperty('value', 'Panes')
+			expect(results.textContent).toBe('1 matching sections')
+			await region.getByRole('button', { name: 'Clear', exact: true }).click()
+			expect(document.activeElement).toBe(field)
+			expect(field).toHaveProperty('value', '')
+			expect(results.textContent).toBe('')
+			expect(clear.hidden).toBe(true)
+			expect(readDestinations().contents).toStrictEqual(everything)
+			await pressKeys('{Enter}')
+			expect(document.activeElement).toBe(
+				region.getByRole('link', { name: 'Overview', exact: true }).element(),
+			)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
 		}
 	})
 
@@ -2168,6 +2272,258 @@ describe('Showcase', () => {
 			expect(document.querySelectorAll('main#content')).toHaveLength(0)
 		} finally {
 			showcase.destroy()
+		}
+	})
+})
+
+describe('Go to', () => {
+	it('opens Go to from the header button and Control+K and lands on the chosen destination with its heading focused', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			const modal = requireValue(document.getElementById('go-to'))
+			const trigger = resolveRendered('button', 'Go to')
+			expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
+			await clickAccessible('button', 'Go to')
+			await waitForCondition(
+				'Go to opens from its header button with its field focused',
+				() =>
+					modal.classList.contains('show') &&
+					document.activeElement === resolveRendered('combobox', 'Go to'),
+				COMPONENT_WAIT,
+			)
+			expect(countDialogs('Go to')).toBe(1)
+			const field = resolveRendered('combobox', 'Go to')
+			expect(field.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
+			const everything = readDestinations()
+			expect(everything.palette.length).toBeGreaterThan(90)
+			expect(everything.palette).toStrictEqual(everything.contents)
+			expect(field.getAttribute('aria-activedescendant')).toBe(
+				modal.querySelector('a[href="#overview"]')?.id,
+			)
+			await pressKeys('sortable')
+			expect(readDestinations().palette).toStrictEqual(['#sortable-list'])
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the Sortable list heading takes focus',
+				() => document.activeElement?.id === 'sortable-list-title',
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#sortable-list')
+			expect(document.title).toBe(`Sortable list · ${TITLE}`)
+			expect(modal.classList.contains('show')).toBe(false)
+			expect(countDialogs('Go to')).toBe(0)
+			expect(collectOverlays()).toEqual([])
+			await openGoTo()
+			expect(field).toHaveProperty('value', '')
+			await pressKeys('resizable')
+			expect(readDestinations().palette).toStrictEqual(['#files'])
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the Files heading takes focus',
+				() => document.activeElement?.id === 'files-title',
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#files')
+			expect(
+				document.querySelector('#contents-panel a[aria-current="location"]')?.getAttribute('href'),
+			).toBe('#files')
+			// Control: Escape closes Go to without a destination and returns focus to its button.
+			await clickAccessible('button', 'Go to')
+			await waitForCondition(
+				'Go to opens again from its header button',
+				() => document.activeElement === field,
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Go to closes on Escape',
+				() => !modal.classList.contains('show') && readStyle(modal, 'display') === 'none',
+				COMPONENT_WAIT,
+			)
+			expect(document.activeElement).toBe(trigger)
+			expect(location.hash).toBe('#files')
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('finds the same destinations as the Contents search for the same query', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			await openContents()
+			const modal = requireValue(document.getElementById('go-to'))
+			const search = resolveRendered('searchbox', 'Find a section')
+			const results = requireValue(document.getElementById('contents-results'))
+			for (const [query, anchor] of [
+				['panes', ['#files']],
+				['resizable panes', ['#files']],
+				['panes resizable', ['#files']],
+				['form con', ['#form-controls']],
+				['board', ['#board', '#clipboard-copy']],
+				['harbor zzz', []],
+			] as const) {
+				await typeAccessible('Find a section', query)
+				const contents = readDestinations().contents
+				// The anchor is written out, so both lists agreeing on a wrong answer still fails.
+				expect(contents).toStrictEqual(anchor)
+				await openGoTo(false)
+				await pressKeys(query)
+				const reading = readDestinations()
+				console.info('Destinations', JSON.stringify({ query, ...reading }))
+				expect(reading.palette).toStrictEqual(contents)
+				expect(results.textContent).toBe(
+					anchor.length === 0
+						? 'No matching sections. Clear your search to see all sections.'
+						: `${anchor.length} matching sections`,
+				)
+				const empty = requireValue(modal.querySelector<HTMLElement>('[data-vn-empty]'))
+				expect(empty.hidden).toBe(anchor.length > 0)
+				await waitForCondition(
+					'the Go to status settles',
+					() =>
+						modal.querySelector('output')?.textContent ===
+						(anchor.length === 0 ? 'No matching sections' : `${anchor.length} matching sections`),
+					COMPONENT_WAIT,
+				)
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'Go to closes and returns focus to its button',
+					() =>
+						!modal.classList.contains('show') &&
+						document.activeElement === resolveRendered('button', 'Go to'),
+					COMPONENT_WAIT,
+				)
+				expect(readDestinations().contents).toStrictEqual(contents)
+				expect(search).toHaveProperty('value', query)
+			}
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('lists the last destination under Recent on the next open', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			showcase.start()
+			await showcase.ready
+			const recent = requireValue(document.querySelector<HTMLElement>('#go-to [data-vn-recent]'))
+			await openGoTo(false)
+			// Control: before any pick the Recent group holds no option and stays hidden.
+			expect(recent.hidden).toBe(true)
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+			for (const [query, heading] of [
+				['accordion', 'accordion-title'],
+				['tooltips', 'tooltips-title'],
+			] as const) {
+				if (!recent.closest('.modal')?.classList.contains('show')) await openGoTo(false)
+				await pressKeys(query)
+				await pressKeys('{Enter}')
+				await waitForCondition(
+					`the ${query} heading takes focus`,
+					() => document.activeElement?.id === heading,
+					COMPONENT_WAIT,
+				)
+			}
+			await openGoTo(false)
+			const field = resolveRendered('combobox', 'Go to')
+			expect(recent.hidden).toBe(false)
+			expect(readListboxOptions(recent)).toStrictEqual(['Tooltips', 'Accordion'])
+			expect(field.getAttribute('aria-activedescendant')).toBe(
+				recent.querySelector('[role="option"]')?.id,
+			)
+			await pressKeys('accor')
+			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
+			expect(readDestinations().palette).toStrictEqual(['#accordion'])
+			await pressKeys('{Control>}a{/Control}{Backspace}')
+			expect(readListboxOptions(recent)).toStrictEqual(['Tooltips', 'Accordion'])
+			await pressKeys('{ArrowDown}{Enter}')
+			await waitForCondition(
+				'the Accordion heading takes focus from its Recent copy',
+				() => document.activeElement?.id === 'accordion-title',
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#accordion')
+			await openGoTo(false)
+			expect(readListboxOptions(recent)).toStrictEqual(['Accordion', 'Tooltips'])
+			await pressKeys('{Escape}')
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('ignores Control+K while the Contents drawer or another dialog is open', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(390, 844)
+			showcase.start()
+			await showcase.ready
+			const modal = requireValue(document.getElementById('go-to'))
+			expect(isRendered(requireValue(document.querySelector('[data-bs-target="#go-to"]')))).toBe(
+				false,
+			)
+			await openContents()
+			const panel = requireValue(document.getElementById('contents-panel'))
+			expect(panel.getAttribute('aria-modal')).toBe('true')
+			await pressKeys('{Control>}k{/Control}')
+			await waitForFrame()
+			await waitForFrame()
+			expect(modal.classList.contains('show')).toBe(false)
+			expect(countDialogs('Go to')).toBe(0)
+			expect(panel.contains(document.activeElement)).toBe(true)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the Contents drawer closes',
+				() => readStyle(panel, 'visibility') === 'hidden',
+				COMPONENT_WAIT,
+			)
+			await clickContents('Modal')
+			await clickAccessible('button', 'Open the archive dialog')
+			const archive = requireValue(document.getElementById('modal-live-archive'))
+			const dialog = requireValue(new Registry(document).component(createModalPlugin(), archive))
+			await waitForCondition(
+				'the archive dialog shows',
+				() => dialog.phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{Control>}k{/Control}')
+			await waitForFrame()
+			await waitForFrame()
+			expect(modal.classList.contains('show')).toBe(false)
+			expect(dialog.phase).toBe('shown')
+			expect(archive.contains(document.activeElement)).toBe(true)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the archive dialog hides',
+				() => dialog.phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+			// Control: with no drawer or dialog open, the same shortcut opens Go to at 390.
+			await openGoTo()
+			expect(countDialogs('Go to')).toBe(1)
+			expect(modal.querySelector('.modal-dialog')?.getBoundingClientRect().width).toBeLessThan(390)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Go to closes',
+				() => !modal.classList.contains('show'),
+				COMPONENT_WAIT,
+			)
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
 		}
 	})
 })

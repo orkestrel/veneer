@@ -348,11 +348,9 @@ export class Palette implements PaletteInterface {
 			modal.hide()
 			return
 		}
-		const { modal: dialog, offcanvas } = CLASS_NAMES.bootstrap.components
-		const show = CLASS_NAMES.bootstrap.composables.show
-		const open = this.#element.ownerDocument.querySelectorAll(
-			`.${dialog.base}.${show}, .${offcanvas.base}[aria-modal="true"]`,
-		)
+		// The Modal and Offcanvas engines write aria-modal only while they hold the page, so the
+		// attribute names an open dialog or drawer of any class; frozen markup never carries it.
+		const open = this.#element.ownerDocument.querySelectorAll('[aria-modal="true"]')
 		if (Array.from(open).some((element) => element !== this.#element)) return
 		event.preventDefault()
 		modal.show()

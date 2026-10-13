@@ -848,6 +848,116 @@ export function createContents(
 }
 
 /**
+ * Creates the Go to command palette over the contents destinations.
+ *
+ * @param document - The document that owns the palette.
+ * @param groups - The groups in page order, as `createContents` takes them.
+ * @param sections - The sections in page order, as `createContents` takes them.
+ * @returns A detached `div#go-to.modal[data-vn-palette]` without `fade`, labelled by its visually
+ * hidden `h2#go-to-title`, that holds the search field beside the close button and one static
+ * `dropdown-menu` list.
+ *
+ * @remarks
+ * The listbox opens with an empty `[data-vn-recent]` Recent group, then one group per contents
+ * group that holds a section, labelled with the contents group label classes and icon. Each option
+ * is an `a.dropdown-item.text-wrap[role="option"]` linking to its section, whose text is the
+ * section title and, where the section has one, its hint on a `span.d-block.small` line, so its
+ * text equals the matching contents link. The empty row `No matching sections` sits beside the
+ * listbox. The field carries `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`,
+ * and `enterkeyhint="go"`.
+ *
+ * @example
+ * ```ts
+ * createGoTo(document, GROUPS, SECTIONS).querySelector('[role="option"]')?.getAttribute('href') // '#containers'
+ * ```
+ */
+export function createGoTo(
+	document: Document,
+	groups: ReadonlyArray<Pick<Group, 'id' | 'title'> & Partial<Pick<Group, 'icon'>>>,
+	sections: readonly Section[],
+): HTMLElement {
+	const modal = buildElement(document, 'div', 'modal')
+	modal.id = 'go-to'
+	modal.tabIndex = -1
+	modal.setAttribute('aria-labelledby', 'go-to-title')
+	modal.setAttribute('data-vn-palette', '')
+	const dialog = buildElement(document, 'div', 'modal-dialog modal-dialog-scrollable')
+	const content = buildElement(document, 'div', 'modal-content')
+	const header = buildElement(document, 'div', 'modal-header gap-2')
+	const title = buildElement(document, 'h2', 'visually-hidden', 'Go to')
+	title.id = 'go-to-title'
+	const input = buildElement(document, 'input', 'form-control')
+	input.id = 'go-to-input'
+	input.type = 'search'
+	input.autocomplete = 'off'
+	input.placeholder = 'Find a section'
+	input.spellcheck = false
+	input.setAttribute('autocapitalize', 'none')
+	input.setAttribute('enterkeyhint', 'go')
+	input.setAttribute('aria-labelledby', 'go-to-title')
+	const close = buildElement(document, 'button', 'btn-close flex-shrink-0')
+	close.type = 'button'
+	close.setAttribute('data-bs-dismiss', 'modal')
+	close.setAttribute('aria-label', 'Close')
+	header.append(title, input, close)
+	const body = buildElement(document, 'div', 'modal-body p-0')
+	const frame = buildElement(
+		document,
+		'div',
+		'dropdown-menu position-static d-block w-100 border-0 rounded-0',
+	)
+	const listbox = buildElement(document, 'div')
+	listbox.id = 'go-to-list'
+	listbox.setAttribute('role', 'listbox')
+	listbox.setAttribute('aria-labelledby', 'go-to-title')
+	const labels =
+		'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2'
+	const recent = buildElement(document, 'div')
+	recent.setAttribute('role', 'group')
+	recent.setAttribute('aria-labelledby', 'go-to-recent')
+	recent.setAttribute('data-vn-recent', '')
+	const recentLabel = buildElement(document, 'div', `${labels} px-3 pt-2 pb-1`, 'Recent')
+	recentLabel.id = 'go-to-recent'
+	recentLabel.setAttribute('role', 'presentation')
+	recent.append(recentLabel)
+	listbox.append(recent)
+	for (const group of groups) {
+		const members = sections.filter((section) => section.group === group.id)
+		if (members.length === 0) continue
+		const entry = buildElement(document, 'div')
+		entry.setAttribute('role', 'group')
+		entry.setAttribute('aria-labelledby', `go-to-group-${group.id}`)
+		const label = buildElement(document, 'div', `${labels} px-3 pt-2 pb-1`)
+		label.id = `go-to-group-${group.id}`
+		label.setAttribute('role', 'presentation')
+		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
+		label.append(group.title)
+		entry.append(label)
+		for (const section of members) {
+			const option = buildElement(document, 'a', 'dropdown-item text-wrap', section.title)
+			option.href = `#${section.id}`
+			option.setAttribute('role', 'option')
+			if (section.hint !== undefined) {
+				option.append(
+					document.createTextNode(' '),
+					buildElement(document, 'span', 'd-block small', section.hint),
+				)
+			}
+			entry.append(option)
+		}
+		listbox.append(entry)
+	}
+	const empty = buildElement(document, 'p', 'dropdown-item-text mb-0', 'No matching sections')
+	empty.setAttribute('data-vn-empty', '')
+	frame.append(listbox, empty)
+	body.append(frame)
+	content.append(header, body)
+	dialog.append(content)
+	modal.append(dialog)
+	return modal
+}
+
+/**
  * Creates one labelled group of toggle buttons, one per choice, with the selected one pressed.
  *
  * @typeParam TValue - The value each button selects.
@@ -1332,16 +1442,17 @@ export function createFooter(document: Document): HTMLElement {
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
  * Primary navigation from `md`, the Color mode group and the Theme group from `createChoices`, the
- * Contents button below `lg`, and the status line that reads `describeState(theme, pack)`. Its only
- * `.btn` elements are the Light and Dark buttons, the One Half button, and Contents. The contents
- * region `section#contents` renders search
+ * Go to button from `md`, the Contents button below `lg`, and the status line that reads
+ * `describeState(theme, pack)`. Its only `.btn` elements are the Light and Dark buttons, the One
+ * Half button, Go to, and Contents. The contents region `section#contents` renders search
  * and one navigation inside `div#contents-panel`, an `offcanvas-lg offcanvas-start` panel: below
  * the `lg` breakpoint it is a hidden fixed drawer that the header's `Contents` button controls.
  * From `lg` it is a sticky rail on reference destinations. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
  * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
- * navigation, and the missing page; `createFooter` closes the page. Native hidden wrappers keep
- * inactive destinations mounted while withholding their controls.
+ * navigation, and the missing page; `createFooter` closes the page, and the `createGoTo` palette
+ * over the same destinations as the contents follows it. Native hidden wrappers keep inactive
+ * destinations mounted while withholding their controls.
  *
  * @example
  * ```ts
@@ -1407,12 +1518,24 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	summary.setAttribute('data-bs-toggle', 'offcanvas')
 	summary.setAttribute('data-bs-target', '#contents-panel')
 	disclosure.append(summary)
+	// Below md the Contents drawer is the route to every destination, and the 390px row has no room.
+	const jump = buildElement(
+		document,
+		'button',
+		`btn btn-sm btn-outline-${theme === 'light' ? 'dark' : 'light'} d-none d-md-inline-block`,
+		'Go to',
+	)
+	jump.setAttribute('type', 'button')
+	jump.setAttribute('data-bs-toggle', 'modal')
+	jump.setAttribute('data-bs-target', '#go-to')
+	jump.setAttribute('aria-keyshortcuts', 'Control+K Meta+K')
 	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme, pack))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
 	controls.append(
 		createChoices(document, 'Color mode', THEMES, theme, theme),
 		createChoices(document, 'Theme', PACKS, pack, theme),
+		jump,
 		disclosure,
 		status,
 	)
@@ -1479,6 +1602,9 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	search.type = 'search'
 	search.name = 'query'
 	search.autocomplete = 'off'
+	search.spellcheck = false
+	search.setAttribute('autocapitalize', 'none')
+	search.setAttribute('enterkeyhint', 'next')
 	searchGroup.append(searchIcon, search)
 	const clear = buildElement(document, 'button', 'btn btn-sm btn-secondary mt-2', 'Clear')
 	clear.type = 'button'
@@ -1492,22 +1618,21 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		'div',
 		'offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0',
 	)
+	// Contents and Go to read one list of destinations, so the two cannot drift.
+	const groups = [{ id: 'examples', title: 'Examples', icon: 'kanban' }, PAGE_GROUP, ...GROUPS]
+	const destinations: readonly Section[] = [
+		{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
+		...EXAMPLE_SECTIONS,
+		{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
+		...PAGE_SECTIONS,
+		...SECTIONS,
+	]
 	panelBody.append(
 		searchLabel,
 		searchGroup,
 		clear,
 		results,
-		createContents(
-			document,
-			[{ id: 'examples', title: 'Examples', icon: 'kanban' }, PAGE_GROUP, ...GROUPS],
-			[
-				{ id: 'overview', title: 'Overview', group: 'examples', lead: '' },
-				...EXAMPLE_SECTIONS,
-				{ id: 'reference', title: 'Reference', group: 'examples', lead: '' },
-				...PAGE_SECTIONS,
-				...SECTIONS,
-			],
-		),
+		createContents(document, groups, destinations),
 	)
 	panel.append(panelHeader, panelBody)
 	contents.append(panel)
@@ -1603,7 +1728,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	main.append(missing)
 	row.append(contents, main)
 	body.append(row)
-	page.append(header, body, createFooter(document))
+	page.append(header, body, createFooter(document), createGoTo(document, groups, destinations))
 	return page
 }
 
