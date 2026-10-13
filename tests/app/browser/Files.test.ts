@@ -105,8 +105,8 @@ describe('Files', () => {
 				const input = page.getByLabelText('Add files', { exact: true }).element()
 				if (!(input instanceof HTMLInputElement)) throw new Error('Missing native input')
 				dispatchIntakeSelection(input, [new File(['text'], 'retained.txt')])
-				await traverseAccessibleWithin('Files', 'button', 'Reset files')
-				const reset = page.getByRole('button', { name: 'Reset files', exact: true }).element()
+				await traverseAccessibleWithin('Files', 'button', 'Reset')
+				const reset = page.getByRole('button', { name: 'Reset', exact: true }).element()
 				const separator = page
 					.getByRole('separator', { name: 'File list size', exact: true })
 					.element()
@@ -146,7 +146,7 @@ describe('Files', () => {
 				expect(engine.resizing).toBe(true)
 				expect(separator.hasPointerCapture(pointer)).toBe(true)
 				expect(document.activeElement).toBe(reset)
-				if (action === 'Reset files') await pressKeys('{Enter}')
+				if (action === 'Reset') await pressKeys('{Enter}')
 				else await page.viewport(390, 844)
 				await waitForCondition('Files retires the captured controller', () => engine.destroyed)
 				const current = requireValue(registry.component(createSplitterPlugin(), panes))
@@ -156,25 +156,23 @@ describe('Files', () => {
 				expect(current.destroyed).toBe(false)
 				expect(current.resizing).toBe(false)
 				expect(current.collapsed).toBe(false)
-				expect(current.size).toBe(action === 'Reset files' ? 45 : moved)
+				expect(current.size).toBe(action === 'Reset' ? 45 : moved)
 				expect(separator.getAttribute('aria-orientation')).toBe(
-					action === 'Reset files' ? 'vertical' : 'horizontal',
+					action === 'Reset' ? 'vertical' : 'horizontal',
 				)
 				expect(separator.getAttribute('aria-valuenow')).toBe(String(current.size))
 				expect(readPerception('File list')).toContain(
-					action === 'Reset files' ? '0 files' : '1 file retained.txt',
+					action === 'Reset' ? '0 files' : '1 file retained.txt',
 				)
 				expect(readPerception('File details')).toContain(
-					action === 'Reset files'
-						? 'File details Select a file to review its details.'
-						: 'retained.txt',
+					action === 'Reset' ? 'File details Select a file to review its details.' : 'retained.txt',
 				)
 				expect(readPerception('Files status')).toBe(
-					action === 'Reset files'
+					action === 'Reset'
 						? 'Files reset. No files added.'
 						: '1 file added. 1 held on this page.',
 				)
-				expect(document.activeElement).toBe(action === 'Reset files' ? input : reset)
+				expect(document.activeElement).toBe(action === 'Reset' ? input : reset)
 				const changes = createRecorder<[Event]>()
 				panes.addEventListener(SPLITTER_EVENTS.change, changes.handler)
 				await session.send('Input.dispatchMouseEvent', {
@@ -191,7 +189,7 @@ describe('Files', () => {
 					clickCount: 1,
 				})
 				await waitForFrame()
-				expect(current.size).toBe(action === 'Reset files' ? 45 : moved)
+				expect(current.size).toBe(action === 'Reset' ? 45 : moved)
 				expect(current.resizing).toBe(false)
 				expect(changes.count).toBe(0)
 				expect(ends.count).toBe(0)
@@ -325,7 +323,7 @@ describe('Files', () => {
 		expect(readPerception('File details')).toContain('Select a file to review its details.')
 		dispatchIntakeSelection(input, [file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
-		await clickAccessible('button', 'Reset files')
+		await clickAccessible('button', 'Reset')
 		expect(document.activeElement).toBe(input)
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
 	})
@@ -391,7 +389,7 @@ describe('Files', () => {
 			)
 			expect(readPerception('File list')).toContain('retained.txt')
 			expect(readPerception('File details')).toContain('retained.txt')
-			await clickAccessible('button', 'Reset files')
+			await clickAccessible('button', 'Reset')
 			expect(separator.getAttribute('aria-valuenow')).toBe('45')
 			expect(separator.getAttribute('aria-valuetext')).toBe('45%')
 			expect(readPerception('File list')).toContain('0 files')

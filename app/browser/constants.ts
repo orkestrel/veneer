@@ -2538,6 +2538,13 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		hint: 'Suggestions for typed text',
 	}),
 	Object.freeze({
+		id: 'combobox',
+		title: 'Combobox',
+		group: NATIVE_GROUP,
+		lead: 'Choose a port; text that matches no port is refused.',
+		hint: 'A select you can search',
+	}),
+	Object.freeze({
 		id: 'command-palette',
 		title: 'Command palette',
 		group: NATIVE_GROUP,

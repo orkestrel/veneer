@@ -1,0 +1,58 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="combobox-ports-title">
+			<div class="card-body">
+				<form novalidate>
+					<label class="form-label" for="combobox-port">Destination port (required)</label>
+					<div data-vn-combobox>
+						<select class="form-select" id="combobox-port" name="port" autocomplete="off" required>
+							<option value="">Choose a port</option>
+							<option value="gdansk">Gdańsk</option>
+							<option value="gdynia">Gdynia</option>
+							<option value="szczecin">Szczecin</option>
+							<option value="swinoujscie">Świnoujście</option>
+							<option value="klaipeda">Klaipėda</option>
+							<option value="riga">Rīga</option>
+							<option value="tallinn">Tallinn</option>
+							<option value="kiel">Kiel</option>
+							<option value="goteborg">Göteborg</option>
+							<option value="arhus">Århus</option>
+							<option value="aalborg">Aalborg</option>
+							<option value="hamburg">Hamburg</option>
+							<option value="bremerhaven">Bremerhaven</option>
+							<option value="rotterdam">Rotterdam</option>
+							<option value="antwerp">Antwerp</option>
+							<option value="felixstowe">Felixstowe</option>
+						</select>
+						<input
+							class="form-select"
+							type="text"
+							inputmode="text"
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck="false"
+							enterkeyhint="done"
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Ports"></div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>
+						</div>
+					</div>
+					<button type="submit" class="btn btn-sm btn-primary mt-3">Check</button>
+					<output
+						class="d-block small text-body-secondary mt-2"
+						aria-live="polite"
+						aria-label="Port check"
+					></output>
+				</form>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="combobox-ports-title" class="d-block fw-semibold">Searchable select</span>
+				<span class="d-block text-body-secondary"
+					>Type to narrow the ports or open the whole list, then pick one; text that matches no port
+					is refused when you leave the field, and Check reports the refusal.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+</div>

@@ -1128,9 +1128,11 @@ export function collectOverlays(): readonly Element[] {
 /**
  * Collects one text element of each kind the showcase sets in secondary or emphasized color.
  *
- * @returns The page heading, the lead of the Containers section, the caption title of the first
- * Containers specimen, and the Containers link of the rendered contents copy.
- * @throws Thrown when any of them does not render.
+ * @returns From each rendered named section: its heading, its lead, its On this page label, its
+ * breadcrumb links, and each specimen's caption title and caption code tokens; an example stage's
+ * eyebrow and scope pill; a reference group row's lead; then the Containers link of the rendered
+ * contents copy and the footer's secondary line.
+ * @throws Thrown when the main region, the Contents region, or the footer line does not render.
  *
  * @remarks
  * A section lead and a caption title carry no role a person reaches, so each is selected inside the
@@ -1155,7 +1157,7 @@ export function collectContrastSubjects(): readonly Element[] {
 			'figure > figcaption code',
 		])
 			subjects.push(...region.querySelectorAll(selector))
-		if (region.classList.contains('workbench-stage')) {
+		if (region.hasAttribute('data-workbench-stage')) {
 			subjects.push(
 				...region.querySelectorAll(
 					':scope > .row > .col-lg-8 > p:first-child, :scope > .row > .col-lg-8 > p.small > span:first-child',
@@ -1201,6 +1203,9 @@ export function readEdgeContrast(): number {
  * @returns A promise that resolves after the drawer settles open, or immediately for an open
  * disclosure or the wide sidebar.
  * @throws Thrown when the mounted drawer is missing or does not settle within `COMPONENT_WAIT`.
+ * @remarks
+ * From `lg` the Contents rail shows only in the Reference area, so on an example, a page, or the
+ * missing destination the banner's Reference link is followed first.
  * @example
  * ```ts
  * await openContents()
@@ -1208,10 +1213,8 @@ export function readEdgeContrast(): number {
  * ```
  */
 export async function openContents(): Promise<void> {
-	if (
-		innerWidth >= 992 &&
-		document.querySelector('[data-workbench]')?.getAttribute('data-workbench-area') === 'examples'
-	) {
+	const area = document.querySelector('[data-workbench]')?.getAttribute('data-workbench-area')
+	if (innerWidth >= 992 && area !== undefined && area !== 'reference') {
 		await page.getByRole('banner').getByRole('link', { name: 'Reference', exact: true }).click()
 		await waitForCondition(
 			'Reference navigation becomes visible',
@@ -1346,6 +1349,363 @@ export async function enterShowcaseRegion(name: string): Promise<void> {
 	const section = EXAMPLE_SECTIONS.find((candidate) => candidate.title === title)
 	const label = section?.hint === undefined ? title : `${title} ${section.hint}`
 	if (document.title !== `${title} · ${TITLE}`) await clickContents(label)
+}
+
+/**
+ * Reads the ids of the named sheets the document head holds, in document order.
+ * @returns The id of every `style` element and stylesheet `link` in the head that carries an id.
+ * @remarks
+ * The test runner's own head elements carry no id, so a mounted showcase reads exactly its
+ * `veneer-bootstrap`, `veneer-styles`, and `veneer-themes` sheets, and any other named sheet, an app
+ * sheet among them, joins the reading where the head holds it.
+ * @example
+ * ```ts
+ * await buildShowcase()
+ * readShellSheets() // ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']
+ * ```
+ */
+export function readShellSheets(): readonly string[] {
+	return Object.freeze(
+		Array.from(
+			document.head.querySelectorAll('style[id], link[rel~="stylesheet"][id]'),
+			(sheet) => sheet.id,
+		),
+	)
+}
+
+/** Carries one reachable control of a page: its role, its accessible name, and the element. */
+export interface PageControl {
+	/** Holds the control's role, or its lowercased tag where it carries none. */
+	readonly role: string
+	readonly name: string
+	readonly element: HTMLElement
+}
+
+// Resolves the one rendered page screen a Pages switcher title names.
+function resolvePageScreen(title: string): HTMLElement {
+	const screen = Array.from(document.querySelectorAll<HTMLElement>('[data-workbench-screen]')).find(
+		(candidate) =>
+			candidate.dataset.workbenchTitle === title &&
+			candidate.querySelector('[data-workbench-frame]') !== null,
+	)
+	if (screen === undefined) throw new Error(`No page is titled "${title}"`)
+	if (!isRendered(screen)) throw new Error(`The page "${title}" is not the current destination`)
+	return screen
+}
+
+/**
+ * Collects every control a person can reach on the current page, by role and accessible name.
+ * @param title - The page's title, the name of its Pages switcher link, such as `Mail`.
+ * @returns Each control inside the page's screen that `FOCUSABLE_SELECTOR` matches and that renders
+ * and is reachable (laid out, in the sequential focus order, enabled, outside every inert subtree
+ * and every other open modal dialog), in document order.
+ * @throws Thrown when no page carries the title, or the page is not the current destination.
+ * @remarks
+ * The population is the page's whole screen: the task heading row with its disclosure and the
+ * framed page under it. A control inside a folded menu, a closed drawer, or a hidden tab pane is
+ * not rendered and stays out, so the reading follows the state the page is in.
+ * @example
+ * ```ts
+ * await enterPage('Mail')
+ * collectPageControls('Mail').map(({ role, name }) => `${role} ${name}`)
+ * ```
+ */
+export function collectPageControls(title: string): readonly PageControl[] {
+	const screen = resolvePageScreen(title)
+	return Object.freeze(
+		Array.from(screen.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+			.filter((element) => isRendered(element) && isReachable(element))
+			.map((element) =>
+				Object.freeze({
+					role: readRole(element) ?? element.localName,
+					name: readName(element),
+					element,
+				}),
+			),
+	)
+}
+
+/**
+ * Enters a page through the Pages switcher and waits until its task heading holds focus.
+ * @param title - The page's title, the exact name of its Pages switcher link, such as `Mail`.
+ * @returns The focused task heading, after the arrival's scroll settles.
+ * @throws Thrown when the title names no page, a link is unreachable, or the arrival does not settle
+ * within `COMPONENT_WAIT`.
+ * @remarks
+ * The switcher shows only inside the Pages area. Outside it, the area is reached first through the
+ * banner's Pages link from `md`, or through the Contents link of the first page below it, and the
+ * switcher link is pressed after that, so a page the area already opened is entered again.
+ * @example
+ * ```ts
+ * await enterPage('Sign in')
+ * document.title // 'Sign in · Veneer showcase'
+ * ```
+ */
+export async function enterPage(title: string): Promise<HTMLElement> {
+	const { PAGE_SECTIONS, TITLE } = await import('@app/browser')
+	const first = requireValue(PAGE_SECTIONS[0])
+	if (!PAGE_SECTIONS.some((section) => section.title === title))
+		throw new Error(`No page is titled "${title}"`)
+	const switcher = page.getByRole('navigation', { name: 'Pages', exact: true })
+	if (switcher.elements().length === 0) {
+		if (innerWidth >= 768)
+			await page
+				.getByRole('navigation', { name: 'Primary', exact: true })
+				.getByRole('link', { name: 'Pages', exact: true })
+				.click({ timeout: COMPONENT_WAIT.budget })
+		else await clickContents(first.title)
+		await waitForCondition(
+			'the Pages area shows its switcher',
+			() => switcher.elements().length === 1,
+			COMPONENT_WAIT,
+		)
+	}
+	await switcher
+		.getByRole('link', { name: title, exact: true })
+		.click({ timeout: COMPONENT_WAIT.budget })
+	await waitForCondition(
+		`the ${title} page focuses its task heading`,
+		() =>
+			document.title === `${title} · ${TITLE}` &&
+			document.activeElement instanceof HTMLElement &&
+			readRole(document.activeElement) === 'heading' &&
+			document.activeElement.closest<HTMLElement>('[data-workbench-screen]')?.dataset
+				.workbenchTitle === title,
+		COMPONENT_WAIT,
+	)
+	await settleShowcaseScroll()
+	return requireValue(
+		document.activeElement instanceof HTMLElement ? document.activeElement : undefined,
+	)
+}
+
+/**
+ * Reads where a carrier sits under the viewport's top edge once an in-app arrival settles.
+ * @param target - The carrier the arrival lands: the Examples or Pages switcher, the Overview
+ * opening, a reference section's breadcrumb, or an element a link targets.
+ * @returns The carrier's top edge in CSS pixels from the viewport's top, after the window's scroll
+ * position holds across consecutive frames.
+ * @throws Thrown when the carrier is not rendered, or the scroll does not settle within
+ * `COMPONENT_WAIT`.
+ * @remarks
+ * The shell lands a carrier at the larger of the banner's height and the body container's rest
+ * offset, so the reading equals the carrier's top at rest on the same destination; a carrier the
+ * document's end stops short of that offset reads lower.
+ * @example
+ * ```ts
+ * await enterPage('Mail')
+ * await readArrivalOffset(page.getByRole('navigation', { name: 'Pages' }).element()) // 72 at 1280
+ * ```
+ */
+export async function readArrivalOffset(target: Element): Promise<number> {
+	if (!isRendered(target)) throw new Error('The arrival carrier is not rendered')
+	await settleShowcaseScroll()
+	return target.getBoundingClientRect().top
+}
+
+/**
+ * Reads how far the main column's content runs past its sides.
+ * @param main - The main region or the main column that holds the example stage.
+ * @returns The overflow in CSS pixels, `scrollWidth` less `clientWidth`; zero when nothing runs
+ * past the column's padding box.
+ * @throws Thrown when the element is not rendered.
+ * @remarks
+ * The example stage's intro row extends past its own `section` by its gutter margins while staying
+ * inside the main column's padding, so the stage section reads an overflow nobody can scroll; the
+ * main column is where sideways overflow is read.
+ * @example
+ * ```ts
+ * readStageOverflow(page.getByRole('main').element()) // 0
+ * ```
+ */
+export function readStageOverflow(main: Element): number {
+	if (!isRendered(main)) throw new Error('The main column is not rendered')
+	return main.scrollWidth - main.clientWidth
+}
+
+/**
+ * Lists the `input` types the HTML standard applies the `autocomplete` attribute to.
+ * @remarks
+ * Every `textarea` and `select` takes the attribute as well. Checkbox, radio, file, submit, image,
+ * reset, and button inputs take none.
+ * @example
+ * ```ts
+ * AUTOCOMPLETE_INPUT_TYPES.includes('search') // true
+ * ```
+ */
+export const AUTOCOMPLETE_INPUT_TYPES: readonly string[] = Object.freeze([
+	'hidden',
+	'text',
+	'search',
+	'url',
+	'tel',
+	'email',
+	'password',
+	'date',
+	'month',
+	'week',
+	'time',
+	'datetime-local',
+	'number',
+	'range',
+	'color',
+])
+
+/** Carries one form field of the autocomplete census. */
+export interface AutocompleteReading {
+	readonly element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+	/** Holds `textarea`, `select`, or the input's type as the platform resolves it. */
+	readonly control: string
+	/** Holds the field's `autocomplete` attribute, or `undefined` where it declares none. */
+	readonly token: string | undefined
+	/** Reports whether the HTML standard applies the `autocomplete` attribute to the field. */
+	readonly applies: boolean
+}
+
+/**
+ * Collects every `input`, `textarea`, and `select` under a root with its autocomplete reading.
+ * @param root - The subtree to census. Default: the document.
+ * @returns One reading per field in document order, rendered or not.
+ * @example
+ * ```ts
+ * collectAutocompleteFields().filter(({ applies, token }) => applies && token === undefined) // []
+ * ```
+ */
+export function collectAutocompleteFields(
+	root: ParentNode = document,
+): readonly AutocompleteReading[] {
+	return Object.freeze(
+		Array.from(
+			root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+				'input, textarea, select',
+			),
+			(element) => {
+				const control = element instanceof HTMLInputElement ? element.type : element.localName
+				return Object.freeze({
+					element,
+					control,
+					token: element.getAttribute('autocomplete') ?? undefined,
+					applies:
+						!(element instanceof HTMLInputElement) || AUTOCOMPLETE_INPUT_TYPES.includes(control),
+				})
+			},
+		),
+	)
+}
+
+/** Carries one destination the One Half journey reads and the banner area whose link reaches it. */
+export interface PackScreen {
+	readonly id: string
+	/** Holds the destination's title, the name of its Contents link and of its switcher link. */
+	readonly title: string
+	/** Holds the Primary navigation link that reaches the destination's area from 992. */
+	readonly area: 'Overview' | 'Examples' | 'Pages' | 'Reference'
+	/** Holds the capture state the destination's reading earns. */
+	readonly state: string
+}
+
+/**
+ * Lists the ten destinations the One Half journey reads, in visiting order.
+ * @example
+ * ```ts
+ * PACK_SCREENS[0] // { id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }
+ * ```
+ */
+export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
+	Object.freeze({ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }),
+	Object.freeze({ id: 'buttons', title: 'Buttons', area: 'Reference', state: 'one-half-buttons' }),
+	Object.freeze({ id: 'tables', title: 'Tables', area: 'Reference', state: 'one-half-tables' }),
+	Object.freeze({
+		id: 'checks-radios',
+		title: 'Checks and radios',
+		area: 'Reference',
+		state: 'one-half-checks-radios',
+	}),
+	Object.freeze({
+		id: 'validation',
+		title: 'Validation',
+		area: 'Reference',
+		state: 'one-half-validation',
+	}),
+	Object.freeze({
+		id: 'navs-tabs',
+		title: 'Navs and tabs',
+		area: 'Reference',
+		state: 'one-half-navs-tabs',
+	}),
+	Object.freeze({
+		id: 'list-group',
+		title: 'List group',
+		area: 'Reference',
+		state: 'one-half-list-group',
+	}),
+	Object.freeze({ id: 'board', title: 'Board', area: 'Examples', state: 'one-half-board' }),
+	Object.freeze({ id: 'dispatch', title: 'Dispatch', area: 'Pages', state: 'one-half-dispatch' }),
+	Object.freeze({
+		id: 'settings',
+		title: 'Settings',
+		area: 'Examples',
+		state: 'one-half-settings',
+	}),
+])
+
+/**
+ * Reaches one One Half journey destination through the navigation a person sees at the width.
+ * @param screen - The destination to reach.
+ * @returns A promise that resolves once the document title names the destination and the scroll
+ * and paint settle.
+ * @throws Thrown when a link is unreachable or the destination does not arrive within
+ * `COMPONENT_WAIT`.
+ * @remarks
+ * Below 992 the Contents drawer reaches every destination. From 992 the banner's area link is
+ * followed, then the reference rail for a reference destination or the Examples pill for an example
+ * other than Board, which the Examples link itself opens.
+ * @example
+ * ```ts
+ * await visitPackScreen(requireValue(PACK_SCREENS[1]))
+ * document.title // 'Buttons · Veneer showcase'
+ * ```
+ */
+export async function visitPackScreen(screen: PackScreen): Promise<void> {
+	const { TITLE } = await import('@app/browser')
+	if (innerWidth < 992) await clickContents(screen.title)
+	else {
+		await page
+			.getByRole('navigation', { name: 'Primary', exact: true })
+			.getByRole('link', { name: screen.area, exact: true })
+			.click({ timeout: COMPONENT_WAIT.budget })
+		if (screen.area === 'Reference') await clickContents(screen.title)
+		else if (screen.area === 'Examples' && screen.title !== 'Board')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: screen.title, exact: true })
+				.click({ timeout: COMPONENT_WAIT.budget })
+	}
+	await waitForCondition(
+		`${screen.title} becomes the current destination`,
+		() => document.title === `${screen.title} · ${TITLE}`,
+		COMPONENT_WAIT,
+	)
+	await settleShowcaseScroll()
+	await waitForPaint()
+}
+
+/**
+ * Describes a text subject by its tag, classes, and leading text, with the colors it resolved and
+ * the ratio they read, so a failing reading names the element a person would point at.
+ * @param element - The text subject.
+ * @param ratio - The contrast ratio the subject read.
+ * @returns `TAG.CLASSES "TEXT" COLOR on BACKDROP reads RATIO`, the text collapsed and cut at 40
+ * characters, the backdrop composited over the canvas, and the ratio at two decimals.
+ * @example
+ * ```ts
+ * describeSubject(link, readContrast(link)) // 'a.nav-link "Features" rgba(56, 58, 66, 0.65) on 240,240,240,1 reads 3.78'
+ * ```
+ */
+export function describeSubject(element: Element, ratio: number): string {
+	const classes = (element.getAttribute('class') ?? '').trim().replaceAll(/\s+/gu, '.')
+	const text = (element.textContent ?? '').trim().replaceAll(/\s+/gu, ' ').slice(0, 40)
+	return `${element.localName}${classes === '' ? '' : `.${classes}`} "${text}" ${readStyle(element, 'color')} on ${readBackdrop(element, CANVAS_COLOR).join(',')} reads ${ratio.toFixed(2)}`
 }
 
 /** Supplies the document workspace's desktop and narrow layout proof widths. */
@@ -7584,8 +7944,8 @@ export function renderIntakeFixture(root: Document = document): {
 	return Object.freeze({ host, input })
 }
 
-/** Names the application actions that retire an active native pane capture. */
-export const FILE_CAPTURE_ACTIONS = Object.freeze(['Reset files', 'axis change'] as const)
+/** Names the application actions that retire an active native pane capture: the Files Reset button and an axis change. */
+export const FILE_CAPTURE_ACTIONS = Object.freeze(['Reset', 'axis change'] as const)
 
 /** Assigns real DataTransfer files and dispatches a fixture change without claiming chooser activation. */
 export function dispatchIntakeSelection(input: HTMLInputElement, files: readonly File[]): void {

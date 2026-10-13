@@ -4,6 +4,7 @@ import {
 	createVeneer,
 	createAutocomplete,
 	createAutocompletePlugin,
+	createComboboxPlugin,
 	createWake,
 	createWakePlugin,
 	createBootstrapPlugins,
@@ -61,6 +62,7 @@ export class Reference {
 				createPopoverPlugin({ boot: true }),
 				createCopierPlugin(),
 				createAutocompletePlugin(),
+				createComboboxPlugin(),
 				createPalettePlugin(),
 				createDragPlugin(),
 				createFullscreenPlugin(),
@@ -164,6 +166,39 @@ export class Reference {
 				{ signal: lifetime.signal },
 			)
 			lifetime.signal.addEventListener('abort', () => autocomplete.destroy(), { once: true })
+		}
+		for (const form of root.querySelectorAll<HTMLFormElement>('#combobox form')) {
+			// The engine's own status output sits inside the host, so the readout is the form's child.
+			const output = form.querySelector<HTMLOutputElement>(':scope > output')
+			const select = form.querySelector<HTMLSelectElement>('select')
+			if (output === null || select === null) continue
+			// The form stays unvalidated natively so Check can report the field's own message. A refused
+			// check marks the select, and the combobox mirrors the mark onto the field the person sees.
+			form.addEventListener(
+				'submit',
+				(event) => {
+					event.preventDefault()
+					const valid = form.checkValidity()
+					output.value = valid
+						? `Port: ${select.selectedOptions[0]?.label ?? ''}`
+						: select.validationMessage
+					select.classList.toggle('is-invalid', !valid)
+					if (valid) select.removeAttribute('aria-invalid')
+					else select.setAttribute('aria-invalid', 'true')
+				},
+				{ signal: lifetime.signal },
+			)
+			// A typed edit and a pick both dispatch input, so the readout and the mark never describe a
+			// field that has since changed.
+			form.addEventListener(
+				'input',
+				() => {
+					output.value = ''
+					select.classList.remove('is-invalid')
+					select.removeAttribute('aria-invalid')
+				},
+				{ signal: lifetime.signal },
+			)
 		}
 		// The command palette specimen's preview reports its full-screen state the same way.
 		for (const host of root.querySelectorAll<HTMLElement>(

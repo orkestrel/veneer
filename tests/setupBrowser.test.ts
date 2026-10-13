@@ -1,5 +1,5 @@
 import derived from './fixtures/styles/one-half.json'
-import { SECTIONS } from '../app/browser/constants.js'
+import { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS, TITLE } from '../app/browser/constants.js'
 import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import {
@@ -25,6 +25,19 @@ import {
 	clickContents,
 	enterShowcaseRegion,
 	readDestinations,
+	readShellSheets,
+	collectPageControls,
+	enterPage,
+	readArrivalOffset,
+	readStageOverflow,
+	AUTOCOMPLETE_INPUT_TYPES,
+	collectAutocompleteFields,
+	PACK_SCREENS,
+	visitPackScreen,
+	describeSubject,
+	FROZEN_CONTROLS,
+	REFUSED_CONTROLS,
+	FILE_CAPTURE_ACTIONS,
 	DOCUMENT_WIDTHS,
 	PANE_TERMS,
 	BOARD_INPUTS,
@@ -89,14 +102,18 @@ import {
 	isOutsideViewport,
 	createHarness,
 	createPointerEvent,
+	describeFocus,
 	matchesColor,
+	readContrast,
 	readName,
 	readPerception,
+	readRefusal,
 	readRole,
 	readStates,
 	isRendered,
 	readStyle,
 	render,
+	resolveAccessibleWithin,
 } from '@orkestrel/test/browser'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -532,7 +549,10 @@ describe('showcase mount', () => {
 		await clickContents('Form controls')
 		const field = page.getByRole('textbox', { name: 'Email address', exact: true }).element()
 		expect(await readReferenceIsolation(field)).toEqual([])
-		const leak = adoptSheet('.workbench #form-controls input { letter-spacing: 7px !important }')
+		// The leak is an unlayered rule over the shell root, the shape an app sheet would take.
+		const leak = adoptSheet(
+			'[data-workbench] #form-controls input { letter-spacing: 7px !important }',
+		)
 		try {
 			expect(await readReferenceIsolation(field)).toContain('letter-spacing: 7px != normal')
 		} finally {
@@ -655,7 +675,7 @@ describe('showcase mount', () => {
 			try {
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, motion)
 				expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(!motion)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				await clickContents('Collapse')
 				const button = page.getByRole('button', { name: 'Depot hours', exact: true }).element()
 				const panel = requireValue(
@@ -783,7 +803,7 @@ describe('component statechart setup', () => {
 		try {
 			await stageMedia({ motion })
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await enterShowcaseRegion(row.specimen.region)
@@ -816,7 +836,7 @@ describe('component statechart setup', () => {
 			try {
 				await stageMedia({ motion })
 				await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				const table = requireValue(
 					COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'),
 				)
@@ -855,7 +875,7 @@ describe('component statechart setup', () => {
 			teardown.add(() => tail.remove())
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			document.body.append(tail)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await enterShowcaseRegion(row.specimen.region)
@@ -888,7 +908,7 @@ describe('component statechart setup', () => {
 		const controller = new AbortController()
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			const row = requireValue(table.scenarios[0])
 			await enterShowcaseRegion(row.specimen.region)
@@ -1793,7 +1813,7 @@ describe('population readings', () => {
 				"Cannot find element with locator: getByRole('main')",
 			)
 			expect(() => collectContrastSubjects()).toThrow(
-				"Cannot find element with locator: getByRole('region', { name: 'Containers', exact: true })",
+				"Cannot find element with locator: getByRole('main')",
 			)
 			await buildShowcase()
 			const blocks = collectBootstrapGroups()
@@ -1803,6 +1823,7 @@ describe('population readings', () => {
 				'records',
 				'files',
 				'workspace',
+				...PAGE_SECTIONS.map(({ id }) => id),
 				'reference',
 				...SECTIONS.map(({ id }) => id),
 				'missing',
@@ -1811,12 +1832,49 @@ describe('population readings', () => {
 			expect(blocks.at(-1)?.id).toBe('missing')
 			await clickContents('Containers')
 			await openContents()
-			expect(collectContrastSubjects().map(({ localName }) => localName)).toEqual([
+			const subjects = collectContrastSubjects()
+			// The heading, the lead, the two breadcrumb links, the caption title, the seven caption code
+			// tokens, the Contents link, and the footer's secondary line.
+			expect(subjects.map(({ localName }) => localName)).toEqual([
 				'h1',
 				'p',
-				'span',
 				'a',
+				'a',
+				'span',
+				...Array.from({ length: 7 }, () => 'code'),
+				'a',
+				'span',
 			])
+			expect(subjects.at(2)?.textContent).toBe('Reference')
+			expect(subjects.at(-2)?.getAttribute('href')).toBe('#containers')
+			expect(
+				page
+					.getByRole('contentinfo')
+					.element()
+					.contains(requireValue(subjects.at(-1))),
+			).toBe(true)
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('reads an example stage eyebrow and scope pill among the contrast subjects', async () => {
+		try {
+			// From md the eyebrow renders, and below lg the Contents region renders beside the stage.
+			await buildJourney({ name: 'light-800', width: 800, height: 900 }, false)
+			await enterShowcaseRegion('Board')
+			const stage = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+			const board = requireValue(EXAMPLE_SECTIONS.find(({ id }) => id === 'board'))
+			expect(
+				collectContrastSubjects()
+					.filter((subject) => stage.contains(subject))
+					.map((subject) => subject.textContent),
+			).toEqual(
+				expect.arrayContaining([
+					'Example',
+					board.scope === 'device' ? 'This device' : 'Page session',
+				]),
+			)
 		} finally {
 			await parkShowcasePointer()
 		}
@@ -2127,7 +2185,7 @@ describe('statechart tables', () => {
 	it('keeps the scrollspy keyboard route visible after a boundary key scrolls the outer page', async () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			const table = requireValue(COMPONENT_TABLES.find(({ family }) => family === 'scrollspy-390'))
 			for (const row of table.scenarios.slice(0, 3)) {
 				await enterShowcaseRegion(row.specimen.region)
@@ -2179,7 +2237,7 @@ describe('statechart tables', () => {
 		try {
 			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
 			try {
-				createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				const stops = collectShowcaseTabStops()
 				expect(stops.length).toBeGreaterThan(0)
 				expect(stops.every((control) => collectShowcaseControls().includes(control))).toBe(true)
@@ -2202,15 +2260,19 @@ describe('statechart tables', () => {
 				const destination = page
 					.getByRole('heading', { name: 'Images', exact: true, level: 1 })
 					.element()
+				scrollTo({ top: 0, behavior: 'instant' })
 				destination.scrollIntoView({ behavior: 'smooth', block: 'start' })
 				await settleShowcaseScroll()
-				expect(
-					Math.abs(
-						destination.getBoundingClientRect().top -
-							page.getByRole('banner').element().getBoundingClientRect().bottom -
-							8,
-					),
-				).toBeLessThan(1)
+				// The smooth scroll has landed: the heading sits at the platform's start alignment, the
+				// root's scroll padding plus the heading's scroll margin. The stock sheets declare neither
+				// (library gap 1), so a raw scroll lands under the fixed banner; only the shell's own
+				// arrival clears it.
+				const padding = readStyle(document.documentElement, 'scroll-padding-top')
+				const landing =
+					(padding === 'auto' ? 0 : Number.parseFloat(padding)) +
+					Number.parseFloat(readStyle(destination, 'scroll-margin-top'))
+				expect(scrollY).toBeGreaterThan(0)
+				expect(Math.abs(destination.getBoundingClientRect().top - landing)).toBeLessThan(1)
 				const position = scrollY
 				await waitForFrame()
 				expect(scrollY).toBe(position)
@@ -2268,7 +2330,7 @@ describe('statechart tables', () => {
 	it('detects missing leaves, global duplicate ids, and dangling inserted-tip references', async () => {
 		try {
 			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			expect(await collectMissingShowcaseClasses()).toEqual([])
 			expect(collectShowcaseReferences()).toEqual([])
 			for (const element of [...document.getElementsByClassName('alert-dismissible')])
@@ -3471,4 +3533,371 @@ describe('listbox engine fixtures', () => {
 			bare.root.remove()
 		}
 	})
+})
+
+describe('shell instruments', () => {
+	it('reads the three Veneer sheets the head holds in order and a planted named sheet beside them', async () => {
+		// Control: the runner's own head sheets carry no id, so an unmounted page reads none.
+		expect(document.head.querySelector('style:not([id])')).not.toBeNull()
+		expect(readShellSheets()).toStrictEqual([])
+		await buildShowcase()
+		const sheets = readShellSheets()
+		expect(Object.isFrozen(sheets)).toBe(true)
+		expect(sheets).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+		// Control: a named sheet in the head joins the reading where it sits; one in the body does not.
+		const planted = document.createElement('style')
+		planted.id = 'workbench-app'
+		const stray = document.createElement('style')
+		stray.id = 'body-sheet'
+		document.head.append(planted)
+		document.body.append(stray)
+		try {
+			expect(readShellSheets()).toStrictEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'workbench-app',
+			])
+		} finally {
+			planted.remove()
+			stray.remove()
+		}
+		destroyShowcase()
+		expect(readShellSheets()).toStrictEqual([])
+	})
+
+	it('enters each page through the Pages switcher with its task heading focused at 1280 and 390', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			expect(page.getByRole('navigation', { name: 'Pages', exact: true }).elements()).toEqual([])
+			const heading = await enterPage('Mail')
+			expect(document.title).toBe(`Mail · ${TITLE}`)
+			expect([readRole(heading), heading.id, document.activeElement]).toEqual([
+				'heading',
+				'mail-title',
+				heading,
+			])
+			const switcher = page.getByRole('navigation', { name: 'Pages', exact: true })
+			expect(
+				switcher
+					.getByRole('link', { name: 'Mail', exact: true })
+					.element()
+					.getAttribute('aria-current'),
+			).toBe('location')
+			expect((await enterPage('Sign in')).id).toBe('sign-in-title')
+			// Control: an example title is no page, and the refusal moves nothing.
+			await expect(enterPage('Board')).rejects.toThrow('No page is titled "Board"')
+			expect(document.title).toBe(`Sign in · ${TITLE}`)
+			await buildJourney({ name: 'light-390', width: 390, height: 844 }, false)
+			expect((await enterPage('Article')).id).toBe('article-title')
+			expect(document.title).toBe(`Article · ${TITLE}`)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('collects the reachable controls of the current page by role and name beside the focus order', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			expect(() => collectPageControls('Mail')).toThrow(
+				'The page "Mail" is not the current destination',
+			)
+			// Control: an example's title names no page.
+			expect(() => collectPageControls('Board')).toThrow('No page is titled "Board"')
+			const focused = await enterPage('Mail')
+			const controls = collectPageControls('Mail')
+			expect(Object.isFrozen(controls)).toBe(true)
+			expect(controls.map(({ role, name }) => [role, name])).toEqual(
+				expect.arrayContaining([
+					['searchbox', 'Search mail'],
+					['button', 'Compose'],
+				]),
+			)
+			const screen = requireValue(focused.closest('[data-workbench-screen]'))
+			// A second mechanism: the focus-order description of the same screen lists the same controls.
+			expect(
+				controls.map(({ role, name }, index) => `${index + 1}. ${role} "${name}"`).join('\n'),
+			).toBe(describeFocus(screen))
+			// Control: a control out of the focus order stays out until it joins the order.
+			const frame = requireValue(screen.querySelector('[data-workbench-frame]'))
+			const planted = build('button', { text: 'Planted control' })
+			planted.tabIndex = -1
+			frame.append(planted)
+			try {
+				expect(collectPageControls('Mail').map(({ element }) => element)).not.toContain(planted)
+				planted.tabIndex = 0
+				expect(collectPageControls('Mail').at(-1)).toEqual({
+					role: 'button',
+					name: 'Planted control',
+					element: planted,
+				})
+			} finally {
+				planted.remove()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('reads the carrier at the rest offset after an in-app arrival, against a flush raw scroll', async () => {
+		try {
+			for (const variant of [
+				{ name: 'light-1280', width: 1280, height: 800 },
+				{ name: 'light-390', width: 390, height: 844 },
+			]) {
+				await buildJourney(variant, true)
+				const body = requireValue(document.querySelector('[data-workbench-body]'))
+				const rest =
+					Number.parseFloat(readStyle(body, 'margin-top')) +
+					Number.parseFloat(readStyle(body, 'padding-top'))
+				await enterPage('Dispatch')
+				scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+				await enterPage('Accounts')
+				const carrier = page.getByRole('navigation', { name: 'Pages', exact: true }).element()
+				const offset = await readArrivalOffset(carrier)
+				expect(offset).toBeCloseTo(
+					Math.max(rest, page.getByRole('banner').element().getBoundingClientRect().height),
+					0,
+				)
+				// Control: a raw smooth scroll to the carrier, no in-app arrival, lands it flush at the top.
+				carrier.scrollIntoView({ behavior: 'smooth', block: 'start' })
+				expect(await readArrivalOffset(carrier)).toBeCloseTo(0, 0)
+			}
+			const hidden = render('<p hidden>Hidden carrier</p>')
+			teardown.add(() => hidden.remove())
+			await expect(readArrivalOffset(requireValue(hidden.firstElementChild))).rejects.toThrow(
+				'The arrival carrier is not rendered',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('reads sideways overflow on the main column and not on the stage gutter', async () => {
+		try {
+			for (const variant of [
+				{ name: 'light-1280', width: 1280, height: 800 },
+				{ name: 'light-390', width: 390, height: 844 },
+			]) {
+				await buildJourney(variant, false)
+				const main = page.getByRole('main').element()
+				expect(readStageOverflow(main)).toBe(0)
+				// Control: the stage section itself reads its intro row's gutter overflow, which nothing scrolls.
+				const stage = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+				expect(readStageOverflow(stage)).toBeGreaterThan(0)
+				// Control: a block wider than the column overflows the main column.
+				const wide = build('div', { attributes: { style: 'width: 3000px; height: 1px' } })
+				main.append(wide)
+				try {
+					expect(readStageOverflow(main)).toBeGreaterThanOrEqual(3000 - main.clientWidth)
+				} finally {
+					wide.remove()
+				}
+				expect(readStageOverflow(main)).toBe(0)
+			}
+			const hidden = render('<main hidden></main>')
+			teardown.add(() => hidden.remove())
+			expect(() => readStageOverflow(requireValue(hidden.firstElementChild))).toThrow(
+				'The main column is not rendered',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('censuses each field with its control, token, and whether the standard applies it', async () => {
+		expect(AUTOCOMPLETE_INPUT_TYPES).toHaveLength(15)
+		expect(Object.isFrozen(AUTOCOMPLETE_INPUT_TYPES)).toBe(true)
+		const root = render(
+			[
+				'<input aria-label="Bare">',
+				'<input type="search" autocomplete="off" aria-label="Find">',
+				'<input type="DateTime-Local" autocomplete="off" aria-label="When">',
+				'<input type="bogus" autocomplete="name" aria-label="Unknown">',
+				'<input type="hidden" autocomplete="off">',
+				'<input type="checkbox" aria-label="Insured">',
+				'<input type="radio" autocomplete="off" aria-label="Express">',
+				'<input type="file" aria-label="Lading">',
+				'<input type="submit" value="Send">',
+				'<textarea aria-label="Notes" autocomplete="off"></textarea>',
+				'<select aria-label="Berth"><option>North</option></select>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const census = collectAutocompleteFields(root)
+		expect(Object.isFrozen(census)).toBe(true)
+		expect(census.map(({ element }) => element)).toEqual(
+			Array.from(root.querySelectorAll('input, textarea, select')),
+		)
+		expect(census.map(({ control, token, applies }) => [control, token, applies])).toEqual([
+			['text', undefined, true],
+			['search', 'off', true],
+			['datetime-local', 'off', true],
+			['text', 'name', true],
+			['hidden', 'off', true],
+			['checkbox', undefined, false],
+			['radio', 'off', false],
+			['file', undefined, false],
+			['submit', undefined, false],
+			['textarea', 'off', true],
+			['select', undefined, true],
+		])
+		try {
+			await buildShowcase()
+			const fields = collectAutocompleteFields(
+				requireValue(document.querySelector('[data-workbench]')),
+			)
+			expect(fields.length).toBeGreaterThan(100)
+			expect(
+				['contents-search', 'go-to-input', 'sign-in-email', 'sign-in-password'].map(
+					(id) => fields.find(({ element }) => element.id === id)?.token,
+				),
+			).toEqual(['off', 'off', 'username', 'current-password'])
+			const missing = (): readonly string[] =>
+				collectAutocompleteFields(requireValue(document.querySelector('[data-workbench]')))
+					.filter(({ applies, token }) => applies && token === undefined)
+					.map(({ element, control }) => `${control}#${element.id}`)
+			expect(missing()).toEqual([])
+			// Control: a planted bare input in the mounted page is the one field the census reports.
+			const planted = build('input', { attributes: { id: 'planted-bare' } })
+			page.getByRole('main').element().append(planted)
+			try {
+				expect(missing()).toEqual(['text#planted-bare'])
+			} finally {
+				planted.remove()
+			}
+		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('visits every One Half destination through the navigation a person sees at 1280 and 390', async () => {
+		try {
+			expect(Object.isFrozen(PACK_SCREENS)).toBe(true)
+			expect(PACK_SCREENS.map(({ id }) => id)).toEqual([
+				'overview',
+				'buttons',
+				'tables',
+				'checks-radios',
+				'validation',
+				'navs-tabs',
+				'list-group',
+				'board',
+				'dispatch',
+				'settings',
+			])
+			// Each title is the title the application declares for the id, read from a second source.
+			const titles = new Map<string, string>([
+				['overview', 'Overview'],
+				...[...SECTIONS, ...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map(
+					({ id, title }) => [id, title] as const,
+				),
+			])
+			expect(PACK_SCREENS.map(({ title }) => title)).toEqual(
+				PACK_SCREENS.map(({ id }) => titles.get(id)),
+			)
+			expect(new Set(PACK_SCREENS.map(({ state }) => state)).size).toBe(PACK_SCREENS.length)
+			expect(
+				PACK_SCREENS.every(({ state, id }) => state === `one-half-${id}` || id === 'overview'),
+			).toBe(true)
+			for (const variant of [
+				{ name: 'light-1280', width: 1280, height: 800 },
+				{ name: 'light-390', width: 390, height: 844 },
+			]) {
+				await buildJourney(variant, false)
+				for (const screen of PACK_SCREENS) {
+					await visitPackScreen(screen)
+					expect(document.title).toBe(`${screen.title} · ${TITLE}`)
+					expect(
+						Array.from(document.querySelectorAll('[data-workbench-screen]')).filter(isRendered),
+					).toHaveLength(1)
+				}
+			}
+			// Control: a destination no navigation names is refused.
+			await expect(
+				visitPackScreen({
+					id: 'harbor',
+					title: 'Harbor',
+					area: 'Reference',
+					state: 'one-half-harbor',
+				}),
+			).rejects.toThrow('Harbor')
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 120_000)
+
+	it('describes a text subject by tag, classes, collapsed text, colors, and ratio', () => {
+		const root = render(
+			'<div style="background: #000000"><p class=" lead  small " style="color: #ffffff">  Harbor\n  manifest for the north berth and the south berth  </p><span style="color: #ffffff">Berth</span></div>',
+		)
+		teardown.add(() => root.remove())
+		const paragraph = requireValue(root.querySelector('p'))
+		expect(describeSubject(paragraph, readContrast(paragraph))).toBe(
+			'p.lead.small "Harbor manifest for the north berth and " rgb(255, 255, 255) on 0,0,0,1 reads 21.00',
+		)
+		// Control: a subject without classes reads its tag alone, and the ratio prints as given.
+		const span = requireValue(root.querySelector('span'))
+		expect(describeSubject(span, 4.499)).toBe(
+			'span "Berth" rgb(255, 255, 255) on 0,0,0,1 reads 4.50',
+		)
+	})
+
+	it('pins the frozen, refused, and file capture controls to the landed markup and names', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			for (const [region, name, states] of FROZEN_CONTROLS) {
+				await enterShowcaseRegion(region)
+				expect(readStates(resolveAccessibleWithin(region, 'button', name))).toEqual(states)
+			}
+			// Control: the Expanded trigger does not announce the collapsed state its sibling announces.
+			await enterShowcaseRegion('Engine-set states')
+			expect(
+				readStates(resolveAccessibleWithin('Engine-set states', 'button', 'Expanded trigger')),
+			).not.toEqual(['collapsed'])
+			for (const [role, name] of REFUSED_CONTROLS) {
+				await clickContents(
+					name === 'Manifest LF-0412'
+						? 'Interaction utilities'
+						: ['Submit order', 'Open invoice'].includes(name)
+							? 'Buttons'
+							: 'Form layout',
+				)
+				expect(readRefusal(role, name)).toBe(
+					`Interactive target "${name}" is not visible and focus-reachable`,
+				)
+			}
+			// Control: a live control is not refused.
+			expect(readRefusal('button', 'Light')).toBeUndefined()
+			await clickContents('Files Resizable and collapsible panes')
+			expect(readName(resolveAccessibleWithin('Files', 'button', FILE_CAPTURE_ACTIONS[0]))).toBe(
+				'Reset',
+			)
+			// Control: the retired label names no control.
+			expect(() => resolveAccessibleWithin('Files', 'button', 'Reset files')).toThrow(
+				'Interactive target "Reset files" is not reachable inside "Files"',
+			)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
+
+	it('opens the Contents rail from a page at 1280 through the Reference link and follows a section', async () => {
+		try {
+			await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, false)
+			await enterPage('Dispatch')
+			// Control: on a page from lg the Contents region is withheld until Reference shows it.
+			expect(page.getByRole('region', { name: 'Contents', exact: true }).elements()).toEqual([])
+			await openContents()
+			expect(
+				isRendered(page.getByRole('region', { name: 'Contents', exact: true }).element()),
+			).toBe(true)
+			await enterPage('Mail')
+			await clickContents('Accordion')
+			expect(location.hash).toBe('#accordion')
+			expect(document.title).toBe(`Accordion · ${TITLE}`)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 60_000)
 })
