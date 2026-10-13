@@ -96,7 +96,7 @@ import {
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
-import { page, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	BODY_BACKGROUNDS,
@@ -163,6 +163,16 @@ import {
 	dispatchFilesDrop,
 	renderIntakeFixture,
 	renderSplitterFixture,
+	LISTBOX_PORTS,
+	createCodeErrorListener,
+	readAXNode,
+	readHighlightText,
+	readListboxOptions,
+	readListboxState,
+	renderListboxFixture,
+	renderListboxOptions,
+	tapTouch,
+	releaseTouch,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -3161,5 +3171,141 @@ describe('file and pane engine fixtures', () => {
 		listener(expected)
 		expect(recorded.count).toBe(1)
 		expect(expected.defaultPrevented).toBe(true)
+	})
+})
+
+describe('listbox engine fixtures', () => {
+	it('renders one valued option per port and the port field with its frame, groups, and empty row', () => {
+		expect(renderListboxOptions([{ label: 'Gdańsk', value: 'gdansk' }])).toBe(
+			'<div role="option" class="dropdown-item" data-vn-value="gdansk">Gdańsk</div>',
+		)
+		expect(renderListboxOptions([])).toBe('')
+		expect(new Set(LISTBOX_PORTS.map(({ value }) => value)).size).toBe(LISTBOX_PORTS.length)
+		const flat = renderListboxFixture()
+		const grouped = renderListboxFixture({ groups: true, empty: true, form: true, popup: false })
+		try {
+			expect(flat.root.tagName).toBe('DIV')
+			expect(flat.host.hasAttribute('data-vn-autocomplete')).toBe(true)
+			expect(flat.input.getAttribute('autocomplete')).toBe('off')
+			expect(flat.input.labels?.[0]?.textContent).toBe('Destination port')
+			expect(flat.frame.getAttribute('popover')).toBe('manual')
+			expect(flat.frame.contains(flat.listbox)).toBe(true)
+			expect(flat.empty).toBeUndefined()
+			expect(flat.options.map(({ textContent }) => textContent)).toEqual(
+				LISTBOX_PORTS.map(({ label }) => label),
+			)
+			expect(grouped.root.tagName).toBe('FORM')
+			expect(grouped.frame.hasAttribute('popover')).toBe(false)
+			expect(grouped.empty?.parentElement).toBe(grouped.frame)
+			expect(
+				Array.from(
+					grouped.listbox.querySelectorAll('[role="group"]'),
+					(group) => group.querySelector('[role="presentation"]')?.textContent,
+				),
+			).toEqual(['Baltic', 'North Sea'])
+			expect(grouped.options).toHaveLength(LISTBOX_PORTS.length)
+		} finally {
+			flat.root.remove()
+			grouped.root.remove()
+		}
+	})
+
+	it('reads matching option text, open state, and highlight text, each against a planted control', () => {
+		const fixture = renderListboxFixture()
+		const name = `vn-fixture-${crypto.randomUUID()}`
+		try {
+			requireValue(fixture.options[0]).hidden = true
+			requireValue(fixture.options[1]).setAttribute('data-vn-active', '')
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length - 1)
+			expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual(['Gdynia'])
+			expect(readListboxState(fixture)).toEqual([false, null, false])
+			fixture.frame.showPopover()
+			fixture.input.setAttribute('aria-expanded', 'true')
+			fixture.host.setAttribute('data-vn-expanded', '')
+			expect(readListboxState(fixture)).toEqual([true, 'true', true])
+			expect(readHighlightText(name)).toEqual([])
+			const range = document.createRange()
+			const text = requireValue(fixture.options[2]?.firstChild)
+			range.setStart(text, 0)
+			range.setEnd(text, 3)
+			CSS.highlights.set(name, new Highlight(range))
+			expect(readHighlightText(name)).toEqual(['Szc'])
+		} finally {
+			CSS.highlights.delete(name)
+			fixture.root.remove()
+		}
+	})
+
+	it('records and prevents only a reported error carrying the expected code', () => {
+		const recorded = createRecorder<readonly [ErrorEvent]>()
+		const listener = createCodeErrorListener('LISTBOX_ANATOMY', recorded.handler)
+		const unrelated = new ErrorEvent('error', {
+			error: Object.assign(new Error('other'), { code: 'SPLITTER_ANATOMY' }),
+			cancelable: true,
+		})
+		listener(unrelated)
+		listener(new ErrorEvent('error', { error: 'LISTBOX_ANATOMY', cancelable: true }))
+		expect(recorded.count).toBe(0)
+		expect(unrelated.defaultPrevented).toBe(false)
+		const expected = new ErrorEvent('error', {
+			error: Object.assign(new Error('expected'), { code: 'LISTBOX_ANATOMY' }),
+			cancelable: true,
+		})
+		listener(expected)
+		expect(recorded.count).toBe(1)
+		expect(expected.defaultPrevented).toBe(true)
+	})
+
+	it('taps an element once with emulated touch while a sibling records nothing', async () => {
+		const root = render(
+			'<button type="button" style="width:120px;height:44px">Tap target</button><button type="button" style="width:120px;height:44px">Sibling</button>',
+		)
+		const [target, sibling] = Array.from(root.querySelectorAll('button'))
+		const taps = createRecorder<readonly [PointerEvent]>()
+		const others = createRecorder<readonly [Event]>()
+		requireValue(target).addEventListener('click', (event) => {
+			if (event instanceof PointerEvent) taps.handler(event)
+		})
+		requireValue(sibling).addEventListener('click', others.handler)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await tapTouch(session, requireValue(target))
+			await waitForCondition('the tap clicks', () => taps.count === 1)
+			expect(taps.calls[0]?.[0].pointerType).toBe('touch')
+			expect(others.count).toBe(0)
+		} finally {
+			await releaseTouch(session)
+			root.remove()
+		}
+	})
+
+	it('reads computed roles, names, and properties through the browser protocol, with an unprojected control', async () => {
+		const root = render(
+			'<label for="ax-field">Port</label><input id="ax-field"><div role="combobox" aria-expanded="true" aria-label="Ports" aria-activedescendant="ax-option" tabindex="0"></div><div role="listbox" aria-label="Choices"><div role="option" id="ax-option" aria-selected="true">Kiel</div></div>',
+		)
+		try {
+			const field = await readAXNode(requireValue(root.querySelector('input')))
+			expect([field.role, field.name]).toEqual(['textbox', 'Port'])
+			expect(field.properties).not.toHaveProperty('expanded')
+			const combobox = await readAXNode(requireValue(root.querySelector('[role="combobox"]')))
+			expect([combobox.role, combobox.name]).toEqual(['combobox', 'Ports'])
+			expect(combobox.properties).toMatchObject({
+				expanded: true,
+				activedescendant: ['ax-option'],
+			})
+			const option = await readAXNode(requireValue(root.querySelector('[role="option"]')))
+			expect([option.role, option.name, option.properties.selected]).toEqual([
+				'option',
+				'Kiel',
+				true,
+			])
+			expect(root.querySelector('[data-veneer-ax]')).toBeNull()
+			await expect(readAXNode(document.createElement('div'))).rejects.toThrow(
+				'The accessibility reader requires one connected element',
+			)
+		} finally {
+			root.remove()
+		}
 	})
 })

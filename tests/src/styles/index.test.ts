@@ -1,7 +1,7 @@
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import { requireValue } from '@orkestrel/test'
-import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
+import { CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, collectSelectorClasses } from '../../setup.js'
 import {
@@ -100,6 +100,10 @@ describe('styles entry', () => {
 			for (const name of Object.values(TOKEN_NAMES.veneer.splitter))
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-splitter]', context: '', layer: 'surfaces' },
+				])
+			for (const name of Object.values(TOKEN_NAMES.veneer.listbox))
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{ selector: '[data-vn-autocomplete]', context: '', layer: 'surfaces' },
 				])
 			const paint = collectLeaves(TOKEN_NAMES.veneer)
 				.filter(([path]) => ['btn', 'form', 'table'].includes(path[0] ?? ''))
@@ -226,6 +230,35 @@ describe('styles entry', () => {
 			stock.release()
 			adopted.release()
 		}
+	})
+
+	it('pins every highlight name to the built styles sheet both ways, beside planted controls', () => {
+		const names = Object.values(HIGHLIGHT_NAMES).sort()
+		const readings = [
+			sheet,
+			sheet.replaceAll('::highlight(vn-match)', '::highlight(vn-planted)'),
+			sheet.replace(/[^{}]*::highlight\(vn-match\)\s*\{[^}]*\}/u, ''),
+		].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return [
+					...new Set(
+						scanSheetRules(adopted.sheet).flatMap(({ selector, layer }) =>
+							Array.from(
+								(selector ?? '').matchAll(/::highlight\(([^)]+)\)/gu),
+								(match) => `${layer}:${match[1]}`,
+							),
+						),
+					),
+				].sort()
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings[0]).toEqual(names.map((name) => `composables:${name}`))
+		expect(readings[1]).not.toEqual(readings[0])
+		expect(readings[2]).toEqual([])
+		expect(names).toEqual(['vn-match'])
 	})
 
 	it('pins every Veneer class leaf to the built styles sheet both ways', () => {

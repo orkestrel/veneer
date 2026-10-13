@@ -31,6 +31,8 @@ import {
 	renderTouchGroup,
 	startTouchDrag,
 	moveTouchDrag,
+	renderListboxFixture,
+	createCodeErrorListener,
 } from '../../setupBrowser.js'
 import { STRING_LIMIT } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -62,6 +64,7 @@ import {
 	WAKE_EVENTS,
 	createWake,
 	createWakePlugin,
+	createAutocompletePlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent, cdp } from 'vitest/browser'
@@ -2335,5 +2338,39 @@ it('relays a denied platform rejection unchanged and clears the pressed intent',
 				'browserContextId',
 			]),
 		})
+	}
+})
+
+it('boots marked autocomplete hosts and reports a refused anatomy without stopping boot', () => {
+	const valid = renderListboxFixture()
+	const refused = renderListboxFixture()
+	refused.input.removeAttribute('autocomplete')
+	const root = document.createElement('section')
+	root.append(refused.root, valid.root)
+	document.body.append(root)
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const listener = createCodeErrorListener('LISTBOX_ANATOMY', errors.handler)
+	window.addEventListener('error', listener, { capture: true })
+	const scope = createVeneer(root, { plugins: [createAutocompletePlugin()] })
+	try {
+		expect(errors.count).toBe(1)
+		const component = new Registry(document).component(createAutocompletePlugin(), valid.host)
+		expect(component?.input).toBe(valid.input)
+		expect(valid.input.getAttribute('role')).toBe('combobox')
+		expect(
+			new Registry(document).component(createAutocompletePlugin(), refused.host),
+		).toBeUndefined()
+		expect(refused.input.hasAttribute('role')).toBe(false)
+		const late = renderListboxFixture()
+		root.append(late.root)
+		expect(new Registry(document).component(createAutocompletePlugin(), late.host)).toBeUndefined()
+		expect(late.input.hasAttribute('role')).toBe(false)
+		scope.destroy()
+		expect(component?.destroyed).toBe(true)
+		expect(valid.input.hasAttribute('role')).toBe(false)
+	} finally {
+		scope.destroy()
+		window.removeEventListener('error', listener, { capture: true })
+		root.remove()
 	}
 })

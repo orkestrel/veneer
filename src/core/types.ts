@@ -68,3 +68,4 @@ export type VeneerErrorCode =
 	| 'SPLITTER_NAME'
 	| 'SPLITTER_OPTIONS'
 	| 'SPLITTER_SIZE'
+	| 'LISTBOX_ANATOMY'

@@ -1,4 +1,8 @@
-import { createAdapterFormDocument, createAdapterTableDocument } from '../../setupBrowser.js'
+import {
+	createAdapterFormDocument,
+	createAdapterTableDocument,
+	renderListboxFixture,
+} from '../../setupBrowser.js'
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
 import {
@@ -41,6 +45,10 @@ import {
 	Wake,
 	createWake,
 	createWakePlugin,
+	AUTOCOMPLETE_EVENTS,
+	Autocomplete,
+	createAutocomplete,
+	createAutocompletePlugin,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
@@ -484,4 +492,30 @@ it('settles one configured lifetime and replaces it after destruction', () => {
 	const replacement = createWake(host)
 	expect(replacement).not.toBe(configured)
 	replacement.destroy()
+})
+
+it('replaces a markup-built autocomplete with explicit hooks and keeps the configured lifetime', () => {
+	const fixture = renderListboxFixture()
+	const automatic = createAutocompletePlugin().create(fixture.host, new Registry(document))
+	const first = createRecorder<readonly [Event]>()
+	const second = createRecorder<readonly [Event]>()
+	const configured = createAutocomplete(fixture.host, { on: { select: first.handler } })
+	try {
+		expect(automatic.destroyed).toBe(true)
+		expect(configured).toBeInstanceOf(Autocomplete)
+		expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
+		expect(createAutocomplete(fixture.host)).toBe(configured)
+		expect(createAutocomplete(fixture.host, { on: { select: second.handler } })).toBe(configured)
+		fixture.host.dispatchEvent(new Event(AUTOCOMPLETE_EVENTS.select))
+		expect(first.count).toBe(1)
+		expect(second.count).toBe(0)
+	} finally {
+		configured.destroy()
+	}
+	expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
+	expect(fixture.input.hasAttribute('role')).toBe(false)
+	const replacement = createAutocomplete(fixture.host)
+	expect(replacement).not.toBe(configured)
+	replacement.destroy()
+	fixture.root.remove()
 })

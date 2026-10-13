@@ -2959,3 +2959,285 @@ export interface EngineProjection {
 	readonly value: string | null
 	readonly projected: string
 }
+
+/**
+ * Carries the validated parts of one input-driven listbox.
+ *
+ * @remarks
+ * `readListboxAnatomy` reads it from a marked host. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`; without one the frame is the listbox's parent, an in-flow list.
+ *
+ * @example
+ * ```ts
+ * function readField(anatomy: ListboxAnatomy): HTMLInputElement {
+ * 	return anatomy.input
+ * }
+ * ```
+ */
+export interface ListboxAnatomy {
+	/** Names the marked host that wraps the field's box and the frame. */
+	readonly host: HTMLElement
+	/** Names the host's one text-like native input, which carries `autocomplete="off"`. */
+	readonly input: HTMLInputElement
+	/** Names the manual popover or in-flow parent that holds the listbox and the empty row. */
+	readonly frame: HTMLElement
+	/** Names the host's one `[role="listbox"]` element. */
+	readonly listbox: HTMLElement
+	/** Names the frame's `[data-vn-empty]` row beside the listbox; absent when the author supplies none. */
+	readonly empty: HTMLElement | undefined
+}
+
+/**
+ * Carries one option's submitted value and displayed label.
+ *
+ * @example
+ * ```ts
+ * const option: ListboxOption = { value: 'gdansk', label: 'Gdańsk' }
+ * ```
+ */
+export interface ListboxOption {
+	/** Carries `data-vn-value`, or the label when the option declares none. */
+	readonly value: string
+	/** Carries `data-vn-label`, or the option's text with whitespace collapsed and trimmed. */
+	readonly label: string
+}
+
+/**
+ * Carries one matched span in source text indices, end exclusive.
+ *
+ * @example
+ * ```ts
+ * const range: ListboxRange = { start: 0, end: 3 }
+ * ```
+ */
+export interface ListboxRange {
+	/** Names the first matched source index. */
+	readonly start: number
+	/** Names the source index after the last matched character. */
+	readonly end: number
+}
+
+/**
+ * Carries folded text and the source index of each folded code unit.
+ *
+ * @remarks
+ * `offsets` holds one entry per folded code unit and a final entry equal to the source length.
+ *
+ * @example
+ * ```ts
+ * const folding: ListboxFolding = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
+ * ```
+ */
+export interface ListboxFolding {
+	/** Carries the case- and mark-folded text. */
+	readonly text: string
+	/** Maps each folded code unit to the start of its source code point. */
+	readonly offsets: readonly number[]
+}
+
+/**
+ * Carries one proposed or committed option choice.
+ *
+ * @example
+ * ```ts
+ * function readPick(selection: ListboxSelection): string {
+ * 	return selection.value
+ * }
+ * ```
+ */
+export interface ListboxSelection {
+	/** Names the chosen option element. */
+	readonly option: HTMLElement
+	/** Carries the option's value. */
+	readonly value: string
+	/** Carries the option's label. */
+	readonly label: string
+	/** Names the input path: a key, a pointer click or tap, or a method call. */
+	readonly by: 'keyboard' | 'pointer' | 'api'
+}
+
+/**
+ * Receives a commit request from Enter, Tab on a popup, a click, or a tap.
+ *
+ * @example
+ * ```ts
+ * const select: ListboxSelectHandler = (option) => option.click()
+ * ```
+ */
+export type ListboxSelectHandler = (option: HTMLElement, by: ListboxSelection['by']) => void
+
+/**
+ * Returns the polite status sentence for a filter result; an empty string announces nothing.
+ *
+ * @example
+ * ```ts
+ * const describe: ListboxDescribeHandler = (count) => `${count} contacts`
+ * ```
+ */
+export type ListboxDescribeHandler = (count: number, query: string) => string
+
+/**
+ * Decides whether typed text shows the list, given the enabled match count and the query.
+ *
+ * @example
+ * ```ts
+ * const show: ListboxShowHandler = (count, query) => query.trim() !== ''
+ * ```
+ */
+export type ListboxShowHandler = (count: number, query: string) => boolean
+
+/**
+ * Configures the shared listbox engine.
+ *
+ * @remarks
+ * `automatic` keeps the first visible enabled option active after every filter. `describe` words the status sentence. `show` decides whether typed text shows the list; a list with no visible option and no empty row never shows. `select` receives every commit request; the engine writes nothing on its own commit.
+ *
+ * @example
+ * ```ts
+ * const options: ListboxOptions = { select: (option) => option.click() }
+ * ```
+ */
+export interface ListboxOptions {
+	/** If `true`, the first visible enabled option stays active after every filter; if `false`, no option is active until the person moves to one. Default: false. */
+	readonly automatic?: boolean
+	/** Supplies the status sentence. Default: `describeListboxCount`. */
+	readonly describe?: ListboxDescribeHandler
+	/** Decides whether typed text shows the list. Default: typed text always shows it. */
+	readonly show?: ListboxShowHandler
+	/** Receives every commit request. */
+	readonly select: ListboxSelectHandler
+}
+
+/**
+ * Describes the input-driven listbox every listbox kind composes.
+ *
+ * @remarks
+ * DOM focus stays on the input. The engine projects the input's combobox contract, the active option, the filter's `hidden` writes, and the host's `data-vn-expanded`, and restores each projection on `destroy` while it still equals the engine's last write.
+ *
+ * @example
+ * ```ts
+ * function open(listbox: ListboxInterface): boolean {
+ * 	return listbox.expanded || listbox.expand()
+ * }
+ * ```
+ */
+export interface ListboxInterface extends ComponentInterface {
+	/** Returns the borrowed text-like input. */
+	readonly input: HTMLInputElement
+	/** Returns the manual popover or in-flow parent that holds the listbox. */
+	readonly frame: HTMLElement
+	/** Returns the `[role="listbox"]` element. */
+	readonly listbox: HTMLElement
+	/** If `true`, the list shows and the input's `aria-expanded` reads true; if `false`, the list is collapsed. */
+	readonly expanded: boolean
+	/** Returns the active option, absent when none is active. */
+	readonly active: HTMLElement | undefined
+	/** Returns the number of visible enabled options. */
+	readonly count: number
+	/**
+	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
+	 * @param query - Text whose whitespace-separated tokens every visible option contains.
+	 * @returns The number of visible enabled options.
+	 */
+	filter(query: string): number
+	/**
+	 * Filters by the input's text and shows the list.
+	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
+	 */
+	expand(): boolean
+	/**
+	 * Hides the list, clears the active option, the painted matches, and a pending status sentence.
+	 * @returns True if the list was shown; false otherwise.
+	 */
+	collapse(): boolean
+	/**
+	 * Makes a visible enabled option active, or clears the active option with undefined.
+	 * @param option - Option to activate, or undefined to clear.
+	 * @returns True if the active option changed; false otherwise.
+	 */
+	activate(option: HTMLElement | undefined): boolean
+	/**
+	 * Moves the active option to the next visible enabled option, wrapping.
+	 * @returns True if the active option moved; false when the list is collapsed or holds no candidate.
+	 */
+	next(): boolean
+	/**
+	 * Moves the active option to the previous visible enabled option, wrapping.
+	 * @returns True if the active option moved; false when the list is collapsed or holds no candidate.
+	 */
+	previous(): boolean
+	/**
+	 * Writes text into the input as the platform's suggestion insertion does, without refiltering.
+	 * @param text - Replacement text.
+	 * @returns True if the text was written; false after destruction.
+	 * @remarks
+	 * The engine sets the value, moves the caret to the end, and dispatches a bubbling `input` event with `inputType` `insertReplacementText` and then a bubbling `change` event.
+	 */
+	write(text: string): boolean
+}
+
+/**
+ * Describes a free-text field whose suggestions show in a popup listbox.
+ *
+ * @example
+ * ```ts
+ * function pick(autocomplete: AutocompleteInterface, option: HTMLElement): boolean {
+ * 	return autocomplete.select(option)
+ * }
+ * ```
+ */
+export interface AutocompleteInterface extends ComponentInterface {
+	/** Returns the borrowed text-like input. */
+	readonly input: HTMLInputElement
+	/** Returns the `[role="listbox"]` element. */
+	readonly listbox: HTMLElement
+	/** If `true`, the popup shows; if `false`, it is closed. */
+	readonly visible: boolean
+	/** Returns the active option, absent when none is active. */
+	readonly active: HTMLElement | undefined
+	/**
+	 * Opens the popup over the matches of the input's text.
+	 * @returns True if the popup opened; false when it already shows or nothing would show.
+	 */
+	show(): boolean
+	/**
+	 * Closes the popup and keeps the text.
+	 * @returns True if the popup closed; false when it was closed.
+	 */
+	hide(): boolean
+	/**
+	 * Commits an option through the cancelable select event.
+	 * @param option - Enabled option of this field's listbox.
+	 * @returns True if the value was written; false when the option is refused or the select event is prevented.
+	 */
+	select(option: HTMLElement): boolean
+}
+
+/**
+ * Maps autocomplete hooks to the events their wire names dispatch.
+ *
+ * @example
+ * ```ts
+ * type Select = AutocompleteEventMap['select']
+ * ```
+ */
+export interface AutocompleteEventMap {
+	/** Proposes a commit before any write; prevention keeps the text and the popup. */
+	readonly select: ComponentEvent<ListboxSelection>
+	/** Reports the written value after the input and change events and the popup's closing. */
+	readonly change: ComponentEvent<ListboxSelection>
+}
+
+/**
+ * Configures the autocomplete's status sentence and initial hooks.
+ *
+ * @example
+ * ```ts
+ * const options: AutocompleteOptions = { describe: (count) => `${count} contacts` }
+ * ```
+ */
+export interface AutocompleteOptions {
+	/** Supplies the status sentence. Default: `describeListboxCount`. */
+	readonly describe?: ListboxDescribeHandler
+	/** Supplies hooks for this component lifetime. Only select is cancelable. Default: none. */
+	readonly on?: ComponentHooks<AutocompleteEventMap>
+}

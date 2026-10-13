@@ -29,6 +29,8 @@ import type {
 	IntakeEventMap,
 	SplitterEventMap,
 	SplitterOptions,
+	AutocompleteEventMap,
+	AutocompleteOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 
@@ -440,3 +442,16 @@ export const SPLITTER_DEFAULTS: Required<Omit<SplitterOptions, 'on'>> = Object.f
 	vertical: false,
 	collapsible: false,
 })
+
+/** Maps autocomplete hooks to their wire events. */
+export const AUTOCOMPLETE_EVENTS: Readonly<Record<keyof AutocompleteEventMap, string>> =
+	Object.freeze({
+		select: 'select.vn.autocomplete',
+		change: 'change.vn.autocomplete',
+	})
+
+/** Supplies autocomplete options with the default status sentence and no initial hooks. */
+export const AUTOCOMPLETE_DEFAULTS: AutocompleteOptions = Object.freeze({})
+
+/** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
+export const LISTBOX_SETTLE = 500

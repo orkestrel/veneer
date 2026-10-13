@@ -7571,6 +7571,24 @@ export function renderSplitterFixture(vertical = false): {
 	document.body.append(host)
 	return Object.freeze({ host, primary, separator, secondary })
 }
+/**
+ * Records and prevents only reported errors carrying one machine-readable code, leaving other errors visible.
+ * @param code - The `code` an expected error carries.
+ * @param record - Receives each matching error event.
+ * @returns A window `error` listener to register in the capture phase.
+ */
+export function createCodeErrorListener(
+	code: string,
+	record: (event: ErrorEvent) => void,
+): (event: ErrorEvent) => void {
+	return (event) => {
+		if (!isObject(event.error) || Reflect.get(event.error, 'code') !== code) return
+		event.preventDefault()
+		event.stopImmediatePropagation()
+		record(event)
+	}
+}
+
 /** Records and prevents only an expected native listener exception, leaving unrelated errors visible. */
 export function createEngineErrorListener(
 	error: unknown,
@@ -7582,4 +7600,218 @@ export function createEngineErrorListener(
 		event.stopImmediatePropagation()
 		record(event)
 	}
+}
+
+/** Lists the ports the listbox fixture offers in author order, with the sea that groups each one. */
+export const LISTBOX_PORTS = Object.freeze([
+	Object.freeze({ label: 'Gdańsk', value: 'gdansk', sea: 'Baltic' }),
+	Object.freeze({ label: 'Gdynia', value: 'gdynia', sea: 'Baltic' }),
+	Object.freeze({ label: 'Szczecin', value: 'szczecin', sea: 'Baltic' }),
+	Object.freeze({ label: 'Świnoujście', value: 'swinoujscie', sea: 'Baltic' }),
+	Object.freeze({ label: 'Klaipėda', value: 'klaipeda', sea: 'Baltic' }),
+	Object.freeze({ label: 'Rīga', value: 'riga', sea: 'Baltic' }),
+	Object.freeze({ label: 'Tallinn', value: 'tallinn', sea: 'Baltic' }),
+	Object.freeze({ label: 'Kiel', value: 'kiel', sea: 'Baltic' }),
+	Object.freeze({ label: 'Göteborg', value: 'goteborg', sea: 'North Sea' }),
+	Object.freeze({ label: 'Århus', value: 'arhus', sea: 'North Sea' }),
+	Object.freeze({ label: 'Aalborg', value: 'aalborg', sea: 'North Sea' }),
+	Object.freeze({ label: 'Hamburg', value: 'hamburg', sea: 'North Sea' }),
+	Object.freeze({ label: 'Bremerhaven', value: 'bremerhaven', sea: 'North Sea' }),
+	Object.freeze({ label: 'Rotterdam', value: 'rotterdam', sea: 'North Sea' }),
+	Object.freeze({ label: 'Antwerp', value: 'antwerp', sea: 'North Sea' }),
+	Object.freeze({ label: 'Felixstowe', value: 'felixstowe', sea: 'North Sea' }),
+])
+
+/**
+ * Renders one `dropdown-item` option per port, carrying the port's value and showing its label.
+ * @param ports - Ports in author order.
+ * @returns The option markup.
+ */
+export function renderListboxOptions(
+	ports: ReadonlyArray<{ readonly label: string; readonly value: string }>,
+): string {
+	return ports
+		.map(
+			(port) =>
+				`<div role="option" class="dropdown-item" data-vn-value="${port.value}">${port.label}</div>`,
+		)
+		.join('')
+}
+
+/** Configures the listbox fixture's container, host marker, frame, groups, and empty row. */
+export interface ListboxFixtureOptions {
+	/** If `true`, a native form wraps the field; if `false`, a plain container does. Default: false. */
+	readonly form?: boolean
+	/** If `true`, the frame is a manual popover; if `false`, it is an in-flow list. Default: true. */
+	readonly popup?: boolean
+	/** If `true`, options sit in one labelled group per sea; if `false`, the list is flat. Default: false. */
+	readonly groups?: boolean
+	/** If `true`, the frame carries a `No matching ports` empty row beside the listbox. Default: false. */
+	readonly empty?: boolean
+	/** Names the host attribute. Default: `data-vn-autocomplete`. */
+	readonly marker?: string
+}
+
+/** Carries the connected listbox fixture and its parts. */
+export interface ListboxFixture {
+	readonly root: HTMLElement
+	readonly host: HTMLElement
+	readonly input: HTMLInputElement
+	readonly frame: HTMLElement
+	readonly listbox: HTMLElement
+	readonly empty: HTMLElement | undefined
+	readonly options: readonly HTMLElement[]
+}
+
+/**
+ * Renders a connected port field over `LISTBOX_PORTS`, with a `dropdown-menu` frame and `dropdown-item` options.
+ * @param options - Container, frame, grouping, empty row, and host marker.
+ * @returns The fixture's parts; the caller removes `root`.
+ */
+export function renderListboxFixture(options: ListboxFixtureOptions = {}): ListboxFixture {
+	const key = crypto.randomUUID()
+	const list = options.groups
+		? [...new Set(LISTBOX_PORTS.map(({ sea }) => sea))]
+				.map(
+					(sea, index) =>
+						`<div role="group" aria-labelledby="sea-${key}-${index}"><div role="presentation" id="sea-${key}-${index}" class="dropdown-header">${sea}</div>${renderListboxOptions(LISTBOX_PORTS.filter((port) => port.sea === sea))}</div>`,
+				)
+				.join('')
+		: renderListboxOptions(LISTBOX_PORTS)
+	const root = document.createElement(options.form === true ? 'form' : 'div')
+	root.innerHTML = `<label class="form-label" for="port-${key}">Destination port</label><div ${options.marker ?? 'data-vn-autocomplete'}><input class="form-control" id="port-${key}" name="port" type="text" autocomplete="off"><div class="dropdown-menu"${options.popup === false ? '' : ' popover="manual"'}><div role="listbox" aria-label="Ports">${list}</div>${options.empty === true ? '<p class="dropdown-item-text mb-0" data-vn-empty>No matching ports</p>' : ''}</div></div>`
+	document.body.append(root)
+	const input = requireValue(root.querySelector<HTMLInputElement>('input'))
+	return Object.freeze({
+		root,
+		host: requireValue(input.parentElement),
+		input,
+		frame: requireValue(root.querySelector<HTMLElement>('.dropdown-menu')),
+		listbox: requireValue(root.querySelector<HTMLElement>('[role="listbox"]')),
+		empty: root.querySelector<HTMLElement>('[data-vn-empty]') ?? undefined,
+		options: Object.freeze(Array.from(root.querySelectorAll<HTMLElement>('[role="option"]'))),
+	})
+}
+
+/**
+ * Taps an element's center once with emulated touch through the browser protocol.
+ * @param session - Browser protocol sender.
+ * @param element - Connected element that locates the tap.
+ * @returns Completion after the browser accepts the touch end; release the emulation with `releaseTouch`.
+ */
+export async function tapTouch(session: CDPSender, element: Element): Promise<void> {
+	const box = element.getBoundingClientRect()
+	await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+	await sendTouch(session, 'touchStart', element, { x: box.width / 2, y: box.height / 2 })
+	await sendTouch(session, 'touchEnd')
+}
+
+/** Carries one element's computed accessibility node: role, name, and each property's value. */
+export interface AXReading {
+	readonly role: string | undefined
+	readonly name: string | undefined
+	/** Maps each property name to its value; an ID reference reads as the list of referenced IDs. */
+	readonly properties: Readonly<Record<string, unknown>>
+}
+
+/**
+ * Reads an element's computed accessibility node through the browser protocol.
+ * @param element - Connected element in the test document.
+ * @returns The node's role, name, and properties.
+ * @throws Error - Thrown when no CDP session is available or the element cannot be resolved uniquely.
+ */
+export async function readAXNode(element: Element): Promise<AXReading> {
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('The accessibility reader requires a CDP session')
+	const key = crypto.randomUUID()
+	const attribute = 'data-veneer-ax'
+	const previous = element.getAttribute(attribute)
+	element.setAttribute(attribute, key)
+	try {
+		await session.send('DOM.getDocument', { depth: -1, pierce: true })
+		const search = await session.send('DOM.performSearch', {
+			query: `[${attribute}="${key}"]`,
+			includeUserAgentShadowDOM: true,
+		})
+		const searchId = readCDPField(search, ['searchId'])
+		if (typeof searchId !== 'string')
+			throw new Error('The accessibility reader received no search id')
+		try {
+			if (readCDPField(search, ['resultCount']) !== 1)
+				throw new Error('The accessibility reader requires one connected element')
+			const nodes = await session.send('DOM.getSearchResults', {
+				searchId,
+				fromIndex: 0,
+				toIndex: 1,
+			})
+			const ids = readCDPField(nodes, ['nodeIds'])
+			const nodeId: unknown = Array.isArray(ids) ? ids[0] : undefined
+			if (typeof nodeId !== 'number')
+				throw new Error('The accessibility reader received no node id')
+			const tree = await session.send('Accessibility.getPartialAXTree', {
+				nodeId,
+				fetchRelatives: false,
+			})
+			const list = readCDPField(tree, ['nodes'])
+			const node: unknown = Array.isArray(list) ? list[0] : undefined
+			const role = readCDPField(node, ['role', 'value'])
+			const name = readCDPField(node, ['name', 'value'])
+			const entries = readCDPField(node, ['properties'])
+			const properties: Record<string, unknown> = {}
+			for (const entry of Array.isArray(entries) ? entries : []) {
+				const property = readCDPField(entry, ['name'])
+				const related = readCDPField(entry, ['value', 'relatedNodes'])
+				if (typeof property === 'string')
+					properties[property] = Array.isArray(related)
+						? related.map((reference: unknown) => readCDPField(reference, ['idref']))
+						: readCDPField(entry, ['value', 'value'])
+			}
+			return Object.freeze({
+				role: typeof role === 'string' ? role : undefined,
+				name: typeof name === 'string' ? name : undefined,
+				properties: Object.freeze(properties),
+			})
+		} finally {
+			await session.send('DOM.discardSearchResults', { searchId })
+		}
+	} finally {
+		if (previous === null) element.removeAttribute(attribute)
+		else element.setAttribute(attribute, previous)
+	}
+}
+/**
+ * Reads the text of each listbox option a selector matches, in DOM order.
+ * @param listbox - Listbox element.
+ * @param selector - Selector each `[role="option"]` must also match. Default: options without `hidden`.
+ * @returns The matching options' text.
+ */
+export function readListboxOptions(
+	listbox: Element,
+	selector = ':not([hidden])',
+): readonly string[] {
+	return Array.from(listbox.querySelectorAll(`[role="option"]${selector}`), ({ textContent }) =>
+		String(textContent),
+	)
+}
+
+/**
+ * Reads a listbox fixture's open state from each place the engine writes it.
+ * @param fixture - Rendered listbox fixture.
+ * @returns Whether the frame is an open popover, the input's `aria-expanded`, and whether the host carries `data-vn-expanded`.
+ */
+export function readListboxState(fixture: ListboxFixture): readonly unknown[] {
+	return [
+		fixture.frame.matches(':popover-open'),
+		fixture.input.getAttribute('aria-expanded'),
+		fixture.host.hasAttribute('data-vn-expanded'),
+	]
+}
+
+/**
+ * Reads the text each range of a registered custom highlight covers, sorted.
+ * @param name - Highlight registry name.
+ * @returns The covered text of every range, or an empty list when the name is unregistered.
+ */
+export function readHighlightText(name: string): readonly string[] {
+	return Array.from(CSS.highlights.get(name) ?? [], (range) => String(range)).sort()
 }

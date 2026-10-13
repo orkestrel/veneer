@@ -34,7 +34,7 @@ describe('src browser entry', () => {
 			].map((name) => `../../../src/browser/bootstrap/${name}.ts`),
 		)
 		const additional =
-			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake/u
+			/writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake|data-vn-listbox|data-vn-autocomplete|showPopover|hidePopover|CSS\.highlights|aria-activedescendant|insertReplacementText/u
 		for (const source of Object.values(sources)) expect(source).not.toMatch(additional)
 		const control = import.meta.glob<string>('../../../src/browser/Drag.ts', {
 			query: '?raw',
@@ -42,6 +42,13 @@ describe('src browser entry', () => {
 			eager: true,
 		})
 		expect(requireValue(control['../../../src/browser/Drag.ts'])).toMatch(additional)
+		const listbox = import.meta.glob<string>(
+			['../../../src/browser/Listbox.ts', '../../../src/browser/Autocomplete.ts'],
+			{ query: '?raw', import: 'default', eager: true },
+		)
+		for (const source of Object.values(listbox))
+			expect(source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, '')).toMatch(additional)
+		expect(Object.keys(listbox)).toHaveLength(2)
 		expect(entry.createBootstrapPlugins().map(({ name }) => name)).toEqual([
 			'alert',
 			'button',
@@ -90,6 +97,18 @@ describe('src browser entry', () => {
 	it('exports the shared browser mechanics and their contracts at runtime', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual(
 			[
+				'AUTOCOMPLETE_DEFAULTS',
+				'AUTOCOMPLETE_EVENTS',
+				'Autocomplete',
+				'createAutocomplete',
+				'createAutocompletePlugin',
+				'LISTBOX_SETTLE',
+				'Listbox',
+				'computeFolding',
+				'computeMatch',
+				'readListboxOption',
+				'readListboxAnatomy',
+				'describeListboxCount',
 				'INTAKE_EVENTS',
 				'INTAKE_MIME',
 				'Intake',

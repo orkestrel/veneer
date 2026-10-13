@@ -1,0 +1,44 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+// One anchor name serves every field on a page, because `anchor-scope` keeps each frame on its own host.
+@layer surfaces {
+	[data-vn-autocomplete] {
+		--vn-listbox-height: 16rem;
+
+		anchor-name: --vn-listbox;
+		anchor-scope: --vn-listbox;
+	}
+
+	// Bootstrap's `.dropdown-menu` hides the frame and places it absolutely, so the open frame
+	// restates both. The spacer sits only on the side facing the field, and `flip-block` carries it
+	// across, so the frame's margin box fits the room `position-area` leaves.
+	[data-vn-autocomplete] :popover-open {
+		position: fixed;
+		inset: auto;
+		display: block;
+		margin: 0;
+		margin-block-start: var(--bs-dropdown-spacer, 0.125rem);
+		position-anchor: --vn-listbox;
+		position-area: block-end span-inline-end;
+		position-try-fallbacks: flip-block;
+		position-try-order: most-block-size;
+		position-visibility: anchors-visible;
+		inline-size: anchor-size(inline);
+		max-block-size: min(var(--vn-listbox-height), calc(100% - var(--bs-dropdown-spacer, 0.125rem)));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	[data-vn-autocomplete] [role='option'] {
+		cursor: default;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
+		[data-vn-autocomplete] [role='option'] {
+			padding-block: 0.625rem;
+		}
+	}
+}

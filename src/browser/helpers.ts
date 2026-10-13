@@ -40,6 +40,10 @@ import type {
 	IntakeSnapshot,
 	SplitterAnatomy,
 	SplitterGeometry,
+	ListboxAnatomy,
+	ListboxFolding,
+	ListboxOption,
+	ListboxRange,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import {
@@ -1800,4 +1804,157 @@ export function readSplitterGeometry(
 		available,
 		sign,
 	})
+}
+
+/**
+ * Folds text per code point for listbox matching and keeps the source index of each folded unit.
+ * @param text - Source text.
+ * @returns The folded text and its offsets, closed by the source length.
+ * @remarks
+ * Each code point is lowercased in the `en` locale, decomposed to NFD, and stripped of combining
+ * marks, so `Gdańsk` folds to `gdansk`. A letter with no decomposition, such as `ł`, `ø`, or `ß`,
+ * folds only to its own lowercase form.
+ * @example
+ * computeFolding('Gdańsk').text // 'gdansk'
+ */
+export function computeFolding(text: string): ListboxFolding {
+	let folded = ''
+	const offsets: number[] = []
+	let index = 0
+	for (const point of text) {
+		const unit = point.toLocaleLowerCase('en').normalize('NFD').replace(/\p{M}/gu, '')
+		folded += unit
+		offsets.push(...Array.from({ length: unit.length }, () => index))
+		index += point.length
+	}
+	offsets.push(text.length)
+	return Object.freeze({ text: folded, offsets: Object.freeze(offsets) })
+}
+
+/**
+ * Matches every whitespace-separated query token as a folded substring of the text, in any order.
+ * @param text - Source text an option shows.
+ * @param query - Typed query.
+ * @returns The source ranges of each token's first occurrence, sorted and merged; an empty array for a blank query; undefined when any token is absent.
+ * @example
+ * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
+ */
+export function computeMatch(text: string, query: string): readonly ListboxRange[] | undefined {
+	const tokens = query
+		.split(/\s+/u)
+		.map((token) => computeFolding(token).text)
+		.filter((token) => token !== '')
+	if (tokens.length === 0) return Object.freeze([])
+	const folding = computeFolding(text)
+	const ranges: ListboxRange[] = []
+	for (const token of tokens) {
+		const start = folding.text.indexOf(token)
+		if (start === -1) return undefined
+		const first = folding.offsets[start] ?? 0
+		const last = folding.offsets[start + token.length - 1] ?? first
+		const end =
+			folding.offsets.find((offset, index) => index >= start + token.length && offset > last) ??
+			text.length
+		ranges.push({ start: first, end })
+	}
+	const merged: ListboxRange[] = []
+	for (const range of ranges.sort((left, right) => left.start - right.start)) {
+		const previous = merged.at(-1)
+		if (previous && range.start <= previous.end)
+			merged[merged.length - 1] = { start: previous.start, end: Math.max(previous.end, range.end) }
+		else merged.push(range)
+	}
+	return Object.freeze(merged.map((range) => Object.freeze(range)))
+}
+
+/**
+ * Reads one option's value and label from its markers or its text.
+ * @param option - Element carrying `role="option"`.
+ * @returns The label from `data-vn-label` or the text with whitespace collapsed, and the value from `data-vn-value` or the label.
+ * @example
+ * readListboxOption(document.createElement('div')) // { value: '', label: '' }
+ */
+export function readListboxOption(option: HTMLElement): ListboxOption {
+	const label =
+		option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim()
+	return Object.freeze({ value: option.getAttribute('data-vn-value') ?? label, label })
+}
+
+/**
+ * Reads and validates the host, input, frame, listbox, and empty row of one listbox field.
+ * @param element - Host that wraps the field's box and the frame.
+ * @returns The frozen anatomy.
+ * @throws Thrown when the host holds no or several text-like inputs, the input lacks `autocomplete="off"`, the host holds no or several listboxes, the listbox sits in an input group, the frame is a popover other than `popover="manual"`, the frame is the host or holds the input, or the empty row is doubled or sits inside the listbox: VeneerError with code LISTBOX_ANATOMY.
+ * @example
+ * readListboxAnatomy(document.querySelector('[data-vn-autocomplete]'))
+ */
+export function readListboxAnatomy(element: HTMLElement): ListboxAnatomy {
+	const realm = element.ownerDocument.defaultView ?? window
+	const inputs = Array.from(element.querySelectorAll('input')).filter((input) =>
+		['text', 'search', 'email', 'url', 'tel'].includes(input.type),
+	)
+	const input = inputs[0]
+	if (inputs.length !== 1 || !(input instanceof realm.HTMLInputElement))
+		throw new VeneerError(
+			'LISTBOX_ANATOMY',
+			'The listbox host requires exactly one text, search, email, url, or tel input',
+		)
+	if (input.getAttribute('autocomplete')?.trim().toLowerCase() !== 'off')
+		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox input requires autocomplete="off"')
+	const lists = Array.from(element.querySelectorAll('[role="listbox"]'))
+	const listbox = lists[0]
+	if (lists.length !== 1 || !isBrowserElement(listbox))
+		throw new VeneerError(
+			'LISTBOX_ANATOMY',
+			'The listbox host requires exactly one [role="listbox"] element',
+		)
+	const group = listbox.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`)
+	if (group !== null && element.contains(group))
+		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox cannot sit inside an input group')
+	const popover = listbox.closest('[popover]')
+	const popup = popover !== null && popover !== element && element.contains(popover)
+	if (popup && popover.getAttribute('popover')?.toLowerCase() !== 'manual')
+		throw new VeneerError('LISTBOX_ANATOMY', 'The listbox frame requires popover="manual"')
+	const frame = popup ? popover : listbox.parentElement
+	if (
+		!isBrowserElement(frame) ||
+		frame === element ||
+		!element.contains(frame) ||
+		frame.contains(input)
+	)
+		throw new VeneerError(
+			'LISTBOX_ANATOMY',
+			'The listbox requires a frame inside its host that does not hold the input',
+		)
+	const rows = Array.from(frame.querySelectorAll('[data-vn-empty]'))
+	const empty = rows[0]
+	if (
+		rows.length > 1 ||
+		(empty !== undefined && (listbox.contains(empty) || !isBrowserElement(empty)))
+	)
+		throw new VeneerError(
+			'LISTBOX_ANATOMY',
+			'The listbox frame holds at most one empty row, beside the listbox',
+		)
+	return Object.freeze({
+		host: element,
+		input,
+		frame,
+		listbox,
+		empty: isBrowserElement(empty) ? empty : undefined,
+	})
+}
+
+/**
+ * Describes a filter result as the default polite status sentence.
+ * @param count - Number of visible enabled options.
+ * @param query - Typed query.
+ * @returns An empty string for a blank query, `No results`, `1 result`, or `N results`.
+ * @example
+ * describeListboxCount(3, 'gd') // '3 results'
+ */
+export function describeListboxCount(count: number, query: string): string {
+	if (query.trim() === '') return ''
+	if (count === 0) return 'No results'
+	return count === 1 ? '1 result' : `${count} results`
 }

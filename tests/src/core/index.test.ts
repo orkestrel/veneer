@@ -1,7 +1,7 @@
 import type { ClassMap, ClassName, RegistryLeaf, TokenMap, TokenName } from '@src/core'
 import { isRecord } from '@orkestrel/contract'
 import { requireValue } from '@orkestrel/test'
-import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
+import { CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import * as entry from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { collectInventoryClasses, collectInventoryNames, collectLeaves } from '../../setup.js'
@@ -48,6 +48,7 @@ describe('src core entry', () => {
 	it('exports the registries and coded error contract', () => {
 		expect(Object.keys(entry).sort()).toStrictEqual([
 			'CLASS_NAMES',
+			'HIGHLIGHT_NAMES',
 			'TOKEN_NAMES',
 			'VeneerError',
 			'isVeneerError',
@@ -78,7 +79,11 @@ describe('src core entry', () => {
 			focus: { border: '--vn-form-focus-border' },
 			range: { active: { bg: '--vn-form-range-active-bg' } },
 		})
-		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(103)
+		expect(TOKEN_NAMES.veneer.listbox).toStrictEqual({ height: '--vn-listbox-height' })
+		expectTypeOf(TOKEN_NAMES.veneer.listbox.height).toEqualTypeOf<'--vn-listbox-height'>()
+		expect(collectLeaves(TOKEN_NAMES.veneer)).toHaveLength(104)
+		expect(HIGHLIGHT_NAMES).toStrictEqual({ match: 'vn-match' })
+		expectTypeOf(HIGHLIGHT_NAMES.match).toEqualTypeOf<'vn-match'>()
 		expectTypeOf(
 			TOKEN_NAMES.veneer.btn.primary.hover.bg,
 		).toEqualTypeOf<'--vn-btn-primary-hover-bg'>()
@@ -130,7 +135,7 @@ describe('src core entry', () => {
 		expect(collectLeaves(CLASS_NAMES.bootstrap)).toHaveLength(
 			collectInventoryClasses(record, readBootstrapEngine()).length,
 		)
-		const pending: unknown[] = [TOKEN_NAMES, CLASS_NAMES]
+		const pending: unknown[] = [TOKEN_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES]
 		while (pending.length > 0) {
 			const group = requireValue(pending.pop())
 			expect(Object.isFrozen(group)).toBe(true)

@@ -10,6 +10,7 @@ import type {
 	VeneerTableOptions,
 	IntakeOptions,
 	SplitterOptions,
+	AutocompleteOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -57,6 +58,7 @@ import { isFormBindingError } from '@orkestrel/form/browser'
 import { isTableBindingError } from '@orkestrel/table/browser'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
+import { Autocomplete } from './Autocomplete.js'
 
 /**
  * Creates the alert plugin without registering components or listeners.
@@ -789,5 +791,23 @@ export function createSplitterPlugin(options: SplitterOptions = {}): PluginInter
 		is: (value): value is Splitter => isInstance(value, Splitter),
 		create: (element, context) => new Splitter(element, context, options),
 		boot: { selector: '[data-vn-splitter]' },
+	})
+}
+
+/**
+ * Creates the autocomplete plugin without registering components or listeners.
+ * @param options - Status wording and selection hooks.
+ * @returns The frozen autocomplete plugin.
+ * @example
+ * createAutocompletePlugin({ describe: (count) => `${count} contacts` })
+ */
+export function createAutocompletePlugin(
+	options: AutocompleteOptions = {},
+): PluginInterface<Autocomplete> {
+	return buildPlugin<Autocomplete>({
+		name: 'autocomplete',
+		is: (value): value is Autocomplete => isInstance(value, Autocomplete),
+		create: (element, context) => new Autocomplete(element, context, options),
+		boot: { selector: '[data-vn-autocomplete]' },
 	})
 }

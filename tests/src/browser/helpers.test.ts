@@ -15,6 +15,7 @@ import {
 	isCDPSender,
 	renderIntakeFixture,
 	renderSplitterFixture,
+	renderListboxFixture,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -92,6 +93,11 @@ import {
 	readSplitterAnatomy,
 	readSplitterGeometry,
 	restoreEngineProperties,
+	computeFolding,
+	computeMatch,
+	readListboxOption,
+	readListboxAnatomy,
+	describeListboxCount,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
@@ -2394,5 +2400,202 @@ describe('file and pane engine leaves', () => {
 		} finally {
 			host.remove()
 		}
+	})
+})
+
+describe('listbox leaves', () => {
+	it('folds case and decomposable marks and keeps each folded offset on its source character', () => {
+		expect(computeFolding('Gdańsk')).toEqual({ text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] })
+		expect(computeFolding('Klaipėda').text).toBe('klaipeda')
+		expect(computeFolding('ŁÓDŹ').text).toBe('łodz')
+		expect(computeFolding('Straße').text).toBe('straße')
+		expect(computeFolding('İzmir').text).toBe('izmir')
+		expect(computeFolding('Gdańsk')).toEqual({
+			text: 'gdansk',
+			offsets: [0, 1, 2, 3, 5, 6, 7],
+		})
+		expect(computeFolding('a😀b')).toEqual({ text: 'a😀b', offsets: [0, 1, 1, 3, 4] })
+		expect(computeFolding('')).toEqual({ text: '', offsets: [0] })
+		expect(Object.isFrozen(computeFolding('Kiel').offsets)).toBe(true)
+		expect('Gdańsk'.toLocaleLowerCase('en').includes('gdansk')).toBe(false)
+	})
+
+	it('matches every query token in any order and merges overlapping ranges', () => {
+		const text = 'Files Resizable and collapsible panes'
+		expect(computeMatch(text, 'panes resizable')).toEqual([
+			{ start: 6, end: 15 },
+			{ start: 32, end: 37 },
+		])
+		expect(computeMatch(text, 'resizable panes')).toEqual(computeMatch(text, 'panes resizable'))
+		expect(computeMatch(text, 'res resiz')).toEqual([{ start: 6, end: 11 }])
+		expect(computeMatch(text, 'resiz able')).toEqual([{ start: 6, end: 15 }])
+		expect(computeMatch(text, '  ')).toEqual([])
+		expect(computeMatch(text, '')).toEqual([])
+		expect(computeMatch(text, 'panes boards')).toBeUndefined()
+		expect(computeMatch('Gdańsk', 'GDANSK')).toEqual([{ start: 0, end: 6 }])
+		expect(computeMatch('Gdańsk', 'dan')).toEqual([{ start: 1, end: 5 }])
+		expect(computeMatch('Århus', 'arh')).toEqual([{ start: 0, end: 3 }])
+		expect(computeMatch('Łódź', 'lodz')).toBeUndefined()
+		expect(Object.isFrozen(computeMatch(text, 'panes'))).toBe(true)
+	})
+
+	it("reads an option's value and label from markers or collapsed text", () => {
+		const option = document.createElement('div')
+		option.innerHTML = '  Marta   Nowak\n<span class="small">marta@balticbroker.test</span> '
+		expect(readListboxOption(option)).toEqual({
+			value: 'Marta Nowak marta@balticbroker.test',
+			label: 'Marta Nowak marta@balticbroker.test',
+		})
+		option.setAttribute('data-vn-value', 'marta@balticbroker.test')
+		option.setAttribute('data-vn-label', 'Marta Nowak')
+		expect(readListboxOption(option)).toEqual({
+			value: 'marta@balticbroker.test',
+			label: 'Marta Nowak',
+		})
+		option.setAttribute('data-vn-value', '')
+		expect(readListboxOption(option).value).toBe('')
+		expect(Object.isFrozen(readListboxOption(option))).toBe(true)
+	})
+
+	it('reads listbox anatomy and refuses a missing or doubled input, listbox, frame, or empty row with LISTBOX_ANATOMY', () => {
+		const fixture = renderListboxFixture({ empty: true })
+		const inflow = renderListboxFixture({ popup: false })
+
+		try {
+			const anatomy = readListboxAnatomy(fixture.host)
+			expect(anatomy).toEqual({
+				host: fixture.host,
+				input: fixture.input,
+				frame: fixture.frame,
+				listbox: fixture.listbox,
+				empty: fixture.empty,
+			})
+			expect(Object.isFrozen(anatomy)).toBe(true)
+			expect(readListboxAnatomy(inflow.host).frame).toBe(inflow.frame)
+			expect(readListboxAnatomy(inflow.host).empty).toBeUndefined()
+			const hidden = document.createElement('input')
+			hidden.type = 'hidden'
+			const box = document.createElement('input')
+			box.type = 'checkbox'
+			fixture.host.append(hidden, box)
+			expect(readListboxAnatomy(fixture.host).input).toBe(fixture.input)
+			const second = document.createElement('input')
+			second.type = 'search'
+			fixture.host.append(second)
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox host requires exactly one text, search, email, url, or tel input',
+				}),
+			)
+			second.remove()
+			fixture.input.type = 'number'
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox host requires exactly one text, search, email, url, or tel input',
+				}),
+			)
+			fixture.input.type = 'email'
+			fixture.input.setAttribute('autocomplete', 'email')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox input requires autocomplete="off"',
+				}),
+			)
+			fixture.input.removeAttribute('autocomplete')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox input requires autocomplete="off"',
+				}),
+			)
+			fixture.input.setAttribute('autocomplete', 'off')
+			fixture.listbox.removeAttribute('role')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox host requires exactly one [role="listbox"] element',
+				}),
+			)
+			fixture.listbox.setAttribute('role', 'listbox')
+			const extra = document.createElement('ul')
+			extra.setAttribute('role', 'listbox')
+			fixture.frame.append(extra)
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox host requires exactly one [role="listbox"] element',
+				}),
+			)
+			extra.remove()
+			fixture.frame.setAttribute('popover', 'auto')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox frame requires popover="manual"',
+				}),
+			)
+			fixture.frame.setAttribute('popover', '')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox frame requires popover="manual"',
+				}),
+			)
+			fixture.frame.setAttribute('popover', 'Manual')
+			expect(readListboxAnatomy(fixture.host).frame).toBe(fixture.frame)
+			fixture.frame.classList.add('input-group')
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox cannot sit inside an input group',
+				}),
+			)
+			fixture.frame.classList.remove('input-group')
+			const row = requireValue(fixture.empty)
+			fixture.listbox.append(row)
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox frame holds at most one empty row, beside the listbox',
+				}),
+			)
+			fixture.frame.append(row, row.cloneNode(true))
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox frame holds at most one empty row, beside the listbox',
+				}),
+			)
+			fixture.frame.lastElementChild?.remove()
+			fixture.frame.removeAttribute('popover')
+			fixture.host.append(fixture.listbox)
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox requires a frame inside its host that does not hold the input',
+				}),
+			)
+			fixture.frame.append(fixture.listbox, fixture.input)
+			expect(() => readListboxAnatomy(fixture.host)).toThrow(
+				expect.objectContaining({
+					code: 'LISTBOX_ANATOMY',
+					message: 'The listbox requires a frame inside its host that does not hold the input',
+				}),
+			)
+		} finally {
+			fixture.root.remove()
+			inflow.root.remove()
+		}
+	})
+
+	it('describes a filter count as blank, none, one, or many', () => {
+		expect(describeListboxCount(16, '')).toBe('')
+		expect(describeListboxCount(16, '   ')).toBe('')
+		expect(describeListboxCount(0, 'zz')).toBe('No results')
+		expect(describeListboxCount(1, 'gda')).toBe('1 result')
+		expect(describeListboxCount(3, 'g')).toBe('3 results')
 	})
 })

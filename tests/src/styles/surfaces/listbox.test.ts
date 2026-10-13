@@ -1,0 +1,194 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import partial from '../../../../src/styles/surfaces/_listbox.scss?inline'
+import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import { readStyle, render, waitForFrame } from '@orkestrel/test/browser'
+import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { renderListboxOptions, LISTBOX_PORTS } from '../../../setupBrowser.js'
+import { adoptSheet, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+afterEach(() => teardown.destroy())
+
+describe('listbox surfaces', () => {
+	it('writes the listbox surface partial in one surfaces block, beside a planted bootstrap control', () => {
+		const control = partial.replace('@layer surfaces', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet).filter(({ keyword }) => keyword === '@layer'),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		expect(readings).toEqual([
+			{ blocks: [{ keyword: '@layer', name: 'surfaces', layer: undefined }], layers: ['surfaces'] },
+			{
+				blocks: [{ keyword: '@layer', name: 'bootstrap', layer: undefined }],
+				layers: ['bootstrap'],
+			},
+		])
+	})
+
+	it("anchors the open popup under its host at the host's inline size and flips above when the room below is smaller", async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(1280, 800)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const markup = `<input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS)}</div></div>`
+		const fixture = render(
+			`<div data-vn-autocomplete style="position:absolute;top:100px;left:200px;width:400px">${markup}</div><div data-vn-autocomplete style="position:absolute;top:300px;left:700px;width:300px">${markup}</div><div style="position:absolute;top:100px;left:650px;width:300px">${markup}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [first, second, bare] = Array.from(fixture.children)
+		const frames = Array.from(fixture.querySelectorAll<HTMLElement>('[popover]'))
+		for (const frame of frames) frame.showPopover()
+		const host = requireValue(first).getBoundingClientRect()
+		const below = requireValue(frames[0]).getBoundingClientRect()
+		expect([below.top, below.left, below.width, below.height]).toEqual([
+			host.bottom + 2,
+			host.left,
+			host.width,
+			256,
+		])
+		expect(readStyle(requireValue(frames[0]), 'overflow-y')).toBe('auto')
+		expect(readStyle(requireValue(frames[0]), 'overscroll-behavior-y')).toBe('contain')
+		const other = requireValue(second).getBoundingClientRect()
+		const anchored = requireValue(frames[1]).getBoundingClientRect()
+		expect([anchored.top, anchored.left, anchored.width]).toEqual([
+			other.bottom + 2,
+			other.left,
+			other.width,
+		])
+		expect(requireValue(bare).hasAttribute('data-vn-autocomplete')).toBe(false)
+		expect(readStyle(requireValue(frames[2]), 'display')).toBe('none')
+		requireValue(first).setAttribute('style', 'position:absolute;top:700px;left:200px;width:400px')
+		await waitForFrame()
+		const lowered = requireValue(first).getBoundingClientRect()
+		const flipped = requireValue(frames[0]).getBoundingClientRect()
+		expect([flipped.bottom, flipped.left, flipped.height]).toEqual([
+			lowered.top - 2,
+			lowered.left,
+			256,
+		])
+	})
+
+	it('bounds the popup above a 300 px keyboard inset at 390 by the resized layout viewport', async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div data-vn-autocomplete style="position:absolute;top:330px;left:16px;right:16px"><input class="form-control" autocomplete="off" aria-label="To"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Contacts">${renderListboxOptions(LISTBOX_PORTS)}</div></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		await page.viewport(390, 844)
+		frame.showPopover()
+		const field = host.getBoundingClientRect()
+		const tall = frame.getBoundingClientRect()
+		expect([tall.top, tall.height, tall.width]).toEqual([field.bottom + 2, 256, 358])
+		await page.viewport(390, 544)
+		await waitForCondition('the popup moves above the inset', () => {
+			const box = frame.getBoundingClientRect()
+			return box.bottom <= field.top
+		})
+		const above = frame.getBoundingClientRect()
+		expect([above.bottom, above.height]).toEqual([field.top - 2, 256])
+		host.style.setProperty('--vn-listbox-height', '30rem')
+		await waitForFrame()
+		const clamped = frame.getBoundingClientRect()
+		expect([clamped.top, clamped.bottom, clamped.height]).toEqual([0, field.top - 2, field.top - 2])
+		expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+		host.style.top = '200px'
+		await waitForFrame()
+		expect(frame.getBoundingClientRect().bottom).toBe(198)
+		frame.hidePopover()
+		await waitForFrame()
+		frame.showPopover()
+		await waitForFrame()
+		const moved = host.getBoundingClientRect()
+		const room = frame.getBoundingClientRect()
+		expect([room.top, room.bottom]).toEqual([moved.bottom + 2, 544])
+	})
+
+	it('hides the popup while its host is scrolled out of its scroller', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div style="position:absolute;top:100px;left:100px;width:500px;height:200px;overflow:auto"><div data-vn-autocomplete style="margin-top:20px;width:300px"><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 3))}</div></div></div><div style="height:1000px"></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const scroller = requireValue(fixture.firstElementChild)
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		const option = requireValue(frame.querySelector('[role="option"]'))
+		frame.showPopover()
+		await waitForFrame()
+		const shown = option.getBoundingClientRect()
+		expect(document.elementFromPoint(shown.x + 10, shown.y + 10)).toBe(option)
+		scroller.scrollTop = 120
+		await waitForFrame()
+		await waitForFrame()
+		const hidden = option.getBoundingClientRect()
+		expect(hidden.bottom).toBeGreaterThan(0)
+		expect(document.elementFromPoint(hidden.x + 10, Math.max(hidden.y, 0) + 5)).not.toBe(option)
+		scroller.scrollTop = 0
+		await waitForFrame()
+		await waitForFrame()
+		expect(document.elementFromPoint(shown.x + 10, shown.y + 10)).toBe(option)
+	})
+
+	it("gives single-line options 44 px at touch widths and Bootstrap's 32 px with a fine pointer from md", async () => {
+		const width = innerWidth
+		const height = innerHeight
+		teardown.add(() => page.viewport(width, height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div data-vn-autocomplete><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports">${renderListboxOptions(LISTBOX_PORTS.slice(0, 2))}<div role="option" class="dropdown-item d-flex">Bremerhaven</div></div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item">Outside</div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const frame = requireValue(fixture.querySelector<HTMLElement>('[popover]'))
+		const [inside, , flexed] = Array.from(frame.querySelectorAll<HTMLElement>('[role="option"]'))
+		const outside = requireValue(
+			fixture.querySelector<HTMLElement>('.position-static .dropdown-item'),
+		)
+		frame.showPopover()
+		const readings: unknown[] = []
+		for (const target of [390, 1280]) {
+			await page.viewport(target, 800)
+			readings.push([
+				target,
+				requireValue(inside).getBoundingClientRect().height,
+				outside.getBoundingClientRect().height,
+				readStyle(requireValue(inside), 'cursor'),
+				readStyle(requireValue(inside), 'user-select'),
+			])
+		}
+		expect(readings).toEqual([
+			[390, 44, 32, 'default', 'none'],
+			[1280, 32, 32, 'default', 'none'],
+		])
+		requireValue(flexed).hidden = true
+		expect(readStyle(requireValue(flexed), 'display')).toBe('flex')
+		requireValue(inside).hidden = true
+		expect(readStyle(requireValue(inside), 'display')).toBe('none')
+	})
+})

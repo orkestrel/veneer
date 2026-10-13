@@ -2,7 +2,7 @@
  * Names custom properties by joining each key path with hyphens after its group prefix, omitting a terminal `base` key.
  *
  * @remarks
- * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag` and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes. Every group is frozen.
+ * The `bootstrap` group holds every distinct `--bs-*` name Bootstrap 5.3.8's bundled CSS declares, in its `:root` and `[data-bs-theme]` blocks and on its component selectors; a name a rule reads only through a `var()` fallback is not a member. A `bootstrap` name states that the bundled CSS declares it somewhere, not that it is set on `:root`. The `veneer` group holds every `--vn-*` name the built `./styles` sheet declares on any selector: the `drag`, `listbox`, and `splitter` tokens, and the `btn`, `table`, and `form` paint tokens the sheet declares on its root at Bootstrap's compiled values and a theme pack retunes. Every group is frozen.
  *
  * @example
  * ```ts
@@ -1193,6 +1193,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 					bg: '--vn-form-range-active-bg' as const,
 				} as const),
 			} as const),
+		} as const),
+		listbox: /* @__PURE__ */ Object.freeze({
+			height: '--vn-listbox-height' as const,
 		} as const),
 		splitter: /* @__PURE__ */ Object.freeze({
 			size: '--vn-splitter-size' as const,
@@ -4377,4 +4380,19 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			level: 'level' as const,
 		}),
 	}),
+})
+
+/**
+ * Names the CSS Custom Highlight API registrations the engine writes and the built styles sheet paints.
+ *
+ * @remarks
+ * The browser engine registers one shared `Highlight` under each name in `CSS.highlights`, and the built `./styles` sheet styles it through a `::highlight()` selector of the same name. The group is frozen.
+ *
+ * @example
+ * ```ts
+ * HIGHLIGHT_NAMES.match // 'vn-match'
+ * ```
+ */
+export const HIGHLIGHT_NAMES = /* @__PURE__ */ Object.freeze({
+	match: 'vn-match' as const,
 })

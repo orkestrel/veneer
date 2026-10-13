@@ -45,6 +45,8 @@ import type {
 	IntakeOptions,
 	SplitterInterface,
 	SplitterOptions,
+	AutocompleteInterface,
+	AutocompleteOptions,
 } from './types.js'
 import { Alert } from './bootstrap/Alert.js'
 import { Button } from './bootstrap/Button.js'
@@ -65,6 +67,7 @@ import {
 	TABLE_DEFAULTS,
 	TIME_DEFAULTS,
 	WAKE_DEFAULTS,
+	AUTOCOMPLETE_DEFAULTS,
 } from './constants.js'
 import { Copier } from './Copier.js'
 import { Drag } from './Drag.js'
@@ -91,6 +94,7 @@ import {
 	createWakePlugin,
 	createIntakePlugin,
 	createSplitterPlugin,
+	createAutocompletePlugin,
 } from './plugins.js'
 import { Registry } from './Registry.js'
 import { VeneerForm } from './VeneerForm.js'
@@ -101,6 +105,7 @@ import { Wake } from './Wake.js'
 import { VeneerError } from '../core/errors.js'
 import { Intake } from './Intake.js'
 import { Splitter } from './Splitter.js'
+import { Autocomplete } from './Autocomplete.js'
 
 /** Creates or returns the registered popover with resolved markup and typed options.
  * @param element - Popover trigger.
@@ -573,5 +578,26 @@ export function createSplitter(
 		element,
 		options,
 		(context) => new Splitter(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered autocomplete for a free-text field and its suggestion popup.
+ * @param element - Marked `data-vn-autocomplete` host.
+ * @param options - Initial status wording and hooks, applied when configuring the lifetime.
+ * @returns The host's live autocomplete.
+ * @example
+ * createAutocomplete(host).show()
+ */
+export function createAutocomplete(
+	element: HTMLElement,
+	options: AutocompleteOptions = AUTOCOMPLETE_DEFAULTS,
+): AutocompleteInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createAutocompletePlugin(),
+		element,
+		options,
+		(context) => new Autocomplete(element, context, options),
 	)
 }
