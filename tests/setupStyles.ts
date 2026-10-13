@@ -1026,14 +1026,19 @@ export type PackMode = 'light' | 'dark'
 export interface BarRow {
 	readonly modes: readonly PackMode[]
 	readonly foreground: string
+	/** Carries the CSS color the foreground paints: the token itself, or Bootstrap's translucent ink built from its `-rgb` companion. */
+	readonly ink: string
 	readonly background: string
 	readonly bar: number
 }
 
+/** Names the opacity Bootstrap 5.3.8 paints `.navbar` links and text at over the emphasis color. */
+export const NAVBAR_ALPHA = 0.65
+
 /**
  * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
- * @returns Rows for the fills and their labels, the subtle borders, the emphasis text, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
- * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, and a white-label fill reads at 4.5:1 on the body in light only.
+ * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
+ * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), 0.65)` as Bootstrap's navbar does, and the code color reads on every subtle surface.
  * @example
  * ```ts
  * buildPackBars().some(({ foreground, bar }) => foreground === '--bs-tertiary-color' && bar === 4.09)
@@ -1050,6 +1055,15 @@ export function buildPackBars(): readonly BarRow[] {
 		'--bs-light-bg-subtle',
 		'--bs-dark-bg-subtle',
 	]
+	const subtle = THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`)
+	const navbar = `rgba(var(--bs-emphasis-color-rgb), ${NAVBAR_ALPHA})`
+	const translucent: BarRow[] = text.map((background) => ({
+		modes: both,
+		foreground: '--bs-emphasis-color',
+		ink: navbar,
+		background,
+		bar: 4.5,
+	}))
 	const groups: Array<readonly [readonly PackMode[], string, readonly string[], number]> = []
 	for (const key of THEME_KEYS) {
 		const ink = requireValue(THEME_INKS[key])
@@ -1077,7 +1091,7 @@ export function buildPackBars(): readonly BarRow[] {
 		[['light'], '--bs-tertiary-color', body, 3.12],
 		[['dark'], '--bs-tertiary-color', body, 4.09],
 		[both, '--bs-link-color', text, 4.5],
-		[both, '--bs-code-color', text, 4.5],
+		[both, '--bs-code-color', [...text, ...subtle], 4.5],
 		[both, '--bs-highlight-color', ['--bs-highlight-bg'], 4.5],
 		[both, '--bs-form-valid-color', body, 4.5],
 		[both, '--bs-form-valid-border-color', body, 3],
@@ -1085,7 +1099,16 @@ export function buildPackBars(): readonly BarRow[] {
 		[both, '--bs-form-invalid-border-color', body, 3],
 		[both, '--vn-form-focus-border', body, 3],
 	)
-	return groups.flatMap(([modes, foreground, backgrounds, bar]) =>
-		backgrounds.map((background) => ({ modes, foreground, background, bar })),
-	)
+	return [
+		...groups.flatMap(([modes, foreground, backgrounds, bar]) =>
+			backgrounds.map((background) => ({
+				modes,
+				foreground,
+				ink: `var(${foreground})`,
+				background,
+				bar,
+			})),
+		),
+		...translucent,
+	]
 }

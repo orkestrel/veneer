@@ -7,7 +7,9 @@ import {
 } from '@orkestrel/test'
 import {
 	removeDatabase,
+	CANVAS_COLOR,
 	MEDIA_STAGE,
+	readBackdrop,
 	releaseMedia,
 	buildCensus,
 	buildContrast,
@@ -58,7 +60,13 @@ import { UNDECLARED_CLASS_NAMES, createVeneer } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { cdp, commands, page, userEvent } from 'vitest/browser'
 import { afterAll, afterEach, assert, beforeAll, describe, expect, inject, it } from 'vitest'
-import { PREFERENCES_DATABASE, SECTIONS, THEMES, TITLE } from '../../../app/browser/constants.js'
+import {
+	PACK_STORAGE,
+	PREFERENCES_DATABASE,
+	SECTIONS,
+	THEMES,
+	TITLE,
+} from '../../../app/browser/constants.js'
 import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
@@ -66,8 +74,14 @@ import {
 	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
 	DOCUMENT_WIDTHS,
+	PACK_BACKGROUNDS,
+	PACK_LABEL,
+	PACK_SCENARIOS,
 	PANE_TERMS,
+	applyPack,
 	applyTheme,
+	collectTextSubjects,
+	readPack,
 	COMPONENT_TABLES,
 	COMPONENT_WAIT,
 	collectShowcaseControls,
@@ -128,6 +142,30 @@ const VARIANTS = inject('variants')
 const CAPTURE = inject('capture')
 const OWN = requireValue(VARIANTS.find(({ name }) => name === VARIANT))
 const THEME = requireValue(parseTheme(VARIANT))
+// The ten destinations the One Half journey reads, in visiting order. Each names the banner area
+// whose link reaches it at 992 and wider, and the capture state its reading earns.
+const PACK_SCREENS: ReadonlyArray<{
+	readonly id: string
+	readonly title: string
+	readonly area: 'Overview' | 'Examples' | 'Pages' | 'Reference'
+	readonly state: string
+}> = Object.freeze([
+	{ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' },
+	{ id: 'buttons', title: 'Buttons', area: 'Reference', state: 'one-half-buttons' },
+	{ id: 'tables', title: 'Tables', area: 'Reference', state: 'one-half-tables' },
+	{
+		id: 'checks-radios',
+		title: 'Checks and radios',
+		area: 'Reference',
+		state: 'one-half-checks-radios',
+	},
+	{ id: 'validation', title: 'Validation', area: 'Reference', state: 'one-half-validation' },
+	{ id: 'navs-tabs', title: 'Navs and tabs', area: 'Reference', state: 'one-half-navs-tabs' },
+	{ id: 'list-group', title: 'List group', area: 'Reference', state: 'one-half-list-group' },
+	{ id: 'board', title: 'Board', area: 'Examples', state: 'one-half-board' },
+	{ id: 'dispatch', title: 'Dispatch', area: 'Pages', state: 'one-half-dispatch' },
+	{ id: 'settings', title: 'Settings', area: 'Examples', state: 'one-half-settings' },
+])
 const STATES: readonly string[] = Object.freeze([
 	'arrival',
 	'overview-descendant',
@@ -176,6 +214,7 @@ const STATES: readonly string[] = Object.freeze([
 	'utility-screen',
 	'native-screen',
 	'overlay-screen',
+	...PACK_SCREENS.map(({ state }) => state),
 ])
 const PORTFOLIO = createPortfolio({
 	states: STATES,
@@ -200,6 +239,40 @@ const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
 
+// Reaches one pack destination through the navigation a person sees at the variant's width: the
+// Contents drawer below 992, and from 992 the banner's area link, then the Examples pill or the
+// reference rail the area shows. Resolves once the document title names the destination.
+async function visitPackScreen(screen: (typeof PACK_SCREENS)[number]): Promise<void> {
+	if (innerWidth < 992) await clickContents(screen.title)
+	else {
+		await page
+			.getByRole('navigation', { name: 'Primary', exact: true })
+			.getByRole('link', { name: screen.area, exact: true })
+			.click({ timeout: COMPONENT_WAIT.budget })
+		if (screen.area === 'Reference') await clickContents(screen.title)
+		else if (screen.area === 'Examples' && screen.title !== 'Board')
+			await page
+				.getByRole('navigation', { name: 'Examples', exact: true })
+				.getByRole('link', { name: screen.title, exact: true })
+				.click({ timeout: COMPONENT_WAIT.budget })
+	}
+	await waitForCondition(
+		`${screen.title} becomes the current destination`,
+		() => document.title === `${screen.title} · ${TITLE}`,
+		COMPONENT_WAIT,
+	)
+	await settleShowcaseScroll()
+	await waitForPaint()
+}
+
+// Names a text subject by its tag, classes, and leading text, with the colors it resolved and the
+// ratio they read, so a failing reading names the element a person would point at.
+function describeSubject(element: Element, ratio: number): string {
+	const classes = (element.getAttribute('class') ?? '').trim().replaceAll(/\s+/g, '.')
+	const text = (element.textContent ?? '').trim().replaceAll(/\s+/g, ' ').slice(0, 40)
+	return `${element.localName}${classes === '' ? '' : `.${classes}`} "${text}" ${readStyle(element, 'color')} on ${readBackdrop(element, CANVAS_COLOR).join(',')} reads ${ratio.toFixed(2)}`
+}
+
 beforeAll(async () => {
 	JOURNAL.start()
 	if (!CAPTURE) assert.deepEqual(await commands.showcaseFiles(), [])
@@ -212,6 +285,9 @@ afterEach(async () => {
 		if (document.documentElement.hasAttribute(MEDIA_STAGE)) await releaseMedia()
 		history.replaceState(null, '', `${location.pathname}${location.search}`)
 	} finally {
+		// The pack is remembered apart from the color mode, so a case that ends under One Half would
+		// otherwise open every later case under it.
+		localStorage.removeItem(PACK_STORAGE)
 		await parkShowcasePointer()
 	}
 })
@@ -2558,7 +2634,7 @@ describe('showcase journeys', () => {
 	it('J1 arrives on the showcase and reads its header, state, and contents', async () => {
 		try {
 			await buildJourney(OWN, CAPTURE)
-			createVeneer(requireValue(document.querySelector<HTMLElement>('.workbench')))
+			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
 			const heading = requireValue(document.getElementById('overview-title'))
 			expect(isRendered(heading)).toBe(true)
@@ -2568,6 +2644,7 @@ describe('showcase journeys', () => {
 			expect(
 				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
 			).toContain('pressed=false')
+			expect(readStates(resolveRendered('button', PACK_LABEL))).toContain('pressed=false')
 			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 			expect(isRendered(summary)).toBe(OWN.width === 390)
 			if (OWN.width === 390) {
@@ -2597,16 +2674,39 @@ describe('showcase journeys', () => {
 					'header becomes reachable',
 					() => !panel.classList.contains('hiding') && !panel.classList.contains('show'),
 				)
-				const header = page.getByRole('banner').element().getBoundingClientRect()
+				const banner = page.getByRole('banner').element()
+				const header = banner.getBoundingClientRect()
 				const group = page.getByRole('group', { name: 'Color mode', exact: true }).element()
 				const box = group.getBoundingClientRect()
-				const buttons = THEMES.map(({ label }) => ({
+				const choice = page.getByRole('group', { name: 'Theme', exact: true }).element()
+				const choices = choice.getBoundingClientRect()
+				const buttons = [...THEMES.map(({ label }) => label), PACK_LABEL].map((label) => ({
 					label,
 					box: resolveRendered('button', label).getBoundingClientRect().toJSON(),
 				}))
 				assert.equal(new Set(buttons.map(({ box: button }) => button.top)).size, 1)
 				assert.isAtMost(box.right, innerWidth)
+				assert.isAtMost(choices.right, innerWidth)
 				assert.isAtMost(header.height, innerHeight * 0.3)
+				// The One Half choice sits on the Light button's row, beside the Color mode group.
+				const light = requireValue(buttons.find(({ label }) => label === THEME_LABELS.light))
+				const pack = requireValue(buttons.find(({ label }) => label === PACK_LABEL))
+				assert.equal(pack.box.top, light.box.top)
+				assert.isAtLeast(pack.box.left, box.right)
+				// Every banner control shares the first row, and the banner is that one row tall: a
+				// wrapped control would add a second row of button height to the banner.
+				const controls = [...banner.querySelectorAll<HTMLElement>('.btn')].filter(isRendered)
+				assert.deepEqual(
+					controls.map(readName).sort(),
+					[...THEMES.map(({ label }) => label), PACK_LABEL, 'Contents'].sort(),
+				)
+				assert.equal(
+					new Set(controls.map((control) => control.getBoundingClientRect().top)).size,
+					1,
+				)
+				for (const control of controls)
+					assert.isAtMost(control.getBoundingClientRect().right, innerWidth)
+				assert.isBelow(header.height, light.box.height * 2)
 				for (const { label, box: button } of buttons) {
 					const style = getComputedStyle(resolveRendered('button', label))
 					assert.closeTo(
@@ -2622,7 +2722,12 @@ describe('showcase journeys', () => {
 				JOURNAL.record(
 					'measure',
 					'390 header',
-					JSON.stringify({ header: header.toJSON(), group: box.toJSON(), buttons }),
+					JSON.stringify({
+						header: header.toJSON(),
+						group: box.toJSON(),
+						choices: choices.toJSON(),
+						buttons,
+					}),
 				)
 				console.info(
 					'390 header',
@@ -2630,6 +2735,7 @@ describe('showcase journeys', () => {
 						variant: VARIANT,
 						header: header.toJSON(),
 						group: box.toJSON(),
+						choices: choices.toJSON(),
 						buttons,
 					}),
 				)
@@ -3394,7 +3500,7 @@ describe('showcase journeys', () => {
 			COMPONENT_WAIT,
 		)
 		expect(document.title).toContain('Overview')
-		for (const name of ['Light', 'Dark']) {
+		for (const name of [...THEMES.map(({ label }) => label), PACK_LABEL]) {
 			await traverseAccessible(name)
 			JOURNAL.record('tab', name, readFocus() ?? '')
 		}
@@ -4146,6 +4252,105 @@ describe('showcase matrix', () => {
 			await parkShowcasePointer()
 		}
 	}, 300_000)
+
+	it('reads the One Half pack on ten destinations under its declared variant and returns to Bootstrap', async () => {
+		try {
+			await buildJourney(OWN, CAPTURE)
+			const theme = THEME
+			const other = theme === 'light' ? 'dark' : 'light'
+			const root = requireValue(document.querySelector<HTMLElement>('[data-workbench]'))
+			// Bootstrap's own look is the reading the pack is measured against.
+			expect(readPack()).toBeUndefined()
+			expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+
+			await applyPack(true)
+			expect(readPack()).toBe('one-half')
+			expect(readTheme()).toBe(theme)
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+			).toBe(true)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[other]),
+			).toBe(false)
+
+			for (const screen of PACK_SCREENS) {
+				await visitPackScreen(screen)
+				// The destination is the one screen showing, its heading renders, and the pack still applies.
+				const heading = requireValue(document.getElementById(`${screen.id}-title`))
+				expect(isRendered(heading)).toBe(true)
+				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
+				expect(readPack()).toBe('one-half')
+				expect(
+					matchesColor(readStyle(document.body, 'background-color'), PACK_BACKGROUNDS[theme]),
+				).toBe(true)
+				const subjects = collectTextSubjects(root)
+				// The population holds the destination's own heading, so an empty or misplaced sweep fails.
+				expect(subjects).toContain(heading)
+				const readings = subjects.map((element) => ({
+					element,
+					ratio: readContrast(element, CANVAS_COLOR),
+				}))
+				const lowest = requireValue(
+					[...readings].sort((first, second) => first.ratio - second.ratio)[0],
+				)
+				rows.push(
+					`${OWN.name} one-half contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
+				)
+				console.info(
+					'One Half sweep',
+					JSON.stringify({
+						variant: VARIANT,
+						screen: screen.title,
+						subjects: subjects.length,
+						lowest: Number(lowest.ratio.toFixed(2)),
+						element: describeSubject(lowest.element, lowest.ratio),
+					}),
+				)
+				expect(
+					readings
+						.filter(({ ratio }) => ratio < 4.5)
+						.map(({ element, ratio }) => describeSubject(element, ratio)),
+				).toEqual([])
+				placed.add(screen.state)
+				// A reference screen is captured as its section, as every reference state is: from 992
+				// the viewport-high rail grows the document with the capture pane, so no pane settles.
+				await PORTFOLIO.place(
+					screen.state,
+					screen.area === 'Reference'
+						? page.getByRole('region', { name: screen.title, exact: true }).element()
+						: undefined,
+				)
+			}
+
+			// The control for the sweep reads the same way and refuses a pair under the bar.
+			const contrast = buildContrast(4.5)
+			mount(contrast.root)
+			try {
+				expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+				expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+			} finally {
+				contrast.root.remove()
+			}
+
+			// Pressing One Half again removes the pack and returns the page to Bootstrap's background.
+			await applyPack(false)
+			expect(readPack()).toBeUndefined()
+			expect(document.documentElement.hasAttribute('data-vn-theme')).toBe(false)
+			expect(readTheme()).toBe(theme)
+			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
+			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(false)
+			expect(
+				matchesColor(readStyle(document.body, 'background-color'), BODY_BACKGROUNDS[theme]),
+			).toBe(true)
+		} finally {
+			await parkShowcasePointer()
+		}
+	}, 300_000)
 })
 
 describe('showcase statecharts', () => {
@@ -4156,6 +4361,12 @@ describe('showcase statecharts', () => {
 				variants: JOURNEY_PLACEMENTS.theme,
 				scenarios: THEME_SCENARIOS,
 				state: readTheme,
+			},
+			{
+				family: 'pack',
+				variants: JOURNEY_PLACEMENTS.pack,
+				scenarios: PACK_SCENARIOS,
+				state: (): 'one-half' | 'bootstrap' => readPack() ?? 'bootstrap',
 			},
 		].filter((table) => table.variants.includes(VARIANT)),
 	)(

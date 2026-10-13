@@ -36,6 +36,7 @@ import {
 	buildPackBars,
 	THEME_KEYS,
 	THEME_INKS,
+	type PackMode,
 } from './setupStyles.js'
 import { CLASS_SHEET_SAMPLE, CLASS_SHEET_NAMES, collectLeaves } from './setup.js'
 
@@ -814,7 +815,7 @@ describe('theme pack instruments', () => {
 		).toEqual(['--bs-btn-planted'])
 	})
 
-	it("builds the One Half bars from the ruling's table, with each mode-only row and every name a registered token", () => {
+	it("builds the One Half bars from the ruling's table, with each mode-only row, the navbar ink, and every name a registered token", () => {
 		const rows = buildPackBars()
 		const tokens = new Set([
 			...collectLeaves(TOKEN_NAMES.bootstrap).map(([, name]) => name),
@@ -825,34 +826,63 @@ describe('theme pack instruments', () => {
 				({ foreground, background }) => !tokens.has(foreground) || !tokens.has(background),
 			),
 		).toEqual([])
+		expect(tokens.has('--bs-emphasis-color-rgb')).toBe(true)
+		const pair = (
+			modes: readonly PackMode[],
+			foreground: string,
+			background: string,
+			bar: number,
+		) => ({ modes, foreground, ink: `var(${foreground})`, background, bar })
 		expect(rows.filter(({ modes }) => modes.length === 1)).toEqual([
-			{ modes: ['light'], foreground: '--bs-primary', background: '--bs-body-bg', bar: 4.5 },
-			{ modes: ['light'], foreground: '--bs-secondary', background: '--bs-body-bg', bar: 4.5 },
-			{ modes: ['light'], foreground: '--bs-success', background: '--bs-body-bg', bar: 4.5 },
-			{ modes: ['light'], foreground: '--bs-danger', background: '--bs-body-bg', bar: 4.5 },
-			{
-				modes: ['light'],
-				foreground: '--bs-tertiary-color',
-				background: '--bs-body-bg',
-				bar: 3.12,
-			},
-			{ modes: ['dark'], foreground: '--bs-tertiary-color', background: '--bs-body-bg', bar: 4.09 },
+			pair(['light'], '--bs-primary', '--bs-body-bg', 4.5),
+			pair(['light'], '--bs-secondary', '--bs-body-bg', 4.5),
+			pair(['light'], '--bs-success', '--bs-body-bg', 4.5),
+			pair(['light'], '--bs-danger', '--bs-body-bg', 4.5),
+			pair(['light'], '--bs-tertiary-color', '--bs-body-bg', 3.12),
+			pair(['dark'], '--bs-tertiary-color', '--bs-body-bg', 4.09),
 		])
-		expect(rows).toContainEqual({
-			modes: ['light', 'dark'],
-			foreground: '--bs-black',
-			background: '--bs-warning',
-			bar: 4.5,
-		})
-		expect(rows).toContainEqual({
-			modes: ['light', 'dark'],
-			foreground: '--vn-table-dark-ink',
-			background: '--vn-table-dark-hover-bg',
-			bar: 4.5,
-		})
+		const translucent = rows.filter(({ ink }) => !ink.startsWith('var('))
+		expect(translucent).toEqual(
+			['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
+				modes: ['light', 'dark'],
+				foreground: '--bs-emphasis-color',
+				ink: 'rgba(var(--bs-emphasis-color-rgb), 0.65)',
+				background,
+				bar: 4.5,
+			})),
+		)
+		expect(rows).toContainEqual(pair(['light', 'dark'], '--bs-black', '--bs-warning', 4.5))
+		expect(rows).toContainEqual(
+			pair(['light', 'dark'], '--vn-table-dark-ink', '--vn-table-dark-hover-bg', 4.5),
+		)
+		expect(
+			rows
+				.filter(({ foreground }) => foreground === '--bs-code-color')
+				.map(({ background }) => background),
+		).toEqual([
+			'--bs-body-bg',
+			'--bs-tertiary-bg',
+			'--bs-secondary-bg',
+			...THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`),
+		])
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ foreground: '--bs-info', background: '--bs-body-bg' }),
 		)
-		expect(rows).toHaveLength(133)
+		expect(rows).toHaveLength(144)
+		// The navbar ink is the color Bootstrap paints a navbar link with, beside an opaque control.
+		const adopted = adoptSheet(bootstrap)
+		teardown.add(() => adopted.release())
+		const fixture = render(`
+			<nav class="navbar"><ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#harbor">Harbor</a></li></ul></nav>
+			<span style="color: ${requireValue(translucent[0]).ink}">Harbor</span>
+			<span style="color: var(--bs-emphasis-color)">Harbor</span>
+		`)
+		teardown.add(() => fixture.remove())
+		const [link, ink, opaque] = [
+			fixture.querySelector('.nav-link'),
+			...fixture.querySelectorAll('span'),
+		].map((element) => getComputedStyle(requireValue(element)).color)
+		expect(ink).toBe(link)
+		expect(opaque).not.toBe(link)
 	})
 })

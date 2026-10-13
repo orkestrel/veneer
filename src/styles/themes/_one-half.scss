@@ -85,6 +85,9 @@ $hues: (
 );
 $neutral: ('light', 'dark');
 
+// Bootstrap 5.3.8 paints navbar links and text with the emphasis color at this opacity.
+$navbar-alpha: 0.65;
+
 $maps: ();
 @each $mode, $rule in $modes {
 	$palette: require-key($rule, 'palette', 'The #{$mode} mode');
@@ -100,6 +103,9 @@ $maps: ();
 		$text: list.append($text, ($surface 4.5), $separator: comma);
 	}
 	$border-amount: require-key($rule, 'border-subtle', 'The #{$mode} mode');
+	// Bootstrap's own light emphasis is black, so its translucent navbar ink reads; this emphasis
+	// steps away from the foreground until that ink reads on the three text surfaces.
+	$emphasis-color: step('--bs-emphasis-color', $foreground, $away, $text, $navbar-alpha);
 
 	$fills: ();
 	$companions: ();
@@ -151,7 +157,7 @@ $maps: ();
 				'--bs-#{$key}-border-subtle',
 				blend($hue, $body, $border-amount),
 				$body,
-				(($foreground 4.5),)
+				(($emphasis-color 4.5),)
 			)
 		);
 		$outline: $emphasis;
@@ -177,7 +183,7 @@ $maps: ();
 		);
 	}
 
-	// The foreground is the scheme's own; it is checked on every neutral surface, not stepped.
+	// The foreground is the scheme's own; it and the emphasis are checked on every neutral surface.
 	@each $surface
 			in list.join(
 				$surfaces,
@@ -189,6 +195,12 @@ $maps: ();
 			)
 	{
 		$checked: require-contrast('--bs-body-color', $foreground, $surface, 4.5);
+		$checked: require-contrast('--bs-emphasis-color', $emphasis-color, $surface, 4.5);
+	}
+	// Code sits inside alerts and subtle cards, so it reads on every subtle surface too.
+	$code-bars: $text;
+	@each $subtle in map.values($subtles) {
+		$code-bars: list.append($code-bars, ($subtle 4.5), $separator: comma);
 	}
 	$checked: require-contrast('--bs-highlight-color', $foreground, $selection, 4.5);
 
@@ -250,8 +262,8 @@ $maps: ();
 			'--bs-body-color-rgb': channels($foreground),
 			'--bs-body-bg': $body,
 			'--bs-body-bg-rgb': channels($body),
-			'--bs-emphasis-color': $foreground,
-			'--bs-emphasis-color-rgb': channels($foreground),
+			'--bs-emphasis-color': $emphasis-color,
+			'--bs-emphasis-color-rgb': channels($emphasis-color),
 			'--bs-secondary-color': $secondary-color,
 			'--bs-secondary-color-rgb': channels($secondary-color),
 			'--bs-secondary-bg': $secondary-bg,
@@ -264,7 +276,7 @@ $maps: ();
 			'--bs-link-color-rgb': channels($link),
 			'--bs-link-hover-color': $link-hover,
 			'--bs-link-hover-color-rgb': channels($link-hover),
-			'--bs-code-color': step('--bs-code-color', $purple, $away, $text),
+			'--bs-code-color': step('--bs-code-color', $purple, $away, $code-bars),
 			'--bs-highlight-color': $foreground,
 			'--bs-highlight-bg': $selection,
 			'--bs-border-color':

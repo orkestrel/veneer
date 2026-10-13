@@ -2826,11 +2826,19 @@ error that names the token, its ratio, and the bar.
 - An emphasis token steps until it reads at 4.5:1 on the body, tertiary, and secondary surfaces and
   on its own subtle surface. The secondary color, `--bs-gray-600`, the link, and the code color step
   until they read at 4.5:1 on those three surfaces, and the link hover color moves a further 20%.
+  The code color also reads at 4.5:1 on every `--bs-KEY-bg-subtle` surface, because code sits inside
+  alerts and subtle cards.
+- The emphasis color steps the foreground until its ink at 65% opacity reads at 4.5:1 on the body,
+  tertiary, and secondary surfaces, because Bootstrap paints navbar links and text with
+  `rgba(var(--bs-emphasis-color-rgb), 0.65)`. One Half's emphasis is therefore darker than its body
+  text in light, as Bootstrap's own black emphasis is, and in dark it stays the foreground, whose
+  navbar ink already reads at that bar.
 - The tertiary color steps the comment gray until it reads at Bootstrap's own tertiary ratio on the
   body, 3.12:1 in light and 4.09:1 in dark, because Bootstrap's tertiary text doesn't reach 4.5:1
   either.
 - The body color is the scheme's foreground, checked at 4.5:1 on the three surfaces and on every
-  neutral subtle surface, and the highlight pairs it with the selection color.
+  neutral subtle surface, as the emphasis color is, and the highlight pairs it with the selection
+  color.
 - The valid and invalid colors are the success and danger fills in light and their emphasis colors
   in dark, as Bootstrap maps them. The focus border steps the blue until it reads at 3:1 on the body,
   the focus ring is that border at 25% opacity, and the pressed range thumb mixes 70% white into the
@@ -2845,31 +2853,32 @@ on it; the One Half Dark body allows such a fill at most 3.11:1 against it. The 
 the text, link, focus, info, and warning colors.
 
 The following table lists the One Half fills and text tokens, each with the lowest ratio it reads
-over the surfaces its bar names:
+over the surfaces its bar names. The emphasis row reads its navbar ink, composited over the surface:
 
-| Token                          | One Half Light | Lowest ratio                     | One Half Dark | Lowest ratio                       |
-| ------------------------------ | -------------- | -------------------------------- | ------------- | ---------------------------------- |
-| `--bs-body-color`              | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`    | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`     |
-| `--bs-secondary-color`         | `#606164`      | 4.92 on `--bs-secondary-bg`      | `#a2aab7`     | 4.73 on `--bs-secondary-bg`        |
-| `--bs-tertiary-color`          | `#88898e`      | 3.34 on `--bs-body-bg`           | `#8d929b`     | 4.48 on `--bs-body-bg`             |
-| `--bs-link-color`              | `#016a96`      | 4.76 on `--bs-secondary-bg`      | `#61afef`     | 4.69 on `--bs-secondary-bg`        |
-| `--bs-code-color`              | `#a626a4`      | 4.85 on `--bs-secondary-bg`      | `#d193e4`     | 4.75 on `--bs-secondary-bg`        |
-| `--bs-primary`                 | `#0177a9`      | 4.78 on `--bs-body-bg`           | `#447aa7`     | 3.06 on `--bs-body-bg`             |
-| `--bs-secondary`               | `#707175`      | 4.67 on `--bs-body-bg`           | `#6d7480`     | 4.71 with a white label            |
-| `--bs-success`                 | `#40813f`      | 4.54 on `--bs-body-bg`           | `#5b7549`     | 5.14 with a white label            |
-| `--bs-info`                    | `#0997b3`      | 6.09 with a black label          | `#56b6c2`     | 8.87 with a black label            |
-| `--bs-warning`                 | `#c18401`      | 6.57 with a black label          | `#e5c07b`     | 12.16 with a black label           |
-| `--bs-danger`                  | `#c2493e`      | 4.66 on `--bs-body-bg`           | `#b3565e`     | 4.76 with a white label            |
-| `--bs-light`                   | `#fafafa`      | 20.12 with a black label         | `#dcdfe4`     | 15.72 with a black label           |
-| `--bs-dark`                    | `#383a42`      | 11.34 with a white label         | `#282c34`     | 14.00 with a white label           |
-| `--bs-primary-text-emphasis`   | `#01638d`      | 4.91 on `--bs-primary-bg-subtle` | `#71b7f1`     | 4.51 on `--bs-primary-bg-subtle`   |
-| `--bs-secondary-text-emphasis` | `#606164`      | 4.92 on `--bs-secondary-bg`      | `#a7afbb`     | 4.56 on `--bs-secondary-bg-subtle` |
-| `--bs-success-text-emphasis`   | `#387137`      | 4.59 on `--bs-success-bg-subtle` | `#98c379`     | 4.60 on `--bs-success-bg-subtle`   |
-| `--bs-info-text-emphasis`      | `#066a7d`      | 4.77 on `--bs-info-bg-subtle`    | `#6fc1cb`     | 4.68 on `--bs-info-bg-subtle`      |
-| `--bs-warning-text-emphasis`   | `#875c01`      | 4.60 on `--bs-warning-bg-subtle` | `#e5c07b`     | 5.10 on `--bs-warning-bg-subtle`   |
-| `--bs-danger-text-emphasis`    | `#a03c33`      | 4.96 on `--bs-danger-bg-subtle`  | `#e89198`     | 4.52 on `--bs-danger-bg-subtle`    |
-| `--bs-light-text-emphasis`     | `#646464`      | 4.70 on `--bs-secondary-bg`      | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`     |
-| `--bs-dark-text-emphasis`      | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`    | `#a9abae`     | 4.82 on `--bs-secondary-bg`        |
+| Token                          | One Half Light | Lowest ratio                                | One Half Dark | Lowest ratio                                |
+| ------------------------------ | -------------- | ------------------------------------------- | ------------- | ------------------------------------------- |
+| `--bs-body-color`              | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`               | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`              |
+| `--bs-emphasis-color`          | `#1f2024`      | 4.63 at 0.65 opacity on `--bs-secondary-bg` | `#dcdfe4`     | 4.53 at 0.65 opacity on `--bs-secondary-bg` |
+| `--bs-secondary-color`         | `#606164`      | 4.92 on `--bs-secondary-bg`                 | `#a2aab7`     | 4.73 on `--bs-secondary-bg`                 |
+| `--bs-tertiary-color`          | `#88898e`      | 3.34 on `--bs-body-bg`                      | `#8d929b`     | 4.48 on `--bs-body-bg`                      |
+| `--bs-link-color`              | `#016a96`      | 4.76 on `--bs-secondary-bg`                 | `#61afef`     | 4.69 on `--bs-secondary-bg`                 |
+| `--bs-code-color`              | `#952294`      | 4.82 on `--bs-dark-bg-subtle`               | `#e0b5ec`     | 4.63 on `--bs-light-bg-subtle`              |
+| `--bs-primary`                 | `#0177a9`      | 4.78 on `--bs-body-bg`                      | `#447aa7`     | 3.06 on `--bs-body-bg`                      |
+| `--bs-secondary`               | `#707175`      | 4.67 on `--bs-body-bg`                      | `#6d7480`     | 4.71 with a white label                     |
+| `--bs-success`                 | `#40813f`      | 4.54 on `--bs-body-bg`                      | `#5b7549`     | 5.14 with a white label                     |
+| `--bs-info`                    | `#0997b3`      | 6.09 with a black label                     | `#56b6c2`     | 8.87 with a black label                     |
+| `--bs-warning`                 | `#c18401`      | 6.57 with a black label                     | `#e5c07b`     | 12.16 with a black label                    |
+| `--bs-danger`                  | `#c2493e`      | 4.66 on `--bs-body-bg`                      | `#b3565e`     | 4.76 with a white label                     |
+| `--bs-light`                   | `#fafafa`      | 20.12 with a black label                    | `#dcdfe4`     | 15.72 with a black label                    |
+| `--bs-dark`                    | `#383a42`      | 11.34 with a white label                    | `#282c34`     | 14.00 with a white label                    |
+| `--bs-primary-text-emphasis`   | `#01638d`      | 4.91 on `--bs-primary-bg-subtle`            | `#71b7f1`     | 4.51 on `--bs-primary-bg-subtle`            |
+| `--bs-secondary-text-emphasis` | `#606164`      | 4.92 on `--bs-secondary-bg`                 | `#a7afbb`     | 4.56 on `--bs-secondary-bg-subtle`          |
+| `--bs-success-text-emphasis`   | `#387137`      | 4.59 on `--bs-success-bg-subtle`            | `#98c379`     | 4.60 on `--bs-success-bg-subtle`            |
+| `--bs-info-text-emphasis`      | `#066a7d`      | 4.77 on `--bs-info-bg-subtle`               | `#6fc1cb`     | 4.68 on `--bs-info-bg-subtle`               |
+| `--bs-warning-text-emphasis`   | `#875c01`      | 4.60 on `--bs-warning-bg-subtle`            | `#e5c07b`     | 5.10 on `--bs-warning-bg-subtle`            |
+| `--bs-danger-text-emphasis`    | `#a03c33`      | 4.96 on `--bs-danger-bg-subtle`             | `#e89198`     | 4.52 on `--bs-danger-bg-subtle`             |
+| `--bs-light-text-emphasis`     | `#646464`      | 4.70 on `--bs-secondary-bg`                 | `#dcdfe4`     | 6.06 on `--bs-light-bg-subtle`              |
+| `--bs-dark-text-emphasis`      | `#383a42`      | 7.64 on `--bs-dark-bg-subtle`               | `#a9abae`     | 4.82 on `--bs-secondary-bg`                 |
 
 The `applies One Half's light and dark maps from the derived fixture, beside an element outside the pack`
 case reads every declaration against a fixture that an independent reader derives from the same

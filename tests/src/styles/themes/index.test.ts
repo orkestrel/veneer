@@ -156,16 +156,17 @@ describe('theme packs', () => {
 		let measured = 0
 		for (const [index, mode] of (['light', 'dark'] as const).entries()) {
 			const root = requireValue(fixture.children[index])
-			for (const { modes, foreground, background, bar } of rows) {
+			for (const { modes, foreground, ink, background, bar } of rows) {
 				if (!modes.includes(mode)) continue
 				const probe = render(
-					`<span style="color: var(${foreground}); background-color: var(${background})">Harbor</span>`,
+					`<span style="color: ${ink}; background-color: var(${background})">Harbor</span>`,
 				)
 				root.append(probe)
 				const ratio = readContrast(requireValue(probe.firstElementChild))
 				probe.remove()
 				measured += 1
-				if (ratio < bar) missed.push(`${mode} ${foreground} on ${background}: ${ratio.toFixed(2)}`)
+				if (ratio < bar)
+					missed.push(`${mode} ${foreground} as ${ink} on ${background}: ${ratio.toFixed(2)}`)
 			}
 			for (const bar of [4.5, 3]) {
 				const control = buildContrast(bar)
@@ -186,6 +187,24 @@ describe('theme packs', () => {
 		requireValue(fixture.firstElementChild).append(raw)
 		expect(readContrast(requireValue(raw.firstElementChild))).toBeLessThan(4.5)
 		raw.remove()
+		// The foreground as the navbar's ink and the pre-bar code color on the dark info surface fall
+		// under the bar, where the same foreground painted opaque clears it.
+		const [lightRoot, darkRoot] = Array.from(fixture.children)
+		const controls = render(`
+			<span style="color: rgba(56, 58, 66, 0.65); background-color: var(--bs-tertiary-bg)">Harbor</span>
+			<span style="color: #383a42; background-color: var(--bs-tertiary-bg)">Harbor</span>
+		`)
+		requireValue(lightRoot).append(controls)
+		const [translucent, opaque] = Array.from(controls.children)
+		expect(readContrast(requireValue(translucent))).toBeLessThan(4.5)
+		expect(readContrast(requireValue(opaque))).toBeGreaterThanOrEqual(4.5)
+		controls.remove()
+		const code = render(
+			'<span style="color: #d193e4; background-color: var(--bs-info-bg-subtle)">Harbor</span>',
+		)
+		requireValue(darkRoot).append(code)
+		expect(readContrast(requireValue(code.firstElementChild))).toBeLessThan(4.5)
+		code.remove()
 	})
 
 	it.each([false, true])(

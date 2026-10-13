@@ -898,6 +898,22 @@ describe('styles paint tokens', () => {
 		)
 	})
 
+	it('steps a translucent ink by its composite over each surface and refuses one no step clears', () => {
+		const probe = (bars: string, alpha: string) =>
+			compileEntry(
+				`@use 'src/styles/mixins' as *; .probe { --probe: #{step('--bs-emphasis-color', #383a42, #000, ${bars}, ${alpha})}; }`,
+			)
+		expect(probe('((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))', '0.65')).toContain(
+			'--probe: #1f2024;',
+		)
+		expect(probe('((#fafafa 4.5), (#f0f0f0 4.5), (#e5e5e5 4.5))', '1')).toContain(
+			'--probe: #383a42;',
+		)
+		expect(() => probe('((#808080 4.5),)', '0.65')).toThrow(
+			'--bs-emphasis-color: no 5% step of #383a42 toward #000 clears its bars',
+		)
+	})
+
 	it('emits the paint roots only while the switch is on', () => {
 		const off = compileEntry("@use 'src/styles/tokens' with ($defaults: false);")
 		expect(off.trim()).toBe(LAYER_STATEMENT)

@@ -80,19 +80,29 @@ $defaults: true !default;
 	@return $best;
 }
 
+// Returns the ratio an ink painted at the opacity reads on an opaque surface. A translucent ink
+// composites over the surface first, unrounded, as a browser paints it and as the contrast reader
+// measures it.
+@function composite-ratio($ink, $surface, $alpha) {
+	@if $alpha < 1 {
+		@return contrast-ratio(color.mix($ink, $surface, $alpha * 100%, $method: rgb), $surface);
+	}
+	@return contrast-ratio($ink, $surface);
+}
+
 // Returns the smallest 5% blend of the color toward the target that reads at every bar, each bar a
 // pair of a surface and a ratio, and stops the compile naming the token and the closest step when
-// no step does.
-@function step($token, $color, $target, $bars) {
+// no step does. An opacity under 1 measures the color as an ink painted at that opacity.
+@function step($token, $color, $target, $bars, $alpha: 1) {
 	$closest: null;
 	$margin: 0;
 	$miss: null;
 	@for $index from 0 through 20 {
 		$candidate: blend($target, $color, $index * 5%);
 		$worst: list.nth($bars, 1);
-		$least: math.div(contrast-ratio($candidate, list.nth($worst, 1)), list.nth($worst, 2));
+		$least: math.div(composite-ratio($candidate, list.nth($worst, 1), $alpha), list.nth($worst, 2));
 		@each $surface, $bar in $bars {
-			$share: math.div(contrast-ratio($candidate, $surface), $bar);
+			$share: math.div(composite-ratio($candidate, $surface, $alpha), $bar);
 			@if $share < $least {
 				$least: $share;
 				$worst: ($surface, $bar);
@@ -109,7 +119,7 @@ $defaults: true !default;
 	}
 	$surface: list.nth($miss, 1);
 	$bar: list.nth($miss, 2);
-	@error '#{$token}: no 5% step of #{$color} toward #{$target} clears its bars; the closest, #{$closest}, reads #{format-ratio(contrast-ratio($closest, $surface))}:1 on #{$surface}, under #{$bar}:1';
+	@error '#{$token}: no 5% step of #{$color} toward #{$target} clears its bars; the closest, #{$closest}, reads #{format-ratio(composite-ratio($closest, $surface, $alpha))}:1 on #{$surface}, under #{$bar}:1';
 }
 
 // Bootstrap 5.3.8's button-variant arithmetic over one fill: hover and press move the fill toward the

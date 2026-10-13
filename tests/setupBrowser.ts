@@ -866,6 +866,7 @@ export const SWEEP_EXCLUSIONS = [
 	'[hidden]',
 	'[aria-hidden="true"]',
 	'.visually-hidden',
+	'.visually-hidden-focusable:not(:focus):not(:focus-within)',
 	':disabled',
 	'[aria-disabled="true"]',
 	'.disabled',
@@ -1209,13 +1210,14 @@ export function readEdgeContrast(): number {
 export async function openContents(): Promise<void> {
 	if (
 		innerWidth >= 992 &&
-		document.querySelector('.workbench')?.getAttribute('data-workbench-area') === 'examples'
+		document.querySelector('[data-workbench]')?.getAttribute('data-workbench-area') === 'examples'
 	) {
 		await page.getByRole('banner').getByRole('link', { name: 'Reference', exact: true }).click()
 		await waitForCondition(
 			'Reference navigation becomes visible',
 			() =>
-				document.querySelector('.workbench')?.getAttribute('data-workbench-area') === 'reference',
+				document.querySelector('[data-workbench]')?.getAttribute('data-workbench-area') ===
+				'reference',
 			COMPONENT_WAIT,
 		)
 	}
