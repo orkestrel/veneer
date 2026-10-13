@@ -2277,6 +2277,54 @@ describe('Showcase', () => {
 })
 
 describe('Go to', () => {
+	it('dismisses Go to on Back before focusing the arriving page heading', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const showcase = new Showcase(document)
+		try {
+			await page.viewport(1280, 800)
+			history.replaceState(null, '', '#dispatch')
+			showcase.start()
+			await showcase.ready
+			await page
+				.getByRole('navigation', { name: 'Pages', exact: true })
+				.getByRole('link', { name: 'Mail', exact: true })
+				.click()
+			await waitForCondition(
+				'the Mail heading receives focus',
+				() => document.activeElement?.id === 'mail-title',
+				COMPONENT_WAIT,
+			)
+			await openGoTo(false)
+			// Control: dismissal without navigation releases the dialog and keeps the page.
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape dismisses Go to without departing Mail',
+				() => countDialogs('Go to') === 0,
+				COMPONENT_WAIT,
+			)
+			expect(location.hash).toBe('#mail')
+			expect(collectOverlays()).toEqual([])
+			await openGoTo(false)
+			expect(countDialogs('Go to')).toBe(1)
+			history.back()
+			await waitForCondition(
+				'Back restores the Dispatch page',
+				() => location.hash === '#dispatch' && document.title === `Dispatch · ${TITLE}`,
+				COMPONENT_WAIT,
+			)
+			await waitForCondition(
+				'page departure dismisses Go to',
+				() => countDialogs('Go to') === 0,
+				COMPONENT_WAIT,
+			)
+			expect(collectOverlays()).toEqual([])
+			expect(document.activeElement?.id).toBe('dispatch-title')
+		} finally {
+			showcase.destroy()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('opens Go to from the header button and Control+K and lands on the chosen destination with its heading focused', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)

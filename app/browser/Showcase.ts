@@ -554,6 +554,13 @@ export class Showcase {
 	}
 
 	async #leave(screen: HTMLElement, signal: AbortSignal): Promise<boolean> {
+		// The shell's Go to palette lives beside the screens, so a departure the palette did not
+		// start (Back, Forward, a typed hash) dismisses it before the arriving heading takes focus.
+		if (
+			this.#palette !== undefined &&
+			!(await this.#dismiss(this.#palette.modal, MODAL_EVENTS.open, MODAL_EVENTS.close, signal))
+		)
+			return false
 		const registry = new Registry(this.#document)
 		for (const element of screen.querySelectorAll<HTMLElement>('*')) {
 			const dropdown = registry.component(createDropdownPlugin(), element)
