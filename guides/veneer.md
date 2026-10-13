@@ -2358,7 +2358,7 @@ pointer.
 The engine filters typed text from an `input` listener on the window that reads only its own input,
 so a form binding's document listener reads the keystroke before the filter writes `hidden`. The
 `@orkestrel/form` binding repaints its stored values when an attribute it observes changes, so a
-filter that ran first would erase the character just typed; the
+filter that ran first would erase the character the person typed last; the
 `writes the value through insertReplacementText input and change events the form binding reads`
 case pins the order. With `automatic`, the first visible enabled option stays active after every
 filter; otherwise typing clears the active option. The `show` handler decides whether typed text
@@ -3422,156 +3422,31 @@ statement before it imports anything; see
 
 ## Showcase
 
-The browser showcase opens on Overview with “Bootstrap. Put to work.” and the actual Board.
-An empty hash or `#overview` shows that opening; `#board` shows the same mounted Board without it.
-Settings, Records, Workspace, Files, Reference, and each retained reference section have focused destinations.
-Board and Records hold sample data for one page session. Settings saves real workspace preferences
-on this device through versioned IndexedDB. The built Bootstrap and Veneer sheets precede the
-app-owned workbench stylesheet, which treats the app shell and tasks while published specimens
-retain their own cascade. See [design decisions](../DESIGN.md) and the
+The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
+and engine. It opens on Overview with “Bootstrap. Put to work.” and the actual Board. An empty hash
+or `#overview` shows that opening; `#board` shows the same mounted Board without it. Five examples
+(Board, Settings, Records, Files, and Workspace), six pages for Harborline, a fictional freight
+dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
+retained reference section have focused destinations. Settings saves real workspace preferences on
+this device through versioned IndexedDB; every other example and every page holds sample data for
+one page session. See [design decisions](../DESIGN.md) and the
 [behavior contract](../UX-CONTRACT.md) for composition and ownership.
 
-Board's Plan a release task retains card identity through a shared synchronous Drag commit,
-cross-column moves, empty targets, keyboard movement, and Order and Stage buttons. Labelled native
-checkboxes select cards within one stage; checking a card in another stage replaces the selection.
-Clear selection removes it. A selected anchor moves the ordered group; an unselected anchor moves
-alone. Checked identities survive accepted transfers. Previous/Next cross the selected span and
-First/Last compact it at an edge. Column counts derive from accepted cards; disabled boundary
-commands remain visible. Group feedback reports the accepted card count, stage, and occupied
-positions; interrupted movement requests a position check and retry. Add and Edit use the
-Bootstrap modal. Settings' Workspace preferences task borrows a Form document through its native
-binding. Form owns values, validation, touched and dirty state, reset, and submitted receipts;
-Settings owns device persistence and acknowledges a receipt only after its readwrite transaction
-completes. Concurrent revision conflicts preserve the draft and offer Reload saved preferences;
-newer edits made during Save stay dirty. If initial storage access fails, Settings opens an editable
-default Form, disables Save, and reports that changes cannot be saved and will be lost when the
-page closes. Typing and Discard retain that status. Retry checks storage with the fields editable
-and Save, Retry, and Discard disabled. A successful Retry adopts saved values for a pristine draft;
-for a dirty draft it preserves the latest edits, cleared answers, and touched feedback against the
-loaded baseline without acknowledging a save. Reload explicitly replaces the draft. Malformed
-stored preferences remain protected until Reset saved preferences; recovery preserves an existing
-fallback draft. A failed save retains its draft and Retry submits its current values.
-Records' Review the work task delegates row data, sorting,
-filtering, selection, expansion, and pagination to Table managers. Stable record IDs remain visible,
-and selection persists across pages. Bulk review updates the session rows and enables Undo;
-Reset example restores the sample.
-
-Workspace at `#workspace` composes `@orkestrel/workspace` saved text and a Form draft for one
-page session through the app-private Documents class. It starts with release-notes.txt,
-accessibility-checklist.txt, and handoff.txt. New document opens a Bootstrap modal with an editable
-unused `untitled-N.txt` name. Names are trimmed, nonblank, case-sensitive session keys without
-slash or backslash. Create and Rename document refuse collisions before writing or moving.
-Remove document confirms the selected name and saved-text loss, then selects the nearest
-surviving document or exposes New document when none remain.
-
-Save changes writes the submitted Form receipt synchronously, verifies saved text, and accepts
-that receipt as the baseline. Empty text is valid. A failure keeps the draft and offers the same
-Save changes action for retry; a later edit stays dirty if it occurs during the write. Discard
-changes restores the last acknowledged text. Dirty or preparing drafts withhold choosing another
-document, creating, renaming, and removing; Workspace status explains Save/Discard recovery.
-Contents navigation retains the mounted draft. Closing or reloading the page clears the session.
-There is no filesystem, directory, binary import, or persistence binding.
-
-Find in saved text performs literal case-insensitive content search through Workspace, excluding
-names and unsaved edits. Repeated matches appear as one document in insertion order. Search waits
-for composition to end; Clear saved-text search restores the list immediately. A filtered-out
-selected document keeps its editor. Successful create, rename, and removal clear the query.
-Workspace uses `row g-4` with `col-12 col-lg-4` navigation and `col-12 col-lg-8` editing. It stacks
-below lg and retains page scrolling. Document navigation wraps names and scrolls within a 28rem
-maximum height; the textarea starts at 14 rows, and Expand editor changes it to 28 rows until
-Reduce editor restores it. Pane resizing remains in Files. See the
-[Documents proofs](../tests/app/browser/Documents.test.ts).
-
-Workspace `0.0.12` is an exact development dependency consumed only by the application; Veneer
-publishes no Workspace wrapper. Retained Form, Table, and Test local candidates establish local
-integration only. Registry reproduction and publication remain separate work.
-
-Files composes Intake and Splitter in a full-width destination. Add files is a visible native
-multiple file input for PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch.
-The application vetoes a valid batch when adding it would exceed 10 held files. Every rejected
-batch adds no files and reports its validation issues in Files status. When an indexed unreadable
-drop entry breaks filename correspondence, per-file constraints use an unnamed subject; picker
-and wholly readable drop batches retain filenames. Issue order and Add files recovery remain intact.
-Empty changes preserve
-the list and status. File references stay on this page; reloading, resetting, or final destruction
-clears the list. There is no upload, storage, content read, object URL, or preview processing.
-
-Each attachment has a stable page-session identity, so equal filenames coexist. Native selector
-buttons expose pressed state; independently named Remove buttons identify both the filename and
-identity. Metadata shows the filename, declared type or Unknown, byte size with a readable unit,
-and last-modified time as text. Declared type is native metadata, not inspected content. Removing
-the selection chooses the nearest surviving neighbor and focuses its selector. Removing the last
-file and Reset files return focus to Add files.
-
-The list and details use direct primary, separator, and secondary anatomy. File list size is the
-separator's accessible name. Expanded list size starts at 45%, with 25–70% bounds and a 5% step.
-Smaller list and Larger list call the engine API. They retain focus at bounds through Bootstrap's
-disabled treatment and aria-disabled, with guarded actions; collapse and active dragging disable
-them through that same path. Hide list and Show list remain outside the collapsing pane. Reset
-files clears attachments and restores the expanded 45% ratio. During a captured drag, Reset files
-destroys and recreates the application-owned splitter on the same axis before restoring the empty
-list and Add files focus. A late release from the retired capture changes no pane state.
-
-Below Bootstrap md, the engine's vertical option stacks the panes. Media-query changes recreate
-only the splitter, preserve its last expanded ratio and collapse state, and retain attachments,
-selection, and input focus. Reconciliation needing visible geometry waits until the destination
-is shown. Engine teardown cancels capture before recreation. A bounded pane viewport and padded
-scrollable content children supply application geometry; pane wrappers retain the library's zero
-padding and border contract. The app browser barrel exposes the Files composition, Attachment
-contract, FILES_TEMPLATE, FILE_LIMITS, FILE_PANES, and the metadata/refusal description helpers.
-Files.reveal reconciles visible axis changes; Files.destroy releases its local and engine ownership.
-See the [Files proofs](../tests/app/browser/Files.test.ts).
-
-The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise
-settles after device preferences load or report a visible load error. Teardown releases child
-bindings before their application-owned documents. A persisted pagehide retains the composition.
-Native hash links, repeated links, and Back/Forward select mounted destinations without recreating
-their models. Board order, Settings drafts and pending receipts, and Records filters, selection,
-and details survive in-app navigation. Workspace retains its saved text, selected editor, search,
-and draft. Files retains its list, selection, ratio, and collapse state.
-Inactive outer wrappers use `hidden` to withhold their
-rendering, accessibility, and Tab stops. The destination title precedes “Veneer showcase” in the
-document title. Section-local anchors reveal their owning destination; the skip link focuses the
-active main region without changing routes. Unknown or malformed fragments show Destination not
-found with Overview and Reference recovery links. Every reference hash, specimen, and utility
-family remains reachable in the searchable Contents.
-
-Before hiding a departing owner, Showcase dismisses its live dropdown, modal, offcanvas, toast,
-tooltip, and popover through their public controllers. A refused dismissal retains the owner and
-restores its committed fragment. Reference releases acquired fullscreen and wake resources before
-departure, pauses cycling carousels while hidden, and refreshes Scrollspy on reveal. Superseded
-arrivals cannot apply their focus change. See the
-[navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
-fullscreen, and offscreen-save cases. The redesign, grouped movement, and Workspace composition
-are locally accepted through independent review, native journeys, ordinary-project verification,
-and rebuilt standalone pages. See the dated [acceptance evidence](../AUDIT.md)
-for the failed invocations, passing recovery, and physical-input limits. Registry publication
-remains deferred.
-
-The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
-Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
-The `SECTIONS` constant declares their complete retained section population. J3 traverses those
-destinations through Contents, reads their headings and specimens, and compares the visited set
-with that declaration; the Matrix family retains the registry census.
-
-Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
-class and each figure the `flex-fill` class. The
-`%s shows every class it owns and only admitted classes` case reads every specimen figure's
-`card flex-fill mb-0` classes inside a `col d-flex` column; see the
-[section proofs](../tests/app/browser/sections/integration.test.ts).
-Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
-two classes and never inside one, as the
-`lists each caption class as its own unbreakable token in every figure` case pins; see the
-[factory proofs](../tests/app/browser/factories.test.ts). Value tokens in matrices and in the engine
-table take the caption's `text-body-secondary` tone. A white, light, black, or dark color token
-renders on a fixed frame of the opposite tone, so it shows in both color modes, as the
-`keeps the licensed light, white, dark, and black text frames readable in the %s color mode` case measures. In every variant, the
-J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
-above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
-
-A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
-and those specimens carry no width class, because a `vstack` child takes the full width; a card
-body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes.
+The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, and themes
+sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`,
+in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
+Veneer class such as `drag-primary` or `level`, the carousel's `UNDECLARED_CLASS_NAMES.slide`
+marker, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
+attributes: the root `[data-workbench]`, the banner `[data-workbench-banner]`, the body container
+`[data-workbench-body]`, each destination's `[data-workbench-screen]`, each example or page stage's
+`[data-workbench-stage]`, and each page's `[data-workbench-frame]`. The
+`mounts three ordered sheets without app rules or root inline geometry` case reads the three
+sheets in that order with no app rule and no root inline style; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). The
+`carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids`
+case reads the mounted shell's classes; see the [factory proofs](../tests/app/browser/factories.test.ts).
+Where stock classes fall short, the page composes the nearest stock answer, and the Next section of
+the [roadmap](../ROADMAP.md) records the need as a numbered library gap.
 
 Build the package before the page, because the page reads the built Bootstrap sheet:
 
@@ -3585,43 +3460,69 @@ the page with the stamp line omitted, so you can recompute it from the page alon
 
 ### Header
 
-The fixed banner holds the Overview brand link, the Light and Dark choices, the One Half choice,
-and the narrow-screen Contents button on one row. From `md`, its Overview, Examples, and Reference links appear; Examples targets
-Board. From `md`, the Go to button joins the row before Contents and opens the Go to palette; below
-`md` it isn't rendered, so the 390 px row keeps its room, and the Contents drawer is the route.
-The color mode buttons repaint Go to with the same outline variant as the other banner buttons.
-Exact destination links receive `aria-current="location"`.
-Bootstrap supplies its outline, hover, pressed, and focus states. ResizeObserver writes the
-rendered header height to the root's `--workbench-header` token. App CSS consumes that value for
-anchor clearance and the wide sidebar's position and maximum height. Destroy restores the previous
-root attributes and inline style.
+The banner is `header[data-workbench-banner].fixed-top.bg-body.border-bottom`, so Bootstrap's
+fixed z-index of 1030 holds it above every sticky element, which Bootstrap stacks at 1020. Its bar
+holds the skip link first, then the Overview brand link with the Bootstrap version pill from `lg`,
+the Primary navigation from `md`, the Color mode group with Light and Dark, the Theme group with One
+Half, the Go to button from `md`, the Contents button below `lg`, and the visually hidden
+`Showcase state` status. Its only `.btn` elements are Light, Dark, One Half, Go to, and Contents,
+and a color mode press repaints each of them with that mode's outline variant, `btn-outline-dark`
+or `btn-outline-light`. Bootstrap supplies their hover, pressed, and focus states. The bar carries
+`py-1 py-md-0`, so the banner is 43 px tall from `md` and a 40 px row below it; at 390 px the
+brand, Light, Dark, One Half, and Contents share that one row.
+
+The Primary navigation's Overview, Examples, Pages, and Reference links open `#overview`,
+`#board`, `#dispatch`, and `#reference`. The exact destination link reads
+`aria-current="location"`, and the link of the area that holds the destination reads
+`aria-current="true"` and carries `active`. The Examples switcher shows only on examples and the
+Pages switcher only on pages, as the
+`marks exact destinations and containing areas while showing only their switcher` case reads. The
+`keeps the fixed banner above rail and page layers after scrolling at %i` case scrolls Buttons,
+Clearfix, Dispatch, and Article at 1280 and 992 px and hit-tests every theme button and the banner
+over each column, and the `keeps the compact sticky header within its bounds at narrow and wide viewports`
+case reads the banner's height; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+Destroy restores the previous root attributes and inline style.
 
 ### Contents
 
-One searchable navigation includes Overview, Board, Settings, Records, Workspace, Files, Reference, and every
-retained reference section. Task destinations also expose their example links and links into the
-reference. The Files link includes the visible hint Resizable and collapsible panes, so searches
-for panes, resizable, or collapsible find that destination. Its heading, example link, and `#files`
-hash keep the Files name.
-Find a section filters only the navigation; Clear restores it and returns focus to the field. The
+One searchable navigation lists the Examples group (Overview, Board, Settings, Records, Files,
+Workspace, and Reference), the Pages group with the six pages in order, and every reference group
+with its retained sections. The Files link includes the visible hint Resizable and collapsible
+panes, so searches for panes, resizable, or collapsible find that destination. Its heading, example
+link, and `#files` hash keep the Files name.
+Find a section filters only the navigation; Clear, a `btn btn-secondary`, restores it and returns
+focus to the field. The
 filter matches a link's text through `computeMatch`, the engine's listbox matcher: it folds case and
 accents and matches when every word of the query occurs in any order, so `panes resizable` finds
 Files as `resizable panes` does. The field declares `autocomplete="off"`, `autocapitalize="none"`,
 `spellcheck="false"`, and `enterkeyhint="next"`. Enter, outside composition, moves focus to the
 first visible link, so a phone's keyboard closes over the results; with no visible link it leaves
-focus in the field. The count sentence reads `N matching sections`, and empty search results are
-announced without hiding the current task. Native hash links mark their destination with
-`aria-current="location"`. The
+focus in the field. The count sentence reads `N matching sections`, and an empty result reads
+`No matching sections. Clear your search to see all sections.` without hiding the current task.
+Native hash links mark their destination with `aria-current="location"`, and the current link
+trades `link-body-emphasis` for `active`. The
+`filters local navigation, reports no results, clears search, and marks the destination` and
 `moves focus from the Contents search to the first match on Enter and keeps Clear and the count sentence`
-case drives the field at 390 px; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+cases drive the field; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
-The same `.offcanvas-lg` panel is a real Veneer Offcanvas below 992 px and a sticky sidebar on
-reference destinations from that breakpoint. Overview and task destinations use the complete
-container width. The narrow trigger keeps the label Contents. The drawer owns its dialog role,
-focus trap, backdrop, body lock, Escape and
-dismiss controls. A link pick closes it and transfers focus to the destination section, so the
-next Tab reaches the section's first control. Crossing lg releases modal state. Focused proofs
-cover 320, 390, 991, 992, 993, and 1280 px.
+The same `div#contents-panel.offcanvas-lg.offcanvas-start` panel is a real Veneer Offcanvas below
+992 px and, from that breakpoint, a sticky rail in a `col-lg-3` column on reference destinations.
+On Overview, examples, and pages the column carries `d-lg-none` and the main column keeps the
+complete container width. From `lg` the panel is `sticky-lg-top vh-100 d-flex flex-column pt-lg-5`:
+its top 3rem is a clearance band under the banner, and its
+`offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0` body is the scroller, so the pills
+start below the banner, scroll under it, and keep `pe-3` between them and the scrollbar. The body
+row's `gy-lg-5` and the rail column's `mt-lg-0` put the band under the banner at rest, so the rail's
+first link aligns with the main content. The
+`fits the reference rail inside its padded viewport at $width × $height` case reads that geometry
+at 992 and 1280 px; see the workbench styles cases of the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+The narrow trigger keeps the label Contents. The drawer owns its dialog role, focus trap, backdrop,
+body lock, Escape, and dismiss controls. A link pick closes it and transfers focus to the
+destination section, so the next Tab reaches the section's first control. Crossing `lg` releases
+modal state, as the `opens the real responsive drawer, traps focus, dismisses it, and releases it across lg`
+case reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Go to
 
@@ -3649,10 +3550,38 @@ to five destinations chosen in this page session, most recent first. The
 `finds the same destinations as the Contents search for the same query`,
 `lists the last destination under Recent on the next open`, and
 `ignores Control+K while the Contents drawer or another dialog is open` cases drive it by keyboard
-and pointer; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The
+and pointer; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The shortcut
+refuses only while a dialog or drawer the engine holds open carries `aria-modal="true"`, so the
+reference's frozen `.modal.show` specimens drawn in flow don't block it. A departure Go to didn't
+start, such as Back, Forward, or a typed hash, dismisses it before the arriving heading takes focus,
+as the `dismisses Go to on Back before focusing the arriving page heading` case reads. The
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`
 case reads its anatomy against the Contents; see the
 [factory proofs](../tests/app/browser/factories.test.ts).
+
+The Dispatch page's own app bar carries a separate Go to menu, a Bootstrap dropdown that links to
+Mail, Accounts, and Article; it is page content, not the shell's palette.
+
+### Arrival
+
+A fresh load scrolls the current destination into place and moves no focus, so focus stays on the
+body and the destination heading takes no `tabindex`, as the
+`leaves native focus alone on a fresh #%s mount` case reads on Overview, Buttons, and Dispatch.
+Every later arrival, through a link, a repeated link, Back, or Forward, focuses the destination
+heading, so a screen reader announces the destination.
+
+An in-app arrival lands where the content starts at rest. The shell scrolls to the arrival
+carrier's document position less the larger of the banner's rendered height and the rest offset of
+the `[data-workbench-body]` container, its top margin plus its top padding. The carrier is the Examples
+switcher for an example, the Pages switcher for a page, and the destination's screen for a
+reference section, so its top reads 72 px from the viewport's top at 1280 and at 390 px, the same as
+before any scroll, as the `lands example, page, and reference carriers at their rest clearance after a viewport resize`
+case reads. The `arrives at an Overview descendant from Board with the same mounted task and header clearance`
+and `arrives at visible owner headings for closed component descendants without opening them`
+cases read a descendant fragment's arrival; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts). Keyboard focus scrolling and a native
+fragment scroll carry no `scroll-padding-top`, because no stock class writes one; that limit is
+library gap 1 in the roadmap.
 
 ### Color mode and theme
 
@@ -3665,15 +3594,391 @@ are independent: Dark keeps One Half, and One Half keeps the color mode. The sta
 Half. A storage refusal leaves the current choice usable and adds
 `This browser could not remember the choice.` An unknown stored mode selects Light, and an unknown
 stored theme selects Bootstrap's look. The showcase appends the Bootstrap, styles, and themes
-sheets in that order, so the pack retunes the root. Adaptive Bootstrap neutral tokens also supply
-app surfaces and scrollbar colors. The
+sheets in that order, so the pack retunes the root tokens, and the component paint tokens carry the
+retuned fills into Bootstrap's buttons, tables, pills, and form states; see the
+[Theme packs](#theme-packs) section for the derivation and its bars. The
 `applies One Half beside either color mode and remembers each choice on its own` case reads both
 keys, the root attributes, the body, and the brand mark across a restart against the derived One
 Half values. The `reports a refused memory and keeps the chosen look` case fills local storage
 until a one-character write throws, then reads the refusal sentence beside the applied pack. The
-`reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
-case measures Overview, every example, and every page in both modes. See the
+`reads every header button at 4.5:1 or more, pressed or not, in both color modes and both themes`
+case reads the banner's buttons under all four combinations. See the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+The contrast population is every rendered text and state mark the app authors: the shell chrome,
+the examples, the pages, figure chrome, the index, headings, leads, tables, and overlays, in every
+reached state, in both color modes, under Bootstrap's look and under One Half. Text must read 4.5:1
+and a non-text state mark 3:1. The population excludes, by name, the stock focus rings on Bootstrap
+component classes (library gap 16), disabled controls (library gap 18), the reference specimen
+interiors, whose isolation the reference proofs read, and the clipped skip link while it is
+unfocused. The
+`reads every example and page text at 4.5:1 and every state mark at 3:1 under One Half in both color modes`
+case measures Overview, every example, and every page in both modes; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+### Working examples
+
+`EXAMPLE_SECTIONS` declares the five examples, and `createExample` renders each stage's header row:
+the Example eyebrow from `md`, the task heading, the lead, the scope pill reading Page session or
+This device beside its note, and the closed What runs here disclosure, which names each export with
+its package entry and role and links into the reference. The example's controller renders the task
+below that row.
+
+Board, the Plan a release task, retains card identity through a shared synchronous Drag commit
+across cross-column moves, empty targets, keyboard movement, and the Order and Stage buttons.
+Labelled native checkboxes select cards within one stage; checking a card in another stage replaces
+the selection, and Clear removes it. A selected anchor moves the ordered group; an unselected anchor
+moves alone. Checked identities survive accepted transfers. Up and Down cross the selected span,
+First and Last compact it at an edge, and Previous stage and Next stage move it between columns.
+Each glyph button carries `text-decoration-none`, its accessible name adds the card title, and a
+disabled boundary command remains visible. Column counts derive from accepted cards. An empty
+column's `drag-primary` list takes `py-5` and shows its own hint, so it stays at least 96 px tall.
+Group feedback reports the accepted card count, stage, and occupied positions; interrupted movement
+requests a position check and retry. Add card and Edit use the Bootstrap modal, whose Save refuses
+a blank title. The `selects native checkboxes without dragging, replaces column scope, and clears the last selection`
+and `commits a real pointer drag into an empty column` cases drive it; see the
+[Board proofs](../tests/app/browser/Board.test.ts).
+
+Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
+owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
+device persistence and acknowledges a receipt only after its readwrite transaction completes. Save,
+Discard, Cancel while a save runs, and the status line precede the field groups, and feedback flows
+under each field, so Save never moves when a blur reveals an error, as the
+`keeps Save stationary through invalid email blur at %s` case reads at 1280, 390, and 320 px.
+Concurrent revision conflicts preserve the draft and offer Reload; newer edits made during Save
+stay dirty. If initial storage access fails, Settings opens an editable default Form, disables Save,
+and reports that changes cannot be saved and will be lost when the page closes. Typing and Discard
+retain that status. Retry checks storage with the fields editable and Save, Retry, and Discard
+disabled. A successful Retry adopts saved values for a pristine draft; for a dirty draft it
+preserves the latest edits, cleared answers, and touched feedback against the loaded baseline
+without acknowledging a save. Reload explicitly replaces the draft. Malformed stored preferences
+remain protected until the recovery alert's Reset; recovery preserves an existing fallback draft. A
+failed save retains its draft, and Retry submits its current values. See the
+[Settings proofs](../tests/app/browser/Settings.test.ts).
+
+Records, the Review the work task, delegates row data, sorting, filtering, selection, expansion, and
+pagination to Table managers. Each title sits on one line with its stable WK identity under it, and
+selection persists across pages. Mark reviewed updates the selected session rows and enables Undo,
+which restores their previous statuses; Reset restores the sample, and Clear empties the search and
+the status filter. The status sits under the bulk actions in a row that an `invisible` sizer holds
+at the height of the longest sentence the controller writes, so a sentence of any length leaves the
+table in place, as the `keeps Records bulk-state geometry stable at %i` case reads at 320, 390, and
+1280 px. See the [Records proofs](../tests/app/browser/Records.test.ts).
+
+Files composes Intake and Splitter in one window, `div.border.rounded-3.shadow-sm[data-vn-intake]`,
+which is the Intake host, so a drop anywhere on the window admits through the engine and a file
+drag over it tints the whole window. The window carries no `bg-*` utility, because a background
+utility's important declaration would suppress the tint. Its intake band,
+`bg-body-tertiary border-bottom rounded-top-3 p-3`, holds a glyph disk, the Add files label and
+help, the visible native multiple input, and the polite Files status on the band's last row. Add
+files admits PDF, PNG, JPEG, and plain text, with 5 MiB per file and 5 files per batch. The
+application vetoes a valid batch when adding it would exceed 10 held files and says to remove files
+or press Reset to make room. Every rejected batch adds no files and reports its validation issues in
+the status's refused tone, `text-danger-emphasis` with a warning glyph. When an indexed unreadable
+drop entry breaks filename correspondence, per-file constraints use an unnamed subject; picker and
+wholly readable drop batches retain filenames. Issue order and Add files recovery remain intact.
+Empty changes preserve the list and status. File references stay on this page; reloading, Reset, or
+final destruction clears the list. There is no upload, storage, content read, object URL, or preview
+processing. The `paints the whole intake window during a file drag and clears it on departure` and
+`vetoes additions beyond the held-list cap separately from the engine batch cap` cases read the
+window's tint and the veto.
+
+The pane bar follows the band, outside the collapsing pane: Hide list or Show list, the List size
+group with Smaller list and Larger list, and Reset as a link button at the trailing edge. The
+splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
+from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
+that reads `btn-link link-body-emphasis text-decoration-none` while idle and `btn-primary` while
+pressed, then a glyph-only Remove. Each attachment has a stable page-session identity, so equal
+filenames coexist, and each Remove name identifies both the filename and the identity. The
+inspector shows a glyph tile and a stacked definition list of the name, the declared type or
+Unknown type, the byte size with a readable unit, and the last-modified time as text; the declared
+type is native metadata, not inspected content. Removing the selection chooses the nearest
+surviving neighbor and focuses its selector. Removing the last file and Reset return focus to Add
+files, as the `renders safe metadata and independent duplicate identities with removal focus` case
+reads.
+
+File list size is the separator's accessible name. Expanded list size starts at 45%, with 25–70%
+bounds and a 5% step. Smaller list and Larger list call the engine API and keep focus at a bound
+through Bootstrap's disabled treatment and `aria-disabled`, with guarded actions; collapse and
+active dragging disable them through that same path. Reset clears attachments and restores the
+expanded 45% ratio. During a captured drag, Reset destroys and recreates the application-owned
+splitter on the same axis before restoring the empty list and Add files focus, and a late release
+from the retired capture changes no pane state, as the
+`%s retires native capture without late movement or completion` case reads. The frame is
+`ratio ratio-21x9` from `md`; below it the engine's vertical option stacks the panes in a `vh-100`
+frame. `Files` swaps the frame's classes only between the splitter's teardown and recreation,
+because a host extent change cancels a live gesture. Media-query changes recreate only the
+splitter, preserve its last expanded ratio and collapse state, and retain attachments, selection,
+and input focus, as the
+`preserves expanded ratio, collapse, entries, and input focus across physical axes and hidden navigation`
+case reads. Reconciliation needing visible geometry waits until the destination is shown. The app
+browser barrel exposes the Files composition, the Attachment contract, `FILES_TEMPLATE`,
+`FILE_LIMITS`, `FILE_PANES`, `FILE_KINDS`, and the metadata and refusal description helpers.
+`Files.reveal` reconciles visible axis changes; `Files.destroy` releases its local and engine
+ownership. See the [Files proofs](../tests/app/browser/Files.test.ts).
+
+Workspace at `#workspace` composes `@orkestrel/workspace` saved text and a Form draft for one page
+session through the app-private Documents class, and starts with release-notes.txt,
+accessibility-checklist.txt, and handoff.txt. It is one editor window, `border rounded-3 shadow-sm`
+on `row g-0`. The rail, `col-12 col-lg-4 col-xl-3`, holds the Documents heading with New, Find in
+saved text with its help, the results line with Clear, and the document `list-group` in page flow
+with no height cap. An `hr.d-lg-none` separates the rail from the editor below `lg`, and a
+`vr.d-none.d-lg-block` from `lg`. The editor's title bar holds the document name, a pill reading
+Saved, Unsaved, or Saving in its subtle color pair, and Rename and Remove as link buttons; the
+commit row holds Save and Discard with the Workspace status on the next line; then the Document text
+label with Expand or Reduce over the textarea. New is `btn-secondary` while documents exist and
+`btn-primary` while the session is empty, where an empty state with a journal glyph replaces the
+editor.
+
+New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
+nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
+collisions before writing or moving. Remove confirms the selected name and saved-text loss in its
+dialog, whose Remove is `btn-danger`, then selects the nearest surviving document or focuses New
+when none remain. Save writes the submitted Form receipt synchronously, verifies saved text, and
+accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, turns the
+status to the danger tone, and offers the same Save for retry; a later edit stays dirty if it occurs
+during the write. Discard restores the last acknowledged text. Dirty or preparing drafts withhold
+choosing another document, creating, renaming, and removing; the status explains the Save and
+Discard recovery. Contents navigation retains the mounted draft. Closing or reloading the page
+clears the session. There is no filesystem, directory, binary import, or persistence binding.
+
+Find in saved text performs literal case-insensitive content search through Workspace, excluding
+names and unsaved edits. Repeated matches appear as one document in insertion order. Search waits
+for composition to end. Clear is `invisible` while the query is empty, so the results row keeps its
+height; it restores the list immediately and returns focus to the field. A filtered-out selected
+document keeps its editor. Successful create, rename, and removal clear the query. The textarea
+starts at 14 rows, Expand sets 28 and reads Reduce until it restores 14, and the textarea keeps its
+stock resize grip. Pane resizing remains in Files. The
+`searches literal saved text case-insensitively with deduplicated Workspace order and keeps a filtered editor`,
+`confirms scalar removal, cancels safely, selects a neighbor, and recovers an empty workspace`, and
+`keeps long text, names, expansion, and navigation usable at %s` cases drive it; see the
+[Documents proofs](../tests/app/browser/Documents.test.ts). The
+`reads every Workspace secondary action through its usable state in $label mode` case reads each
+secondary and link action at 4.5:1 at rest, on hover, and under a held press; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Workspace `0.0.12` is an exact development dependency consumed only by the application; Veneer
+publishes no Workspace wrapper. Retained Form, Table, and Test local candidates establish local
+integration only. Registry reproduction and publication remain separate work.
+
+### Harborline pages
+
+`PAGE_SECTIONS` declares the six pages in order, `dispatch`, `mail`, `accounts`, `launch`,
+`sign-in`, and `article`, each with its heading, lead, icon, scope note, the engines its What runs
+here disclosure names, and its reference links. `createPage(document, page)` reuses the
+`createExample` header row with the Page eyebrow and appends a
+`div[data-workbench-frame].border.rounded-3.shadow-sm.bg-body` frame holding the page's fragment,
+`app/browser/pages/ID.html`, which the `PAGE_FRAGMENTS` glob bundles. A fragment writes each icon as
+a `span[data-workbench-icon]` slot that `createIcon` replaces, opens with the page's app bar, starts
+its headings at `h2`, and prefixes every id with the page id. Static copy lives in the fragment;
+data a controller mutates or derives from lives in `app/browser/constants.ts`. The frame carries no
+`overflow-hidden`, so overlays escape it. `createPages` constructs the `Dispatch`, `Mail`,
+`Accounts`, `Launch`, `Access`, and `Article` controllers before `Reference` boots the shared Veneer
+scope over the page, so each page's markup is in place when the plugins discover it; the shell calls
+a controller's `reveal` on arrival and its `destroy` on teardown. The
+`declares six session pages with installed icons, exported engines, and resolving reference links`
+case reads the declaration; see the [constant proofs](../tests/app/browser/constants.test.ts). The
+`frames every page with a Page heading row and prefixed, resolving fragment ids` case reads the
+frames; see the [factory proofs](../tests/app/browser/factories.test.ts).
+
+Each app bar sits on `bg-body-tertiary border-bottom rounded-top-3` and lays its controls out on the
+same column classes as the body below it, so its content edges align with the body's columns. A
+copy button's result goes to the `output` that follows it: the copier reports on the host its
+button names, and `Showcase` finds the button that names that host and writes `Copied` or the
+failure reason into that button's next sibling, as the
+`announces copying beside the matching button and retains the reference figure fallback` case
+reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toast, Table with `createVeneerTable`, Relative
+time, and Copy over the sample shipments. Its sidebar is an `offcanvas-lg offcanvas-start` panel
+whose `list-group` tabs, Overview, Shipments, and Exceptions, switch the panes of a
+`tab-content level` container, so the container keeps the tallest pane's height. Below `lg` Menu
+opens the sidebar as a drawer, and choosing a tab or a view closes the drawer and returns focus to
+Menu. Saved views, a collapse, offers Delayed, Due today, and All, each of which sets the shipment
+filters and opens Shipments. Overview reprices its four metric cards for the chosen Period,
+explains each metric in a tooltip on a glyph-only info button, and shows each change as a worded
+subtle badge. Route performance reads each route's on-time percentage as text in a
+`table table-sm` with an On target, Watch, or Behind badge in place of a progress bar (library gap
+11), and Activity writes relative times. Shipments searches tracking numbers and destinations,
+filters by status, sorts Destination, Ship by, and ETA, keeps its selection across pages, and pages
+five rows at a time; Clear empties the filters and returns focus to the search. Mark delivered, in
+the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
+toast with Undo that restores their previous status, and each row's Copy writes its tracking number
+and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
+which removes it and adds an Activity entry. The polite Dispatch status reports each change. The
+`applies each saved view and reaches Mail through Go to`,
+`keeps the level container at its tallest pane when the active tab changes at 1280`,
+`reprices every period metric while route performance stays fixed`,
+`filters and pages shipments while retaining selection outside the visible page`,
+`copies only beside its row and marks a delivery through Actions with Undo`, and
+`resolves every exception into Activity without changing shipment status` cases drive it; see the
+[Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
+
+Mail runs `createOffcanvas` for its folders and reader, Dropdown, `createModal` for Compose,
+`createAutocomplete` for the To field, Toast, Form with `createVeneerForm`, Relative time, and Copy
+over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry derived unread badges
+in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The app bar's search
+filters the current folder by sender, address, subject, and body, and the results line reports the
+count or that nothing matches, with Clear. Choosing a message marks it read and shows it in the
+`offcanvas-lg offcanvas-end` reader, a drawer below `lg` that returns focus to the message when it
+closes; reader actions stay hidden until a message is chosen. Archive files the message, selects its
+nearest neighbor, and shows a toast with Undo; More actions offers Flag or Unflag, Mark as unread,
+and Move to Inbox; a tracking number has its own Copy. Reply opens Compose with the recipient and a
+reply subject filled; Compose validates To as an email address, Subject, and Message through a
+focusable summary, and Send saves the message to Sent with the receipt
+`Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
+unsent. The To field is an Autocomplete over `MAIL_CONTACTS`, one option per distinct correspondent
+in message order with the account's own address left out. It folds case and accents, matches every
+word in any order, counts the matches in a polite sentence, writes a picked address into the draft
+the form validates, admits any other address, opens under the field at its width, and closes on the
+first Escape before the dialog closes on the next. The
+`hides reader actions until selection and filters the named query within each folder`,
+`copies beside the tracking row and files a message with Archive and Undo`,
+`flags, unflags, marks unread, and moves an archived message through More actions`,
+`prefills Reply, clears Cancel, validates all required fields, and sends a fresh message`,
+`commits the picked address into the draft the form validates and sends it`,
+`keeps compose open on Escape from the suggestions and closes it on the next Escape`,
+`picks with one touch tap at 390 while the field keeps focus`, and
+`opens the suggestions under the To field at its width at %s` cases drive it; see the
+[Mail proofs](../tests/app/browser/Mail.test.ts).
+
+Accounts runs Table with `createVeneerTable`, Form with `createVeneerForm`, Offcanvas, Tab,
+`createModal`, Toast, and Relative time over the sample accounts. Stage pills with derived counts,
+Find account, and Owner filter the table, and Clear empties all three; the table sorts Account,
+Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
+me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
+status reports each change and how many changed accounts the filters no longer show, in a row an
+`invisible` sizer holds at the longest sentence. Each row's Open shows the account in an
+`offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
+`tab-content level` height; Edit hands the account to the editor dialog, and New opens it empty.
+The editor validates a Name of up to 80 characters that no other account uses and an Annual value
+in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
+and reports the page that holds the account or that the filters hide it. The
+`filters by name and owner, clears the empty result, and reserves the status sentence at 390`,
+`moves a selected proposal to Contract while an unselected account stays in Proposal`,
+`opens detail tabs at a level height and saves an invalid editor through the Form`, and
+`creates an account on its destination page and discards a canceled draft` cases drive it; see the
+[Accounts proofs](../tests/app/browser/Accounts.test.ts).
+
+Launch runs Collapse, Carousel, Popover, `createModal`, and Form with `createVeneerForm`. Its app bar
+is a `navbar navbar-expand-lg` whose Menu toggler folds the Features, Pricing, Questions, and Sign in
+links below `lg`. Following a link folds the menu, and a link followed while the menu is still
+opening folds it after the opening ends. Bill annually reprices Starter and Team from `LAUNCH_PLANS`
+as ten monthly payments over twelve months, rounded, and names both yearly totals in its polite
+output; Enterprise stays custom. Each plan's Terms opens a popover titled for its plan, and each
+Choose follows to `#sign-in`. The quotes carousel never cycles on its own; its fixed `text-bg-dark`
+slides sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color modes
+(library gap 17). Contact sales, from the hero or the Enterprise plan, opens a dialog whose Send
+validates Name and Work email and thanks the sender without contacting anyone; the next opening
+starts an empty form. The
+`reprices the paid plans annually and restores monthly prices while Enterprise stays custom`,
+`titles every Terms popover by plan and routes each Choose to Sign in`,
+`validates Contact sales, sends the request, and reopens an empty form from Enterprise`,
+`opens Menu below lg and folds it after a link during its opening transition`, and
+`resolves every page link and reaches Pricing and Questions` cases drive it; see the
+[Launch proofs](../tests/app/browser/Launch.test.ts).
+
+Sign in runs Tab, Button, Collapse, and Form with `createVeneerForm`, and `Access` checks the
+password through Web Crypto: it derives a PBKDF2 digest from the pinned `ACCESS_PARAMETERS` and
+compares it in constant time while the submit button is busy and its spinner shows. An unknown
+email pays for the same derivation, so timing tells nothing. The sample account alert shows the
+email and the password, and Fill writes both through the form document, so the binding paints the
+fields and the draft turns dirty, then focuses Sign in. The password control carries no `name`,
+because the Form binding refuses a password field whose `type` switches to `text` (library gap
+20); `Access` mirrors its value and validity into the document. Show is a Button engine toggle that
+reveals the password and reads Hide while pressed. A mismatch shows the refusal alert and selects
+the password; a match shows the welcome with Sign out; a departure while a check runs cancels it
+and says so; and without Web Crypto the page reports that it can't check the password and stays
+editable. The Create account tab validates a Name, a Work email no session account uses, a Password of at
+least 12 characters, and a matching confirmation, then adds the account to the session directory and
+returns to Sign in with the email filled. Both tab panes share a `tab-content level` height. No password enters
+a URL, storage, a log, or a capture. The
+`fills the sample through the Form, focuses Sign in, accepts the check, and signs out`,
+`refuses an incorrect check without exposing the entered value`,
+`toggles Show and Hide while leaving Email as a text field`, and
+`keeps access panes level, validates Create, and returns a created account to Sign in` cases drive
+it; see the [Access proofs](../tests/app/browser/Access.test.ts).
+
+Article runs Scrollspy, Popover, Relative time, Copy, and Fullscreen through the shared scope's
+plugins. The article body spies on `#article-toc`, a `list-group` table of contents in the
+`sticky-lg-top pt-5` wrapper of the `col-lg-4` aside, so from `lg` the contents stick below the
+banner and mark the section in view; below `lg` an inline contents list leads the article.
+Footnotes are popovers that stay open until their own trigger, Escape, or a click elsewhere closes
+them, and a close that arrives while one is still opening hides it when the opening ends. Full
+screen shows the carrier event figure on its own. The snippet's Copy and the Share card's Copy each
+report beside themselves, and `Article` writes the page's own `#article` address into the Share
+card on mount and on every arrival. The `keeps the stuck table of contents below the banner at 1280`,
+`dismisses footnotes with Escape, another footnote, and an outside click`,
+`writes each Copy result only beside the button that requested it`, and
+`reaches Related reading and keeps the quote caption secondary` cases drive it; see the
+[Article proofs](../tests/app/browser/Article.test.ts).
+
+Every `textarea`, every `select`, and every `input` of a kind the HTML standard applies
+`autocomplete` to declares its token: search, filter, and sample-data fields read `off`, the Sign in
+email and password read `username` and `current-password`, the Create account tab's fields read `name`,
+`email`, and `new-password`, and Settings keeps `organization` and `email`. A search field's `name`
+never reads like a credential. Checkbox, radio, file, submit, image, reset, and button inputs carry
+none. The `declares autocomplete only on applicable fields across the mounted app` case censuses
+the mounted app with a planted bare field as its control; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+### Lifecycle and continuity
+
+The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise
+settles after device preferences load or report a visible load error. Teardown releases page
+controllers and child bindings before their application-owned documents. A persisted pagehide
+retains the composition. Native hash links, repeated links, and Back and Forward select mounted
+destinations without recreating their models. Board order, Settings drafts and pending receipts,
+Records filters, selection, and details, Workspace saved text, selected editor, search, and draft,
+Files list, selection, ratio, and collapse state, and each page's session state survive in-app
+navigation, as the
+`retains page session state across destinations and keeps page chrome independent of theme choices`
+case reads. Inactive outer wrappers use `hidden` to withhold their rendering, accessibility, and Tab
+stops. The destination title precedes “Veneer showcase” in the document title. Section-local
+anchors reveal their owning destination; the skip link focuses the active main region without
+changing routes. Unknown or malformed fragments show Destination not found with Go to Overview and
+Browse the reference recovery links. Every reference hash, specimen, and utility family remains
+reachable in the searchable Contents.
+
+Before hiding a departing owner, Showcase dismisses its live dropdown, modal, offcanvas, toast,
+tooltip, and popover through their public controllers, as the
+`dismisses the page-owned %s before hiding its destination` case reads for each family on the
+pages. A refused dismissal retains the owner and restores its committed fragment. Reference releases
+acquired fullscreen and wake resources before departure, pauses cycling carousels while hidden, and
+refreshes Scrollspy on reveal. Superseded arrivals cannot apply their focus change. See the
+[navigation proofs](../tests/app/browser/Showcase.test.ts) for the declared route, refusal,
+fullscreen, and offscreen-save readings. Earlier phases' acceptance evidence, failed invocations,
+and physical-input limits are dated in the [audit](../AUDIT.md); registry publication remains
+deferred.
+
+### Reference destinations
+
+The `GROUPS` constant in `app/browser/constants.ts` orders the reference index and Contents by
+Layout, Content, Forms, Components, Helpers, Utilities, Engine states, Interactions, and Native.
+The `SECTIONS` constant declares their complete retained section population. J3 traverses those
+destinations through Contents, reads their headings and specimens, and compares the visited set
+with that declaration; the Matrix family retains the registry census. Each reference section opens
+with its breadcrumb, carries its "On this page" strip when it holds two or more figures, and closes
+with its previous and next neighbor cards.
+
+Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
+class and each figure the `flex-fill` class. The
+`%s shows every class it owns and only admitted classes` case reads every specimen figure's
+`card flex-fill mb-0` classes inside a `col d-flex` column; see the
+[section proofs](../tests/app/browser/sections/integration.test.ts).
+Each caption lists its classes as separate `code` tokens in a wrapping row, so a line breaks between
+two classes and never inside one, as the
+`lists each caption class as its own unbreakable token in every figure` case pins; see the
+[factory proofs](../tests/app/browser/factories.test.ts). Value tokens in matrices and in the engine
+table take the caption's `text-body-secondary` tone. A white, light, black, or dark color token
+renders on a fixed frame of the opposite tone, so it shows in both color modes, as the
+`keeps the licensed light, white, dark, and black text frames readable in the %s color mode` case measures. In every variant, the
+J3 case requires each table that scrolls sideways inside a specimen to show a visible scroll hint
+above it. The matrix hints hide from the `xl` breakpoint, so no matrix scrolls at 1280 px.
+
+A card body whose specimens each fill its width carries the `vstack` class and a `row-gap-*` class,
+and those specimens carry no width class, because a `vstack` child takes the full width; a card
+body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes.
 
 ### Specimen geometry
 
@@ -3703,7 +4008,7 @@ and 390 px in the dark color mode, and planted `w-75` and `h-75` panels are its 
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 A specimen card body whose descendants resolve a `z-index` of 3 or more at rest carries `z-0`, so
-the card body forms a stacking context under the `z-3` header and the Contents drawer, and the
+the card body forms a stacking context under the fixed banner and the Contents drawer, and the
 frozen tooltips and popovers paint under both. A card body holding a live dropdown, modal,
 offcanvas, or toast container, or any descendant whose computed `position` is `fixed`, carries no
 `z-0`, because a stacking context would cap the fixed element. The
@@ -3746,10 +4051,11 @@ The following cases pin the coverage:
   and the icon tokens, no `style` attribute, and no `hidden` attribute. The
   `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
   its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
-- The matrix case reads the class tokens of the complete mounted population equal to the registry, the
-  `UNDECLARED_CLASS_NAMES.slide` marker, and the icon tokens, with a planted census fixture as the
-  control;
-  see the [browser journeys](../tests/app/browser/integration.test.ts).
+- The matrix case reads the class tokens of the complete mounted population, pages included, equal
+  to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY` and `level` classes,
+  plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted census fixture
+  as the control. At rest the one `style` attribute on the page is Splitter's `--vn-splitter-size`
+  on the Files host; see the [browser journeys](../tests/app/browser/integration.test.ts).
 
 The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
 links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
@@ -3912,6 +4218,11 @@ browser journeys throw for a name whose first segment names neither. Build the p
 run, as the earlier fence shows, because the `Showcase` entity that the journeys mount imports the
 built Bootstrap sheet.
 
+No variant declares a theme pack. A case that reads One Half reads Bootstrap's look first, presses
+One Half in the banner's Theme group, and reads the pack under the variant's color mode; after each
+case the journeys remove the `veneer.workbench.pack` key, so the next case opens under Bootstrap's
+look. Each variant therefore reads both looks in its own color mode.
+
 ### Journey families
 
 The browser journeys group their cases into families, and each passing case adds its family to
@@ -3921,10 +4232,10 @@ see the [browser journeys](../tests/app/browser/integration.test.ts):
 
 | Family     | Cases                                                                                                                                                         | What the family proves                                                                                                 | Declared when                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Journey    | The J1, J2, J3, J6, J7, and J8 cases                                                                                                                          | A person reaches, reads, and operates the page by role, name, and key                                                  | Always                                         |
-| Transport  | The Board/Settings/Records workflow and Settings transport cases                                                                                              | Session state survives destination changes; device preferences follow real transaction receipts, refusal, and recovery | Always                                         |
-| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls and frozen specimens                                                                                 | Always                                         |
-| Matrix     | The matrix case                                                                                                                                               | The variant resolves its color mode, values, census, and contrast                                                      | The journey config declares 2 or more variants |
+| Journey    | The J1, J2, J3, J6, J7, and J8 cases, the Contents and Go to journeys, and one journey per example and page                                                   | A person reaches, reads, and operates the page by role, name, and key                                                  | Always                                         |
+| Transport  | The Board, Settings, and Records workflow, the Settings transport cases, and the page continuity proof                                                        | Session state survives destination changes; device preferences follow real transaction receipts, refusal, and recovery | Always                                         |
+| Refusal    | `refuses disabled and aria-disabled controls and the fieldset-disabled form` and `leaves every frozen-state specimen where it was drawn when the engine runs` | Disabled controls, frozen specimens, and each page's refused input                                                     | Always                                         |
+| Matrix     | The matrix case, the One Half case, and one case per page                                                                                                     | The variant resolves its color mode, values, census, and contrast under Bootstrap's look and under One Half            | The journey config declares 2 or more variants |
 | Statechart | `drives the $family header table through the header buttons` and `drives the $family table through its controls with motion=$motion`                          | Every row of a transition table passes through the interface                                                           | Always                                         |
 | Capture    | `places every registered state and writes the variant artifact`                                                                                               | Every capture state writes its file                                                                                    | The `CAPTURE` environment variable is `1`      |
 
@@ -3934,21 +4245,39 @@ every declared variant, a `--project` run of one variant still declares the Matr
 later Capture portfolio subsection states what the `CAPTURE` environment variable writes.
 
 The `J1 arrives on the showcase and reads its header, state, and contents` case reads the Overview
-opening, an Overview document title, the Color mode buttons' pressed states, and the Showcase state
-sentence. It places `arrival` before opening Contents, then places `contents-drawer` and
-`contents-index`. The J2 case activates Skip to content, reaches Light and Dark, opens Contents
-at narrow width or follows Reference at wide width, searches for Form controls, and tabs to its
-Email address field. J3 visits every declared reference destination, reads its focused heading,
-checks its visible scroll hints, and places its detail capture. It places `reference-composition`
-on the Reference index. The J6 case reads page
-text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it.
-The section lead and the Color mode, Interaction, and Engine states subsections cover the other
-journeys and both refusal cases.
+opening with its plates' derived facts and no animation, the body holding focus after the fresh
+load, an Overview document title, the pressed states of Light, Dark, and One Half, the banner's one
+row at 390 px, and the Showcase state sentence, and after a page change it reads the arrival
+clearance. It places `arrival`, `overview-stack`, and `page-footer` before opening Contents, then
+places `contents-drawer` and `contents-index`. The J2 case activates Skip to content, reaches Light,
+Dark, and One Half, opens Contents at narrow width or follows Reference at wide width, searches for
+Form controls, and tabs to its Email address field. J3 visits every declared reference destination,
+reads its focused heading, checks its visible scroll hints, follows the section's first strip link,
+and places its section capture. It places `reference-composition` on the Reference index. The J6
+case reads page text and refuses the `undefined`, `NaN`, `null`, and `[object ` tokens in it. The
+rail journey places `contents-current` on Buttons at 1280 and 390 px. The Contents journey types
+`panes`, reads the count sentence, presses Enter to the first match at 390 px, and places
+`contents-filtered` and `contents-first-focused`. The Go to journey opens the palette with
+Control+K at 1280 px in both looks, types `sortable`, moves with ArrowDown, and presses Enter, then
+reads the Sortable list heading focused and its hash set, the Recent group on the next open, and the
+shortcut refused while the Contents drawer is open at 390 px. The section lead and the Color mode,
+Interaction, and Engine states subsections cover the other journeys and both refusal cases.
 
-The `arrives through native descendant entry with visible focus and closed component ownership`
-case starts at the Overview heading and closed modal or editor fragments. It preserves the
-requested fragment, focuses the visible heading, and leaves the closed component unopened;
-see the [browser journeys](../tests/app/browser/integration.test.ts).
+Each page has one journey in the Journey family with its Refusal twin, Matrix rows in all four
+variants, Statechart rows from the page's transitions, and a continuity proof: page state survives
+route changes, a reload resets it, and the color mode and the pack persist through real storage.
+Each page journey places its captures after the assertion that proves their condition, and the
+Sign in journey uses Fill and never captures a revealed password. The
+`reads, archives, undoes, filters, and composes Mail through its visible controls` case is the Mail
+journey, and the `reads $title text, state marks, controls, and autocomplete in both looks` case
+reads each page's text and state marks at their bars, its reached controls, and its autocomplete
+census under Bootstrap's look and under One Half.
+
+The `arrives through native descendant entry with native body focus and closed component ownership`
+case loads the Overview heading and closed modal or editor fragments. It preserves the requested
+fragment, marks the owning destination, leaves focus on the body with the owner's heading below the
+banner, and leaves the closed component unopened; see the
+[browser journeys](../tests/app/browser/integration.test.ts).
 
 The workflow journey moves a Board card into the empty Complete column, refuses invalid Settings,
 saves and reloads device preferences across a new app lifetime, reviews selected Records across
@@ -3956,14 +4285,15 @@ pages, reads each selected row's status before and after Undo, and recovers from
 It registers Board, saved and invalid Settings, and cleared and filtered-empty Records capture
 states. Settings transport journeys use real IndexedDB transaction blockers,
 a competing connection, an incompatible store key path, and malformed stored data. Visible
-Cancel saving, Reload saved preferences, Retry, and Reset saved preferences actions place the
-declared pending, canceled, conflict, reloaded, error, retried, recovery, and recovered Settings
-captures; no storage operation is mocked. Continuity cases retain keyed Board edits, reversible
-navigation search, Records details and manager state, and a pending Settings receipt that completes
-offscreen without acknowledging newer edits or taking focus. The style-isolation case compares
-mounted reference controls, table cells, and a live overlay with the app sheet enabled and disabled,
-then plants a leaking rule as its control. These declarations require the coordinated journey and
-capture runs before rendered acceptance.
+Cancel, Reload, Retry, and Reset actions place the declared pending, canceled, conflict, reloaded,
+error, retried, recovery, and recovered Settings captures; no storage operation is mocked.
+Continuity cases retain keyed Board edits, reversible navigation search, Records details and manager
+state, and a pending Settings receipt that completes offscreen without acknowledging newer edits or
+taking focus. The `keeps mounted reference controls, cells, and a live overlay isolated from app styling`
+case compares a mounted reference field, an outline button, a table cell, and a live tooltip with
+their counterparts under the published sheets alone in an isolated document, through
+`readReferenceIsolation`, and reads no difference in inherited paint or intrinsic geometry. These
+declarations require the coordinated journey and capture runs before rendered acceptance.
 
 The `Files chooses local attachments through the native pointer picker and resizes the workspace`
 case observes chooser activation through the locally consumed Test chooseAccessible operation,
@@ -3984,10 +4314,17 @@ integration, not a registry installation. Operating-system drag, dialog navigati
 Cancel, real-device touch, and other browser engines remain unverified.
 
 The Matrix family reads the declared viewport, theme tokens, body background, complete mounted
-class census, and resolved contrast. Its at-rest markup checks exclude the measured header token
-on the document root and use planted inline paint and body style elements as controls. Destination
-traversal establishes reachability separately from the retained population's census. Refusal and
-Statechart families retain their disabled, frozen, accepted, and refused outcomes.
+class census, and resolved contrast over the contrast population the Color mode and theme
+subsection names, with its exclusions. Its at-rest markup checks admit no `style` attribute but
+Splitter's `--vn-splitter-size` on the Files host, and use planted inline paint and body style
+elements as controls. The
+`reads the One Half pack on ten destinations under its declared variant and returns to Bootstrap`
+case presses One Half, reads the root token and the body against the derived pack, visits Overview,
+Buttons, Tables, Checks and radios, Validation, Navs and tabs, List group, Board, Dispatch, and
+Settings at 4.5:1, places each `one-half-*` capture, and presses One Half again to read Bootstrap's
+look restored. Destination traversal establishes reachability separately from the retained
+population's census. Refusal and Statechart families retain their disabled, frozen, accepted, and
+refused outcomes.
 
 When the portfolio case runs and its placement checks pass, it writes the
 `tmp/journey/VARIANT.txt` file, with or without the `CAPTURE=1` setting. The file holds the accessible tree of the whole screen, the focus
@@ -4005,9 +4342,12 @@ failed row after it.
 When a row fails, the case reports the sentence the harness announces for it, which starts with
 the row's name.
 
-The `drives the $family header table through the header buttons` case drives the `theme` table,
-which presses the Color mode buttons and reads the pressed pair, the `Showcase state` sentence, and
-the body background. The rows that press the button already selected leave the state unchanged.
+The `drives the $family header table through the header buttons` case drives the `theme` and `pack`
+tables. The `theme` table presses the Color mode buttons and reads the pressed pair, the
+`Showcase state` sentence, and the body background. The rows that press the button already selected
+leave the state unchanged. The `pack` table's four rows take Bootstrap's look to One Half, One Half
+back to Bootstrap's look, One Half through Dark, and Bootstrap's look through Dark, and each reads
+the pressed state, the root's `data-vn-theme`, the status sentence, and the body.
 
 Each `drives the $family table through its controls with motion=$motion` case drives one table that the
 `COMPONENT_TABLES` constant lists, as the following table states:
@@ -4071,16 +4411,17 @@ each table.
 
 A case runs in every variant unless the `JOURNEY_PLACEMENTS` or `COMPONENT_TABLES` constant places
 it, as the following table states; see the [journey setup](../tests/setupBrowser.ts). The `theme`
-header table runs in `light-390`. Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
+and `pack` header tables run in `light-390`. Logged `variant` fields and resolved-value row prefixes name the reading; the `host` field names the project:
 
-| Variant      | Header tables | Component tables                                                                         | Shared cases                                                                                               |
-| ------------ | ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `light-1280` | None          | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                                                                                                       |
-| `dark-1280`  | None          | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
-| `light-390`  | `theme`       | `accordion` and `scrollspy-390`                                                          | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
-| `dark-390`   | None          | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                                                                                                       |
+| Variant      | Header tables      | Component tables                                                                         | Shared cases                                                                                               |
+| ------------ | ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `light-1280` | None               | `alert`, `popover`, `carousel`, `modal`, and `scrollspy-1280`                            | None                                                                                                       |
+| `dark-1280`  | None               | `button`, `tab`, `dropdown`, `offcanvas`, `navbar-1280`, and `responsive-offcanvas-1280` | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
+| `light-390`  | `theme` and `pack` | `accordion` and `scrollspy-390`                                                          | J7, J8, the frozen-state case, the Returns queue case, the control reach case, and the disabled route case |
+| `dark-390`   | None               | `tooltip`, `collapse`, `toast`, `navbar-390`, and `responsive-offcanvas-390`             | None                                                                                                       |
 
-The `theme` rows read neither the width nor the variant's color mode, so one variant runs them.
+The `theme` and `pack` rows set their state from a fresh mount and read no width, so one variant
+runs them.
 The shared cases run a single time at each width, in opposite color modes. The
 `paints the returns queue's insertion line in its drag-success class` case reads the line in the
 color mode its variant sets, so the pair reads both modes. The `touch` entry of the
@@ -4140,28 +4481,53 @@ keeps the preference in force.
 
 With the `CAPTURE` environment variable set to `1`, the journeys write one PNG capture per state
 and variant into the `tmp/captures/states` directory, named `STATE--VARIANT.png`, where `STATE` is
-the state name. Without that setting, the journeys write no PNG capture. The following table lists
-the states and the case that places each:
+the state name. Without that setting, the journeys write no PNG capture. Each state is placed
+immediately after the assertion that proves its condition. A whole-page capture in the reference
+area from 992 px becomes a section capture, because the viewport-high rail lets no whole-page
+frame settle there. The following table lists the states and the journey that places each:
 
-| State                                                                                                                                                                  | Element captured                                                                                        | Placed by          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------ |
-| `arrival`                                                                                                                                                              | The complete Overview screen before Contents opens                                                      | J1                 |
-| `overview-descendant`, `modal-descendant`, and `editor-descendant`                                                                                                     | Complete screens at the Overview heading and closed modal or editor entries, with visible arrival focus | Descendant arrival |
-| `contents-drawer`                                                                                                                                                      | The open Contents panel: the drawer under `lg`, the sidebar from `lg`                                   | J1                 |
-| `contents-index`                                                                                                                                                       | The rendered navigation of the Contents region                                                          | J1                 |
-| Each section id, such as `containers`                                                                                                                                  | The section region                                                                                      | J3                 |
-| `reference-composition`                                                                                                                                                | The complete Reference index screen                                                                     | J3                 |
-| `board` and `board-screen`                                                                                                                                             | Board detail and the complete task screen                                                               | Workflow           |
-| `card-editor-screen`                                                                                                                                                   | The complete screen with the card editor open                                                           | Board continuity   |
-| `settings` and `settings-screen`                                                                                                                                       | Saved Settings detail and the complete task screen                                                      | Workflow           |
-| `settings-invalid`                                                                                                                                                     | Settings with refused input and associated validation feedback                                          | Workflow           |
-| `settings-pending`, `settings-canceled`, `settings-conflict`, `settings-reloaded`, `settings-error`, `settings-retried`, `settings-recovery`, and `settings-recovered` | Settings transaction and explicit recovery details                                                      | Settings transport |
-| `records` and `records-screen`                                                                                                                                         | Records detail and the complete task screen                                                             | Workflow           |
-| `records-empty`                                                                                                                                                        | Records with no matching rows and reachable filter recovery                                             | Workflow           |
-| `records-selected`, `records-reviewed`, and `records-undo`                                                                                                             | Complete Records screens before review, after review, and after Undo                                    | Workflow           |
-| `records-details`                                                                                                                                                      | The complete screen with retained record details                                                        | Records continuity |
-| `utility-screen` and `native-screen`                                                                                                                                   | Complete Display and edited Form controls reference screens                                             | J3                 |
-| `overlay-screen`                                                                                                                                                       | The complete reference screen with a live tooltip                                                       | Style isolation    |
+| State                                                                                                                                                                                                                                          | Element captured                                                                                                                                                              | Placed by                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `arrival`, `overview-stack`, and `page-footer`                                                                                                                                                                                                 | The complete Overview screen before Contents opens, the How this page is built plates, and the `contentinfo` footer                                                           | J1                          |
+| `overview-descendant`, `modal-descendant`, and `editor-descendant`                                                                                                                                                                             | Complete screens at the Overview heading and closed modal or editor entries, with focus on the body                                                                           | Descendant arrival          |
+| `contents-drawer` and `contents-index`                                                                                                                                                                                                         | The open Contents panel, the drawer under `lg` and the rail from `lg`, and its rendered navigation                                                                            | J1                          |
+| `contents-current`                                                                                                                                                                                                                             | Buttons with its current Contents link, at 1280 and 390 px                                                                                                                    | Rail journey                |
+| `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                            | The navigation filtered by `panes`, the no-results sentence, and the first match focused after Enter at 390 px only                                                           | Contents journey            |
+| `go-to-open`, `go-to-filtered`, `go-to-empty`, and `go-to-recent`                                                                                                                                                                              | The Go to palette on a blank query, filtered with painted matches, with no match, and with its Recent group                                                                   | Go to journey               |
+| Each section id, such as `containers`                                                                                                                                                                                                          | The section region                                                                                                                                                            | J3                          |
+| `reference-anchor`                                                                                                                                                                                                                             | Buttons after its Outline variants strip link                                                                                                                                 | J3                          |
+| `reference-composition`                                                                                                                                                                                                                        | The complete Reference index screen                                                                                                                                           | J3                          |
+| `utility-screen` and `form-controls-screen`                                                                                                                                                                                                    | The Display section and the edited Form controls section                                                                                                                      | J3                          |
+| `overlay-screen`                                                                                                                                                                                                                               | The Tooltips section with a live tooltip                                                                                                                                      | Style isolation             |
+| `autocomplete-open` and `autocomplete-folded`                                                                                                                                                                                                  | The Autocomplete specimen's suggestions open, and narrowed by a folded spelling                                                                                               | Autocomplete journey        |
+| `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                 | Board detail, the complete task screen, and its open What runs here disclosure                                                                                                | Workflow and Board journeys |
+| `board-selection` and `board-group-moved`                                                                                                                                                                                                      | Board with a selection in one stage and after the group moves                                                                                                                 | Board journeys              |
+| `card-editor-screen`                                                                                                                                                                                                                           | The complete screen with the card editor open                                                                                                                                 | Board continuity            |
+| `settings` and `settings-screen`                                                                                                                                                                                                               | Saved Settings detail and the complete task screen                                                                                                                            | Workflow                    |
+| `settings-invalid`                                                                                                                                                                                                                             | Settings with refused input and associated validation feedback                                                                                                                | Workflow                    |
+| `settings-pending`, `settings-canceled`, `settings-conflict`, `settings-reloaded`, `settings-error`, `settings-retried`, `settings-recovery`, and `settings-recovered`                                                                         | Settings transaction and explicit recovery details                                                                                                                            | Settings transport          |
+| `records` and `records-screen`                                                                                                                                                                                                                 | Records detail and the complete task screen                                                                                                                                   | Workflow                    |
+| `records-empty`                                                                                                                                                                                                                                | Records with no matching rows and reachable filter recovery                                                                                                                   | Workflow                    |
+| `records-selected`, `records-reviewed`, and `records-undo`                                                                                                                                                                                     | Complete Records screens before review, after review, and after Undo                                                                                                          | Workflow                    |
+| `records-details`                                                                                                                                                                                                                              | The complete screen with retained record details                                                                                                                              | Records continuity          |
+| `files-empty`, `files-selected`, `files-rejected`, `files-full`, `files-collapsed`, and `files-restored`                                                                                                                                       | The Files window empty, with a selection, after a refusal, at the held-list cap, collapsed, and restored                                                                      | Files journeys              |
+| `files-pane-result`                                                                                                                                                                                                                            | Files reached through the Contents pane hint                                                                                                                                  | Files discovery             |
+| `workspace-clean`, `workspace-dirty`, `workspace-saved`, `workspace-search-match`, `workspace-search-empty`, `workspace-expanded`, `workspace-rename-collision`, `workspace-remove-confirmation`, `workspace-empty`, and `workspace-recovered` | The Workspace window through its draft, search, editor, naming, removal, and empty-session states                                                                             | Workspace journeys          |
+| `dispatch-screen`, `dispatch-shipments`, `dispatch-sidebar`, and `dispatch-undo`                                                                                                                                                               | Dispatch on arrival, the Shipments pane with a saved view and a selection, the sidebar as a drawer below `lg` and inline from `lg`, and a delivery toast with Undo            | Dispatch journey            |
+| `mail-screen`, `mail-reader`, `mail-archived`, `mail-empty`, `mail-compose-invalid`, and `mail-compose-suggestions`                                                                                                                            | Mail on arrival, an open message, an archive toast with Undo, a search with no match, a refused Compose, and the To suggestions by keyboard at 1280 px and by touch at 390 px | Mail journey                |
+| `accounts-screen`, `accounts-detail`, `accounts-editor-invalid`, and `accounts-saved`                                                                                                                                                          | Accounts on arrival, the detail drawer, a refused editor, and a saved account                                                                                                 | Accounts journey            |
+| `launch-screen`, `launch-annual`, and `launch-contact-sent`                                                                                                                                                                                    | Launch on arrival, annual prices, and the Contact sales thanks                                                                                                                | Launch journey              |
+| `sign-in-screen`, `sign-in-invalid`, `sign-in-refused`, `sign-in-accepted`, and `sign-in-created`                                                                                                                                              | Sign in on arrival, refused fields, a refused check, the welcome, and a created account, never with a revealed password                                                       | Sign in journey             |
+| `article-screen`, `article-toc`, and `article-copied`                                                                                                                                                                                          | Article on arrival, the contents after following Lessons, and a copy result                                                                                                   | Article journey             |
+| `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                        | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                | One Half matrix             |
+
+Two component captures come from the `app:browser` project rather than the journeys: `files-over`,
+the Files window under a fixture file drag, and `workspace-failed`, the Workspace status after a
+refused save. The `paints the whole intake window during a file drag and clears it on departure`
+and `preserves the draft and baseline after a refused saved receipt and retries with actual Workspace`
+cases write them through the project's `capture` provision when the `CAPTURE` environment variable
+is `1`, into the same `tmp/captures/states` directory; the portfolio lists them as component
+captures.
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the

@@ -2,9 +2,14 @@
 
 The indexes connect the package contract to its source, proofs, and application showcases.
 
-The [browser workbench](veneer.md#showcase) combines a session Board, device-local Settings,
-session Records, page-session Workspace, local Files, and the complete Bootstrap reference. Its [design context](../DESIGN.md) and
-[behavior contract](../UX-CONTRACT.md) describe the shared composition.
+The [browser workbench](veneer.md#showcase) combines five examples (a session Board,
+device-local Settings, session Records, local Files, and page-session Workspace), six
+[pages](veneer.md#harborline-pages) for a sample freight company, the [Go to](veneer.md#go-to) palette, the
+[color mode and theme](veneer.md#color-mode-and-theme) choices, and the complete Bootstrap
+reference, all on stock Bootstrap and Veneer classes. Its [design context](../DESIGN.md) and
+[behavior contract](../UX-CONTRACT.md) describe the shared composition, and the roadmap's
+[library gaps](../ROADMAP.md#library-gaps-from-the-showcase-redesign) list what the stock classes
+couldn't express.
 
 ## By concept
 
@@ -24,10 +29,16 @@ tests, and showcase for each surface:
 - Form presentation: [Form presentation](veneer.md#form-presentation), [VeneerForm](../src/browser/VeneerForm.ts), [proofs](../tests/src/browser/VeneerForm.test.ts).
 - Table presentation: [Table presentation](veneer.md#table-presentation), [VeneerTable](../src/browser/VeneerTable.ts), [proofs](../tests/src/browser/VeneerTable.test.ts).
 - Grouped movement: [Sortable list](veneer.md#sortable-list), [Drag](../src/browser/Drag.ts) and [Board](../app/browser/Board.ts), [Drag proofs](../tests/src/browser/Drag.test.ts) and [Board proofs](../tests/app/browser/Board.test.ts), [Browser](../showcase/browser.html).
-- Workspace composition: [Showcase](veneer.md#showcase), [Documents](../app/browser/Documents.ts), [Documents proofs](../tests/app/browser/Documents.test.ts), [Browser](../showcase/browser.html).
+- Workspace composition: [Working examples](veneer.md#working-examples), [Documents](../app/browser/Documents.ts), [Documents proofs](../tests/app/browser/Documents.test.ts), [Browser](../showcase/browser.html).
 - File intake: [File intake](veneer.md#file-intake), [Intake](../src/browser/Intake.ts), [proofs](../tests/src/browser/Intake.test.ts), [Browser](../showcase/browser.html).
 - Pane interaction: [Pane interaction](veneer.md#pane-interaction), [Splitter](../src/browser/Splitter.ts), [proofs](../tests/src/browser/Splitter.test.ts), [Browser](../showcase/browser.html).
-- Files composition: [Showcase](veneer.md#showcase), [Files](../app/browser/Files.ts), [Files proofs](../tests/app/browser/Files.test.ts) with [native chooser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
+- Files composition: [Working examples](veneer.md#working-examples), [Files](../app/browser/Files.ts), [Files proofs](../tests/app/browser/Files.test.ts) with [native chooser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
+- Listbox: [Listbox](veneer.md#listbox), [Listbox](../src/browser/Listbox.ts), [proofs](../tests/src/browser/Listbox.test.ts), [Browser](../showcase/browser.html).
+- Autocomplete field: [Autocomplete field](veneer.md#autocomplete-field), [Autocomplete](../src/browser/Autocomplete.ts), [proofs](../tests/src/browser/Autocomplete.test.ts), [Browser](../showcase/browser.html).
+- Command palette: [Command palette](veneer.md#command-palette), [Palette](../src/browser/Palette.ts), [proofs](../tests/src/browser/Palette.test.ts), [Browser](../showcase/browser.html).
+- Combobox field: [Combobox field](veneer.md#combobox-field), [Combobox](../src/browser/Combobox.ts), [proofs](../tests/src/browser/Combobox.test.ts), [Browser](../showcase/browser.html).
+- Showcase pages: [Harborline pages](veneer.md#harborline-pages), [Dispatch](../app/browser/Dispatch.ts), [Mail](../app/browser/Mail.ts), [Accounts](../app/browser/Accounts.ts), [Launch](../app/browser/Launch.ts), [Access](../app/browser/Access.ts), and [Article](../app/browser/Article.ts), their [proofs](../tests/app/browser) with the [browser journeys](../tests/app/browser/integration.test.ts), [Browser](../showcase/browser.html).
+- Go to: [Go to](veneer.md#go-to), [createGoTo](../app/browser/factories.ts) composed by [Showcase](../app/browser/Showcase.ts), [Showcase proofs](../tests/app/browser/Showcase.test.ts), [Browser](../showcase/browser.html).
 - The `./vue` entry: [Vue entry](veneer.md#vue-entry), [src/vue](../src/vue),
   [tests/src/vue](../tests/src/vue), [Vue](../showcase/vue.html).
 - The `./bootstrap` sheet: [Bootstrap sheet](veneer.md#bootstrap-sheet),
@@ -39,7 +50,8 @@ tests, and showcase for each surface:
   [tests/integration.test.ts](../tests/integration.test.ts), [Browser](../showcase/browser.html).
 - The `./styles/themes` sheet: [Theme packs](veneer.md#theme-packs),
   [src/styles/themes](../src/styles/themes), [tests/src/styles/themes](../tests/src/styles/themes)
-  with [tests/integration.test.ts](../tests/integration.test.ts), no showcase.
+  with [tests/integration.test.ts](../tests/integration.test.ts), and the showcase's One Half
+  choice in [Color mode and theme](veneer.md#color-mode-and-theme), [Browser](../showcase/browser.html).
 - The showcase: [Showcase](veneer.md#showcase), [app/browser](../app/browser),
   [tests/app/browser](../tests/app/browser) with
   [tests/conformance.test.ts](../tests/conformance.test.ts), [Browser](../showcase/browser.html).
