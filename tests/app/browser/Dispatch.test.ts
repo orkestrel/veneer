@@ -220,6 +220,9 @@ describe('Dispatch', () => {
 			expect(
 				readText(page.getByRole('navigation', { name: 'Shipment pages', exact: true }).element()),
 			).toContain('6–10 of 12 shipments · Page 2 of 3')
+			await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
+			for (const checkbox of page.getByRole('checkbox', { name: /^Select HL-/u }).elements())
+				expect(checkbox).toHaveProperty('checked', true)
 			await page
 				.getByRole('navigation', { name: 'Shipment pages', exact: true })
 				.getByRole('button', { name: 'Previous', exact: true })
@@ -233,6 +236,9 @@ describe('Dispatch', () => {
 			expect(
 				page.getByRole('checkbox', { name: 'Select HL-24071', exact: true }).element(),
 			).toHaveProperty('checked', true)
+			expect(
+				page.getByRole('checkbox', { name: 'Select HL-24072', exact: true }).element(),
+			).toHaveProperty('checked', false)
 			await page.getByRole('searchbox', { name: 'Find shipment', exact: true }).fill('Rotterdam')
 			await waitForCondition(
 				'the shipment search renders one result',

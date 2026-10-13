@@ -3,6 +3,7 @@ import type { ModalInterface, VeneerFormInterface } from '@src/browser'
 import type { PageInterface } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
+	COLLAPSE_EVENTS,
 	createCollapsePlugin,
 	createModal,
 	createVeneerForm,
@@ -113,7 +114,9 @@ export class Launch implements PageInterface {
 		this.#opener = undefined
 	}
 
-	// Opens the dialog from a Contact sales button and folds the open navbar menu after a link.
+	// Opens the dialog from a Contact sales button and folds the open navbar menu after a link. A
+	// link followed while the menu is still opening folds it once the opening finishes, because the
+	// engine refuses a hide during the transition and the person's choice must not be dropped.
 	#act(event: MouseEvent): void {
 		if (this.#destroyed || !(event.target instanceof Element)) return
 		const opener = event.target.closest('[data-launch-contact]')
@@ -127,7 +130,16 @@ export class Launch implements PageInterface {
 		const menu = this.#stage.querySelector<HTMLElement>('[data-launch-menu]')
 		if (menu === null) return
 		const collapse = new Registry(this.#document).component(createCollapsePlugin(), menu)
-		if (collapse?.visible === true) collapse.hide()
+		if (collapse === undefined) return
+		if (collapse.phase === 'shown') collapse.hide()
+		else if (collapse.phase === 'showing')
+			menu.addEventListener(
+				COLLAPSE_EVENTS.open,
+				() => {
+					if (collapse.phase === 'shown') collapse.hide()
+				},
+				{ once: true, signal: this.#lifetime.signal },
+			)
 	}
 
 	// Writes every monthly figure from LAUNCH_PLANS and the sentence that names the billing period.

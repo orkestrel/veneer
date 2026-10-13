@@ -1,5 +1,11 @@
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { pressKeys, typeAccessible } from '@orkestrel/test/browser'
+import {
+	pressKeys,
+	readPerception,
+	readText,
+	typeAccessible,
+	waitForAnimations,
+} from '@orkestrel/test/browser'
 import { Registry, createAutocompletePlugin, createModalPlugin } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -9,6 +15,7 @@ import {
 	buildShowcase,
 	clickContents,
 	destroyShowcase,
+	enterPage,
 	isCDPSender,
 	readHighlightText,
 	readListboxOptions,
@@ -33,6 +40,225 @@ afterEach(async () => {
 	destroyShowcase()
 	history.replaceState(null, '', `${location.pathname}${location.search}`)
 	await page.viewport(VIEWPORT.width, VIEWPORT.height)
+})
+
+describe('Mail', () => {
+	it('hides reader actions until selection and filters the named query within each folder', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			const screen = page
+				.getByRole('region', { name: 'Work through the dispatch inbox', exact: true })
+				.element()
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
+			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+			expect(page.getByRole('button', { name: 'Copy', exact: true }).elements()).toHaveLength(0)
+			expect(
+				page.getByRole('button', { name: 'More actions', exact: true }).elements(),
+			).toHaveLength(0)
+			await expect
+				.element(page.getByText('Sample attachment. There is no file to open.', { exact: true }))
+				.not.toBeVisible()
+			await expect.element(page.getByRole('button', { name: 'Compose', exact: true })).toBeVisible()
+			const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+			expect(search.element().getAttribute('name')).toBe('query')
+			await search.fill('customs')
+			expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “customs”.')
+			await page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').click()
+			await expect.element(page.getByRole('button', { name: 'Reply', exact: true })).toBeVisible()
+			expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “customs”.')
+			await search.fill('absent-mail')
+			expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
+			expect(readText(screen)).toContain('No messages match. Clear the search to see the folder.')
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 3 unread.')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Sent', exact: true })
+				.click()
+			expect(readPerception('Search results')).toBe('1 message in Sent, 0 unread.')
+			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Flagged 1 unread', exact: true })
+				.click()
+			expect(readPerception('Search results')).toBe('2 messages in Flagged, 1 unread.')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('copies beside the tracking row and files a message with Archive and Undo', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button')
+				.nth(0)
+				.click()
+			const copy = page.getByRole('button', { name: 'Copy', exact: true })
+			const output = requireValue(copy.element().nextElementSibling)
+			await copy.click()
+			await waitForCondition(
+				'Mail copy reports beside its button',
+				() => readText(output) === 'Copied',
+			)
+			expect(
+				page.getByRole('status', { name: 'Mail status', exact: true }).element().textContent,
+			).toBe('')
+			await page.getByRole('button', { name: 'Archive', exact: true }).nth(1).click()
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+				.toBeVisible()
+			expect(readPerception('Search results')).toBe('5 messages in Inbox, 2 unread.')
+			await expect
+				.element(page.getByRole('heading', { name: 'Revised Rotterdam arrival', exact: true }))
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Undo', exact: true }).click()
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+				.toBeVisible()
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
+			await expect
+				.element(page.getByRole('heading', { name: 'Customs documents for Hamburg', exact: true }))
+				.toBeVisible()
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('flags, unflags, marks unread, and moves an archived message through More actions', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page
+				.getByRole('region', { name: 'Inbox', exact: true })
+				.getByRole('button')
+				.nth(0)
+				.click()
+			await page.getByRole('button', { name: 'More actions', exact: true }).click()
+			await page.getByRole('button', { name: 'Flag', exact: true }).click()
+			expect(readPerception('Mail status')).toBe('Flagged.')
+			await page.getByRole('button', { name: 'More actions', exact: true }).click()
+			await page.getByRole('button', { name: 'Unflag', exact: true }).click()
+			expect(readPerception('Mail status')).toBe('Flag removed.')
+			await page.getByRole('button', { name: 'More actions', exact: true }).click()
+			await page.getByRole('button', { name: 'Mark as unread', exact: true }).click()
+			expect(readPerception('Mail status')).toBe('Marked as unread.')
+			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Archive', exact: true })
+				.click()
+			expect(readPerception('Search results')).toBe('1 message in Archive, 0 unread.')
+			await page.getByRole('region', { name: 'Archive', exact: true }).getByRole('button').click()
+			await page.getByRole('button', { name: 'More actions', exact: true }).click()
+			await page.getByRole('button', { name: 'Move to Inbox', exact: true }).click()
+			await expect
+				.element(page.getByRole('status').filter({ hasText: 'Message moved to Inbox.' }))
+				.toBeVisible()
+			expect(readPerception('Search results')).toBe('No messages in Archive.')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Sent', exact: true })
+				.click()
+			expect(readPerception('Search results')).toBe('1 message in Sent, 0 unread.')
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('prefills Reply, clears Cancel, validates all required fields, and sends a fresh message', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Mail')
+			await page
+				.getByRole('searchbox', { name: 'Search mail', exact: true })
+				.fill('Tracking for our delivery')
+			await page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').click()
+			await page.getByRole('button', { name: 'Reply', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await expect
+				.element(page.getByRole('combobox', { name: 'To (required)', exact: true }))
+				.toHaveValue('leah@northwind.test')
+			await expect
+				.element(page.getByRole('textbox', { name: 'Subject (required)', exact: true }))
+				.toHaveValue('Re: Tracking for our delivery')
+			expect(document.activeElement).toBe(
+				page.getByRole('textbox', { name: 'Message (required)', exact: true }).element(),
+			)
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition('the reply closes', () => dialog.elements().length === 0)
+			await page.getByRole('button', { name: 'Compose', exact: true }).click()
+			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(dialog.element())
+			await expect
+				.element(page.getByRole('combobox', { name: 'To (required)', exact: true }))
+				.toHaveValue('')
+			await expect
+				.element(page.getByRole('textbox', { name: 'Subject (required)', exact: true }))
+				.toHaveValue('')
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			expect(readPerception('Check your message')).toContain(
+				'To: Enter the email address this message goes to.',
+			)
+			expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
+			expect(readPerception('Check your message')).toContain('Message: Write a message.')
+			await page
+				.getByRole('combobox', { name: 'To (required)', exact: true })
+				.fill('harbor@client.test')
+			await page
+				.getByRole('textbox', { name: 'Subject (required)', exact: true })
+				.fill('Departure confirmed')
+			await page
+				.getByRole('textbox', { name: 'Message (required)', exact: true })
+				.fill('The shipment leaves this afternoon.')
+			await page.getByRole('button', { name: 'Send', exact: true }).click()
+			await waitForCondition('the sent compose closes', () => dialog.elements().length === 0)
+			await expect
+				.element(
+					page.getByRole('status').filter({ hasText: 'Saved to Sent. Nothing left this page.' }),
+				)
+				.toBeVisible()
+			await page.getByRole('searchbox', { name: 'Search mail', exact: true }).fill('')
+			await page
+				.getByRole('navigation', { name: 'Folders', exact: true })
+				.getByRole('button', { name: 'Sent', exact: true })
+				.click()
+			expect(readPerception('Search results')).toBe('2 messages in Sent, 0 unread.')
+			await expect
+				.element(
+					page
+						.getByRole('region', { name: 'Sent', exact: true })
+						.getByRole('button', { name: /Antwerp delivery confirmed/u }),
+				)
+				.toBeVisible()
+			await expect
+				.element(
+					page
+						.getByRole('region', { name: 'Sent', exact: true })
+						.getByRole('button', { name: /Departure confirmed/u }),
+				)
+				.toBeVisible()
+			expect(
+				page.getByRole('region', { name: 'Sent', exact: true }).getByRole('button').elements(),
+			).toHaveLength(2)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
 })
 
 describe('Mail compose recipient', () => {
@@ -247,6 +473,7 @@ describe('Mail compose recipient', () => {
 		// A reset with focus still in the field is the engine's own listener, not a focus change.
 		form.reset()
 		expect(frame.matches(':popover-open')).toBe(false)
+		expect(modal.phase).toBe('shown')
 		expect(to.value).toBe('')
 		expect(document.activeElement).toBe(to)
 		await typeAccessible('To (required)', 'ravi')
@@ -324,6 +551,8 @@ describe('Mail compose recipient', () => {
 			)
 			const field = host.getBoundingClientRect()
 			const box = frame.getBoundingClientRect()
+			expect(dialog.matches(':popover-open')).toBe(false)
+			expect(dialog.getBoundingClientRect().width).toBeGreaterThan(box.width)
 			const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])')]
 			const first = requireValue(options[0]).getBoundingClientRect()
 			console.info(
@@ -362,5 +591,6 @@ describe('Mail compose recipient', () => {
 		destroyShowcase()
 		expect(field.destroyed).toBe(true)
 		expect(input.hasAttribute('role')).toBe(false)
+		expect(input.getAttribute('type')).toBe('text')
 	})
 })
