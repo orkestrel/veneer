@@ -5,7 +5,7 @@ import type {
 	PaletteInterface,
 	TipInterface,
 } from '@src/browser'
-import type { Pack, PageInterface, Theme } from './types.js'
+import type { Pack, PageInterface, ShowcaseOptions, Theme } from './types.js'
 import { Board } from './Board.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
@@ -61,6 +61,7 @@ export class Showcase {
 	readonly #bootstrap: HTMLStyleElement
 	readonly #styles: HTMLStyleElement
 	readonly #themes: HTMLStyleElement
+	readonly #options: ShowcaseOptions
 	#pages: ReadonlyMap<string, PageInterface> = new Map()
 	#banner: HTMLElement | undefined
 	#board: Board | undefined
@@ -86,9 +87,11 @@ export class Showcase {
 	 * Prepares a showcase for one document without changing it.
 	 *
 	 * @param document - The document the showcase mounts into.
+	 * @param options - The stores handed to its screens; a screen handed none creates its own.
 	 */
-	constructor(document: Document) {
+	constructor(document: Document, options: ShowcaseOptions = {}) {
 		this.#document = document
+		this.#options = options
 		this.#bootstrap = document.createElement('style')
 		this.#bootstrap.id = 'veneer-bootstrap'
 		this.#bootstrap.textContent = bootstrap
@@ -216,7 +219,7 @@ export class Showcase {
 		const files = page.querySelector<HTMLElement>('#files')
 		if (files !== null) this.#files = new Files(files)
 		const workspace = page.querySelector<HTMLElement>('#workspace')
-		if (workspace !== null) this.#documents = new Documents(workspace)
+		if (workspace !== null) this.#documents = new Documents(workspace, this.#options.documents)
 		const settings = page.querySelector<HTMLElement>('#settings')
 		if (settings !== null) this.#settings = new Settings(settings)
 		for (const screen of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))

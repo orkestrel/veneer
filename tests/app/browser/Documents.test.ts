@@ -3,31 +3,23 @@ import type { VeneerInterface } from '@src/browser'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { Form } from '@orkestrel/form'
-import { Workspace } from '@orkestrel/workspace'
+import { Workspace, createWorkspace } from '@orkestrel/workspace'
 import { createVeneer, createBootstrapPlugins } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
-	createPortfolio,
-	expandCaptures,
 	mount,
 	pressKeys,
 	readPerception,
 	readStyle,
 	waitForFrame,
 } from '@orkestrel/test/browser'
-import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
 import { adoptSheet } from '../../setupStyles.js'
-import {
-	COMPONENT_VARIANT,
-	DOCUMENT_WIDTHS,
-	collectTabStops,
-	placeComponentCapture,
-	recordBlockSizes,
-} from '../../setupBrowser.js'
+import { DOCUMENT_WIDTHS, collectTabStops, recordBlockSizes } from '../../setupBrowser.js'
 
 let documents: Documents | undefined
 let host: HTMLElement | undefined
@@ -198,29 +190,6 @@ describe('Documents', () => {
 		expect(readPerception('Workspace status')).toContain('could not be saved')
 		const status = page.getByRole('status', { name: 'Workspace status', exact: true }).element()
 		expect(status.classList.contains('text-danger-emphasis')).toBe(true)
-		const states = ['workspace-failed']
-		const variants = [COMPONENT_VARIANT]
-		const portfolio = createPortfolio({
-			states,
-			variants,
-			variant: COMPONENT_VARIANT.name,
-			directory: '../../../tmp/captures/states',
-			enabled: inject('capture') === true,
-		})
-		const placed = new Set<string>()
-		await placeComponentCapture(
-			portfolio,
-			'workspace-failed',
-			inject('capture') === true,
-			requireValue(host),
-		)
-		placed.add('workspace-failed')
-		expect([...placed]).toEqual(states)
-		expect(portfolio.files).toEqual(expandCaptures(states, variants))
-		expect(new Set(portfolio.files).size).toBe(portfolio.files.length)
-		expect(portfolio.paths.map((path) => path.split(/[\\/]/u).at(-1))).toEqual(
-			inject('capture') ? portfolio.files : [],
-		)
 		expect(
 			page.getByRole('textbox', { name: 'Document text', exact: true }).element(),
 		).toHaveProperty('disabled', false)
@@ -234,6 +203,32 @@ describe('Documents', () => {
 		expect(form.baseline.text).toBe('Retry this text')
 		expect(form.dirty).toBe(false)
 		expect(status.classList.contains('text-danger-emphasis')).toBe(false)
+	})
+
+	it('edits a handed store as found and leaves it to its caller, beside the seeded store it creates and releases', () => {
+		const composition = requireValue(documents)
+		const own = requireValue(composition.workspace)
+		expect(own.files().map((file) => file.path)).toEqual(Object.keys(DOCUMENT_SEEDS))
+		composition.destroy()
+		// Control: the store the screen created is cleared and released with it.
+		expect(own.count).toBe(0)
+		expect(own.emitter.destroyed).toBe(true)
+		const workspace = createWorkspace({ id: 'handed-documents' })
+		workspace.write({ 'release-notes.txt': 'Handed text' })
+		const handed = new Documents(requireValue(host), { workspace })
+		try {
+			expect(handed.workspace).toBe(workspace)
+			expect(workspace.files().map((file) => file.path)).toEqual(['release-notes.txt'])
+			expect(
+				page.getByRole('textbox', { name: 'Document text', exact: true }).element(),
+			).toHaveProperty('value', 'Handed text')
+			handed.destroy()
+			expect(workspace.read('release-notes.txt')).toBe('Handed text')
+			expect(workspace.emitter.destroyed).toBe(false)
+		} finally {
+			handed.destroy()
+			workspace.destroy()
+		}
 	})
 
 	it('keeps edits made during a synchronous Workspace write dirty against the submitted receipt', async () => {

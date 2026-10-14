@@ -36,7 +36,7 @@ At 320 and 390 px the Contents drawer is the route to every destination, and the
 
 From `md` the banner's Overview, Examples, Pages, and Reference links appear, and the Go to button joins the row before Contents; below `md` Go to isn't rendered, so the 390 px row keeps its room. Suggestion lists open under their field and move above it when the room below is smaller. From Bootstrap `lg` (992 px) the same Contents panel is a sticky rail on reference destinations; examples and pages keep the complete container. Opening the drawer and then crossing `lg` releases its backdrop, focus trap, and body lock. Long names wrap; native controls and action labels keep their font size.
 
-Visual acceptance requires captures in the light and dark color modes at 1280 and 390 px, the One Half states in each of those variants, the component captures of the Files drop tint and the Workspace save failure, and focused 320 px and `lg`-boundary readings. Source inspection alone doesn't establish acceptance.
+Visual acceptance requires captures in the light and dark color modes at 1280 and 390 px, the One Half states, the Files drop tint, and the Workspace save failure in each of those variants, and focused 320 px and `lg`-boundary readings. Source inspection alone doesn't establish acceptance.
 
 ## Examples
 

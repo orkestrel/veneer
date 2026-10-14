@@ -659,6 +659,19 @@ describe('Scrollspy oracle', () => {
 					const link = requireValue(
 						root.querySelector<HTMLElement>(scenario === 'encoded' ? '#last-link' : '#second-link'),
 					)
+					if (scenario === 'encoded') {
+						// The encoded target lies two sections away, and a smooth scroll that passes the section
+						// between activates it for as many intersection deliveries as the frames allow, in either
+						// implementation. Each root starts at that section, so the scroll crosses no other and
+						// both write one sequence.
+						spy.scrollTo({
+							top: requireValue(spy.querySelector<HTMLElement>('#second')).offsetTop,
+							behavior: 'instant',
+						})
+						await waitForCondition('the second link is active before the click', () =>
+							requireValue(root.querySelector('#second-link')).classList.contains('active'),
+						)
+					}
 					transcripts.push(
 						await recordTranscript(root, async (checkpoint) => {
 							const ended = waitForEvent<readonly [Event]>((listener) => {

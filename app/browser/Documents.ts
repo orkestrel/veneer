@@ -1,6 +1,7 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { ModalInterface, VeneerFormInterface } from '@src/browser'
+import type { DocumentsOptions } from './types.js'
 import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
@@ -20,6 +21,7 @@ export class Documents {
 	readonly #status: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #dialogs = new Map<string, ModalInterface>()
+	readonly #handed: WorkspaceInterface | undefined
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
@@ -33,8 +35,9 @@ export class Documents {
 
 	/** Mounts page-session documents into the caller's section.
 	 * @param element - The section whose heading remains caller-owned.
+	 * @param options - The store to edit; without one, the screen creates and seeds its own.
 	 */
-	constructor(element: HTMLElement) {
+	constructor(element: HTMLElement, options: DocumentsOptions = {}) {
 		this.#element = element
 		element.insertAdjacentHTML('beforeend', template)
 		const content = element.querySelector('[data-documents-content]')
@@ -60,8 +63,9 @@ export class Documents {
 		this.#query = query
 		this.#list = list
 		this.#status = status
-		this.#workspace = createWorkspace({ id: 'showcase-documents' })
-		this.#workspace.write(DOCUMENT_SEEDS)
+		this.#handed = options.workspace
+		this.#workspace = options.workspace ?? createWorkspace({ id: 'showcase-documents' })
+		if (options.workspace === undefined) this.#workspace.write(DOCUMENT_SEEDS)
 		const signal = this.#lifetime.signal
 		for (const name of ['new', 'rename', 'remove']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
@@ -134,7 +138,7 @@ export class Documents {
 	get element(): HTMLElement {
 		return this.#element
 	}
-	/** Exposes the owned saved-text workspace until disposal. */
+	/** Exposes the edited saved-text workspace until disposal. */
 	get workspace(): WorkspaceInterface | undefined {
 		return this.#workspace
 	}
@@ -151,7 +155,7 @@ export class Documents {
 		return this.#destroyed
 	}
 
-	/** Releases bindings, modals, the draft, and saved text, then removes owned markup. */
+	/** Releases bindings, modals, and the draft, clears and releases a store it created, then removes owned markup. */
 	destroy(): void {
 		if (this.#destroyed) return
 		this.#destroyed = true
@@ -162,8 +166,10 @@ export class Documents {
 		this.#document = undefined
 		for (const dialog of this.#dialogs.values()) dialog.destroy()
 		this.#dialogs.clear()
-		this.#workspace?.clear()
-		this.#workspace?.destroy()
+		if (this.#workspace !== this.#handed) {
+			this.#workspace?.clear()
+			this.#workspace?.destroy()
+		}
 		this.#workspace = undefined
 		this.#selected = undefined
 		this.#source = undefined

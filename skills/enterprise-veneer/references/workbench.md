@@ -348,14 +348,17 @@ Take these answers from the Harborline pages:
   viewport-high rail lets no whole-page frame settle there. Take every state whose page holds
   a viewport-height frame and whose whole-page frame never settles as a section capture of
   its screen.
-- Where no journey reaches a state, write it as a component capture from the `app:browser`
-  project, which provides `inject('capture')` as the journey projects do. The showcase does
-  this for a Files drag and a refused Workspace save. Place it through
-  `placeComponentCapture`, which sets the tester to the `light-1280` component variant at
-  1280 × 800 before it measures the frames, places through `placeShowcaseCapture`, and returns
-  the tester to its earlier size on every path, a rejected placement included. A run that writes
-  no images leaves the viewport as it is. The component proofs read the held frame at the
-  variant's height and the earlier viewport restored.
+- Take every capture from an acceptance journey, at every declared variant. Where a state follows
+  a drag from outside the page, carry the files in through the browser protocol's external drag,
+  as `sendFileDrag` does for the Files drop tint. Where a state follows a store failure, build the
+  store in the transport family and hand it to the application through its store option, as the
+  Workspace save failure does through `ShowcaseOptions.documents`. Write no capture from a
+  component case.
+- Frame every state of a page family the same way at each width: the whole page for a page
+  family, the viewport for the Article, and the element for a reference section or a shell panel.
+  Place each capture through `placeShowcaseCapture` or `placeViewportCapture`, which park the
+  pointer, wait out transitions, hold endless animations at their first frame, and log the scroll
+  regions of the frame before the shot.
 
 Place every section and whole-page capture through one helper, as `placeShowcaseCapture`
 does. It borrows styles for the shot and restores each original `style` attribute, including

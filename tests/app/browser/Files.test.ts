@@ -10,8 +10,6 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
 	createDragEvent,
-	createPortfolio,
-	expandCaptures,
 	pressKeys,
 	readPerception,
 	readStates,
@@ -19,17 +17,15 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import { cdp, page } from 'vitest/browser'
-import { afterEach, describe, expect, inject, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
 	buildShowcase,
 	applyTheme,
-	COMPONENT_VARIANT,
 	destroyShowcase,
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
 	FILE_CAPTURE_ACTIONS,
 	isCDPSender,
-	placeComponentCapture,
 	readCDPPoint,
 	releaseNativeDrag,
 	settleShowcaseScroll,
@@ -42,75 +38,51 @@ afterEach(() => {
 
 describe('Files', () => {
 	it('paints the whole intake window during a file drag and clears it on departure', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		try {
-			await page.viewport(COMPONENT_VARIANT.width, COMPONENT_VARIANT.height)
-			await buildShowcase()
-			await applyTheme('light')
-			await page
-				.getByRole('navigation', { name: 'Examples', exact: true })
-				.getByRole('link', { name: 'Files', exact: true })
-				.click()
-			const bar = page.getByRole('group', { name: 'Panes', exact: true })
-			const window = requireValue(bar.element().parentElement)
-			const band = requireValue(window.firstElementChild)
-			const input = page.getByLabelText('Add files', { exact: true }).element()
-			const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
-			expect(window.getAttribute('data-vn-intake')).toBe(input.id)
-			expect(band.contains(input)).toBe(true)
-			expect(band.contains(status)).toBe(true)
-			expect(input.getBoundingClientRect().height).toBeGreaterThan(0)
-			expect(status.getBoundingClientRect().width).toBeCloseTo(
-				band.getBoundingClientRect().width - 32,
-				0,
-			)
-			expect(
-				bar
-					.getByRole('button')
-					.elements()
-					.map((button) => button.textContent),
-			).toEqual(['Hide list', 'Smaller list', 'Larger list', 'Reset'])
-			expect(window.hasAttribute('data-vn-over')).toBe(false)
-			const transfer = new DataTransfer()
-			transfer.items.add(new File(['over'], 'over.txt', { type: 'text/plain' }))
-			window.dispatchEvent(
-				createDragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true }),
-			)
-			window.dispatchEvent(
-				createDragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }),
-			)
-			expect(window.hasAttribute('data-vn-over')).toBe(true)
-			expect(getComputedStyle(window).outlineStyle).toBe('dashed')
-			expect(getComputedStyle(window).outlineWidth).toBe('2px')
-			expect(getComputedStyle(window).backgroundColor).not.toBe(
-				getComputedStyle(band).backgroundColor,
-			)
-			expect(band.hasAttribute('data-vn-over')).toBe(false)
-			const states = ['files-over']
-			const variants = [COMPONENT_VARIANT]
-			const portfolio = createPortfolio({
-				states,
-				variants,
-				variant: COMPONENT_VARIANT.name,
-				directory: '../../../tmp/captures/states',
-				enabled: inject('capture') === true,
-			})
-			const placed = new Set<string>()
-			await placeComponentCapture(portfolio, 'files-over', inject('capture') === true, window)
-			placed.add('files-over')
-			expect([...placed]).toEqual(states)
-			expect(portfolio.files).toEqual(expandCaptures(states, variants))
-			expect(new Set(portfolio.files).size).toBe(portfolio.files.length)
-			expect(portfolio.paths.map((path) => path.split(/[\\/]/u).at(-1))).toEqual(
-				inject('capture') ? portfolio.files : [],
-			)
-			window.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer, bubbles: true }))
-			expect(window.hasAttribute('data-vn-over')).toBe(false)
-			expect(readPerception('Files status')).toBe('No files added.')
-			expect(readPerception('File list')).toContain('0 files')
-		} finally {
-			await page.viewport(original.width, original.height)
-		}
+		await buildShowcase()
+		await applyTheme('light')
+		await page
+			.getByRole('navigation', { name: 'Examples', exact: true })
+			.getByRole('link', { name: 'Files', exact: true })
+			.click()
+		const bar = page.getByRole('group', { name: 'Panes', exact: true })
+		const window = requireValue(bar.element().parentElement)
+		const band = requireValue(window.firstElementChild)
+		const input = page.getByLabelText('Add files', { exact: true }).element()
+		const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+		expect(window.getAttribute('data-vn-intake')).toBe(input.id)
+		expect(band.contains(input)).toBe(true)
+		expect(band.contains(status)).toBe(true)
+		expect(input.getBoundingClientRect().height).toBeGreaterThan(0)
+		expect(status.getBoundingClientRect().width).toBeCloseTo(
+			band.getBoundingClientRect().width - 32,
+			0,
+		)
+		expect(
+			bar
+				.getByRole('button')
+				.elements()
+				.map((button) => button.textContent),
+		).toEqual(['Hide list', 'Smaller list', 'Larger list', 'Reset'])
+		expect(window.hasAttribute('data-vn-over')).toBe(false)
+		const transfer = new DataTransfer()
+		transfer.items.add(new File(['over'], 'over.txt', { type: 'text/plain' }))
+		window.dispatchEvent(
+			createDragEvent('dragenter', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+		)
+		window.dispatchEvent(
+			createDragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+		)
+		expect(window.hasAttribute('data-vn-over')).toBe(true)
+		expect(getComputedStyle(window).outlineStyle).toBe('dashed')
+		expect(getComputedStyle(window).outlineWidth).toBe('2px')
+		expect(getComputedStyle(window).backgroundColor).not.toBe(
+			getComputedStyle(band).backgroundColor,
+		)
+		expect(band.hasAttribute('data-vn-over')).toBe(false)
+		window.dispatchEvent(createDragEvent('dragleave', { dataTransfer: transfer, bubbles: true }))
+		expect(window.hasAttribute('data-vn-over')).toBe(false)
+		expect(readPerception('Files status')).toBe('No files added.')
+		expect(readPerception('File list')).toContain('0 files')
 	})
 
 	it('translates sparse refusal event fixtures without blaming good.txt after unreadable gaps', async () => {

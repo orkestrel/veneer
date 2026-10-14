@@ -1,9 +1,16 @@
 import derived from './fixtures/styles/one-half.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
-import { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS, TITLE } from '../app/browser/constants.js'
+import {
+	DOCUMENT_SEEDS,
+	EXAMPLE_SECTIONS,
+	PAGE_SECTIONS,
+	SECTIONS,
+	TITLE,
+} from '../app/browser/constants.js'
 import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
+import { createWorkspace } from '@orkestrel/workspace'
 import {
 	COLLAPSE_EVENTS,
 	Registry,
@@ -58,7 +65,6 @@ import {
 	readStrayTipPanels,
 	collectMissingShowcaseClasses,
 	collectShowcaseReferences,
-	collectShowcaseScrollers,
 	collectFrozenShowcase,
 	readFrozenShowcase,
 	guardShowcaseScenarios,
@@ -103,6 +109,7 @@ import {
 	waitForFrame,
 	isOutsideViewport,
 	createHarness,
+	createJournal,
 	createPointerEvent,
 	describeFocus,
 	matchesColor,
@@ -207,9 +214,7 @@ import {
 	renderComboboxFixture,
 	renderComboboxOptions,
 	VIEWPORT_FRAMES,
-	COMPONENT_VARIANT,
 	createCapturePortfolio,
-	placeComponentCapture,
 	placeShowcaseCapture,
 	placeViewportCapture,
 	readShotPixel,
@@ -220,10 +225,19 @@ import {
 	readBarOffsets,
 	readClippedBlock,
 	readLineBoxes,
+	CONTENDED_TEXT,
+	buildContendedWorkspace,
+	collectScrollRegions,
+	describePage,
+	describeScrollRegions,
+	readCDPPoint,
 	readPanelReach,
+	readRunningAnimations,
 	recordAttribute,
 	recordBlockSizes,
 	resetShowcase,
+	sendFileDrag,
+	settleShowcaseCapture,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -1815,107 +1829,6 @@ describe('capture frames', () => {
 		}
 	})
 
-	it('places a component capture at the component variant and holds its viewport-height frame there, beside unrouted, uncaptured, and rejected placements', async () => {
-		const original = { width: innerWidth, height: innerHeight }
-		const tolerance = 0.5
-		const share = 0.75
-		// The working viewport is taller than the variant, as a component case that declares none
-		// leaves it, so the frame's own height tells which viewport it was laid out at.
-		const taller = COMPONENT_VARIANT.height + 44
-		const tallest = COMPONENT_VARIANT.height + 200
-		try {
-			await page.viewport(COMPONENT_VARIANT.width, taller)
-			const base = adoptSheet(bootstrap)
-			teardown.add(() => base.release())
-			const veneer = adoptSheet(styles)
-			teardown.add(() => veneer.release())
-			const root = render('<section data-component><div class="svh-75" data-frame></div></section>')
-			teardown.add(() => root.remove())
-			const component = requireValue(root.querySelector<HTMLElement>('[data-component]'))
-			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
-			expect(Math.abs(frame.getBoundingClientRect().height - share * taller)).toBeLessThanOrEqual(
-				tolerance,
-			)
-			// Control: the portfolio alone restages the tester and the frame follows the taller viewport.
-			const unheld = createRecorder<[height: number]>()
-			await createCapturePortfolio(async () => {
-				await page.viewport(COMPONENT_VARIANT.width, tallest)
-				unheld.handler(frame.getBoundingClientRect().height)
-				return undefined
-			}).place('any-state')
-			expect(Math.abs((unheld.calls[0]?.[0] ?? Number.NaN) - share * tallest)).toBeLessThanOrEqual(
-				tolerance,
-			)
-			await page.viewport(COMPONENT_VARIANT.width, taller)
-			const inside =
-				createRecorder<
-					[
-						viewport: readonly number[],
-						height: number,
-						frameStyle: string | null,
-						clearance: string,
-						element: Element | undefined,
-					]
-				>()
-			const portfolio = createCapturePortfolio(async (_state, element) => {
-				inside.handler(
-					[innerWidth, innerHeight],
-					frame.getBoundingClientRect().height,
-					frame.getAttribute('style'),
-					readStyle(component, 'scroll-margin-top'),
-					element,
-				)
-				await page.viewport(COMPONENT_VARIANT.width, tallest)
-				inside.handler(
-					[innerWidth, innerHeight],
-					frame.getBoundingClientRect().height,
-					frame.getAttribute('style'),
-					readStyle(component, 'scroll-margin-top'),
-					element,
-				)
-				return undefined
-			})
-			expect(await placeComponentCapture(portfolio, 'any-state', true, component)).toBeUndefined()
-			// The placement starts at the variant, and the capture's own restaging then leaves the held
-			// frame at the variant's height.
-			expect(inside.calls.map(([viewport]) => viewport)).toEqual([
-				[COMPONENT_VARIANT.width, COMPONENT_VARIANT.height],
-				[COMPONENT_VARIANT.width, tallest],
-			])
-			expect(inside.calls).toHaveLength(2)
-			for (const [, height, frameStyle, clearance, framed] of inside.calls) {
-				expect(Math.abs(height - share * COMPONENT_VARIANT.height)).toBeLessThanOrEqual(tolerance)
-				expect(frameStyle).toContain('height')
-				expect(clearance).toBe('0px')
-				expect(framed).toBe(component)
-			}
-			expect([innerWidth, innerHeight]).toEqual([COMPONENT_VARIANT.width, taller])
-			// A removed style attribute reads as absent or as empty, and both carry no inline style.
-			expect([frame, component].map((owner) => owner.style.length)).toEqual([0, 0])
-			// Control: an uncaptured run keeps the working viewport and delegates the element unchanged.
-			const idle = createRecorder<[viewport: readonly number[], element: Element | undefined]>()
-			const uncaptured = createCapturePortfolio(async (state, element) => {
-				idle.handler([innerWidth, innerHeight], element)
-				return `${state}.png`
-			})
-			expect(await placeComponentCapture(uncaptured, 'any-state', false, component)).toBe(
-				'any-state.png',
-			)
-			expect(idle.calls).toEqual([[[COMPONENT_VARIANT.width, taller], component]])
-			// A rejected placement returns the tester to the working viewport and restores the frame.
-			const refusing = createCapturePortfolio(async () => {
-				throw new Error('never settled')
-			})
-			await expect(placeComponentCapture(refusing, 'any-state', true, component)).rejects.toThrow(
-				'never settled',
-			)
-			expect([innerWidth, innerHeight]).toEqual([COMPONENT_VARIANT.width, taller])
-			expect(frame.style.length).toBe(0)
-		} finally {
-			await page.viewport(original.width, original.height)
-		}
-	})
-
 	it('frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control', async () => {
 		const tolerance = 0.5
 		const root = render('<div style="height: 3000px">Tall page</div>')
@@ -1993,6 +1906,198 @@ describe('capture frames', () => {
 		})
 		expect(await placeViewportCapture(uncaptured, 'viewport', false)).toBe('viewport.png')
 		expect(idle.calls).toEqual([[undefined]])
+	})
+
+	it('settles a capture by parking the pointer, waiting out transitions, and holding endless animations at their first frame, beside the page left unsettled', async () => {
+		const root = render(
+			[
+				'<style>',
+				'.capture-fill { background-color: rgb(255, 255, 255); transition: background-color 400ms linear; }',
+				'.capture-fill:hover { background-color: rgb(200, 0, 0); }',
+				'@keyframes capture-turn { to { transform: rotate(360deg); } }',
+				'.capture-turn { width: 20px; height: 20px; animation: capture-turn 800ms linear infinite; }',
+				'</style>',
+				'<button class="capture-fill" type="button">Hover target</button>',
+				'<div class="capture-turn"></div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		const turn = requireValue(root.querySelector<HTMLElement>('.capture-turn'))
+		await userEvent.hover(button)
+		// Control: before the settle the pointer holds the hover, a transition runs, and the spinner turns.
+		expect(button.matches(':hover')).toBe(true)
+		expect(readRunningAnimations().finite.length).toBeGreaterThan(0)
+		expect(readRunningAnimations().endless.map((animation) => animation.playState)).toEqual([
+			'running',
+		])
+		const release = await settleShowcaseCapture()
+		try {
+			expect(button.matches(':hover')).toBe(false)
+			expect(readRunningAnimations().finite).toEqual([])
+			expect(readStyle(button, 'background-color')).toBe('rgb(255, 255, 255)')
+			const [held] = turn.getAnimations()
+			expect(held?.playState).toBe('paused')
+			expect(held?.currentTime).toBe(0)
+			expect(readStyle(turn, 'transform')).toBe('matrix(1, 0, 0, 1, 0, 0)')
+		} finally {
+			release()
+		}
+		expect(turn.getAnimations()[0]?.playState).toBe('running')
+		// Control: a settle asked to leave the pointer keeps the hover a drag in flight depends on.
+		await userEvent.hover(button)
+		const kept = await settleShowcaseCapture(false)
+		try {
+			expect(button.matches(':hover')).toBe(true)
+		} finally {
+			kept()
+		}
+	})
+
+	it('describes the mounted main region as its accessible tree followed by its forward Tab order, beside a control outside it', () => {
+		const root = render(
+			[
+				'<button type="button">Outside control</button>',
+				'<main><h1>Dispatch board</h1><button type="button">Assign driver</button><a href="#top">Open route</a></main>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const lines = describePage().split('\n')
+		expect(lines.slice(0, 4)).toEqual([
+			'main',
+			'  heading "Dispatch board"',
+			'  button "Assign driver"',
+			'  link "Open route"',
+		])
+		expect(lines.slice(4)).toEqual(['1. button "Assign driver"', '2. link "Open route"'])
+		// Control: a second main region is ambiguous, so the description refuses rather than choosing one.
+		const second = render('<main>Second region</main>')
+		teardown.add(() => second.remove())
+		expect(() => describePage()).toThrow("getByRole('main') resolved to 2 elements")
+	})
+
+	it('collects the rendered boxes that scroll and describes each offset beside the largest one it reaches', () => {
+		const root = render(
+			[
+				'<div id="vertical" style="overflow: auto; height: 50px"><div style="height: 200px"></div></div>',
+				'<div id="horizontal" style="overflow-x: auto; width: 100px; height: 40px"><div style="width: 300px; height: 10px"></div></div>',
+				'<div id="fits" style="overflow: auto; height: 100px"><div style="height: 20px"></div></div>',
+				'<div id="clipped" style="overflow: hidden; height: 50px"><div style="height: 200px"></div></div>',
+				'<div id="absent" hidden style="overflow: auto; height: 50px"><div style="height: 200px"></div></div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const regions = collectScrollRegions(root)
+		expect(regions.map(({ id }) => id)).toEqual(['vertical', 'horizontal'])
+		// Each axis keeps only the boxes that scroll along it.
+		expect(collectScrollRegions(root, 'inline').map(({ id }) => id)).toEqual(['horizontal'])
+		expect(collectScrollRegions(root, 'block').map(({ id }) => id)).toEqual(['vertical'])
+		const text = describeScrollRegions(regions)
+		expect(text.split('\n')[0]).toMatch(/^window \d+x\d+ scroll /u)
+		expect(text).toContain('scroll div#vertical: left 0/0 top 0/150')
+		expect(text).toContain('scroll div#horizontal: left 0/200 top 0/0')
+		for (const id of ['fits', 'clipped', 'absent']) expect(text).not.toContain(`#${id}`)
+		// Control: a population with no scrolling box says so.
+		expect(describeScrollRegions([]).split('\n')[1]).toBe('no scroll region overflows')
+	})
+
+	it('shows each scroll region at its origin for a whole-page frame except the one holding focus, restores every offset, and logs the regions, beside element, viewport, and uncaptured placements', async () => {
+		const text = Array.from({ length: 40 }, (_, line) => `Line ${String(line)}`).join('\n')
+		const root = render(
+			[
+				'<style>',
+				'@keyframes capture-turn { to { transform: rotate(360deg); } }',
+				'.capture-turn { width: 20px; height: 20px; animation: capture-turn 800ms linear infinite; }',
+				'</style>',
+				'<div id="pane" style="overflow: auto; height: 60px"><div style="height: 300px">Pane</div></div>',
+				`<textarea id="editor" aria-label="Editor" rows="2" style="overflow: auto">${text}</textarea>`,
+				'<div id="rail" style="overflow: auto; height: 60px"><div style="height: 300px">Rail</div></div>',
+				'<div class="capture-turn"></div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const pane = requireValue(root.querySelector<HTMLElement>('#pane'))
+		const editor = requireValue(root.querySelector<HTMLTextAreaElement>('#editor'))
+		const rail = requireValue(root.querySelector<HTMLElement>('#rail'))
+		const turn = requireValue(root.querySelector<HTMLElement>('.capture-turn'))
+		pane.scrollTop = 120
+		rail.scrollTop = 80
+		editor.focus()
+		editor.scrollTop = 40
+		const offsets = (): readonly number[] => [pane.scrollTop, rail.scrollTop, editor.scrollTop]
+		expect(offsets()).toEqual([120, 80, 40])
+		const inside =
+			createRecorder<[element: string, offsets: readonly number[], animation: string | undefined]>()
+		const portfolio = createCapturePortfolio(async (_state, element) => {
+			inside.handler(element?.id ?? '', offsets(), turn.getAnimations()[0]?.playState)
+			return undefined
+		})
+		const journal = createJournal()
+		journal.start()
+		try {
+			await placeShowcaseCapture(portfolio, 'whole-frame', true)
+			await placeShowcaseCapture(portfolio, 'element-frame', true, rail)
+			await placeViewportCapture(portfolio, 'viewport-frame', true)
+			await placeShowcaseCapture(portfolio, 'idle-frame', false)
+		} finally {
+			journal.stop()
+		}
+		const [whole, element, viewport, idle] = inside.calls
+		// The whole-page frame resets the regions that do not hold focus, and the focused editor keeps its offset.
+		expect(whole?.[1]).toEqual([0, 0, 40])
+		// Control: an element frame, a viewport frame, and an uncaptured placement reset nothing.
+		expect(element?.[1]).toEqual([120, 80, 40])
+		expect(viewport?.[1]).toEqual([120, 80, 40])
+		expect(idle?.[1]).toEqual([120, 80, 40])
+		expect(offsets()).toEqual([120, 80, 40])
+		// Every capturing placement holds the endless animation, and the uncaptured one leaves it running.
+		expect([whole?.[2], element?.[2], viewport?.[2], idle?.[2]]).toEqual([
+			'paused',
+			'paused',
+			'paused',
+			'running',
+		])
+		expect(turn.getAnimations()[0]?.playState).toBe('running')
+		const logged = journal.output.filter((line) => line.startsWith('info: capture '))
+		expect(logged.map((line) => line.split('\n')[0])).toEqual([
+			'info: capture whole-frame',
+			'info: capture element-frame',
+			'info: capture viewport-frame',
+		])
+		expect(logged[0]).toContain('scroll div#pane: left 0/0 top 120/')
+		expect(logged[0]).toContain('scroll textarea#editor "Editor": left 0/0 top 40/')
+		expect(logged[1]).toContain('scroll div#rail: left 0/0 top 80/')
+		expect(logged[1]).not.toContain('#pane')
+	})
+
+	it('rounds a fractional crop down to whole pixels for the shot and restores the box afterwards, beside a whole-pixel crop', async () => {
+		const root = render(
+			[
+				'<div id="fractional" style="width: 100.25px; height: 71.5px">Fractional</div>',
+				'<div id="whole" style="width: 100px; height: 72px">Whole</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const fractional = requireValue(root.querySelector<HTMLElement>('#fractional'))
+		const whole = requireValue(root.querySelector<HTMLElement>('#whole'))
+		expect(fractional.getBoundingClientRect().height).toBe(71.5)
+		const seen = createRecorder<[id: string, width: number, height: number, style: string | null]>()
+		const portfolio = createCapturePortfolio(async (_state, element) => {
+			const frame = requireValue(element)
+			const box = frame.getBoundingClientRect()
+			seen.handler(frame.id, box.width, box.height, frame.getAttribute('style'))
+			return undefined
+		})
+		await placeShowcaseCapture(portfolio, 'fractional', true, fractional)
+		await placeShowcaseCapture(portfolio, 'whole', true, whole)
+		const [first, second] = seen.calls
+		expect([first?.[1], first?.[2]]).toEqual([100, 71])
+		expect(first?.[3]).toContain('box-sizing')
+		// Control: a box already in whole pixels keeps its size and gains no size style.
+		expect([second?.[1], second?.[2]]).toEqual([100, 72])
+		expect(second?.[3]).not.toContain('box-sizing')
+		expect(fractional.getBoundingClientRect().height).toBe(71.5)
+		expect(fractional.getAttribute('style')).toBe('width: 100.25px; height: 71.5px')
 	})
 
 	it('stages no taller viewport and keeps the scroll for a viewport frame, beside the whole-page frame that restages both', async () => {
@@ -3194,9 +3299,9 @@ describe('statechart tables', () => {
 			try {
 				await clickContents('Overflow')
 				const overflow = requireValue(document.getElementById('overflow'))
-				const scroller = requireValue(collectShowcaseScrollers(overflow)[0])
+				const scroller = requireValue(collectScrollRegions(overflow, 'inline')[0])
 				scroller.removeAttribute('role')
-				expect(collectShowcaseScrollers(overflow)).toContain(scroller)
+				expect(collectScrollRegions(overflow, 'inline')).toContain(scroller)
 				const frozen = collectFrozenShowcase()
 				const active = requireValue(frozen.find((element) => element.matches('.nav-link.active')))
 				const before = readFrozenShowcase(frozen)
@@ -3223,7 +3328,7 @@ describe('statechart tables', () => {
 					},
 					requireValue(THEME_SCENARIOS[1]),
 				],
-				build: buildShowcase,
+				build: () => buildShowcase(),
 				state: readTheme,
 			})
 			try {
@@ -3243,7 +3348,7 @@ describe('statechart tables', () => {
 
 	it('drives every color-mode row through the header buttons', async () => {
 		try {
-			await executeScenarios(THEME_SCENARIOS, buildShowcase)
+			await executeScenarios(THEME_SCENARIOS, () => buildShowcase())
 			expect(readTheme()).toBe('dark')
 			expect(THEME_SCENARIOS.map(({ transition }) => transition.event)).toEqual([
 				'dark',
@@ -3267,15 +3372,14 @@ describe('statechart tables', () => {
 				['one-half', 'dark', 'one-half'],
 				['bootstrap', 'dark', 'bootstrap'],
 			])
-			await executeScenarios(PACK_SCENARIOS, buildShowcase)
+			await executeScenarios(PACK_SCENARIOS, () => buildShowcase())
 			expect(readPack()).toBeUndefined()
 			expect(readTheme()).toBe('dark')
 			// Excluded control: a row that claims the Dark button removes the pack names that row.
 			const row = requireValue(PACK_SCENARIOS[2])
 			await expect(
-				executeScenarios(
-					[{ ...row, transition: { ...row.transition, to: 'bootstrap' } }],
-					buildShowcase,
+				executeScenarios([{ ...row, transition: { ...row.transition, to: 'bootstrap' } }], () =>
+					buildShowcase(),
 				),
 			).rejects.toThrow(row.transition.name)
 		} finally {
@@ -3289,9 +3393,8 @@ describe('statechart tables', () => {
 		try {
 			const row = requireValue(THEME_SCENARIOS[0])
 			await expect(
-				executeScenarios(
-					[{ ...row, transition: { ...row.transition, to: 'light' } }],
-					buildShowcase,
+				executeScenarios([{ ...row, transition: { ...row.transition, to: 'light' } }], () =>
+					buildShowcase(),
 				),
 			).rejects.toThrow(row.transition.name)
 		} finally {
@@ -4103,6 +4206,133 @@ describe('file and pane engine fixtures', () => {
 			expect(input.files?.item(0)).toBe(file)
 		} finally {
 			host.remove()
+		}
+	})
+	it('carries files from outside the page over a named target as trusted drag events whose types list Files, beside a text drag that lists none', async () => {
+		const root = render(
+			'<section><p role="status" aria-label="Drop status">Drop files here.</p></section>',
+		)
+		const target = requireValue(root.querySelector('p'))
+		const record = createRecorder<readonly [type: string, trusted: boolean, files: boolean]>()
+		const lifetime = new AbortController()
+		for (const name of ['dragenter', 'dragover', 'dragleave'])
+			root.addEventListener(
+				name,
+				(event) => {
+					if (event instanceof DragEvent)
+						record.handler(
+							event.type,
+							event.isTrusted,
+							Array.from(event.dataTransfer?.types ?? []).includes('Files'),
+						)
+				},
+				{ signal: lifetime.signal },
+			)
+		const session: unknown = cdp()
+		if (!isCDPSender(session)) throw new Error('Missing CDP sender')
+		try {
+			await sendFileDrag('dragEnter', 'status', 'Drop status', ['probe.txt'])
+			try {
+				await sendFileDrag('dragOver', 'status', 'Drop status', ['probe.txt'])
+			} finally {
+				await sendFileDrag('dragCancel', 'status', 'Drop status', ['probe.txt'])
+			}
+			await waitForCondition('the cancelled file drag leaves its target', () =>
+				record.calls.some(([type]) => type === 'dragleave'),
+			)
+			expect(record.calls[0]?.[0]).toBe('dragenter')
+			expect(record.calls.map(([type]) => type)).toContain('dragover')
+			expect(record.calls.at(-1)?.[0]).toBe('dragleave')
+			expect(record.calls.every(([, trusted, files]) => trusted && files)).toBe(true)
+			// Control: a drag carrying text and no file reaches the same target without the Files type.
+			record.clear()
+			const point = readCDPPoint(target, { x: 4, y: 4 })
+			const data = { items: [{ mimeType: 'text/plain', data: 'note' }], dragOperationsMask: 1 }
+			for (const step of [
+				{ type: 'dragEnter', ...point },
+				{ type: 'dragOver', x: -1, y: -1 },
+				{ type: 'dragCancel', ...point },
+			])
+				await session.send('Input.dispatchDragEvent', { ...step, data })
+			await waitForCondition('the text drag leaves its target', () =>
+				record.calls.some(([type]) => type === 'dragleave'),
+			)
+			expect(record.calls.map(([type]) => type)).toContain('dragenter')
+			expect(record.calls.every(([, trusted]) => trusted)).toBe(true)
+			expect(record.calls.some(([, , files]) => files)).toBe(false)
+		} finally {
+			lifetime.abort()
+			root.remove()
+		}
+	})
+	it('refuses a file drag whose target is ambiguous, not rendered, or outside the viewport and sends no drag event, beside a lone in-view target that receives one', async () => {
+		const record = createRecorder<readonly [type: string]>()
+		const lifetime = new AbortController()
+		for (const name of ['dragenter', 'dragover', 'dragleave'])
+			document.addEventListener(name, (event) => record.handler(event.type), {
+				signal: lifetime.signal,
+			})
+		const status = '<p role="status" aria-label="Drop status"'
+		const refusals = [
+			{
+				html: `${status}>First</p>${status}>Second</p>`,
+				message: 'Drag target "Drop status" is ambiguous across 2 elements',
+			},
+			{
+				html: `${status} hidden>Hidden</p>`,
+				message: 'Drag target "Drop status" is not rendered',
+			},
+			{
+				html: `${status} style="position: fixed; top: -100px; left: 0; height: 20px; margin: 0">Above</p>`,
+				message: 'Drag target "Drop status" lies outside the viewport',
+			},
+		]
+		try {
+			for (const { html, message } of refusals) {
+				const root = render(html)
+				try {
+					await expect(
+						sendFileDrag('dragEnter', 'status', 'Drop status', ['refused.txt']),
+					).rejects.toThrow(message)
+					expect(record.count).toBe(0)
+				} finally {
+					root.remove()
+				}
+			}
+			// Control: a lone in-view target receives the drag, so the recorder hears what the refusals withheld.
+			const root = render(`${status}>Ready</p>`)
+			try {
+				await sendFileDrag('dragEnter', 'status', 'Drop status', ['accepted.txt'])
+				try {
+					await waitForCondition('the lone target receives the file drag', () =>
+						record.calls.some(([type]) => type === 'dragenter'),
+					)
+				} finally {
+					await sendFileDrag('dragCancel', 'status', 'Drop status', ['accepted.txt'])
+				}
+			} finally {
+				root.remove()
+			}
+		} finally {
+			lifetime.abort()
+		}
+	})
+	it('builds the seeded session store whose next save a second writer replaces, beside the same store unarmed', async () => {
+		const workspace = await buildContendedWorkspace()
+		const plain = createWorkspace({ id: 'showcase-documents' })
+		try {
+			expect(workspace.files().map((file) => file.path)).toEqual(Object.keys(DOCUMENT_SEEDS))
+			workspace.write('release-notes.txt', 'Submitted text')
+			expect(workspace.read('release-notes.txt')).toBe(CONTENDED_TEXT)
+			workspace.write('release-notes.txt', 'Retried text')
+			expect(workspace.read('release-notes.txt')).toBe('Retried text')
+			// Control: the seeded store with no second writer keeps the first save.
+			plain.write(DOCUMENT_SEEDS)
+			plain.write('release-notes.txt', 'Submitted text')
+			expect(plain.read('release-notes.txt')).toBe('Submitted text')
+		} finally {
+			workspace.destroy()
+			plain.destroy()
 		}
 	})
 	it('builds direct named pane markers with measurable fixed-handle layout', () => {

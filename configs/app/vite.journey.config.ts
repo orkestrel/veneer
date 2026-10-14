@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => ({
 	test: {
 		projects: VARIANTS.map((variant, index) => () => {
 			const project = appJourney(variant, VARIANTS, mode)
-			const capture = process.env['CAPTURE'] === '1'
+			// The root configuration reads CAPTURE and provides it to every journey project.
+			const capture = project.test?.provide?.capture === true
 			const directory = capture
 				? resolve(WORKSPACE_ROOT, 'tmp/captures/states')
 				: resolve(WORKSPACE_ROOT, `tmp/captures/no-capture-${variant.name}`)

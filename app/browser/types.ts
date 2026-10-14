@@ -1,4 +1,5 @@
 import type { FormValues } from '@orkestrel/form'
+import type { WorkspaceInterface } from '@orkestrel/workspace'
 
 /** Describes a full-page session destination inside the showcase. */
 export interface PageSection extends ExampleSection {
@@ -172,6 +173,20 @@ export interface FileKind {
 /** Names the database used by one Settings section. */
 export interface SettingsOptions {
 	readonly database?: string
+}
+
+/** Names the session store one Documents screen edits. */
+export interface DocumentsOptions {
+	/**
+	 * The store the screen edits as found: the screen never seeds or clears it, and its caller
+	 * releases it. Without one, the screen creates, seeds, and releases its own store.
+	 */
+	readonly workspace?: WorkspaceInterface
+}
+
+/** Names the stores a showcase hands the screens it mounts. */
+export interface ShowcaseOptions {
+	readonly documents?: DocumentsOptions
 }
 
 /** Carries one saved, validated device preference snapshot. */
