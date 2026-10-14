@@ -75,6 +75,7 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
+	placeShowcaseCapture,
 	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
 	DOCUMENT_WIDTHS,
@@ -382,6 +383,7 @@ describe('showcase journeys', () => {
 					'Contents releases the shortcut',
 					() => collectOverlays().length === 0,
 				)
+				await waitForAnimations(document.body)
 			}
 			await openGoTo()
 			expect(countDialogs('Go to')).toBe(1)
@@ -445,6 +447,7 @@ describe('showcase journeys', () => {
 			const control = readText(enterprise)
 			expect(readText(pricing.element())).toContain('Prices shown per month, billed monthly.')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -470,6 +473,7 @@ describe('showcase journeys', () => {
 			)
 			expect(readText(enterprise)).toBe(control)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -483,7 +487,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('launch-annual')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'launch-annual',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: 'Launch Harborline Track', exact: true }).element()
+							: undefined,
+					)
 					placed.add('launch-annual')
 				}
 			}
@@ -504,6 +515,7 @@ describe('showcase journeys', () => {
 				)
 			expect(dialog.getByRole('button', { name: 'Send', exact: true }).elements()).toHaveLength(0)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -517,7 +529,12 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('launch-contact-sent')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'launch-contact-sent',
+						CAPTURE,
+						page.getByRole('region', { name: 'Launch Harborline Track', exact: true }).element(),
+					)
 					placed.add('launch-contact-sent')
 				}
 			}
@@ -576,6 +593,7 @@ describe('showcase journeys', () => {
 				toc.getByRole('link', { name: 'Missing section', exact: true }).elements(),
 			).toHaveLength(0)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -589,7 +607,16 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('article-screen')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'article-screen',
+						CAPTURE,
+						OWN.width >= 992
+							? page
+									.getByRole('region', { name: 'Read the engineering journal', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('article-screen')
 				}
 			}
@@ -602,6 +629,7 @@ describe('showcase journeys', () => {
 					page.getByRole('banner').element().getBoundingClientRect().bottom,
 				)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -615,7 +643,16 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('article-toc')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'article-toc',
+						CAPTURE,
+						OWN.width === 390
+							? page
+									.getByRole('region', { name: 'Read the engineering journal', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('article-toc')
 				}
 			}
@@ -645,6 +682,7 @@ describe('showcase journeys', () => {
 			)
 			expect(readText(requireValue(share.element().nextElementSibling))).toBe('')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -658,7 +696,16 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('article-copied')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'article-copied',
+						CAPTURE,
+						OWN.width === 390
+							? page
+									.getByRole('region', { name: 'Read the engineering journal', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('article-copied')
 				}
 			}
@@ -699,6 +746,7 @@ describe('showcase journeys', () => {
 					.element(),
 			).toHaveProperty('type', 'password')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -719,6 +767,7 @@ describe('showcase journeys', () => {
 			await clickAccessible('button', 'Sign in')
 			expect(readPerception('Check your sign-in')).toContain('Fill in this field.')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -732,7 +781,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('sign-in-invalid')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'sign-in-invalid',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: 'Sign in to Harborline', exact: true }).element()
+							: undefined,
+					)
 					placed.add('sign-in-invalid')
 				}
 			}
@@ -749,6 +805,7 @@ describe('showcase journeys', () => {
 				.toBeVisible()
 			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -762,7 +819,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('sign-in-refused')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'sign-in-refused',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: 'Sign in to Harborline', exact: true }).element()
+							: undefined,
+					)
 					placed.add('sign-in-refused')
 				}
 			}
@@ -773,6 +837,7 @@ describe('showcase journeys', () => {
 				.toBeVisible()
 			expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements()).toHaveLength(0)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -786,7 +851,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('sign-in-accepted')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'sign-in-accepted',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: 'Sign in to Harborline', exact: true }).element()
+							: undefined,
+					)
 					placed.add('sign-in-accepted')
 				}
 			}
@@ -819,6 +891,9 @@ describe('showcase journeys', () => {
 					}),
 				)
 				.toBeVisible()
+			await waitForCondition('Created account returns to reachable Sign in fields', () =>
+				page.getByRole('textbox', { name: 'Email', exact: true }).elements().some(isReachable),
+			)
 			expect(readValue('textbox', 'Email')).toBe('journey-reader@harborline.test')
 			expect(
 				page
@@ -827,6 +902,7 @@ describe('showcase journeys', () => {
 					.element(),
 			).toHaveProperty('type', 'password')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -840,7 +916,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('sign-in-created')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'sign-in-created',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: 'Sign in to Harborline', exact: true }).element()
+							: undefined,
+					)
 					placed.add('sign-in-created')
 				}
 			}
@@ -874,6 +957,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
 			expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -899,6 +983,7 @@ describe('showcase journeys', () => {
 				.element(page.getByRole('tabpanel', { name: 'Contacts', exact: true }))
 				.toHaveTextContent('Sample contacts. Nothing is sent from this page.')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -912,18 +997,29 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('accounts-detail')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'accounts-detail',
+						CAPTURE,
+						OWN.width === 390
+							? page
+									.getByRole('region', { name: 'Keep customer accounts moving', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('accounts-detail')
 				}
 			}
 			await drawer.getByRole('button', { name: 'Edit Northwind Freight', exact: true }).click()
 			const dialog = page.getByRole('dialog', { name: 'Edit account', exact: true })
 			await expect.element(dialog).toBeVisible()
+			await waitForAnimations(document.body)
 			await typeAccessible('Name (required)', '')
 			await clickDialogControl('Edit account', 'Save')
 			expect(readPerception('Check the account')).toContain('Enter a name for the account.')
 			expect(readValue('textbox', 'Name (required)')).toBe('')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -937,7 +1033,16 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('accounts-editor-invalid')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'accounts-editor-invalid',
+						CAPTURE,
+						OWN.width === 390
+							? page
+									.getByRole('region', { name: 'Keep customer accounts moving', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('accounts-editor-invalid')
 				}
 			}
@@ -955,6 +1060,7 @@ describe('showcase journeys', () => {
 				.element(page.getByRole('status').filter({ hasText: 'Northwind Freight Group saved.' }))
 				.toBeVisible()
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -968,7 +1074,16 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('accounts-saved')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'accounts-saved',
+						CAPTURE,
+						OWN.width === 390
+							? page
+									.getByRole('region', { name: 'Keep customer accounts moving', exact: true })
+									.element()
+							: undefined,
+					)
 					placed.add('accounts-saved')
 				}
 			}
@@ -1029,6 +1144,7 @@ describe('showcase journeys', () => {
 			await enterPage('Dispatch')
 			expect(readValue('combobox', 'Period')).toBe('today')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1094,6 +1210,7 @@ describe('showcase journeys', () => {
 				contrast.root.remove()
 			}
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1111,7 +1228,14 @@ describe('showcase journeys', () => {
 						})),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('dispatch-shipments')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'dispatch-shipments',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: "Run today's dispatch", exact: true }).element()
+							: undefined,
+					)
 					placed.add('dispatch-shipments')
 				}
 			}
@@ -1128,6 +1252,7 @@ describe('showcase journeys', () => {
 			)
 			expect(readStates(resolveRendered('checkbox', 'Select HL-24072'))).toContain('checked')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1141,7 +1266,14 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await PORTFOLIO.place('dispatch-undo')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'dispatch-undo',
+						CAPTURE,
+						OWN.width === 390
+							? page.getByRole('region', { name: "Run today's dispatch", exact: true }).element()
+							: undefined,
+					)
 					placed.add('dispatch-undo')
 				}
 			}
@@ -1203,6 +1335,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1265,6 +1398,7 @@ describe('showcase journeys', () => {
 			)
 			expect(readPerception('Search results')).toBe('5 messages in Inbox, 2 unread.')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1295,6 +1429,7 @@ describe('showcase journeys', () => {
 				page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').elements(),
 			).toHaveLength(1)
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1326,6 +1461,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Check your message')).toContain('Subject: Enter a subject.')
 			expect(readPerception('Check your message')).toContain('Message: Write a message.')
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1352,6 +1488,7 @@ describe('showcase journeys', () => {
 				'Harbor Express desk desk@harborexpress.test',
 			])
 			{
+				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(
@@ -1484,7 +1621,14 @@ describe('showcase journeys', () => {
 		await clickAccessible('checkbox', 'Select Verify grouped movement')
 		await clickAccessible('checkbox', 'Select Review navigation labels')
 		expect(readPerception('Plan a release')).toContain('2 cards selected in Planned.')
-		await PORTFOLIO.place('board-selection')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'board-selection',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+				: undefined,
+		)
 		placed.add('board-selection')
 		await clickAccessible('button', 'Next stage Verify grouped movement')
 		await waitForText(
@@ -1526,7 +1670,14 @@ describe('showcase journeys', () => {
 		).toEqual(['Review navigation labels', 'Verify grouped movement'])
 		expect(document.activeElement).toBe(resolveRendered('button', 'Move Verify grouped movement'))
 		expect(readPerception('Plan a release')).toContain('2 cards selected in Complete.')
-		await PORTFOLIO.place('board-group-moved')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'board-group-moved',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+				: undefined,
+		)
 		placed.add('board-group-moved')
 		await clickAccessible('button', 'Next stage Walk the keyboard flow')
 		await waitForText(
@@ -1660,7 +1811,14 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe(
 			'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
 		)
-		await PORTFOLIO.place('workspace-clean')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-clean',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Write session documents', exact: true }).element()
+				: undefined,
+		)
 		placed.add('workspace-clean')
 		await typeAccessible(
 			'Document text',
@@ -1678,7 +1836,14 @@ describe('showcase journeys', () => {
 			)
 		expect(readRefusal('button', 'Save')).toBeUndefined()
 		expect(readRefusal('button', 'Discard')).toBeUndefined()
-		await PORTFOLIO.place('workspace-dirty')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-dirty',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Write session documents', exact: true }).element()
+				: undefined,
+		)
 		placed.add('workspace-dirty')
 		JOURNAL.record(
 			'observe',
@@ -1698,7 +1863,14 @@ describe('showcase journeys', () => {
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
-		await PORTFOLIO.place('workspace-saved')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-saved',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Write session documents', exact: true }).element()
+				: undefined,
+		)
 		placed.add('workspace-saved')
 		expect(readRefusal('button', 'Discard')).toBe(
 			'Interactive target "Discard" is not visible and focus-reachable',
@@ -1761,7 +1933,14 @@ describe('showcase journeys', () => {
 			'No saved text matches. Clear your search to see all documents.',
 		)
 		expect(readValue('textbox', 'Document text')).toBe('Draft-only token')
-		await PORTFOLIO.place('workspace-search-empty')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-search-empty',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Write session documents', exact: true }).element()
+				: undefined,
+		)
 		placed.add('workspace-search-empty')
 		JOURNAL.record(
 			'observe',
@@ -1879,7 +2058,12 @@ describe('showcase journeys', () => {
 		)
 		expect(readValue('textbox', 'Document name')).toBe('handoff.txt')
 		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name'))
-		await PORTFOLIO.place('workspace-rename-collision')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-rename-collision',
+			CAPTURE,
+			page.getByRole('region', { name: 'Write session documents', exact: true }).element(),
+		)
 		placed.add('workspace-rename-collision')
 		JOURNAL.record(
 			'observe',
@@ -2059,7 +2243,14 @@ describe('showcase journeys', () => {
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
-		await PORTFOLIO.place('workspace-recovered')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'workspace-recovered',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Write session documents', exact: true }).element()
+				: undefined,
+		)
 		placed.add('workspace-recovered')
 		expect(readPerception('Document search results')).toBe('1 saved document')
 		JOURNAL.record(
@@ -2137,7 +2328,12 @@ describe('showcase journeys', () => {
 				await waitForState('button', 'Reduce', 'expanded')
 				expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe('28')
 				if (width === OWN.width) {
-					await PORTFOLIO.place('workspace-expanded')
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'workspace-expanded',
+						CAPTURE,
+						OWN.width === 390 ? workspace : undefined,
+					)
 					placed.add('workspace-expanded')
 				}
 				await clickAccessible('button', 'Reduce')
@@ -2228,7 +2424,7 @@ describe('showcase journeys', () => {
 				)
 				await PORTFOLIO.place(
 					'contents-filtered',
-					page.getByRole('region', { name: 'Contents', exact: true }).element(),
+					requireValue(document.getElementById('contents-panel')),
 				)
 				placed.add('contents-filtered')
 				if (OWN.width === 390) {
@@ -2294,7 +2490,14 @@ describe('showcase journeys', () => {
 		const input = resolveFileInput('Add files')
 		expect(input.type).toBe('file')
 		expect(input.disabled).toBe(false)
-		await PORTFOLIO.place('files-empty')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'files-empty',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Files', exact: true }).element()
+				: undefined,
+		)
 		placed.add('files-empty')
 		await chooseAccessible('Add files', [
 			{ name: 'planning.txt', mime: 'text/plain', bytes: [80, 108, 97, 110] },
@@ -2311,7 +2514,7 @@ describe('showcase journeys', () => {
 			'Name planning.txt Declared type text/plain Size 4 bytes Last modified',
 		)
 		await waitForState('button', 'Select planning.txt, file-1', 'pressed=true')
-		await PORTFOLIO.place('files-selected')
+		await placeShowcaseCapture(PORTFOLIO, 'files-selected', CAPTURE)
 		placed.add('files-selected')
 		await chooseAccessible('Add files', [
 			{ name: 'unaccepted.exe', mime: 'application/octet-stream', bytes: [0] },
@@ -2324,7 +2527,7 @@ describe('showcase journeys', () => {
 		)
 		expect(readPerception('File list')).toContain('1 file')
 		expect(readPerception('File details')).toContain('planning.txt')
-		await PORTFOLIO.place('files-rejected')
+		await placeShowcaseCapture(PORTFOLIO, 'files-rejected', CAPTURE)
 		placed.add('files-rejected')
 		await traverseAccessibleWithin('Files', 'separator', 'File list size')
 		const separator = resolveRendered('separator', 'File list size')
@@ -2371,7 +2574,7 @@ describe('showcase journeys', () => {
 		await pressKeys('{Shift>}{Tab}{/Shift}')
 		expect(document.activeElement).toBe(input)
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
-		await PORTFOLIO.place('files-collapsed')
+		await placeShowcaseCapture(PORTFOLIO, 'files-collapsed', CAPTURE)
 		placed.add('files-collapsed')
 		await clickAccessible('button', 'Show list')
 		await waitForState('button', 'Hide list', 'expanded')
@@ -2381,7 +2584,7 @@ describe('showcase journeys', () => {
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
 		await pressKeys('{Enter}')
 		expect(separator.getAttribute('aria-valuenow')).toBe('70')
-		await PORTFOLIO.place('files-restored')
+		await placeShowcaseCapture(PORTFOLIO, 'files-restored', CAPTURE)
 		placed.add('files-restored')
 		const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
 		const panes = requireValue(separator.parentElement)
@@ -2432,7 +2635,7 @@ describe('showcase journeys', () => {
 			{ exact: true },
 		)
 		expect(readPerception('File list')).toContain('10 files')
-		await PORTFOLIO.place('files-full')
+		await placeShowcaseCapture(PORTFOLIO, 'files-full', CAPTURE)
 		placed.add('files-full')
 		const files = expandCaptures(
 			[
@@ -2521,7 +2724,7 @@ describe('showcase journeys', () => {
 					enabled: CAPTURE,
 				})
 				const focused = new Set<string>()
-				await portfolio.place('files-reading')
+				await placeShowcaseCapture(portfolio, 'files-reading', CAPTURE, screen)
 				focused.add('files-reading')
 				expect(focused).toEqual(new Set(['files-reading']))
 				expect(portfolio.files).toEqual([`files-reading--${THEME}-320.png`])
@@ -2735,9 +2938,15 @@ describe('showcase journeys', () => {
 				describeFocus(page.getByRole('main').element()),
 			)
 			placed.add(state)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				state,
-				owner === 'live-components' ? requireValue(heading.parentElement) : undefined,
+				CAPTURE,
+				owner === 'live-components'
+					? requireValue(heading.parentElement)
+					: owner === 'overview' && OWN.width === 390
+						? page.getByRole('region', { name, exact: true }).element()
+						: undefined,
 			)
 		}
 		proven.add('Journey')
@@ -2824,10 +3033,7 @@ describe('showcase journeys', () => {
 		expect(requireValue(document.getElementById('contents-results')).textContent).toContain(
 			'No matching sections',
 		)
-		await PORTFOLIO.place(
-			'contents-empty',
-			page.getByRole('region', { name: 'Contents', exact: true }).element(),
-		)
+		await PORTFOLIO.place('contents-empty', requireValue(document.getElementById('contents-panel')))
 		placed.add('contents-empty')
 		await clickAccessible('button', 'Clear')
 		expect(readValue('searchbox', 'Find a section')).toBe('')
@@ -4026,7 +4232,12 @@ describe('showcase journeys', () => {
 			page.getByRole('region', { name: 'Plan a release', exact: true }).element(),
 		)
 		placed.add('board')
-		await PORTFOLIO.place('board-screen')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'board-screen',
+			CAPTURE,
+			OWN.width === 390 ? board : undefined,
+		)
 		placed.add('board-screen')
 		await clickContents('Settings')
 		await waitForCondition(
@@ -4138,7 +4349,14 @@ describe('showcase journeys', () => {
 				status: readPerception('Records status'),
 			}),
 		)
-		await PORTFOLIO.place('records-selected')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'records-selected',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Review the work', exact: true }).element()
+				: undefined,
+		)
 		placed.add('records-selected')
 		await clickContents('Board')
 		await clickContents('Records')
@@ -4185,7 +4403,14 @@ describe('showcase journeys', () => {
 				.element().textContent,
 		).toBe('Reviewed')
 		JOURNAL.record('observe', 'Reviewed Records page 1', readPerception('Work records'))
-		await PORTFOLIO.place('records-reviewed')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'records-reviewed',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Review the work', exact: true }).element()
+				: undefined,
+		)
 		placed.add('records-reviewed')
 		await clickAccessibleWithin('Review the work', 'button', 'Undo')
 		expect(readPerception('Records status')).toContain('Previous statuses restored')
@@ -4223,7 +4448,14 @@ describe('showcase journeys', () => {
 		).toBe('Open')
 		expect(selection.textContent).toBe('2 selected across pages')
 		JOURNAL.record('observe', 'Restored Records page 2', readPerception('Work records'))
-		await PORTFOLIO.place('records-undo')
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'records-undo',
+			CAPTURE,
+			OWN.width === 390
+				? page.getByRole('region', { name: 'Review the work', exact: true }).element()
+				: undefined,
+		)
 		placed.add('records-undo')
 		await typeAccessible('Find by title', 'no such sample')
 		expect(readPerception('Records status')).toBe('0 matching records.')

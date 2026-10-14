@@ -23,7 +23,7 @@ import type {
 	PlacementOptions,
 } from '../src/browser/types.js'
 import type { JourneyVariant, StateScenario, WaitOptions } from '@orkestrel/test'
-import type { HarnessInterface } from '@orkestrel/test/browser'
+import type { HarnessInterface, PortfolioInterface } from '@orkestrel/test/browser'
 import type { Pack, Showcase, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type { DragSlotInput, DragSlotResult } from '../src/browser/types.js'
@@ -8461,4 +8461,49 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
 			root.lastElementChild instanceof HTMLElement ? root.lastElementChild : undefined,
 		),
 	})
+}
+
+/**
+ * Captures a showcase state while retaining the declared viewport's stock-height frames.
+ * @param portfolio - The existing registry and output owner.
+ * @param state - The registered state reached by the journey.
+ * @param capture - Whether this run writes images.
+ * @param element - The ruled section target, omitted for a whole-page capture.
+ * @returns The existing portfolio's written path, or undefined when disabled.
+ * @remarks Only capture staging borrows the styles. Every original attribute is restored,
+ * including on rejection; the helper never changes the state the journey proves.
+ */
+export async function placeShowcaseCapture(
+	portfolio: PortfolioInterface,
+	state: string,
+	capture: boolean,
+	element?: Element,
+): Promise<string | undefined> {
+	if (!capture) return portfolio.place(state, element)
+	const frames = Array.from((element ?? document.body).querySelectorAll<HTMLElement>('.vh-100'))
+		.filter((frame) => frame.getClientRects().length > 0)
+		.map((frame) => ({
+			frame,
+			style: frame.getAttribute('style'),
+			height: frame.getBoundingClientRect().height,
+		}))
+	const section = element instanceof HTMLElement ? element : undefined
+	const style = section?.getAttribute('style') ?? null
+	try {
+		for (const entry of frames)
+			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
+		if (section !== undefined)
+			section.style.setProperty(
+				'scroll-margin-top',
+				`${page.getByRole('banner').element().getBoundingClientRect().height}px`,
+			)
+		return await portfolio.place(state, element)
+	} finally {
+		if (section !== undefined && style === null) section.removeAttribute('style')
+		else if (section !== undefined && style !== null) section.setAttribute('style', style)
+		for (const entry of frames) {
+			if (entry.style === null) entry.frame.removeAttribute('style')
+			else entry.frame.setAttribute('style', entry.style)
+		}
+	}
 }
