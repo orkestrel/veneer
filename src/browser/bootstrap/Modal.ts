@@ -186,12 +186,17 @@ export class Modal implements ModalInterface {
 		this.#element.style.paddingLeft = ''
 		this.#element.style.paddingRight = ''
 		if (this.#overflow !== undefined) this.#element.style.overflowY = this.#overflow
-		if (
-			!this.#element.ownerDocument.querySelector(
+		// The body keeps modal-open only while another engine-owned modal is shown: a frozen
+		// `.modal.show` drawn in flow, such as a reference specimen, holds no lock on the body.
+		const shown = Array.from(
+			this.#element.ownerDocument.querySelectorAll<HTMLElement>(
 				`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
-			)
-		)
-			this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
+			),
+		).some((element) => {
+			const other = this.#context.component(element)
+			return other !== undefined && other !== this && !other.destroyed && other.visible
+		})
+		if (!shown) this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
 		this.#unbind()
 		this.#context.release(this)
 	}

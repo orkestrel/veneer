@@ -895,6 +895,55 @@ describe('modal', () => {
 			fixture.element.remove()
 		}
 	})
+
+	it('releases the body lock when a hiding modal is destroyed beside a frozen specimen, and keeps it for another shown modal', async () => {
+		const fixture = buildModal({ fade: true })
+		const second = buildModal({ fade: true })
+		// A frozen `.modal.show` drawn in flow, as a reference specimen is, holds no lock on the body.
+		const frozen = document.createElement('div')
+		frozen.className = 'modal show'
+		frozen.style.display = 'block'
+		frozen.style.position = 'static'
+		document.body.append(fixture.element, second.element, frozen)
+		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const modal = createModal(fixture.element)
+		const other = createModal(second.element)
+		try {
+			modal.show()
+			await waitForDelay(550)
+			expect(modal.phase).toBe('shown')
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+			modal.hide()
+			expect(modal.phase).toBe('hiding')
+			modal.destroy()
+			await waitForDelay(550)
+			expect(modal.destroyed).toBe(true)
+			expect(document.body.classList.contains('modal-open')).toBe(false)
+			expect(document.body.style.overflow).not.toBe('hidden')
+			// Control: another engine-owned modal that is shown keeps the body's lock through the
+			// first modal's teardown, and releases it when it hides.
+			const next = createModal(fixture.element)
+			other.show()
+			await waitForDelay(550)
+			next.show()
+			await waitForDelay(550)
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+			next.destroy()
+			await waitForDelay(50)
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+			other.hide()
+			await waitForDelay(550)
+			expect(document.body.classList.contains('modal-open')).toBe(false)
+		} finally {
+			new Registry(document).component(createModalPlugin(), fixture.element)?.destroy()
+			other.destroy()
+			engine.destroy()
+			fixture.element.remove()
+			second.element.remove()
+			frozen.remove()
+		}
+	})
+
 	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
 		const root = render(
 			'<button data-bs-toggle="modal" data-bs-target="#configured">Open</button><div id="configured" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div>',
