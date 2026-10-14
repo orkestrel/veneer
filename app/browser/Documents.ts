@@ -468,12 +468,17 @@ export class Documents {
 				: this.#selected === undefined
 					? 'No documents. Choose New to start writing.'
 					: 'No unsaved changes.'
+		// A failed save reports itself alone: its sentence already says the draft is unchanged and
+		// what to do next, so the dirty-state sentence would only repeat it.
+		const failed =
+			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 		this.#status.textContent =
-			this.#message === '' ? recovery : blocked ? `${this.#message} ${recovery}` : this.#message
-		this.#status.classList.toggle(
-			'text-danger-emphasis',
-			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.',
-		)
+			this.#message === ''
+				? recovery
+				: blocked && !failed
+					? `${this.#message} ${recovery}`
+					: this.#message
+		this.#status.classList.toggle('text-danger-emphasis', failed)
 	}
 
 	#renderSearch(): void {
@@ -493,7 +498,10 @@ export class Documents {
 				'button',
 				`list-group-item list-group-item-action d-flex align-items-center gap-2${file.path === this.#selected ? ' active' : ''}`,
 			)
-			button.append(createIcon(this.#element.ownerDocument, 'file-earmark-text'), file.path)
+			const glyph = createIcon(this.#element.ownerDocument, 'file-earmark-text')
+			// The glyph keeps its size beside a long name that wraps.
+			glyph.classList.add('flex-shrink-0')
+			button.append(glyph, file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
 			if (file.path === this.#selected) button.setAttribute('aria-current', 'true')

@@ -6,7 +6,7 @@
 	<div class="row g-0 align-items-center">
 		<div class="col col-lg-3 d-flex align-items-center gap-2 ps-3 pe-2 px-lg-3 py-2">
 			<a
-				class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none"
+				class="d-flex align-items-center gap-2 fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 				href="#dispatch"
 				><span class="d-inline-flex rounded-2 text-bg-primary p-1"
 					><span data-workbench-icon="truck"></span></span
@@ -103,7 +103,7 @@
 						Exceptions
 					</button>
 				</div>
-				<div class="p-3">
+				<div class="px-2 pt-3">
 					<button
 						class="btn btn-sm btn-link"
 						type="button"
@@ -114,29 +114,29 @@
 					>
 						Saved views
 					</button>
-					<div class="collapse" id="dispatch-saved">
-						<div class="list-group list-group-flush" data-dispatch-views>
-							<button
-								class="list-group-item list-group-item-action"
-								type="button"
-								data-dispatch-view="delayed"
-							>
-								Delayed</button
-							><button
-								class="list-group-item list-group-item-action"
-								type="button"
-								data-dispatch-view="due"
-							>
-								Due today</button
-							><button
-								class="list-group-item list-group-item-action active"
-								type="button"
-								aria-current="true"
-								data-dispatch-view="all"
-							>
-								All
-							</button>
-						</div>
+				</div>
+				<div class="collapse" id="dispatch-saved">
+					<div class="list-group list-group-flush" data-dispatch-views>
+						<button
+							class="list-group-item list-group-item-action"
+							type="button"
+							data-dispatch-view="delayed"
+						>
+							Delayed</button
+						><button
+							class="list-group-item list-group-item-action"
+							type="button"
+							data-dispatch-view="due"
+						>
+							Due today</button
+						><button
+							class="list-group-item list-group-item-action active"
+							type="button"
+							aria-current="true"
+							data-dispatch-view="all"
+						>
+							All
+						</button>
 					</div>
 				</div>
 			</div>
@@ -364,7 +364,7 @@
 								<th scope="col" data-table-column="id" data-table-cell="text">Tracking number</th>
 								<th scope="col" data-table-column="destination" data-table-cell="text">
 									<button
-										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 										type="button"
 										data-table-sort="destination"
 									>
@@ -375,7 +375,7 @@
 								<th scope="col" data-table-column="status" data-table-cell="text">Status</th>
 								<th scope="col" data-table-column="ship" data-table-cell="text">
 									<button
-										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 										type="button"
 										data-table-sort="ship"
 									>
@@ -384,7 +384,7 @@
 								</th>
 								<th scope="col" data-table-column="eta" data-table-cell="text">
 									<button
-										class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+										class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
 										type="button"
 										data-table-sort="eta"
 									>

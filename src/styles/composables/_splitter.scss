@@ -1,7 +1,9 @@
 @layer composables {
+	// The separator holds no content and its grip marks it in every state, so it takes the host's
+	// surface: a tinted host, such as an intake window under a drag, tints the separator with it.
 	[data-vn-splitter] > [data-vn-separator] {
 		cursor: col-resize;
-		background-color: var(--bs-body-bg);
+		background-color: transparent;
 	}
 
 	[data-vn-splitter] > [data-vn-separator]::after {

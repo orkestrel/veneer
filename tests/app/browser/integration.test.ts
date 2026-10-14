@@ -87,7 +87,9 @@ import {
 	readStageOverflow,
 	enterPage,
 	collectPageControls,
+	collectPlaceholderSubjects,
 	collectStateMarks,
+	readPlaceholderContrast,
 	readMarkContrast,
 	collectAutocompleteFields,
 	visitPackScreen,
@@ -314,11 +316,11 @@ describe('showcase journeys', () => {
 		await page.getByRole('combobox', { name: 'Destination port', exact: true }).fill('gd')
 		await expect.element(page.getByRole('listbox', { name: 'Ports', exact: true })).toBeVisible()
 		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk', 'Gdynia'])
-		await PORTFOLIO.place('autocomplete-open', region)
+		await placeShowcaseCapture(PORTFOLIO, 'autocomplete-open', CAPTURE, region)
 		placed.add('autocomplete-open')
 		await page.getByRole('combobox', { name: 'Destination port', exact: true }).fill('gdansk')
 		expect(page.getByRole('option').elements().map(readName)).toEqual(['Gdańsk'])
-		await PORTFOLIO.place('autocomplete-folded', region)
+		await placeShowcaseCapture(PORTFOLIO, 'autocomplete-folded', CAPTURE, region)
 		placed.add('autocomplete-folded')
 		await pressKeys('{ArrowDown}{Enter}')
 		expect(readValue('combobox', 'Destination port')).toBe('Gdańsk')
@@ -335,7 +337,7 @@ describe('showcase journeys', () => {
 		await expect.element(dialog).toBeVisible()
 		await waitForAnimations(dialog.element())
 		expect(dialog.getByRole('option').elements()).toHaveLength(3)
-		await PORTFOLIO.place('command-palette-open', dialog.element())
+		await placeShowcaseCapture(PORTFOLIO, 'command-palette-open', CAPTURE, dialog.element())
 		placed.add('command-palette-open')
 		await page.getByRole('combobox', { name: 'Actions', exact: true }).fill('copy')
 		expect(dialog.getByRole('option').elements().map(readName)).toEqual(['Copy the dispatch note'])
@@ -419,8 +421,10 @@ describe('showcase journeys', () => {
 				.element(page.getByRole('group', { name: 'Recent', exact: true }))
 				.toHaveTextContent('Sortable list')
 			if (!packed) {
-				await PORTFOLIO.place(
+				await placeShowcaseCapture(
+					PORTFOLIO,
 					'go-to-recent',
+					CAPTURE,
 					OWN.width >= 992
 						? page.getByRole('dialog', { name: 'Go to', exact: true }).element()
 						: undefined,
@@ -997,15 +1001,13 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					// The open drawer is the claimed state: at 390 the capture frames the drawer itself, whose
+					// fixed box the Accounts region's section would cut under the banner.
 					await placeShowcaseCapture(
 						PORTFOLIO,
 						'accounts-detail',
 						CAPTURE,
-						OWN.width === 390
-							? page
-									.getByRole('region', { name: 'Keep customer accounts moving', exact: true })
-									.element()
-							: undefined,
+						OWN.width === 390 ? drawer.element() : undefined,
 					)
 					placed.add('accounts-detail')
 				}
@@ -1033,15 +1035,12 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
+					// The open editor is the claimed state: at 390 the capture frames the dialog itself.
 					await placeShowcaseCapture(
 						PORTFOLIO,
 						'accounts-editor-invalid',
 						CAPTURE,
-						OWN.width === 390
-							? page
-									.getByRole('region', { name: 'Keep customer accounts moving', exact: true })
-									.element()
-							: undefined,
+						OWN.width === 390 ? dialog.element() : undefined,
 					)
 					placed.add('accounts-editor-invalid')
 				}
@@ -2058,11 +2057,12 @@ describe('showcase journeys', () => {
 		)
 		expect(readValue('textbox', 'Document name')).toBe('handoff.txt')
 		expect(document.activeElement).toBe(resolveRendered('textbox', 'Document name'))
+		// The open Rename dialog is the claimed state, so the capture frames the dialog itself.
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'workspace-rename-collision',
 			CAPTURE,
-			page.getByRole('region', { name: 'Write session documents', exact: true }).element(),
+			page.getByRole('dialog', { name: 'Rename document', exact: true }).element(),
 		)
 		placed.add('workspace-rename-collision')
 		JOURNAL.record(
@@ -2422,8 +2422,10 @@ describe('showcase journeys', () => {
 					requireValue(document.getElementById('contents-results')).textContent,
 					'1 matching section',
 				)
-				await PORTFOLIO.place(
+				await placeShowcaseCapture(
+					PORTFOLIO,
 					'contents-filtered',
+					CAPTURE,
 					requireValue(document.getElementById('contents-panel')),
 				)
 				placed.add('contents-filtered')
@@ -2443,8 +2445,10 @@ describe('showcase journeys', () => {
 					)
 					placed.add('contents-first-focused')
 				}
-				await PORTFOLIO.place(
+				await placeShowcaseCapture(
+					PORTFOLIO,
 					'files-pane-result',
+					CAPTURE,
 					OWN.width >= 992 ? requireValue(document.getElementById('contents-panel')) : undefined,
 				)
 				placed.add('files-pane-result')
@@ -3033,7 +3037,12 @@ describe('showcase journeys', () => {
 		expect(requireValue(document.getElementById('contents-results')).textContent).toContain(
 			'No matching sections',
 		)
-		await PORTFOLIO.place('contents-empty', requireValue(document.getElementById('contents-panel')))
+		await placeShowcaseCapture(
+			PORTFOLIO,
+			'contents-empty',
+			CAPTURE,
+			requireValue(document.getElementById('contents-panel')),
+		)
 		placed.add('contents-empty')
 		await clickAccessible('button', 'Clear')
 		expect(readValue('searchbox', 'Find a section')).toBe('')
@@ -3184,8 +3193,10 @@ describe('showcase journeys', () => {
 			isRendered(page.getByRole('tooltip', { name: 'Tooltip on top', exact: true }).element()),
 			'the live tooltip renders before capture',
 		).toBe(true)
-		await PORTFOLIO.place(
+		await placeShowcaseCapture(
+			PORTFOLIO,
 			'overlay-screen',
+			CAPTURE,
 			page.getByRole('region', { name: 'Tooltips', exact: true }).element(),
 		)
 		expect(
@@ -4081,11 +4092,11 @@ describe('showcase journeys', () => {
 			expect(readText(plates)).toContain(`${BEHAVIORS.length} Bootstrap behaviors`)
 			expect(readText(plates)).toContain(`Bootstrap ${VERSIONS.bootstrap} CSS`)
 			for (const plate of plates.children) expect(readStyle(plate, 'animation-name')).toBe('none')
-			await PORTFOLIO.place('overview-stack', plates)
+			await placeShowcaseCapture(PORTFOLIO, 'overview-stack', CAPTURE, plates)
 			placed.add('overview-stack')
 			const footer = page.getByRole('contentinfo').element()
 			expect(readText(footer)).toContain(`Bootstrap ${VERSIONS.bootstrap}`)
-			await PORTFOLIO.place('page-footer', footer)
+			await placeShowcaseCapture(PORTFOLIO, 'page-footer', CAPTURE, footer)
 			placed.add('page-footer')
 			expect(isRendered(heading)).toBe(true)
 			expect(document.title).toContain('Overview')
@@ -4195,8 +4206,10 @@ describe('showcase journeys', () => {
 			JOURNAL.record('arrive', TITLE, readPerception('Showcase state'))
 			await openContents()
 			placed.add('contents-drawer')
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'contents-drawer',
+				CAPTURE,
 				requireValue(document.getElementById('contents-panel')),
 			)
 			const index = [
@@ -4207,7 +4220,7 @@ describe('showcase journeys', () => {
 			].filter((navigation) => isRendered(navigation))
 			expect(index).toHaveLength(1)
 			placed.add('contents-index')
-			await PORTFOLIO.place('contents-index', requireValue(index[0]))
+			await placeShowcaseCapture(PORTFOLIO, 'contents-index', CAPTURE, requireValue(index[0]))
 			proven.add('Journey')
 		} finally {
 			await parkShowcasePointer()
@@ -4227,8 +4240,10 @@ describe('showcase journeys', () => {
 		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
 		JOURNAL.record('observe', 'Board accessibility', describeTree(board))
 		JOURNAL.record('observe', 'Board focus order', describeFocus(board))
-		await PORTFOLIO.place(
+		await placeShowcaseCapture(
+			PORTFOLIO,
 			'board',
+			CAPTURE,
 			page.getByRole('region', { name: 'Plan a release', exact: true }).element(),
 		)
 		placed.add('board')
@@ -4269,7 +4284,7 @@ describe('showcase journeys', () => {
 		)
 		JOURNAL.record('observe', 'Settings invalid accessibility', describeTree(invalid))
 		JOURNAL.record('observe', 'Settings invalid focus order', describeFocus(invalid))
-		await PORTFOLIO.place('settings-invalid', invalid)
+		await placeShowcaseCapture(PORTFOLIO, 'settings-invalid', CAPTURE, invalid)
 		placed.add('settings-invalid')
 		await page
 			.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
@@ -4293,8 +4308,10 @@ describe('showcase journeys', () => {
 			.element()
 		JOURNAL.record('observe', 'Settings accessibility', describeTree(settings))
 		JOURNAL.record('observe', 'Settings focus order', describeFocus(settings))
-		await PORTFOLIO.place(
+		await placeShowcaseCapture(
+			PORTFOLIO,
 			'settings',
+			CAPTURE,
 			page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 		)
 		placed.add('settings')
@@ -4465,7 +4482,7 @@ describe('showcase journeys', () => {
 		const empty = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records empty accessibility', describeTree(empty))
 		JOURNAL.record('observe', 'Records empty focus order', describeFocus(empty))
-		await PORTFOLIO.place('records-empty', empty)
+		await placeShowcaseCapture(PORTFOLIO, 'records-empty', CAPTURE, empty)
 		placed.add('records-empty')
 		JOURNAL.record(
 			'filter',
@@ -4492,8 +4509,10 @@ describe('showcase journeys', () => {
 		const records = page.getByRole('region', { name: 'Review the work', exact: true }).element()
 		JOURNAL.record('observe', 'Records accessibility', describeTree(records))
 		JOURNAL.record('observe', 'Records focus order', describeFocus(records))
-		await PORTFOLIO.place(
+		await placeShowcaseCapture(
+			PORTFOLIO,
 			'records',
+			CAPTURE,
 			page.getByRole('region', { name: 'Review the work', exact: true }).element(),
 		)
 		placed.add('records')
@@ -4687,8 +4706,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-pending',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-pending')
@@ -4717,8 +4738,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-canceled',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-canceled')
@@ -4792,8 +4815,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-conflict',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-conflict')
@@ -4817,8 +4842,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-reloaded',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-reloaded')
@@ -4936,8 +4963,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-error',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-error')
@@ -4966,8 +4995,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-retried',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-retried')
@@ -5020,8 +5051,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-recovery',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-recovery')
@@ -5045,8 +5078,10 @@ describe('showcase transport', () => {
 					page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 				),
 			)
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'settings-recovered',
+				CAPTURE,
 				page.getByRole('region', { name: 'Workspace preferences', exact: true }).element(),
 			)
 			placed.add('settings-recovered')
@@ -5202,39 +5237,50 @@ describe('showcase journeys', () => {
 					.map((scroller) => scroller.getAttribute('aria-labelledby'))
 				expect(unhinted).toEqual([])
 				placed.add(section.id)
-				await PORTFOLIO.place(section.id, region)
+				// The pointer parks first, so no hovered specimen paints its hover state into the capture.
+				await parkShowcasePointer()
+				await placeShowcaseCapture(PORTFOLIO, section.id, CAPTURE, region)
 				if (section.id === 'buttons') {
 					await openContents()
 					const current = contents.getByRole('link', { name: 'Buttons', exact: true }).element()
 					assert.equal(current.getAttribute('aria-current'), 'location')
-					await PORTFOLIO.place(
+					await placeShowcaseCapture(
+						PORTFOLIO,
 						'contents-current',
+						CAPTURE,
 						requireValue(document.getElementById('contents-panel')),
 					)
 					placed.add('contents-current')
 					await clickContents('Buttons')
 				}
 				if (section.id === 'display') {
-					await PORTFOLIO.place('utility-screen', region)
+					await placeShowcaseCapture(PORTFOLIO, 'utility-screen', CAPTURE, region)
 					placed.add('utility-screen')
 				}
 				if (section.id === 'form-controls') {
 					await typeAccessible('Email address', 'reference@example.test')
 					assert.equal(readValue('textbox', 'Email address'), 'reference@example.test')
-					await PORTFOLIO.place('form-controls-screen', region)
+					await placeShowcaseCapture(PORTFOLIO, 'form-controls-screen', CAPTURE, region)
 					placed.add('form-controls-screen')
 				}
 				const strip = page
 					.elementLocator(region)
 					.getByRole('navigation', { name: 'On this page', exact: true })
 				if (strip.elements().length > 0) {
-					const link = strip.getByRole('link').nth(0)
-					const href = link.element().getAttribute('href')
+					// Buttons follows its Outline variants link by name and lands that figure at the rest
+					// clearance; the capture frames the landed figure, so it reads as the landing itself.
+					const link =
+						section.id === 'buttons'
+							? strip.getByRole('link', { name: 'Outline variants', exact: true })
+							: strip.getByRole('link').nth(0)
+					const href = requireValue(link.element().getAttribute('href'))
 					await link.click()
 					await settleShowcaseScroll()
 					assert.equal(location.hash, href)
 					if (section.id === 'buttons') {
-						await PORTFOLIO.place('reference-anchor', region)
+						const target = requireValue(document.getElementById(href.slice(1)))
+						assert.closeTo(target.getBoundingClientRect().top, 72, 1)
+						await placeShowcaseCapture(PORTFOLIO, 'reference-anchor', CAPTURE, target)
 						placed.add('reference-anchor')
 					}
 				}
@@ -5249,8 +5295,10 @@ describe('showcase journeys', () => {
 			await clickContents('Reference')
 			expect(isRendered(requireValue(document.getElementById('reference-title')))).toBe(true)
 			placed.add('reference-composition')
-			await PORTFOLIO.place(
+			await placeShowcaseCapture(
+				PORTFOLIO,
 				'reference-composition',
+				CAPTURE,
 				page.getByRole('region', { name: 'Find the part you need', exact: true }).element(),
 			)
 			JOURNAL.record(
@@ -5984,12 +6032,16 @@ describe('showcase matrix', () => {
 				const subjects = collectTextSubjects(document.body)
 				expect(subjects.length).toBeGreaterThan(0)
 				expect(subjects).toContain(heading)
-				const below = subjects
-					.map((element) => ({
+				const below = [
+					...subjects.map((element) => ({
 						element: `${element.localName}#${element.id}`,
 						ratio: readContrast(element, CANVAS_COLOR),
-					}))
-					.filter(({ ratio }) => ratio < 4.5)
+					})),
+					...collectPlaceholderSubjects(document.body).map((field) => ({
+						element: `${field.localName}#${field.id} placeholder`,
+						ratio: readPlaceholderContrast(field),
+					})),
+				].filter(({ ratio }) => ratio < 4.5)
 				expect(below).toEqual([])
 				const marks = collectStateMarks(document.body)
 				expect(marks.length).toBeGreaterThan(0)
@@ -6216,8 +6268,10 @@ describe('showcase matrix', () => {
 				placed.add(screen.state)
 				// A reference screen is captured as its section, as every reference state is: from 992
 				// the viewport-high rail grows the document with the capture pane, so no pane settles.
-				await PORTFOLIO.place(
+				await placeShowcaseCapture(
+					PORTFOLIO,
 					screen.state,
+					CAPTURE,
 					screen.area === 'Reference'
 						? page.getByRole('region', { name: screen.title, exact: true }).element()
 						: undefined,

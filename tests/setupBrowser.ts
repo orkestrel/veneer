@@ -880,8 +880,9 @@ export const SWEEP_EXCLUSIONS = [
  *
  * @remarks
  * Each mark carries its state by color against the surface behind it: a checked or indeterminate
- * check input, an active pill, an active page, and an active list item by their fill, and a valid
- * or invalid field by its border.
+ * check input, an active pill, an active page, an active list item, and a pressed or active
+ * button by their fill, and a valid or invalid field by its border. An unchecked box's rest
+ * boundary is Bootstrap's `--bs-border-color`, a recorded exclusion (library gap 41).
  *
  * @example
  * ```ts
@@ -894,20 +895,41 @@ export const STATE_MARKS = [
 	'.nav-pills .nav-link.active',
 	'.page-item.active > .page-link',
 	'.list-group-item.active',
+	'.btn[aria-pressed="true"]',
+	'.btn.active',
 	'.is-valid',
 	'.is-invalid',
 ].join(', ')
+
+/** Matches the controls whose own `color` paints a rendered value or a selected label. */
+const VALUE_CONTROLS =
+	'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="image"]), textarea, select'
+
+// A text control's value and a select's chosen label are text its own `color` paints, with no
+// text node of their own, so the sweep reads the control itself (the analyst's W1).
+function carriesRenderedValue(element: Element): boolean {
+	if (!element.matches(VALUE_CONTROLS)) return false
+	if (element instanceof HTMLSelectElement)
+		return element.selectedOptions.length > 0 && element.selectedOptions[0]?.label.trim() !== ''
+	return (
+		(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
+		element.value.trim() !== ''
+	)
+}
 
 /**
  * Collects every rendered element under a root that carries its own visible text.
  *
  * @param root - The element whose subtree, itself included, is read.
  * @returns Each element in document order that renders, sits outside `SWEEP_EXCLUSIONS`, and holds a
- * direct text node with a non-blank character.
+ * direct text node with a non-blank character, or is a text control with a non-blank value or a
+ * select with a selected label.
  *
  * @remarks
  * An element with its own text node is the element whose `color` paints that text, so each member
  * is one `readContrast` reading. Text set only through descendants is read on those descendants.
+ * A field's placeholder is painted by its `::placeholder` pseudo-element, which
+ * `collectPlaceholderSubjects` and `readPlaceholderContrast` read.
  *
  * @example
  * ```ts
@@ -920,9 +942,56 @@ export function collectTextSubjects(root: Element): readonly Element[] {
 			(element) =>
 				isRendered(element) &&
 				element.closest(SWEEP_EXCLUSIONS) === null &&
-				[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
+				([...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== '') ||
+					carriesRenderedValue(element)),
 		),
 	)
+}
+
+/**
+ * Collects every rendered field under a root that shows its placeholder.
+ *
+ * @param root - The element whose subtree, itself included, is read.
+ * @returns Each `input` or `textarea` in document order that renders, sits outside
+ * `SWEEP_EXCLUSIONS`, declares a non-blank placeholder, and holds an empty value, so the
+ * placeholder is the text a person sees.
+ *
+ * @example
+ * ```ts
+ * collectPlaceholderSubjects(document.body).filter((field) => readPlaceholderContrast(field) < 4.5)
+ * ```
+ */
+export function collectPlaceholderSubjects(root: Element): readonly Element[] {
+	return Object.freeze(
+		[root, ...root.querySelectorAll('input[placeholder], textarea[placeholder]')].filter(
+			(element) =>
+				(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
+				element.matches(VALUE_CONTROLS) &&
+				element.placeholder.trim() !== '' &&
+				element.value === '' &&
+				isRendered(element) &&
+				element.closest(SWEEP_EXCLUSIONS) === null,
+		),
+	)
+}
+
+/**
+ * Reads a shown placeholder's paint against the field behind it.
+ *
+ * @param field - A rendered field that `collectPlaceholderSubjects` returns.
+ * @returns The contrast ratio of the `::placeholder` color, composited over the field's backdrop,
+ * against that backdrop.
+ * @throws Thrown when the placeholder paints an unreadable color.
+ *
+ * @example
+ * ```ts
+ * readPlaceholderContrast(resolveRendered('searchbox', 'Find a section')) >= 4.5
+ * ```
+ */
+export function readPlaceholderContrast(field: Element): number {
+	const paint = requireValue(parseCSSColor(getComputedStyle(field, '::placeholder').color))
+	const backdrop = readBackdrop(field, CANVAS_COLOR)
+	return measureContrast(blendColor(paint, backdrop), backdrop)
 }
 
 /**
@@ -8489,6 +8558,9 @@ export async function placeShowcaseCapture(
 		}))
 	const section = element instanceof HTMLElement ? element : undefined
 	const style = section?.getAttribute('style') ?? null
+	// A whole-page frame paints the fixed banner over whatever sits under it at the current
+	// scroll, so the page captures from its top, where the banner covers only the rest margin.
+	const scrolled = { x: scrollX, y: scrollY }
 	try {
 		for (const entry of frames)
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
@@ -8497,6 +8569,10 @@ export async function placeShowcaseCapture(
 				'scroll-margin-top',
 				`${page.getByRole('banner').element().getBoundingClientRect().height}px`,
 			)
+		else if (scrolled.y !== 0) {
+			scrollTo({ top: 0, left: 0, behavior: 'instant' })
+			await waitForFrame()
+		}
 		return await portfolio.place(state, element)
 	} finally {
 		if (section !== undefined && style === null) section.removeAttribute('style')
@@ -8505,5 +8581,7 @@ export async function placeShowcaseCapture(
 			if (entry.style === null) entry.frame.removeAttribute('style')
 			else entry.frame.setAttribute('style', entry.style)
 		}
+		if (section === undefined && scrolled.y !== 0)
+			scrollTo({ top: scrolled.y, left: scrolled.x, behavior: 'instant' })
 	}
 }

@@ -198,10 +198,10 @@ export const RECORDS_TEMPLATE = `
 <div class="table-responsive border rounded-3" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
  <table class="table table-hover align-middle mb-0" data-vn-table><caption class="visually-hidden">Work records</caption><thead><tr>
   <th scope="col"><span class="visually-hidden">Selection</span></th>
-  <th scope="col"><button type="button" class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
+  <th scope="col"><button type="button" class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="title">Title</button></th>
   <th scope="col">Owner</th><th scope="col">Status</th>
-  <th scope="col"><button type="button" class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button></th>
-  <th scope="col" class="text-end"><button type="button" class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col">Details</th>
+  <th scope="col"><button type="button" class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button></th>
+  <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col">Details</th>
  </tr></thead><tbody></tbody></table>
 </div>
 <p data-record-empty class="bg-body-tertiary rounded p-3 mt-3" hidden>No records match these filters. Clear the filters to restore the sample records.</p>

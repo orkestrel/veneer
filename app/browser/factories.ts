@@ -576,7 +576,9 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 			link.href = `#${id}`
 			shown.append(link)
 		}
-		line.append(subject, classes, shown, buildElement(document, 'td', '', row.adds))
+		// The prose cell keeps one line, so a narrow card scrolls the table sideways, as its hint
+		// says, rather than crushing the column to a sliver.
+		line.append(subject, classes, shown, buildElement(document, 'td', 'text-nowrap', row.adds))
 		body.append(line)
 	}
 	table.append(head, body)

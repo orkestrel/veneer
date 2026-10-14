@@ -3,11 +3,13 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/composables/_splitter.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
+	CANVAS_COLOR,
 	matchesColor,
 	blendColor,
 	measureContrast,
 	parseColor,
 	parseCSSColor,
+	readBackdrop,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -99,7 +101,13 @@ describe('splitter composables', () => {
 						readToken(separator, '--bs-secondary-color'),
 					),
 				).toBe(true)
-				const background = requireValue(parseColor(readStyle(separator, 'background-color')))
+				// The separator paints no fill of its own, so its grip reads against the surface behind
+				// it: the host's, or the tinted window's under a drag.
+				expect(readStyle(separator, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				const background = readBackdrop(separator, CANVAS_COLOR)
+				expect(
+					matchesColor(`rgba(${background.join(', ')})`, readStyle(surface, 'background-color')),
+				).toBe(true)
 				const grip = blendColor(
 					requireValue(parseColor(readStyle(separator, `border-${edge}-color`, '::after'))),
 					background,

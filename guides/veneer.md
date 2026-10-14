@@ -2935,17 +2935,19 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                     | Layer         | Rules                                                                                                                     |
-| --------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `elements/_controls.scss`   | `elements`    | Neutral defaults on admitted individual controls                                                                          |
-| `components/_tabs.scss`     | `components`  | The `level` tab content's shared pane cell and pane visibility                                                            |
-| `components/_paint.scss`    | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                         |
-| `surfaces/_drag.scss`       | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                 |
-| `surfaces/_listbox.scss`    | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                         |
-| `composables/_drag.scss`    | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                     |
-| `composables/_listbox.scss` | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark |
-| `composables/_sort.scss`    | `composables` | The sorted table header's direction mark                                                                                  |
-| `modifiers/_drag.scss`      | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                 |
+| Partial                      | Layer         | Rules                                                                                                                     |
+| ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                          |
+| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                            |
+| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                         |
+| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                 |
+| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                         |
+| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                     |
+| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                      |
+| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark |
+| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its grip, its focus outline, and its transparent fill, which takes the host's surface      |
+| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                  |
+| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                 |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
@@ -3615,8 +3617,12 @@ case reads the banner's buttons under all four combinations. See the
 
 The contrast population is every rendered text and state mark the app authors: the shell chrome,
 the examples, the pages, figure chrome, the index, headings, leads, tables, and overlays, in every
-reached state, in both color modes, under Bootstrap's look and under One Half. Text must read 4.5:1
-and a non-text state mark 3:1. The population excludes, by name, the stock focus rings on Bootstrap
+reached state, in both color modes, under Bootstrap's look and under One Half. Text includes a
+field's typed value, a select's chosen label, and a shown placeholder, which
+`collectPlaceholderSubjects` and `readPlaceholderContrast` read through its `::placeholder`
+pseudo-element; a state mark includes a pressed or active button beside the checked boxes, active
+pills, pages, and list items, and the valid and invalid borders. Text must read 4.5:1 and a
+non-text state mark 3:1. The population excludes, by name, the stock focus rings on Bootstrap
 component classes (library gap 16), disabled controls (library gap 18), the rest boundary of an
 unchecked check box or a form control, which Bootstrap's `--bs-border-color` draws under 3:1 in
 every look (library gap 41), the reference specimen interiors, whose isolation the reference proofs

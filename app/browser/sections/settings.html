@@ -6,6 +6,13 @@
 		</p>
 		<button type="button" class="btn btn-danger" data-settings-recover>Reset</button>
 	</div>
+	<div class="d-grid gap-2 d-sm-flex flex-sm-wrap mb-3">
+		<button type="button" class="btn btn-secondary" data-settings-retry hidden>Retry</button>
+		<button type="button" class="btn btn-secondary" data-settings-reload hidden>Reload</button>
+	</div>
+	<p data-settings-conflict class="form-text mb-3" hidden>
+		Reload replaces your current draft with the preferences saved on this device.
+	</p>
 	<form data-vn-form aria-label="Workspace preferences" novalidate>
 		<fieldset data-settings-fields disabled>
 			<legend class="visually-hidden">Workspace preferences</legend>
@@ -23,110 +30,114 @@
 					Loading preferences…
 				</p>
 			</div>
-			<section class="row g-3 g-lg-5 py-4 border-bottom" aria-labelledby="settings-workspace-title">
-				<div class="col-12 col-lg-4">
-					<h2 class="h5 fw-semibold mb-1" id="settings-workspace-title">Workspace</h2>
-					<p class="small text-body-secondary mb-0">
-						How this workspace is named and where its updates go.
-					</p>
-				</div>
-				<div class="col-12 col-lg-8">
-					<div class="row g-3">
-						<div class="col-12 col-md-6">
-							<label class="form-label" for="settings-name"
-								>Workspace display name (required)</label
-							>
-							<input
-								class="form-control"
-								id="settings-name"
-								name="name"
-								type="text"
-								autocomplete="organization"
-								required
-								maxlength="80"
-								aria-describedby="settings-name-help"
-							/>
-							<div id="settings-name-help" class="form-text">Up to 80 characters.</div>
-							<div class="text-break" data-settings-feedback="name"></div>
-						</div>
-						<div class="col-12 col-md-6">
-							<label class="form-label" for="settings-email">Contact email (required)</label>
-							<input
-								class="form-control"
-								id="settings-email"
-								name="email"
-								type="email"
-								autocomplete="email"
-								required
-								maxlength="254"
-								aria-describedby="settings-email-help"
-							/>
-							<div id="settings-email-help" class="form-text">
-								Stored here as a preference. No email is sent.
+			<section class="py-4 border-bottom" aria-labelledby="settings-workspace-title">
+				<div class="row g-3 g-lg-5">
+					<div class="col-12 col-lg-4">
+						<h2 class="h5 fw-semibold mb-1" id="settings-workspace-title">Workspace</h2>
+						<p class="small text-body-secondary mb-0">
+							How this workspace is named and where its updates go.
+						</p>
+					</div>
+					<div class="col-12 col-lg-8">
+						<div class="row g-3">
+							<div class="col-12 col-md-6">
+								<label class="form-label" for="settings-name"
+									>Workspace display name (required)</label
+								>
+								<input
+									class="form-control"
+									id="settings-name"
+									name="name"
+									type="text"
+									autocomplete="organization"
+									required
+									maxlength="80"
+									aria-describedby="settings-name-help"
+								/>
+								<div id="settings-name-help" class="form-text">Up to 80 characters.</div>
+								<div class="text-break" data-settings-feedback="name"></div>
 							</div>
-							<div class="text-break" data-settings-feedback="email"></div>
-						</div>
-						<div class="col-12">
-							<label class="form-label" for="settings-summary"
-								>Summary <span class="text-body-secondary">(optional)</span></label
-							>
-							<textarea
-								class="form-control"
-								id="settings-summary"
-								name="summary"
-								autocomplete="off"
-								rows="4"
-								maxlength="500"
-								aria-describedby="settings-summary-help"
-							></textarea>
-							<div id="settings-summary-help" class="form-text">
-								Describe this workspace in up to 500 characters.
+							<div class="col-12 col-md-6">
+								<label class="form-label" for="settings-email">Contact email (required)</label>
+								<input
+									class="form-control"
+									id="settings-email"
+									name="email"
+									type="email"
+									autocomplete="email"
+									required
+									maxlength="254"
+									aria-describedby="settings-email-help"
+								/>
+								<div id="settings-email-help" class="form-text">
+									Stored here as a preference. No email is sent.
+								</div>
+								<div class="text-break" data-settings-feedback="email"></div>
 							</div>
-							<div class="text-break" data-settings-feedback="summary"></div>
+							<div class="col-12">
+								<label class="form-label" for="settings-summary"
+									>Summary <span class="text-body-secondary">(optional)</span></label
+								>
+								<textarea
+									class="form-control"
+									id="settings-summary"
+									name="summary"
+									autocomplete="off"
+									rows="4"
+									maxlength="500"
+									aria-describedby="settings-summary-help"
+								></textarea>
+								<div id="settings-summary-help" class="form-text">
+									Describe this workspace in up to 500 characters.
+								</div>
+								<div class="text-break" data-settings-feedback="summary"></div>
+							</div>
 						</div>
 					</div>
 				</div>
 			</section>
-			<section class="row g-3 g-lg-5 py-4 border-bottom" aria-labelledby="settings-updates-title">
-				<div class="col-12 col-lg-4">
-					<h2 class="h5 fw-semibold mb-1" id="settings-updates-title">Updates</h2>
-					<p class="small text-body-secondary mb-0">
-						How often a digest arrives and what notifies you.
-					</p>
-				</div>
-				<div class="col-12 col-lg-8">
-					<div class="row g-3">
-						<div class="col-12 col-md-6">
-							<label class="form-label" for="settings-cadence">Digest cadence</label>
-							<select class="form-select" id="settings-cadence" name="cadence" autocomplete="off">
-								<option value="daily">Daily</option>
-								<option value="weekly">Weekly</option>
-								<option value="never">No digest</option>
-							</select>
-							<div class="text-break" data-settings-feedback="cadence"></div>
+			<section class="py-4 border-bottom" aria-labelledby="settings-updates-title">
+				<div class="row g-3 g-lg-5">
+					<div class="col-12 col-lg-4">
+						<h2 class="h5 fw-semibold mb-1" id="settings-updates-title">Updates</h2>
+						<p class="small text-body-secondary mb-0">
+							How often a digest arrives and what notifies you.
+						</p>
+					</div>
+					<div class="col-12 col-lg-8">
+						<div class="row g-3">
+							<div class="col-12 col-md-6">
+								<label class="form-label" for="settings-cadence">Digest cadence</label>
+								<select class="form-select" id="settings-cadence" name="cadence" autocomplete="off">
+									<option value="daily">Daily</option>
+									<option value="weekly">Weekly</option>
+									<option value="never">No digest</option>
+								</select>
+								<div class="text-break" data-settings-feedback="cadence"></div>
+							</div>
+							<fieldset class="col-12 col-md-6">
+								<legend class="form-label fs-6">Notifications</legend>
+								<div class="form-check">
+									<input
+										class="form-check-input"
+										type="checkbox"
+										id="settings-assignments"
+										name="notifications"
+										value="assignments"
+									/><label class="form-check-label" for="settings-assignments">Assignments</label>
+								</div>
+								<div class="form-check">
+									<input
+										class="form-check-input"
+										type="checkbox"
+										id="settings-mentions"
+										name="notifications"
+										value="mentions"
+									/><label class="form-check-label" for="settings-mentions">Mentions</label>
+								</div>
+								<div class="text-break" data-settings-feedback="notifications"></div>
+							</fieldset>
 						</div>
-						<fieldset class="col-12 col-md-6">
-							<legend class="form-label fs-6">Notifications</legend>
-							<div class="form-check">
-								<input
-									class="form-check-input"
-									type="checkbox"
-									id="settings-assignments"
-									name="notifications"
-									value="assignments"
-								/><label class="form-check-label" for="settings-assignments">Assignments</label>
-							</div>
-							<div class="form-check">
-								<input
-									class="form-check-input"
-									type="checkbox"
-									id="settings-mentions"
-									name="notifications"
-									value="mentions"
-								/><label class="form-check-label" for="settings-mentions">Mentions</label>
-							</div>
-							<div class="text-break" data-settings-feedback="notifications"></div>
-						</fieldset>
 					</div>
 				</div>
 			</section>
@@ -143,11 +154,4 @@
 			aria-label="Check your preferences"
 		></div>
 	</form>
-	<div class="d-grid gap-2 d-sm-flex flex-sm-wrap mt-3">
-		<button type="button" class="btn btn-secondary" data-settings-retry hidden>Retry</button>
-		<button type="button" class="btn btn-secondary" data-settings-reload hidden>Reload</button>
-	</div>
-	<p data-settings-conflict class="form-text" hidden>
-		Reload replaces your current draft with the preferences saved on this device.
-	</p>
 </div>

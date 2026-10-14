@@ -124,8 +124,10 @@ import {
 	PACK_LABEL,
 	PACK_SCENARIOS,
 	applyPack,
+	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
+	readPlaceholderContrast,
 	fillStorage,
 	readMarkContrast,
 	readPack,
@@ -1689,9 +1691,11 @@ describe('sweep populations', () => {
 			].join(''),
 		)
 		teardown.add(() => root.remove())
+		// The select joins by its selected label, which its own color paints.
 		expect(collectTextSubjects(root).map((element) => element.textContent)).toStrictEqual([
 			'Harbor manifest',
 			'Berth 4',
+			'North pier',
 			'Example text',
 			'Reference',
 			'Caption title',
@@ -1716,22 +1720,71 @@ describe('sweep populations', () => {
 				'<input class="form-control is-invalid" aria-label="Invalid" style="border: 1px solid #dc3545">',
 				'<div class="list-group"><a class="list-group-item active" href="#faint" style="background: #e9ecef">Faint</a></div>',
 				'<p class="is-valid" hidden>Hidden valid</p>',
+				'<button type="button" class="btn" aria-pressed="true" style="background: #0d6efd; color: #ffffff">Pressed</button>',
+				'<button type="button" class="btn active" style="background: #f8f9fa">Faint active</button>',
+				'<button type="button" class="btn" aria-pressed="false" style="background: #f8f9fa">Released</button>',
 				'</div>',
 			].join(''),
 		)
 		teardown.add(() => root.remove())
 		const marks = collectStateMarks(root)
+		// A pressed or active button is a mark by its fill (the reviewer's W4); a released one is not.
 		expect(marks.map((mark) => readName(mark))).toStrictEqual([
 			'North',
 			'Checked',
 			'Invalid',
 			'Faint',
+			'Pressed',
+			'Faint active',
 		])
 		const ratios = marks.map((mark) => Number(readMarkContrast(mark).toFixed(2)))
 		expect(ratios.slice(0, 3).every((ratio) => ratio >= 3)).toBe(true)
-		// Excluded control: a mark painted near its surface reads under the bar.
+		expect(requireValue(ratios[4])).toBeGreaterThanOrEqual(3)
+		// Excluded controls: a mark painted near its surface reads under the bar.
 		expect(ratios[3]).toBeLessThan(3)
+		expect(requireValue(ratios[5])).toBeLessThan(3)
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
+	})
+
+	it('collects rendered values, selected labels, and shown placeholders as text a person sees', () => {
+		const root = render(
+			[
+				'<div style="background: #ffffff; padding: 4px">',
+				'<input class="form-control" aria-label="Filled" value="Harbor" style="color: #212529">',
+				'<input class="form-control" aria-label="Empty" placeholder="Find a berth" style="color: #212529">',
+				'<input class="form-control" aria-label="Faint hint" placeholder="Faint" style="color: #212529">',
+				'<input class="form-control" aria-label="Blank" placeholder=" ">',
+				'<textarea class="form-control" aria-label="Notes">Drafted</textarea>',
+				'<select class="form-select" aria-label="Pier"><option>North pier</option></select>',
+				'<input type="checkbox" class="form-check-input" aria-label="Box" value="on">',
+				'<input type="hidden" value="secret">',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const sheet = adoptSheet(
+			'input[aria-label="Faint hint"]::placeholder { color: #c0c0c0 } input[aria-label="Empty"]::placeholder { color: #212529 }',
+		)
+		teardown.add(() => sheet.release())
+		// The filled field, the textarea, and the select carry text their own color paints; the
+		// empty fields, the box, and the hidden input do not (the analyst's W1).
+		expect(collectTextSubjects(root).map((element) => readName(element))).toStrictEqual([
+			'Filled',
+			'Notes',
+			'Pier',
+		])
+		const placeholders = collectPlaceholderSubjects(root)
+		expect(placeholders.map((element) => readName(element))).toStrictEqual(['Empty', 'Faint hint'])
+		expect(readPlaceholderContrast(requireValue(placeholders[0]))).toBeGreaterThanOrEqual(4.5)
+		// Excluded control: a faint placeholder reads under the bar.
+		expect(readPlaceholderContrast(requireValue(placeholders[1]))).toBeLessThan(4.5)
+		// A typed value takes the field out of the placeholder population and into the text one.
+		const empty = requireValue(root.querySelector<HTMLInputElement>('input[aria-label="Empty"]'))
+		empty.value = 'Berth'
+		expect(collectPlaceholderSubjects(root).map((element) => readName(element))).toStrictEqual([
+			'Faint hint',
+		])
+		expect(collectTextSubjects(root)).toContain(empty)
 	})
 })
 

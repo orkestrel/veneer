@@ -106,7 +106,7 @@
 					<th scope="col"><span class="visually-hidden">Selection</span></th>
 					<th scope="col">
 						<button
-							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
 							type="button"
 							data-table-sort="name"
 						>
@@ -118,7 +118,7 @@
 					<th scope="col">Owner</th>
 					<th scope="col" class="text-end">
 						<button
-							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
 							type="button"
 							data-table-sort="value"
 						>
@@ -127,7 +127,7 @@
 					</th>
 					<th scope="col">
 						<button
-							class="btn btn-link btn-sm p-0 fw-semibold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
 							type="button"
 							data-table-sort="contacted"
 						>
@@ -263,7 +263,7 @@
 >
 	<div class="modal-dialog modal-dialog-scrollable">
 		<form
-			class="modal-content h-100"
+			class="modal-content"
 			aria-labelledby="accounts-editor-title"
 			novalidate
 			data-accounts-form
@@ -290,6 +290,13 @@
 					data-accounts-failure
 					hidden
 				></div>
+				<div
+					class="text-break"
+					tabindex="-1"
+					role="region"
+					aria-label="Check the account"
+					data-accounts-summary
+				></div>
 				<div class="row g-3">
 					<div class="col-12">
 						<label class="form-label" for="accounts-editor-name">Name (required)</label
@@ -303,8 +310,8 @@
 							maxlength="80"
 							aria-describedby="accounts-editor-name-help"
 						/>
-						<div class="form-text" id="accounts-editor-name-help">Up to 80 characters.</div>
 						<div class="text-break" data-accounts-feedback="name"></div>
+						<div class="form-text" id="accounts-editor-name-help">Up to 80 characters.</div>
 					</div>
 					<div class="col-12 col-sm-6">
 						<label class="form-label" for="accounts-editor-region">Region</label
@@ -352,10 +359,10 @@
 								aria-describedby="accounts-editor-value-help"
 							/>
 						</div>
+						<div class="text-break" data-accounts-feedback="value"></div>
 						<div class="form-text" id="accounts-editor-value-help">
 							Whole US dollars, 0 or more.
 						</div>
-						<div class="text-break" data-accounts-feedback="value"></div>
 					</div>
 					<div class="col-12">
 						<label class="form-label" for="accounts-editor-notes"
@@ -369,17 +376,10 @@
 							maxlength="500"
 							aria-describedby="accounts-editor-notes-help"
 						></textarea>
-						<div class="form-text" id="accounts-editor-notes-help">Up to 500 characters.</div>
 						<div class="text-break" data-accounts-feedback="notes"></div>
+						<div class="form-text" id="accounts-editor-notes-help">Up to 500 characters.</div>
 					</div>
 				</div>
-				<div
-					class="text-break mt-3"
-					tabindex="-1"
-					role="region"
-					aria-label="Check the account"
-					data-accounts-summary
-				></div>
 			</div>
 			<div class="modal-footer">
 				<button class="btn btn-secondary" type="button" data-accounts-cancel>Cancel</button

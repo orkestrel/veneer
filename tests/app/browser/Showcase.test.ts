@@ -63,8 +63,10 @@ import {
 	buildShowcase,
 	destroyShowcase,
 	collectContrastSubjects,
+	collectPlaceholderSubjects,
 	collectStateMarks,
 	collectTextSubjects,
+	readPlaceholderContrast,
 	fillStorage,
 	readMarkContrast,
 	openContents,
@@ -1691,13 +1693,23 @@ describe('Showcase', () => {
 					)
 					await applyPack(true)
 					const surface = requireValue(parseCSSColor(readStyle(document.body, 'background-color')))
-					const subjects = collectTextSubjects(root).map((subject) => ({
-						subject: `${subject.localName}${subject.id === '' ? '' : `#${subject.id}`}${subject.classList.length === 0 ? '' : `.${[...subject.classList].join('.')}`} "${readName(subject) || subject.textContent.trim().slice(0, 48)}"`,
-						foreground: readStyle(subject, 'color'),
-						background: `rgba(${readBackdrop(subject, surface).join(', ')})`,
-						ratio: readContrast(subject),
-						bootstrap: stock.get(subject),
-					}))
+					const subjects = [
+						...collectTextSubjects(root).map((subject) => ({
+							subject: `${subject.localName}${subject.id === '' ? '' : `#${subject.id}`}${subject.classList.length === 0 ? '' : `.${[...subject.classList].join('.')}`} "${readName(subject) || subject.textContent.trim().slice(0, 48)}"`,
+							foreground: readStyle(subject, 'color'),
+							background: `rgba(${readBackdrop(subject, surface).join(', ')})`,
+							ratio: readContrast(subject),
+							bootstrap: stock.get(subject),
+						})),
+						// A shown placeholder is text a person sees, painted by its own pseudo-element.
+						...collectPlaceholderSubjects(root).map((field) => ({
+							subject: `${field.localName}${field.id === '' ? '' : `#${field.id}`} placeholder "${readName(field)}"`,
+							foreground: getComputedStyle(field, '::placeholder').color,
+							background: `rgba(${readBackdrop(field, surface).join(', ')})`,
+							ratio: readPlaceholderContrast(field),
+							bootstrap: undefined,
+						})),
+					]
 					const marks = collectStateMarks(root).map((mark) => ({
 						mark: `${mark.localName}.${[...mark.classList].join('.')} "${readName(mark)}"`,
 						ratio: readMarkContrast(mark),
