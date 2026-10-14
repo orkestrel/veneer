@@ -28,6 +28,7 @@ import {
 	buildPopover,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 	readTipTranscript,
 	normalizeTipTranscript,
@@ -80,7 +81,7 @@ describe('tip engine audit', () => {
 				const errors = createRecorder<readonly [Event]>()
 				const controller = new AbortController()
 				const realm = requireValue(host.ownerDocument.defaultView)
-				realm.addEventListener('error', errors.handler, { signal: controller.signal })
+				const stop = recordWindowErrors(realm, errors.handler)
 				for (const name of ['show', 'inserted', 'shown', 'hide', 'hidden'])
 					host.addEventListener(`${name}.bs.${profile}`, events.handler, {
 						signal: controller.signal,
@@ -315,6 +316,7 @@ describe('tip engine audit', () => {
 					])
 				} finally {
 					controller.abort()
+					stop()
 					component?.destroy()
 					if (scenario !== 'destroyed delegator') reference?.call('dispose')
 					if (delegated) new Registry(document).component(createTooltipPlugin(), trigger)?.destroy()

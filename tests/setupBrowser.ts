@@ -6257,23 +6257,8 @@ export async function buildAlertErrors(fade = false, orphan = false) {
 	const instance = oracle.construct(expectedHost, 'Alert')
 	const errors = createRecorder<readonly [string]>()
 	const engineErrors = createRecorder<readonly [string]>()
-	const lifetime = new AbortController()
-	oracle.window.addEventListener(
-		'error',
-		(event) => {
-			errors.handler(event.message)
-			event.preventDefault()
-		},
-		{ signal: lifetime.signal },
-	)
-	window.addEventListener(
-		'error',
-		(event) => {
-			engineErrors.handler(event.message)
-			event.preventDefault()
-		},
-		{ signal: lifetime.signal },
-	)
+	const stopOracle = recordWindowErrors(oracle.window, (event) => errors.handler(event.message))
+	const stopEngine = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
 	expectedHost.getBoundingClientRect()
 	fixture.element.getBoundingClientRect()
 	return {
@@ -6288,7 +6273,8 @@ export async function buildAlertErrors(fade = false, orphan = false) {
 		errors,
 		engineErrors,
 		destroy() {
-			lifetime.abort()
+			stopOracle()
+			stopEngine()
 			alert.destroy()
 			scope.destroy()
 			root.remove()
@@ -8125,6 +8111,37 @@ export function createEngineErrorListener(
 		event.stopImmediatePropagation()
 		record(event)
 	}
+}
+
+/**
+ * Creates a listener that prevents and records every reported error it receives.
+ * @param record - Receives each error event after its default is prevented.
+ * @returns A window `error` listener to register in the capture phase.
+ */
+export function createErrorListener(
+	record: (event: ErrorEvent) => void,
+): (event: ErrorEvent) => void {
+	return (event) => {
+		event.preventDefault()
+		event.stopImmediatePropagation()
+		record(event)
+	}
+}
+
+/**
+ * Records a realm's reported errors until disposed and keeps each from the runner's unhandled-error report.
+ * @param realm - The window whose `error` events to record.
+ * @param record - Receives each error event.
+ * @returns A disposer that removes the listener through `removeEventListener`.
+ * @remarks Dispose through the returned function, never through an `AbortSignal` option. The browser runner counts a user `error` listener until `removeEventListener` runs, and while that count is above zero it logs a later uncaught error instead of failing the test.
+ * @example
+ * const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+ * try { ... } finally { stop() }
+ */
+export function recordWindowErrors(realm: Window, record: (event: ErrorEvent) => void): () => void {
+	const listener = createErrorListener(record)
+	realm.addEventListener('error', listener, true)
+	return () => realm.removeEventListener('error', listener, true)
 }
 
 /** Lists the ports the listbox fixture offers in author order, with the sea that groups each one. */

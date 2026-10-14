@@ -24,6 +24,7 @@ import {
 	readTargetEvents,
 	DepartureLedger,
 	createOracle,
+	recordWindowErrors,
 	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
@@ -141,13 +142,8 @@ describe('offcanvas', () => {
 				const panel = owner.createElement('div')
 				panel.className = 'offcanvas show'
 				container.prepend(panel)
-				owner.defaultView?.addEventListener(
-					'error',
-					(event) => {
-						errors.handler(event.message)
-						event.preventDefault()
-					},
-					{ signal: lifetime.signal },
+				const stop = recordWindowErrors(requireValue(owner.defaultView), (event) =>
+					errors.handler(event.message),
 				)
 				for (const name of [
 					'show.bs.offcanvas',
@@ -177,6 +173,7 @@ describe('offcanvas', () => {
 					expect(container !== oracle.root || errors.calls[0]?.[0].includes('hide')).toBe(true)
 				} finally {
 					lifetime.abort()
+					stop()
 				}
 			}
 			const expected = requireValue(transcripts[0])

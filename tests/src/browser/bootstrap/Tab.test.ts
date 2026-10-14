@@ -18,6 +18,7 @@ import {
 	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 } from '../../../setupBrowser.js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -183,25 +184,12 @@ describe('Tab oracle', () => {
 		const oracle = await createOracle({ plugin: 'Tab', markup: fixture.markup })
 		document.body.append(fixture.element)
 		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-		const controller = new AbortController()
 		const expectedErrors = createRecorder<readonly [string]>()
 		const actualErrors = createRecorder<readonly [string]>()
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				expectedErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
+		const stopExpected = recordWindowErrors(oracle.window, (event) =>
+			expectedErrors.handler(event.message),
 		)
-		window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				actualErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
-		)
+		const stopActual = recordWindowErrors(window, (event) => actualErrors.handler(event.message))
 		try {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const readings = []
@@ -255,7 +243,8 @@ describe('Tab oracle', () => {
 				).not.toEqual([])
 			}
 		} finally {
-			controller.abort()
+			stopExpected()
+			stopActual()
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()

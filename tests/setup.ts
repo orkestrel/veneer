@@ -443,6 +443,163 @@ export function scanStyleLoads(files: ReadonlyMap<string, string>): readonly Sty
 	)
 }
 
+/** Records a window listener that a signal removes, at its source location. */
+export interface SignalListener {
+	readonly file: string
+	readonly line: number
+	readonly event: string
+}
+
+/** Names the window events whose user listeners the Vitest browser error catcher counts. */
+export const SIGNAL_LISTENER_EVENTS: readonly string[] = Object.freeze([
+	'error',
+	'unhandledrejection',
+])
+
+/** Names the files the signal listener scan must read for its refusal to cover the test tree. */
+export const SIGNAL_LISTENER_POPULATION = Object.freeze([
+	'tests/setupBrowser.ts',
+	'tests/app/browser/integration.test.ts',
+	'tests/src/browser/Veneer.test.ts',
+	'tests/src/browser/plugins.test.ts',
+	'tests/src/browser/bootstrap/Dropdown.test.ts',
+])
+
+/** Isolates each listener form the signal scan must report or must leave alone, with the lines it reports. */
+export const SIGNAL_LISTENER_FORMS = Object.freeze([
+	{
+		name: 'a signal option on a window error listener',
+		text: "window.addEventListener('error', record, { signal: lifetime.signal })",
+		lines: [1],
+	},
+	{
+		name: 'a shorthand signal on an unhandled rejection listener',
+		text: "realm.addEventListener('unhandledrejection', record, { signal })",
+		lines: [1],
+	},
+	{
+		name: 'a double-quoted event name',
+		text: 'realm.addEventListener("error", record, { signal })',
+		lines: [1],
+	},
+	{
+		name: 'a multi-line call reported at its method line',
+		text: [
+			'const first = 1',
+			'requireValue(frame.contentWindow).addEventListener(',
+			"\t'error',",
+			'\t(event) => record(event.error),',
+			'\t{ capture: true, signal: controller.signal },',
+			')',
+		].join('\n'),
+		lines: [2],
+	},
+	{
+		name: 'an optional-chained receiver',
+		text: "owner.defaultView?.addEventListener('error', record, { signal })",
+		lines: [1],
+	},
+	{
+		name: 'two listeners in one source',
+		text: [
+			"window.addEventListener('error', record, { signal })",
+			'const between = 1',
+			"window.addEventListener('unhandledrejection', record, { signal })",
+		].join('\n'),
+		lines: [1, 3],
+	},
+	{
+		name: 'a capture option without a signal',
+		text: "window.addEventListener('error', record, { capture: true })",
+		lines: [],
+	},
+	{
+		name: 'a listener without options',
+		text: "window.addEventListener('error', record)",
+		lines: [],
+	},
+	{
+		name: 'a signal on an event the catcher does not count',
+		text: "window.addEventListener('click', record, { signal })",
+		lines: [],
+	},
+	{
+		name: 'a signal read inside the handler',
+		text: "window.addEventListener('error', (event) => record(event.signal), { capture: true })",
+		lines: [],
+	},
+	{
+		name: 'a line comment',
+		text: "// window.addEventListener('error', record, { signal })",
+		lines: [],
+	},
+	{
+		name: 'a block comment',
+		text: "/* window.addEventListener('error', record, { signal }) */",
+		lines: [],
+	},
+	{
+		name: 'a quoted string',
+		text: 'const text = "window.addEventListener(\'error\', record, { signal })"',
+		lines: [],
+	},
+])
+
+/**
+ * Scans test sources for a window `error` or `unhandledrejection` listener that a signal removes.
+ * @param files - Workspace path keys and unchanged source text.
+ * @returns Every such listener at the line of its `addEventListener` call, in file then source order.
+ * @remarks The Vitest browser error catcher decrements its user listener count only inside `removeEventListener`, so a removal through an `AbortSignal` leaves the count above zero and later uncaught errors are logged instead of failed. The scan reads literal event names and a literal `signal` option, and ignores comments and string contents.
+ * @example
+ * scanSignalListeners(new Map([['a.ts', "window.addEventListener('error', record, { signal })"]]))[0]?.line // 1
+ */
+export function scanSignalListeners(files: ReadonlyMap<string, string>): readonly SignalListener[] {
+	const found: SignalListener[] = []
+	for (const [file, source] of files) {
+		let offset = 0
+		let previous = ''
+		while (offset < source.length) {
+			const head = readCaseToken(source, offset, previous)
+			if (head.end <= offset) break
+			if (head.text === 'addEventListener' && previous === '.') {
+				const open = readCaseToken(source, head.end, head.text)
+				const close = open.text === '(' ? scanCaseGroup(source, open.start) : undefined
+				const event = readCaseToken(source, open.end, open.text)
+				if (
+					close !== undefined &&
+					event.title !== undefined &&
+					SIGNAL_LISTENER_EVENTS.includes(event.title)
+				) {
+					let before = event.text
+					let at = event.end
+					while (at < close) {
+						const token = readCaseToken(source, at, before)
+						if (token.end <= at) break
+						const after = readCaseToken(source, token.end, token.text).text
+						if (
+							token.text === 'signal' &&
+							(before === '{' || before === ',') &&
+							(after === ':' || after === ',' || after === '}')
+						) {
+							found.push({
+								file,
+								line: source.slice(0, head.start).split(/\r\n?|\n/u).length,
+								event: event.title,
+							})
+							break
+						}
+						before = token.text
+						at = token.end
+					}
+				}
+			}
+			previous = head.text
+			offset = head.end
+		}
+	}
+	return found
+}
+
 /** Carries a Bootstrap JavaScript write citation and its optional literal binding. */
 export interface EngineSite {
 	readonly file: string

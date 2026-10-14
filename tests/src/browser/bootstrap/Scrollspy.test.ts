@@ -17,6 +17,7 @@ import {
 	settleScrollspy,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 } from '../../../setupBrowser.js'
 import { readDepartures } from '../../../setup.js'
 import guide from '../../../../guides/veneer.md?raw'
@@ -336,19 +337,16 @@ describe('Scrollspy oracle', () => {
 		const component = createScrollspy(fixture.spy)
 		oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-		const lifetime = new AbortController()
+		const stops: Array<() => void> = []
 		try {
 			for (const root of [expectedRoot, fixture.element])
 				await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
 			for (const root of [expectedRoot, fixture.element]) {
 				const errors = createRecorder<readonly [string]>()
-				requireValue(root.ownerDocument.defaultView).addEventListener(
-					'error',
-					(event) => {
-						errors.handler(event.message)
-						event.preventDefault()
-					},
-					{ signal: lifetime.signal },
+				stops.push(
+					recordWindowErrors(requireValue(root.ownerDocument.defaultView), (event) =>
+						errors.handler(event.message),
+					),
 				)
 				transcripts.push(
 					await recordTranscript(root, async (checkpoint) => {
@@ -410,7 +408,7 @@ describe('Scrollspy oracle', () => {
 			expect(component.destroyed).toBe(true)
 			expect(new Registry(document).component(createScrollspyPlugin(), fixture.spy)).toBeUndefined()
 		} finally {
-			lifetime.abort()
+			for (const stop of stops) stop()
 			component.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -728,18 +726,15 @@ describe('Scrollspy oracle', () => {
 			const component = createScrollspy(fixture.spy)
 			oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-			const lifetime = new AbortController()
+			const stops: Array<() => void> = []
 			try {
 				for (const root of [expectedRoot, fixture.element]) {
 					const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
 					const errors = createRecorder<readonly [string]>()
-					requireValue(root.ownerDocument.defaultView).addEventListener(
-						'error',
-						(event) => {
-							errors.handler(event.message)
-							event.preventDefault()
-						},
-						{ signal: lifetime.signal },
+					stops.push(
+						recordWindowErrors(requireValue(root.ownerDocument.defaultView), (event) =>
+							errors.handler(event.message),
+						),
 					)
 					await settleScrollspy(spy)
 					transcripts.push(
@@ -771,7 +766,7 @@ describe('Scrollspy oracle', () => {
 					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
-				lifetime.abort()
+				for (const stop of stops) stop()
 				component.destroy()
 				oracle.destroy()
 				fixture.element.remove()
@@ -809,18 +804,15 @@ describe('Scrollspy oracle', () => {
 			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
 			const components: ScrollspyInterface[] = []
 			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-			const lifetime = new AbortController()
+			const stops: Array<() => void> = []
 			try {
 				for (const root of [expectedRoot, fixture.element]) {
 					const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
 					const errors = createRecorder<readonly [string]>()
-					requireValue(root.ownerDocument.defaultView).addEventListener(
-						'error',
-						(event) => {
-							errors.handler(event.message)
-							event.preventDefault()
-						},
-						{ signal: lifetime.signal },
+					stops.push(
+						recordWindowErrors(requireValue(root.ownerDocument.defaultView), (event) =>
+							errors.handler(event.message),
+						),
 					)
 					for (const host of root.querySelectorAll<HTMLElement>('[data-bs-target]')) {
 						if (root === expectedRoot) oracle.call(host, 'refresh')
@@ -892,7 +884,7 @@ describe('Scrollspy oracle', () => {
 						).toBeGreaterThan(0)
 				}
 			} finally {
-				lifetime.abort()
+				for (const stop of stops) stop()
 				for (const component of components) component.destroy()
 				oracle.destroy()
 				fixture.element.remove()

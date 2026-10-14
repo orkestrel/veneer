@@ -33,6 +33,7 @@ import {
 	moveTouchDrag,
 	renderListboxFixture,
 	createCodeErrorListener,
+	recordWindowErrors,
 	renderPaletteFixture,
 	renderComboboxFixture,
 } from '../../setupBrowser.js'
@@ -128,6 +129,7 @@ describe('plugin factories', () => {
 		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('div'))
 		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		const controller = new AbortController()
+		const stops: Array<() => void> = []
 		try {
 			const transcripts = []
 			for (const container of [expectedRoot, root]) {
@@ -143,14 +145,10 @@ describe('plugin factories', () => {
 					},
 					{ signal: controller.signal },
 				)
-				requireValue(container.ownerDocument.defaultView).addEventListener(
-					'error',
-					(event) => {
-						errors.handler(event.message)
-						event.preventDefault()
-						event.stopImmediatePropagation()
-					},
-					{ capture: true, signal: controller.signal },
+				stops.push(
+					recordWindowErrors(requireValue(container.ownerDocument.defaultView), (event) =>
+						errors.handler(event.message),
+					),
 				)
 				transcripts.push(
 					await recordTranscript(container, (checkpoint) => {
@@ -178,6 +176,7 @@ describe('plugin factories', () => {
 			).toEqual({ differences: [], unused: [] })
 		} finally {
 			controller.abort()
+			for (const stop of stops) stop()
 			scope.destroy()
 			oracle.destroy()
 			root.remove()
@@ -572,15 +571,7 @@ it('skips a group host nested inside the moved item for crossing keys, --forward
 	root.addEventListener(DRAG_EVENTS.move, moves.handler)
 	root.addEventListener(DRAG_EVENTS.end, ends.handler)
 	inner.addEventListener('dragover', overs.handler)
-	const reporting = new AbortController()
-	window.addEventListener(
-		'error',
-		(event) => {
-			errors.handler(event.error)
-			event.preventDefault()
-		},
-		{ signal: reporting.signal },
-	)
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
 	const session: unknown = cdp()
 	if (!isCDPSender(session)) throw new Error('Missing CDP sender')
@@ -620,7 +611,7 @@ it('skips a group host nested inside the moved item for crossing keys, --forward
 	} finally {
 		await releaseNativeDrag(session)
 		scope.destroy()
-		reporting.abort()
+		stop()
 		root.remove()
 	}
 })

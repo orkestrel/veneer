@@ -16,6 +16,7 @@ import {
 	renderIntakeFixture,
 	renderSplitterFixture,
 	renderListboxFixture,
+	recordWindowErrors,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -1710,25 +1711,12 @@ describe('F1 helper oracle', () => {
 		const oracle = await createOracle({ plugin: family === 'modal' ? 'Modal' : 'Tab', markup })
 		document.body.append(root)
 		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
-		const controller = new AbortController()
 		const expectedErrors = createRecorder<readonly [string]>()
 		const actualErrors = createRecorder<readonly [string]>()
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				expectedErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
+		const stopExpected = recordWindowErrors(oracle.window, (event) =>
+			expectedErrors.handler(event.message),
 		)
-		window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				actualErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
-		)
+		const stopActual = recordWindowErrors(window, (event) => actualErrors.handler(event.message))
 		try {
 			const readings = []
 			for (const container of [oracle.root, root]) {
@@ -1753,7 +1741,8 @@ describe('F1 helper oracle', () => {
 			expect(expectedErrors.count).toBe(1)
 			expect(actualErrors.count).toBe(0)
 		} finally {
-			controller.abort()
+			stopExpected()
+			stopActual()
 			scope.destroy()
 			root.remove()
 			oracle.destroy()
@@ -1771,23 +1760,10 @@ describe('F1 helper oracle', () => {
 		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		const bootstrapErrors = createRecorder<readonly [string]>()
 		const engineErrors = createRecorder<readonly [string]>()
-		const controller = new AbortController()
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				bootstrapErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
+		const stopBootstrap = recordWindowErrors(oracle.window, (event) =>
+			bootstrapErrors.handler(event.message),
 		)
-		window.addEventListener(
-			'error',
-			(event) => {
-				event.preventDefault()
-				engineErrors.handler(event.message)
-			},
-			{ signal: controller.signal },
-		)
+		const stopEngine = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
 		try {
 			const expectedHost = requireValue(oracle.root.querySelector('.alert'))
 			const actualHost = requireValue(root.querySelector('.alert'))
@@ -1820,7 +1796,8 @@ describe('F1 helper oracle', () => {
 				).differences,
 			).toHaveLength(2)
 		} finally {
-			controller.abort()
+			stopBootstrap()
+			stopEngine()
 			scope.destroy()
 			root.remove()
 			oracle.destroy()

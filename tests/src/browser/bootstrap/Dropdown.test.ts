@@ -20,6 +20,7 @@ import {
 	buildDropdown,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 	readPlacementGeometry,
 	readTipTranscript,
@@ -52,24 +53,9 @@ describe('Dropdown oracle', () => {
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 			const failures = createRecorder<readonly [unknown]>()
 			const expectedFailures = createRecorder<readonly [unknown]>()
-			const controller = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					failures.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ signal: controller.signal, capture: true },
-			)
-			oracle.window.addEventListener(
-				'error',
-				(event) => {
-					expectedFailures.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ signal: controller.signal, capture: true },
+			const stopEngine = recordWindowErrors(window, (event) => failures.handler(event.error))
+			const stopOracle = recordWindowErrors(oracle.window, (event) =>
+				expectedFailures.handler(event.error),
 			)
 			try {
 				expectTypeOf<{ getBoundingClientRect(): DOMRect }>().not.toExtend<
@@ -145,7 +131,8 @@ describe('Dropdown oracle', () => {
 						).toBeGreaterThan(0)
 				}
 			} finally {
-				controller.abort()
+				stopEngine()
+				stopOracle()
 				new Registry(document).component(createDropdownPlugin(), fixture.toggle)?.destroy()
 				engine.destroy()
 				fixture.element.remove()
@@ -663,23 +650,8 @@ describe('Dropdown oracle', () => {
 		const component = createDropdown(fixture.toggle)
 		const errors = createRecorder<readonly [string]>()
 		const engineErrors = createRecorder<readonly [string]>()
-		const lifetime = new AbortController()
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				errors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
-		window.addEventListener(
-			'error',
-			(event) => {
-				engineErrors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
+		const stopOracle = recordWindowErrors(oracle.window, (event) => errors.handler(event.message))
+		const stopEngine = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
 		try {
 			const toggle = requireValue(
 				oracle.document.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'),
@@ -745,7 +717,8 @@ describe('Dropdown oracle', () => {
 			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
 			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
-			lifetime.abort()
+			stopOracle()
+			stopEngine()
 			component.destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -764,15 +737,7 @@ describe('Dropdown oracle', () => {
 			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 			const errors = createRecorder<readonly [string]>()
 			const shows = createRecorder<readonly [Event]>()
-			const controller = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					errors.handler(event.message)
-					event.preventDefault()
-				},
-				{ signal: controller.signal },
-			)
+			const stop = recordWindowErrors(window, (event) => errors.handler(event.message))
 			requireValue(root.querySelector('#following-panel')).addEventListener(
 				'show.bs.collapse',
 				shows.handler,
@@ -788,7 +753,7 @@ describe('Dropdown oracle', () => {
 				expect(component.menu).toBe(fixture.menu)
 				expect(component.visible).toBe(false)
 			} finally {
-				controller.abort()
+				stop()
 				scope.destroy()
 				root.remove()
 			}

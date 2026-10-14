@@ -13,7 +13,65 @@ import {
 } from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
-import { readStyleSources } from './setupServer.js'
+import { scanSignalListeners, SIGNAL_LISTENER_FORMS, SIGNAL_LISTENER_POPULATION } from './setup.js'
+import { readInventory } from '@orkestrel/test/server'
+import { WORKSPACE_ROOT, readStyleSources } from './setupServer.js'
+
+describe('window error listener scan', () => {
+	it('refuses every window error or rejection listener a signal removes in the test sources', () => {
+		const files = new Map(
+			Object.entries(readInventory(WORKSPACE_ROOT, ['tests'], { extensions: ['.ts'] })),
+		)
+		for (const file of SIGNAL_LISTENER_POPULATION) expect(files.has(file)).toBe(true)
+		const violations = scanSignalListeners(files).map(
+			({ file, line, event }) => `${file}:${line} ${event}`,
+		)
+		console.info(JSON.stringify({ violations }))
+		expect(violations).toEqual([])
+	})
+
+	it('reads a listener planted into a real source against the tree it joins', () => {
+		const files = new Map(
+			Object.entries(readInventory(WORKSPACE_ROOT, ['tests'], { extensions: ['.ts'] })),
+		)
+		const target = 'tests/src/browser/Veneer.test.ts'
+		const text = requireValue(files.get(target), 'Missing control source: ' + target)
+		const baseline = scanSignalListeners(files)
+		const changed = new Map(files)
+		changed.set(target, `${text}\nwindow.addEventListener('error', record, { signal })\n`)
+		const snapshot = [...changed]
+		const added = scanSignalListeners(changed).filter(
+			(listener) =>
+				!baseline.some((known) => known.file === listener.file && known.line === listener.line),
+		)
+		expect([...changed]).toEqual(snapshot)
+		expect(added).toEqual([
+			{ file: target, line: text.split(/\r\n|\n/u).length + 1, event: 'error' },
+		])
+	})
+
+	it.each(SIGNAL_LISTENER_FORMS)('reads $name', ({ text, lines }) => {
+		expect(
+			scanSignalListeners(new Map([['tests/sample.ts', text]])).map(({ line }) => line),
+		).toEqual(lines)
+	})
+
+	it('reports the file and event of each listener and reads an empty population', () => {
+		expect(
+			scanSignalListeners(
+				new Map([
+					['tests/first.ts', "window.addEventListener('error', record, { signal })"],
+					['tests/second.ts', "window.addEventListener('unhandledrejection', record, { signal })"],
+					['tests/third.ts', "window.addEventListener('error', record)"],
+				]),
+			),
+		).toEqual([
+			{ file: 'tests/first.ts', line: 1, event: 'error' },
+			{ file: 'tests/second.ts', line: 1, event: 'unhandledrejection' },
+		])
+		expect(scanSignalListeners(new Map())).toEqual([])
+	})
+})
 
 describe('styles face load reader', () => {
 	it('refuses each planted cross-face control without changing the source map', () => {

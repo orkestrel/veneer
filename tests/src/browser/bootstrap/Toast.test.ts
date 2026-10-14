@@ -16,6 +16,7 @@ import {
 	buildToast,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
@@ -291,25 +292,12 @@ describe('Toast', () => {
 		const expectedRoot = requireValue(oracle.root.querySelector('div'))
 		document.body.append(root)
 		const scope = createVeneer(root, { plugins: [createToastPlugin()] })
-		const lifetime = new AbortController()
 		const bootstrapErrors = createRecorder<readonly [string]>()
 		const engineErrors = createRecorder<readonly [string]>()
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				bootstrapErrors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
+		const stopBootstrap = recordWindowErrors(oracle.window, (event) =>
+			bootstrapErrors.handler(event.message),
 		)
-		window.addEventListener(
-			'error',
-			(event) => {
-				engineErrors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
+		const stopEngine = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
 		try {
 			const steps: readonly OracleStep[] = [
 				{ action: 'click', selector: '[data-bs-dismiss="toast"]' },
@@ -349,7 +337,8 @@ describe('Toast', () => {
 			expect(wrong.differences.length).toBeGreaterThan(0)
 			expect(wrong.unused).toHaveLength(1)
 		} finally {
-			lifetime.abort()
+			stopBootstrap()
+			stopEngine()
 			scope.destroy()
 			root.remove()
 			oracle.destroy()

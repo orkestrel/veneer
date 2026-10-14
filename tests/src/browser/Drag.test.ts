@@ -36,6 +36,7 @@ import {
 	DragReaction,
 	renderDragReactions,
 	DRAG_CLEANUP_CASES,
+	recordWindowErrors,
 } from '../../setupBrowser.js'
 
 it.each([false, true])(
@@ -1104,16 +1105,7 @@ it('contains a throwing model commit, releases the session and permits a later a
 	const failure = new Error('The application commit failed')
 	const errors = createRecorder<readonly [unknown]>()
 	const endings = createRecorder<readonly [DragEventMap['end']]>()
-	const lifetime = new AbortController()
-	window.addEventListener(
-		'error',
-		(event) => {
-			errors.handler(event.error)
-			event.preventDefault()
-			event.stopImmediatePropagation()
-		},
-		{ capture: true, signal: lifetime.signal },
-	)
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 	let refuse = true
 	let destroy = false
 	const scope = createVeneer(root, {
@@ -1151,7 +1143,7 @@ it('contains a throwing model commit, releases the session and permits a later a
 		expect(endings.calls.map(([event]) => event.detail.outcome === 'moved')).toEqual([false, true])
 	} finally {
 		scope.destroy()
-		lifetime.abort()
+		stop()
 		root.remove()
 	}
 })

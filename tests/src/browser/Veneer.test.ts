@@ -47,6 +47,7 @@ import {
 	createKeyboardEvent,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	ELEMENT_ROUTE_SCENARIOS,
 } from '../../setupBrowser.js'
 import { readDepartures } from '../../setup.js'
@@ -91,16 +92,7 @@ describe('engine contexts and routing', () => {
 		const failure = new Error('Host boot refused')
 		const clicks = createRecorder<readonly []>()
 		const observed = createRecorder<readonly [unknown]>()
-		const controller = new AbortController()
-		window.addEventListener(
-			'error',
-			(event) => {
-				observed.handler(event.error)
-				event.preventDefault()
-				event.stopImmediatePropagation()
-			},
-			{ capture: true, signal: controller.signal },
-		)
+		const stop = recordWindowErrors(window, (event) => observed.handler(event.error))
 		const first = buildEnginePlugin({
 			boot: {
 				selector: '[data-notice]',
@@ -125,7 +117,7 @@ describe('engine contexts and routing', () => {
 			expect(registry.component(first.plugin, later)?.destroyed).toBe(false)
 		} finally {
 			createVeneer(root).destroy()
-			controller.abort()
+			stop()
 			root.remove()
 		}
 	})
@@ -135,16 +127,7 @@ describe('engine contexts and routing', () => {
 			const host = render('<button data-notice>Host</button>')
 			document.body.append(host)
 			const errors = createRecorder<readonly [unknown]>()
-			const controller = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					errors.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ capture: true, signal: controller.signal },
-			)
+			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 			const first = buildEnginePlugin({ name: 'broken', boot: { selector } })
 			const second = buildEnginePlugin({ name: 'notice', boot: { selector: '[data-notice]' } })
 			try {
@@ -157,7 +140,7 @@ describe('engine contexts and routing', () => {
 				expect(scope.destroyed).toBe(false)
 			} finally {
 				createVeneer(host).destroy()
-				controller.abort()
+				stop()
 				host.remove()
 			}
 		},
@@ -168,16 +151,7 @@ describe('engine contexts and routing', () => {
 			const host = build('button', { attributes: { 'data-bs-toggle': 'button' } })
 			document.body.append(host)
 			const errors = createRecorder<readonly [unknown]>()
-			const controller = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					errors.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ capture: true, signal: controller.signal },
-			)
+			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 			const first = buildEnginePlugin({ routes: [{ event: 'click', selector }] })
 			const scope = createVeneer(host, { plugins: [first.plugin, createButtonPlugin()] })
 			try {
@@ -189,7 +163,7 @@ describe('engine contexts and routing', () => {
 				expect(host.getAttribute('aria-pressed')).toBe('true')
 			} finally {
 				scope.destroy()
-				controller.abort()
+				stop()
 				host.remove()
 			}
 		},
@@ -264,16 +238,7 @@ describe('engine contexts and routing', () => {
 			const created = createRecorder<readonly [Button]>()
 			const observed = createRecorder<readonly [unknown]>()
 			const failure = new Error('Settled boot failed')
-			const controller = new AbortController()
-			realm.addEventListener(
-				'error',
-				(event) => {
-					observed.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ capture: true, signal: controller.signal },
-			)
+			const stop = recordWindowErrors(realm, (event) => observed.handler(event.error))
 			try {
 				const result = attempt(
 					() =>
@@ -305,7 +270,7 @@ describe('engine contexts and routing', () => {
 				createVeneer(root).destroy()
 			} finally {
 				for (const [component] of created.calls) component.destroy()
-				controller.abort()
+				stop()
 				frame.remove()
 			}
 		},
@@ -343,16 +308,7 @@ describe('engine contexts and routing', () => {
 				},
 				boot: { selector: '[data-notice]' },
 			})
-			const controller = new AbortController()
-			realm.addEventListener(
-				'error',
-				(event) => {
-					observed.handler(event.error)
-					event.preventDefault()
-					event.stopImmediatePropagation()
-				},
-				{ capture: true, signal: controller.signal },
-			)
+			const stop = recordWindowErrors(realm, (event) => observed.handler(event.error))
 			try {
 				const result = attempt(() => createVeneer(root, { plugins: [plugin] }))
 				expect(result.success).toBe(true)
@@ -373,7 +329,7 @@ describe('engine contexts and routing', () => {
 				fresh.destroy()
 			} finally {
 				for (const [scope] of scopes.calls) scope.destroy()
-				controller.abort()
+				stop()
 				incumbent.destroy()
 				frame.remove()
 			}
@@ -436,16 +392,7 @@ describe('engine contexts and routing', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
 		const errors = createRecorder<readonly [unknown]>()
-		const controller = new AbortController()
-		window.addEventListener(
-			'error',
-			(event) => {
-				errors.handler(event.error)
-				event.preventDefault()
-				event.stopImmediatePropagation()
-			},
-			{ capture: true, signal: controller.signal },
-		)
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 		const failure = new Error('Dispatch refused')
 		const first = buildEnginePlugin({
 			routes: [
@@ -478,7 +425,7 @@ describe('engine contexts and routing', () => {
 			expect(errors.calls).toEqual([[failure], [failure]])
 		} finally {
 			scope.destroy()
-			controller.abort()
+			stop()
 			host.remove()
 		}
 	})

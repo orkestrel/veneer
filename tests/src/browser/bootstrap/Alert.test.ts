@@ -17,6 +17,7 @@ import {
 	buildAlertErrors,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
@@ -370,23 +371,8 @@ describe('Alert', () => {
 		const alert = createAlert(fixture.element)
 		const errors = createRecorder<readonly [string]>()
 		const engineErrors = createRecorder<readonly [string]>()
-		const lifetime = new AbortController()
-		window.addEventListener(
-			'error',
-			(event) => {
-				engineErrors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
-		oracle.window.addEventListener(
-			'error',
-			(event) => {
-				errors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
+		const stopEngine = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
+		const stopOracle = recordWindowErrors(oracle.window, (event) => errors.handler(event.message))
 		try {
 			expectedHost.getBoundingClientRect()
 			fixture.element.getBoundingClientRect()
@@ -424,7 +410,8 @@ describe('Alert', () => {
 			expect(expectedHost.isConnected).toBe(true)
 			expect(fixture.element.isConnected).toBe(true)
 		} finally {
-			lifetime.abort()
+			stopEngine()
+			stopOracle()
 			alert.destroy()
 
 			root.remove()

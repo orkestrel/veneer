@@ -185,6 +185,8 @@ import {
 	traverseFocus,
 	waitForPaint,
 	createEngineErrorListener,
+	createErrorListener,
+	recordWindowErrors,
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
 	renderIntakeFixture,
@@ -4126,6 +4128,52 @@ describe('file and pane engine fixtures', () => {
 		listener(expected)
 		expect(recorded.count).toBe(1)
 		expect(expected.defaultPrevented).toBe(true)
+	})
+	it('records and prevents every reported error, with or without an error value', () => {
+		const recorded = createRecorder<readonly [ErrorEvent]>()
+		const listener = createErrorListener(recorded.handler)
+		const thrown = new ErrorEvent('error', { error: new Error('thrown'), cancelable: true })
+		const plain = new ErrorEvent('error', { message: 'plain', cancelable: true })
+		listener(thrown)
+		listener(plain)
+		expect(recorded.calls.map(([event]) => event)).toEqual([thrown, plain])
+		expect(thrown.defaultPrevented).toBe(true)
+		expect(plain.defaultPrevented).toBe(true)
+	})
+	it('records a realm error until disposed and disposes through removeEventListener', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		const realm = requireValue(frame.contentWindow)
+		const remove: unknown = Reflect.get(realm, 'removeEventListener')
+		if (typeof remove !== 'function') throw new Error('Missing removeEventListener')
+		const removals = createRecorder<readonly [unknown, unknown]>()
+		// The runner counts a user listener down only inside this method, so the call is the claim.
+		Reflect.set(realm, 'removeEventListener', (...args: readonly unknown[]) => {
+			removals.handler(args[0], args[2])
+			return Reflect.apply(remove, realm, args)
+		})
+		const recorded = createRecorder<readonly [ErrorEvent]>()
+		const stop = recordWindowErrors(realm, recorded.handler)
+		const following = createRecorder<readonly [Event]>()
+		realm.addEventListener('error', following.handler)
+		try {
+			const reported = new ErrorEvent('error', { error: new Error('reported'), cancelable: true })
+			realm.dispatchEvent(reported)
+			expect(recorded.calls.map(([event]) => event)).toEqual([reported])
+			expect(reported.defaultPrevented).toBe(true)
+			expect(following.count).toBe(0)
+			expect(removals.calls).toEqual([])
+			stop()
+			expect(removals.calls).toEqual([['error', true]])
+			const later = new ErrorEvent('error', { error: new Error('later'), cancelable: true })
+			realm.dispatchEvent(later)
+			expect(recorded.count).toBe(1)
+			expect(later.defaultPrevented).toBe(false)
+			expect(following.count).toBe(1)
+		} finally {
+			stop()
+			frame.remove()
+		}
 	})
 })
 

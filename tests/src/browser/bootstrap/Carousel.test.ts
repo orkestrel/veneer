@@ -17,6 +17,7 @@ import {
 	buildCarousel,
 	createOracle,
 	recordTranscript,
+	recordWindowErrors,
 	runSteps,
 } from '../../../setupBrowser.js'
 import guide from '../../../../guides/veneer.md?raw'
@@ -269,15 +270,7 @@ describe('Carousel oracle', () => {
 		const carousel = createCarousel(fixture.host)
 		const errors = createRecorder<readonly [string]>()
 		const engineErrors = createRecorder<readonly [string]>()
-		const lifetime = new AbortController()
-		window.addEventListener(
-			'error',
-			(event) => {
-				engineErrors.handler(event.message)
-				event.preventDefault()
-			},
-			{ signal: lifetime.signal },
-		)
+		const stop = recordWindowErrors(window, (event) => engineErrors.handler(event.message))
 		oracle.window.addEventListener('error', (event) => {
 			errors.handler(event.message)
 			event.preventDefault()
@@ -371,7 +364,7 @@ describe('Carousel oracle', () => {
 			expect(engineErrors.count).toBe(0)
 			expect(carousel.sliding).toBe(false)
 		} finally {
-			lifetime.abort()
+			stop()
 			carousel.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -390,7 +383,7 @@ describe('Carousel oracle', () => {
 		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
 		document.body.append(fixture.element)
 		const carousel = createCarousel(fixture.host)
-		const lifetime = new AbortController()
+		const stops: Array<() => void> = []
 		const transcripts = []
 		try {
 			oracle.call(expectedHost, 'pause')
@@ -409,14 +402,7 @@ describe('Carousel oracle', () => {
 				},
 			]) {
 				const errors = createRecorder<readonly [string]>()
-				target.realm.addEventListener(
-					'error',
-					(event) => {
-						errors.handler(event.message)
-						event.preventDefault()
-					},
-					{ signal: lifetime.signal },
-				)
+				stops.push(recordWindowErrors(target.realm, (event) => errors.handler(event.message)))
 				const image = requireValue(target.host.querySelector('img'))
 				expect(target.host.classList.contains('pointer-event')).toBe(true)
 				transcripts.push(
@@ -471,7 +457,7 @@ describe('Carousel oracle', () => {
 			}
 			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(rows.length)
 		} finally {
-			lifetime.abort()
+			for (const stop of stops) stop()
 			carousel.destroy()
 			oracle.destroy()
 			fixture.element.remove()
