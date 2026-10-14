@@ -3065,7 +3065,8 @@ describe('showcase journeys', () => {
 						: undefined
 			// Read by owner: the Overview region holds the landed heading and is shorter than the whole
 			// page; the Overlays figure holds the modal's opener and is not the section; the board entry
-			// keeps the whole page, which is taller than the viewport a viewport frame would take.
+			// frames the viewport the reader lands in, because a whole-page frame starts at the page top
+			// and would repeat the `board-screen` frame of the same page.
 			const framing =
 				owner === 'overview'
 					? [
@@ -3084,7 +3085,10 @@ describe('showcase journeys', () => {
 						: [frame === undefined, document.documentElement.scrollHeight > innerHeight]
 			expect(framing).toEqual([true, true])
 			placed.add(state)
-			await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, frame)
+			if (owner === 'board') {
+				await parkShowcasePointer()
+				await placeViewportCapture(PORTFOLIO, state, CAPTURE)
+			} else await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, frame)
 		}
 		proven.add('Journey')
 	})
