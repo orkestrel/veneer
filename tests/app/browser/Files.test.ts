@@ -561,7 +561,7 @@ describe('Files', () => {
 				list.getBoundingClientRect().bottom,
 			)
 			// The banner wraps to two rows at 320, so the first row can start under the fold; the
-			// document scroll reaches it whole and the list itself never scrolls (ruling 42).
+			// document scroll reaches it whole and the list itself never scrolls.
 			// The root scrolls smoothly and lands on a whole pixel, so the reading rounds the box.
 			remove.scrollIntoView({ block: 'nearest' })
 			await waitForCondition('the document scroll reaches Remove whole', () => {

@@ -804,7 +804,6 @@ describe('page and overview composition', () => {
 		for (const metadata of PAGE_SECTIONS) {
 			const stage = createPage(document, metadata)
 			const frame = requireValue(stage.querySelector('[data-workbench-frame]'))
-			// T1 mutation: page-frame
 			expect(frame.className).toBe('border rounded-3 shadow-sm bg-body')
 			expect(stage.querySelector('h1')?.textContent).toBe(metadata.heading)
 			expect(stage.firstElementChild?.querySelector('p')?.textContent).toBe('Page')
@@ -837,7 +836,6 @@ describe('page and overview composition', () => {
 				await stageMedia({ motion })
 				const plates = [...overview.querySelectorAll('ol > li')]
 				expect(plates).toHaveLength(3)
-				// T1 mutation: plates
 				for (const plate of plates) expect(getComputedStyle(plate).animationName).toBe('none')
 				expect(overview.querySelector('h1')?.className).toBe('display-3 fw-bold lh-1 mb-4')
 				const action = requireValue(overview.querySelector('a.btn-secondary'))
@@ -862,7 +860,6 @@ describe('page and overview composition', () => {
 			const main = requireValue(shell.querySelector('main'))
 			for (const width of [390, 1280]) {
 				await browserPage.viewport(width, 844)
-				// T1 mutation: stage-overflow
 				expect(readStageOverflow(main)).toBe(0)
 				const control = main.appendChild(document.createElement('div'))
 				control.style.width = `${width * 2}px`

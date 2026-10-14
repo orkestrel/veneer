@@ -59,7 +59,6 @@ describe('Reference', () => {
 				COMPONENT_WAIT,
 			)
 			expect(fullscreen.active).toBe(true)
-			// T1 mutation: reference-destroy
 			reference.destroy()
 			await waitForCondition(
 				'destroy releases fullscreen',
@@ -114,7 +113,7 @@ describe('Reference', () => {
 		expect(input.value).toBe('Århus')
 		expect(output.value).toBe('Picked: Århus')
 		expect(frame.matches(':popover-open')).toBe(false)
-		// A pointer pick writes the port's name, accent kept, and names the port (ruling 49).
+		// A pointer pick writes the port's name, accent kept, and names the port.
 		await typeAccessible('Destination port', 'gd')
 		expect(readListboxOptions(listbox)).toStrictEqual(['Gdańsk', 'Gdynia'])
 		await page.getByRole('option', { name: 'Gdańsk', exact: true }).click()

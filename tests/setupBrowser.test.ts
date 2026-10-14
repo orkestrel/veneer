@@ -128,6 +128,7 @@ import {
 	collectStateMarks,
 	collectTextSubjects,
 	readPlaceholderContrast,
+	resolveContentsFrame,
 	fillStorage,
 	readMarkContrast,
 	readPack,
@@ -1667,6 +1668,33 @@ describe('pack readings', () => {
 	})
 })
 
+describe('capture frames', () => {
+	it('frames the Contents scroller from lg and the whole drawer below it', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const root = render(
+			'<div id="contents-panel"><div class="offcanvas-header">Contents</div><div class="offcanvas-body">Find a section</div></div>',
+		)
+		teardown.add(() => root.remove())
+		const panel = requireValue(root.querySelector<HTMLElement>('#contents-panel'))
+		const scroller = requireValue(panel.querySelector<HTMLElement>('.offcanvas-body'))
+		try {
+			await page.viewport(1280, 800)
+			expect(resolveContentsFrame()).toBe(scroller)
+			await page.viewport(992, 800)
+			expect(resolveContentsFrame()).toBe(scroller)
+			// Control: one pixel under lg the drawer is the frame, with its title row.
+			await page.viewport(991, 800)
+			expect(resolveContentsFrame()).toBe(panel)
+			await page.viewport(390, 844)
+			expect(resolveContentsFrame()).toBe(panel)
+			root.remove()
+			expect(() => resolveContentsFrame()).toThrow('Value is required')
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+})
+
 describe('sweep populations', () => {
 	it('collects each rendered element with its own text and leaves out the excluded subtrees', () => {
 		const root = render(
@@ -1728,7 +1756,7 @@ describe('sweep populations', () => {
 		)
 		teardown.add(() => root.remove())
 		const marks = collectStateMarks(root)
-		// A pressed or active button is a mark by its fill (the reviewer's W4); a released one is not.
+		// A pressed or active button is a mark by its fill; a released one is not.
 		expect(marks.map((mark) => readName(mark))).toStrictEqual([
 			'North',
 			'Checked',
@@ -1767,7 +1795,7 @@ describe('sweep populations', () => {
 		)
 		teardown.add(() => sheet.release())
 		// The filled field, the textarea, and the select carry text their own color paints; the
-		// empty fields, the box, and the hidden input do not (the analyst's W1).
+		// empty fields, the box, and the hidden input do not.
 		expect(collectTextSubjects(root).map((element) => readName(element))).toStrictEqual([
 			'Filled',
 			'Notes',

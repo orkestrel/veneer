@@ -175,8 +175,8 @@ it('projects touched validation feedback and restores authored presentation', as
 		expect(getComputedStyle(feedback).display).toBe('block')
 		expect(summary.classList.contains('alert-danger')).toBe(true)
 		expect(feedback.textContent?.length).toBeGreaterThan(0)
-		// The summary's links take alert-link while the alert shows, so they read on its fill
-		// (T4's reading: an ordinary link color reads 3.37:1 on the danger alert).
+		// The summary's links take alert-link while the alert shows: an ordinary link color reads
+		// under 4.5:1 on the danger alert.
 		const links = Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary] a'))
 		expect(links.length).toBeGreaterThan(0)
 		for (const link of links) {

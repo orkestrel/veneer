@@ -231,7 +231,7 @@ describe('Accounts', () => {
 			await waitForAnimations(dialog.element())
 			const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
 			// The empty required Name holds focus, so the press blurs it, its feedback shows, and the
-			// footer would move under the pointer before the click lands (ruling 45).
+			// footer would move under the pointer before the click lands.
 			await name.fill('')
 			expect(document.activeElement).toBe(name.element())
 			await dialog.getByRole('button', { name: 'Save', exact: true }).click()

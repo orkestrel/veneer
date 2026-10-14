@@ -734,7 +734,7 @@
 				Menu
 			</button>
 		</div>
-		<div class="col-auto col-lg-9 d-flex justify-content-end ps-0 pe-3 px-lg-4 py-2">
+		<div class="col-auto col-lg-9 d-flex justify-content-end ps-3 pe-3 px-lg-4 py-2">
 			<div class="dropdown" data-dispatch-goto>
 				<button
 					class="btn btn-sm btn-secondary dropdown-toggle"
@@ -4493,7 +4493,11 @@ Ring the bell twice.</textarea>
 	</div>
 </div>
 `,vs=`<div class="table-responsive" role="region" aria-label="Dispatch table scroll area" tabindex="0">
-	<table class="table table-striped table-hover" data-vn-table data-table-key="reference">
+	<table
+		class="table table-striped table-hover text-nowrap"
+		data-vn-table
+		data-table-key="reference"
+	>
 		<caption>
 			Dispatch table
 		</caption>
@@ -4505,7 +4509,11 @@ Ring the bell twice.</textarea>
 					data-table-cell="text"
 					data-table-label="Reference"
 				>
-					<button type="button" class="btn btn-link p-0" data-table-sort="reference">
+					<button
+						type="button"
+						class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
+						data-table-sort="reference"
+					>
 						Reference
 					</button>
 				</th>
@@ -4515,7 +4523,13 @@ Ring the bell twice.</textarea>
 					data-table-cell="text"
 					data-table-label="Service"
 				>
-					<button type="button" class="btn btn-link p-0" data-table-sort="service">Service</button>
+					<button
+						type="button"
+						class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
+						data-table-sort="service"
+					>
+						Service
+					</button>
 				</th>
 				<th
 					scope="col"
@@ -4523,7 +4537,13 @@ Ring the bell twice.</textarea>
 					data-table-cell="number"
 					data-table-label="Parcels"
 				>
-					<button type="button" class="btn btn-link p-0" data-table-sort="parcels">Parcels</button>
+					<button
+						type="button"
+						class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
+						data-table-sort="parcels"
+					>
+						Parcels
+					</button>
 				</th>
 				<th
 					scope="col"
@@ -4531,7 +4551,13 @@ Ring the bell twice.</textarea>
 					data-table-cell="text"
 					data-table-label="Updated"
 				>
-					<button type="button" class="btn btn-link p-0" data-table-sort="updated">Updated</button>
+					<button
+						type="button"
+						class="btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none"
+						data-table-sort="updated"
+					>
+						Updated
+					</button>
 				</th>
 				<th scope="col" data-table-column="destination" data-table-cell="text">Destination</th>
 			</tr>
@@ -28462,7 +28488,7 @@ Confirm that saved documents are ready for the handoff.`}),zc=Object.freeze({siz
     }
   }
 }/*$vite$:1*/`;new class{#e;#t;#n;#r;#i=new Map;#a;#o;#s;#c;#l;#u;#d;#f;#p;#m;#h=``;#g;#_;#v=new Set;#y=``;#b;#x;#S;constructor(e){this.#e=e,this.#t=e.createElement(`style`),this.#t.id=`veneer-bootstrap`,this.#t.textContent=Nu,this.#n=e.createElement(`style`),this.#n.id=`veneer-styles`,this.#n.textContent=Pu,this.#r=e.createElement(`style`),this.#r.id=`veneer-themes`,this.#r.textContent=Fu}get ready(){return this.#d?.ready??Promise.resolve()}start(){this.destroy();let e=this.#e;this.#y=e.title,this.#b=e.documentElement.getAttribute(`data-bs-theme`)??void 0,this.#x=e.documentElement.getAttribute(`data-vn-theme`)??void 0,this.#S=e.documentElement.getAttribute(`style`)??void 0,e.head.append(this.#t,this.#n,this.#r),e.title=jc;let t=null;try{t=e.defaultView?.localStorage.getItem(`veneer.workbench.theme`)??null}catch{}let n=null;try{n=e.defaultView?.localStorage.getItem(`veneer.workbench.pack`)??null}catch{}let r=Tl(t),i=El(n);this.#R(r,i);let a=iu(e,r,i),o=new AbortController,s=o.signal;a.addEventListener(`click`,e=>this.#D(e),{signal:s}),this.#a=a.querySelector(`[data-workbench-banner]`)??void 0,this.#a?.addEventListener(`click`,e=>this.#L(e.target),{signal:s});let c=a.querySelector(`main`);c?.addEventListener(`click`,e=>this.#N(e),{signal:s}),c?.addEventListener(`click`,e=>this.#P(e.target),{signal:s}),c?.addEventListener(`submit`,e=>e.preventDefault(),{signal:s}),c?.addEventListener(pe.result,e=>this.#F(e),{signal:s});for(let e of[d.open,d.close])a.addEventListener(e,e=>this.#I(e),{signal:s});let l=a.querySelector(`#contents-panel`),u=a.querySelector(`#contents-search`);if(u?.addEventListener(`input`,()=>this.#w(),{signal:s}),u?.addEventListener(`keydown`,e=>this.#T(e),{signal:s}),a.querySelector(`#contents-clear`)?.addEventListener(`click`,()=>{let e=a.querySelector(`#contents-search`);e!==null&&(e.value=``,this.#w(),e.focus())},{signal:s}),e.defaultView?.addEventListener(`hashchange`,()=>this.#E(),{signal:s}),e.defaultView?.addEventListener(`pagehide`,e=>{e.persisted||this.destroy()},{signal:s}),e.body.append(a),this.#g=a,this.#_=o,l!==null){this.#f=zo(l);for(let e of[p.open,p.close])l.addEventListener(e,()=>{let e=a.querySelector(`[data-bs-target="#contents-panel"]`);e?.setAttribute(`aria-expanded`,String(this.#f?.visible??!1)),e?.classList.toggle(`active`,this.#f?.visible??!1)},{signal:s})}let f=a.querySelector(`#go-to`);f!==null&&(this.#p=Yo(f,{key:`k`,describe:Ol}));let m=a.querySelector(`#board`);m!==null&&(this.#o=new su(m));let h=a.querySelector(`#records`);h!==null&&(this.#c=new lu(h));let g=a.querySelector(`#files`);g!==null&&(this.#l=new uu(g));let _=a.querySelector(`#workspace`);_!==null&&(this.#u=new Ou(_));let v=a.querySelector(`#settings`);v!==null&&(this.#d=new Mu(v));for(let e of a.querySelectorAll(`[data-workbench-screen]`))e.hidden=!0;this.#h=e.defaultView?.location.hash??``,this.#i=ou(e,a),this.#s=new cu(a),this.#E(!0);let ee=e.defaultView;ee!==null&&ee.addEventListener(`load`,()=>ee.requestAnimationFrame(()=>ee.requestAnimationFrame(()=>{s.aborted||this.#E(!0)})),{once:!0,signal:s})}destroy(){let e=this.#g;if(e===void 0)return;this.#_?.abort(),this.#m?.abort(),this.#m=void 0,this.#_=void 0;for(let e of this.#i.values())e.destroy();this.#i=new Map,this.#a=void 0,this.#s?.destroy(),this.#s=void 0,this.#o?.destroy(),this.#o=void 0,this.#c?.destroy(),this.#c=void 0,this.#l?.destroy(),this.#l=void 0,this.#u?.destroy(),this.#u=void 0,this.#d?.destroy(),this.#d=void 0,this.#f?.destroy(),this.#f=void 0,this.#p?.destroy(),this.#p=void 0;for(let e of this.#v)e.destroy();this.#v.clear(),e.remove(),this.#g=void 0,this.#t.remove(),this.#n.remove(),this.#r.remove();let t=this.#e;t.title=this.#y,this.#b===void 0?t.documentElement.removeAttribute(`data-bs-theme`):t.documentElement.setAttribute(`data-bs-theme`,this.#b),this.#x===void 0?t.documentElement.removeAttribute(`data-vn-theme`):t.documentElement.setAttribute(`data-vn-theme`,this.#x),this.#S===void 0?t.documentElement.removeAttribute(`style`):t.documentElement.setAttribute(`style`,this.#S)}#C(e,t=e,n=!1){if(this.#_?.signal.aborted!==!1||!e.isConnected||!e.checkVisibility({visibilityProperty:!0,opacityProperty:!0})||e.closest(`[hidden], [aria-hidden="true"], [inert]`)!==null||e.matches(`:disabled, [aria-disabled="true"]`))return!1;let r=e.getBoundingClientRect();if(r.width===0||r.height===0||!n&&(e.tabIndex=-1,e.focus({preventScroll:!0}),this.#e.activeElement!==e))return!1;let i=this.#e.defaultView;if(i===null)return!0;let a=this.#g?.querySelector(`[data-workbench-body]`),o=a?i.getComputedStyle(a):void 0,s=o===void 0?0:Number.parseFloat(o.marginTop)+Number.parseFloat(o.paddingTop),c=Math.max(this.#a?.getBoundingClientRect().height??0,s);return i.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+i.scrollY-c)}),!0}#w(){let e=this.#g,t=e?.querySelector(`#contents-search`);if(e===void 0||t==null)return;let n=t.value,r=0;for(let t of e.querySelectorAll(`#contents-panel nav a`)){let e=ir(t.textContent,n)!==void 0;t.parentElement!==null&&(t.parentElement.hidden=!e),e&&(r+=1)}for(let t of e.querySelectorAll(`#contents-panel nav .col`))t.hidden=!Array.from(t.querySelectorAll(`li`)).some(e=>!e.hidden);let i=n.trim()===``,a=e.querySelector(`#contents-clear`);a!==null&&(a.hidden=i);let o=e.querySelector(`#contents-results`);o!==null&&(o.value=!i&&r===0?`${Ol(r,n)}. Clear your search to see all sections.`:Ol(r,n))}#T(e){if(e.key!==`Enter`||e.isComposing||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;let t=Array.from(this.#g?.querySelectorAll(`#contents-panel nav a`)??[]).find(e=>e.closest(`[hidden]`)===null);t!==void 0&&(e.preventDefault(),t.focus())}#E(e=!1){this.#m?.abort();let t=new AbortController;this.#m=t,this.#O(this.#e.defaultView?.location.hash??``,t.signal,e)}#D(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!(e.target instanceof Element))return;let t=e.target.closest(`a[href]`);if(!(t instanceof HTMLAnchorElement)||t.hasAttribute(`download`)||t.target!==``&&t.target!==`_self`||t.matches(`[data-bs-toggle], [data-bs-dismiss], [data-bs-slide], [data-bs-slide-to]`))return;let n=this.#e.defaultView;if(n!==null&&t.origin===n.location.origin&&t.pathname===n.location.pathname&&t.search===n.location.search){if(t.getAttribute(`href`)===`#`)e.preventDefault();else if(t.hash===`#content`){e.preventDefault();let t=this.#g?.querySelector(`#content`);t!=null&&this.#C(t)}else t.hash!==``&&t.hash===n.location.hash&&(e.preventDefault(),this.#E())}}async#O(e,t,n=!1){let r=this.#g;if(r===void 0)return;let i;try{i=decodeURIComponent(e.slice(1))||`overview`}catch{i=`missing`}if(i===`content`&&r.querySelector(`[data-workbench-screen]:not([hidden])`)!==null){this.#e.defaultView?.history.replaceState(null,``,this.#h||this.#e.defaultView.location.pathname+this.#e.defaultView.location.search);let e=r.querySelector(`#content`);e!==null&&this.#C(e,e,n);return}i===`content`&&(i=`overview`);let a=this.#e.getElementById(i===`overview`?`board`:i),o=r.querySelector(`[data-workbench-overview]`),s=i===`overview`||a!==null&&o?.contains(a)===!0,c=(s?r.querySelector(`[data-workbench-screen="board"]`):a!==null&&r.contains(a)?a.closest(`[data-workbench-screen]`):null)??r.querySelector(`[data-workbench-screen="missing"]`);if(c===null)return;let l=r.querySelector(`[data-workbench-screen]:not([hidden])`);if(l!==null&&l!==c&&!await this.#A(l,t)){!t.aborted&&this.#e.defaultView?.location.hash===e&&this.#k();return}if(t.aborted||this.#e.defaultView?.location.hash!==e)return;if(this.#f!==void 0&&this.#f.phase!==`hidden`&&!await this.#j(this.#f,p.open,p.close,t)){!t.aborted&&this.#e.defaultView?.location.hash===e&&this.#k();return}if(t.aborted||this.#e.defaultView?.location.hash!==e)return;let u=c.dataset.workbenchScreen??`missing`;for(let e of r.querySelectorAll(`[data-workbench-screen]`))e.hidden=e!==c;o!==null&&(o.hidden=!s);let d=[`board`,`settings`,`records`,`files`,`workspace`].includes(u),f=pc.some(e=>e.id===u);r.dataset.workbenchArea=u===`missing`?`missing`:d?`examples`:f?`pages`:`reference`;let m=r.querySelector(`[data-workbench-examples]`);m!==null&&(m.hidden=!d);let h=r.querySelector(`[data-workbench-pages]`);h!==null&&(h.hidden=!f);let g=r.dataset.workbenchArea===`reference`;r.querySelector(`#contents`)?.classList.toggle(`d-lg-none`,!g),r.querySelector(`#content`)?.classList.toggle(`col-lg-9`,g),this.#h=e,this.#e.title=s?`Overview · ${jc}`:`${c.dataset.workbenchTitle??u} · ${jc}`;let _=`#${s?`overview`:u}`,v=s?void 0:d?`#board`:f?`#dispatch`:g?`#reference`:void 0;for(let e of r.querySelectorAll(`[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a, #contents-panel nav a`))e.hash===_?e.setAttribute(`aria-current`,`location`):e.hash===v&&e.closest(`[data-workbench-primary]`)!==null?e.setAttribute(`aria-current`,`true`):e.removeAttribute(`aria-current`),e.closest(`[data-workbench-primary]`)!==null&&e.classList.toggle(`active`,e.hasAttribute(`aria-current`)),e.closest(`[data-workbench-examples], [data-workbench-pages], #contents-panel nav`)!==null&&e.classList.toggle(`active`,e.hash===_),e.closest(`#contents-panel nav`)!==null&&e.classList.toggle(`link-body-emphasis`,e.hash!==_);if(this.#i.get(u)?.reveal(),this.#s?.reveal(c),u===`files`&&this.#l?.reveal(),a!==null&&a.id!==u&&(c.contains(a)||s&&o?.contains(a)===!0)&&this.#C(a,a,n))return;let ee=this.#e.getElementById(`${s?`overview`:u}-title`);ee!==null&&this.#C(ee,s&&o!==null?o:d&&m!==null?m:f&&h!==null?h:c,n)}#k(){let e=this.#e.defaultView;e!==null&&e.history.replaceState(null,``,this.#h||e.location.pathname+e.location.search)}async#A(e,t){if(this.#p!==void 0&&!await this.#j(this.#p.modal,d.open,d.close,t))return!1;let n=new X(this.#e);for(let r of e.querySelectorAll(`*`)){let e=n.component(po(),r);if(e?.visible&&(e.hide(),e.visible))return!1;for(let e of[{component:n.component(mo(),r),events:d},{component:n.component(ho(),r),events:p},{component:n.component(yo(),r),events:v},{component:n.component(bo(),r),events:y.tooltip},{component:n.component(go(),r),events:y.popover}])if(t.aborted||e.component!==void 0&&e.component.phase!==`hidden`&&!await this.#j(e.component,e.events.open,e.events.close,t))return!1}return!t.aborted&&(await this.#s?.depart(e,t)??!0)}async#j(e,t,n,r){return e.phase===`showing`&&!await this.#M(e.element,t,r)||r.aborted?!1:(e.phase===`shown`&&e.hide(),e.phase===`hidden`||e.phase===`hiding`&&await this.#M(e.element,n,r)&&!e.visible)}#M(e,t,n){return new Promise(r=>{if(n.aborted){r(!1);return}let i=new AbortController;e.addEventListener(t,t=>{t.target===e&&(i.abort(),r(!0))},{signal:i.signal}),n.addEventListener(`abort`,()=>{i.abort(),r(!1)},{signal:i.signal,once:!0})})}#N(e){let t=e.target;t instanceof Element&&t.closest(`a`)?.getAttribute(`href`)===`#`&&e.preventDefault()}#P(t){if(!(t instanceof Element))return;let n=t.closest(`button[aria-controls]`)?.getAttribute(`aria-controls`);if(n==null)return;let r=this.#g?.querySelector(`#${CSS.escape(n)}`);if(!(r instanceof HTMLElement)||!r.classList.contains(e.bootstrap.components.toast.base))return;let i=new X(this.#e).component(yo(),r),a=i??Lo(r);i===void 0&&this.#v.add(a),a.show()}#F(e){if(!(e instanceof CustomEvent)||!(e.target instanceof Element))return;let t=e.target,n=Array.from(this.#e.querySelectorAll(`button[command="--copy"]`)).find(e=>e.commandForElement===t)?.nextElementSibling,r=n instanceof HTMLOutputElement?n:t.closest(`figure`)?.querySelector(`output`);if(!r)return;let i=e.detail,a=t.ownerDocument.defaultView??window;r.textContent=O(i)&&`error`in i?Fl({error:i.error,secure:a.isSecureContext,missing:a.navigator.clipboard===void 0}):ol.copied}#I(e){if(!(e.target instanceof Element)||e.target.id!==`example-modal`)return;let t=this.#g?.querySelector(`#dialog-status`);t&&(t.textContent=e.type===d.open?il.open:il.close)}#L(e){let t=this.#a;if(t===void 0||!(e instanceof Element)||!t.contains(e))return;let n=e.closest(`button`);if(n===null)return;let r=this.#e.documentElement,i=this.#e.defaultView,a=Tl(r.getAttribute(`data-bs-theme`)),o=El(r.getAttribute(`data-vn-theme`)),s=!0;if(Kc.some(e=>e.value===n.value)){a=Tl(n.value);try{i?.localStorage.setItem(Mc,a)}catch{s=!1}}else{let e=El(n.value);if(e===void 0)return;o=o===e?void 0:e;try{o===void 0?i?.localStorage.removeItem(Nc):i?.localStorage.setItem(Nc,o)}catch{s=!1}}this.#R(a,o),this.#z(a,o,s)}#R(e,t){let n=this.#e.documentElement;n.setAttribute(`data-bs-theme`,e),t===void 0?n.removeAttribute(`data-vn-theme`):n.setAttribute(`data-vn-theme`,t)}#z(e,t,n){let r=this.#a;if(r===void 0)return;for(let t of r.querySelectorAll(`.btn`))t.classList.toggle(`btn-outline-dark`,e===`light`),t.classList.toggle(`btn-outline-light`,e===`dark`);for(let n of r.querySelectorAll(`button[value]`)){if(!(n instanceof HTMLButtonElement))continue;let r=n.value===e||n.value===t;n.classList.toggle(`active`,r),n.setAttribute(`aria-pressed`,String(r))}let i=r.querySelector(`[role="status"]`);i!==null&&(i.textContent=n?Dl(e,t):`${Dl(e,t)}. This browser could not remember the choice.`)}}(document).start();</script>
-		<meta name="build-id" content="720e218274c1d46dec6173deeb05af2fc706227168ca50ff76e79341fd7c38bf" />
+		<meta name="build-id" content="8f8adbab01b0121e4b301731249baa8bfa83980f94b4047731a857a4f7786e45" />
 	</head>
 	<body>
 	</body>

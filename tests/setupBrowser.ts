@@ -906,7 +906,7 @@ const VALUE_CONTROLS =
 	'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="image"]), textarea, select'
 
 // A text control's value and a select's chosen label are text its own `color` paints, with no
-// text node of their own, so the sweep reads the control itself (the analyst's W1).
+// text node of their own, so the sweep reads the control itself.
 function carriesRenderedValue(element: Element): boolean {
 	if (!element.matches(VALUE_CONTROLS)) return false
 	if (element instanceof HTMLSelectElement)
@@ -8540,7 +8540,12 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  * @param element - The ruled section target, omitted for a whole-page capture.
  * @returns The existing portfolio's written path, or undefined when disabled.
  * @remarks Only capture staging borrows the styles. Every original attribute is restored,
- * including on rejection; the helper never changes the state the journey proves.
+ * including on rejection; the helper never changes the state the journey proves. A whole page
+ * frames a transparent box laid over the document from its top at the page's height: the capture
+ * re-aligns an element frame immediately before the shot, so the page top lands under the frame
+ * whatever scroll the staging left, and the box's fixed height settles where the root element's
+ * box grows with every staged pane. An element inside a clipping scroller has that scroller
+ * opened for the shot, so the frame holds the element whole.
  */
 export async function placeShowcaseCapture(
 	portfolio: PortfolioInterface,
@@ -8549,39 +8554,61 @@ export async function placeShowcaseCapture(
 	element?: Element,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
-	const frames = Array.from((element ?? document.body).querySelectorAll<HTMLElement>('.vh-100'))
+	const frames = Array.from(document.querySelectorAll<HTMLElement>('.vh-100'))
 		.filter((frame) => frame.getClientRects().length > 0)
-		.map((frame) => ({
-			frame,
-			style: frame.getAttribute('style'),
-			height: frame.getBoundingClientRect().height,
-		}))
+		.map((frame) => ({ frame, height: frame.getBoundingClientRect().height }))
+	const clips: HTMLElement[] = []
+	for (
+		let ancestor = element?.parentElement ?? null;
+		ancestor !== null && ancestor !== document.documentElement;
+		ancestor = ancestor.parentElement
+	)
+		if (
+			ancestor.scrollHeight > ancestor.clientHeight + 1 &&
+			['auto', 'scroll', 'hidden'].includes(readStyle(ancestor, 'overflow-y'))
+		)
+			clips.push(ancestor)
 	const section = element instanceof HTMLElement ? element : undefined
-	const style = section?.getAttribute('style') ?? null
-	// A whole-page frame paints the fixed banner over whatever sits under it at the current
-	// scroll, so the page captures from its top, where the banner covers only the rest margin.
-	const scrolled = { x: scrollX, y: scrollY }
+	const borrowed = [...frames.map(({ frame }) => frame), ...clips, ...(section ? [section] : [])]
+	const styles = new Map(borrowed.map((owner) => [owner, owner.getAttribute('style')]))
+	const sheet = element === undefined ? document.createElement('div') : undefined
 	try {
 		for (const entry of frames)
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
-		if (section !== undefined)
-			section.style.setProperty(
-				'scroll-margin-top',
-				`${page.getByRole('banner').element().getBoundingClientRect().height}px`,
-			)
-		else if (scrolled.y !== 0) {
-			scrollTo({ top: 0, left: 0, behavior: 'instant' })
-			await waitForFrame()
+		for (const clip of clips) clip.style.setProperty('overflow', 'visible', 'important')
+		section?.style.setProperty(
+			'scroll-margin-top',
+			`${page.getByRole('banner').element().getBoundingClientRect().height}px`,
+		)
+		if (sheet !== undefined) {
+			sheet.id = 'capture-page'
+			sheet.setAttribute('aria-hidden', 'true')
+			sheet.style.cssText = `position:absolute;top:0;left:0;width:100%;height:${String(document.documentElement.scrollHeight)}px;opacity:0;pointer-events:none`
+			document.body.append(sheet)
 		}
-		return await portfolio.place(state, element)
+		return await portfolio.place(state, element ?? sheet)
 	} finally {
-		if (section !== undefined && style === null) section.removeAttribute('style')
-		else if (section !== undefined && style !== null) section.setAttribute('style', style)
-		for (const entry of frames) {
-			if (entry.style === null) entry.frame.removeAttribute('style')
-			else entry.frame.setAttribute('style', entry.style)
+		sheet?.remove()
+		for (const [owner, style] of styles) {
+			if (style === null) owner.removeAttribute('style')
+			else owner.setAttribute('style', style)
 		}
-		if (section === undefined && scrolled.y !== 0)
-			scrollTo({ top: scrolled.y, left: scrolled.x, behavior: 'instant' })
 	}
+}
+
+/**
+ * Resolves the Contents element a capture frames.
+ * @returns The rail's scroller from `lg`, where the panel's top band sits under the fixed banner,
+ * and the whole drawer below `lg`.
+ * @throws Thrown when the Contents panel or its scroller is not mounted.
+ * @example
+ * ```ts
+ * await placeShowcaseCapture(PORTFOLIO, 'contents-filtered', CAPTURE, resolveContentsFrame())
+ * ```
+ */
+export function resolveContentsFrame(): HTMLElement {
+	const panel = requireValue(document.getElementById('contents-panel'))
+	return matchMedia('(min-width: 992px)').matches
+		? requireValue(panel.querySelector<HTMLElement>('.offcanvas-body'))
+		: panel
 }

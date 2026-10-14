@@ -46,7 +46,6 @@ const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
 describe('page metadata', () => {
 	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
 		const ids = PAGE_SECTIONS.map((page) => page.id)
-		// T1 mutation: page-metadata
 		expect(ids).toEqual(['dispatch', 'mail', 'accounts', 'launch', 'sign-in', 'article'])
 		expect(Object.keys(PAGE_FRAGMENTS).sort()).toEqual([...ids].sort())
 		const population = [
@@ -87,7 +86,6 @@ describe('page metadata', () => {
 
 	it('maps four supported file types and an unknown fallback to named icons', () => {
 		const kinds = structuredClone(FILE_KINDS.types)
-		// T1 mutation: file-kinds
 		expect(kinds).toEqual({
 			'application/pdf': { label: 'PDF', icon: 'file-earmark-pdf' },
 			'image/png': { label: 'PNG', icon: 'file-earmark-image' },

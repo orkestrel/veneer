@@ -109,7 +109,6 @@ describe('Showcase', () => {
 				showcase.start()
 				await showcase.ready
 				const heading = requireValue(document.getElementById(`${id}-title`))
-				// T1 mutation: initial-focus
 				expect(document.activeElement).toBe(document.body)
 				expect(heading.hasAttribute('tabindex')).toBe(false)
 				// Control: the same destination reached by a person focuses its heading.
@@ -141,7 +140,7 @@ describe('Showcase', () => {
 				const carrier = page.getByRole('navigation', { name: carrierName, exact: true }).element()
 				expect(carrier.getBoundingClientRect().top).toBeCloseTo(72, 1)
 				// The browser scrolls to the fragment on its own once the document loads, after the entry
-				// script's arrival; the shell arrives again in the frame after `load` (reviewer's B1).
+				// script's arrival; the shell arrives again in the frame after `load`.
 				requireValue(document.getElementById(id)).scrollIntoView({
 					block: 'start',
 					behavior: 'instant',
@@ -173,7 +172,6 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			await showcase.ready
-			// T1 mutation: sheets
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			expect(document.documentElement.hasAttribute('style')).toBe(false)
 			const body = requireValue(document.querySelector('[data-workbench-body]'))
@@ -201,7 +199,6 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			await showcase.ready
-			// T1 mutation: autocomplete
 			const fields = collectAutocompleteFields()
 			expect(fields.length).toBeGreaterThan(100)
 			expect(
@@ -268,7 +265,6 @@ describe('Showcase', () => {
 			]) {
 				await clickContents(requireValue(name))
 				const banner = page.getByRole('navigation', { name: 'Primary', exact: true }).element()
-				// T1 mutation: area
 				for (const link of banner.querySelectorAll('a')) {
 					const target = link.getAttribute('href')?.slice(1)
 					expect(link.getAttribute('aria-current')).toBe(
@@ -332,7 +328,6 @@ describe('Showcase', () => {
 					for (const top of [900, document.documentElement.scrollHeight]) {
 						scrollTo({ top, behavior: 'instant' })
 						await settleShowcaseScroll()
-						// T1 mutation: fixed-banner
 						expect(banner.getBoundingClientRect().top).toBe(0)
 						for (const button of [...banner.querySelectorAll('button')].filter(isRendered)) {
 							const box = button.getBoundingClientRect()
@@ -433,7 +428,6 @@ describe('Showcase', () => {
 					() => document.activeElement?.id === 'board-title',
 					COMPONENT_WAIT,
 				)
-				// T1 mutation: page-departure
 				expect(opened.isConnected && opened.classList.contains('show')).toBe(false)
 				expect(isRendered(owner)).toBe(false)
 				expect(
@@ -473,7 +467,6 @@ describe('Showcase', () => {
 			expect(readPerception('Search results')).toContain('No messages')
 			await clickContents('Board')
 			await enterPage('Mail')
-			// T1 mutation: page-continuity
 			expect(readPerception('Search results')).toContain('No messages')
 			expect(
 				page.getByRole('searchbox', { name: 'Search mail', exact: true }).element(),
@@ -537,7 +530,6 @@ describe('Showcase', () => {
 				'the copied row reports beside its button',
 				() => output.textContent === 'Copied',
 			)
-			// T1 mutation: copy
 			expect(output.textContent).toBe('Copied')
 			expect(other.textContent).toBe('')
 			await clickContents('Clipboard copy')
@@ -2451,8 +2443,8 @@ describe('Showcase', () => {
 		const showcase = new Showcase(document)
 		try {
 			showcase.start()
-			// 375, 360, and 320 read the one-row banner below sm, where the reviewer found the two-row
-			// banner over the 72px rest offset (ruling 48).
+			// 375, 360, and 320 read the banner's one row below sm, where a second row would sit over
+			// the 72px rest offset.
 			for (const width of [1280, 390, 375, 360, 320]) {
 				await page.viewport(width, 844)
 				for (const name of ['Board', 'Dispatch', 'Containers', 'Sortable list']) {
@@ -2467,7 +2459,6 @@ describe('Showcase', () => {
 									})
 									.element()
 							: requireValue(heading.closest('[data-workbench-screen]'))
-					// T1 mutation: arrival
 					expect(await readArrivalOffset(carrier)).toBeCloseTo(72, 1)
 					expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(72)
 					expect(readStageOverflow(page.getByRole('main').element())).toBe(0)

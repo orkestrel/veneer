@@ -143,7 +143,7 @@ describe('Launch', () => {
 			expect(dialog.getByRole('status').elements()).toHaveLength(0)
 			// A pointer press on Cancel while the empty Name field holds focus closes the dialog: the
 			// press blurs the field, whose error would grow the dialog and move the footer under the
-			// pointer before the click lands (T4's reading).
+			// pointer before the click lands.
 			await waitForCondition(
 				'the reopened dialog focuses its Name field',
 				() =>
