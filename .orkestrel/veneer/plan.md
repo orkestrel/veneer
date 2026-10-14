@@ -21,11 +21,36 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 - Engines: Claude Workflow nodes under ultracode, Sonnet for readers and builders, Opus for design, review, and verification; no Cursor Grok lane without asking.
 - A prior ruling the user made stands until the user changes it: the visible copy feedback beside its button (ruling 20), minimal labels (ruling 21), and the stock-classes law. A shortfall whose fix would reverse one is put to the user.
 
+## User rulings (2026-10-14, round 1)
+
+The user accepted the Orchestrator's recommendation on each of the reconciliation's rulings:
+
+1. Q1, status outputs: keep every status sentence visible and restyle it quieter (secondary text, badges, alerts where a failure needs one); hide none.
+2. Q2: Sign in's brand panel gains a testimonial and a trust row; panel content is not a control label.
+3. Q3: Go to shows a visible Ctrl K hint and both palettes gain a key-hint footer; an option carries a description only where it adds information, so the Files hint stays.
+4. Q4: the Combobox and Autocomplete fields take example placeholders.
+5. Q5: the Overview plate links shorten to two words each.
+6. Q6: a label that names an engine term grows into the reader's vocabulary even when longer.
+7. Q7: one required-field convention, "(required)" in the label text.
+8. Q8: the password toggle keeps one fixed label, "Show password", with `aria-pressed` carrying the state.
+9. Q9: drawer triggers keep page-specific names: Folders on Mail, Views on Dispatch.
+10. Q10: Overview keeps its inline Board and adds a gallery of the pages below the hero.
+11. Q11: the Article's Share card shows a fixed sample address.
+12. Q12: Dispatch keeps its metric info buttons (the page's Tooltip use) and its Switch to.
+13. Q13: a Board card's six Order and Stage buttons become one Move dropdown; the keyboard moves stay.
+14. Q14: no scroll inside a scroll below lg: responsive `svh-lg-KEY` variants hold the Mail, Dispatch, and Workspace windows from lg, and the panes take their natural height below it.
+15. Q15: the Files split caps near 55%.
+16. Q16: the default pack keeps Bootstrap's values; contrast repairs land as opt-in Veneer classes and in One Half.
+17. Q17: the Examples and Pages pills stay, made compact.
+
+Carriers for the ruled items: Q7 (N95) and Q8 (N97) ride F1; Q15 rides SP; Q16's opt-in classes ride FR and D1; Q1 (N9, N94, and the held parts of candidates 5 and 15) rides D4; Q17 and Q14 (with the responsive `svh-lg-KEY` addition) ride D3; Q13 rides D5; Q5 (N98), Q10, and Q3 ride D6; Q11 rides D7; Q2 rides D8; Q12 keeps D9's info buttons and Switch to; Q4 and Q6 (N96) ride AN1.
+
 ## Carried into the round
 
 - 23 test sites remove a window `error` listener through an `AbortSignal`, which Vitest's error catcher never counts, so a genuine uncaught error later in the file is only logged (`Drag.test.ts` 1108; `Veneer.test.ts` 95, 139, 172, 268, 347, 440; `plugins.test.ts` 146, 576; `helpers.test.ts` 1724, 1783; the bootstrap Alert, Carousel, Tab, Toast, Tip, Scrollspy, Dropdown, and Offcanvas tests; `tests/setupBrowser.ts` `buildAlertErrors`). One shared helper that removes through `removeEventListener`, proven in `setupBrowser.test.ts`.
 - The Accounts table promises sideways scrolling below xl but its headers wrap at 390; rule `text-nowrap` with the hint, or drop the hint.
 - The Article viewport captures park no pointer before the shot.
+- Library gap 39: the scaffold 0.0.101 overwrite removed the local `capture` provision from the generated `vite.config.ts`, so the `files-over` and `workspace-failed` component captures no longer write under `CAPTURE=1`. Move both into the journey suite, which provides `capture`, or land the provision in scaffold's `app:browser` template and release it; the round's starting portfolio still holds both images from before the overwrite.
 - The Article's `vh-100` spacer (library gap 22) still shows a viewport-tall blank card to a reader at the page's end from `lg`.
 - The research of 2026-10-14 (PrimeVue, Vuetify 3 and 0, and the neighbor projects; `.orkestrel/veneer/research.md`) ranked for the phase: a toast stack that adopts rendered toasts, a log that stays on its newest entry, one `:focus-visible` ring (gap 16), a table pager, toasts hiding on an overlay's show (gap 24), focus return after overlays (gap 21), toolbar arrows through native `focusgroup`, and style-only defaults for `details`, `progress`, `meter`, steps, status marks, a timeline, and a keycap. The user may relax the showcase-use rule for impressive components; Input tags and a Tree are the strongest candidates if so.
 
@@ -33,6 +58,14 @@ The round follows `orkestrel-polish` and closes when every one of these holds:
 
 | Unit | Role | Engine | Evidence | Outcome |
 | ---- | ---- | ------ | -------- | ------- |
+| Scaffold 0.0.101 publication | Orchestrator | — | `window.ts --publish` with the user's code; scaffold `1f2eed70e` | the Agent and Study session prepared it; this session verified the handoff, the tree, the version, the absence of Veneer material, and a 232-file dry-run pack, then published; the registry serves 0.0.101 with 232 files; the closing commit recorded it and removed `PARALLEL.md` |
+| Portfolio | Orchestrator | — | `tmp/journey/S1-components.log`, `S1-capture-all.log` | components green; journeys 537 green and 4 declared skips in 1,938 s; 720 images over 182 states |
+| Preflight | Orchestrator | — | `tmp/units/preflight.ts` | every state carries its declared variants, no image under 4 KB, no console error in the four journey artifacts; one harness fault: `editor-descendant` repeated `board-screen` at 1280 byte for byte, because a whole-page frame starts at the page top; repaired by framing the descendant board entry as the viewport the reader lands in (`placeViewportCapture`, pointer parked), the four variants recaptured, and the guide's capture row restated; no byte-identical pair remains. Sampled by eye: Mail at dark 390, Dispatch at light 1280, Accounts at dark 1280, Files at light 1280, `editor-descendant` |
+| Scaffold 0.0.101 visit | Orchestrator | — | `tmp/units/veneer-visit.log`, `veneer-visit-gates.log` | re-pin commit `c88692a`; overwrite and both audits 0; the one pin hit is a synthetic `0.0.1` in the vendored `tests/setupPolicy.ts`, not a self-pin; the overwrite removed the local `capture` provision from `vite.config.ts` (gap 39 restated); gates running |
+| Verdict | design, state, inventory lanes; reconciler | Opus ×6, Sonnet ×8, Opus | Workflow `wf_93790ae0-6ed`, `tmp/units/S1-reconciled.md` | 14 slices over the one portfolio; of 60 seeded candidates 58 confirmed (10 in part, with 10 sub-claims refuted), L2 refuted, C1 not evidenced by pixels and carried; 110 new findings confirmed (1 high, 44 medium, 65 low) and 13 referrals refuted; 26 fix units, objective first (H1 harness, T1 test listeners, F1 form summary, S1 Settings, W1 Files and Workspace, SE scroll-edge cue, R1 Records, A1 Accounts and Dispatch, P1 Harborline pages, FR focus ring, SP splitter, AN1 and AN2 accessible names, RS reference specimens), then D1 to D12 design units; every confirmed finding carried; 17 rulings (Q1 to Q17) put to the user, each unit landing only its non-reversing part until answered |
+| Capture provision design | designers, judge | Opus ×3 | Workflow `wf_6e4fd4af-56e`, spec `tmp/units/capture-provision-spec.md` | the canon (journey law 5, captures reference, capture harness) puts every portfolio image in the journey suite, so `files-over` and `workspace-failed` move into the journeys at all four variants and `app:browser` takes no capture provision; the generated `appJourney` already provides `capture` and `variants`; for scaffold 0.0.102, `appJourney` takes the `override` every root factory takes and the capture reference states how a journey reaches a store failure or an external drag; stop rule: if a protocol file drag cannot reach `files-over`, the user rules. Built inside unit H1 |
+| T1 test listeners | builder | Sonnet 5.5 | agent run; commit `73509c3` | `recordWindowErrors` in `tests/setupBrowser.ts` removes through `removeEventListener`; 33 sites moved (25 listed and 8 on oracle iframes); `scanSignalListeners` in `tests/setup.ts` red at 33 before and green after (setup 74), and a disposer mutated back to a signal read red; every changed file green. The Scrollspy case "matches smooth click interception and settled position for encoded" failed in two of four single-file runs on both HEAD and working bytes (`tmp/units/head-file-probe.ts`), a timing flake carried to H1 |
+| H1 capture harness | builder; independent reviewer | Sonnet 5.5; Opus 5.5 | agent runs | built uncommitted: `files-over` and `workspace-failed` placed by journeys at four variants through a protocol file drag and a handed store; `COMPONENT_VARIANT`, `placeComponentCapture`, and the component carve-out retired; every placement parks the pointer, settles transitions, and logs scroll offsets; Harborline trees in the artifacts; one framing per family; renames and 15 new states; Scrollspy race fixed (one case 5 of 12 red alone, then 12 of 12 green; the file 10 consecutive green runs); gap 48 for the fullscreen pane; red-then-green proofs for each repair. R7 departed: the route probe was red twice for helper causes and the builder repaired the helper after probing the route itself, so the unit takes one independent review before its commit. Ruled by the Orchestrator: the portfolio declares 1280 and 390 as its widths, so no 1440 capture (N102). Review (Opus) held the route, the store contract, and the Scrollspy change and found D1 to D4 (a duplicate scroll helper, file-drag cleanup, the drag helper's refusals, writing and guide accuracy), repaired verbatim with the merged helper's mutation red then green; committed `00d024d` |
 
 ## Seeded candidates
 
