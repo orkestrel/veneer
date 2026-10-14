@@ -1,0 +1,204 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../../dist/src/styles/index.css?raw'
+import guide from '../../../../guides/veneer.md?raw'
+import partial from '../../../../src/styles/utilities/_sizing.scss?inline'
+import { createTeardown, requireValue } from '@orkestrel/test'
+import { readStyle, render } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
+import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { adoptSheet, flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
+
+const teardown = createTeardown()
+afterEach(() => teardown.destroy())
+
+// Layout resolves a block size to a sixty-fourth of a pixel, so half a pixel separates rounding
+// from a wrong fraction; every control reads a height far outside it.
+const ROUNDING = 0.5
+
+const HEIGHTS = [
+	{ selector: '.svh-25', value: '25svh' },
+	{ selector: '.svh-50', value: '50svh' },
+	{ selector: '.svh-75', value: '75svh' },
+	{ selector: '.svh-100', value: '100svh' },
+]
+
+describe('sizing utilities', () => {
+	it('writes the sizing utility partial in one utilities block, beside a planted bootstrap control', () => {
+		const control = partial.replace('@layer utilities', '@layer bootstrap')
+		expect(control).not.toBe(partial)
+		const readings = [partial, control].map((text) => {
+			const adopted = adoptSheet(text)
+			try {
+				return {
+					blocks: readAtPlacement(adopted.sheet),
+					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
+					selectors: readPlacement(adopted.sheet).map(({ selector }) => selector),
+					declarations: flattenRules(adopted.sheet).map(({ selector, declarations }) => ({
+						selector,
+						declarations,
+					})),
+				}
+			} finally {
+				adopted.release()
+			}
+		})
+		const selectors = HEIGHTS.map(({ selector }) => selector)
+		const declarations = HEIGHTS.map(({ selector, value }) => ({
+			selector,
+			declarations: [{ property: 'height', value, important: false }],
+		}))
+		expect(readings).toEqual([
+			{
+				blocks: [{ keyword: '@layer', name: 'utilities', layer: undefined }],
+				layers: ['utilities'],
+				selectors,
+				declarations,
+			},
+			{
+				blocks: [{ keyword: '@layer', name: 'bootstrap', layer: undefined }],
+				layers: ['bootstrap'],
+				selectors,
+				declarations,
+			},
+		])
+	})
+
+	it('sizes each svh class to its fraction of the viewport height at 1280 × 800 and 390 × 844, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh)
+		expect(entries).toHaveLength(HEIGHTS.length)
+		try {
+			for (const viewport of [
+				{ width: 1280, height: 800 },
+				{ width: 390, height: 844 },
+			]) {
+				await page.viewport(viewport.width, viewport.height)
+				expect(innerHeight).toBe(viewport.height)
+				const fixture = render(
+					entries.map(([, name]) => `<div class="${name}"></div>`).join('') + '<div></div>',
+				)
+				try {
+					const heights = Array.from(fixture.children, (box) => box.getBoundingClientRect().height)
+					expect(heights).toHaveLength(entries.length + 1)
+					const offsets = entries.map(
+						([key], index) => requireValue(heights[index]) - (innerHeight * Number(key)) / 100,
+					)
+					for (const offset of offsets) expect(Math.abs(offset)).toBeLessThan(ROUNDING)
+					expect(heights.at(-1)).toBe(0)
+				} finally {
+					fixture.remove()
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('yields to a Bootstrap height utility and an unlayered rule and wins over a Bootstrap component height', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div style="block-size: 400px"><div class="svh-50 h-25"></div></div>' +
+				'<div style="block-size: 400px"><div class="svh-50"></div></div>' +
+				'<div class="ratio ratio-21x9" style="inline-size: 420px"><div class="svh-75"></div><div></div></div>' +
+				'<div class="svh-25"></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const boxes = [
+			fixture.querySelector('.h-25'),
+			fixture.querySelector('.svh-50:not(.h-25)'),
+			fixture.querySelector('.ratio > .svh-75'),
+			fixture.querySelector('.ratio > :not(.svh-75)'),
+			fixture.querySelector('.ratio'),
+			fixture.querySelector('.svh-25'),
+		]
+		const readings = boxes.map((box) => requireValue(box).getBoundingClientRect().height)
+		// The Bootstrap utility is `!important` outside every layer, so it wins over the layered class;
+		// `.ratio > *` writes `height: 100%` in the Bootstrap layer, which the utilities layer follows.
+		const expected = [100, innerHeight * 0.5, innerHeight * 0.75, 180, 180, innerHeight * 0.25]
+		for (const [index, height] of readings.entries())
+			expect(Math.abs(height - requireValue(expected[index]))).toBeLessThan(ROUNDING)
+		const author = adoptSheet('.svh-25 { height: 10px }')
+		try {
+			const planted = boxes.map((box) => requireValue(box).getBoundingClientRect().height)
+			expect(planted.slice(0, 5)).toEqual(readings.slice(0, 5))
+			expect(planted[5]).toBe(10)
+		} finally {
+			author.release()
+		}
+		const released = requireValue(boxes[5]).getBoundingClientRect().height
+		expect(Math.abs(released - innerHeight * 0.25)).toBeLessThan(ROUNDING)
+	})
+
+	it('holds a side-by-side window at its svh height from lg while one pane outgrows it, where a wrapping row grows with that pane', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const recipe = requireValue(
+			/### Viewport heights[\s\S]*?```text\r?\n([\s\S]*?)\r?\n```/u.exec(guide)?.[1],
+		)
+		const wrapping = recipe.replace('flex-lg-nowrap ', '')
+		expect(wrapping).not.toBe(recipe)
+		const tall = '<div style="block-size: 3000px"></div>'
+		try {
+			await page.viewport(1280, 800)
+			const [held, grown] = [recipe, wrapping].map((markup) => {
+				const fixture = render(markup)
+				try {
+					const row = requireValue(fixture.firstElementChild)
+					const list = requireValue(row.querySelector('section > .overflow-y-auto'))
+					const reader = requireValue(row.querySelector('.offcanvas-end'))
+					list.insertAdjacentHTML('beforeend', tall)
+					reader.insertAdjacentHTML('beforeend', tall)
+					return {
+						row: row.getBoundingClientRect().height,
+						columns: Array.from(row.children, (column) => column.getBoundingClientRect().height),
+						list: [list.scrollHeight > list.clientHeight, readStyle(list, 'overflow-y')],
+						reader: [reader.scrollHeight > reader.clientHeight, readStyle(reader, 'overflow-y')],
+					}
+				} finally {
+					fixture.remove()
+				}
+			})
+			const window75 = innerHeight * 0.75
+			const reading = requireValue(held)
+			expect(Math.abs(reading.row - window75)).toBeLessThan(ROUNDING)
+			expect(reading.columns).toHaveLength(3)
+			for (const column of reading.columns)
+				expect(Math.abs(column - window75)).toBeLessThan(ROUNDING)
+			expect(reading.list).toEqual([true, 'auto'])
+			expect(reading.reader).toEqual([true, 'auto'])
+			const control = requireValue(grown)
+			expect(Math.abs(control.row - window75)).toBeLessThan(ROUNDING)
+			expect(requireValue(control.columns[2])).toBeGreaterThan(window75 + 1000)
+
+			await page.viewport(390, 844)
+			const fixture = render(recipe)
+			teardown.add(() => fixture.remove())
+			const row = requireValue(fixture.firstElementChild)
+			const columns = Array.from(row.children, (column) => column.getBoundingClientRect().height)
+			const section = requireValue(row.querySelector('section'))
+			const drawers = Array.from(row.querySelectorAll('.offcanvas-lg'))
+			expect(Math.abs(row.getBoundingClientRect().height - innerHeight * 0.75)).toBeLessThan(
+				ROUNDING,
+			)
+			expect(
+				Math.abs(section.getBoundingClientRect().height - row.getBoundingClientRect().height),
+			).toBeLessThan(ROUNDING)
+			expect([columns[0], columns[2]]).toEqual([0, 0])
+			expect(drawers).toHaveLength(2)
+			expect(drawers.map((drawer) => readStyle(drawer, 'position'))).toEqual(['fixed', 'fixed'])
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+})

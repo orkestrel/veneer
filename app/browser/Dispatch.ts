@@ -12,6 +12,7 @@ import { readTableSchema } from '@orkestrel/table/browser'
 import {
 	OFFCANVAS_EVENTS,
 	Registry,
+	TAB_EVENTS,
 	createOffcanvas,
 	createTab,
 	createTabPlugin,
@@ -48,6 +49,7 @@ import {
 export class Dispatch {
 	readonly #owner: Document
 	readonly #stage: HTMLElement
+	readonly #panes: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #document: TableInterface
 	readonly #binding: VeneerTableInterface
@@ -78,14 +80,16 @@ export class Dispatch {
 	 * Mounts the Dispatch behavior on the page stage before shared engine discovery.
 	 * @param document - The owning document.
 	 * @param stage - The mounted page stage holding the Dispatch fragment.
-	 * @throws An `Error` when the fragment lacks its shipments table.
+	 * @throws An `Error` when the fragment lacks its shipments table or its panes.
 	 */
 	constructor(document: Document, stage: HTMLElement) {
 		this.#owner = document
 		this.#stage = stage
 		const signal = this.#lifetime.signal
 		const table = stage.querySelector<HTMLTableElement>('table[data-dispatch-table]')
-		if (table === null) throw new Error('Dispatch fragment is incomplete')
+		const panes = stage.querySelector<HTMLElement>('[data-dispatch-panes]')
+		if (table === null || panes === null) throw new Error('Dispatch fragment is incomplete')
+		this.#panes = panes
 		this.#day = DISPATCH_SHIPMENTS.reduce(
 			(day, shipment) => (shipment.ship > day ? shipment.ship : day),
 			'',
@@ -173,6 +177,20 @@ export class Dispatch {
 			},
 			{ signal },
 		)
+		stage.addEventListener(
+			TAB_EVENTS.show,
+			(event) => {
+				// The incoming pane opens at its top; the show event runs before the panes swap, and the
+				// scroller would keep the outgoing pane's offset.
+				if (
+					!event.defaultPrevented &&
+					event.target instanceof Element &&
+					event.target.closest('[data-dispatch-tab]') !== null
+				)
+					this.#panes.scrollTop = 0
+			},
+			{ signal },
+		)
 		this.#refresh()
 	}
 
@@ -256,6 +274,8 @@ export class Dispatch {
 			if (existing === undefined) this.#tabs.add(tab)
 			tab.show()
 		}
+		// A saved view can keep Shipments active, which fires no tab event.
+		this.#panes.scrollTop = 0
 		this.#collapse()
 		const count = this.#document.count
 		const shipments = `${count} ${count === 1 ? 'shipment' : 'shipments'}`

@@ -1,8 +1,27 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, waitForAnimations } from '@orkestrel/test/browser'
-import { describe, expect, it } from 'vitest'
+import {
+	readPerception,
+	readStyle,
+	readText,
+	waitForAnimations,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { buildShowcase, destroyShowcase, enterPage } from '../../setupBrowser.js'
+import {
+	buildShowcase,
+	destroyShowcase,
+	enterPage,
+	readBackgroundAlpha,
+	readBarEdges,
+	readLineBoxes,
+	recordBlockSizes,
+	resetShowcase,
+} from '../../setupBrowser.js'
+
+const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+
+afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Accounts', () => {
 	it('filters by name and owner, clears the empty result, and reserves the status sentence at 390', async () => {
@@ -58,6 +77,235 @@ describe('Accounts', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it.each([
+		{ width: 1280, height: 800, overflows: false },
+		{ width: 1280, height: 600, overflows: true },
+		{ width: 390, height: 844, overflows: true },
+		{ width: 320, height: 844, overflows: true },
+	])(
+		'holds the accounts table region at one height across stages, pages, and an empty search at $width × $height',
+		async ({ width, height, overflows }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				const region = page
+					.getByRole('region', { name: 'Customer accounts', exact: true })
+					.element()
+				const frame = requireValue(region.closest<HTMLElement>('[data-workbench-frame]'))
+				const pager = requireValue(document.querySelector<HTMLElement>('[data-accounts-pager]'))
+				const empty = requireValue(document.querySelector<HTMLElement>('[data-accounts-empty]'))
+				const stages = page.getByRole('list', { name: 'Account stages', exact: true })
+				const pages = page.getByRole('navigation', { name: 'Account pages', exact: true })
+				const search = page.getByRole('searchbox', { name: 'Find account', exact: true })
+				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
+				expect(region.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.5, 0)
+				// The pager's offset inside the frame holds wherever the page scrolls.
+				const offsets = [pager.getBoundingClientRect().top - frame.getBoundingClientRect().top]
+				const recording = recordBlockSizes([frame, region])
+				await waitForFrame()
+				await waitForFrame()
+				const arrival = [...recording.sizes]
+				expect(arrival).toHaveLength(2)
+				const overflowing: boolean[] = []
+				const scrolled: number[] = []
+				const rewound: number[] = []
+				const statuses: string[] = []
+				if (overflows) {
+					// The first page under All overflows; a page change opens the rows at their top.
+					overflowing.push(region.scrollHeight > region.clientHeight)
+					region.scrollTop = region.scrollHeight
+					scrolled.push(region.scrollTop)
+					await pages.getByRole('button', { name: 'Next', exact: true }).click()
+					await waitForCondition(
+						'the second page shows',
+						() => pages.element().textContent?.includes('Page 2 of 3') === true,
+					)
+					rewound.push(region.scrollTop)
+					await pages.getByRole('button', { name: 'Previous', exact: true }).click()
+					offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+					// A sort opens the rows at their top. The header button is pressed in the document, because
+					// a pointer click would scroll the region back to the header it must reveal.
+					region.scrollTop = region.scrollHeight
+					scrolled.push(region.scrollTop)
+					requireValue(document.querySelector<HTMLElement>('[data-table-sort="name"]')).click()
+					rewound.push(region.scrollTop)
+					// A filter that keeps a full page opens the rows at their top.
+					region.scrollTop = region.scrollHeight
+					scrolled.push(region.scrollTop)
+					await search.fill('e')
+					statuses.push(readPerception('Accounts status'))
+					overflowing.push(region.scrollHeight > region.clientHeight)
+					rewound.push(region.scrollTop)
+					await search.fill('')
+					statuses.push(readPerception('Accounts status'))
+				}
+				// The filter kept a full page of accounts, then the search cleared.
+				expect(statuses).toEqual(
+					overflows ? ['10 of 12 accounts match these filters.', 'All 12 accounts shown.'] : [],
+				)
+				expect(overflowing).toEqual(overflows ? [true, true] : [])
+				expect(scrolled.map((offset) => offset > 0)).toEqual(overflows ? [true, true, true] : [])
+				expect(rewound).toEqual(overflows ? [0, 0, 0] : [])
+				for (const pill of stages.getByRole('button').elements()) {
+					await page.elementLocator(pill).click()
+					offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				}
+				// A move that hides the selected account from its stage lengthens the selection summary,
+				// which holds its own line, so the strip keeps its height.
+				await stages.getByRole('button', { name: /^Proposal/u }).click()
+				await page
+					.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true })
+					.click()
+				await page.getByRole('button', { name: 'Move', exact: true }).click()
+				await page.getByRole('button', { name: 'Contract', exact: true }).click()
+				expect(readPerception('Accounts status')).toBe(
+					'1 account moved to Contract. It no longer matches these filters.',
+				)
+				expect(document.querySelector('[data-accounts-selected]')?.textContent).toBe(
+					'1 account selected, 1 hidden by these filters.',
+				)
+				offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				// The selected account is hidden or shown as each stage opens, and the summary keeps its
+				// line, so a stage that hides it moves nothing.
+				for (const pill of stages.getByRole('button').elements()) {
+					await page.elementLocator(pill).click()
+					offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				}
+				await stages.getByRole('button', { name: /^All/u }).click()
+				for (const label of ['2', '3']) {
+					await pages.getByRole('button', { name: 'Next', exact: true }).click()
+					await expect.element(pages).toHaveTextContent(`Page ${label} of 3`)
+					offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				}
+				await search.fill('zzz-no-account')
+				expect(readPerception('Accounts status')).toBe('No accounts match these filters.')
+				expect(empty.hidden).toBe(false)
+				expect(empty.parentElement).toBe(region)
+				offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				await page.getByRole('button', { name: 'Clear', exact: true }).click()
+				expect(empty.hidden).toBe(true)
+				offsets.push(pager.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+				await waitForFrame()
+				recording.disconnect()
+				expect(recording.sizes).toEqual(arrival)
+				expect(offsets.map(Math.round)).toEqual(offsets.map(() => Math.round(offsets[0] ?? 0)))
+				// Control: without svh-50 the frame follows the stage's account count.
+				region.classList.remove('svh-50')
+				await stages.getByRole('button', { name: /^All/u }).click()
+				const all = frame.getBoundingClientRect().height
+				await stages.getByRole('button', { name: /^Proposal/u }).click()
+				expect(frame.getBoundingClientRect().height).toBeLessThan(all)
+				region.classList.add('svh-50')
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'aligns the Accounts bar controls with the table region within one pixel at $width × $height',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const bar = requireValue(document.querySelector<HTMLElement>('[data-accounts-bar]'))
+			const region = page.getByRole('region', { name: 'Customer accounts', exact: true }).element()
+			// The page body's padding frames the table region, so the bar's controls start and end on the
+			// region's bordered edges.
+			const [aligned, padded] = readBarEdges(
+				bar,
+				region.getBoundingClientRect().left,
+				region.getBoundingClientRect().right,
+			)
+			expect(Math.abs(aligned.lead)).toBeLessThanOrEqual(1)
+			expect(Math.abs(aligned.trail)).toBeLessThanOrEqual(1)
+			// Control: extra bar padding on both sides moves the controls inside the region's edges.
+			expect(padded.lead).toBeGreaterThan(1)
+			expect(padded.trail).toBeLessThan(-1)
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const rows = Array.from(
+				document.querySelectorAll<HTMLTableRowElement>('[data-accounts-rows] > tr'),
+			)
+			expect(rows).toHaveLength(5)
+			// The table collapses its borders, so the rule under a row is the wider of that row's bottom
+			// border and the next row's top border.
+			const readRules = (): readonly number[] =>
+				rows.map((row, index) =>
+					Math.max(
+						...Array.from(row.cells, (cell) =>
+							Number.parseFloat(readStyle(cell, 'border-bottom-width')),
+						),
+						...Array.from(rows[index + 1]?.cells ?? [], (cell) =>
+							Number.parseFloat(readStyle(cell, 'border-top-width')),
+						),
+					),
+				)
+			expect(readRules()).toEqual([1, 1, 1, 1, 0])
+			// Control: a last row that keeps Bootstrap's bottom rule draws the second edge.
+			const last = requireValue(rows.at(-1))
+			for (const cell of last.cells) cell.classList.remove('border-bottom-0')
+			expect(readRules()).toEqual([1, 1, 1, 1, 1])
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'sets every sortable header on the edge of its column cells at $width × $height, wrapped or not',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const row = requireValue(document.querySelector('[data-accounts-rows] > tr'))
+			const cell = (selector: string): DOMRect =>
+				requireValue(readLineBoxes(requireValue(row.querySelector(selector))).at(0))
+			const header = (key: string): readonly DOMRect[] =>
+				readLineBoxes(requireValue(document.querySelector(`[data-table-sort="${key}"]`)))
+			// Each header sits on the edge its cells align to: Account and Last contact start where
+			// their cells start, and Annual value ends where its figures end.
+			const edges = [
+				['name', 'left', cell('[data-accounts-cell="name"]').left],
+				['contacted', 'left', cell('time').left],
+				['value', 'right', cell('[data-accounts-cell="value"]').right],
+			] as const
+			const misplaced = (): readonly string[] =>
+				edges.flatMap(([key, side, edge]) =>
+					header(key)
+						.filter((line) => Math.abs(line[side] - edge) > 1)
+						.map((line) => `${key} ${side} ${String(line[side])} against ${String(edge)}`),
+				)
+			// The headers wrap at 390 and stay on one line at 1280, so the claim covers both.
+			expect(header('value').length > 1).toBe(width === 390)
+			expect(misplaced()).toEqual([])
+			// Control: a centered header reads off its cells' edge where it wraps, and agrees with them where
+			// it holds one line.
+			const value = requireValue(document.querySelector('[data-table-sort="value"]'))
+			value.classList.replace('text-end', 'text-center')
+			expect(misplaced().length > 0).toBe(width === 390)
+		},
+		120_000,
+	)
 
 	it('moves a selected proposal to Contract while an unselected account stays in Proposal', async () => {
 		try {
@@ -158,6 +406,13 @@ describe('Accounts', () => {
 			await expect
 				.element(page.getByRole('status').filter({ hasText: 'Northwind Freight Group saved.' }))
 				.toBeVisible()
+			const toast = requireValue(document.querySelector<HTMLElement>('[data-accounts-toast]'))
+			// The fixed toast lies over the pager and the footer, so its surface paints opaque.
+			expect(readBackgroundAlpha(toast)).toBe(1)
+			// Control: without the page's `bg-body`, Bootstrap's toast surface lets the page show through.
+			toast.classList.remove('bg-body')
+			expect(readBackgroundAlpha(toast)).toBeLessThan(1)
+			toast.classList.add('bg-body')
 			await expect
 				.element(page.getByRole('button', { name: 'Open Baltic Reefer Lines', exact: true }))
 				.toBeVisible()
@@ -220,33 +475,44 @@ describe('Accounts', () => {
 		}
 	})
 
-	it('keeps a pointer press on Save or Cancel under the button while an invalid field holds focus', async () => {
-		try {
-			await page.viewport(390, 844)
-			await buildShowcase()
-			await enterPage('Accounts')
-			await page.getByRole('button', { name: 'New', exact: true }).click()
-			const dialog = page.getByRole('dialog', { name: 'New account', exact: true })
-			await expect.element(dialog).toBeVisible()
-			await waitForAnimations(dialog.element())
-			const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
-			// The empty required Name holds focus, so the press blurs it, its feedback shows, and the
-			// footer would move under the pointer before the click lands.
-			await name.fill('')
-			expect(document.activeElement).toBe(name.element())
-			await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-			expect(readPerception('Check the account')).toContain('Enter a name for the account.')
-			expect(page.getByRole('dialog').elements()).toHaveLength(1)
-			await name.fill('')
-			expect(document.activeElement).toBe(name.element())
-			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
-			await waitForCondition(
-				'the editor closes from the pointer press',
-				() => page.getByRole('dialog').elements().length === 0,
-			)
-		} finally {
-			destroyShowcase()
-			history.replaceState(null, '', location.pathname)
-		}
-	})
+	it.each([
+		{ width: 1280, height: 900 },
+		{ width: 390, height: 844 },
+	])(
+		'keeps a pointer press on Save or Cancel under the button while an invalid field holds focus at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Accounts')
+				await page.getByRole('button', { name: 'New', exact: true }).click()
+				const dialog = page.getByRole('dialog', { name: 'New account', exact: true })
+				await expect.element(dialog).toBeVisible()
+				await waitForAnimations(dialog.element())
+				const name = page.getByRole('textbox', { name: 'Name (required)', exact: true })
+				// The empty required Name holds focus, so the press blurs it, its feedback shows, and the
+				// footer would move under the pointer before the click lands.
+				await name.fill('')
+				expect(document.activeElement).toBe(name.element())
+				await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+				// The blur writes only the Name entry, so the Annual value entry proves the press reached
+				// Save and submitted the form.
+				expect(readPerception('Check the account')).toContain('Name: Enter a name for the account.')
+				expect(readPerception('Check the account')).toContain(
+					'Annual value: Enter a whole number of dollars',
+				)
+				expect(page.getByRole('dialog').elements()).toHaveLength(1)
+				await name.fill('')
+				expect(document.activeElement).toBe(name.element())
+				await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+				await waitForCondition(
+					'the editor closes from the pointer press',
+					() => page.getByRole('dialog').elements().length === 0,
+				)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
 })

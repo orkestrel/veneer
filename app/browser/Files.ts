@@ -11,7 +11,6 @@ export class Files {
 	readonly #host: HTMLElement
 	readonly #nodes: readonly Node[]
 	readonly #input: HTMLInputElement
-	readonly #frame: HTMLElement
 	readonly #panes: HTMLElement
 	readonly #intake: IntakeInterface
 	readonly #media: MediaQueryList
@@ -39,7 +38,6 @@ export class Files {
 		if (input === null || intake === null || frame === null || panes === null)
 			throw new Error('Files template is incomplete')
 		this.#input = input
-		this.#frame = frame
 		this.#panes = panes
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(max-width: 767.98px)')
 		this.#vertical = this.#media.matches
@@ -77,10 +75,9 @@ export class Files {
 				},
 			},
 		})
-		this.#shape()
 		this.#compose()
-		// The input's box follows visibility and width but never the frame ratio, so the swap made
-		// while reconciling cannot resize an observed box inside the observer's own delivery.
+		// The input's box follows visibility and width but never the splitter, so reconciling inside
+		// the observer's own delivery can't resize the observed box.
 		this.#observer = new ResizeObserver(() => this.reveal())
 		this.#observer.observe(input)
 		const settings = { signal: this.#lifetime.signal }
@@ -100,7 +97,6 @@ export class Files {
 		const collapsed = this.#splitter?.collapsed ?? false
 		this.#splitter?.destroy()
 		this.#vertical = this.#media.matches
-		this.#shape()
 		this.#compose()
 		if (collapsed) this.#splitter?.collapse()
 		this.#refresh()
@@ -119,15 +115,6 @@ export class Files {
 		this.#render()
 		this.#input.value = ''
 		for (const node of this.#nodes) node.parentNode?.removeChild(node)
-	}
-
-	// The frame gives the splitter host a definite block size that a gesture cannot change: a wide
-	// ratio side by side, the viewport height when stacked. It swaps only between engine teardown and
-	// recreation, because a host extent change cancels a live gesture and would discard the ratio.
-	#shape(): void {
-		this.#frame.classList.toggle('ratio', !this.#vertical)
-		this.#frame.classList.toggle('ratio-21x9', !this.#vertical)
-		this.#frame.classList.toggle('vh-100', this.#vertical)
 	}
 
 	#compose(): void {

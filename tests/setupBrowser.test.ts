@@ -1,4 +1,6 @@
 import derived from './fixtures/styles/one-half.json'
+import bootstrap from '../dist/src/bootstrap/index.css?raw'
+import styles from '../dist/src/styles/index.css?raw'
 import { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS, TITLE } from '../app/browser/constants.js'
 import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
@@ -112,8 +114,10 @@ import {
 	readStates,
 	isRendered,
 	readStyle,
+	releasePane,
 	render,
 	resolveAccessibleWithin,
+	stagePane,
 } from '@orkestrel/test/browser'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -200,6 +204,24 @@ import {
 	createPortFormDocument,
 	renderComboboxFixture,
 	renderComboboxOptions,
+	VIEWPORT_FRAMES,
+	COMPONENT_VARIANT,
+	createCapturePortfolio,
+	placeComponentCapture,
+	placeShowcaseCapture,
+	placeViewportCapture,
+	readShotPixel,
+	BAR_INSETS,
+	collectTabStops,
+	readBackgroundAlpha,
+	readBarEdges,
+	readBarOffsets,
+	readClippedBlock,
+	readLineBoxes,
+	readPanelReach,
+	recordAttribute,
+	recordBlockSizes,
+	resetShowcase,
 } from './setupBrowser.js'
 import { adoptSheet } from './setupStyles.js'
 
@@ -651,9 +673,7 @@ describe('showcase mount', () => {
 			await page.viewport(390, 844)
 			await expect(openGoTo(false)).rejects.toThrow('Go to')
 		} finally {
-			destroyShowcase()
-			history.replaceState(null, '', `${location.pathname}${location.search}`)
-			await page.viewport(original.width, original.height)
+			await resetShowcase(original)
 		}
 	})
 
@@ -746,6 +766,29 @@ describe('showcase mount', () => {
 			destroyShowcase()
 			expect(document.querySelectorAll('main')).toHaveLength(0)
 		} finally {
+			await parkShowcasePointer()
+		}
+	})
+
+	it('resets what a case leaves behind: the mounted showcase, the hash, and the viewport, keeping the query', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const search = location.search
+		try {
+			await page.viewport(800, 600)
+			await buildShowcase()
+			history.replaceState(null, '', `${location.pathname}${search}#mail`)
+			expect(location.hash).toBe('#mail')
+			await resetShowcase(original)
+			expect(document.querySelectorAll('main')).toHaveLength(0)
+			expect(location.hash).toBe('')
+			expect(location.search).toBe(search)
+			expect([innerWidth, innerHeight]).toEqual([original.width, original.height])
+			// Control: with no showcase mounted the reset still restores the viewport.
+			await page.viewport(800, 600)
+			await resetShowcase(original)
+			expect([innerWidth, innerHeight]).toEqual([original.width, original.height])
+		} finally {
+			await resetShowcase(original)
 			await parkShowcasePointer()
 		}
 	})
@@ -1692,6 +1735,718 @@ describe('capture frames', () => {
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
+	})
+
+	it('holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		// Layout rounds a fraction of the viewport to a sub-pixel; the readings sit hundreds of pixels
+		// from the control's, so the tolerance leaves no overlap.
+		const tolerance = 0.5
+		try {
+			await page.viewport(1280, 800)
+			const base = adoptSheet(bootstrap)
+			teardown.add(() => base.release())
+			const veneer = adoptSheet(styles)
+			teardown.add(() => veneer.release())
+			const root = render(
+				[
+					'<div class="vh-100" data-box="vh-100"></div>',
+					'<div class="svh-75" data-box="svh-75"></div>',
+					'<div class="svh-50" data-box="svh-50" hidden></div>',
+					'<div class="svh-25" data-box="svh-25" style="color: rgb(10, 20, 30)"></div>',
+					'<div data-box="control" style="height: 75vh"></div>',
+				].join(''),
+			)
+			teardown.add(() => root.remove())
+			const boxes = ['vh-100', 'svh-75', 'svh-50', 'svh-25', 'control'].map((name) =>
+				requireValue(root.querySelector<HTMLElement>(`[data-box="${name}"]`)),
+			)
+			const styleBefore = boxes.map((box) => box.getAttribute('style'))
+			expect(styleBefore).toEqual([null, null, null, 'color: rgb(10, 20, 30)', 'height: 75vh'])
+			for (const [index, expected] of [800, 600, 0, 200, 600].entries())
+				expect(
+					Math.abs((boxes[index]?.getBoundingClientRect().height ?? Number.NaN) - expected),
+				).toBeLessThanOrEqual(tolerance)
+			const inside =
+				createRecorder<
+					[viewport: number, heights: readonly number[], styles: ReadonlyArray<string | null>]
+				>()
+			const portfolio = createCapturePortfolio(async () => {
+				await page.viewport(1280, 400)
+				inside.handler(
+					innerHeight,
+					boxes.map((box) => box.getBoundingClientRect().height),
+					boxes.map((box) => box.getAttribute('style')),
+				)
+				return undefined
+			})
+			expect(await placeShowcaseCapture(portfolio, 'any-state', true)).toBeUndefined()
+			const [viewport, heights, held] = requireValue(inside.calls[0])
+			expect(viewport).toBe(400)
+			// The held frames keep their 800-pixel layout, the unheld control follows the viewport, and
+			// the hidden box is never borrowed.
+			for (const [index, expected] of [800, 600, 0, 200, 300].entries())
+				expect(Math.abs((heights[index] ?? Number.NaN) - expected)).toBeLessThanOrEqual(tolerance)
+			expect(held[0]).toContain('height')
+			expect(held[1]).toContain('height')
+			expect(held[2]).toBeNull()
+			expect(held[3]).toContain('color: rgb(10, 20, 30)')
+			expect(held[3]).toContain('height')
+			expect(held[4]).toBe('height: 75vh')
+			// After the helper returns every frame follows the 400-pixel viewport again and each style
+			// attribute reads as it did before the call.
+			for (const [index, expected] of [400, 300, 0, 100, 300].entries())
+				expect(
+					Math.abs((boxes[index]?.getBoundingClientRect().height ?? Number.NaN) - expected),
+				).toBeLessThanOrEqual(tolerance)
+			expect(boxes.map((box) => box.getAttribute('style'))).toEqual(styleBefore)
+			expect(document.getElementById('capture-page')).toBeNull()
+			expect(VIEWPORT_FRAMES.split(', ')).toEqual([
+				'.vh-100',
+				'.svh-25',
+				'.svh-50',
+				'.svh-75',
+				'.svh-100',
+			])
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('places a component capture at the component variant and holds its viewport-height frame there, beside unrouted, uncaptured, and rejected placements', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const tolerance = 0.5
+		const share = 0.75
+		// The working viewport is taller than the variant, as a component case that declares none
+		// leaves it, so the frame's own height tells which viewport it was laid out at.
+		const taller = COMPONENT_VARIANT.height + 44
+		const tallest = COMPONENT_VARIANT.height + 200
+		try {
+			await page.viewport(COMPONENT_VARIANT.width, taller)
+			const base = adoptSheet(bootstrap)
+			teardown.add(() => base.release())
+			const veneer = adoptSheet(styles)
+			teardown.add(() => veneer.release())
+			const root = render('<section data-component><div class="svh-75" data-frame></div></section>')
+			teardown.add(() => root.remove())
+			const component = requireValue(root.querySelector<HTMLElement>('[data-component]'))
+			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+			expect(Math.abs(frame.getBoundingClientRect().height - share * taller)).toBeLessThanOrEqual(
+				tolerance,
+			)
+			// Control: the portfolio alone restages the tester and the frame follows the taller viewport.
+			const unheld = createRecorder<[height: number]>()
+			await createCapturePortfolio(async () => {
+				await page.viewport(COMPONENT_VARIANT.width, tallest)
+				unheld.handler(frame.getBoundingClientRect().height)
+				return undefined
+			}).place('any-state')
+			expect(Math.abs((unheld.calls[0]?.[0] ?? Number.NaN) - share * tallest)).toBeLessThanOrEqual(
+				tolerance,
+			)
+			await page.viewport(COMPONENT_VARIANT.width, taller)
+			const inside =
+				createRecorder<
+					[
+						viewport: readonly number[],
+						height: number,
+						frameStyle: string | null,
+						clearance: string,
+						element: Element | undefined,
+					]
+				>()
+			const portfolio = createCapturePortfolio(async (_state, element) => {
+				inside.handler(
+					[innerWidth, innerHeight],
+					frame.getBoundingClientRect().height,
+					frame.getAttribute('style'),
+					readStyle(component, 'scroll-margin-top'),
+					element,
+				)
+				await page.viewport(COMPONENT_VARIANT.width, tallest)
+				inside.handler(
+					[innerWidth, innerHeight],
+					frame.getBoundingClientRect().height,
+					frame.getAttribute('style'),
+					readStyle(component, 'scroll-margin-top'),
+					element,
+				)
+				return undefined
+			})
+			expect(await placeComponentCapture(portfolio, 'any-state', true, component)).toBeUndefined()
+			// The placement starts at the variant, and the capture's own restaging then leaves the held
+			// frame at the variant's height.
+			expect(inside.calls.map(([viewport]) => viewport)).toEqual([
+				[COMPONENT_VARIANT.width, COMPONENT_VARIANT.height],
+				[COMPONENT_VARIANT.width, tallest],
+			])
+			expect(inside.calls).toHaveLength(2)
+			for (const [, height, frameStyle, clearance, framed] of inside.calls) {
+				expect(Math.abs(height - share * COMPONENT_VARIANT.height)).toBeLessThanOrEqual(tolerance)
+				expect(frameStyle).toContain('height')
+				expect(clearance).toBe('0px')
+				expect(framed).toBe(component)
+			}
+			expect([innerWidth, innerHeight]).toEqual([COMPONENT_VARIANT.width, taller])
+			// A removed style attribute reads as absent or as empty, and both carry no inline style.
+			expect([frame, component].map((owner) => owner.style.length)).toEqual([0, 0])
+			// Control: an uncaptured run keeps the working viewport and delegates the element unchanged.
+			const idle = createRecorder<[viewport: readonly number[], element: Element | undefined]>()
+			const uncaptured = createCapturePortfolio(async (state, element) => {
+				idle.handler([innerWidth, innerHeight], element)
+				return `${state}.png`
+			})
+			expect(await placeComponentCapture(uncaptured, 'any-state', false, component)).toBe(
+				'any-state.png',
+			)
+			expect(idle.calls).toEqual([[[COMPONENT_VARIANT.width, taller], component]])
+			// A rejected placement returns the tester to the working viewport and restores the frame.
+			const refusing = createCapturePortfolio(async () => {
+				throw new Error('never settled')
+			})
+			await expect(placeComponentCapture(refusing, 'any-state', true, component)).rejects.toThrow(
+				'never settled',
+			)
+			expect([innerWidth, innerHeight]).toEqual([COMPONENT_VARIANT.width, taller])
+			expect(frame.style.length).toBe(0)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control', async () => {
+		const tolerance = 0.5
+		const root = render('<div style="height: 3000px">Tall page</div>')
+		teardown.add(() => root.remove())
+		teardown.add(() => scrollTo(0, 0))
+		scrollTo(0, 500)
+		const height = document.documentElement.scrollHeight
+		expect(height).toBeGreaterThan(innerHeight)
+		expect(scrollY).toBeGreaterThan(0)
+		const inside = createRecorder<[id: string, top: number, left: number, size: DOMRect]>()
+		const portfolio = createCapturePortfolio(async (state, element) => {
+			const frame = requireValue(element)
+			const box = frame.getBoundingClientRect()
+			inside.handler(frame.id, box.top + scrollY, box.left + scrollX, box)
+			return `${state}.png`
+		})
+		expect(await placeShowcaseCapture(portfolio, 'tall-page', true)).toBe('tall-page.png')
+		const [id, top, left, size] = requireValue(inside.calls[0])
+		expect(id).toBe('capture-page')
+		expect(Math.abs(top)).toBeLessThanOrEqual(tolerance)
+		expect(Math.abs(left)).toBeLessThanOrEqual(tolerance)
+		expect(Math.abs(size.width - document.documentElement.clientWidth)).toBeLessThanOrEqual(
+			tolerance,
+		)
+		expect(Math.abs(size.height - height)).toBeLessThanOrEqual(tolerance)
+		expect(document.getElementById('capture-page')).toBeNull()
+		expect(document.documentElement.scrollHeight).toBe(height)
+		// Control: an uncaptured run frames nothing and stages no frame.
+		const idle = createRecorder<[element: Element | undefined, frame: Element | null]>()
+		const uncaptured = createCapturePortfolio(async (state, element) => {
+			idle.handler(element, document.getElementById('capture-page'))
+			return `${state}.png`
+		})
+		expect(await placeShowcaseCapture(uncaptured, 'tall-page', false)).toBe('tall-page.png')
+		expect(idle.calls).toEqual([[undefined, null]])
+	})
+
+	it('frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control', async () => {
+		const tolerance = 0.5
+		const root = render('<div style="height: 3000px">Tall page</div>')
+		teardown.add(() => root.remove())
+		teardown.add(() => scrollTo(0, 0))
+		scrollTo(0, 500)
+		const scrolled = scrollY
+		expect(scrolled).toBeGreaterThan(0)
+		const inside = createRecorder<[id: string, scroll: number, box: DOMRect]>()
+		const portfolio = createCapturePortfolio(async (state, element) => {
+			const frame = requireValue(element)
+			inside.handler(frame.id, scrollY, frame.getBoundingClientRect())
+			return `${state}.png`
+		})
+		expect(await placeViewportCapture(portfolio, 'viewport', true)).toBe('viewport.png')
+		const [id, scroll, box] = requireValue(inside.calls[0])
+		expect(id).toBe('capture-viewport')
+		expect(scroll).toBe(scrolled)
+		expect(Math.abs(box.top)).toBeLessThanOrEqual(tolerance)
+		expect(Math.abs(box.left)).toBeLessThanOrEqual(tolerance)
+		expect(Math.abs(box.width - document.documentElement.clientWidth)).toBeLessThanOrEqual(
+			tolerance,
+		)
+		expect(Math.abs(box.height - innerHeight)).toBeLessThanOrEqual(tolerance)
+		expect(document.getElementById('capture-viewport')).toBeNull()
+		expect(scrollY).toBe(scrolled)
+		// Control: the whole-page frame lies at the document top, above the scrolled viewport, and
+		// stands taller than it.
+		await placeShowcaseCapture(portfolio, 'page', true)
+		const [, , whole] = requireValue(inside.calls[1])
+		expect(whole.top).toBeLessThan(-scrolled + tolerance)
+		expect(whole.height).toBeGreaterThan(innerHeight)
+		// Control: an uncaptured run frames nothing.
+		const idle = createRecorder<[element: Element | undefined]>()
+		const uncaptured = createCapturePortfolio(async (state, element) => {
+			idle.handler(element)
+			return `${state}.png`
+		})
+		expect(await placeViewportCapture(uncaptured, 'viewport', false)).toBe('viewport.png')
+		expect(idle.calls).toEqual([[undefined]])
+	})
+
+	it('stages no taller viewport and keeps the scroll for a viewport frame, beside the whole-page frame that restages both', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const root = render('<div style="height: 3000px">Tall page</div>')
+		teardown.add(() => root.remove())
+		teardown.add(() => scrollTo(0, 0))
+		const readings = createRecorder<[frame: string, viewport: number, scroll: number]>()
+		// The capture restages the tester at the frame's height, never below the viewport.
+		const portfolio = createCapturePortfolio(async (_state, element) => {
+			const frame = requireValue(element)
+			await stagePane(1280, Math.max(800, Math.ceil(frame.getBoundingClientRect().height)))
+			readings.handler(frame.id, innerHeight, scrollY)
+			return undefined
+		})
+		try {
+			await page.viewport(1280, 800)
+			await stagePane(1280, 800)
+			scrollTo(0, 1100)
+			expect(scrollY).toBe(1100)
+			await placeViewportCapture(portfolio, 'viewport', true)
+			// Control: the whole-page frame restages a viewport as tall as the page, which brings the
+			// scroll back to the page top.
+			await placeShowcaseCapture(portfolio, 'page', true)
+			const [viewport, whole] = [requireValue(readings.calls[0]), requireValue(readings.calls[1])]
+			expect(viewport).toEqual(['capture-viewport', 800, 1100])
+			expect(whole[0]).toBe('capture-page')
+			expect(whole[1]).toBeGreaterThanOrEqual(3000)
+			expect(whole[2]).toBe(0)
+		} finally {
+			await releasePane()
+			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('paints the framed element with the surface behind it while its clipping ancestor opens, beside an unclipped control', async () => {
+		const surface = 'rgb(240, 248, 255)'
+		const transparent = 'rgba(0, 0, 0, 0)'
+		const root = render(
+			[
+				`<div data-stage style="background-color: ${surface}">`,
+				'<header style="height: 24px">Banner</header>',
+				'<div style="height: 120px">',
+				'<div data-scroller style="height: 100px; overflow-y: auto">',
+				'<nav data-index style="height: 400px; color: rgb(10, 20, 30)">Index</nav>',
+				'</div>',
+				'</div>',
+				'<footer style="height: 200px; background-color: rgb(255, 0, 0)">Later content</footer>',
+				'<aside data-free style="height: 40px">Unclipped</aside>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const stage = requireValue(root.querySelector<HTMLElement>('[data-stage]'))
+		const scroller = requireValue(root.querySelector<HTMLElement>('[data-scroller]'))
+		const index = requireValue(root.querySelector<HTMLElement>('[data-index]'))
+		const free = requireValue(root.querySelector<HTMLElement>('[data-free]'))
+		const priors = [scroller, index, free].map((owner) => owner.getAttribute('style'))
+		expect(readStyle(index, 'background-color')).toBe(transparent)
+		expect(readStyle(index, 'position')).toBe('static')
+		const inside =
+			createRecorder<
+				[
+					framed: boolean,
+					overflow: string,
+					background: string,
+					position: string,
+					order: string,
+					shots: ReadonlyArray<readonly number[]>,
+				]
+			>()
+		const portfolio = createCapturePortfolio(async (_state, element) => {
+			const overflow = readStyle(scroller, 'overflow-y')
+			const background = readStyle(index, 'background-color')
+			const position = readStyle(index, 'position')
+			const order = readStyle(index, 'z-index')
+			// The point lies on the footer's band, inside the span the opened element covers.
+			const painted = await readShotPixel(stage, 0.9, 0.6)
+			index.style.removeProperty('background-color')
+			const bare = await readShotPixel(stage, 0.9, 0.6)
+			index.style.setProperty('background-color', background)
+			index.style.removeProperty('position')
+			index.style.removeProperty('z-index')
+			const unlifted = await readShotPixel(stage, 0.9, 0.6)
+			inside.handler(element === index, overflow, background, position, order, [
+				painted,
+				bare,
+				unlifted,
+			])
+			return undefined
+		})
+		await placeShowcaseCapture(portfolio, 'any-state', true, index)
+		const [framed, overflow, background, position, order, shots] = requireValue(inside.calls[0])
+		expect(framed).toBe(true)
+		expect(overflow).toBe('visible')
+		// The element of the opened scroller paints the opaque surface it sits on and rises above the
+		// footer that follows it, so the footer's red cannot show through the frame.
+		expect(matchesColor(background, surface)).toBe(true)
+		expect([position, order]).toEqual(['relative', '1'])
+		// Controls: the same point reads the footer's red without the paint, and again without the rise
+		// above the in-flow footer.
+		expect(shots).toEqual([
+			[240, 248, 255, 255],
+			[255, 0, 0, 255],
+			[255, 0, 0, 255],
+		])
+		expect([scroller, index, free].map((owner) => owner.getAttribute('style'))).toEqual(priors)
+		expect(readStyle(index, 'background-color')).toBe(transparent)
+		expect(readStyle(scroller, 'overflow-y')).toBe('auto')
+		// Control: an element with no clipping ancestor to open keeps its own transparent paint and its
+		// flow position, and carries only the banner clearance the staging gives every element.
+		const unclipped = createRecorder<[background: string, position: string, style: string | null]>()
+		const control = createCapturePortfolio(async () => {
+			unclipped.handler(
+				readStyle(free, 'background-color'),
+				readStyle(free, 'position'),
+				free.getAttribute('style'),
+			)
+			return undefined
+		})
+		await placeShowcaseCapture(control, 'any-state', true, free)
+		expect(unclipped.calls).toEqual([
+			[transparent, 'static', `${String(priors[2])}; scroll-margin-top: 24px;`],
+		])
+		expect(free.getAttribute('style')).toBe(priors[2])
+	})
+
+	it('reads one painted pixel of an element shot at a fraction of the shot, clamped to its last pixel, beside the opposite half', async () => {
+		const root = render(
+			'<div data-shot style="width: 200px; height: 100px; background: linear-gradient(to right, rgb(255, 0, 0) 50%, rgb(0, 0, 255) 50%)"></div>',
+		)
+		teardown.add(() => root.remove())
+		const shot = requireValue(root.querySelector<HTMLElement>('[data-shot]'))
+		expect(await readShotPixel(shot, 0.25, 0.5)).toEqual([255, 0, 0, 255])
+		// Control: the opposite half reads the other color, so the position selects the pixel read.
+		expect(await readShotPixel(shot, 0.75, 0.5)).toEqual([0, 0, 255, 255])
+		// The shot's edge pixels blend with the page when the runner scales the frame, so the corners
+		// read as the half they sit in rather than as the pure color.
+		const [first, last] = [await readShotPixel(shot, 0, 0), await readShotPixel(shot, 1, 1)]
+		expect(first[0]).toBeGreaterThan(first[2])
+		expect(last[2]).toBeGreaterThan(last[0])
+	})
+
+	it.each([
+		{ framing: 'a whole page', clipped: false },
+		{ framing: 'an element inside a clipping scroller', clipped: true },
+	])(
+		'restores every borrowed style and removes the frame when the placement rejects, framing $framing',
+		async ({ clipped }) => {
+			const root = render(
+				[
+					'<header style="height: 24px">Banner</header>',
+					'<div class="vh-100" data-frame style="color: rgb(10, 20, 30)">Frame</div>',
+					'<div data-scroller style="height: 100px; overflow-y: auto">',
+					'<nav data-index style="height: 400px">Index</nav>',
+					'</div>',
+				].join(''),
+			)
+			teardown.add(() => root.remove())
+			const owners = ['frame', 'scroller', 'index'].map((name) =>
+				requireValue(root.querySelector<HTMLElement>(`[data-${name}]`)),
+			)
+			const priors = owners.map((owner) => owner.getAttribute('style'))
+			const during = createRecorder<[styles: ReadonlyArray<string | null>, framed: string]>()
+			const portfolio = createCapturePortfolio(async (_state, element) => {
+				during.handler(
+					owners.map((owner) => owner.getAttribute('style')),
+					requireValue(element).id,
+				)
+				throw new Error('never settled')
+			})
+			await expect(
+				placeShowcaseCapture(portfolio, 'any-state', true, clipped ? owners[2] : undefined),
+			).rejects.toThrow('never settled')
+			// The staging borrowed the styles while the placement ran, so the restoration that follows is
+			// not a reading of untouched attributes.
+			const [styled, framed] = requireValue(during.calls[0])
+			expect(styled[0]).toContain('height')
+			expect(styled[1]?.includes('overflow: visible')).toBe(clipped)
+			expect(framed).toBe(clipped ? '' : 'capture-page')
+			expect(owners.map((owner) => owner.getAttribute('style'))).toEqual(priors)
+			expect(document.getElementById('capture-page')).toBeNull()
+		},
+	)
+
+	it('creates a portfolio that delegates each state name to its script and lists no placement', async () => {
+		const placed = createRecorder<[state: string, element: Element | undefined]>()
+		const portfolio = createCapturePortfolio(async (state, element) => {
+			placed.handler(state, element)
+			return `${state}.png`
+		})
+		expect(Object.isFrozen(portfolio)).toBe(true)
+		expect([portfolio.placements, portfolio.paths, portfolio.files]).toEqual([[], [], []])
+		expect(await portfolio.place('first')).toBe('first.png')
+		expect(await portfolio.place('second', document.body)).toBe('second.png')
+		expect(placed.calls).toEqual([
+			['first', undefined],
+			['second', document.body],
+		])
+	})
+})
+
+describe('layout and recording readings', () => {
+	it('records each reported block size of every element in order and stops at disconnect', async () => {
+		const root = render(
+			'<div data-box="first" style="height: 40px"></div><div data-box="second" style="height: 60px"></div>',
+		)
+		teardown.add(() => root.remove())
+		const first = requireValue(root.querySelector<HTMLElement>('[data-box="first"]'))
+		const second = requireValue(root.querySelector<HTMLElement>('[data-box="second"]'))
+		const recording = recordBlockSizes([first, second])
+		await waitForFrame()
+		await waitForFrame()
+		expect(recording.sizes).toEqual([40, 60])
+		// A fractional height records as the nearest pixel.
+		first.style.height = '41.4px'
+		await waitForFrame()
+		await waitForFrame()
+		expect(recording.sizes).toEqual([40, 60, 41])
+		// Control: a change after disconnect records nothing.
+		recording.disconnect()
+		second.style.height = '80px'
+		await waitForFrame()
+		await waitForFrame()
+		expect(recording.sizes).toEqual([40, 60, 41])
+	})
+
+	it('records one reading per batch of changes to the named attribute and nothing after disconnect', async () => {
+		const root = render('<div data-box data-state="idle" data-other="x"></div>')
+		teardown.add(() => root.remove())
+		const box = requireValue(root.querySelector<HTMLElement>('[data-box]'))
+		const recording = recordAttribute(box, 'data-state', () => box.getAttribute('data-state'))
+		expect(recording.count).toBe(0)
+		box.setAttribute('data-state', 'busy')
+		await waitForCondition('the first change is read', () => recording.count === 1)
+		box.setAttribute('data-state', 'done')
+		await waitForCondition('the second change is read', () => recording.count === 2)
+		// Two changes in one task arrive as one batch that reads the last value.
+		box.setAttribute('data-state', 'draft')
+		box.setAttribute('data-state', 'final')
+		await waitForCondition('the batch is read', () => recording.count === 3)
+		expect(recording.calls).toEqual(['busy', 'done', 'final'])
+		// Controls: another attribute records nothing, and neither does a change after disconnect.
+		box.setAttribute('data-other', 'y')
+		await waitForFrame()
+		expect(recording.count).toBe(3)
+		recording.disconnect()
+		box.setAttribute('data-state', 'late')
+		await waitForFrame()
+		expect(recording.calls).toEqual(['busy', 'done', 'final'])
+	})
+
+	it('reads a bar against its window edges, again with padded columns, and leaves the columns as they were', () => {
+		const base = adoptSheet(bootstrap)
+		teardown.add(() => base.release())
+		const root = render(
+			[
+				'<div data-window style="width: 400px">',
+				'<nav data-bar class="px-3">',
+				'<div class="row g-0 align-items-center">',
+				'<div class="col"><a href="#home">Brand</a></div>',
+				'<div class="col-auto"><button class="btn btn-sm btn-primary" type="button">Go</button></div>',
+				'</div>',
+				'</nav>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const bar = requireValue(root.querySelector<HTMLElement>('[data-bar]'))
+		const columns = Array.from(requireValue(bar.firstElementChild).children)
+		const inset = Number.parseFloat(getComputedStyle(bar).paddingLeft)
+		const box = bar.getBoundingClientRect()
+		const lead = box.left + inset
+		const trail = box.right - inset
+		const before = columns.map((column) => column.className)
+		const offsets = readBarOffsets(bar, lead, trail)
+		expect(Math.abs(offsets.lead)).toBeLessThanOrEqual(0.5)
+		expect(Math.abs(offsets.trail)).toBeLessThanOrEqual(0.5)
+		// A different edge moves the reading by the same distance.
+		expect(readBarOffsets(bar, lead + 10, trail - 10).lead).toBeCloseTo(-10, 0)
+		expect(readBarOffsets(bar, lead + 10, trail - 10).trail).toBeCloseTo(10, 0)
+		const [aligned, padded] = readBarEdges(bar, lead, trail)
+		expect(aligned).toEqual(offsets)
+		// Control: padding every column moves the brand in and the right-most control back.
+		const padding = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 3
+		expect(padded.lead).toBeCloseTo(padding, 0)
+		expect(padded.trail).toBeCloseTo(-padding, 0)
+		expect(
+			BAR_INSETS.some((name) => columns.some((column) => column.classList.contains(name))),
+		).toBe(false)
+		expect(columns.map((column) => column.className)).toEqual(before)
+		expect(() => readBarOffsets(document.createElement('nav'), 0, 0)).toThrow('Value is required')
+		expect(() => readBarEdges(document.createElement('nav'), 0, 0)).toThrow('Value is required')
+	})
+
+	it('reads a placed panel as reachable only while it sits whole in the viewport with its controls on top', () => {
+		const base = adoptSheet(bootstrap)
+		teardown.add(() => base.release())
+		const root = render(
+			[
+				'<div data-menu class="position-fixed bg-body" style="top: 0; left: 0; width: 160px">',
+				'<button class="btn btn-sm" type="button">First</button>',
+				'<button class="btn btn-sm" type="button">Second</button>',
+				'</div>',
+				'<div data-tip class="position-fixed start-0 bg-body" style="top: 120px; width: 80px; height: 40px">Tip</div>',
+				'<div data-frame class="position-relative overflow-hidden" style="height: 10px; margin-top: 200px">',
+				'<div data-clipped class="position-absolute bg-body" style="top: 30px; width: 80px"><button class="btn btn-sm" type="button">Clipped</button></div>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const menu = requireValue(root.querySelector<HTMLElement>('[data-menu]'))
+		const tip = requireValue(root.querySelector<HTMLElement>('[data-tip]'))
+		const clipped = requireValue(root.querySelector<HTMLElement>('[data-clipped]'))
+		expect(readPanelReach(menu)).toBe(true)
+		expect(readPanelReach(tip)).toBe(true)
+		// Control: a panel whose bottom leaves the viewport is not whole.
+		menu.style.top = `${innerHeight - 10}px`
+		expect(readPanelReach(menu)).toBe(false)
+		menu.style.top = '0'
+		expect(readPanelReach(menu)).toBe(true)
+		// Control: an element on top of the panel takes the pointer from its controls and from the
+		// panel itself.
+		const cover = root.appendChild(document.createElement('div'))
+		cover.className = 'position-fixed top-0 start-0 w-100 h-100'
+		cover.style.zIndex = '2000'
+		expect([readPanelReach(menu), readPanelReach(tip)]).toEqual([false, false])
+		cover.remove()
+		expect([readPanelReach(menu), readPanelReach(tip)]).toEqual([true, true])
+		// Control: a panel inside the viewport but clipped by an overflow-hidden ancestor reads out of
+		// reach.
+		const place = clipped.getBoundingClientRect()
+		expect(place.top >= 0 && place.bottom <= innerHeight).toBe(true)
+		expect(readPanelReach(clipped)).toBe(false)
+	})
+
+	it('reads an element background alpha as its own layer, beside a stock toast and a detached element', () => {
+		const base = adoptSheet(bootstrap)
+		teardown.add(() => base.release())
+		const root = render(
+			[
+				'<div data-layer="half" style="background-color: rgb(10 20 30 / 0.5)"></div>',
+				'<div data-layer="solid" style="background-color: rgb(10 20 30)"></div>',
+				'<div data-layer="clear"></div>',
+				'<div data-layer="stock" class="toast"></div>',
+				'<div data-layer="body" class="toast bg-body"></div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const alphas = Object.fromEntries(
+			['half', 'solid', 'clear', 'stock', 'body'].map((name) => [
+				name,
+				readBackgroundAlpha(requireValue(root.querySelector(`[data-layer="${name}"]`))),
+			]),
+		)
+		expect(alphas).toEqual({ half: 0.5, solid: 1, clear: 0, stock: 0.85, body: 1 })
+		// Control: a detached element resolves no color.
+		expect(() => readBackgroundAlpha(document.createElement('div'))).toThrow(
+			'The resolved background color is not a color',
+		)
+	})
+
+	it('reads the block size a clipping ancestor leaves of a taller element, beside an unclipped one', () => {
+		const root = render(
+			[
+				'<div data-frame style="height: 80px; overflow: hidden">',
+				'<div data-tall style="height: 200px"></div>',
+				'<div data-below style="height: 40px"></div>',
+				'</div>',
+				'<div data-open style="height: 80px"><div data-free style="height: 200px"></div></div>',
+				'<div data-inner style="height: 50px; overflow: hidden"><div data-outer style="height: 20px; margin-top: 60px"></div></div>',
+				'<div data-paint style="height: 80px; contain: paint"><div data-paint-tall style="height: 200px"></div></div>',
+				'<div data-margin style="height: 80px; overflow: clip; overflow-clip-margin: 20px"><div data-margin-tall style="height: 200px"></div></div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const tall = requireValue(root.querySelector('[data-tall]'))
+		expect(tall.getBoundingClientRect().height).toBe(200)
+		expect(readClippedBlock(tall)).toBe(80)
+		// A frame whose overflow stays visible clips by paint containment, and an `overflow: clip` frame
+		// lets its content show as far as its clip margin reaches.
+		expect(readClippedBlock(requireValue(root.querySelector('[data-paint-tall]')))).toBe(80)
+		expect(readClippedBlock(requireValue(root.querySelector('[data-margin-tall]')))).toBe(100)
+		// An element wholly under the frame's edge shows nothing.
+		expect(readClippedBlock(requireValue(root.querySelector('[data-below]')))).toBe(0)
+		expect(readClippedBlock(requireValue(root.querySelector('[data-outer]')))).toBe(0)
+		// Control: a parent that clips nothing leaves the full box.
+		expect(readClippedBlock(requireValue(root.querySelector('[data-free]')))).toBe(200)
+	})
+
+	it('reads one box per rendered line, each at its own edge, beside an element with no text', () => {
+		const root = render(
+			[
+				'<div style="width: 70px; font: 16px monospace">',
+				'<p data-run="start" style="text-align: left">abcdef gh</p>',
+				'<p data-run="center" style="text-align: center">abcdef gh</p>',
+				'<p data-run="end" style="text-align: right">abcdef gh</p>',
+				'<p data-run="empty"></p>',
+				'<p data-run="nested"><span>abcdef gh</span></p>',
+				'<p data-run="icon"><i style="display: inline-block; width: 10px; height: 10px"></i>abcdef gh</p>',
+				'</div>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const read = (name: string): readonly DOMRect[] =>
+			readLineBoxes(requireValue(root.querySelector(`[data-run="${name}"]`)))
+		const edges = (name: string): readonly number[] => read(name).map((box) => box.left)
+		expect(read('start')).toHaveLength(2)
+		// The start run begins both lines at the block's edge; the centered run's shorter line begins
+		// inside it; the end run's lines meet the block's right edge instead.
+		const [first = 0, second = 0] = edges('start')
+		expect(second).toBeCloseTo(first, 1)
+		const [centerFirst = 0, centerSecond = 0] = edges('center')
+		expect(centerSecond).toBeGreaterThan(centerFirst)
+		const rights = read('end').map((box) => box.right)
+		expect(rights[1]).toBeCloseTo(rights[0] ?? 0, 0)
+		// An inline element adds no border box of its own: text inside a span, or beside an icon, still
+		// reads one box per line.
+		expect(read('nested')).toHaveLength(2)
+		expect(read('icon')).toHaveLength(2)
+		// Control: an element with no text has no line.
+		expect(read('empty')).toEqual([])
+	})
+
+	it('collects the Tab stops of a region from a start element, beside a planted scroller and a stop outside', async () => {
+		const root = render(
+			[
+				'<section data-region>',
+				'<h2 data-start tabindex="-1">Heading</h2>',
+				'<button type="button">One</button>',
+				'<button type="button" tabindex="-1">Skipped</button>',
+				'<a href="#two">Two</a>',
+				'<input type="text" aria-label="Three">',
+				'</section>',
+				'<button type="button">After</button>',
+			].join(''),
+		)
+		teardown.add(() => root.remove())
+		const region = requireValue(root.querySelector<HTMLElement>('[data-region]'))
+		const start = requireValue(root.querySelector<HTMLElement>('[data-start]'))
+		expect((await collectTabStops(region, start)).map((stop) => readName(stop))).toEqual([
+			'One',
+			'Two',
+			'Three',
+		])
+		// Control: a planted overflowing box with no focusable child takes focus, so it is a stop.
+		const planted = region.appendChild(document.createElement('div'))
+		planted.setAttribute('style', 'height: 40px; overflow-y: auto')
+		planted.appendChild(document.createElement('div')).setAttribute('style', 'height: 400px')
+		const stops = await collectTabStops(region, start)
+		expect(stops).toContain(planted)
+		expect(stops.at(-1)).toBe(planted)
+		// A start element that cannot take focus is refused.
+		await expect(collectTabStops(region, document.createElement('div'))).rejects.toThrow(
+			'The start element cannot take focus',
+		)
 	})
 })
 

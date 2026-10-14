@@ -53,7 +53,13 @@
 				>Select this page</label
 			>
 		</div>
-		<span class="small me-md-auto" data-accounts-selected>No accounts selected.</span>
+		<div class="col-12 col-md-auto position-relative small me-md-auto">
+			<span class="d-block invisible" aria-hidden="true"
+				>12 accounts selected, 11 hidden by these filters.</span
+			><span class="position-absolute top-0 start-0 w-100" data-accounts-selected
+				>No accounts selected.</span
+			>
+		</div>
 		<button class="btn btn-secondary" type="button" data-accounts-assign disabled>
 			Assign to me
 		</button>
@@ -85,7 +91,7 @@
 		Scroll sideways to compare all columns.
 	</p>
 	<div
-		class="table-responsive border rounded-3"
+		class="table-responsive border rounded-3 svh-50"
 		role="region"
 		aria-label="Customer accounts"
 		aria-describedby="accounts-table-hint"
@@ -106,7 +112,7 @@
 					<th scope="col"><span class="visually-hidden">Selection</span></th>
 					<th scope="col">
 						<button
-							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
 							type="button"
 							data-table-sort="name"
 						>
@@ -118,7 +124,7 @@
 					<th scope="col">Owner</th>
 					<th scope="col" class="text-end">
 						<button
-							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-end"
 							type="button"
 							data-table-sort="value"
 						>
@@ -127,7 +133,7 @@
 					</th>
 					<th scope="col">
 						<button
-							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none"
+							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none text-start"
 							type="button"
 							data-table-sort="contacted"
 						>
@@ -139,13 +145,13 @@
 			</thead>
 			<tbody data-accounts-rows></tbody>
 		</table>
+		<p class="bg-body-tertiary rounded-3 p-3 m-3" data-accounts-empty hidden>
+			No accounts match these filters. Clear the filters to see every account.
+		</p>
 	</div>
-	<p class="bg-body-tertiary rounded-3 p-3 mt-3 mb-0" data-accounts-empty hidden>
-		No accounts match these filters. Clear the filters to see every account.
-	</p>
 	<nav class="mt-3" aria-label="Account pages" data-accounts-pager>
 		<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-			<span class="small" data-accounts-page></span>
+			<span class="col-12 col-sm-auto small" data-accounts-page></span>
 			<div class="d-flex gap-2">
 				<button class="btn btn-secondary" type="button" data-accounts-previous>Previous</button
 				><button class="btn btn-secondary" type="button" data-accounts-next>Next</button>
@@ -389,7 +395,13 @@
 	</div>
 </div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3" data-accounts-notifications>
-	<div class="toast" role="status" aria-live="polite" aria-atomic="true" data-accounts-toast>
+	<div
+		class="toast bg-body"
+		role="status"
+		aria-live="polite"
+		aria-atomic="true"
+		data-accounts-toast
+	>
 		<div class="d-flex">
 			<div class="toast-body text-break" data-accounts-receipt></div>
 			<button

@@ -88,7 +88,16 @@ describe('src core entry', () => {
 			TOKEN_NAMES.veneer.btn.primary.hover.bg,
 		).toEqualTypeOf<'--vn-btn-primary-hover-bg'>()
 		expect(Object.keys(CLASS_NAMES)).toStrictEqual(['bootstrap', 'veneer'])
+		expect(Object.keys(CLASS_NAMES.veneer)).toStrictEqual([
+			'components',
+			'composables',
+			'modifiers',
+			'utilities',
+		])
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
+		expect(CLASS_NAMES.veneer.utilities).toStrictEqual({
+			svh: { '25': 'svh-25', '50': 'svh-50', '75': 'svh-75', '100': 'svh-100' },
+		})
 		expect(CLASS_NAMES.veneer.components.btn.outline.primary).toBe('btn-outline-primary')
 		expect(CLASS_NAMES.veneer.components.btn.close.base).toBe(
 			CLASS_NAMES.bootstrap.components.btn.close.base,

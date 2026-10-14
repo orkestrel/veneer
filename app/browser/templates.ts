@@ -219,8 +219,8 @@ export const RECORDS_TEMPLATE = `
  * The whole window is the Intake host and carries no background utility, because a `bg-*` utility's
  * important declaration would suppress the composable's over tint. The pane bar sits outside the
  * collapsing pane, so Hide list and Show list stay reachable. The polite Files status takes the
- * band's last row and stays the template's one `output`. `Files` swaps the frame between
- * `ratio ratio-21x9` and `vh-100` per axis.
+ * band's last row and stays the template's one `output`. The frame holds `svh-75` on both axes,
+ * so an axis change recreates the splitter without changing its host's block size.
  */
 export const FILES_TEMPLATE = `
 <div class="border rounded-3 shadow-sm" data-vn-intake="files-input">
@@ -247,7 +247,7 @@ export const FILES_TEMPLATE = `
   </div>
   <button type="button" class="btn btn-sm btn-link ms-auto" data-files-reset>Reset</button>
  </div>
- <div class="ratio ratio-21x9" data-files-frame><div class="h-100" data-vn-splitter>
+ <div class="svh-75" data-files-frame><div class="h-100" data-vn-splitter>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break" aria-label="File list">
    <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3"><h2 class="h6 mb-0">Your files</h2><span class="small text-body-secondary" data-files-count>0 files</span></div>
    <div class="text-center py-4" data-files-empty>

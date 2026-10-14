@@ -2431,7 +2431,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		id: 'sizing',
 		title: 'Sizing',
 		group: 'utilities',
-		lead: 'Widths and heights relative to the parent and to the viewport.',
+		lead: "Widths and heights relative to the parent and to the viewport, and Veneer's heights in fractions of the small viewport.",
 	}),
 	Object.freeze({
 		id: 'spacing',
@@ -2541,7 +2541,7 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 ])
 
 /**
- * Routes every Bootstrap registry class to one section, in match order.
+ * Routes every Bootstrap registry class and every Veneer utility class to one section, in match order.
  *
  * @remarks
  * A row matches a name equal to its prefix or followed by a hyphen, and a row with `values` only
@@ -2947,6 +2947,12 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 		title: 'Minimum viewport size',
 	}),
 	Object.freeze({
+		prefix: 'svh',
+		section: 'sizing',
+		template: 'viewport',
+		title: 'Small viewport height',
+	}),
+	Object.freeze({
 		prefix: 'm',
 		section: 'spacing',
 		template: 'margin',
@@ -3155,7 +3161,8 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
  *
  * @remarks
  * A matrix of one of these shapes with no infix column hides its Value column below the `sm`
- * breakpoint, because each specimen already reads its whole class name.
+ * breakpoint, because each specimen already reads its whole class name. The `viewport` matrix has
+ * no Value column, because it heads each bar with its value.
  *
  * @example
  * ```ts
@@ -3175,6 +3182,7 @@ export const NAMED_TEMPLATES: ReadonlySet<Template> = new Set<Template>([
 	'inline',
 	'column',
 	'offset',
+	'viewport',
 ])
 
 /**

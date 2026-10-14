@@ -4379,6 +4379,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			level: 'level' as const,
 		}),
+		utilities: /* @__PURE__ */ Object.freeze({
+			svh: /* @__PURE__ */ Object.freeze({
+				'25': 'svh-25' as const,
+				'50': 'svh-50' as const,
+				'75': 'svh-75' as const,
+				'100': 'svh-100' as const,
+			}),
+		}),
 	}),
 })
 

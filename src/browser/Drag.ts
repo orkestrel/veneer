@@ -41,6 +41,8 @@ export class Drag implements DragInterface {
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#output: HTMLOutputElement
+	#observer: MutationObserver
+	#announced: readonly Element[] | undefined
 	#item: HTMLElement | undefined
 	#indicator: Element | undefined
 	#hover: Drag | undefined
@@ -71,6 +73,9 @@ export class Drag implements DragInterface {
 		this.#output.setAttribute('aria-atomic', 'true')
 		this.#output.setAttribute('aria-label', 'Sort status')
 		element.after(this.#output)
+		const realm = element.ownerDocument.defaultView ?? window
+		this.#observer = new realm.MutationObserver(() => this.#expire())
+		this.#observer.observe(element, { childList: true })
 	}
 
 	/** Returns the sortable-list host. */
@@ -137,6 +142,7 @@ export class Drag implements DragInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#observer.disconnect()
 		this.end()
 		this.#output.remove()
 		this.#unbind()
@@ -145,6 +151,16 @@ export class Drag implements DragInterface {
 
 	#children(): readonly Element[] {
 		return Array.from(this.#element.children)
+	}
+
+	// A sentence counts the children the engine left behind; a later change to them it did not make
+	// leaves the sentence naming a position the list no longer holds.
+	#expire(): void {
+		const announced = this.#announced
+		if (this.destroyed || this.#mutating || announced === undefined || this.#matches(announced))
+			return
+		this.#announced = undefined
+		this.#output.value = ''
 	}
 
 	#resolve(anchor: HTMLElement): DragSession | undefined {
@@ -1028,6 +1044,12 @@ export class Drag implements DragInterface {
 					target.#output.value = label
 						? 'Moved to ' + label + ', ' + position
 						: 'Moved to ' + position
+					target.#announced = target.#children()
+					// The source no longer holds the items its earlier sentence reported.
+					if (target !== this) {
+						this.#output.value = ''
+						this.#announced = undefined
+					}
 				}
 			}
 			this.#item = undefined

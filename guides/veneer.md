@@ -2,6 +2,9 @@
 
 > Bootstrap 5.3.8 contracts on Veneer's own CSS and JavaScript
 
+An agent building an interface with Veneer reads the `enterprise-veneer` skill at
+`skills/enterprise-veneer/SKILL.md` in this repository first.
+
 ## Install
 
 Install the package with npm:
@@ -901,13 +904,22 @@ The `veneer` face of `CLASS_NAMES` names every class a style-rule selector of th
 sheet reacts to. `composables.active` is `active`, which the sortable's line rule reads on an
 `.active` item, and `modifiers.drag` holds one `drag-KEY` variant class for each key of Bootstrap's
 `$theme-colors` map, where `KEY` names that key, so `modifiers.drag.success` is `drag-success`.
+`utilities.svh` holds the `svh-KEY` small viewport heights, so `utilities.svh['75']` is `svh-75`.
 § Styles sheet lists the classes. The `pins every Veneer class leaf to the built styles sheet both ways`
 case pins every `veneer` leaf to the classes the built `./styles` sheet selects, in both
 directions; see the [styles proofs](../tests/src/styles/index.test.ts).
 
 ## Browser entry
 
-The `./browser` entry, imported as `@orkestrel/veneer/browser`, runs Bootstrap 5.3.8's JavaScript contract on Veneer's own engine. A page keeps Bootstrap's markup, classes, and `data-bs-*` attributes, and the engine serves Bootstrap's data API, plugin methods, and `*.bs.*` events without Bootstrap's JavaScript or Popper. The entry's one runtime dependency is `@orkestrel/contract`, which the package uses throughout by the user's ruling of 2026-10-02: the `carries no Bootstrap, Popper, or Vue in the packed browser graph` case reads the module graph of a packed consumer and finds none of those three; see the [distribution proofs](../tests/distribution.test.ts).
+The `./browser` entry, imported as `@orkestrel/veneer/browser`, runs Bootstrap 5.3.8's JavaScript
+contract on Veneer's own engine. A page keeps Bootstrap's markup, classes, and `data-bs-*`
+attributes, and the engine serves Bootstrap's data API, plugin methods, and `*.bs.*` events without
+Bootstrap's JavaScript or Popper. The entry declares `@orkestrel/contract` as a runtime dependency,
+which the package uses throughout by the user's ruling of 2026-10-02, and `@orkestrel/form` and
+`@orkestrel/table`, which the user's ruling of 2026-10-08 added for the native track: the
+`carries no Bootstrap, Popper, or Vue in the packed browser graph` case reads the module graph of a
+packed consumer and finds none of those three; see the
+[distribution proofs](../tests/distribution.test.ts).
 
 The browser entry doesn’t provide Bootstrap’s class statics (`VERSION`, `NAME`, `DATA_KEY`, `EVENT_KEY`, `Default`, and `DefaultType`), mutable global defaults (`Toast.Default` and `Tooltip.Default.allowList`), selector-string constructors, `toggleEnabled` and `isShown` methods, or jQuery interface.
 
@@ -1414,6 +1426,13 @@ a horizontal separator; the caller supplies a bounded container height. A native
 retains its hidden layout. Physical pane placement decides pointer and arrow signs, including
 RTL and reversed flex order. Arbitrary grid replacements and writing modes are outside this contract.
 
+The sheet draws the separator as a divider in the border color along its whole length, with a grip
+of twice the border width in the secondary color across the middle half of that length. The
+separator keeps no fill, so both marks draw over the host's surface and a tinted host, such as an
+Intake window under a file drag, shows through on each side of the divider. See the
+[splitter style proofs](../tests/src/styles/composables/splitter.test.ts), which read the divider
+and the grip under each theme and axis, in forced colors, and over a tinted host.
+
 Unmodified, non-composing arrows operate on the physical axis. Home and End reach the expanded
 bounds. Enter toggles collapse when configured. Collapse keeps the separator reachable and moves
 focus out of the primary only after proposal acceptance, before hiding it. Expansion restores the
@@ -1777,6 +1796,16 @@ Compose `createDragPlugin()` to boot each `[data-vn-drag]` host. Its direct chil
 items. The controller places its owned `output[aria-live="polite"]` element immediately after
 the host, with the accessible name `Sort status`, and removes it on teardown. Before an
 announcement, the controller restores the output to that position if it has moved or been removed.
+A move into another host of the group writes its sentence on the target's output and clears the
+source's output, because the source no longer holds the items its earlier sentence reported; the
+`clears the source output after a move into another host and keeps its own sentence through a reorder`
+case reads both outputs, and a reorder inside one host keeps that host's sentence; see the
+[Drag proofs](../tests/src/browser/Drag.test.ts).
+The controller observes the host's direct children and clears the output when they differ in
+membership or order from the children its last sentence counted, because the sentence then names a
+position the list no longer holds; a re-append of the same nodes in the same order keeps it. The
+`clears a host sentence when its children change outside the engine and keeps it through a same-order re-append`
+case reads the append, the reorder, and the control.
 Use a `ul` or `ol` host with `li` items, or a `div` host with `role="list"` and children with
 `role="listitem"`. The owned output stays outside the item indexes and list ownership.
 Hosts whose `data-vn-drag` values are equal and non-empty form a group, and an item can move
@@ -2449,12 +2478,14 @@ page's sections and actions:
 				<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
 					<div role="listbox" aria-label="Actions">
 						<div role="group" aria-labelledby="actions-recent" data-vn-recent>
-							<div role="presentation" id="actions-recent">Recent</div>
+							<div role="presentation" id="actions-recent"
+								class="small fw-semibold text-body-secondary px-3 pt-2 pb-1">Recent</div>
 						</div>
 						<div role="group" aria-labelledby="actions-sections">
-							<div role="presentation" id="actions-sections">Sections</div>
-							<a role="option" class="dropdown-item" href="#board">Board</a>
-							<button role="option" type="button" class="dropdown-item"
+							<div role="presentation" id="actions-sections"
+								class="small fw-semibold text-body-secondary px-3 pt-2 pb-1">Sections</div>
+							<a role="option" class="dropdown-item ps-4" href="#board">Board</a>
+							<button role="option" type="button" class="dropdown-item ps-4"
 								command="--copy" commandfor="reference">Copy the reference</button>
 						</div>
 					</div>
@@ -2465,6 +2496,15 @@ page's sections and actions:
 	</div>
 </div>
 ```
+
+Set each group label apart from its options: give the label a dropdown header's type in the
+body's secondary ink and indent its options with `ps-4`, as the preceding markup does. A label
+that leads with a `1em` glyph carries `d-flex align-items-center gap-3`, and its options take
+`ps-5`, so each option's text starts under the label's text while the glyph hangs in the item
+inset, as the showcase's Go to draws them. Bootstrap's `dropdown-header` reads
+`--bs-dropdown-header-color`, which the styles sheet keeps at Bootstrap's `$gray-600` on every
+menu without `dropdown-menu-dark` in both color modes, 3.29:1 on the dark menu, so the label
+carries `text-body-secondary` instead.
 
 The palette borrows the live `Modal` on its host through the registry, or constructs one and
 registers it there; `destroy` destroys only a modal the palette constructed. Open and close the
@@ -2563,14 +2603,16 @@ refuses each throw `LISTBOX_ANATOMY`, as the
 The engine renders one `div.dropdown-item[role="option"]` per option of the select, with the
 option's value in `data-vn-value`, and one `[role="group"]` per `optgroup`, labelled by a
 `role="presentation"` element that wears `small fw-semibold text-uppercase text-body-secondary`
-with `px-3 pt-2 pb-1`. An option with `hidden` is left out, and a disabled option or an option of a
-disabled group renders with `aria-disabled="true"`. The engine projects `visually-hidden`,
-`tabindex="-1"`, and `aria-hidden="true"` on the select, removes `hidden` from the input, labels
-the input with the select's `label` elements through `aria-labelledby`, and moves focus that
-reaches the select, from its label or a form summary link, to the input. An attribute observer
-mirrors the select's `aria-invalid`, `aria-describedby`, `required` as `aria-required`, `disabled`,
-and `is-invalid` onto the input. `destroy` removes the rendered options, restores each projected
-attribute and class, and leaves the select's value. The
+with `px-3 pt-2 pb-1`. The engine writes no inset on a grouped option, so a group label starts at
+its options' inset; library gap 44 records the need. See the
+[roadmap's library gaps](../ROADMAP.md). An option with `hidden` is left out, and a disabled option
+or an option of a disabled group renders with `aria-disabled="true"`. The engine projects
+`visually-hidden`, `tabindex="-1"`, and `aria-hidden="true"` on the select, removes `hidden` from
+the input, labels the input with the select's `label` elements through `aria-labelledby`, and moves
+focus that reaches the select, from its label or a form summary link, to the input. An attribute
+observer mirrors the select's `aria-invalid`, `aria-describedby`, `required` as `aria-required`,
+`disabled`, and `is-invalid` onto the input. `destroy` removes the rendered options, restores each
+projected attribute and class, and leaves the select's value. The
 `renders options and groups from the select and rereads on mutation`,
 `mirrors aria-invalid, describedby, required, disabled, and is-invalid onto the input`,
 `focuses the input from the form summary link and a label without touching the field`, and
@@ -2935,24 +2977,26 @@ that every at-rule the sheet writes sits inside an owned layer and that no owned
 
 The sheet holds the following partials:
 
-| Partial                      | Layer         | Rules                                                                                                                     |
-| ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                          |
-| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                            |
-| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                         |
-| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                 |
-| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                         |
-| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                     |
-| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                      |
-| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark |
-| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its grip, its focus outline, and its transparent fill, which takes the host's surface      |
-| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                  |
-| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                 |
+| Partial                      | Layer         | Rules                                                                                                                                         |
+| ---------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `elements/_controls.scss`    | `elements`    | Neutral defaults on admitted individual controls                                                                                              |
+| `components/_tabs.scss`      | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                |
+| `components/_paint.scss`     | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                             |
+| `surfaces/_drag.scss`        | `surfaces`    | The sortable handle's cursor, touch action, and selection                                                                                     |
+| `surfaces/_listbox.scss`     | `surfaces`    | The listbox popup's anchoring, room bound, option cursor, and touch-width targets                                                             |
+| `composables/_drag.scss`     | `composables` | The sortable's dim, insertion line, over tint, and empty-host outline                                                                         |
+| `composables/_intake.scss`   | `composables` | The intake host's over tint and outline while a file drag is over it                                                                          |
+| `composables/_listbox.scss`  | `composables` | The active option's paint in a dropdown menu or list group, the matched-text highlight, and the forced-colors active mark                     |
+| `composables/_splitter.scss` | `composables` | The separator's resize cursor, its full-length divider, its grip, its focus outline, and its transparent fill, which takes the host's surface |
+| `composables/_sort.scss`     | `composables` | The sorted table header's direction mark                                                                                                      |
+| `modifiers/_drag.scss`       | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                     |
+| `utilities/_sizing.scss`     | `utilities`   | The `svh-KEY` heights in fractions of the small viewport height                                                                               |
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
 § Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
-class and its proofs, and § Component paint states the paint tokens and their proofs. Each partial
+class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs, and
+§ Component paint states the paint tokens and their proofs. Each partial
 writes its folder's layer a single time, as the
 `writes the tabs component partial in one components block, beside a planted bootstrap control`
 case, the
@@ -2964,13 +3008,15 @@ case, the `writes the listbox composable partial in one composables block, besid
 case, the `writes the drag composable partial in one composables block, beside a planted bootstrap control`
 case, the
 `writes the sort composable partial in one composables block, beside a planted bootstrap control`
-case, and the
-`writes the drag modifier partial in one modifiers block, beside a planted bootstrap control` case
+case, the
+`writes the drag modifier partial in one modifiers block, beside a planted bootstrap control` case,
+and the
+`writes the sizing utility partial in one utilities block, beside a planted bootstrap control` case
 pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references alone and calls none
 of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
 declarations outside every layer. The `modifiers/_drag.scss` and `components/_paint.scss` partials
-load `src/bootstrap/_maps.scss` for the keys and values of their variant classes, and `_tokens.scss`
-loads it for the keys of its paint tokens. The `elements/_controls.scss` partial reads that
+load `src/bootstrap/_maps.scss` for the keys and values of their variant classes, and
+`_variants.scss` loads it for the keys of its paint tokens. The `elements/_controls.scss` partial reads that
 module's spacer scale and theme-color keys for its component exclusions, and the
 `surfaces/_listbox.scss` partial reads its `md` grid breakpoint for the touch-width option target.
 Every other partial loads nothing from `src/bootstrap`. A partial reads the
@@ -3079,6 +3125,69 @@ the incoming pane's opacity transition, and the
 case reads the scrolling pane's width; see the
 [tabs proofs](../tests/src/styles/components/tabs.test.ts).
 
+### Viewport heights
+
+Add an `svh-KEY` class to give an element a fixed height in a fraction of the small viewport
+height, the height a mobile browser leaves while it shows its toolbars, where `KEY` is 25, 50,
+75, or 100. The `utilities/_sizing.scss` partial writes the classes in the `utilities` layer
+with one `@each` over its `$viewport-heights` map, as the following table lists:
+
+| Class     | Layer       | Sets `height` to |
+| --------- | ----------- | ---------------- |
+| `svh-25`  | `utilities` | `25svh`          |
+| `svh-50`  | `utilities` | `50svh`          |
+| `svh-75`  | `utilities` | `75svh`          |
+| `svh-100` | `utilities` | `100svh`         |
+
+Put one on a region whose item count, folder, or tab changes, and Bootstrap's
+`overflow-y-auto` on the part that scrolls, so the region keeps one height at every count. The
+small viewport doesn't change while a toolbar shows or hides, so the region fits the visible
+area and keeps its size while the page scrolls; Bootstrap's `vh-100` reads the large viewport,
+which runs under a toolbar that shows. The classes declare normal values, so they win over a
+Bootstrap component's height by layer order. A Bootstrap height utility on the same element,
+such as `h-100`, wins over them, because Bootstrap writes each utility `!important` outside
+every layer, so don't pair an `svh-KEY` class with an `h-*` class. The
+`CLASS_NAMES.veneer.utilities.svh` group names the classes. A dropdown, tooltip, or popover
+inside such a region escapes its overflow, because the engine's `Placement` positions the
+panel `fixed`.
+
+Hold a side-by-side window at one height with the following markup, where the side columns
+hold `offcanvas-lg` drawers:
+
+```text
+<div class="row g-0 flex-lg-nowrap svh-75">
+	<div class="col-lg-3 border-end d-flex flex-column">
+		<div class="offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto" id="folders"></div>
+	</div>
+	<section class="col-lg-4 h-100 d-flex flex-column">
+		<div class="px-3 pt-3 pb-2 border-bottom"><h2 class="h6 mb-1">Inbox</h2></div>
+		<div class="flex-grow-1 overflow-y-auto"></div>
+	</section>
+	<div class="col-lg-5 border-start d-flex flex-column">
+		<div class="offcanvas-lg offcanvas-end flex-grow-1 overflow-y-auto" id="reader"></div>
+	</div>
+</div>
+```
+
+Below `lg` each drawer is fixed, so its column lays out zero tall, and `h-100` holds the middle
+column at the row's height. The divider between the list and the reader is the reader column's
+`border-start`, which draws from `lg` only because that column has no height below it; a
+`border-end` on the list section would draw a second edge against the frame's own border. From
+`lg`, `flex-lg-nowrap` keeps the columns on one flex line exactly as tall as the row, so a pane
+taller than the row scrolls inside it; a wrapping row sizes its line to the tallest pane and
+overflows. Each scroller is the flex item that shrinks, because a scroll container's automatic
+minimum size is zero. The proofs run in desktop Chromium, which has no dynamic toolbar, so they
+read `svh` equal to `vh`; no device reading of a toolbar change exists. The
+`writes the sizing utility partial in one utilities block, beside a planted bootstrap control`,
+`sizes each svh class to its fraction of the viewport height at 1280 × 800 and 390 × 844, beside an unclassed control`,
+`yields to a Bootstrap height utility and an unlayered rule and wins over a Bootstrap component height`,
+and
+`holds a side-by-side window at its svh height from lg while one pane outgrows it, where a wrapping row grows with that pane`
+cases pin the layer, the heights, the cascade, and the window; see the
+[sizing proofs](../tests/src/styles/utilities/sizing.test.ts). The
+`lists every small viewport height class in map order` case reads the table against the
+registry; see the [guide proofs](../tests/guides.test.ts).
+
 ### Component paint
 
 Bootstrap compiles the colors of its variants and of its control states into the component rules
@@ -3086,7 +3195,7 @@ as literal values: `.btn-primary` sets `--bs-btn-hover-bg` to `#0b5ed7`, and `.f
 sets `border-color` to `#86b7fe`. A root token reaches none of those values. The
 `components/_paint.scss` partial points each of them at a token in the `components` layer: at
 `var(--bs-KEY)` where Bootstrap's value equals a root token, and at a `--vn-*` paint token where it
-doesn't. The `_tokens.scss` partial declares the paint tokens on `:where(:root)` in the `theme`
+doesn't. The `_defaults.scss` partial declares the paint tokens on `:where(:root)` in the `theme`
 layer, each equal to the value Bootstrap 5.3.8 compiles, so with no theme pack every component
 renders as Bootstrap renders it in light and dark. A theme pack retunes the tokens, and the
 components follow.
@@ -3144,12 +3253,12 @@ Bootstrap property each one feeds and its default; every key carries the same to
 | `--vn-form-focus-border`         | The focused control border                                      | `#86b7fe`      |
 | `--vn-form-range-active-bg`      | The pressed range thumb                                         | `#b6d4fe`      |
 
-The `_tokens.scss` partial holds Bootstrap's eight fills, their inks, and its hover, press, and
-table amounts as Sass data, and it computes every default with the `_mixins.scss` functions a pack
-uses, so one arithmetic derives both. The `$defaults` switch in `_mixins.scss` gates the root block;
-the themes barrel sets it to `false`, so the themes sheet carries no root. A theme-color key that
-`_tokens.scss` holds no Bootstrap data for refuses the compile with the message
-`tokens.$variants holds no KEY key`. The `TOKEN_NAMES.veneer.btn`, `TOKEN_NAMES.veneer.table`, and
+The `_variants.scss` partial holds Bootstrap's eight fills, their inks, and its hover, press, and
+table amounts as Sass data, and `_defaults.scss` computes every default from it with the
+`_mixins.scss` functions a pack uses, so one arithmetic derives both. Only the styles barrel loads
+`_defaults.scss`, and `_tokens.scss` declares only the shared layer order, so the themes sheet
+carries no root. A theme-color key that `_variants.scss` holds no Bootstrap data for refuses the
+compile with the message `variants.$variants holds no KEY key`. The `TOKEN_NAMES.veneer.btn`, `TOKEN_NAMES.veneer.table`, and
 `TOKEN_NAMES.veneer.form` groups name the tokens, and every class the partial selects sits under
 `CLASS_NAMES.veneer.components` at the key path it holds under `CLASS_NAMES.bootstrap.components`.
 
@@ -3167,9 +3276,10 @@ Chromium computes no style for a range thumb pseudo-element, so the state case r
 rules where the sheet declares them. The `pins every Veneer token leaf to the built styles sheet both ways`
 case pins the paint tokens to the one `:where(:root)` site, and the
 `declares Bootstrap component properties only in the components layer under registered classes and never a Bootstrap root name, beside planted controls`
-case pins every other property the sheet declares. The `emits the paint roots only while the switch is on`
-and `refuses a theme-color key the paint defaults hold no Bootstrap data for` cases pin the switch
-and the refusal; see the [conformance proofs](../tests/conformance.test.ts).
+case pins every other property the sheet declares. The
+`emits the paint roots from the defaults partial alone, so the themes sheet carries none` and
+`refuses a theme-color key the paint defaults hold no Bootstrap data for` cases pin the roots and
+the refusal; see the [conformance proofs](../tests/conformance.test.ts).
 
 ### Element-local control defaults
 
@@ -3541,9 +3651,11 @@ navigation. `createGoTo(document, groups, sections)` builds it from the groups a
 shell appends it after the footer as `div#go-to.modal[data-vn-palette]` without `fade`, with a
 `modal-dialog-scrollable` dialog, a visually hidden `Go to` title, and the search field beside the
 close button. The list is a static `dropdown-menu position-static d-block w-100 border-0 rounded-0`
-frame: an empty `[data-vn-recent]` Recent group, then one group per Contents group, labelled with
-the Contents label classes and icon, then the `No matching sections` empty row. Each option is an
-`a.dropdown-item.text-wrap[role="option"]` linking to its section, with the section's hint on a
+frame: an empty `[data-vn-recent]` Recent group labelled with the `clock-history` icon, then one
+group per Contents group, labelled with the Contents label's type classes and icon, the icon set
+`gap-3` from the title, then the `No matching sections` empty row. Each option is an
+`a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts under
+its group label's text while the label's icon hangs in the item inset, with the section's hint on a
 `span.d-block.small` line, so its text equals its Contents link's text. The field declares
 `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
 
@@ -3566,7 +3678,10 @@ start, such as Back, Forward, or a typed hash, dismisses it before the arriving 
 as the `dismisses Go to on Back before focusing the arriving page heading` case reads. The
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`
 case reads its anatomy against the Contents; see the
-[factory proofs](../tests/app/browser/factories.test.ts).
+[factory proofs](../tests/app/browser/factories.test.ts). The
+`starts each Go to option under its group label text with the label glyph in the gutter at %i`
+case reads that alignment at 1280 and 390 px before and after a Recent pick; see the
+[Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 The Dispatch page's own app bar carries a Switch to menu, a Bootstrap dropdown that links to Mail,
 Accounts, and Article; it is page content, not the shell's palette, and its name keeps the two
@@ -3719,10 +3834,10 @@ active dragging disable them through that same path. Reset clears attachments an
 expanded 45% ratio. During a captured drag, Reset destroys and recreates the application-owned
 splitter on the same axis before restoring the empty list and Add files focus, and a late release
 from the retired capture changes no pane state, as the
-`%s retires native capture without late movement or completion` case reads. The frame is
-`ratio ratio-21x9` from `md`; below it the engine's vertical option stacks the panes in a `vh-100`
-frame. `Files` swaps the frame's classes only between the splitter's teardown and recreation,
-because a host extent change cancels a live gesture. Media-query changes recreate only the
+`%s retires native capture without late movement or completion` case reads. The frame is `svh-75`
+at every width, and below `md` the engine's vertical option stacks the panes in it. A host extent
+change cancels a live gesture, and neither a width change nor a mobile toolbar changes that frame's
+block size, so an axis change recreates only the splitter. Media-query changes recreate only the
 splitter, preserve its last expanded ratio and collapse state, and retain attachments, selection,
 and input focus, as the
 `preserves expanded ratio, collapse, entries, and input focus across physical axes and hidden navigation`
@@ -3735,10 +3850,16 @@ ownership. See the [Files proofs](../tests/app/browser/Files.test.ts).
 Workspace at `#workspace` composes `@orkestrel/workspace` saved text and a Form draft for one page
 session through the app-private Documents class, and starts with release-notes.txt,
 accessibility-checklist.txt, and handoff.txt. It is one editor window, `border rounded-3 shadow-sm`
-on `row g-0`. The rail, `col-12 col-lg-4 col-xl-3`, holds the Documents heading with New, Find in
-saved text with its help, the results line with Clear, and the document `list-group` in page flow
-with no height cap. An `hr.d-lg-none` separates the rail from the editor below `lg`, and a
-`vr.d-none.d-lg-block` from `lg`. The editor's title bar holds the document name, a pill reading
+around a `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row that keeps one
+height at every document count and through Expand. The rail,
+`col-12 col-lg-4 col-xl-3 overflow-y-auto`, holds the Documents heading with New, Find in saved
+text with its help, the results line with Clear, and the document `list-group`. From `lg` the rail
+and the `col-12 col-lg overflow-y-auto` editor each scroll inside the window; below `lg` the row
+scrolls the stacked pair as one, and `align-content-start` packs it at the row's top. The
+`holds the Workspace window at one height for zero, three, and many documents and through Expand at %s`
+case reads it; see the [Documents proofs](../tests/app/browser/Documents.test.ts). An
+`hr.d-lg-none` separates the rail from the editor below `lg`, and a `vr.d-none.d-lg-block` from
+`lg`. The editor's title bar holds the document name, a pill reading
 Saved, Unsaved, or Saving in its subtle color pair, and Rename and Remove as link buttons; the
 commit row holds Save and Discard with the Workspace status on the next line; then the Document text
 label with Expand or Reduce over the textarea. New is `btn-secondary` while documents exist and
@@ -3797,7 +3918,16 @@ case reads the declaration; see the [constant proofs](../tests/app/browser/const
 frames; see the [factory proofs](../tests/app/browser/factories.test.ts).
 
 Each app bar sits on `bg-body-tertiary border-bottom rounded-top-3` and lays its controls out on the
-same column classes as the body below it, so its content edges align with the body's columns. A
+same column classes as the body below it, so its content edges align with the body's columns. The
+`aligns the Mail bar controls with the window columns within one pixel at $width × $height`,
+`aligns the Dispatch bar controls with the window columns within one pixel at $width × $height`,
+`aligns the Accounts bar controls with the table region within one pixel at $width × $height`, and
+`aligns the Article bar controls with the body content edges within one pixel at $width × $height`
+cases read those edges at 1280 and 390 px wide, each against a control whose extra column padding
+moves the controls off them; see the [Mail proofs](../tests/app/browser/Mail.test.ts), the
+[Dispatch proofs](../tests/app/browser/Dispatch.test.ts), the
+[Accounts proofs](../tests/app/browser/Accounts.test.ts), and the
+[Article proofs](../tests/app/browser/Article.test.ts). A
 copy button's result goes to the `output` that follows it: the copier reports on the host its
 button names, and `Showcase` finds the button that names that host and writes `Copied` or the
 failure reason into that button's next sibling, as the
@@ -3806,15 +3936,16 @@ reads; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 Dispatch runs Offcanvas, Tab, Tooltip, Dropdown, Toast, Table with `createVeneerTable`, Relative
 time, and Copy over the sample shipments. Its sidebar is an `offcanvas-lg offcanvas-start` panel
-whose `list-group` tabs, Overview, Shipments, and Exceptions, switch the panes of a
-`tab-content level` container, so the container keeps the tallest pane's height. Below `lg` Menu
-opens the sidebar as a drawer, and choosing a tab or a view closes the drawer and returns focus to
-Menu. Saved views, a collapse, offers Delayed, Due today, and All, each of which sets the shipment
-filters and opens Shipments. Overview reprices its four metric cards for the chosen Period,
-explains each metric in a tooltip on a glyph-only info button, and shows each change as a worded
-subtle badge. Route performance reads each route's on-time percentage as text in a
-`table table-sm` with an On target, Watch, or Behind badge in place of a progress bar (library gap
-11), and Activity writes relative times. Shipments searches tracking numbers and destinations,
+whose `list-group` tabs, Overview, Shipments, and Exceptions, switch the panes of a `tab-content`
+that scrolls under the pinned Dispatch status inside a `row g-0 flex-lg-nowrap svh-75` window, so
+the frame keeps one height at every tab, saved view, and count, and a tab switch or a saved view
+opens the panes at their top. Below `lg` Menu opens the sidebar as a drawer, and choosing a tab or
+a view closes the drawer and returns focus to Menu. Saved views, a collapse, offers Delayed, Due
+today, and All, each of which sets the shipment filters and opens Shipments. Overview reprices its
+four metric cards for the chosen Period, explains each metric in a tooltip on a glyph-only info
+button, and shows each change as a worded subtle badge. Route performance reads each route's
+on-time percentage as text in a `table table-sm` with an On target, Watch, or Behind badge in place
+of a progress bar (library gap 11), and Activity writes relative times. Shipments searches tracking numbers and destinations,
 filters by status, sorts Destination, Ship by, and ETA, keeps its selection across pages, and pages
 five rows at a time; Clear empties the filters and returns focus to the search. Mark delivered, in
 the bulk strip and in each row's Actions menu, sets the chosen shipments to Delivered and shows a
@@ -3822,7 +3953,7 @@ toast with Undo that restores their previous status, and each row's Copy writes 
 and reports beside itself. Exceptions lists each open exception as a warning alert with Resolve,
 which removes it and adds an Activity entry. The polite Dispatch status reports each change. The
 `applies each saved view and reaches Mail through Switch to`,
-`keeps the level container at its tallest pane when the active tab changes at 1280`,
+`holds the Dispatch window at one height across tabs, saved views, and resolved exceptions at $width × $height and opens each pane at its top`,
 `reprices every period metric while route performance stays fixed`,
 `filters and pages shipments while retaining selection outside the visible page`,
 `copies only beside its row and marks a delivery through Actions with Undo`, and
@@ -3832,7 +3963,12 @@ which removes it and adds an Activity entry. The polite Dispatch status reports 
 Mail runs `createOffcanvas` for its folders and reader, Dropdown, `createModal` for Compose,
 `createAutocomplete` for the To field, Toast, Form with `createVeneerForm`, Relative time, and Copy
 over the sample messages. The Inbox, Flagged, Sent, and Archive folders carry derived unread badges
-in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The app bar's search
+in an `offcanvas-lg offcanvas-start` panel that Folders opens below `lg`. The folders, the list, and
+the reader share one `row g-0 flex-lg-nowrap svh-75` window from `lg`, and the list fills it below
+`lg`, where the folders and the reader are drawers; each scrolls inside it, so no folder, search, or
+message moves the frame. The folder name and the results line share one block above the list's
+scroller, a folder or a query opens the list at its first message, and another message opens the
+reader at its top, while Flag and Mark as unread keep the reader where it was. The app bar's search
 filters the current folder by sender, address, subject, and body, and the results line reports the
 count or that nothing matches, with Clear. Choosing a message marks it read and shows it in the
 `offcanvas-lg offcanvas-end` reader, a drawer below `lg` that returns focus to the message when it
@@ -3848,6 +3984,7 @@ word in any order, counts the matches in a polite sentence, writes a picked addr
 the form validates, admits any other address, opens under the field at its width, and closes on the
 first Escape before the dialog closes on the next. The
 `hides reader actions until selection and filters the named query within each folder`,
+`holds the Mail panes at one window height across folders, searches, and messages at $width × $height, each pane scrolling inside`,
 `copies beside the tracking row and files a message with Archive and Undo`,
 `flags, unflags, marks unread, and moves an archived message through More actions`,
 `prefills Reply, clears Cancel, validates all required fields, and sends a fresh message`,
@@ -3863,13 +4000,24 @@ Find account, and Owner filter the table, and Clear empties all three; the table
 Annual value, and Last contact, selects across pages, and pages through Previous and Next. Assign to
 me sets each selected account's owner to Dana Ortiz, and Move sets its stage. The polite Accounts
 status reports each change and how many changed accounts the filters no longer show, in a row an
-`invisible` sizer holds at the longest sentence. Each row's Open shows the account in an
+`invisible` sizer holds at the longest sentence, and the selection summary above it holds its
+longest sentence the same way, down to 320 px. The table region,
+`table-responsive border rounded-3 svh-50`, holds the no-match sentence and scrolls on both axes,
+so no stage, filter, or page moves the pager, and a page, filter, or sort change opens the rows at
+their top. Each row draws its rule above its cells (`border-top border-bottom-0`), so a stage
+shorter than the region ends on its last row and the region's own border is the only bottom edge,
+and the Account and Last contact sort buttons carry the `text-start` class and the Annual value
+button the `text-end` class, so a header that wraps keeps its lines on its cells' edge; the
+`draws a rule under every account row but the last, so the region border is the only bottom edge at $width × $height`
+and `sets every sortable header on the edge of its column cells at $width × $height, wrapped or not`
+cases read both. Each row's Open shows the account in an
 `offcanvas offcanvas-end` drawer whose Overview, Contacts, and Activity tabs share a
 `tab-content level` height; Edit hands the account to the editor dialog, and New opens it empty.
 The editor validates a Name of up to 80 characters that no other account uses and an Annual value
 in whole dollars of 0 or more. Save writes through the Form into the Table, shows a receipt toast,
 and reports the page that holds the account or that the filters hide it. The
 `filters by name and owner, clears the empty result, and reserves the status sentence at 390`,
+`holds the accounts table region at one height across stages, pages, and an empty search at $width × $height`,
 `moves a selected proposal to Contract while an unselected account stays in Proposal`,
 `opens detail tabs at a level height and saves an invalid editor through the Form`, and
 `creates an account on its destination page and discards a canceled draft` cases drive it; see the
@@ -3895,7 +4043,8 @@ starts an empty form. The
 
 Sign in runs Tab, Button, Collapse, and Form with `createVeneerForm`, and `Access` checks the
 password through Web Crypto: it derives a PBKDF2 digest from the pinned `ACCESS_PARAMETERS` and
-compares it in constant time while the submit button is busy and its spinner shows. An unknown
+compares it in constant time while the form is `aria-busy`, the submit button is busy, and its
+spinner shows. An unknown
 email pays for the same derivation, so timing tells nothing. The sample account alert shows the
 email and the password, and Fill writes both through the form document, so the binding paints the
 fields and the draft turns dirty, then focuses Sign in. The password control carries no `name`,
@@ -3910,19 +4059,26 @@ returns to Sign in with the email filled. Both tab panes share a `tab-content le
 a URL, storage, a log, or a capture. The
 `fills the sample through the Form, focuses Sign in, accepts the check, and signs out`,
 `refuses an incorrect check without exposing the entered value`,
+`marks the Sign in form, its button, and its spinner busy during a check and clears all three on refusal and acceptance`,
+`cancels a check the person leaves, says so on return, and keeps the form ready to sign in again`,
+`refuses the check without Web Crypto, keeps the form editable, and checks again when Web Crypto returns`,
 `toggles Show and Hide while leaving Email as a text field`, and
 `keeps access panes level, validates Create, and returns a created account to Sign in` cases drive
 it; see the [Access proofs](../tests/app/browser/Access.test.ts).
 
 Article runs Scrollspy, Popover, Relative time, Copy, and Fullscreen through the shared scope's
 plugins. The article body spies on `#article-toc`, a `list-group` table of contents in the
-`sticky-lg-top pt-5` wrapper of the `col-lg-4` aside, so from `lg` the contents stick below the
-banner and mark the section in view; below `lg` an inline contents list leads the article.
-Footnotes are popovers that stay open until their own trigger, Escape, or a click elsewhere closes
-them, and a close that arrives while one is still opening hides it when the opening ends. Full
-screen shows the carrier event figure on its own. The snippet's Copy and the Share card's Copy each
-report beside themselves, and `Article` writes the page's own `#article` address into the Share
-card on mount and on every arrival. The `keeps the stuck table of contents below the banner at 1280`,
+`sticky-lg-top pt-lg-5` wrapper of the `col-lg-4 mt-lg-0` aside, so from `lg` the contents start
+level with the article at rest, stick below the banner, and mark the section in view; below `lg` an
+inline contents list leads the article and the aside adds nothing above the tools beyond the row
+gutter. Footnotes are popovers that stay open until their own trigger, Escape, or a click
+elsewhere closes them, and a close that arrives while one is still opening hides it when the
+opening ends. Full screen shows the carrier event figure on its own. The snippet's Copy and the
+Share card's Copy each report beside themselves, and `Article` writes the page's own `#article`
+address into the Share card on mount and on every arrival. The
+`keeps the stuck table of contents below the banner at 1280`,
+`starts the table of contents level with the article at rest from lg`,
+`adds nothing above the tools beyond the row gutter below lg`,
 `dismisses footnotes with Escape, another footnote, and an outside click`,
 `writes each Copy result only beside the button that requested it`, and
 `reaches Related reading and keeps the quote caption secondary` cases drive it; see the
@@ -3936,6 +4092,14 @@ never reads like a credential. Checkbox, radio, file, submit, image, reset, and 
 none. The `declares autocomplete only on applicable fields across the mounted app` case censuses
 the mounted app with a planted bare field as its control; see the
 [Showcase proofs](../tests/app/browser/Showcase.test.ts).
+
+Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,
+so a shown toast covers an open overlay's controls. Mail and Accounts hide their toast before they
+show a reader or detail drawer, and at 390 px the Accounts save toast covers the pager until it
+hides (library gap 24). The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
+Bootstrap's toast surface resolves to an alpha of 0.85 and lets the footer and the pager show
+through its text; the Dispatch, Mail, and Accounts proofs read the resolved background alpha at 1
+with the class and below 1 without it, and the reference toasts keep Bootstrap's surface.
 
 ### Lifecycle and continuity
 
@@ -3977,7 +4141,8 @@ with its breadcrumb, carries its "On this page" strip when it holds two or more 
 with its previous and next neighbor cards.
 
 Paired specimen cards in one grid row share one height, because each column carries the `d-flex`
-class and each figure the `flex-fill` class. The
+class and each figure the `flex-fill` class, except in the Sizing section, whose grid aligns its
+cards to the top beside the Small viewport height matrix, as Specimen geometry states. The
 `%s shows every class it owns and only admitted classes` case reads every specimen figure's
 `card flex-fill mb-0` classes inside a `col d-flex` column; see the
 [section proofs](../tests/app/browser/sections/integration.test.ts).
@@ -4000,7 +4165,14 @@ body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes
 Every specimen stays inside its figure. Sizing percentage bars use an unclipped `ratio-21x9` frame,
 whose definite width and height bound their percentages, so each bar reads its parent percentage;
 see the [factory proofs](../tests/app/browser/factories.test.ts). Specimens sized to the viewport
-retain clipping to fit inside the figure. Carousel images write `d-block w-100`. Percentage offsets
+retain clipping to fit inside the figure, except the Small viewport height matrix: a fraction of
+the viewport only differs from its neighbors where the bars stand beside each other in a row as
+tall as the viewport, so the `createViewport` function heads each bar with its value, sits the
+bars on one baseline in one body row, and lets the Sizing grid align its cards to the top so the
+Minimum viewport size card keeps its own height. The
+`stands each Veneer viewport height at its own fraction of the viewport and leaves the card beside it at the height of its rows at $width × $height`
+case reads each bar's visible height against the viewport at 1280 × 800 and 390 × 844, beside a
+bar in a clipped frame that reads the frame's height for every fraction. Carousel images write `d-block w-100`. Percentage offsets
 retain Bootstrap's anchor and transform geometry; padding gives markers at an outside edge room
 inside their figure. The following table names the spelling each layout intent uses:
 
@@ -4034,8 +4206,10 @@ loses `z-0`; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 
 ### Class coverage
 
-The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name to
-one section. A row matches a name equal to its prefix or followed by a hyphen, and a row with
+The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name and
+each `CLASS_NAMES.veneer.utilities` name to one section; the Sizing section's
+`Small viewport height` matrix shows the `svh-KEY` classes. A row matches a name equal to its
+prefix or followed by a hyphen, and a row with
 `values` only the names whose value it lists. The first matching row owns the name, so a narrower
 row such as `btn-check` precedes `btn`. A row with a template generates its family as a matrix
 titled for one concept, such as Border widths, Border sides, or Text alignment: one figure holding
@@ -4057,20 +4231,22 @@ has no note field; explanatory content belongs to the retained fragments. See th
 
 The following cases pin the coverage:
 
-- The `routes every registry leaf to a first-matching row` case reads every registry name, each
-  with an owner, and a planted unknown name without one. The
+- The `routes every registry leaf to a first-matching row` case reads every Bootstrap registry name
+  and every Veneer utility, each with an owner, and a planted unknown name without one. The
   `gives every row at least one leaf it wins` case refuses a dead prefix and a row that a broader
   row shadows; see the [constant proofs](../tests/app/browser/constants.test.ts).
 - The `%s shows every class it owns and only admitted classes` case renders each section and finds
   every name it owns, no class outside the registry, the `UNDECLARED_CLASS_NAMES.slide` marker,
-  and the icon tokens, no `style` attribute, and no `hidden` attribute. The
-  `reports a removed owned class, a planted class, a style attribute, and a hidden element` case is
-  its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
+  and the icon tokens, no `style` attribute, and no `hidden` attribute except the Combobox host's
+  progressive text input, which the engine reveals at init; the Combobox section holds exactly one.
+  The `reports a removed owned class, a planted class, a style attribute, and a hidden element`
+  case is its control; see the [section proofs](../tests/app/browser/sections/integration.test.ts).
 - The matrix case reads the class tokens of the complete mounted population, pages included, equal
-  to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY` and `level` classes,
-  plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted census fixture
-  as the control. At rest the one `style` attribute on the page is Splitter's `--vn-splitter-size`
-  on the Files host; see the [browser journeys](../tests/app/browser/integration.test.ts).
+  to the `CLASS_NAMES` registry, Bootstrap's names and Veneer's `drag-KEY`, `level`, and `svh-KEY`
+  classes, plus the `UNDECLARED_CLASS_NAMES.slide` marker and the icon tokens, with a planted
+  census fixture as the control. At rest the one `style` attribute on the page is Splitter's
+  `--vn-splitter-size` on the Files host; see the
+  [browser journeys](../tests/app/browser/integration.test.ts).
 
 The page places Bootstrap Icons where Bootstrap's documentation shows them in components: icon
 links, alerts, buttons, nav and list group items, input group text, toasts, breadcrumbs, and cards.
@@ -4501,17 +4677,42 @@ immediately after the assertion that proves its condition. A whole-page capture 
 area from 992 px becomes a section capture, because the viewport-high rail lets no whole-page
 frame settle there. Other frames that grow with capture staging use their screen region:
 
-- At 390 px: Overview descendant arrival; Board selection, group movement, and screen;
-  Dispatch Shipments and Undo; Workspace clean, dirty, saved, empty search, recovered, and
-  expanded; Records selected, reviewed, and Undo; Launch annual; Article contents and copy;
-  Sign in invalid, refused, accepted, and created; Accounts detail, invalid editor, and saved;
-  and Files empty.
-- At both declared widths: Workspace rename collision and Launch Contact sales thanks.
-- At 1280 px: Article arrival.
+- At 390 px: Board selection, group movement, and screen, where the screen frames the main region
+  around the Board; Dispatch Shipments and Undo; Workspace clean, dirty, saved, empty search,
+  recovered, and expanded; Records selected, reviewed, and Undo; Launch annual; Sign in invalid,
+  refused, accepted, and created; Accounts detail, invalid editor, and saved; and Files empty.
+- At both declared widths: Overview descendant arrival, Workspace rename collision, and Launch
+  Contact sales thanks.
 - At 320 px: the separate Files reading capture.
 
-Contents filtered and empty capture the visible panel. Capture staging must preserve the
-declared viewport's height for Files' frame and Article's desktop spacer, then restore it.
+Contents filtered and empty capture the visible panel. Capture staging holds every rendered
+`vh-100` and `svh-KEY` frame at its height in the declared viewport, the Files frame, the Mail,
+Dispatch, and Workspace windows, the Accounts table region, and the Sizing specimens among them,
+then restores it, as the
+`holds every rendered vh-100 and svh frame at its measured height through a capture viewport change and restores each style attribute, beside an unheld inline control`
+case reads; see the [setup proofs](../tests/setupBrowser.test.ts).
+A frame inside a clipping scroller opens that scroller for the shot, and its element then paints
+the opaque surface it sits on and rises above the content that follows it, so the footer cannot
+show through the Contents index; the
+`paints the framed element with the surface behind it while its clipping ancestor opens, beside an unclipped control`
+case reads the shot's pixels. A whole-page frame starts at the page top at the document's
+height, as the
+`frames a whole page from its top at the document height and leaves no frame behind, beside an uncaptured control`
+case reads, and a placement that rejects restores every borrowed style.
+The three Article states frame the viewport a person has: a transparent box fixed over the
+viewport, so the capture stages no taller pane and the page keeps its scroll. A whole-page frame
+restages a viewport as tall as the page at the page top, where the Scrollspy band rereads and the
+contents stop marking the section in view. The page keeps the `vh-100` spacer that lets the last
+section reach the band, so from `lg` a reader who scrolls to the article end, or follows Lessons,
+meets the spacer as a viewport-tall blank band under the last paragraph until library gap 22
+lands, and no capture state frames the article end. The viewport frames show the contents mark:
+nothing on arrival, Handover after following its link, and Timeline after a copy. The
+`frames the viewport a person has at the scroll the page keeps and leaves no frame behind, beside a whole-page frame and an uncaptured control`
+and
+`stages no taller viewport and keeps the scroll for a viewport frame, beside the whole-page frame that restages both`
+cases read the frame and the staging; see the [setup proofs](../tests/setupBrowser.test.ts).
+Each descendant arrival frames what its entry names: the Overview region, the Overlays figure that
+holds the closed modal's opener, or the whole screen at the closed editor entry.
 Screen section captures also reserve scroll clearance below the sticky banner so their headings
 remain visible; that temporary margin is restored after capture.
 Whole-page captures remain where they settle. The following table lists the states and the
@@ -4520,20 +4721,20 @@ journey that places each:
 | State                                                                                                                                                                                                                                          | Element captured                                                                                                                                                              | Placed by                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | `arrival`, `overview-stack`, and `page-footer`                                                                                                                                                                                                 | The complete Overview screen before Contents opens, the How this page is built plates, and the `contentinfo` footer                                                           | J1                          |
-| `overview-descendant`, `modal-descendant`, and `editor-descendant`                                                                                                                                                                             | Complete screens at the Overview heading and closed modal or editor entries, with focus on the body                                                                           | Descendant arrival          |
+| `overview-descendant`, `modal-descendant`, and `editor-descendant`                                                                                                                                                                             | The Overview region at its heading, the Overlays figure that holds the closed modal's opener, and the complete screen at the closed editor entry, with focus on the body      | Descendant arrival          |
 | `contents-drawer` and `contents-index`                                                                                                                                                                                                         | The open Contents panel, the drawer under `lg` and the rail from `lg`, and its rendered navigation                                                                            | J1                          |
 | `contents-current`                                                                                                                                                                                                                             | Buttons with its current Contents link, at 1280 and 390 px                                                                                                                    | Rail journey                |
-| `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                            | The navigation filtered by `panes`, the no-results sentence, and the first match focused after Enter at 390 px only                                                           | Contents journey            |
+| `contents-filtered`, `contents-empty`, and `contents-first-focused`                                                                                                                                                                            | The navigation filtered by `panes`, where Files is the one match, the no-results sentence, and the first match focused after Enter at 390 px only                             | Contents journey            |
 | `go-to-open`, `go-to-filtered`, `go-to-empty`, and `go-to-recent`                                                                                                                                                                              | The Go to palette on a blank query, filtered with painted matches, with no match, and with its Recent group                                                                   | Go to journey               |
 | Each section id, such as `containers`                                                                                                                                                                                                          | The section region                                                                                                                                                            | J3                          |
 | `reference-anchor`                                                                                                                                                                                                                             | Buttons after its Outline variants strip link                                                                                                                                 | J3                          |
 | `reference-composition`                                                                                                                                                                                                                        | The complete Reference index screen                                                                                                                                           | J3                          |
-| `utility-screen` and `form-controls-screen`                                                                                                                                                                                                    | The Display section and the edited Form controls section                                                                                                                      | J3                          |
+| `form-controls-screen`                                                                                                                                                                                                                         | The edited Form controls section                                                                                                                                              | J3                          |
 | `overlay-screen`                                                                                                                                                                                                                               | The Tooltips section with a live tooltip                                                                                                                                      | Style isolation             |
 | `autocomplete-open` and `autocomplete-folded`                                                                                                                                                                                                  | The Autocomplete specimen's suggestions open, and narrowed by a folded spelling                                                                                               | Autocomplete journey        |
 | `combobox-open`                                                                                                                                                                                                                                | The Combobox specimen's list open under its field for a typed prefix                                                                                                          | Autocomplete journey        |
 | `command-palette-open`                                                                                                                                                                                                                         | The open Actions dialog in the Command palette specimen                                                                                                                       | Autocomplete journey        |
-| `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                 | Board detail, the complete task screen, and its open What runs here disclosure                                                                                                | Workflow and Board journeys |
+| `board`, `board-screen`, and `board-runs-open`                                                                                                                                                                                                 | Board detail after two moves, the complete task screen as it arrives, and its open What runs here disclosure                                                                  | Workflow and Board journeys |
 | `board-selection` and `board-group-moved`                                                                                                                                                                                                      | Board with a selection in one stage and after the group moves                                                                                                                 | Board journeys              |
 | `card-editor-screen`                                                                                                                                                                                                                           | The complete screen with the card editor open                                                                                                                                 | Board continuity            |
 | `settings` and `settings-screen`                                                                                                                                                                                                               | Saved Settings detail and the complete task screen                                                                                                                            | Workflow                    |
@@ -4544,14 +4745,13 @@ journey that places each:
 | `records-selected`, `records-reviewed`, and `records-undo`                                                                                                                                                                                     | Complete Records screens before review, after review, and after Undo                                                                                                          | Workflow                    |
 | `records-details`                                                                                                                                                                                                                              | The complete screen with retained record details                                                                                                                              | Records continuity          |
 | `files-empty`, `files-selected`, `files-rejected`, `files-full`, `files-collapsed`, and `files-restored`                                                                                                                                       | The Files window empty, with a selection, after a refusal, at the held-list cap, collapsed, and restored                                                                      | Files journeys              |
-| `files-pane-result`                                                                                                                                                                                                                            | Files reached through the Contents pane hint                                                                                                                                  | Files discovery             |
 | `workspace-clean`, `workspace-dirty`, `workspace-saved`, `workspace-search-match`, `workspace-search-empty`, `workspace-expanded`, `workspace-rename-collision`, `workspace-remove-confirmation`, `workspace-empty`, and `workspace-recovered` | The Workspace window through its draft, search, editor, naming, removal, and empty-session states                                                                             | Workspace journeys          |
 | `dispatch-screen`, `dispatch-shipments`, `dispatch-sidebar`, and `dispatch-undo`                                                                                                                                                               | Dispatch on arrival, the Shipments pane with a saved view and a selection, the sidebar as a drawer below `lg` and inline from `lg`, and a delivery toast with Undo            | Dispatch journey            |
 | `mail-screen`, `mail-reader`, `mail-archived`, `mail-empty`, `mail-compose-invalid`, and `mail-compose-suggestions`                                                                                                                            | Mail on arrival, an open message, an archive toast with Undo, a search with no match, a refused Compose, and the To suggestions by keyboard at 1280 px and by touch at 390 px | Mail journey                |
 | `accounts-screen`, `accounts-detail`, `accounts-editor-invalid`, and `accounts-saved`                                                                                                                                                          | Accounts on arrival, the detail drawer, a refused editor, and a saved account                                                                                                 | Accounts journey            |
 | `launch-screen`, `launch-annual`, and `launch-contact-sent`                                                                                                                                                                                    | Launch on arrival, annual prices, and the Contact sales thanks                                                                                                                | Launch journey              |
 | `sign-in-screen`, `sign-in-invalid`, `sign-in-refused`, `sign-in-accepted`, and `sign-in-created`                                                                                                                                              | Sign in on arrival, refused fields, a refused check, the welcome, and a created account, never with a revealed password                                                       | Sign in journey             |
-| `article-screen`, `article-toc`, and `article-copied`                                                                                                                                                                                          | Article on arrival, the contents after following Handover, and a copy result                                                                                                  | Article journey             |
+| `article-screen`, `article-toc`, and `article-copied`                                                                                                                                                                                          | The Article viewport on arrival, after following Handover with its contents entry marked from `lg`, and after a copy with Timeline marked from `lg`                           | Article journey             |
 | `one-half-arrival`, `one-half-buttons`, `one-half-tables`, `one-half-checks-radios`, `one-half-validation`, `one-half-navs-tabs`, `one-half-list-group`, `one-half-board`, `one-half-dispatch`, and `one-half-settings`                        | Overview, six reference sections, Board, Dispatch, and Settings under One Half                                                                                                | One Half matrix             |
 
 Two component captures come from the `app:browser` project rather than the journeys: `files-over`,
@@ -4560,7 +4760,10 @@ refused save. The `paints the whole intake window during a file drag and clears 
 and `preserves the draft and baseline after a refused saved receipt and retries with actual Workspace`
 cases write them through the project's `capture` provision when the `CAPTURE` environment variable
 is `1`, into the same `tmp/captures/states` directory; the portfolio lists them as component
-captures.
+captures. Both cases place at the viewport of the light 1280 variant, 1280 by 800 px, and hold each
+`svh-KEY` frame at the height it resolves to there, so the Files and Workspace frames in these
+captures measure what they measure in the journeys' captures. The journey suite reads that
+variant against the journey configuration.
 
 The portfolio case requires one file name per state and variant and every state placed in the run.
 With the `CAPTURE=1` setting, the portfolio case reads the written capture names equal to the

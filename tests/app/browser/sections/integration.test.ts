@@ -39,6 +39,10 @@ const FROZEN_STATES =
 // The attributes the engine's click, key, and load routes select.
 const ROUTES =
 	'[data-bs-toggle], [data-bs-dismiss], [data-bs-target], [data-bs-slide], [data-bs-slide-to]'
+// The Combobox host ships its text input hidden so the select stands as the field until the
+// engine reveals the input; no other element of a section is hidden.
+const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
 
 describe('section census', () => {
 	it.each(SECTIONS.map((section) => [section.title, section] as const))(
@@ -78,7 +82,10 @@ describe('section census', () => {
 							: 'card mb-0'),
 				),
 			).toStrictEqual([])
-			expect(element.querySelectorAll('[hidden]')).toHaveLength(0)
+			expect(element.querySelectorAll(UNADMITTED_HIDDEN)).toHaveLength(0)
+			expect(element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)).toHaveLength(
+				section.id === 'combobox' ? 1 : 0,
+			)
 		},
 	)
 
@@ -194,6 +201,14 @@ describe('section census', () => {
 		planted.className = 'veneer-planted px-8'
 		planted.setAttribute('style', 'color: red')
 		planted.hidden = true
+		const host = element.appendChild(document.createElement('div'))
+		host.setAttribute('data-vn-combobox', '')
+		const progressive = host.appendChild(document.createElement('input'))
+		progressive.type = 'text'
+		progressive.hidden = true
+		const stray = element.appendChild(document.createElement('input'))
+		stray.type = 'text'
+		stray.hidden = true
 		const tokens = readClasses(element)
 		expect(owned.filter((name) => !tokens.has(name))).toStrictEqual(['d-md-none'])
 		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([
@@ -201,7 +216,10 @@ describe('section census', () => {
 			'px-8',
 		])
 		expect(element.querySelectorAll('[style]')).toHaveLength(1)
-		expect(element.querySelectorAll('[hidden]')).toHaveLength(1)
+		expect([...element.querySelectorAll(UNADMITTED_HIDDEN)]).toStrictEqual([planted, stray])
+		expect([...element.querySelectorAll(`${PROGRESSIVE_INPUT}[hidden]`)]).toStrictEqual([
+			progressive,
+		])
 	})
 
 	it('keeps every frozen-state specimen off the engine routes, and reports a planted route', () => {

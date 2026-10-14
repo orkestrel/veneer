@@ -863,12 +863,12 @@ describe('styles color classes', () => {
 	it('refuses a theme-color key the paint defaults hold no Bootstrap data for', () => {
 		expect(() =>
 			compileEntry(
-				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary), 'harbor': var(--planted-harbor))); @use 'src/styles/tokens';",
+				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary), 'harbor': var(--planted-harbor))); @use 'src/styles/variants';",
 			),
-		).toThrow('tokens.$variants holds no harbor key')
+		).toThrow('variants.$variants holds no harbor key')
 		expect(
 			compileEntry(
-				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary))); @use 'src/styles/tokens';",
+				"@use 'src/bootstrap/maps' with ($theme-colors: ('primary': var(--bs-primary))); @use 'src/styles/defaults';",
 			),
 		).toContain('--vn-btn-primary-hover-bg: #0b5ed7;')
 	})
@@ -914,13 +914,15 @@ describe('styles paint tokens', () => {
 		)
 	})
 
-	it('emits the paint roots only while the switch is on', () => {
-		const off = compileEntry("@use 'src/styles/tokens' with ($defaults: false);")
-		expect(off.trim()).toBe(LAYER_STATEMENT)
-		const on = compileEntry("@use 'src/styles/tokens';")
-		expect(on.startsWith(LAYER_STATEMENT)).toBe(true)
-		expect([...on.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
-		expect([...on.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(98)
+	it('emits the paint roots from the defaults partial alone, so the themes sheet carries none', () => {
+		expect(compileEntry("@use 'src/styles/tokens';").trim()).toBe(LAYER_STATEMENT)
+		const styles = compileEntry("@use 'src/styles/tokens'; @use 'src/styles/defaults';")
+		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
+		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(1)
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(98)
+		const themes = compileEntry("@use 'src/styles/themes';")
+		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
+		expect(themes).not.toContain(':where(:root)')
 	})
 
 	it("stops the One Half pack's compile when a palette edit breaks a bar, where the committed palette compiles", () => {

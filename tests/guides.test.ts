@@ -252,5 +252,38 @@ await new GuideCommand({
 			expect(listed).toEqual(expected)
 			expect(control).not.toEqual(expected)
 		})
+
+		it('lists every small viewport height class in map order', () => {
+			const guide = requireValue(files['guides/veneer.md'])
+			const expected = Object.entries(CLASS_NAMES.veneer.utilities.svh).map(([key, name]) => [
+				name,
+				'utilities',
+				key + 'svh',
+			])
+			const planted = guide.replace(
+				/^(\| `svh-100` .*\r?\n)/mu,
+				'$1| `svh-90` | `utilities` | `90svh` |\n',
+			)
+			expect(planted).not.toBe(guide)
+			const [listed, control] = [guide, planted].map((text) => {
+				const section = requireValue(
+					/\n### Viewport heights\r?\n([\s\S]*?)\r?\n### /u.exec(text)?.[1],
+				)
+				const table = requireValue(
+					/^\| Class +\|[^\n]*\r?\n\|[\s:|-]+\|\r?\n((?:\|[^\n]*(?:\r?\n|$))+)/mu.exec(
+						section,
+					)?.[1],
+				)
+				return table
+					.trim()
+					.split(/\r?\n/u)
+					.map((row) => {
+						const cells = requireValue(/^\| `([^`]+)` +\| `([^`]+)` +\| `([^`]+)` +\|/u.exec(row))
+						return cells.slice(1, 4)
+					})
+			})
+			expect(listed).toEqual(expected)
+			expect(control).not.toEqual(expected)
+		})
 	})
 })

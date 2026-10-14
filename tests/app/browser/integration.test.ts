@@ -75,7 +75,10 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import {
+	COMPONENT_VARIANT,
 	placeShowcaseCapture,
+	placeViewportCapture,
+	readScrollspySelection,
 	resolveContentsFrame,
 	BODY_BACKGROUNDS,
 	BOARD_INPUTS,
@@ -198,7 +201,6 @@ const STATES: readonly string[] = Object.freeze([
 	'workspace-remove-confirmation',
 	'workspace-empty',
 	'workspace-recovered',
-	'files-pane-result',
 	'card-editor-screen',
 	'settings-screen',
 	'records-screen',
@@ -212,7 +214,6 @@ const STATES: readonly string[] = Object.freeze([
 	'files-collapsed',
 	'files-restored',
 	'files-full',
-	'utility-screen',
 	'form-controls-screen',
 	'overlay-screen',
 	'mail-screen',
@@ -275,6 +276,7 @@ const DRAWER_PORTFOLIO =
 			})
 		: undefined
 const COMPONENT_FILES = ['files-over--light-1280.png', 'workspace-failed--light-1280.png']
+const ARTICLE_CONTENTS = { navigation: 'In this article' }
 const FAMILIES: ReadonlySet<string> = new Set([
 	'Journey',
 	'Transport',
@@ -411,6 +413,17 @@ describe('showcase journeys', () => {
 			// The palette is framed as its dialog, so the capture keeps the viewport-high dialog a
 			// person sees rather than one stretched to a whole-page frame.
 			const palette = page.getByRole('dialog', { name: 'Go to', exact: true })
+			{
+				// Every group label and option reads at 4.5:1 or more in the look under test.
+				await waitForAnimations(document.body)
+				const subjects = collectTextSubjects(palette.element())
+				expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+			}
 			if (!packed) {
 				await placeShowcaseCapture(PORTFOLIO, 'go-to-open', CAPTURE, palette.element())
 				placed.add('go-to-open')
@@ -441,6 +454,17 @@ describe('showcase journeys', () => {
 			await expect
 				.element(page.getByRole('group', { name: 'Recent', exact: true }))
 				.toHaveTextContent('Sortable list')
+			{
+				// The Recent label with its glyph and the copied option read at 4.5:1 or more as well.
+				await waitForAnimations(document.body)
+				const subjects = collectTextSubjects(palette.element())
+				expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+			}
 			if (!packed) {
 				await placeShowcaseCapture(PORTFOLIO, 'go-to-recent', CAPTURE, palette.element())
 				placed.add('go-to-recent')
@@ -448,6 +472,16 @@ describe('showcase journeys', () => {
 			await pressKeys('{Escape}')
 			await waitForCondition('Escape leaves the selected page', () => countDialogs('Go to') === 0)
 			expect(location.hash).toBe('#sortable-list')
+		}
+		// Control: a planted refused pair reads under 4.5:1, so the Go to readings can fail.
+		const contrast = buildContrast(4.5)
+		mount(contrast.root)
+		try {
+			expect(collectTextSubjects(document.body)).toContain(contrast.refused)
+			expect(readContrast(contrast.refused, CANVAS_COLOR)).toBeLessThan(4.5)
+			expect(readContrast(contrast.accepted, CANVAS_COLOR)).toBeGreaterThanOrEqual(4.5)
+		} finally {
+			contrast.root.remove()
 		}
 		proven.add('Journey')
 		proven.add('Refusal')
@@ -624,27 +658,74 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				// On arrival no section is in view yet, so the contents mark none.
+				if (OWN.width >= 992) assert.equal(readScrollspySelection(ARTICLE_CONTENTS), 'none')
 				if (!packed) {
-					await placeShowcaseCapture(
-						PORTFOLIO,
-						'article-screen',
-						CAPTURE,
-						OWN.width >= 992
-							? page
-									.getByRole('region', { name: 'Read the engineering journal', exact: true })
-									.element()
-							: undefined,
-					)
+					await placeViewportCapture(PORTFOLIO, 'article-screen', CAPTURE)
 					placed.add('article-screen')
 				}
 			}
 			await toc.getByRole('link', { name: 'Handover', exact: true }).click()
 			await settleShowcaseScroll()
 			expect(location.hash).toBe('#article-handover')
-			if (OWN.width >= 992)
+			{
+				const handover = page.getByRole('heading', { name: 'Handover', exact: true }).element()
+				const top = handover.getBoundingClientRect().top
+				assert.isAtLeast(top, page.getByRole('banner').element().getBoundingClientRect().bottom)
+				assert.isBelow(top, innerHeight / 2)
+			}
+			if (OWN.width >= 992) {
 				assert.isAtLeast(
 					toc.element().getBoundingClientRect().top,
 					page.getByRole('banner').element().getBoundingClientRect().bottom,
+				)
+				// From lg the contents mark the section the link led to. Below lg the list leads the
+				// article and scrolls away with it, so it marks nothing.
+				await waitForCondition(
+					'the contents mark Handover',
+					() => readScrollspySelection(ARTICLE_CONTENTS) === 'Handover',
+					COMPONENT_WAIT,
+				)
+			}
+			{
+				await waitForAnimations(document.body)
+				const subjects = collectTextSubjects(document.body)
+				expect(subjects.length).toBeGreaterThan(0)
+				expect(
+					subjects
+						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
+						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
+				).toEqual([])
+				expect(
+					collectStateMarks(document.body)
+						.filter((element) => readMarkContrast(element) < 3)
+						.map((element) => element.id),
+				).toEqual([])
+				if (!packed) {
+					await placeViewportCapture(PORTFOLIO, 'article-toc', CAPTURE)
+					placed.add('article-toc')
+					// The shot leaves the mark on the section the person followed to.
+					if (OWN.width >= 992) assert.equal(readScrollspySelection(ARTICLE_CONTENTS), 'Handover')
+				}
+			}
+			const snippet = page
+				.getByRole('region', { name: 'Timeline', exact: true })
+				.getByRole('button', { name: 'Copy', exact: true })
+			const share = page
+				.getByRole('region', { name: 'Share', exact: true })
+				.getByRole('button', { name: 'Copy', exact: true })
+			await snippet.click()
+			await waitForCondition(
+				'snippet copied',
+				() => readText(requireValue(snippet.element().nextElementSibling)) === 'Copied',
+			)
+			expect(readText(requireValue(share.element().nextElementSibling))).toBe('')
+			// The copy leads up to the Timeline section, which the contents mark from lg.
+			if (OWN.width >= 992)
+				await waitForCondition(
+					'the contents mark Timeline',
+					() => readScrollspySelection(ARTICLE_CONTENTS) === 'Timeline',
+					COMPONENT_WAIT,
 				)
 			{
 				await waitForAnimations(document.body)
@@ -661,17 +742,8 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await placeShowcaseCapture(
-						PORTFOLIO,
-						'article-toc',
-						CAPTURE,
-						OWN.width === 390
-							? page
-									.getByRole('region', { name: 'Read the engineering journal', exact: true })
-									.element()
-							: undefined,
-					)
-					placed.add('article-toc')
+					await placeViewportCapture(PORTFOLIO, 'article-copied', CAPTURE)
+					placed.add('article-copied')
 				}
 			}
 			await clickAccessible('button', 'Footnote 1')
@@ -687,46 +759,6 @@ describe('showcase journeys', () => {
 				'footnote dismissed',
 				() => page.getByRole('tooltip').elements().length === 0,
 			)
-			const snippet = page
-				.getByRole('region', { name: 'Timeline', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
-			const share = page
-				.getByRole('region', { name: 'Share', exact: true })
-				.getByRole('button', { name: 'Copy', exact: true })
-			await snippet.click()
-			await waitForCondition(
-				'snippet copied',
-				() => readText(requireValue(snippet.element().nextElementSibling)) === 'Copied',
-			)
-			expect(readText(requireValue(share.element().nextElementSibling))).toBe('')
-			{
-				await waitForAnimations(document.body)
-				const subjects = collectTextSubjects(document.body)
-				expect(subjects.length).toBeGreaterThan(0)
-				expect(
-					subjects
-						.filter((element) => readContrast(element, CANVAS_COLOR) < 4.5)
-						.map((element) => describeSubject(element, readContrast(element, CANVAS_COLOR))),
-				).toEqual([])
-				expect(
-					collectStateMarks(document.body)
-						.filter((element) => readMarkContrast(element) < 3)
-						.map((element) => element.id),
-				).toEqual([])
-				if (!packed) {
-					await placeShowcaseCapture(
-						PORTFOLIO,
-						'article-copied',
-						CAPTURE,
-						OWN.width === 390
-							? page
-									.getByRole('region', { name: 'Read the engineering journal', exact: true })
-									.element()
-							: undefined,
-					)
-					placed.add('article-copied')
-				}
-			}
 			await enterPage('Mail')
 			await enterPage('Article')
 			expect(readText(requireValue(snippet.element().nextElementSibling))).toBe('Copied')
@@ -974,6 +1006,13 @@ describe('showcase journeys', () => {
 			await enterPage('Accounts')
 			expect(readPerception('Accounts status')).toBe('All 12 accounts shown.')
 			expect(readRefusal('button', 'Assign to me')).toContain('not visible and focus-reachable')
+			// The frame keeps its arrival height through a stage, a move, and Clear, whatever the count.
+			const frame = requireValue(
+				document
+					.querySelector<HTMLElement>('[data-accounts-bar]')
+					?.closest<HTMLElement>('[data-workbench-frame]'),
+			)
+			const arrival = frame.getBoundingClientRect().height
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1102,6 +1141,7 @@ describe('showcase journeys', () => {
 			}
 			await page.getByRole('button', { name: 'Proposal 3 accounts', exact: true }).click()
 			expect(readPerception('Accounts status')).toBe('3 of 12 accounts match these filters.')
+			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
 			expect(readStates(resolveRendered('checkbox', 'Select Vistula Foods'))).not.toContain(
 				'checked',
@@ -1111,6 +1151,7 @@ describe('showcase journeys', () => {
 			expect(readPerception('Accounts status')).toBe(
 				'1 account moved to Contract. It no longer matches these filters.',
 			)
+			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			expect(
 				page.getByRole('button', { name: 'Open Baltic Reefer Lines', exact: true }).elements(),
 			).toHaveLength(0)
@@ -1126,6 +1167,7 @@ describe('showcase journeys', () => {
 			await expect
 				.element(page.getByRole('button', { name: 'Open Northwind Freight Group', exact: true }))
 				.toBeVisible()
+			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			await applyPack(true)
 			await buildShowcase()
 			expect(readPack()).toBe('one-half')
@@ -1156,6 +1198,17 @@ describe('showcase journeys', () => {
 			await applyPack(packed)
 			await enterPage('Dispatch')
 			expect(readValue('combobox', 'Period')).toBe('today')
+			// The frame keeps its arrival height at every later placement point, and after the page
+			// scrolls to it the whole frame fits under the fixed banner.
+			const frame = requireValue(
+				document
+					.querySelector<HTMLElement>('[data-dispatch-bar]')
+					?.closest<HTMLElement>('[data-workbench-frame]'),
+			)
+			const arrival = frame.getBoundingClientRect().height
+			expect(
+				arrival + page.getByRole('banner').element().getBoundingClientRect().height,
+			).toBeLessThanOrEqual(innerHeight)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1170,6 +1223,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'dispatch-screen', CAPTURE)
 					placed.add('dispatch-screen')
@@ -1193,6 +1247,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					// Below lg the sidebar is an open drawer over the page, so the capture frames the drawer.
 					await placeShowcaseCapture(
@@ -1246,6 +1301,7 @@ describe('showcase journeys', () => {
 							paint: readStyle(element, 'background-color'),
 						})),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(
 						PORTFOLIO,
@@ -1284,6 +1340,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(
 						PORTFOLIO,
@@ -1353,6 +1410,17 @@ describe('showcase journeys', () => {
 			await enterPage('Mail')
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 			expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+			// The frame keeps its arrival height at every later placement point, and after the page
+			// scrolls to it the whole frame fits under the fixed banner.
+			const frame = requireValue(
+				document
+					.querySelector<HTMLElement>('[data-mail-bar]')
+					?.closest<HTMLElement>('[data-workbench-frame]'),
+			)
+			const arrival = frame.getBoundingClientRect().height
+			expect(
+				arrival + page.getByRole('banner').element().getBoundingClientRect().height,
+			).toBeLessThanOrEqual(innerHeight)
 			{
 				await waitForAnimations(document.body)
 				const subjects = collectTextSubjects(document.body)
@@ -1367,6 +1435,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-screen', CAPTURE)
 					placed.add('mail-screen')
@@ -1394,6 +1463,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					// Below lg the reader is an open drawer over the page, so the capture frames the drawer.
 					await placeShowcaseCapture(
@@ -1436,6 +1506,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-archived', CAPTURE)
 					placed.add('mail-archived')
@@ -1446,6 +1517,7 @@ describe('showcase journeys', () => {
 				.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
 				.toBeVisible()
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			expect(page.getByRole('button', { name: 'Undo', exact: true }).elements()).toHaveLength(0)
 			await page.getByRole('button', { name: 'Close notice', exact: true }).click()
 			await typeAccessible('Search mail', 'absent-mail')
@@ -1467,6 +1539,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-empty', CAPTURE)
 					placed.add('mail-empty')
@@ -1475,6 +1548,7 @@ describe('showcase journeys', () => {
 			await clickAccessible('button', 'Clear')
 			expect(readValue('searchbox', 'Search mail')).toBe('')
 			expect(readPerception('Search results')).toBe('6 messages in Inbox, 2 unread.')
+			expect(frame.getBoundingClientRect().height).toBe(arrival)
 			await clickAccessible('button', 'Compose')
 			const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
 			await expect.element(dialog).toBeVisible()
@@ -1499,6 +1573,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-compose-invalid', CAPTURE)
 					placed.add('mail-compose-invalid')
@@ -1526,6 +1601,7 @@ describe('showcase journeys', () => {
 						.filter((element) => readMarkContrast(element) < 3)
 						.map((element) => element.id),
 				).toEqual([])
+				expect(frame.getBoundingClientRect().height).toBe(arrival)
 				if (!packed) {
 					await placeShowcaseCapture(PORTFOLIO, 'mail-compose-suggestions', CAPTURE)
 					placed.add('mail-compose-suggestions')
@@ -1836,6 +1912,15 @@ describe('showcase journeys', () => {
 		expect(readValue('textbox', 'Document text')).toBe(
 			'Release notes\nReview navigation labels and keyboard focus before the release.\nSave the release notes after the review.',
 		)
+		// The clean session's window holds three quarters of the viewport, the height the removal
+		// journey reads again at its empty and recovered states.
+		expect(
+			page
+				.getByRole('region', { name: 'Write session documents', exact: true })
+				.element()
+				.querySelector<HTMLElement>('.svh-75')
+				?.getBoundingClientRect().height,
+		).toBeCloseTo(innerHeight * 0.75, 0)
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'workspace-clean',
@@ -2146,6 +2231,15 @@ describe('showcase journeys', () => {
 	it('confirms Workspace saved-text removal and recovers an empty session through New document', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Workspace')
+		// The window keeps its arrival height, the clean three-document session's, through removal to
+		// the empty session and recovery.
+		const frame = requireValue(
+			page
+				.getByRole('region', { name: 'Write session documents', exact: true })
+				.element()
+				.querySelector<HTMLElement>('.svh-75'),
+		)
+		const arrival = frame.getBoundingClientRect().height
 		await clickAccessible('button', 'Remove')
 		await waitForCondition(
 			'remove confirmation opens',
@@ -2232,6 +2326,7 @@ describe('showcase journeys', () => {
 		expect(readRefusal('textbox', 'Document text')).toBe(
 			'Interactive target "Document text" is not visible and focus-reachable',
 		)
+		expect(frame.getBoundingClientRect().height).toBe(arrival)
 		await placeShowcaseCapture(PORTFOLIO, 'workspace-empty', CAPTURE)
 		placed.add('workspace-empty')
 		JOURNAL.record(
@@ -2269,6 +2364,7 @@ describe('showcase journeys', () => {
 			'Changes saved for this page session.',
 			{ exact: true },
 		)
+		expect(frame.getBoundingClientRect().height).toBe(arrival)
 		await placeShowcaseCapture(
 			PORTFOLIO,
 			'workspace-recovered',
@@ -2466,8 +2562,6 @@ describe('showcase journeys', () => {
 					)
 					placed.add('contents-first-focused')
 				}
-				await placeShowcaseCapture(PORTFOLIO, 'files-pane-result', CAPTURE, resolveContentsFrame())
-				placed.add('files-pane-result')
 				JOURNAL.record(
 					'observe',
 					'Files Contents pane result tree and focus',
@@ -2604,6 +2698,10 @@ describe('showcase journeys', () => {
 		expect(separator.getAttribute('aria-valuenow')).toBe('0')
 		await pressKeys('{Enter}')
 		expect(separator.getAttribute('aria-valuenow')).toBe('70')
+		// The splitter's frame holds three quarters of the viewport at every width.
+		expect(
+			requireValue(separator.parentElement?.parentElement).getBoundingClientRect().height,
+		).toBeCloseTo(innerHeight * 0.75, 0)
 		await placeShowcaseCapture(PORTFOLIO, 'files-restored', CAPTURE)
 		placed.add('files-restored')
 		const screen = page.getByRole('region', { name: 'Files', exact: true }).element()
@@ -2659,7 +2757,6 @@ describe('showcase journeys', () => {
 		placed.add('files-full')
 		const files = expandCaptures(
 			[
-				'files-pane-result',
 				'files-empty',
 				'files-selected',
 				'files-rejected',
@@ -2957,17 +3054,37 @@ describe('showcase journeys', () => {
 				`${state} focus order`,
 				describeFocus(page.getByRole('main').element()),
 			)
-			placed.add(state)
-			await placeShowcaseCapture(
-				PORTFOLIO,
-				state,
-				CAPTURE,
+			// Each descendant arrival frames what its entry names, so no capture repeats another state's
+			// frame: the Overview region where `arrival` takes the whole page, and the Overlays figure
+			// that holds the closed modal's opener where `live-components` takes the whole section.
+			const frame =
 				owner === 'live-components'
-					? requireValue(heading.parentElement)
-					: owner === 'overview' && OWN.width === 390
+					? requireValue(document.getElementById('overlays'))
+					: owner === 'overview'
 						? page.getByRole('region', { name, exact: true }).element()
-						: undefined,
-			)
+						: undefined
+			// Read by owner: the Overview region holds the landed heading and is shorter than the whole
+			// page; the Overlays figure holds the modal's opener and is not the section; the board entry
+			// keeps the whole page, which is taller than the viewport a viewport frame would take.
+			const framing =
+				owner === 'overview'
+					? [
+							frame?.contains(heading) === true,
+							(frame?.getBoundingClientRect().height ?? Number.POSITIVE_INFINITY) <
+								document.documentElement.scrollHeight,
+						]
+					: owner === 'live-components'
+						? [
+								frame?.contains(
+									requireValue(document.querySelector('[data-bs-target="#example-modal"]')),
+								) === true,
+								frame !==
+									page.getByRole('region', { name: 'Live components', exact: true }).element(),
+							]
+						: [frame === undefined, document.documentElement.scrollHeight > innerHeight]
+			expect(framing).toEqual([true, true])
+			placed.add(state)
+			await placeShowcaseCapture(PORTFOLIO, state, CAPTURE, frame)
 		}
 		proven.add('Journey')
 	})
@@ -3598,6 +3715,16 @@ describe('showcase journeys', () => {
 			expect(loaded.type).toBe('load')
 			await applyTheme(VARIANT)
 			await clickContents('Form changes')
+			const save = resolveRendered('button', 'Save dispatch preferences')
+			const reset = resolveRendered('button', 'Reset dispatch preferences')
+			const status = page.getByRole('status', { name: 'Save status', exact: true }).element()
+			expect(save.nextElementSibling).toBe(reset)
+			expect(reset.nextElementSibling).toBe(status)
+			// The status reads after both buttons, on the same line or a later one.
+			expect(
+				status.getBoundingClientRect().left >= reset.getBoundingClientRect().right ||
+					status.getBoundingClientRect().top >= reset.getBoundingClientRect().bottom,
+			).toBe(true)
 			expect(readPerception('Save status')).toBe('All changes saved')
 			await typeAccessible('Dispatch reference', 'Revised dispatch')
 			await waitForText(
@@ -3793,6 +3920,18 @@ describe('showcase journeys', () => {
 		const list = page.getByRole('list', { name: 'Dispatch priorities', exact: true }).element()
 		expect(list.tagName).toBe('UL')
 		expect(list.nextElementSibling?.getAttribute('aria-label')).toBe('Sort status')
+		// Bootstrap underlines a link button, so the handles opt out; a bare link button is the control.
+		const handles = Array.from(list.querySelectorAll('[draggable="true"]'))
+		expect(handles.map((handle) => readName(handle))).toEqual(
+			Array.from(list.children, (item) => `Move ${readName(item)}`),
+		)
+		expect(handles.map((handle) => readStyle(handle, 'text-decoration-line'))).toEqual(
+			handles.map(() => 'none'),
+		)
+		const bare = requireValue(list.parentElement).appendChild(document.createElement('button'))
+		bare.className = 'btn btn-link'
+		expect(readStyle(bare, 'text-decoration-line')).toBe('underline')
+		bare.remove()
 		const painted: Array<{
 			readonly name: string
 			readonly edge: string
@@ -4245,13 +4384,26 @@ describe('showcase journeys', () => {
 		const start = JOURNAL.steps.length
 		await buildJourney(OWN, false)
 		await clickContents('Board')
+		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
+		// The complete screen is the Board as it arrives, before any card moves. At 390 it frames the
+		// main region around the Board, with the Examples switcher above it, so it never repeats the
+		// Board region that `board` frames.
+		const screen = OWN.width === 390 ? page.getByRole('main').element() : undefined
+		expect(
+			screen === undefined ||
+				(screen !== board &&
+					screen.contains(board) &&
+					screen.getBoundingClientRect().height > board.getBoundingClientRect().height),
+		).toBe(true)
+		expect(readPerception('Board status')).toBe('Board ready.')
+		await placeShowcaseCapture(PORTFOLIO, 'board-screen', CAPTURE, screen)
+		placed.add('board-screen')
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to In progress')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(readPerception('Board status')).toContain('moved to Complete')
 		JOURNAL.record('move', 'Next stage Review navigation labels', readPerception('Board status'))
-		const board = page.getByRole('region', { name: 'Plan a release', exact: true }).element()
 		JOURNAL.record('observe', 'Board accessibility', describeTree(board))
 		JOURNAL.record('observe', 'Board focus order', describeFocus(board))
 		await placeShowcaseCapture(
@@ -4261,13 +4413,6 @@ describe('showcase journeys', () => {
 			page.getByRole('region', { name: 'Plan a release', exact: true }).element(),
 		)
 		placed.add('board')
-		await placeShowcaseCapture(
-			PORTFOLIO,
-			'board-screen',
-			CAPTURE,
-			OWN.width === 390 ? board : undefined,
-		)
-		placed.add('board-screen')
 		await clickContents('Settings')
 		await waitForCondition(
 			'preferences are loaded',
@@ -5261,10 +5406,6 @@ describe('showcase journeys', () => {
 					await placeShowcaseCapture(PORTFOLIO, 'contents-current', CAPTURE, resolveContentsFrame())
 					placed.add('contents-current')
 					await clickContents('Buttons')
-				}
-				if (section.id === 'display') {
-					await placeShowcaseCapture(PORTFOLIO, 'utility-screen', CAPTURE, region)
-					placed.add('utility-screen')
 				}
 				if (section.id === 'form-controls') {
 					await typeAccessible('Email address', 'reference@example.test')
@@ -6596,5 +6737,10 @@ describe('showcase portfolio', () => {
 		} finally {
 			await parkShowcasePointer()
 		}
+	})
+	it('declares the component captures at the journeys light 1280 variant', () => {
+		// The component cases cannot read the journey variants, so their viewport height is the one
+		// that makes a viewport-height frame resolve to the height the journeys' captures hold.
+		expect(VARIANTS.find(({ name }) => name === COMPONENT_VARIANT.name)).toEqual(COMPONENT_VARIANT)
 	})
 })

@@ -268,8 +268,10 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'print'
  * sizes a box inside a ratio frame, `margin` and `padding` show spacing against a subtle band,
  * `text` and `tone` style a label, `inline` aligns a label within a larger line, `row`,
  * `column`, `offset`, and `gutter` lay out grid columns, `stack` spaces three items in a vertical
- * flex container, `wrap` places wide items on separate lines with free cross-axis space, and
- * `align` aligns a short label within a full-width box.
+ * flex container, `wrap` places wide items on separate lines with free cross-axis space, `align`
+ * aligns a short label within a full-width box, and `viewport` stands one bar for each fraction of
+ * the viewport height on a shared baseline, because the fractions only differ where the bars sit
+ * side by side in a track as tall as the viewport.
  *
  * @example
  * ```ts
@@ -303,6 +305,7 @@ export type Template =
 	| 'gutter'
 	| 'stack'
 	| 'align'
+	| 'viewport'
 
 /**
  * Pairs a selectable value with the visible label of the button that selects it.

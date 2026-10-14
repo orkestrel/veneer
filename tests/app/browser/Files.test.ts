@@ -23,11 +23,13 @@ import { afterEach, describe, expect, inject, it } from 'vitest'
 import {
 	buildShowcase,
 	applyTheme,
+	COMPONENT_VARIANT,
 	destroyShowcase,
 	dispatchIntakeSelection,
 	dispatchFilesDrop,
 	FILE_CAPTURE_ACTIONS,
 	isCDPSender,
+	placeComponentCapture,
 	readCDPPoint,
 	releaseNativeDrag,
 	settleShowcaseScroll,
@@ -42,7 +44,7 @@ describe('Files', () => {
 	it('paints the whole intake window during a file drag and clears it on departure', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
-			await page.viewport(1280, 844)
+			await page.viewport(COMPONENT_VARIANT.width, COMPONENT_VARIANT.height)
 			await buildShowcase()
 			await applyTheme('light')
 			await page
@@ -85,16 +87,16 @@ describe('Files', () => {
 			)
 			expect(band.hasAttribute('data-vn-over')).toBe(false)
 			const states = ['files-over']
-			const variants = [{ name: 'light-1280', width: 1280, height: 844 }]
+			const variants = [COMPONENT_VARIANT]
 			const portfolio = createPortfolio({
 				states,
 				variants,
-				variant: 'light-1280',
+				variant: COMPONENT_VARIANT.name,
 				directory: '../../../tmp/captures/states',
 				enabled: inject('capture') === true,
 			})
 			const placed = new Set<string>()
-			await portfolio.place('files-over', window)
+			await placeComponentCapture(portfolio, 'files-over', inject('capture') === true, window)
 			placed.add('files-over')
 			expect([...placed]).toEqual(states)
 			expect(portfolio.files).toEqual(expandCaptures(states, variants))
@@ -483,12 +485,12 @@ describe('Files', () => {
 				.element()
 			const panes = requireValue(separator.parentElement)
 			const frame = requireValue(panes.parentElement)
-			expect(frame.classList.contains('ratio')).toBe(true)
-			expect(frame.classList.contains('ratio-21x9')).toBe(true)
-			expect(frame.classList.contains('vh-100')).toBe(false)
-			expect(
-				frame.getBoundingClientRect().width / frame.getBoundingClientRect().height,
-			).toBeCloseTo(21 / 9, 2)
+			// The frame holds three quarters of the viewport on both axes; sub-pixel layout rounds a
+			// fixed fraction of the viewport within half a pixel.
+			expect(frame.classList.contains('svh-75')).toBe(true)
+			for (const retired of ['ratio', 'ratio-21x9', 'vh-100'])
+				expect(frame.classList.contains(retired)).toBe(false)
+			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 			const originalEngine = requireValue(
 				new Registry(document).component(createSplitterPlugin(), panes),
 			)
@@ -504,10 +506,10 @@ describe('Files', () => {
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
 			expect(originalEngine.destroyed).toBe(true)
-			expect(frame.classList.contains('vh-100')).toBe(true)
-			expect(frame.classList.contains('ratio')).toBe(false)
-			expect(frame.classList.contains('ratio-21x9')).toBe(false)
-			expect(frame.getBoundingClientRect().height).toBe(844)
+			expect(frame.classList.contains('svh-75')).toBe(true)
+			for (const retired of ['ratio', 'ratio-21x9', 'vh-100'])
+				expect(frame.classList.contains(retired)).toBe(false)
+			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			expect(document.activeElement).toBe(input)
 			await clickAccessible('button', 'Hide list')
@@ -525,11 +527,15 @@ describe('Files', () => {
 				'Files stacks immediately below md',
 				() => separator.getAttribute('aria-orientation') === 'horizontal',
 			)
+			// The frame holds one height across the axis change at md, where only the orientation differs.
+			const stacked = frame.getBoundingClientRect().height
 			await page.viewport(768, 844)
 			await waitForCondition(
 				'Files uses adjacent panes at md',
 				() => separator.getAttribute('aria-orientation') === 'vertical',
 			)
+			expect(frame.getBoundingClientRect().height).toBe(stacked)
+			expect(stacked).toBeCloseTo(innerHeight * 0.75, 0)
 			expect(separator.getAttribute('aria-valuenow')).toBe('50')
 			await page
 				.getByRole('navigation', { name: 'Examples', exact: true })
@@ -553,7 +559,7 @@ describe('Files', () => {
 				.getByRole('button', { name: 'Remove retained.txt, file-1', exact: true })
 				.element()
 			expect(list.scrollHeight).toBe(list.clientHeight)
-			expect(frame.getBoundingClientRect().height).toBe(844)
+			expect(frame.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
 			expect(remove.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				list.getBoundingClientRect().top,
 			)

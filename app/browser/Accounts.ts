@@ -163,11 +163,18 @@ export class Accounts {
 				write: () => this.#render(),
 				remove: () => this.#render(),
 				select: () => this.#render(),
-				filter: () => this.#render(),
-				paginate: () => this.#render(),
+				filter: () => {
+					this.#render()
+					this.#rewind()
+				},
+				paginate: () => {
+					this.#render()
+					this.#rewind()
+				},
 				clear: () => this.#render(),
 				sort: (orders) => {
 					this.#render()
+					this.#rewind()
 					const order = orders[0]
 					const label = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === order?.column)?.label
 					this.#announce(
@@ -235,6 +242,11 @@ export class Accounts {
 		this.#tab.destroy()
 		this.#contacts.clear()
 		this.#activity.clear()
+	}
+
+	// A page, filter, or order change opens the rows at their top; the region keeps its sideways offset.
+	#rewind(): void {
+		this.#region.scrollTop = 0
 	}
 
 	// Searches account names case-insensitively, as a person types them.
@@ -425,6 +437,9 @@ export class Accounts {
 			open.type = 'button'
 			action.append(open)
 			element.append(check, identity, region, stage, owner, value, contacted, action)
+			// Each row draws its rule above its cells, so the last row has no bottom rule to double the
+			// region's own border when a short stage leaves a band between them.
+			for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
 		}
 		const name = String(row.name ?? '')
 		const stage = String(row.stage ?? '')

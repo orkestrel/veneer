@@ -46,9 +46,11 @@ import {
 	measureContrast,
 	parseCSSColor,
 	readBackdrop,
+	readClipEdge,
 	CANVAS_COLOR,
 	clickAccessible,
 	clickAccessibleWithin,
+	clipsOverflow,
 	driveHold,
 	releasePointer,
 	hoverAccessible,
@@ -65,6 +67,7 @@ import {
 	readStyle,
 	readContrast,
 	readClasses,
+	readHit,
 	render,
 	resolveRendered,
 	resolveAccessibleWithin,
@@ -1978,6 +1981,27 @@ export function destroyShowcase(): void {
 	componentRegions.clear()
 	mounted?.destroy()
 	mounted = undefined
+}
+
+/**
+ * Resets the page a showcase case leaves behind: destroys the mounted showcase, clears the hash, and
+ * restores the tester's viewport.
+ *
+ * @param viewport - The width and height the test file started with.
+ * @returns A promise that settles after the viewport change.
+ *
+ * @example
+ * ```ts
+ * afterEach(() => resetShowcase({ width: innerWidth, height: innerHeight }))
+ * ```
+ */
+export async function resetShowcase(viewport: {
+	readonly width: number
+	readonly height: number
+}): Promise<void> {
+	destroyShowcase()
+	history.replaceState(null, '', `${location.pathname}${location.search}`)
+	await page.viewport(viewport.width, viewport.height)
 }
 
 /**
@@ -4964,10 +4988,14 @@ export const RESPONSIVE_OFFCANVAS_SCENARIOS: ReadonlyArray<
 
 /**
  * Reads the active scrollspy navigation link from the rendered navigation landmark.
- * @param context - The named scroll container and navigation.
+ * @param context - The accessible name of the navigation, as a specimen or on its own.
  * @returns The selected link name, or none before the observer's first reading.
+ * @example
+ * ```ts
+ * readScrollspySelection({ navigation: 'In this article' }) // 'Handover'
+ * ```
  */
-export function readScrollspySelection(context: ComponentSpecimen): string {
+export function readScrollspySelection(context: Pick<ComponentSpecimen, 'navigation'>): string {
 	const links = page
 		.getByRole('navigation', { name: requireValue(context.navigation), exact: true })
 		.getByRole('link')
@@ -8533,19 +8561,90 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
 }
 
 /**
- * Captures a showcase state while retaining the declared viewport's stock-height frames.
+ * Selects every frame whose height a capture's viewport change moves: Bootstrap's `vh-100` and each
+ * Veneer `svh-KEY` height.
+ */
+export const VIEWPORT_FRAMES: string = [
+	CLASS_NAMES.bootstrap.utilities.vh['100'],
+	...Object.values(CLASS_NAMES.veneer.utilities.svh),
+]
+	.map((name) => `.${name}`)
+	.join(', ')
+
+/**
+ * Creates a portfolio whose placement runs the supplied script, for a proof that drives a capture
+ * helper without writing an image.
+ * @param place - The script that answers each placement: it receives the state name and the framed
+ * element, and returns the written path or `undefined`.
+ * @returns A portfolio that accepts every state name, lists no placement, and delegates `place`.
+ * @example
+ * ```ts
+ * const portfolio = createCapturePortfolio(async () => undefined)
+ * await placeShowcaseCapture(portfolio, 'any-state', true)
+ * ```
+ */
+export function createCapturePortfolio(
+	place: (state: string, element?: Element) => Promise<string | undefined>,
+): PortfolioInterface {
+	return Object.freeze({
+		variant: 'light-1280',
+		placements: Object.freeze([]),
+		paths: Object.freeze([]),
+		files: Object.freeze([]),
+		place,
+	})
+}
+
+/**
+ * Reads one painted pixel of an element's screenshot.
+ * @param element - The rendered element to shoot.
+ * @param fractionX - The pixel's horizontal position as a fraction of the shot's width, from 0 to 1.
+ * @param fractionY - The pixel's vertical position as a fraction of the shot's height, from 0 to 1.
+ * @returns The pixel's red, green, blue, and alpha channels, each from 0 to 255.
+ * @remarks The runner scales the tester frame, so the position is a fraction of the shot and never a
+ * pixel offset. The shot is not saved.
+ * @example
+ * ```ts
+ * const [red, green, blue] = await readShotPixel(figure, 0.5, 0.5)
+ * ```
+ */
+export async function readShotPixel(
+	element: Element,
+	fractionX: number,
+	fractionY: number,
+): Promise<readonly [number, number, number, number]> {
+	const base64 = await page.screenshot({ element, save: false })
+	const bitmap = await createImageBitmap(
+		await (await fetch(`data:image/png;base64,${base64}`)).blob(),
+	)
+	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+	const context = requireValue(canvas.getContext('2d'))
+	context.drawImage(bitmap, 0, 0)
+	const x = Math.min(bitmap.width - 1, Math.floor(bitmap.width * fractionX))
+	const y = Math.min(bitmap.height - 1, Math.floor(bitmap.height * fractionY))
+	const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(x, y, 1, 1).data
+	return [red, green, blue, alpha]
+}
+
+/**
+ * Captures a showcase state while retaining the declared viewport's viewport-height frames.
  * @param portfolio - The existing registry and output owner.
  * @param state - The registered state reached by the journey.
  * @param capture - Whether this run writes images.
  * @param element - The ruled section target, omitted for a whole-page capture.
  * @returns The existing portfolio's written path, or undefined when disabled.
  * @remarks Only capture staging borrows the styles. Every original attribute is restored,
- * including on rejection; the helper never changes the state the journey proves. A whole page
+ * including on rejection; the helper never changes the state the journey proves. Every rendered
+ * `VIEWPORT_FRAMES` element holds its measured height through the shot, because the capture
+ * restages the tester to the framed height and a viewport-relative height follows it. A whole page
  * frames a transparent box laid over the document from its top at the page's height: the capture
  * re-aligns an element frame immediately before the shot, so the page top lands under the frame
  * whatever scroll the staging left, and the box's fixed height settles where the root element's
  * box grows with every staged pane. An element inside a clipping scroller has that scroller
- * opened for the shot, so the frame holds the element whole.
+ * opened for the shot, so the frame holds the element whole; the opened element then paints the
+ * opaque surface it sits on, read before the staging, and rises above the in-flow content after it
+ * when it is not positioned, so no later content shows through the frame. The framed element
+ * clears the page's banner by the banner's height, and by nothing where the page has no banner.
  */
 export async function placeShowcaseCapture(
 	portfolio: PortfolioInterface,
@@ -8554,7 +8653,7 @@ export async function placeShowcaseCapture(
 	element?: Element,
 ): Promise<string | undefined> {
 	if (!capture) return portfolio.place(state, element)
-	const frames = Array.from(document.querySelectorAll<HTMLElement>('.vh-100'))
+	const frames = Array.from(document.querySelectorAll<HTMLElement>(VIEWPORT_FRAMES))
 		.filter((frame) => frame.getClientRects().length > 0)
 		.map((frame) => ({ frame, height: frame.getBoundingClientRect().height }))
 	const clips: HTMLElement[] = []
@@ -8569,6 +8668,8 @@ export async function placeShowcaseCapture(
 		)
 			clips.push(ancestor)
 	const section = element instanceof HTMLElement ? element : undefined
+	const surface =
+		section !== undefined && clips.length > 0 ? readBackdrop(section, CANVAS_COLOR) : undefined
 	const borrowed = [...frames.map(({ frame }) => frame), ...clips, ...(section ? [section] : [])]
 	const styles = new Map(borrowed.map((owner) => [owner, owner.getAttribute('style')]))
 	const sheet = element === undefined ? document.createElement('div') : undefined
@@ -8576,9 +8677,19 @@ export async function placeShowcaseCapture(
 		for (const entry of frames)
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
 		for (const clip of clips) clip.style.setProperty('overflow', 'visible', 'important')
+		if (section !== undefined && surface !== undefined) {
+			section.style.setProperty(
+				'background-color',
+				`rgb(${String(surface[0])} ${String(surface[1])} ${String(surface[2])})`,
+			)
+			if (readStyle(section, 'position') === 'static') {
+				section.style.setProperty('position', 'relative')
+				section.style.setProperty('z-index', '1')
+			}
+		}
 		section?.style.setProperty(
 			'scroll-margin-top',
-			`${page.getByRole('banner').element().getBoundingClientRect().height}px`,
+			`${page.getByRole('banner').elements()[0]?.getBoundingClientRect().height ?? 0}px`,
 		)
 		if (sheet !== undefined) {
 			sheet.id = 'capture-page'
@@ -8597,6 +8708,84 @@ export async function placeShowcaseCapture(
 }
 
 /**
+ * Captures the viewport a person has, at the scroll the journey reached.
+ * @param portfolio - The existing registry and output owner.
+ * @param state - The registered state reached by the journey.
+ * @param capture - Whether this run writes images.
+ * @returns The existing portfolio's written path, or undefined when disabled.
+ * @remarks The frame is a transparent box fixed over the viewport, so the capture stages no taller
+ * pane and the page keeps its scroll. A whole-page frame restages the tester at the document's
+ * height and the page top: a scroll-driven mark, such as the Scrollspy entry that names the section
+ * in view, then reads against that taller viewport and no longer names what a person sees. The box
+ * is removed on every path.
+ * @example
+ * ```ts
+ * await placeViewportCapture(PORTFOLIO, 'article-toc', CAPTURE)
+ * ```
+ */
+export async function placeViewportCapture(
+	portfolio: PortfolioInterface,
+	state: string,
+	capture: boolean,
+): Promise<string | undefined> {
+	if (!capture) return portfolio.place(state)
+	const sheet = document.createElement('div')
+	sheet.id = 'capture-viewport'
+	sheet.setAttribute('aria-hidden', 'true')
+	sheet.style.cssText =
+		'position:fixed;top:0;left:0;width:100%;height:100%;opacity:0;pointer-events:none'
+	document.body.append(sheet)
+	try {
+		return await portfolio.place(state, sheet)
+	} finally {
+		sheet.remove()
+	}
+}
+
+/**
+ * Declares the variant every component capture places at: the light 1280 journey variant, so a
+ * viewport-height frame resolves to the height it holds in the journeys' captures.
+ */
+export const COMPONENT_VARIANT: JourneyVariant = Object.freeze({
+	name: 'light-1280',
+	width: 1280,
+	height: 800,
+})
+
+/**
+ * Captures a component state at the component variant's viewport while retaining its
+ * viewport-height frames.
+ * @param portfolio - The component portfolio, registered at `COMPONENT_VARIANT`.
+ * @param state - The registered state the component case reached.
+ * @param capture - If `true`, this run writes images; if `false`, the portfolio places nothing and
+ * the viewport stays as it is.
+ * @param element - The framed component element.
+ * @returns The portfolio's written path, or `undefined` when disabled.
+ * @remarks The tester takes the variant's size before the frames are measured, so each frame holds
+ * the height it has in a journey's capture rather than the height of whichever viewport the case
+ * ran at. The tester returns to its earlier size on every path, a rejected placement included.
+ * @example
+ * ```ts
+ * await placeComponentCapture(portfolio, 'files-over', capture, window)
+ * ```
+ */
+export async function placeComponentCapture(
+	portfolio: PortfolioInterface,
+	state: string,
+	capture: boolean,
+	element: Element,
+): Promise<string | undefined> {
+	if (!capture) return portfolio.place(state, element)
+	const original = { width: innerWidth, height: innerHeight }
+	try {
+		await page.viewport(COMPONENT_VARIANT.width, COMPONENT_VARIANT.height)
+		return await placeShowcaseCapture(portfolio, state, true, element)
+	} finally {
+		await page.viewport(original.width, original.height)
+	}
+}
+
+/**
  * Resolves the Contents element a capture frames.
  * @returns The rail's scroller from `lg`, where the panel's top band sits under the fixed banner,
  * and the whole drawer below `lg`.
@@ -8611,4 +8800,264 @@ export function resolveContentsFrame(): HTMLElement {
 	return matchMedia('(min-width: 992px)').matches
 		? requireValue(panel.querySelector<HTMLElement>('.offcanvas-body'))
 		: panel
+}
+
+/** Holds the block sizes a resize observer reports for the elements it watches. */
+export interface BlockSizeRecording {
+	readonly sizes: readonly number[]
+	disconnect(): void
+}
+
+/**
+ * Records every border-box block size the browser reports for the elements, rounded to a pixel.
+ * @param elements - The elements to observe.
+ * @returns The live record of sizes in report order, and a `disconnect` that stops the observer.
+ * @remarks A resize observer reports each element once when it starts observing and again on every
+ * size change, so a change between two awaited steps cannot pass unseen. An entry without a border
+ * box records `NaN`.
+ * @example
+ * ```ts
+ * const recording = recordBlockSizes([frame, region])
+ * await waitForFrame()
+ * recording.disconnect()
+ * ```
+ */
+export function recordBlockSizes(elements: readonly Element[]): BlockSizeRecording {
+	const sizes: number[] = []
+	const observer = new ResizeObserver((entries) => {
+		for (const entry of entries)
+			sizes.push(Math.round(entry.borderBoxSize[0]?.blockSize ?? Number.NaN))
+	})
+	for (const element of elements) observer.observe(element, { box: 'border-box' })
+	return Object.freeze({
+		sizes,
+		disconnect() {
+			observer.disconnect()
+		},
+	})
+}
+
+/** Holds the readings a mutation observer collects from one attribute of one element. */
+export interface AttributeRecording<T> {
+	readonly calls: readonly T[]
+	readonly count: number
+	disconnect(): void
+}
+
+/**
+ * Records one reading each time the named attribute of an element changes.
+ * @param element - The element whose attribute is observed.
+ * @param name - The attribute name that triggers a reading.
+ * @param read - Reads the value to record; it runs once for each batch of changes.
+ * @returns The live readings in change order, their count, and a `disconnect` that stops the
+ * observer.
+ * @remarks Changes made in one task arrive as one batch, so a toggle that sets and clears an
+ * attribute before the task ends records once. A change to any other attribute records nothing.
+ * @example
+ * ```ts
+ * const busy = recordAttribute(form, 'aria-busy', () => form.getAttribute('aria-busy'))
+ * await page.getByRole('button', { name: 'Save' }).click()
+ * busy.disconnect()
+ * ```
+ */
+export function recordAttribute<T>(
+	element: Element,
+	name: string,
+	read: () => T,
+): AttributeRecording<T> {
+	const calls: T[] = []
+	const observer = new MutationObserver(() => {
+		calls.push(read())
+	})
+	observer.observe(element, { attributes: true, attributeFilter: [name] })
+	return {
+		calls,
+		get count() {
+			return calls.length
+		},
+		disconnect() {
+			observer.disconnect()
+		},
+	}
+}
+
+/** Names the padding utilities that move a bar column's content inside the bar's edges. */
+export const BAR_INSETS: readonly string[] = Object.freeze(['ps-5', 'ps-lg-5', 'pe-5', 'pe-lg-5'])
+
+/** Carries how far a bar's controls sit from the leading and trailing edges they must meet. */
+export interface BarEdges {
+	readonly lead: number
+	readonly trail: number
+}
+
+/**
+ * Reads how far a bar's brand and its right-most control sit from the window's content edges.
+ * @param bar - The app bar; its first anchor is the brand.
+ * @param lead - The x position of the leading content edge the brand must meet.
+ * @param trail - The x position of the trailing content edge the right-most control must meet.
+ * @returns The brand's left edge less `lead`, and the right-most rendered control's right edge less
+ * `trail`.
+ * @throws Thrown when the bar holds no anchor.
+ * @example
+ * ```ts
+ * readBarOffsets(bar, region.getBoundingClientRect().left, region.getBoundingClientRect().right)
+ * ```
+ */
+export function readBarOffsets(bar: Element, lead: number, trail: number): BarEdges {
+	const brand = requireValue(bar.querySelector('a'))
+	const controls = Array.from(bar.querySelectorAll<HTMLElement>('a, button, input')).filter(
+		isRendered,
+	)
+	return {
+		lead: brand.getBoundingClientRect().left - lead,
+		trail: Math.max(...controls.map((control) => control.getBoundingClientRect().right)) - trail,
+	}
+}
+
+/**
+ * Reads a bar against its window's content edges as laid out, then again with extra padding on
+ * every column.
+ * @param bar - The app bar; its first element child is the row and that row's children are the columns.
+ * @param lead - The x position of the leading content edge the brand must meet.
+ * @param trail - The x position of the trailing content edge the right-most control must meet.
+ * @returns The aligned reading and the reading with every column padded by `BAR_INSETS`, which is
+ * the control that moves the controls inside the edges.
+ * @remarks The padding is removed before the function returns, so the bar reads as it did.
+ * @throws Thrown when the bar holds no row or no anchor.
+ * @example
+ * ```ts
+ * const [aligned, padded] = readBarEdges(bar, lead, trail)
+ * ```
+ */
+export function readBarEdges(
+	bar: Element,
+	lead: number,
+	trail: number,
+): readonly [BarEdges, BarEdges] {
+	const columns = Array.from(requireValue(bar.firstElementChild).children)
+	const aligned = readBarOffsets(bar, lead, trail)
+	for (const column of columns) column.classList.add(...BAR_INSETS)
+	try {
+		return [aligned, readBarOffsets(bar, lead, trail)]
+	} finally {
+		for (const column of columns) column.classList.remove(...BAR_INSETS)
+	}
+}
+
+/**
+ * Reads whether a placed panel sits whole inside the viewport's height with every control in it
+ * reachable by pointer.
+ * @param panel - The placed menu or tooltip.
+ * @returns True if the panel's top and bottom are inside the viewport and the point at the center
+ * of each of its buttons, or of the panel when it holds none, hits that target; false otherwise.
+ * @example
+ * ```ts
+ * readPanelReach(menu) // true
+ * ```
+ */
+export function readPanelReach(panel: HTMLElement): boolean {
+	const box = panel.getBoundingClientRect()
+	const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button'))
+	const targets = buttons.length > 0 ? buttons : [panel]
+	return (
+		box.top >= 0 &&
+		box.bottom <= innerHeight &&
+		targets.every((target) => {
+			const hit = readHit(target)
+			return hit !== undefined && target.contains(hit)
+		})
+	)
+}
+
+/**
+ * Reads the alpha of an element's own resolved background color.
+ * @param element - The rendered element to read.
+ * @returns The alpha from 0, transparent, to 1, opaque.
+ * @remarks The reading is the element's own layer: a transparent element over an opaque parent
+ * reads 0, because the parent shows through it.
+ * @throws Thrown when the resolved value is not a color.
+ * @example
+ * ```ts
+ * readBackgroundAlpha(toast) // 1
+ * ```
+ */
+export function readBackgroundAlpha(element: Element): number {
+	const color = parseCSSColor(readStyle(element, 'background-color'))
+	if (color === undefined) throw new Error('The resolved background color is not a color')
+	return color[3]
+}
+
+/**
+ * Reads the block size an element shows after every clipping ancestor cuts it.
+ * @param element - The rendered element to read.
+ * @returns The height in CSS pixels of the part of the element's box that lies inside the clip of
+ * each ancestor that clips its overflow, or 0 when none of it does.
+ * @remarks `getBoundingClientRect` reports the full box of a clipped element, so a bar taller than
+ * its frame still reads its own height there; this reading is the height a person sees. An
+ * ancestor clips when the `clipsOverflow` helper says so, and its bottom edge is the one the
+ * `readClipEdge` helper measures, so paint containment and an `overflow-clip-margin` length count.
+ * @example
+ * ```ts
+ * readClippedBlock(bar) // the frame's height when the frame clips a taller bar
+ * ```
+ */
+export function readClippedBlock(element: Element): number {
+	const box = element.getBoundingClientRect()
+	let top = box.top
+	let bottom = box.bottom
+	for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+		if (!clipsOverflow(ancestor)) continue
+		top = Math.max(top, ancestor.getBoundingClientRect().top + ancestor.clientTop)
+		// The installed helper reports the edge in document coordinates; the box above is in viewport ones.
+		const edge = readClipEdge(ancestor)
+		if (edge !== undefined) bottom = Math.min(bottom, edge - window.scrollY)
+	}
+	return Math.max(0, bottom - top)
+}
+
+/**
+ * Reads the box of each line a text run occupies.
+ * @param element - The rendered element whose children hold the text.
+ * @returns One rectangle per rendered line fragment of each text node under the element, in layout
+ * order; an element whose text wraps to two lines returns two.
+ * @remarks The rectangles bound the glyph run of each line and not the element, so a centered line
+ * reads its own edges rather than the edges of the box that holds it. Only text nodes contribute,
+ * so an inline element, such as an icon or a `span`, adds no border box of its own.
+ * @example
+ * ```ts
+ * readLineBoxes(header).map((line) => line.left)
+ * ```
+ */
+export function readLineBoxes(element: Element): readonly DOMRect[] {
+	const boxes: DOMRect[] = []
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+		const range = document.createRange()
+		range.selectNodeContents(node)
+		boxes.push(...Array.from(range.getClientRects()).filter((box) => box.width > 0))
+	}
+	return boxes
+}
+
+/**
+ * Collects the elements of a region that a forward Tab walk reaches from a starting element.
+ * @param root - The region whose stops are collected; the walk ends where focus leaves it.
+ * @param start - The element that takes focus first; it is not a stop.
+ * @returns The region's Tab stops in order, including a scroll container Chromium focuses
+ * automatically.
+ * @throws Thrown when `start` cannot take focus.
+ * @example
+ * ```ts
+ * const stops = await collectTabStops(screen, heading)
+ * ```
+ */
+export async function collectTabStops(
+	root: Element,
+	start: HTMLElement,
+): Promise<readonly Element[]> {
+	start.focus()
+	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
+	await pressKeys('{Tab}')
+	const reached = await walkShowcaseFocus((focused) => !root.contains(focused))
+	return reached.filter((stop) => stop !== start && root.contains(stop))
 }

@@ -128,7 +128,8 @@ export function createSpecimen(document: Document, template: Template, name: str
  * its own, and every other border class beside `border`, which supplies the style a width, color,
  * or removal class needs.
  * The `scroll` shape reserves a square around its wide frame so visible vertical overflow clears
- * the next matrix row.
+ * the next matrix row. The `viewport` shape draws one bare bar, which `createViewport` stands
+ * beside the other fractions of the viewport height.
  *
  * @example
  * ```ts
@@ -300,6 +301,13 @@ export function createShape(document: Document, template: Template, name: string
 			frame.append(area)
 			return frame
 		}
+		case 'viewport':
+			return buildElement(
+				document,
+				'div',
+				`${name} bg-primary-subtle border border-primary-subtle small`,
+				name,
+			)
 		case 'margin': {
 			const band = buildElement(document, 'div', 'bg-primary-subtle border border-primary-subtle')
 			band.append(buildElement(document, 'div', `bg-body col-9 ${name} p-2`))
@@ -386,6 +394,7 @@ export function createShape(document: Document, template: Template, name: string
  * Each infix column header sets its infix in `font-monospace`, because it is a class token; the
  * Value and Base headers stay in the body face. A matrix with no infix column whose shape `NAMED_TEMPLATES` lists hides its Value column below the
  * `sm` breakpoint with `d-none d-sm-table-cell`, because each specimen reads its whole class there.
+ * The `viewport` shape returns `createViewport`'s table, which lists its values across the header.
  *
  * @example
  * ```ts
@@ -399,6 +408,7 @@ export function createMatrix(
 	matrix: Matrix,
 	label: string,
 ): HTMLElement {
+	if (template === 'viewport') return createViewport(document, matrix, label)
 	const scroller = buildElement(document, 'div', 'table-responsive')
 	scroller.setAttribute('role', 'region')
 	scroller.setAttribute('aria-labelledby', label)
@@ -452,6 +462,61 @@ export function createMatrix(
 		}
 		body.append(line)
 	}
+	table.append(head, body)
+	scroller.append(table)
+	return scroller
+}
+
+/**
+ * Creates the scrollable table that stands every height of a viewport family side by side.
+ *
+ * @param document - The document that owns the table.
+ * @param matrix - The family's value rows; the table ignores any infix column.
+ * @param label - The id of the element that names the table's scroll region.
+ * @returns A `div.table-responsive` region, focusable so the keyboard can scroll it, holding a
+ * `table` whose header names each value across one row and whose single body row holds one
+ * `viewport` bar in each value's column.
+ *
+ * @remarks
+ * A bar's height is a fraction of the viewport, so a bar in a frame shorter than the viewport fills
+ * the frame whatever its fraction. The bars sit on the baseline of one body row as tall as the
+ * tallest bar, so each shows its own height against the others.
+ *
+ * @example
+ * ```ts
+ * const matrix = { columns: [undefined], rows: [{ value: '25', names: ['svh-25'] }] }
+ * createViewport(document, matrix, 'sizing-title').querySelector('.svh-25') // HTMLDivElement
+ * ```
+ */
+export function createViewport(document: Document, matrix: Matrix, label: string): HTMLElement {
+	const scroller = buildElement(document, 'div', 'table-responsive')
+	scroller.setAttribute('role', 'region')
+	scroller.setAttribute('aria-labelledby', label)
+	scroller.tabIndex = 0
+	const table = buildElement(document, 'table', 'table table-sm text-nowrap mb-0')
+	const heading = buildElement(document, 'tr')
+	const bars = buildElement(document, 'tr')
+	for (const row of matrix.rows) {
+		const header = buildElement(document, 'th', 'fw-normal')
+		header.setAttribute('scope', 'col')
+		header.append(
+			buildElement(
+				document,
+				'code',
+				'text-body-secondary',
+				row.value === '' ? 'default' : row.value,
+			),
+		)
+		heading.append(header)
+		const cell = buildElement(document, 'td', 'align-bottom')
+		for (const name of row.names)
+			if (name !== undefined) cell.append(createSpecimen(document, 'viewport', name))
+		bars.append(cell)
+	}
+	const head = buildElement(document, 'thead')
+	head.append(heading)
+	const body = buildElement(document, 'tbody')
+	body.append(bars)
 	table.append(head, body)
 	scroller.append(table)
 	return scroller
@@ -600,7 +665,9 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
  * the grid and opens with a hint below the `xl` breakpoint that the table scrolls sideways.
- * Background and overflow matrices also span the grid to keep swatches and labels clear.
+ * Background and overflow matrices also span the grid to keep swatches and labels clear. A section
+ * with a `viewport` matrix aligns its cards to the top of their row, so the card beside that tall
+ * matrix keeps the height of its own rows.
  * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
  * file is absent renders its heading and lead alone. Each fragment `figcaption.card-footer` outside
  * a card body takes the figure chrome `createFigure` draws: the tertiary surface in place of
@@ -646,7 +713,17 @@ export function createSection(
 			),
 			createEngineTable(document, ENGINE_ROWS),
 		)
-	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-xl-2 g-4')
+	// A viewport matrix is as tall as the viewport, so the card beside it keeps its own height
+	// rather than stretching to the row.
+	const tall = [...families].some(
+		([owner, names]) =>
+			owner.section === section.id && owner.template === 'viewport' && names.length > 0,
+	)
+	const grid = buildElement(
+		document,
+		'div',
+		`row row-cols-1 row-cols-xl-2 g-4${tall ? ' align-items-start' : ''}`,
+	)
 	for (const [owner, names] of families) {
 		const { template, title } = owner
 		if (owner.section !== section.id || template === undefined || title === undefined) continue
@@ -860,9 +937,11 @@ export function createContents(
  * `dropdown-menu` list.
  *
  * @remarks
- * The listbox opens with an empty `[data-vn-recent]` Recent group, then one group per contents
- * group that holds a section, labelled with the contents group label classes and icon. Each option
- * is an `a.dropdown-item.text-wrap[role="option"]` linking to its section, whose text is the
+ * The listbox opens with an empty `[data-vn-recent]` Recent group labelled with the
+ * `clock-history` icon, then one group per contents group that holds a section, labelled with the
+ * contents group label's type classes and icon, the icon set `gap-3` from the title. Each option is
+ * an `a.dropdown-item.text-wrap.ps-5[role="option"]` linking to its section, so its text starts
+ * under its group label's text while the label's icon hangs in the item inset; its text is the
  * section title and, where the section has one, its hint on a `span.d-block.small` line, so its
  * text equals the matching contents link. The empty row `No matching sections` sits beside the
  * listbox. The field carries `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`,
@@ -913,14 +992,16 @@ export function createGoTo(
 	listbox.setAttribute('role', 'listbox')
 	listbox.setAttribute('aria-labelledby', 'go-to-title')
 	const labels =
-		'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2'
+		'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1'
 	const recent = buildElement(document, 'div')
 	recent.setAttribute('role', 'group')
 	recent.setAttribute('aria-labelledby', 'go-to-recent')
 	recent.setAttribute('data-vn-recent', '')
-	const recentLabel = buildElement(document, 'div', `${labels} px-3 pt-2 pb-1`, 'Recent')
+	const recentLabel = buildElement(document, 'div', labels)
 	recentLabel.id = 'go-to-recent'
 	recentLabel.setAttribute('role', 'presentation')
+	// Every label hangs a glyph, so the copies under Recent align with every other group's options.
+	recentLabel.append(createIcon(document, 'clock-history'), 'Recent')
 	recent.append(recentLabel)
 	listbox.append(recent)
 	for (const group of groups) {
@@ -929,14 +1010,16 @@ export function createGoTo(
 		const entry = buildElement(document, 'div')
 		entry.setAttribute('role', 'group')
 		entry.setAttribute('aria-labelledby', `go-to-group-${group.id}`)
-		const label = buildElement(document, 'div', `${labels} px-3 pt-2 pb-1`)
+		const label = buildElement(document, 'div', labels)
 		label.id = `go-to-group-${group.id}`
 		label.setAttribute('role', 'presentation')
 		if (group.icon !== undefined) label.append(createIcon(document, group.icon))
 		label.append(group.title)
 		entry.append(label)
 		for (const section of members) {
-			const option = buildElement(document, 'a', 'dropdown-item text-wrap', section.title)
+			// The 3rem inset starts an option's text under its label's text, past the label's glyph and
+			// gap, so the glyph hangs in the item inset.
+			const option = buildElement(document, 'a', 'dropdown-item text-wrap ps-5', section.title)
 			option.href = `#${section.id}`
 			option.setAttribute('role', 'option')
 			if (section.hint !== undefined) {
@@ -1017,7 +1100,8 @@ export function createChoices<TValue extends string>(
  * holds `ol` labelled "How this page is built", with one plate per layer: the
  * class count `collectNames(CLASS_NAMES.bootstrap)` derives with "Browse every class", the
  * `BEHAVIORS` count with "Run them on one page", and `VERSIONS.bootstrap` with "Try the native
- * additions". Every number is derived; none is typed.
+ * additions". Every number is derived; none is typed. The plates stack on one left edge and one
+ * right edge at every width.
  *
  * @example
  * ```ts
@@ -1085,7 +1169,7 @@ export function createOverview(document: Document): HTMLElement {
 			tone: 'text-white fw-semibold',
 		},
 		{
-			classes: 'bg-body-tertiary border rounded-3 p-3 ms-2 ms-lg-3',
+			classes: 'bg-body-tertiary border rounded-3 p-3',
 			title: 'Veneer engine',
 			before: '',
 			fact: BEHAVIORS.length.toLocaleString('en'),
@@ -1095,7 +1179,7 @@ export function createOverview(document: Document): HTMLElement {
 			tone: 'link-body-emphasis fw-semibold',
 		},
 		{
-			classes: 'bg-body-tertiary border rounded-3 p-3 ms-3 ms-lg-4',
+			classes: 'bg-body-tertiary border rounded-3 p-3',
 			title: 'Veneer sheets',
 			before: 'Bootstrap ',
 			fact: VERSIONS.bootstrap,
@@ -1700,7 +1784,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	reference.hidden = true
 	reference.append(createReferenceIndex(document))
 	main.append(reference)
-	const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
+	// The reference shows Veneer's own utilities beside Bootstrap's classes; Veneer's component
+	// names repeat Bootstrap names the Bootstrap registry already routes.
+	const families = collectFamilies(
+		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+		OWNERSHIP,
+	)
 	for (const group of GROUPS) {
 		const members = SECTIONS.filter((section) => section.group === group.id)
 		for (const section of members) {

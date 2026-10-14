@@ -152,4 +152,70 @@ describe('splitter composables', () => {
 			parseCSSColor('GrayText'),
 		)
 	})
+
+	it('draws a full-length divider in the border color over a tinted host under each theme and axis', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<section class="bg-body text-body"><div data-vn-intake><div data-vn-splitter><div data-vn-pane="primary">Attachments</div><div data-vn-separator tabindex="0" role="separator" aria-label="Attachment details"></div><div data-vn-pane="secondary">Details</div></div></div></section>',
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const intake = requireValue(surface.firstElementChild)
+		const host = requireValue(intake.firstElementChild)
+		const separator = requireValue(host.querySelector('[data-vn-separator]'))
+		if (!(host instanceof HTMLElement)) throw new Error('Missing splitter')
+		host.style.width = '400px'
+		host.style.height = '240px'
+		intake.setAttribute('data-vn-over', '')
+		for (const mode of ['light', 'dark']) {
+			surface.setAttribute('data-bs-theme', mode)
+			const tint = readStyle(intake, 'background-color')
+			expect(tint).not.toBe(readStyle(surface, 'background-color'))
+			for (const vertical of [false, true]) {
+				host.toggleAttribute('data-vn-splitter-vertical', vertical)
+				const edge = vertical ? 'top' : 'left'
+				const length = vertical ? 'width' : 'height'
+				const extent = vertical ? 400 : 240
+				expect(readStyle(separator, `border-${edge}-style`, '::before')).toBe('solid')
+				expect(readStyle(separator, `border-${edge}-width`, '::before')).toBe(
+					readToken(separator, '--bs-border-width'),
+				)
+				expect(
+					matchesColor(
+						readStyle(separator, `border-${edge}-color`, '::before'),
+						readToken(separator, '--bs-border-color'),
+					),
+				).toBe(true)
+				// The divider runs the separator's whole length and the grip half of it.
+				expect(readStyle(separator, length, '::before')).toBe(`${String(extent)}px`)
+				expect(readStyle(separator, length, '::after')).toBe(`${String(extent / 2)}px`)
+				// Neither mark fills the separator, so the host's tint shows on both sides of the divider.
+				expect(readStyle(separator, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				expect(readStyle(separator, 'background-image')).toBe('none')
+				expect(readStyle(separator, 'background-color', '::before')).toBe('rgba(0, 0, 0, 0)')
+				expect(
+					matchesColor(`rgba(${readBackdrop(separator, CANVAS_COLOR).join(', ')})`, tint),
+				).toBe(true)
+				separator.setAttribute('aria-disabled', 'true')
+				expect(
+					matchesColor(
+						readStyle(separator, `border-${edge}-color`, '::before'),
+						readToken(separator, '--bs-border-color'),
+					),
+				).toBe(true)
+				separator.removeAttribute('aria-disabled')
+			}
+		}
+		await stageMedia({ forced: true })
+		for (const vertical of [false, true]) {
+			host.toggleAttribute('data-vn-splitter-vertical', vertical)
+			expect(
+				parseColor(readStyle(separator, `border-${vertical ? 'top' : 'left'}-color`, '::before')),
+			).toEqual(parseCSSColor('CanvasText'))
+		}
+	})
 })

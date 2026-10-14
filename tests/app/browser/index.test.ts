@@ -107,6 +107,7 @@ describe('app browser entry', () => {
 			'createShell',
 			'createSpecimen',
 			'createStrip',
+			'createViewport',
 			'describeCopyFailure',
 			'describeFileRefusal',
 			'describeFileSize',

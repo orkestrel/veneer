@@ -1,0 +1,17 @@
+// Bootstrap's 25-step sizing scale over the small viewport height, the height a mobile browser
+// leaves while it shows its toolbars. A region sized here fits the visible area and keeps its block
+// size while a toolbar shows or hides, where `vh-100` reads the large viewport.
+$viewport-heights: (
+	25: 25svh,
+	50: 50svh,
+	75: 75svh,
+	100: 100svh,
+);
+
+@layer utilities {
+	@each $key, $value in $viewport-heights {
+		.svh-#{$key} {
+			height: $value;
+		}
+	}
+}

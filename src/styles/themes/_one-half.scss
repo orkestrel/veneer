@@ -1,8 +1,7 @@
 @use 'sass:color';
 @use 'sass:list';
 @use 'sass:map';
-// Tokens loads first, because it configures the mixins switch.
-@use '../tokens';
+@use '../variants';
 @use '../mixins' as *;
 
 // One Half, from the README table and vim/colors/onehalflight.vim and onehalfdark.vim at
@@ -49,7 +48,7 @@ $modes: (
 	'light': (
 		'scheme': light,
 		'palette': $light,
-		'away': tokens.$black,
+		'away': variants.$black,
 		'secondary': 'comment',
 		'border': 'gutter',
 		'border-subtle': 40%,
@@ -61,7 +60,7 @@ $modes: (
 	'dark': (
 		'scheme': dark,
 		'palette': $dark,
-		'away': tokens.$white,
+		'away': variants.$white,
 		'secondary': 'gutter',
 		'border': 'selection',
 		'border-subtle': 60%,
@@ -113,22 +112,22 @@ $maps: ();
 	$subtles: ();
 	$borders: ();
 	$roles: ();
-	@each $key, $variant in tokens.$variants {
+	@each $key, $variant in variants.$variants {
 		$name: map.get($hues, $key);
 		@if $key == 'secondary' {
 			$name: require-key($rule, 'secondary', 'The #{$mode} mode');
 		}
 		$hue: require-key($palette, $name, 'The #{$mode} palette');
-		$ink: require-key($variant, 'ink', 'tokens.$variants');
+		$ink: require-key($variant, 'ink', 'variants.$variants');
 		$fill: $hue;
 		@if list.index($neutral, $key) {
 			$checked: require-contrast('The ink of --bs-#{$key}', $ink, $hue, 4.5);
 		} @else {
 			// A fill moves away from its fixed label ink until that ink reads on it.
-			$target: tokens.$white;
+			$target: variants.$white;
 			$bars: (($ink 4.5),);
-			@if $ink == tokens.$white {
-				$target: tokens.$black;
+			@if $ink == variants.$white {
+				$target: variants.$black;
 				@if require-key($rule, 'fill-on-body', 'The #{$mode} mode') {
 					$bars: list.append($bars, ($body 4.5), $separator: comma);
 				}
@@ -172,7 +171,7 @@ $maps: ();
 			(
 				'fill': $fill,
 				'ink': $ink,
-				'shift': require-key($variant, 'shift', 'tokens.$variants'),
+				'shift': require-key($variant, 'shift', 'variants.$variants'),
 				'outline': $outline,
 				'surface': $surface,
 				'inks': (
@@ -298,7 +297,7 @@ $maps: ();
 	);
 	$map: map.merge(
 		$map,
-		paint-tokens($roles, $focus, blend(tokens.$white, map.get($fills, '--bs-primary'), 70%))
+		paint-tokens($roles, $focus, blend(variants.$white, map.get($fills, '--bs-primary'), 70%))
 	);
 	$maps: map.set($maps, $mode, $map);
 }

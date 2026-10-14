@@ -1,0 +1,94 @@
+@use 'sass:map';
+@use '../bootstrap/maps';
+@use 'mixins';
+
+// Bootstrap 5.3.8's own data, from scss/_variables.scss: the contrast inks, the button hover and
+// press amounts toward black and toward white, each variant's fill, label ink, and direction, and
+// the table tint. Light shades and dark tints against their labels, as Bootstrap's buttons do.
+$black: #000;
+$white: #fff;
+$shade: (
+	'toward': $black,
+	'hover-bg': 15%,
+	'hover-border': 20%,
+	'active-bg': 20%,
+	'active-border': 25%,
+);
+$tint: (
+	'toward': $white,
+	'hover-bg': 15%,
+	'hover-border': 10%,
+	'active-bg': 20%,
+	'active-border': 10%,
+);
+$variants: (
+	'primary': (
+		'fill': #0d6efd,
+		'ink': $white,
+		'shift': $shade,
+		'table': 80%,
+	),
+	'secondary': (
+		'fill': #6c757d,
+		'ink': $white,
+		'shift': $shade,
+		'table': 80%,
+	),
+	'success': (
+		'fill': #198754,
+		'ink': $white,
+		'shift': $shade,
+		'table': 80%,
+	),
+	'info': (
+		'fill': #0dcaf0,
+		'ink': $black,
+		'shift': $tint,
+		'table': 80%,
+	),
+	'warning': (
+		'fill': #ffc107,
+		'ink': $black,
+		'shift': $tint,
+		'table': 80%,
+	),
+	'danger': (
+		'fill': #dc3545,
+		'ink': $white,
+		'shift': $shade,
+		'table': 80%,
+	),
+	'light': (
+		'fill': #f8f9fa,
+		'ink': $black,
+		'shift': $shade,
+		'table': 0%,
+	),
+	'dark': (
+		'fill': #212529,
+		'ink': $white,
+		'shift': $tint,
+		'table': 0%,
+	),
+);
+$table-inks: ($white, $black);
+
+// The paint partial reads one token set per theme-color key, so every key needs Bootstrap's data.
+$roles: ();
+@each $key in map.keys(maps.$theme-colors) {
+	$variant: mixins.require-key($variants, $key, 'variants.$variants');
+	$fill: mixins.require-key($variant, 'fill', 'The #{$key} variant');
+	$roles: map.set(
+		$roles,
+		$key,
+		(
+			'fill': $fill,
+			'ink': mixins.require-key($variant, 'ink', 'The #{$key} variant'),
+			'shift': mixins.require-key($variant, 'shift', 'The #{$key} variant'),
+			'outline': $fill,
+			'surface':
+				mixins.blend($white, $fill, mixins.require-key($variant, 'table', 'The #{$key} variant')),
+			'inks': $table-inks,
+		)
+	);
+}

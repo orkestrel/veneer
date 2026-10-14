@@ -9,7 +9,7 @@ import {
 } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { buildShowcase, destroyShowcase, enterPage } from '../../setupBrowser.js'
+import { buildShowcase, destroyShowcase, enterPage, recordAttribute } from '../../setupBrowser.js'
 
 describe('Access', () => {
 	it('fills the sample through the Form, focuses Sign in, accepts the check, and signs out', async () => {
@@ -94,6 +94,150 @@ describe('Access', () => {
 				page.getByRole('status', { name: 'Sign in status', exact: true }).element().textContent,
 			).toBe('')
 		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('marks the Sign in form, its button, and its spinner busy during a check and clears all three on refusal and acceptance', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			const signIn = page.getByRole('button', { name: 'Sign in', exact: true })
+			const submit = signIn.element()
+			const spinner = requireValue(submit.querySelector('[data-sign-in-spinner]'))
+			const readings = recordAttribute(
+				form,
+				'aria-busy',
+				() =>
+					[
+						form.getAttribute('aria-busy'),
+						submit.getAttribute('aria-disabled'),
+						spinner.hasAttribute('hidden'),
+					] as const,
+			)
+			try {
+				expect(form.getAttribute('aria-busy')).toBe('false')
+				await page.getByRole('button', { name: 'Fill', exact: true }).click()
+				await page
+					.getByRole('form', { name: 'Sign in', exact: true })
+					.getByLabelText('Password', { exact: true })
+					.fill(crypto.randomUUID())
+				await signIn.click()
+				await waitForCondition('the refused check clears the busy form', () => readings.count === 2)
+				expect(readings.calls).toStrictEqual([
+					['true', 'true', false],
+					['false', null, true],
+				])
+				await page.getByRole('button', { name: 'Fill', exact: true }).click()
+				await signIn.click()
+				await waitForCondition(
+					'the accepted check clears the busy form',
+					() => readings.count === 4,
+				)
+				expect(readings.calls.slice(2)).toStrictEqual([
+					['true', 'true', false],
+					['false', null, true],
+				])
+				expect(form.getAttribute('aria-busy')).toBe('false')
+				expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(
+					1,
+				)
+			} finally {
+				readings.disconnect()
+			}
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('cancels a check the person leaves, says so on return, and keeps the form ready to sign in again', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			const leave = requireValue(
+				document.querySelector<HTMLAnchorElement>('[data-workbench-pages] a[href="#dispatch"]'),
+			)
+			// The person chooses Dispatch in the task the check starts in, so the leave always lands
+			// before the key derivation finishes.
+			const states = recordAttribute(form, 'aria-busy', () => {
+				const busy = form.getAttribute('aria-busy')
+				if (busy === 'true') leave.click()
+				return busy
+			})
+			try {
+				await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+				await waitForCondition(
+					'the check is canceled on the Dispatch page',
+					() => location.hash === '#dispatch' && states.count === 2,
+				)
+				expect(states.calls).toStrictEqual(['true', 'false'])
+			} finally {
+				states.disconnect()
+			}
+			await enterPage('Sign in')
+			expect(readPerception('Sign in status')).toBe(
+				'You left before the check finished, so it was canceled. Sign in again to continue.',
+			)
+			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+			expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements()).toHaveLength(1)
+			const submit = page.getByRole('button', { name: 'Sign in', exact: true }).element()
+			expect(submit.getAttribute('aria-disabled')).toBeNull()
+			expect(submit.classList.contains('disabled')).toBe(false)
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await waitForCondition(
+				'the second check is accepted',
+				() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
+			)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('refuses the check without Web Crypto, keeps the form editable, and checks again when Web Crypto returns', async () => {
+		const descriptor = requireValue(Object.getOwnPropertyDescriptor(Crypto.prototype, 'subtle'))
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Sign in')
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			const form = page.getByRole('form', { name: 'Sign in', exact: true }).element()
+			const submit = page.getByRole('button', { name: 'Sign in', exact: true }).element()
+			Reflect.deleteProperty(Crypto.prototype, 'subtle')
+			expect('subtle' in crypto).toBe(false)
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await expect
+				.element(page.getByRole('status', { name: 'Sign in status', exact: true }))
+				.toHaveTextContent('This browser cannot check the sample password here.')
+			expect(form.getAttribute('aria-busy')).toBe('false')
+			expect(submit.getAttribute('aria-disabled')).toBeNull()
+			expect(submit.classList.contains('disabled')).toBe(false)
+			expect(
+				requireValue(submit.querySelector('[data-sign-in-spinner]')).hasAttribute('hidden'),
+			).toBe(true)
+			expect(page.getByRole('alert').elements()).toHaveLength(0)
+			expect(page.getByRole('button', { name: 'Sign out', exact: true }).elements()).toHaveLength(0)
+			const email = page.getByRole('textbox', { name: 'Email', exact: true })
+			await email.fill('rui@harborline.test')
+			await expect.element(email).toHaveValue('rui@harborline.test')
+			await page.getByRole('button', { name: 'Fill', exact: true }).click()
+			await expect.element(email).toHaveValue('dana@harborline.test')
+			Object.defineProperty(Crypto.prototype, 'subtle', descriptor)
+			await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+			await waitForCondition(
+				'the check runs after Web Crypto returns',
+				() => page.getByRole('button', { name: 'Sign out', exact: true }).elements().length === 1,
+			)
+			expect(form.getAttribute('aria-busy')).toBe('false')
+		} finally {
+			if (!('subtle' in crypto)) Object.defineProperty(Crypto.prototype, 'subtle', descriptor)
 			destroyShowcase()
 			history.replaceState(null, '', location.pathname)
 		}
@@ -195,6 +339,10 @@ describe('Access', () => {
 				.getByRole('form', { name: 'Create account', exact: true })
 				.getByLabelText('Confirm password', { exact: true })
 				.fill(credential)
+			const enrollment = page.getByRole('form', { name: 'Create account', exact: true }).element()
+			const busy = recordAttribute(enrollment, 'aria-busy', () =>
+				enrollment.getAttribute('aria-busy'),
+			)
 			await page.getByRole('button', { name: 'Create', exact: true }).click()
 			await waitForCondition(
 				'the account is created',
@@ -202,6 +350,8 @@ describe('Access', () => {
 					readPerception('Sign in status') ===
 					'Account created for this page session. Sign in to continue.',
 			)
+			busy.disconnect()
+			expect(busy.calls).toStrictEqual(['true', 'false'])
 			expect(
 				page
 					.getByRole('tab', { name: 'Sign in', exact: true })

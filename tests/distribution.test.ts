@@ -1138,10 +1138,14 @@ describe('installed package consumer', () => {
 		const [tokens, classes] = bundles
 		if (tokens === undefined || classes === undefined)
 			throw new Error('Expected both consumer bundles')
+		// The class value is a whole string literal; the token registry legitimately holds the same
+		// letters inside `--vn-btn-primary-hover-bg`.
 		expect.soft(tokens).toContain('--bs-primary')
-		expect.soft(tokens.includes('btn-primary'), 'TOKEN_NAMES retains class payload').toBe(false)
+		expect
+			.soft(/(["'`])btn-primary\1/.test(tokens), 'TOKEN_NAMES retains class payload')
+			.toBe(false)
 		expect.soft(tokens.includes('CLASS_NAMES'), 'TOKEN_NAMES retains class identifier').toBe(false)
-		expect.soft(classes).toContain('btn-primary')
+		expect.soft(classes).toMatch(/(["'`])btn-primary\1/)
 		expect.soft(classes.includes('--bs-primary'), 'CLASS_NAMES retains token payload').toBe(false)
 	})
 

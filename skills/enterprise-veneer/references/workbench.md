@@ -1,0 +1,451 @@
+# The Veneer showcase as the worked example
+
+Read the Veneer repository's browser showcase as this skill applied end to end: its source
+under `app/browser/`, its contract in the Showcase section of `guides/veneer.md`, and its
+proofs under `tests/app/browser/`. Take the composition and the proof shape from it. Take
+every name your page uses from your own installed guides, and re-measure every reading on
+your own surface; each figure in this file is a Chromium reading the showcase's proofs or
+its preview probes took on 2026-10-13 or 2026-10-14 and bounds that page alone. The helpers
+named from the showcase's `tests/setupBrowser.ts`, such as `placeShowcaseCapture`,
+`readBarEdges`, and `recordBlockSizes`, live in its own setup module; no package exports
+them, so build the ones your surface needs in your own.
+
+## The vocabulary
+
+```ts
+import { buildContrast, readContrast } from '@orkestrel/test/browser'
+import { inject } from 'vitest'
+```
+
+## Mount the shell
+
+- Append the Bootstrap, styles, and themes sheets to the head in that order, as
+  `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`, and load no
+  application sheet.
+- Mark the root `[data-workbench]` and record the current area on its `data-workbench-area`
+  attribute. Hook every other shell part to an attribute: the banner
+  `[data-workbench-banner]`, the body container `[data-workbench-body]`, each destination
+  `[data-workbench-screen]`, each example or page stage `[data-workbench-stage]`, and each
+  page frame `[data-workbench-frame]`.
+- Keep every destination mounted and withhold each inactive one with `hidden`, so session
+  state survives navigation without recreating a model.
+- Build the banner as `header.fixed-top.bg-body.border-bottom` around one `container-xxl`
+  bar on `d-flex flex-wrap flex-md-nowrap align-items-center column-gap-3 row-gap-2 py-1 py-md-0`.
+  Put the skip link first in that bar, so it shows when focused instead of hiding under the
+  banner. Follow it with the brand link, the Bootstrap version pill from `lg`, the Primary
+  `nav-underline` navigation from `md`, the Color mode and Theme groups, the Go to button from
+  `md`, the Contents button under `lg`, and a visually hidden status.
+- Show the brand's mark alone under `sm`: put its name in a `d-none d-sm-inline` span and keep
+  it in the link's `aria-label`. Show the Contents button as the `list` glyph with its name in
+  a `visually-hidden` span at every width it renders. The one-row banner then holds from the
+  narrowest declared width.
+- Mark the exact destination link `aria-current="location"` and the Primary link of the area
+  holding it `aria-current="true"` with `active`. Show each area's switcher only inside its
+  area.
+- Wrap the body in `div.container-xxl.px-3.px-lg-4.py-4.mt-5` around a
+  `row gx-4 gx-xl-5 gy-lg-5` row. Put the Contents in a `col-lg-3 mt-lg-0` column whose
+  panel is `offcanvas-lg offcanvas-start sticky-lg-top vh-100 d-flex flex-column pt-lg-5`,
+  with an `offcanvas-body d-block flex-grow-1 overflow-y-auto p-3 ps-lg-0` body as the
+  scroller. Under `lg` that panel is a real Offcanvas drawer; from `lg` it is the rail on
+  reference destinations, and its column carries `d-lg-none` everywhere else.
+- Record each need the registry leaves unmet as a numbered library gap in the roadmap's
+  Next section, as the showcase records its gaps there.
+
+## Clear the fixed banner
+
+The proofs `keeps the compact sticky header within its bounds at narrow and wide viewports`
+and `lands example, page, and reference carriers at their rest clearance after a viewport resize`
+took the following readings:
+
+- The banner reads 43 px from `md`: the `nav-underline` links at 2.5rem with their 2 px
+  underline, plus the 1 px border, inside the rail's 3rem band. Under `md` the hidden
+  navigation leaves a one-row 40 px brand row from 320 through 767 px.
+- A second row is taller than the rest offset, so an arrival then subtracts the banner's
+  height. At 320 px the bar's budget is 296 px against a 98.5 px brand with its name, a 207 px
+  control group, and a 16 px gap, so a bar that shows the brand's name wraps to 78 px from 320
+  through 389 px, and the word beside the Contents glyph wraps the `md` row to 101 px at 768 px
+  beside the navigation and Go to. The mark-only brand and the glyph-only Contents button keep
+  the one row.
+- The body container's `mt-5` clears the banner and its `py-4` adds the content's own top
+  padding, a rest offset of 72 px.
+- From `lg` the row's `gy-lg-5` pulls the row up by 3rem while the main column keeps its
+  gutter offset and the rail column drops it through `mt-lg-0`. The rail's `pt-lg-5` band
+  then sits under the banner at rest, and the rail's first link aligns with the main
+  content.
+- Give a sticky column inside a page the same band. The Article aside is
+  `aside.col-lg-4.mt-lg-0 > div.sticky-lg-top.pt-lg-5` in `div.row.g-4.gy-lg-5`.
+- On a fresh load, scroll the destination into place with no focus and no `tabindex`, then
+  run the arrival a second time two animation frames after the window's `load` event. The
+  entry script runs before the document finishes loading, and the browser's own fragment
+  scroll then runs over the first arrival and leaves the section flush under the banner. The
+  shell proof lands a fresh `#board` and `#dispatch` behind an emulated fragment scroll and a
+  dispatched `load` with the carrier at 72 px at 390 × 844, and a preview probe read scrollY 0
+  for `#board`, `#dispatch`, and `#tables` at 1280, 390, 375, 360, and 320 px.
+- On every later arrival, give the destination heading `tabindex="-1"`, focus it with
+  `preventScroll`, then scroll the window to the carrier's document position less the
+  larger of the banner's rendered height and the rest offset, read from the
+  `[data-workbench-body]` container's computed top margin plus top padding.
+- Choose the carrier by area: the Overview opening for Overview, the Examples switcher for
+  an example, the Pages switcher for a page, and the destination's screen for a reference
+  section. Each example, page, and reference carrier's top reads 72 px at 1280 and 390 px
+  after every arrival, the reading at rest, and the compact-header and arrival cases also
+  read 320, 360, and 375 px.
+- Keyboard focus scrolling and a native fragment scroll take no clearance from any stock
+  class. The showcase records that limit as library gap 1 and proves its scripted arrivals.
+
+## Compose the examples
+
+Read each example as one composition answer on stock classes:
+
+- Board: while a column holds no card, its controller toggles `py-5` on the column's
+  `drag-primary` list, so the empty target keeps a drop height. Each glyph-only `btn-link`
+  button carries `text-decoration-none`.
+- Settings: Save, Discard, Cancel, and the status line precede the field groups, so
+  feedback flowing under a field never moves Save. Retry, Reload, and the conflict note sit
+  ahead of the form, directly over the action bar whose status names them, and each field
+  group is a `py-4 border-bottom` section, so its divider stops at the content edges.
+- Records: a `position-relative` row holds the longest sentence the controller writes in a
+  `span.d-block.invisible[aria-hidden=true]` sizer, with the live
+  `output.position-absolute.top-0.start-0.w-100` over it, so a status of any length leaves
+  the table in place. Its bulk strip is `border rounded-3 bg-body`, as is Dispatch's,
+  because a checked box's primary fill reads 3.43:1 on the dark body and 2.96:1 on
+  `bg-body-tertiary` in the dark mode under Bootstrap's look, and the paint partial keeps
+  Bootstrap's value.
+- Files: one `border rounded-3 shadow-sm` window is the Intake host and carries no `bg-*`
+  utility, whose important declaration would suppress the drag tint. The splitter frame is
+  `svh-75` at every width; under `md` the engine's vertical option stacks the panes in it,
+  and an axis change recreates only the splitter. The separator keeps a transparent fill, so
+  the tinted window's surface shows on both sides of its divider, a `::before` line in
+  `--bs-border-color` that runs the separator's full length with the grip on it. The
+  splitter style proofs read the divider's color and length, beside the grip at half of it,
+  over a tinted host in each color mode and axis. Prove the first row's Remove by a document
+  `scrollIntoView` that leaves the list's `scrollTop` at 0 and an `elementFromPoint` at the
+  button's center that resolves to it, and assert no first-viewport fit, because where the
+  window starts at 320 px depends on the banner, the wrapped switcher, the intro, the help
+  text, and the file name.
+- Workspace: one `border rounded-3 shadow-sm` editor window holds a
+  `row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto` row. Its rail and its
+  editor are `overflow-y-auto` columns separated by `hr.d-lg-none` and `vr.d-none.d-lg-block`,
+  and an `invisible` Clear keeps the results row's height while the query is empty. A list
+  glyph carries `flex-shrink-0`, so it keeps its size beside a wrapped name. From `lg` the
+  rail and the editor each scroll inside the window; under `lg` the row scrolls the stacked
+  pair as one, and `align-content-start` packs it at the row's top.
+- Every example's header row carries the eyebrow, the task heading, the lead, a scope pill
+  naming where its state lives, and a closed disclosure naming each export the example
+  runs.
+- Keep the full object words on a reference specimen's controls, such as Save dispatch
+  preferences, Reset dispatch preferences, and Copy reference, consignment number, and note,
+  and on the Fullscreen toggle beside the palette's Full screen, because the proofs address
+  specimens by name. The minimal-label rule governs the application's own controls.
+
+## Hold a window at one height
+
+Give each region whose content varies an `svh-25`, `svh-50`, `svh-75`, or `svh-100` height
+from the guide's Viewport heights section, and scroll inside it. The showcase's uses:
+
+- Mail: one `row g-0 flex-lg-nowrap svh-75` window holds the folders, the list, and the
+  reader from `lg`; under `lg` the list fills it, and the folders and the reader are drawers.
+  The folders column is `col-lg-3 col-xl-2 border-end d-flex flex-column` around an
+  `offcanvas-lg offcanvas-start flex-grow-1 overflow-y-auto` panel, and the reader column is
+  `col-lg-5 col-xl-6 border-start d-flex flex-column` around an
+  `offcanvas-lg offcanvas-end flex-grow-1 overflow-y-auto` panel. The list is
+  `section.col-lg-4.h-100.d-flex.flex-column`: the folder name and the results line share one
+  block, `px-3 pt-3 pb-2 border-bottom`, over a `flex-grow-1 overflow-y-auto` scroller.
+- Dispatch: the same row holds the sidebar column around an `offcanvas-lg` panel and a
+  `col-lg-9 h-100 d-flex flex-column` main column. The pinned status line sits over a
+  `tab-content flex-grow-1 overflow-y-auto` pane scroller, so each pane keeps its own height.
+  Dispatch carries no `level`: the window bounds its panes, so a short pane leaves no blank
+  space at 390 px. The Sign in tabs and the Accounts detail drawer's tabs, which
+  no fixed window bounds, keep `level`.
+- Accounts: the table region is `table-responsive border rounded-3 svh-50`. It holds the
+  no-match sentence and scrolls on both axes, so no stage, filter, sort, or page moves the
+  pager. Each row draws its rule on its top edge, with `border-top border-bottom-0` on the
+  cells the row paints, so a stage shorter than the region ends on its last row and the
+  region's border is the only bottom edge. The proof reads a rule under every row but the last
+  at 1280 × 800 and 390 × 844, beside a last row that keeps Bootstrap's bottom rule as its
+  control.
+- Workspace and Files hold `svh-75`, as the preceding section states.
+- Keep `vh-100` on the Contents rail's panel, which must be one visible viewport tall while
+  sticky; library gap 2 records the dynamic viewport need that no desktop proof separates
+  from `vh`.
+
+Scroll the part that varies to its top on each change that opens different content:
+
+- Mail: a folder or a query sets the list scroller's `scrollTop` to 0, and a different
+  message sets the reader and its body to 0. Flag and Mark as unread reread the same message
+  and keep the reader's offset beside the More actions control.
+- Dispatch: set the panes' `scrollTop` to 0 on the Tab engine's `show` event from a
+  `[data-dispatch-tab]` trigger, which runs before the panes swap, and again after a saved
+  view, which can keep Shipments active and fire no tab event.
+- Accounts: set the region's `scrollTop` to 0 on a filter, a page change, and a sort, and
+  keep its sideways offset. Press a header sort button in the document in the proof, because
+  a pointer click would scroll the region back to the header it must reveal.
+
+Read these in the proofs:
+
+- Record every border-box block size of the window and its panes with a `ResizeObserver`
+  (`recordBlockSizes`) across empty, one, and many items and every folder, tab, view, filter,
+  sort, and page, and require the sizes to equal the arrival sizes. Mail, Dispatch, and
+  Accounts read at 1280 × 800, where the content fits, at 1280 × 600, where it overflows, and
+  at 390 × 844, with Mail also at 992 × 700 and Accounts also at 320 × 844; Workspace reads at
+  1280, 390, and 320 px.
+- Plant the control by removing `svh-75` or `svh-50` and read the frame follow its content:
+  Sent reads shorter than Inbox, and the Accounts frame reads shorter for Proposal than for
+  All.
+- Read each scroller scrolled away from its top before the change and at 0 after it, and
+  read a dropdown or tooltip open in a scrolled pane whole and under the pointer at
+  1280 × 600.
+- The proofs run in desktop Chromium, where `svh` equals `vh`. No device reading of a
+  toolbar change exists, and the guide records the limit.
+
+## Compose the pages
+
+- Frame each page as `div[data-workbench-frame].border.rounded-3.shadow-sm.bg-body` with no
+  `overflow-hidden`, so its overlays escape the frame.
+- Open each page fragment with an app bar on `bg-body-tertiary border-bottom rounded-top-3`
+  laid out on the body's own `row g-0` column classes. Start its headings at `h2`, prefix
+  every id with the page id, keep static copy in the fragment, and keep the data a
+  controller mutates or derives from in the constants module.
+- Construct each page controller before the shared Veneer scope boots, call its `reveal`
+  on arrival and its `destroy` on teardown, and dismiss a departing page's live dropdown,
+  modal, offcanvas, toast, tooltip, and popover through their controllers before hiding
+  the page.
+- Destroy a departing page's modal through its controller and write no `modal-open`
+  handling: Veneer's Modal keeps `modal-open` on the body only while another engine-owned
+  modal is shown, so a frozen `.modal.show` specimen drawn in flow never holds it
+  (`tests/src/browser/bootstrap/Modal.test.ts`).
+- Hide a page's toast before showing a drawer or dialog it would cover, because Bootstrap
+  stacks the toast container at 1090, over the modal at 1055 and the offcanvas at 1045
+  (library gap 24). At 390 px the Accounts save toast covers the pager until it hides.
+- Give each page toast `bg-body`, because Bootstrap's toast surface resolves to an alpha of
+  0.85 and lets the content under a toast show through its text. The Dispatch, Mail, and
+  Accounts proofs read the resolved background alpha at 1 with the class and under 1 without
+  it. The reference toast specimens keep Bootstrap's surface.
+- Prevent the default of the `mousedown` on each footer button under a validated body: the
+  Launch Send and Cancel and the Accounts Save and Cancel carry it, and the Mail Send and
+  Cancel sit ahead of the fields and need none. A press otherwise blurs the field being
+  edited, its feedback grows the dialog, and the click lands on the form (library gap 40).
+
+Lay each app bar's columns on the body's column classes, so the brand's leading edge meets
+the first column's content and the right-most control's trailing edge meets the last
+column's content. `readBarEdges(bar, lead, trail)` returns the brand's left edge less
+`lead` and the right-most rendered control's right edge less `trail`, then the same reading
+with every bar column padded by `ps-5`, `ps-lg-5`, `pe-5`, and `pe-lg-5`, the control that
+moves both edges inside the window. Each aligned reading holds within 1 px at 1280 and 390 px
+and each control reading falls outside it. The edges the proofs read:
+
+- Mail: the lead is the first folder pill's left edge from `lg` and the list heading's under
+  `lg`, and the search field's left edge meets the list heading's. The trail is the reader
+  body's right edge less its padding from `lg` and the results line's right edge under it.
+- Dispatch: the lead is the first sidebar tab's text from `lg` and the active pane's left
+  edge under it. The trail is the pane scroller's border-box right edge less its padding at
+  every width, because a classic scrollbar narrows a scrolling pane's content.
+- Accounts: the lead and the trail are the table region's bordered left and right edges.
+- Article: the lead is the article body's content edge at every width. The trail is the
+  aside's content edge from `lg` and the article's under `lg`.
+
+Take these answers from the Harborline pages:
+
+- Dispatch: route performance reads each on-time percentage as text with a worded subtle
+  badge in a `table table-sm`, because the stock progress bar misses the non-text bar on
+  the dark track (library gap 11). The sidebar's tabs switch the panes of a scrolling
+  `tab-content` inside the page's window, as the preceding section states. The brand keeps
+  one line with `text-nowrap`. Saved views sits in `px-2 pt-3` over a `list-group-flush`, so
+  its text aligns with the tab text and the active view's fill reaches the edges. Each
+  sortable heading is the link button in the plain heading's weight and size, with
+  `text-nowrap`. The Switch to menu
+  carries a name apart from the shell's Go to, because both render from `md`.
+- Mail: the folders and the reader are `offcanvas-lg` panels. Decide whether the reader is
+  a drawer from the panel's computed `position` being `fixed`, the test the Offcanvas
+  engine's own resize listener uses, and call `show()` only then (library gap 45).
+  `.offcanvas-lg` hides its `offcanvas-header` from `lg`, so the reader writes a second
+  heading with `d-none d-lg-block` where the title must show inline (library gap 46). The
+  compose dialog's To field is an autocomplete field whose first Escape closes the
+  suggestions and whose next Escape closes the dialog. Its popup opens on the side with more
+  room, which at 1280 px is the side over the field, where it covers the error summary while
+  the list is open (library gap 42).
+- Accounts: the status row uses the Records sizer, and the detail drawer's tabs share a
+  `tab-content level` height. The editor form carries no `h-100`, its summary sits ahead of
+  its fields as Mail's does, and each field's feedback follows its control and precedes its
+  help text. The Account and Last contact sort buttons carry `text-start` and the Annual value
+  button `text-end`. The proof reads each header's lines against its cells' edge at
+  1280 × 800 and 390 × 844, where the Annual value header wraps at 390, beside an Annual value button
+  swapped to `text-center` as its control.
+- Launch: the quotes carousel never cycles on its own, and its fixed `text-bg-dark` slides
+  sit in a `data-bs-theme="light"` carousel, so its controls read on them in both color
+  modes (library gap 17). Each quote slab is `text-bg-dark border rounded-3`, so it keeps its
+  shape on the dark body, and the Team plan's Most chosen badge is `position-absolute` over
+  the card's corner, so the three prices and lists align.
+- Sign in: Fill writes the sample credentials through the Form document, and no password
+  enters a URL, storage, a log, or a capture. The sample alert sits inside the entry form, so
+  it hides with the entry after sign-in and Fill never shows where it does nothing.
+- Article: the table of contents is a Scrollspy `list-group` in the sticky aside, and each
+  Copy reports beside itself. The share link truncates to one line with `text-truncate`,
+  and the brand and the carrier table keep one line with `text-nowrap`, so the table
+  scrolls sideways as its hint says.
+
+## Offer the theme choice
+
+- Put Light and Dark in a `btn-group btn-group-sm` group labelled Color mode and the One
+  Half toggle in its own group labelled Theme. Make each a `btn btn-sm` with
+  `btn-outline-dark` in light mode and `btn-outline-light` in dark mode, pressed through
+  `aria-pressed` and `active`.
+- Set `data-bs-theme` for the mode and `data-vn-theme="one-half"` for the pack on the root.
+  Remember them under the `veneer.workbench.theme` and `veneer.workbench.pack` keys, and
+  remove the pack key when Bootstrap's look applies.
+- Read and write each key in its own `try`, and append
+  `This browser could not remember the choice.` to the status when storage refuses.
+- Word the status `Light color mode` under Bootstrap's look and
+  `Light color mode with the One Half theme` under the pack. Restore the root's
+  `data-bs-theme`, `data-vn-theme`, and `style` on teardown.
+
+## Offer Go to
+
+- Build the palette from the same group and destination lists the Contents takes, as
+  `div#go-to.modal[data-vn-palette]` without `fade`, with a `modal-dialog-scrollable`
+  dialog, a visually hidden title, and the search field beside the close button.
+- Draw the list as a `dropdown-menu position-static d-block w-100 border-0 rounded-0` frame:
+  the `[data-vn-recent]` Recent group first, then one group per Contents group, then the
+  empty row.
+- Write every group label, Recent included, as
+  `small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1`
+  with `role="presentation"`, a glyph first (`clock-history` for Recent and the Contents
+  group's icon for every other group), then the title. Write each option as
+  `a.dropdown-item.text-wrap.ps-5[role=option]`, so its text starts under the label's text
+  while the glyph hangs in the item inset. Take `text-body-secondary` in place of
+  `dropdown-header`, whose menu ink reads 3.29:1 on a menu in the dark color mode.
+- Read the alignment through ranges at 1280 and 390 px, on the first open and after a Recent
+  pick: each option's text starts at or right of its label's text by less than one spacer
+  step, 0.25rem, and the label's glyph ends left of every option's text. Plant a plain
+  `dropdown-item` as the control, which starts left of the label's text. A grouped
+  listbox the engine renders, as the Combobox does from an `optgroup`, takes no such inset
+  from authored markup (library gap 44).
+- Show the header button from `md`, and bind Control+K and Meta+K at every width. Refuse
+  the shortcut while an `aria-modal="true"` dialog or drawer is open, and dismiss the
+  palette on a departure it did not start before the arriving heading takes focus.
+- Keep the Contents search a filter of the visible navigation through the same matcher as
+  Go to, and let Enter move focus to the first visible link. Declare `autocomplete="off"`,
+  `autocapitalize="none"`, and `spellcheck="false"` on both fields, with `enterkeyhint="next"`
+  on the Contents search and `enterkeyhint="go"` on Go to.
+- Word the Contents count and the Go to status `1 matching section` for one and
+  `N matching sections` otherwise, and `No matching sections` for none.
+- Write a free-text autocomplete specimen's options with no `data-vn-value`, so a pick writes
+  the visible name, accents kept, and the status reads the same name. Author `data-vn-value`
+  only on an address field such as Mail's To; the Combobox engine writes it on each option
+  from its select's `option` value.
+
+## Run the variants and the portfolio
+
+- The showcase declares `light-1280` and `dark-1280` at 1280 × 800 px and `light-390` and
+  `dark-390` at 390 × 844 px, and declares no pack as a variant. Declare your own variants
+  from the widths and modes your surface supports.
+- In each pack case, read Bootstrap's look first, press One Half, read the pack under the
+  variant's color mode, and remove the pack key after the case.
+- Place each capture as the `orkestrel-journey` capture reference fixes. The showcase
+  writes `STATE--VARIANT.png` files under `tmp/captures/states`, places a `one-half-*`
+  state on each One Half matrix destination, and never captures a revealed password.
+- From 992 px, take a reference-area capture as a section capture, because the
+  viewport-high rail lets no whole-page frame settle there. Take every state whose page holds
+  a viewport-height frame and whose whole-page frame never settles as a section capture of
+  its screen.
+- Where no journey reaches a state, write it as a component capture from the `app:browser`
+  project, which provides `inject('capture')` as the journey projects do. The showcase does
+  this for a Files drag and a refused Workspace save. Place it through
+  `placeComponentCapture`, which sets the tester to the `light-1280` component variant at
+  1280 × 800 before it measures the frames, places through `placeShowcaseCapture`, and returns
+  the tester to its earlier size on every path, a rejected placement included. A run that writes
+  no images leaves the viewport as it is. The component proofs read the held frame at the
+  variant's height and the earlier viewport restored.
+
+Place every section and whole-page capture through one helper, as `placeShowcaseCapture`
+does. It borrows styles for the shot and restores each original `style` attribute, including
+when the placement rejects:
+
+- Hold every rendered `VIEWPORT_FRAMES` element, `.vh-100` and each `.svh-KEY`, at its
+  measured height with an important `height`, because the capture restages the tester to the
+  framed height and a viewport-relative height follows it and never settles.
+- For a whole page, lay a transparent `div#capture-page` over the document, `aria-hidden`,
+  `position: absolute`, `opacity: 0`, and `pointer-events: none`, from the top at the
+  document's scroll height, and frame it. The capture re-aligns an element frame
+  immediately before the shot, so the page top lands under the frame whatever scroll the
+  staging left, and the box's fixed height settles where the root element's box grows with
+  every staged pane.
+- For an element inside a clipping scroller, set `overflow: visible` on each such ancestor
+  for the shot, paint the element with the opaque surface it sits on, read before the
+  staging, and give a static element `position: relative` and `z-index: 1`, so no later
+  content shows through the frame.
+- Reserve the banner's rendered height as the element's `scroll-margin-top`, so a section's
+  heading clears the fixed banner.
+- Read the helper in its own proofs: the held heights through a viewport change with each
+  `style` attribute restored beside an unheld inline control, the opened scroller's pixels
+  beside an unclipped control, and the whole-page frame from the top beside an uncaptured
+  control.
+
+Before a section placement, park Chromium's real pointer through `parkShowcasePointer`, a
+Chrome DevTools Protocol mouse move to -1, -1, and park it again after a click that leaves it
+over a specimen; `placeShowcaseCapture` parks nothing.
+
+Frame each state as a person sees it:
+
+- A Contents state frames the rail's scroller from `lg` and the drawer panel under it, so no
+  banner slice enters a rail capture.
+- An open drawer frames the drawer, and a Go to state, the Contact sales thanks, the
+  Accounts editor, and the Workspace rename dialog frame their dialogs.
+- The reference anchor capture follows the Outline variants link by its name, asserts the
+  figure lands at the 72 px rest clearance, parks the pointer, and frames the landed
+  figure.
+- A state that a scroll position drives frames the viewport a person has, through
+  `placeViewportCapture`: a transparent box fixed over the viewport, removed on every path,
+  so the capture stages no taller pane and the page keeps its scroll. The Article states use
+  it. A whole-page frame restages a viewport as tall as the page at the page top, where the
+  Scrollspy band rereads and the contents stop marking the section in view, and it takes in
+  the `vh-100` spacer, from `lg`, that lets the last section reach the band (library gap 22).
+  The viewport frame keeps the contents mark, and no Article state frames the article end,
+  so the spacer stays out of frame. The proofs read the box at the viewport's size with
+  the scroll unchanged and removed after the placement, beside a whole-page frame that lies at
+  the document top and restages a viewport as tall as the page.
+- A section capture is the element's box, so its width differs from the variant's: the
+  reference sections read 912 px at 1280 and 358 px at 390 inside their columns, the
+  examples' screens 1232 px at 1280, the Contents rail 272 px, and the Overview stack
+  486 px. Judge each image's framing and read the variant's width from whole-page and
+  viewport captures alone.
+
+## Sweep the contrast population
+
+Build the population collectors in the workspace's own browser setup module, as the
+showcase's `tests/setupBrowser.ts` does; no package exports them.
+
+- Take the population as every text and state mark the application authors: the shell
+  chrome, the examples, the pages, figure chrome, the index, headings, leads, tables, and
+  overlays.
+- Collect text as every rendered element under a root that holds a direct non-blank text
+  node outside the exclusions, and read each with `readContrast`. Include a text control with
+  a typed value, a textarea with text, and a select with a chosen label, whose own `color`
+  paints that text.
+- Collect a shown placeholder as an `input` or `textarea` with a non-blank placeholder and an
+  empty value, and read the color of its `::placeholder` pseudo-element composited over the
+  field's backdrop.
+- Collect state marks as the checked and indeterminate check inputs, the active pills, the
+  active page links, the active list items, the pressed or `active` buttons, and the
+  validated fields.
+- Read a state mark by compositing its fill, or a validated field's top border, over its
+  parent's backdrop and measuring it against that backdrop.
+- Census each `input`, `textarea`, and `select` with its token and whether the HTML
+  standard applies the `autocomplete` attribute to it.
+- Compare a mounted reference specimen with its counterpart under the published sheets
+  alone, in an isolated frame, to prove the specimen interiors untouched.
+- Exclude by name, and name each exclusion in the guide with its library gap where one
+  applies: hidden and presentational subtrees, visually hidden text and the unfocused skip
+  link, disabled, `aria-disabled`, and `.disabled` controls (library gap 18), loading
+  placeholders, a select's `option` elements, stock focus rings on Bootstrap component
+  classes (library gap 16), the rest boundary of an unchecked check box or a form control
+  (library gap 41), and reference specimen interiors. Bootstrap's `--bs-border-color` draws
+  that boundary at 1.30:1 on the light body and 1.89:1 on the dark one, and the One Half pack's
+  derived border at 1.42:1 and 1.68:1.
+- Prove each collector with planted subjects: a filled field, an empty field with a readable
+  placeholder, one with a faint placeholder, one with a blank placeholder, a textarea, a
+  select, a box, a hidden input, and a pressed, a faint active, and a released button, read
+  against the bar both ways.
+- Run every sweep in every reached state, in both color modes, under Bootstrap's look and
+  under each pack. Plant `buildContrast(bar)` beside each run as its control, a bare field
+  beside the autocomplete census, and an undeclared class beside the class census.

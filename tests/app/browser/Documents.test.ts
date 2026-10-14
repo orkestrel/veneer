@@ -14,13 +14,20 @@ import {
 	pressKeys,
 	readPerception,
 	readStyle,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { DOCUMENT_SEEDS } from '../../../app/browser/constants.js'
 import { adoptSheet } from '../../setupStyles.js'
-import { DOCUMENT_WIDTHS } from '../../setupBrowser.js'
+import {
+	COMPONENT_VARIANT,
+	DOCUMENT_WIDTHS,
+	collectTabStops,
+	placeComponentCapture,
+	recordBlockSizes,
+} from '../../setupBrowser.js'
 
 let documents: Documents | undefined
 let host: HTMLElement | undefined
@@ -192,16 +199,21 @@ describe('Documents', () => {
 		const status = page.getByRole('status', { name: 'Workspace status', exact: true }).element()
 		expect(status.classList.contains('text-danger-emphasis')).toBe(true)
 		const states = ['workspace-failed']
-		const variants = [{ name: 'light-1280', width: 1280, height: 844 }]
+		const variants = [COMPONENT_VARIANT]
 		const portfolio = createPortfolio({
 			states,
 			variants,
-			variant: 'light-1280',
+			variant: COMPONENT_VARIANT.name,
 			directory: '../../../tmp/captures/states',
 			enabled: inject('capture') === true,
 		})
 		const placed = new Set<string>()
-		await portfolio.place('workspace-failed', requireValue(host))
+		await placeComponentCapture(
+			portfolio,
+			'workspace-failed',
+			inject('capture') === true,
+			requireValue(host),
+		)
 		placed.add('workspace-failed')
 		expect([...placed]).toEqual(states)
 		expect(portfolio.files).toEqual(expandCaptures(states, variants))
@@ -272,6 +284,20 @@ describe('Documents', () => {
 			() => document.activeElement?.hasAttribute('data-documents-new') === true,
 		)
 		expect(composition.workspace?.count).toBe(4)
+	})
+
+	it('places the feedback of each name field right after it and before its help in the New and Rename dialogs', () => {
+		for (const dialog of ['new', 'rename']) {
+			const field = requireValue(document.getElementById(`documents-${dialog}-name`))
+			const feedback = requireValue(document.getElementById(`documents-${dialog}-error`))
+			const help = requireValue(document.getElementById(`documents-${dialog}-help`))
+			expect(field.nextElementSibling).toBe(feedback)
+			expect(feedback.nextElementSibling).toBe(help)
+			// Control: a help moved ahead of the feedback reads the defect.
+			field.after(help)
+			expect(field.nextElementSibling).toBe(help)
+			expect(feedback.nextElementSibling).not.toBe(help)
+		}
 	})
 
 	it('rejects blank, slashed, backslashed, and colliding create names; trims valid names case-sensitively', async () => {
@@ -573,6 +599,134 @@ describe('Documents', () => {
 			}
 		},
 	)
+
+	it.each(DOCUMENT_WIDTHS)(
+		'holds the Workspace window at one height for zero, three, and many documents and through Expand at %s',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			try {
+				await page.viewport(width, 844)
+				const composition = requireValue(documents)
+				const workspace = requireValue(composition.workspace)
+				const navigation = page
+					.getByRole('navigation', { name: 'Documents', exact: true })
+					.element()
+				const rail = requireValue(navigation.parentElement?.parentElement)
+				const row = requireValue(rail.parentElement)
+				const frame = requireValue(row.parentElement)
+				const empty = requireValue(document.querySelector<HTMLElement>('[data-documents-empty]'))
+				const dialog = page.getByRole('dialog', { name: 'Remove document', exact: true })
+				expect(row.classList.contains('svh-75')).toBe(true)
+				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
+				expect(row.getBoundingClientRect().height).toBeCloseTo(innerHeight * 0.75, 0)
+				// Control: without svh-75 the window follows its documents, so the empty window is shorter
+				// than the three-document window.
+				row.classList.remove('svh-75')
+				await waitForFrame()
+				const three = frame.getBoundingClientRect().height
+				row.classList.add('svh-75')
+				await waitForFrame()
+				// The recording reports every size the window and its row take, so a change between two
+				// awaited steps cannot pass unseen.
+				const watcher = recordBlockSizes([frame, row])
+				await waitForFrame()
+				await waitForFrame()
+				const arrival = [...watcher.sizes]
+				expect(arrival).toHaveLength(2)
+				await clickAccessible('button', 'Expand')
+				expect(workspace.count).toBe(3)
+				await clickAccessible('button', 'Reduce')
+				while (workspace.count > 0) {
+					await clickAccessible('button', 'Remove')
+					await waitForCondition(
+						'removal confirmation receives focus',
+						() => document.activeElement?.hasAttribute('data-documents-cancel') === true,
+					)
+					await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
+					await waitForCondition(
+						'removal dialog closes',
+						() =>
+							document.getElementById('documents-remove')?.getAttribute('aria-hidden') === 'true',
+					)
+				}
+				expect(empty.hidden).toBe(false)
+				await waitForFrame()
+				watcher.disconnect()
+				expect(watcher.sizes).toEqual(arrival)
+				row.classList.remove('svh-75')
+				await waitForFrame()
+				const none = frame.getBoundingClientRect().height
+				row.classList.add('svh-75')
+				await waitForFrame()
+				expect(none).toBeLessThan(three)
+				const resumed = recordBlockSizes([frame, row])
+				await waitForFrame()
+				await waitForFrame()
+				expect(resumed.sizes).toEqual(arrival)
+				await clickAccessible('button', 'New')
+				await page
+					.getByRole('dialog', { name: 'New document', exact: true })
+					.getByRole('button', { name: 'Create', exact: true })
+					.click()
+				await waitForCondition(
+					'the empty workspace creates a document',
+					() => composition.selected === 'untitled-1.txt',
+				)
+				for (let index = 0; index < 25; index += 1)
+					workspace.write(
+						`review-notes-${index}-${'long-name'.repeat(8)}.txt`,
+						'Overflow review text',
+					)
+				await page
+					.getByRole('searchbox', { name: 'Find in saved text', exact: true })
+					.fill('review')
+				expect(navigation.getBoundingClientRect().height).toBeGreaterThan(row.clientHeight)
+				// From lg the rail scrolls inside the window and the row doesn't; below lg the row scrolls
+				// the stacked pair.
+				expect(readStyle(rail, 'overflow-y')).toBe('auto')
+				expect([
+					rail.scrollHeight > rail.clientHeight,
+					row.scrollHeight > row.clientHeight,
+				]).toEqual(width >= 992 ? [true, false] : [false, true])
+				await waitForFrame()
+				resumed.disconnect()
+				expect(resumed.sizes).toEqual(arrival)
+			} finally {
+				await page.viewport(original.width, original.height)
+			}
+		},
+		120_000,
+	)
+
+	it('keeps the Workspace window out of the Tab order at 390 beside a planted scroller that takes focus', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		try {
+			await page.viewport(390, 844)
+			const screen = requireValue(host)
+			const row = requireValue(screen.querySelector<HTMLElement>('.svh-75.overflow-y-auto'))
+			// Below lg the row scrolls the stacked rail and editor as one.
+			expect(row.scrollHeight).toBeGreaterThan(row.clientHeight)
+			const first = requireValue(screen.querySelector<HTMLElement>('h2'))
+			first.tabIndex = -1
+			const planted = document.createElement('div')
+			planted.className = 'overflow-y-auto svh-25'
+			planted.appendChild(document.createElement('div')).className = 'svh-100'
+			const walks: Array<readonly Element[]> = []
+			for (const control of [false, true]) {
+				if (control) screen.append(planted)
+				walks.push(await collectTabStops(screen, first))
+			}
+			planted.remove()
+			const [natural, withControl] = walks
+			expect(requireValue(natural).length).toBeGreaterThan(3)
+			// A scroller with focusable children and no tabindex is no stop of its own.
+			expect(requireValue(natural)).not.toContain(row)
+			expect(requireValue(natural)).not.toContain(planted)
+			expect(requireValue(withControl)).toContain(planted)
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
 
 	it('releases bindings and Bootstrap overlays, clears saved text, and ignores stale controls', async () => {
 		const composition = requireValue(documents)

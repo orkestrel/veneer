@@ -1,7 +1,7 @@
 <div data-documents-content>
 	<div class="border rounded-3 shadow-sm">
-		<div class="row g-0">
-			<div class="col-12 col-lg-4 col-xl-3">
+		<div class="row g-0 flex-lg-nowrap align-content-start svh-75 overflow-y-auto">
+			<div class="col-12 col-lg-4 col-xl-3 overflow-y-auto">
 				<div class="d-flex align-items-center gap-2 px-3 py-2">
 					<h2 class="h6 mb-0 me-auto" id="documents-list-title">Documents</h2>
 					<button
@@ -45,7 +45,7 @@
 			</div>
 			<hr class="d-lg-none m-0" />
 			<div class="vr d-none d-lg-block"></div>
-			<div class="col-12 col-lg">
+			<div class="col-12 col-lg overflow-y-auto">
 				<div data-documents-editor>
 					<div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
 						<h2 class="h5 mb-0 text-break" id="documents-active" data-documents-active></h2>
@@ -142,10 +142,10 @@
 							spellcheck="false"
 							aria-describedby="documents-new-help documents-new-error"
 						/>
+						<p class="invalid-feedback" id="documents-new-error" data-documents-new-error></p>
 						<p class="form-text" id="documents-new-help">
 							Use a unique name without slash or backslash. Names are case-sensitive.
 						</p>
-						<p class="invalid-feedback" id="documents-new-error" data-documents-new-error></p>
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button

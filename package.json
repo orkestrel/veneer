@@ -122,8 +122,8 @@
 	},
 	"dependencies": {
 		"@orkestrel/contract": "^0.0.19",
-		"@orkestrel/form": "^0.0.9",
-		"@orkestrel/table": "^0.0.8"
+		"@orkestrel/form": "^0.0.10",
+		"@orkestrel/table": "^0.0.9"
 	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.59.4",

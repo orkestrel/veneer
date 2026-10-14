@@ -9,6 +9,7 @@ import {
 	readName,
 	readRole,
 	readStates,
+	readStyle,
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer, createBootstrapPlugins } from '@src/browser'
@@ -52,7 +53,7 @@ import {
 } from '../../../app/browser/helpers.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { adoptSheet } from '../../setupStyles.js'
-import { readStageOverflow } from '../../setupBrowser.js'
+import { readClippedBlock, readStageOverflow } from '../../setupBrowser.js'
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
@@ -83,6 +84,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'gutter',
 	'stack',
 	'align',
+	'viewport',
 ])
 const INNER: readonly Template[] = Object.freeze([
 	'wrap',
@@ -402,6 +404,42 @@ describe('createMatrix', () => {
 		expect(shown('column', ['col-6', 'col-md-6'], 'col')).toStrictEqual(['', 'fw-normal'])
 	})
 
+	it('stands a viewport family across one body row under its values, where a sized family takes a row each', () => {
+		const heights = Object.values(CLASS_NAMES.veneer.utilities.svh)
+		const standing = createMatrix(
+			document,
+			'viewport',
+			collectMatrix(heights, 'svh'),
+			'sizing-small-viewport-height-title',
+		)
+		expect(standing.classList.contains('table-responsive')).toBe(true)
+		expect(standing.getAttribute('role')).toBe('region')
+		expect(standing.getAttribute('aria-labelledby')).toBe('sizing-small-viewport-height-title')
+		expect(standing.tabIndex).toBe(0)
+		expect(
+			[...standing.querySelectorAll('thead th')].map((cell) => [
+				cell.textContent,
+				cell.getAttribute('scope'),
+			]),
+		).toStrictEqual(['25', '50', '75', '100'].map((value) => [value, 'col']))
+		const cells = [...standing.querySelectorAll('tbody tr td')]
+		expect(standing.querySelectorAll('tbody tr')).toHaveLength(1)
+		expect(cells.map((cell) => cell.firstElementChild?.className)).toStrictEqual(
+			heights.map((name) => `${name} bg-primary-subtle border border-primary-subtle small`),
+		)
+		expect(cells.map((cell) => cell.firstElementChild?.textContent)).toStrictEqual(heights)
+		expect(cells.every((cell) => cell.classList.contains('align-bottom'))).toBe(true)
+		// Control: the sized shape lists the same names one row each under a Value column.
+		const sized = createMatrix(
+			document,
+			'size',
+			collectMatrix(heights, 'svh'),
+			'sizing-small-viewport-height-title',
+		)
+		expect(sized.querySelectorAll('tbody tr')).toHaveLength(heights.length)
+		expect(sized.querySelector('thead th')?.textContent).toBe('Value')
+	})
+
 	it('labels the empty value and leaves an absent cell empty', () => {
 		const grid = createMatrix(
 			document,
@@ -562,6 +600,103 @@ describe('createSection', () => {
 			adopted.release()
 		}
 	})
+	it('renders every Veneer viewport height in the Sizing matrix of the shell, side by side in one row', () => {
+		const host = mount(createShell(document, 'light'))
+		try {
+			const names = Object.values(CLASS_NAMES.veneer.utilities.svh)
+			const sizing = requireValue(host.querySelector('#sizing'))
+			const matrix = requireValue(sizing.querySelector('#sizing-small-viewport-height'))
+			expect(matrix.querySelector('#sizing-small-viewport-height-title')?.textContent).toBe(
+				'Small viewport height',
+			)
+			expect(names.map((name) => sizing.querySelectorAll(`.${name}`).length)).toStrictEqual(
+				names.map(() => 1),
+			)
+			// One body row holds the four bars in their value's column, and no frame clips them.
+			expect(matrix.querySelectorAll('tbody tr')).toHaveLength(1)
+			expect(
+				names.map(
+					(name) => requireValue(matrix.querySelector(`.${name}`)).closest('td')?.cellIndex,
+				),
+			).toStrictEqual([0, 1, 2, 3])
+			expect(
+				[...matrix.querySelectorAll('thead th')].map((header) => header.textContent),
+			).toStrictEqual(['25', '50', '75', '100'])
+			expect(matrix.querySelector('.ratio, .overflow-hidden')).toBeNull()
+			// Control: Sizing over the Bootstrap registry alone routes no Veneer utility.
+			const bootstrap = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
+			const section = requireValue(SECTIONS.find((entry) => entry.id === 'sizing'))
+			const bare = createSection(document, section, bootstrap)
+			expect(names.map((name) => bare.querySelectorAll(`.${name}`).length)).toStrictEqual(
+				names.map(() => 0),
+			)
+			expect(bare.querySelector('#sizing-small-viewport-height')).toBeNull()
+		} finally {
+			host.remove()
+		}
+	})
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'stands each Veneer viewport height at its own fraction of the viewport and leaves the card beside it at the height of its rows at $width × $height',
+		async ({ width, height }) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const adopted = adoptSheet(sheet + appSheet)
+			const section = requireValue(SECTIONS.find((entry) => entry.id === 'sizing'))
+			const host = mount(createSection(document, section, FAMILIES))
+			try {
+				await browserPage.viewport(width, height)
+				const entries = Object.entries(CLASS_NAMES.veneer.utilities.svh)
+				const bars = entries.map(([, name]) =>
+					requireValue(host.querySelector<HTMLElement>(`.${name}`)),
+				)
+				// A person sees each bar at its fraction of the viewport, and the four stand on one baseline.
+				for (const [index, [key]] of entries.entries())
+					expect(readClippedBlock(requireValue(bars[index]))).toBeCloseTo(
+						(innerHeight * Number(key)) / 100,
+						0,
+					)
+				expect(
+					new Set(bars.map((bar) => Math.round(bar.getBoundingClientRect().bottom))).size,
+				).toBe(1)
+				// Control: a bar in a frame as wide as a matrix cell shows the frame's height whatever its
+				// fraction.
+				const cell = host.appendChild(document.createElement('div'))
+				cell.className = 'w-25'
+				const framed = entries.map(([, name]) => {
+					const frame = createShape(document, 'size', name)
+					cell.append(frame)
+					return requireValue(frame.querySelector<HTMLElement>(`.${name}`))
+				})
+				expect(new Set(framed.map((bar) => Math.round(readClippedBlock(bar)))).size).toBe(1)
+				expect(readClippedBlock(requireValue(framed[0]))).toBeLessThan(innerHeight / 4)
+				cell.remove()
+				// The Minimum viewport size card ends where its table ends, wherever its neighbor reaches.
+				const small = requireValue(host.querySelector('#sizing-minimum-viewport-size'))
+				const reach = (): number => {
+					const body = requireValue(small.querySelector('.card-body'))
+					return (
+						body.getBoundingClientRect().bottom -
+						requireValue(body.querySelector('.table-responsive')).getBoundingClientRect().bottom -
+						Number.parseFloat(readStyle(body, 'padding-bottom'))
+					)
+				}
+				expect(reach()).toBeCloseTo(0, 0)
+				// Control: a grid that stretches its cards leaves the blank band where the viewport card is
+				// taller, and never where one card fills its row.
+				const grid = requireValue(small.closest('.row'))
+				grid.classList.remove('align-items-start')
+				expect(reach() > 50).toBe(width === 1280)
+			} finally {
+				host.remove()
+				adopted.release()
+				await browserPage.viewport(original.width, original.height)
+			}
+		},
+	)
+
 	it('orders shadows by size and leaves contextual colors and shadows on the page surface', () => {
 		const host = createShell(document, 'light')
 		expect(
@@ -852,6 +987,33 @@ describe('page and overview composition', () => {
 		}
 	})
 
+	it('stacks the Overview plates on one left edge and one right edge at narrow and wide widths, beside a planted indent', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet + appSheet)
+		const overview = mount(createOverview(document))
+		try {
+			for (const width of [390, 1280]) {
+				await browserPage.viewport(width, 844)
+				const plates = [...overview.querySelectorAll('ol > li')]
+				expect(plates).toHaveLength(3)
+				const [first, ...rest] = plates.map((plate) => plate.getBoundingClientRect())
+				for (const box of rest) {
+					expect(box.left).toBeCloseTo(requireValue(first).left, 1)
+					expect(box.right).toBeCloseTo(requireValue(first).right, 1)
+				}
+				// Control: a planted indent moves its plate's left edge, so the readings can fail.
+				const second = requireValue(plates[1])
+				second.classList.add('ms-3')
+				expect(second.getBoundingClientRect().left).toBeGreaterThan(requireValue(first).left + 1)
+				second.classList.remove('ms-3')
+			}
+		} finally {
+			overview.remove()
+			adopted.release()
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
+
 	it('reads example gutter overflow on the main column at narrow and wide widths', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet + appSheet)
@@ -976,10 +1138,13 @@ describe('createGoTo', () => {
 		const recent = requireValue(groups[0])
 		expect(recent.hasAttribute('data-vn-recent')).toBe(true)
 		expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
-		expect(recent.querySelector('[role="presentation"]')?.textContent).toBe('Recent')
-		expect(recent.getAttribute('aria-labelledby')).toBe(
-			recent.querySelector('[role="presentation"]')?.id,
-		)
+		const labelClasses =
+			'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-3 px-3 pt-2 pb-1'
+		const recentLabel = requireValue(recent.querySelector('[role="presentation"]'))
+		expect(recentLabel.textContent).toBe('Recent')
+		expect(recentLabel.className).toBe(labelClasses)
+		expect(recentLabel.querySelector('svg.bi-clock-history')).not.toBeNull()
+		expect(recent.getAttribute('aria-labelledby')).toBe(recentLabel.id)
 		// One option per contents link, in its order, with its text and destination.
 		const links = [...contents.querySelectorAll('a')]
 		const options = [...listbox.querySelectorAll('[role="option"]')]
@@ -991,7 +1156,7 @@ describe('createGoTo', () => {
 			links.map((link) => link.textContent),
 		)
 		expect(new Set(options.map((option) => option.className))).toStrictEqual(
-			new Set(['dropdown-item text-wrap']),
+			new Set(['dropdown-item text-wrap ps-5']),
 		)
 		expect(
 			options.flatMap((option) =>
@@ -1009,9 +1174,7 @@ describe('createGoTo', () => {
 		for (const [index, group] of named.entries()) {
 			const label = requireValue(group.querySelector('[role="presentation"]'))
 			expect(group.getAttribute('aria-labelledby')).toBe(label.id)
-			expect(label.className).toBe(
-				'small fw-semibold text-uppercase text-body-secondary d-flex align-items-center gap-2 px-3 pt-2 pb-1',
-			)
+			expect(label.className).toBe(labelClasses)
 			expect(label.querySelector('svg')?.getAttribute('class')).toBe(
 				labels[index]?.querySelector('svg')?.getAttribute('class'),
 			)

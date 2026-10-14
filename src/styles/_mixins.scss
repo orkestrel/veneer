@@ -3,9 +3,6 @@
 @use 'sass:map';
 @use 'sass:math';
 
-// _tokens.scss forwards this switch; the themes barrel turns it off, so the themes sheet carries no root.
-$defaults: true !default;
-
 // Theme packs retune Bootstrap's `--bs-*-rgb` companions beside each color.
 @function channels($color) {
 	@return #{color.channel($color, 'red', $space: rgb)},
@@ -203,14 +200,12 @@ $defaults: true !default;
 	);
 }
 
-// Declares the styles sheet's root defaults while the switch is on. The zero-specificity root lets
-// every theme-pack selector win in either sheet order.
+// Declares the styles sheet's root defaults. The zero-specificity root lets every theme-pack
+// selector win in either sheet order.
 @mixin defaults {
-	@if $defaults {
-		@layer theme {
-			:where(:root) {
-				@content;
-			}
+	@layer theme {
+		:where(:root) {
+			@content;
 		}
 	}
 }

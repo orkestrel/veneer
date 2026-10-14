@@ -1,6 +1,4 @@
-@use '../../../src/styles/tokens' with (
-	$defaults: false
-);
+@use '../../../src/styles/tokens';
 @use '../../../src/styles/mixins' as *;
 
 @include retune(

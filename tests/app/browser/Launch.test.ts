@@ -218,4 +218,40 @@ describe('Launch', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it.each([
+		{ width: 1280, height: 900, role: 'link' as const, name: 'Sign in', text: true },
+		{ width: 390, height: 844, role: 'button' as const, name: 'Menu', text: false },
+	])(
+		'aligns the brand and the $name control with the section content edges at $width × $height',
+		async ({ width, height, role, name, text }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Launch')
+				const navbar = page.getByRole('navigation', { name: 'Harborline Track', exact: true })
+				const section = requireValue(document.getElementById('launch-features'))
+				const bounds = section.getBoundingClientRect()
+				const style = getComputedStyle(section)
+				const brand = navbar.getByRole('link', { name: 'Harborline Track', exact: true }).element()
+				const control = navbar.getByRole(role, { name, exact: true }).element()
+				// The link is read by its text and the toggler by its box.
+				const range = document.createRange()
+				range.selectNodeContents(control)
+				const right = (text ? range : control).getBoundingClientRect().right
+				expect(
+					Math.abs(
+						brand.getBoundingClientRect().left -
+							(bounds.left + Number.parseFloat(style.paddingLeft)),
+					),
+				).toBeLessThanOrEqual(1)
+				expect(
+					Math.abs(right - (bounds.right - Number.parseFloat(style.paddingRight))),
+				).toBeLessThanOrEqual(1)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+	)
 })

@@ -2,9 +2,11 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	pressKeys,
 	readPerception,
+	readStyle,
 	readText,
 	typeAccessible,
 	waitForAnimations,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { Registry, createAutocompletePlugin, createModalPlugin } from '@src/browser'
 import { HIGHLIGHT_NAMES } from '@src/core'
@@ -14,12 +16,18 @@ import {
 	COMPONENT_WAIT,
 	buildShowcase,
 	clickContents,
+	collectTabStops,
 	destroyShowcase,
 	enterPage,
 	isCDPSender,
+	readBackgroundAlpha,
+	readBarEdges,
 	readHighlightText,
 	readListboxOptions,
+	readPanelReach,
+	recordBlockSizes,
 	releaseTouch,
+	resetShowcase,
 	tapTouch,
 } from '../../setupBrowser.js'
 
@@ -36,11 +44,7 @@ const CONTACTS = Object.freeze([
 ] as const)
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 
-afterEach(async () => {
-	destroyShowcase()
-	history.replaceState(null, '', `${location.pathname}${location.search}`)
-	await page.viewport(VIEWPORT.width, VIEWPORT.height)
-})
+afterEach(() => resetShowcase(VIEWPORT))
 
 describe('Mail', () => {
 	it('hides reader actions until selection and filters the named query within each folder', async () => {
@@ -90,6 +94,326 @@ describe('Mail', () => {
 		}
 	})
 
+	it.each([
+		{ width: 1280, height: 800, overflows: false },
+		{ width: 1280, height: 600, overflows: true },
+		{ width: 992, height: 700, overflows: true },
+		{ width: 390, height: 844, overflows: false },
+	])(
+		'holds the Mail panes at one window height across folders, searches, and messages at $width × $height, each pane scrolling inside',
+		async ({ width, height, overflows }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Mail')
+				const drawn = width < 992
+				const scroller = requireValue(document.querySelector<HTMLElement>('[data-mail-scroller]'))
+				const empty = requireValue(document.querySelector<HTMLElement>('[data-mail-empty]'))
+				const mailWindow = requireValue(scroller.closest<HTMLElement>('.row'))
+				const section = requireValue(scroller.closest<HTMLElement>('section'))
+				const frame = requireValue(mailWindow.closest<HTMLElement>('[data-workbench-frame]'))
+				const folders = requireValue(document.getElementById('mail-folders'))
+				const reader = requireValue(document.getElementById('mail-reader'))
+				const readerScroller = drawn
+					? requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
+					: reader
+				const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+				const navigation = page.getByRole('navigation', { name: 'Folders', exact: true })
+				// Sub-pixel layout rounds a fixed fraction of the viewport within half a pixel.
+				const box = mailWindow.getBoundingClientRect()
+				expect(box.height).toBeCloseTo(innerHeight * 0.75, 0)
+				// Below 992 the folders and the reader are fixed drawers whose columns lay out zero tall, and
+				// the list fills the window; from 992 the three columns share the window's height.
+				expect(
+					[folders, reader].map((panel) => getComputedStyle(panel).position === 'fixed'),
+				).toEqual([drawn, drawn])
+				const columns = [
+					requireValue(folders.parentElement),
+					section,
+					requireValue(reader.parentElement),
+				]
+				const heights = drawn ? [0, box.height, 0] : [box.height, box.height, box.height]
+				for (const [index, column] of columns.entries()) {
+					expect(column.getBoundingClientRect().height).toBeCloseTo(requireValue(heights[index]), 0)
+				}
+				expect(section.getBoundingClientRect().top).toBeCloseTo(box.top, 0)
+				expect(scroller.scrollHeight > scroller.clientHeight).toBe(overflows)
+				// The recording reports every size the frame and the list section take, so a change between
+				// two awaited steps cannot pass unseen.
+				const recording = recordBlockSizes([frame, section])
+				await waitForFrame()
+				await waitForFrame()
+				const arrival = [...recording.sizes]
+				expect(arrival).toHaveLength(2)
+				expect(arrival[1]).toBe(Math.round(box.height))
+				for (const title of ['Long routing note A', 'Long routing note B']) {
+					await page.getByRole('button', { name: 'Compose', exact: true }).click()
+					const dialog = page.getByRole('dialog', { name: 'Compose message', exact: true })
+					await expect.element(dialog).toBeVisible()
+					await waitForAnimations(dialog.element())
+					await page
+						.getByRole('combobox', { name: 'To (required)', exact: true })
+						.fill('harbor@client.test')
+					await page.getByRole('textbox', { name: 'Subject (required)', exact: true }).fill(title)
+					await page
+						.getByRole('textbox', { name: 'Message (required)', exact: true })
+						.fill(
+							Array.from({ length: 30 }, (_, line) => `Routing line ${line + 1} of the note.`).join(
+								'\n',
+							),
+						)
+					await page.getByRole('button', { name: 'Send', exact: true }).click()
+					await waitForCondition(
+						'the sent compose closes',
+						() => dialog.elements().length === 0,
+						COMPONENT_WAIT,
+					)
+					await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+				}
+				// A folder opens the list at its first message, and the active folder opens it there again.
+				const offsets: number[] = []
+				let previous = 'Inbox'
+				for (const folder of ['Flagged', 'Sent', 'Inbox', 'Inbox']) {
+					if (previous === 'Inbox' && overflows) {
+						scroller.scrollTop = scroller.scrollHeight
+						offsets.push(scroller.scrollTop)
+					}
+					if (drawn) {
+						await page.getByRole('button', { name: 'Folders', exact: true }).click()
+						await waitForAnimations(folders)
+					}
+					await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
+					if (drawn) await waitForAnimations(folders)
+					expect(readPerception('Search results')).toContain(`in ${folder}`)
+					expect(scroller.scrollTop).toBe(0)
+					previous = folder
+				}
+				if (overflows) {
+					scroller.scrollTop = scroller.scrollHeight
+					offsets.push(scroller.scrollTop)
+				}
+				await search.fill('e')
+				expect(readPerception('Search results')).toContain('match “e”.')
+				expect(scroller.scrollTop).toBe(0)
+				await search.fill('absent-mail')
+				expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
+				expect(empty.hidden).toBe(false)
+				expect(scroller.contains(empty)).toBe(true)
+				// The empty block is shorter than the list, so a planted block gives Clear an offset to
+				// rewind. The block goes before the Clear button, which then sits at the end of the scrolled
+				// list in view, because the click would scroll a button it must reveal back to the top.
+				const plant = document.createElement('div')
+				plant.className = 'svh-100'
+				if (overflows) {
+					empty.prepend(plant)
+					scroller.scrollTop = scroller.scrollHeight
+					offsets.push(scroller.scrollTop)
+				}
+				// Each scroll on an overflowing row left an offset, so each reset before it rewound a real one.
+				expect(offsets.map((offset) => offset > 0)).toEqual(
+					overflows ? [true, true, true, true] : [],
+				)
+				await page.getByRole('button', { name: 'Clear', exact: true }).click()
+				expect(empty.hidden).toBe(true)
+				expect(scroller.scrollTop).toBe(0)
+				plant.remove()
+				const inbox = page.getByRole('region', { name: 'Inbox', exact: true })
+				await inbox.getByRole('button', { name: /Customs documents for Hamburg/u }).click()
+				if (drawn) await waitForAnimations(reader)
+				await page
+					.elementLocator(requireValue(document.querySelector('button[data-mail-archive]')))
+					.click()
+				await expect
+					.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
+					.toBeVisible()
+				await waitForAnimations(document.body)
+				await page.getByRole('button', { name: 'Undo', exact: true }).click()
+				await expect
+					.element(page.getByRole('status').filter({ hasText: 'Message returned to Inbox.' }))
+					.toBeVisible()
+				await waitForAnimations(document.body)
+				await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+				if (drawn) await waitForAnimations(reader)
+				if (drawn) {
+					await page.getByRole('button', { name: 'Folders', exact: true }).click()
+					await waitForAnimations(folders)
+				}
+				await navigation.getByRole('button', { name: /^Archive/u }).click()
+				if (drawn) await waitForAnimations(folders)
+				expect(readPerception('Search results')).toBe('1 message in Archive, 0 unread.')
+				await page.getByRole('region', { name: 'Archive', exact: true }).getByRole('button').click()
+				if (drawn) await waitForAnimations(reader)
+				await page.getByRole('button', { name: 'More actions', exact: true }).click()
+				await page.getByRole('button', { name: 'Move to Inbox', exact: true }).click()
+				await expect
+					.element(page.getByRole('status').filter({ hasText: 'Message moved to Inbox.' }))
+					.toBeVisible()
+				if (drawn) await waitForAnimations(reader)
+				expect(readPerception('Search results')).toBe('No messages in Archive.')
+				await page.getByRole('button', { name: 'Close notice', exact: true }).click()
+				if (drawn) {
+					await page.getByRole('button', { name: 'Folders', exact: true }).click()
+					await waitForAnimations(folders)
+				}
+				await navigation.getByRole('button', { name: /^Sent/u }).click()
+				if (drawn) await waitForAnimations(folders)
+				// Each reader scrolls inside its window, and another message opens it at its top.
+				const sent = page.getByRole('region', { name: 'Sent', exact: true })
+				await sent.getByRole('button', { name: /Long routing note A/u }).click()
+				if (drawn) await waitForAnimations(reader)
+				expect(readerScroller.scrollHeight).toBeGreaterThan(readerScroller.clientHeight)
+				readerScroller.scrollTop = readerScroller.scrollHeight
+				expect(readerScroller.scrollTop).toBeGreaterThan(0)
+				if (drawn) {
+					await page.getByRole('button', { name: 'Close message', exact: true }).click()
+					await waitForAnimations(reader)
+				}
+				await sent.getByRole('button', { name: /Long routing note B/u }).click()
+				if (drawn) await waitForAnimations(reader)
+				expect(readerScroller.scrollHeight).toBeGreaterThan(readerScroller.clientHeight)
+				expect(readerScroller.scrollTop).toBe(0)
+				readerScroller.scrollTop = readerScroller.scrollHeight
+				expect(readerScroller.scrollTop).toBeGreaterThan(0)
+				await page.getByRole('button', { name: 'More actions', exact: true }).click()
+				await page.getByRole('button', { name: 'Flag', exact: true }).click()
+				expect(readPerception('Mail status')).toBe('Flagged.')
+				expect(readerScroller.scrollTop).toBeGreaterThan(0)
+				await page.getByRole('button', { name: 'More actions', exact: true }).click()
+				await page.getByRole('button', { name: 'Mark as unread', exact: true }).click()
+				expect(readPerception('Mail status')).toBe('Marked as unread.')
+				expect(readerScroller.scrollTop).toBeGreaterThan(0)
+				// The window held its arrival height through every step, and no step moved the list section.
+				await waitForFrame()
+				recording.disconnect()
+				expect(recording.sizes).toEqual(arrival)
+				// Control: without svh-75 the frame follows the folder's message count.
+				if (drawn) {
+					await page.getByRole('button', { name: 'Close message', exact: true }).click()
+					await waitForAnimations(reader)
+				}
+				mailWindow.classList.remove('svh-75')
+				const free: number[] = []
+				for (const folder of ['Inbox', 'Sent']) {
+					if (drawn) {
+						await page.getByRole('button', { name: 'Folders', exact: true }).click()
+						await waitForAnimations(folders)
+					}
+					await navigation.getByRole('button', { name: new RegExp(`^${folder}`, 'u') }).click()
+					if (drawn) await waitForAnimations(folders)
+					await waitForFrame()
+					free.push(frame.getBoundingClientRect().height)
+				}
+				mailWindow.classList.add('svh-75')
+				expect(requireValue(free[1])).toBeLessThan(requireValue(free[0]))
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
+
+	it.each([
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 },
+	])(
+		'aligns the Mail bar controls with the window columns within one pixel at $width × $height',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterPage('Mail')
+			const wide = width >= 992
+			const bar = requireValue(document.querySelector<HTMLElement>('[data-mail-bar]'))
+			const heading = requireValue(document.querySelector<HTMLElement>('[data-mail-foldername]'))
+			const results = requireValue(document.querySelector<HTMLElement>('[data-mail-results]'))
+			const pill = requireValue(
+				document.querySelector<HTMLElement>('[data-mail-folderlist] .nav-link'),
+			)
+			const body = requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
+			const search = requireValue(bar.querySelector<HTMLElement>('input[type="search"]'))
+			// The window's content edges: the folders from lg and the list below it lead, and the reader
+			// body's inset from lg and the list's below it trail.
+			const lead = (wide ? pill : heading).getBoundingClientRect().left
+			const trail = wide
+				? body.getBoundingClientRect().right -
+					Number.parseFloat(getComputedStyle(body).paddingRight)
+				: results.getBoundingClientRect().right
+			expect(
+				Math.abs(search.getBoundingClientRect().left - heading.getBoundingClientRect().left),
+			).toBeLessThanOrEqual(1)
+			const [aligned, padded] = readBarEdges(bar, lead, trail)
+			expect(Math.abs(aligned.lead)).toBeLessThanOrEqual(1)
+			expect(Math.abs(aligned.trail)).toBeLessThanOrEqual(1)
+			// Control: extra bar padding on both sides moves the controls inside the window's edges.
+			expect(padded.lead).toBeGreaterThan(1)
+			expect(padded.trail).toBeLessThan(-1)
+		},
+		120_000,
+	)
+
+	it('keeps the More actions menu whole and under the pointer while the reader is scrolled at 1280 × 600', async () => {
+		await page.viewport(1280, 600)
+		await buildShowcase()
+		await enterPage('Mail')
+		const reader = requireValue(document.getElementById('mail-reader'))
+		await page
+			.getByRole('region', { name: 'Inbox', exact: true })
+			.getByRole('button', { name: /Customs documents for Hamburg/u })
+			.click()
+		// A planted block makes the reader overflow, so the trigger sits in a scrolled pane.
+		requireValue(document.querySelector('[data-mail-content]'))
+			.appendChild(document.createElement('div'))
+			.classList.add('svh-100')
+		reader.scrollTop = reader.scrollHeight
+		expect(reader.scrollTop).toBeGreaterThan(0)
+		await page.getByRole('button', { name: 'More actions', exact: true }).click()
+		const menu = requireValue(document.querySelector<HTMLElement>('[data-mail-menu]'))
+		await waitForCondition('the menu shows', () => menu.classList.contains('show'), COMPONENT_WAIT)
+		expect(reader.scrollTop).toBeGreaterThan(0)
+		// The engine places the panel fixed; the control sets it absolute inside the scroller, where it
+		// reads clipped or out of reach.
+		expect(readStyle(menu, 'position')).toBe('fixed')
+		const reach: boolean[] = []
+		for (const control of [false, true]) {
+			if (control) menu.style.position = 'absolute'
+			reach.push(readPanelReach(menu))
+		}
+		expect(reach).toEqual([true, false])
+	})
+
+	it('keeps the Mail list and reader out of the Tab order beside a planted scroller that takes focus', async () => {
+		await page.viewport(1280, 600)
+		await buildShowcase()
+		const heading = await enterPage('Mail')
+		const screen = requireValue(heading.closest<HTMLElement>('[data-workbench-screen]'))
+		const search = page.getByRole('searchbox', { name: 'Search mail', exact: true })
+		const planted = document.createElement('div')
+		planted.className = 'overflow-y-auto svh-25'
+		planted.appendChild(document.createElement('div')).className = 'svh-100'
+		const scroller = requireValue(screen.querySelector<HTMLElement>('[data-mail-scroller]'))
+		for (const query of ['', 'absent-mail']) {
+			await search.fill(query)
+			// Inbox's six messages overflow the list at this height, and the empty block does not.
+			expect(scroller.scrollHeight > scroller.clientHeight).toBe(query === '')
+			const stops = await collectTabStops(screen, heading)
+			expect(stops.length).toBeGreaterThan(3)
+			// A scroller with focusable children and no tabindex is no stop of its own.
+			expect(
+				stops.filter(
+					(stop) =>
+						getComputedStyle(stop).overflowY !== 'visible' &&
+						stop.scrollHeight > stop.clientHeight &&
+						!stop.hasAttribute('tabindex'),
+				),
+			).toEqual([])
+		}
+		// Control: a planted overflowing box with no focusable child takes focus.
+		screen.append(planted)
+		const reached = await collectTabStops(screen, heading)
+		planted.remove()
+		expect(reached).toContain(planted)
+	})
+
 	it('copies beside the tracking row and files a message with Archive and Undo', async () => {
 		try {
 			await page.viewport(1280, 900)
@@ -114,6 +438,14 @@ describe('Mail', () => {
 			await expect
 				.element(page.getByRole('status').filter({ hasText: 'Message archived.' }))
 				.toBeVisible()
+			const toast = requireValue(document.querySelector<HTMLElement>('[data-mail-toast]'))
+			expect(toast.classList.contains('show')).toBe(true)
+			// The fixed toast lies over the footer, so its surface paints opaque.
+			expect(readBackgroundAlpha(toast)).toBe(1)
+			// Control: without the page's `bg-body`, Bootstrap's toast surface lets the page show through.
+			toast.classList.remove('bg-body')
+			expect(readBackgroundAlpha(toast)).toBeLessThan(1)
+			toast.classList.add('bg-body')
 			expect(readPerception('Search results')).toBe('5 messages in Inbox, 2 unread.')
 			await expect
 				.element(page.getByRole('heading', { name: 'Revised Rotterdam arrival', exact: true }))

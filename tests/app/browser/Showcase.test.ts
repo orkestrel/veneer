@@ -1173,7 +1173,21 @@ describe('Showcase', () => {
 									element.getBoundingClientRect().top - header.getBoundingClientRect().bottom + 8,
 								behavior: 'instant',
 							})
-							await waitForFrame()
+							await waitForCondition(
+								'the layer scrolls under the banner',
+								() =>
+									Math.min(
+										element.getBoundingClientRect().bottom,
+										header.getBoundingClientRect().bottom,
+										innerHeight,
+									) -
+										Math.max(
+											element.getBoundingClientRect().top,
+											header.getBoundingClientRect().top,
+											0,
+										) >=
+									4,
+							)
 							const box = element.getBoundingClientRect()
 							const banner = header.getBoundingClientRect()
 							const left = Math.max(box.left, banner.left, 0)
@@ -2933,6 +2947,98 @@ describe('Go to', () => {
 			await page.viewport(original.width, original.height)
 		}
 	})
+
+	it.each([1280, 390])(
+		'starts each Go to option under its group label text with the label glyph in the gutter at %i',
+		async (width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const showcase = new Showcase(document)
+			try {
+				await page.viewport(width, 844)
+				showcase.start()
+				await showcase.ready
+				const modal = requireValue(document.getElementById('go-to'))
+				const range = document.createRange()
+				// The shortcut needs a focused element to receive its keys.
+				page.getByRole('banner').getByRole('button').first().element().focus()
+				// One spacer step, 0.25rem, at the root's font size.
+				const step = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.25
+				const phases: Array<{
+					readonly options: number
+					readonly recent: number
+					readonly offsets: readonly number[]
+					readonly gutters: readonly number[]
+				}> = []
+				const controls: number[] = []
+				for (const phase of ['opened', 'recent']) {
+					await openGoTo()
+					const offsets: number[] = []
+					const gutters: number[] = []
+					let options = 0
+					let recent = 0
+					const groups = Array.from(modal.querySelectorAll('[role="group"]')).filter(isRendered)
+					for (const group of groups) {
+						const label = requireValue(group.querySelector('[role="presentation"]'))
+						const glyph = requireValue(label.querySelector('svg'))
+						range.selectNodeContents(requireValue(label.lastChild))
+						const labelLeft = range.getBoundingClientRect().left
+						const glyphRight = glyph.getBoundingClientRect().right
+						for (const option of group.querySelectorAll('[role="option"]:not([hidden])')) {
+							range.selectNodeContents(requireValue(option.firstChild))
+							const left = range.getBoundingClientRect().left
+							offsets.push(left - labelLeft)
+							gutters.push(left - glyphRight)
+							options += 1
+							if (group.hasAttribute('data-vn-recent')) recent += 1
+						}
+					}
+					phases.push({ options, recent, offsets, gutters })
+					if (phase === 'opened') {
+						const group = requireValue(groups[0])
+						const label = requireValue(group.querySelector('[role="presentation"]'))
+						range.selectNodeContents(requireValue(label.lastChild))
+						const labelLeft = range.getBoundingClientRect().left
+						const plain = group.appendChild(document.createElement('a'))
+						plain.className = 'dropdown-item'
+						plain.setAttribute('role', 'option')
+						plain.textContent = 'Plain option'
+						range.selectNodeContents(requireValue(plain.firstChild))
+						const left = range.getBoundingClientRect().left
+						plain.remove()
+						controls.push(left - labelLeft)
+						await pressKeys('sortable')
+						await pressKeys('{Enter}')
+						await waitForCondition(
+							'the Sortable list heading takes focus',
+							() => document.activeElement?.id === 'sortable-list-title',
+							COMPONENT_WAIT,
+						)
+					}
+				}
+				await pressKeys('{Escape}')
+				// Control: a plain dropdown item starts left of its group label's text.
+				expect(controls).toHaveLength(1)
+				expect(requireValue(controls[0])).toBeLessThan(0)
+				const [opened, again] = phases
+				// Every destination the Contents lists reads on the first open, and the Recent copy joins on
+				// the next.
+				expect(requireValue(opened).options).toBe(readDestinations().contents.length)
+				expect(requireValue(opened).recent).toBe(0)
+				expect(requireValue(again).recent).toBe(1)
+				expect(requireValue(again).options).toBe(requireValue(opened).options + 1)
+				for (const reading of phases) {
+					// An option's text starts at or right of its label's text, less than one spacer step, and
+					// the label's glyph ends left of every option's text.
+					expect(Math.min(...reading.offsets)).toBeGreaterThanOrEqual(0)
+					expect(Math.max(...reading.offsets)).toBeLessThan(step)
+					expect(Math.min(...reading.gutters)).toBeGreaterThan(0)
+				}
+			} finally {
+				showcase.destroy()
+				await page.viewport(original.width, original.height)
+			}
+		},
+	)
 
 	it('ignores Control+K while the Contents drawer or another dialog is open', async () => {
 		const original = { width: innerWidth, height: innerHeight }

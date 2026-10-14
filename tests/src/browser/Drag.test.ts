@@ -2371,6 +2371,81 @@ it('ends a transfer without a controller move when a target listener renders the
 	}
 })
 
+it('clears the source output after a move into another host and keeps its own sentence through a reorder', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const hose = requireValue(target.firstElementChild)
+	const lamp = requireValue(source.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(hose.querySelector('button[command="--backward"]')))
+		expect(hose.parentElement).toBe(source)
+		expect(source.nextElementSibling?.textContent).toBe(
+			`Moved to Packing queue, position ${Array.from(source.children).indexOf(hose) + 1} of ${source.children.length}`,
+		)
+		expect(target.nextElementSibling?.textContent).toBe('')
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--forward"]')))
+		expect(lamp.parentElement).toBe(target)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to Loading dock, position ${Array.from(target.children).indexOf(lamp) + 1} of ${target.children.length}`,
+		)
+		// The source gave the lamp away, so its earlier sentence no longer describes it.
+		expect(source.nextElementSibling?.textContent).toBe('')
+		// Control: a reorder inside the target names its new place and leaves the source empty.
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--first"]')))
+		expect(Array.from(target.children).indexOf(lamp)).toBe(0)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to position 1 of ${target.children.length}`,
+		)
+		expect(source.nextElementSibling?.textContent).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('clears a host sentence when its children change outside the engine and keeps it through a same-order re-append', async () => {
+	const root = renderDragGroup()
+	document.body.append(root)
+	const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+	const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+	const lamp = requireValue(source.firstElementChild)
+	const scope = createVeneer(root, { plugins: [createDragPlugin()] })
+	try {
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--forward"]')))
+		const sentence = `Moved to Loading dock, position ${Array.from(target.children).indexOf(lamp) + 1} of ${target.children.length}`
+		expect(target.nextElementSibling?.textContent).toBe(sentence)
+		// Control: the host's own nodes re-appended in their own order leave the positions it counted.
+		target.append(...Array.from(target.children))
+		await waitForDelay()
+		expect(target.nextElementSibling?.textContent).toBe(sentence)
+		// A child added outside the engine leaves the sentence counting a list that is gone.
+		target.append(document.createElement('li'))
+		await waitForCondition(
+			'the sentence clears',
+			() => target.nextElementSibling?.textContent === '',
+		)
+		// A reorder outside the engine does the same to the sentence of the move that followed.
+		await userEvent.click(requireValue(lamp.querySelector('button[command="--last"]')))
+		expect(target.lastElementChild).toBe(lamp)
+		expect(target.nextElementSibling?.textContent).toBe(
+			`Moved to position ${target.children.length} of ${target.children.length}`,
+		)
+		target.append(requireValue(target.firstElementChild))
+		await waitForCondition(
+			'the sentence clears after a reorder',
+			() => target.nextElementSibling?.textContent === '',
+		)
+		// The source, emptied when the lamp left it, stays empty.
+		expect(source.nextElementSibling?.textContent).toBe('')
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
 it('reorders by touch with start, move, and end while the source keeps its place', async () => {
 	const root = renderTouchList()
 	document.body.append(root)
@@ -2420,6 +2495,8 @@ it('reorders by touch with start, move, and end while the source keeps its place
 		)
 		expect(host.hasAttribute('data-vn-over')).toBe(true)
 		expect(first.getBoundingClientRect().toJSON()).toEqual(box)
+		// A finger that rests before it lifts starts no fling, and a later touch press that cancels a fling loses its tap.
+		await waitForDelay(150)
 		await sendTouch(session, 'touchEnd')
 		await waitForCondition('the touch release ends the session', () => ends.count === 1)
 		expect(readDragNames(host)).toEqual([

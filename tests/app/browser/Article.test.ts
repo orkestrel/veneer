@@ -6,6 +6,7 @@ import {
 	buildShowcase,
 	destroyShowcase,
 	enterPage,
+	readBarEdges,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
 
@@ -34,6 +35,79 @@ describe('Article', () => {
 			history.replaceState(null, '', location.pathname)
 		}
 	})
+
+	it('starts the table of contents level with the article at rest from lg', async () => {
+		try {
+			await page.viewport(1280, 900)
+			await buildShowcase()
+			await enterPage('Article')
+			const start = requireValue(
+				requireValue(document.querySelector('[data-article-body]')).firstElementChild,
+			)
+			const toc = page.getByRole('navigation', { name: 'In this article', exact: true }).element()
+			expect(getComputedStyle(requireValue(toc.parentElement)).position).toBe('sticky')
+			expect(
+				Math.abs(toc.getBoundingClientRect().top - start.getBoundingClientRect().top),
+			).toBeLessThanOrEqual(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it('adds nothing above the tools beyond the row gutter below lg', async () => {
+		try {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterPage('Article')
+			const body = requireValue(document.querySelector('[data-article-body]'))
+			const share = page.getByRole('region', { name: 'Share', exact: true }).element()
+			const gutter = 1.5 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+			expect(
+				Math.abs(share.getBoundingClientRect().top - body.getBoundingClientRect().bottom - gutter),
+			).toBeLessThanOrEqual(1)
+		} finally {
+			destroyShowcase()
+			history.replaceState(null, '', location.pathname)
+		}
+	})
+
+	it.each([
+		{ width: 1280, height: 900 },
+		{ width: 390, height: 844 },
+	])(
+		'aligns the Article bar controls with the body content edges within one pixel at $width × $height',
+		async ({ width, height }) => {
+			try {
+				await page.viewport(width, height)
+				await buildShowcase()
+				await enterPage('Article')
+				const bar = requireValue(document.querySelector<HTMLElement>('[data-article-bar]'))
+				const body = requireValue(document.querySelector<HTMLElement>('[data-article-body]'))
+				const aside = page
+					.getByRole('complementary', { name: 'Article tools', exact: true })
+					.element()
+				// The page body's content edges: the article leads at every width, and the aside trails from
+				// lg while the article trails below it.
+				const trailing = width >= 992 ? aside : body
+				const lead =
+					body.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(body).paddingLeft)
+				const trail =
+					trailing.getBoundingClientRect().right -
+					Number.parseFloat(getComputedStyle(trailing).paddingRight)
+				const [aligned, padded] = readBarEdges(bar, lead, trail)
+				expect(Math.abs(aligned.lead)).toBeLessThanOrEqual(1)
+				expect(Math.abs(aligned.trail)).toBeLessThanOrEqual(1)
+				// Control: extra bar padding on both sides moves the controls inside the body's edges.
+				expect(padded.lead).toBeGreaterThan(1)
+				expect(padded.trail).toBeLessThan(-1)
+			} finally {
+				destroyShowcase()
+				history.replaceState(null, '', location.pathname)
+			}
+		},
+		120_000,
+	)
 
 	it('dismisses footnotes with Escape, another footnote, and an outside click', async () => {
 		try {

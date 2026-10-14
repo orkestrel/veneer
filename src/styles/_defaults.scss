@@ -1,0 +1,18 @@
+@use 'sass:map';
+@use 'mixins';
+@use 'variants';
+
+// Each default equals the value Bootstrap compiles, so the paint partial changes no rendering. Only
+// the styles barrel loads this partial, so the themes sheet carries no root defaults.
+@include mixins.defaults {
+	@each $name,
+		$value
+			in mixins.paint-tokens(
+				variants.$roles,
+				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 50%),
+				mixins.blend(variants.$white, map.get(variants.$variants, 'primary', 'fill'), 70%)
+			)
+	{
+		#{$name}: #{$value};
+	}
+}

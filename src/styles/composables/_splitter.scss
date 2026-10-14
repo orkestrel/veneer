@@ -1,9 +1,28 @@
 @layer composables {
-	// The separator holds no content and its grip marks it in every state, so it takes the host's
-	// surface: a tinted host, such as an intake window under a drag, tints the separator with it.
+	// The separator holds no content and its divider and grip mark it in every state, so it takes the
+	// host's surface: a tinted host, such as an intake window under a drag, tints the separator with
+	// it. The divider is the pane edge and runs the separator's whole length; the grip marks the
+	// handle on it.
 	[data-vn-splitter] > [data-vn-separator] {
 		cursor: col-resize;
 		background-color: transparent;
+	}
+
+	[data-vn-splitter] > [data-vn-separator]::before {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 50%;
+		content: '';
+		pointer-events: none;
+		border-inline-start: var(--bs-border-width) solid var(--bs-border-color);
+	}
+
+	[data-vn-splitter][data-vn-splitter-vertical] > [data-vn-separator]::before {
+		inset-block: auto;
+		inset-block-start: 50%;
+		inset-inline: 0;
+		border-inline-start: 0;
+		border-block-start: var(--bs-border-width) solid var(--bs-border-color);
 	}
 
 	[data-vn-splitter] > [data-vn-separator]::after {
@@ -53,6 +72,7 @@
 	}
 
 	@media (forced-colors: active) {
+		[data-vn-splitter] > [data-vn-separator]::before,
 		[data-vn-splitter] > [data-vn-separator]::after {
 			border-color: CanvasText;
 		}

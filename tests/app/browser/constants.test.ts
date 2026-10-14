@@ -42,6 +42,10 @@ import { collectLeaves, isEngineRecord } from '../../setup.js'
 
 const REGISTRY: readonly string[] = collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)
 const REGISTERED: ReadonlySet<string> = new Set(REGISTRY)
+const UTILITIES: readonly string[] = collectLeaves(CLASS_NAMES.veneer.utilities).map(
+	([, name]) => name,
+)
+const ROUTED: readonly string[] = [...REGISTRY, ...UTILITIES]
 
 describe('page metadata', () => {
 	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
@@ -106,15 +110,24 @@ describe('page metadata', () => {
 describe('OWNERSHIP', () => {
 	it('routes every registry leaf to a first-matching row', () => {
 		expect(REGISTRY).toHaveLength(2025)
-		expect(REGISTRY.filter((name) => matchOwner(name, OWNERSHIP) === undefined)).toStrictEqual([])
+		expect(ROUTED.filter((name) => matchOwner(name, OWNERSHIP) === undefined)).toStrictEqual([])
 		expect(
-			[...REGISTRY, 'veneer-unknown'].filter((name) => matchOwner(name, OWNERSHIP) === undefined),
+			[...ROUTED, 'veneer-unknown'].filter((name) => matchOwner(name, OWNERSHIP) === undefined),
 		).toStrictEqual(['veneer-unknown'])
+		const sized = requireValue(OWNERSHIP.find((owner) => owner.prefix === 'svh'))
+		expect(sized.section).toBe('sizing')
+		expect(UTILITIES).toStrictEqual(['svh-25', 'svh-50', 'svh-75', 'svh-100'])
+		expect(collectFamilies(ROUTED, OWNERSHIP).get(sized)).toStrictEqual(UTILITIES)
+		// Control: without the row, no owner takes a Veneer utility.
+		const without = OWNERSHIP.filter((owner) => owner !== sized)
+		expect(UTILITIES.filter((name) => matchOwner(name, without) === undefined)).toStrictEqual(
+			UTILITIES,
+		)
 	})
 
 	it('gives every row at least one leaf it wins', () => {
 		expect(
-			[...collectFamilies(REGISTRY, OWNERSHIP)]
+			[...collectFamilies(ROUTED, OWNERSHIP)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => owner.prefix),
 		).toStrictEqual([])
@@ -124,7 +137,7 @@ describe('OWNERSHIP', () => {
 			{ prefix: 'btn', section: 'card' },
 		]
 		expect(
-			[...collectFamilies(REGISTRY, planted)]
+			[...collectFamilies(ROUTED, planted)]
 				.filter(([, names]) => names.length === 0)
 				.map(([owner]) => `${owner.prefix} in ${owner.section}`),
 		).toStrictEqual(['veneer-dead in buttons', 'btn in card'])

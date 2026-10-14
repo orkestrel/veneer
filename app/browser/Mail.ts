@@ -42,9 +42,11 @@ export class Mail implements PageInterface {
 	readonly #title: HTMLElement
 	readonly #results: HTMLOutputElement
 	readonly #list: HTMLElement
+	readonly #scroller: HTMLElement
 	readonly #empty: HTMLElement
 	readonly #search: HTMLInputElement
 	readonly #reader: HTMLElement
+	readonly #body: HTMLElement
 	readonly #subject: HTMLElement
 	readonly #content: HTMLElement
 	readonly #track: HTMLElement
@@ -112,6 +114,7 @@ export class Mail implements PageInterface {
 	#folder: MailFolderEntry['id'] = 'inbox'
 	#query = ''
 	#selected: string | undefined
+	#shown: string | undefined
 	#filed: Pick<MailMessage, 'id' | 'folder'> | undefined
 	#draft: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
@@ -135,10 +138,12 @@ export class Mail implements PageInterface {
 		const title = stage.querySelector<HTMLElement>('[data-mail-foldername]')
 		const results = stage.querySelector<HTMLOutputElement>('output[data-mail-results]')
 		const list = stage.querySelector<HTMLElement>('[data-mail-messages]')
+		const scroller = stage.querySelector<HTMLElement>('[data-mail-scroller]')
 		const empty = stage.querySelector<HTMLElement>('[data-mail-empty]')
 		const search = stage.querySelector<HTMLInputElement>('input[data-mail-search]')
 		const folders = stage.querySelector<HTMLElement>('[data-mail-folders]')
 		const reader = stage.querySelector<HTMLElement>('[data-mail-reader]')
+		const body = stage.querySelector<HTMLElement>('[data-mail-body]')
 		const subject = stage.querySelector<HTMLElement>('[data-mail-subject]')
 		const content = stage.querySelector<HTMLElement>('[data-mail-content]')
 		const track = stage.querySelector<HTMLElement>('[data-mail-track]')
@@ -162,10 +167,12 @@ export class Mail implements PageInterface {
 			title === null ||
 			results === null ||
 			list === null ||
+			scroller === null ||
 			empty === null ||
 			search === null ||
 			folders === null ||
 			reader === null ||
+			body === null ||
 			subject === null ||
 			content === null ||
 			track === null ||
@@ -191,9 +198,11 @@ export class Mail implements PageInterface {
 		this.#title = title
 		this.#results = results
 		this.#list = list
+		this.#scroller = scroller
 		this.#empty = empty
 		this.#search = search
 		this.#reader = reader
+		this.#body = body
 		this.#subject = subject
 		this.#content = content
 		this.#track = track
@@ -247,6 +256,7 @@ export class Mail implements PageInterface {
 			() => {
 				this.#query = search.value
 				this.#render()
+				this.#scroller.scrollTop = 0
 			},
 			settings,
 		)
@@ -461,6 +471,13 @@ export class Mail implements PageInterface {
 	#read(): void {
 		const document = this.#stage.ownerDocument
 		const message = this.#messages.find((entry) => entry.id === this.#selected)
+		// Another message opens at its top; rereading the same message after Flag or Mark as unread
+		// keeps the reader where the person left it, beside More actions.
+		if (message?.id !== this.#shown) {
+			this.#shown = message?.id
+			this.#reader.scrollTop = 0
+			this.#body.scrollTop = 0
+		}
 		this.#clock?.destroy()
 		this.#clock = undefined
 		if (message === undefined) {
@@ -546,6 +563,7 @@ export class Mail implements PageInterface {
 			this.#search.value = ''
 			this.#query = ''
 			this.#render()
+			this.#scroller.scrollTop = 0
 			this.#search.focus()
 		}
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
@@ -558,6 +576,7 @@ export class Mail implements PageInterface {
 		if (action === 'inbox') this.#move('inbox')
 	}
 
+	// A folder or a query opens the list at its first message.
 	#open(folder: MailFolderEntry['id']): void {
 		this.#folder = folder
 		if (
@@ -569,6 +588,7 @@ export class Mail implements PageInterface {
 			this.#read()
 		}
 		this.#render()
+		this.#scroller.scrollTop = 0
 		if (this.#folders.phase !== 'hidden') this.#folders.hide()
 	}
 
