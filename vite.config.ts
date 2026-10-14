@@ -320,7 +320,6 @@ export function appBrowser(override?: UserConfig): UserConfig {
 		},
 		test: {
 			name: { label: 'app:browser', color: 'blue' },
-			provide: { capture },
 			root: resolveWorkspacePath('.'),
 			dir: resolveWorkspacePath('.'),
 			include: ['tests/app/browser/**/*.test.ts'],
