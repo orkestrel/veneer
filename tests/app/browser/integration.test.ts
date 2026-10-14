@@ -1194,7 +1194,13 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'dispatch-sidebar', CAPTURE)
+					// Below lg the sidebar is an open drawer over the page, so the capture frames the drawer.
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'dispatch-sidebar',
+						CAPTURE,
+						OWN.width < 992 ? requireValue(document.getElementById('dispatch-sidebar')) : undefined,
+					)
 					placed.add('dispatch-sidebar')
 				}
 			}
@@ -1389,7 +1395,13 @@ describe('showcase journeys', () => {
 						.map((element) => element.id),
 				).toEqual([])
 				if (!packed) {
-					await placeShowcaseCapture(PORTFOLIO, 'mail-reader', CAPTURE)
+					// Below lg the reader is an open drawer over the page, so the capture frames the drawer.
+					await placeShowcaseCapture(
+						PORTFOLIO,
+						'mail-reader',
+						CAPTURE,
+						OWN.width < 992 ? requireValue(document.getElementById('mail-reader')) : undefined,
+					)
 					placed.add('mail-reader')
 				}
 			}
@@ -3430,6 +3442,14 @@ describe('showcase journeys', () => {
 			await applyTheme(VARIANT)
 			await clickContents('Table column sort')
 			const table = page.getByRole('table', { name: 'Dispatch table', exact: true }).element()
+			// The header row reads in one type: each sort button resolves the plain header's weight
+			// and size, so a sortable column is not set apart by its type.
+			const plain = requireValue(table.querySelector('thead th:not(:has(button))'))
+			const sorts = [...table.querySelectorAll('thead button[data-table-sort]')]
+			expect(sorts.length).toBeGreaterThan(0)
+			expect(
+				sorts.map((button) => [readStyle(button, 'font-weight'), readStyle(button, 'font-size')]),
+			).toEqual(sorts.map(() => [readStyle(plain, 'font-weight'), readStyle(plain, 'font-size')]))
 			const original = readRows(table, 'tbody > tr')
 			expect(original).toHaveLength(3)
 			for (const { name, ascending, descending } of DISPATCH_ORDERS) {
