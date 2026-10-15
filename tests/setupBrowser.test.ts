@@ -1816,7 +1816,7 @@ describe('capture frames', () => {
 					'<div class="vh-100" data-box="vh-100"></div>',
 					'<div class="svh-75" data-box="svh-75"></div>',
 					'<div class="svh-50" data-box="svh-50" hidden></div>',
-					'<div class="svh-25" data-box="svh-25" style="color: rgb(10, 20, 30)"></div>',
+					'<div class="svh-lg-25" data-box="svh-25" style="color: rgb(10, 20, 30)"></div>',
 					'<div data-box="control" style="height: 75vh"></div>',
 				].join(''),
 			)
@@ -1870,6 +1870,26 @@ describe('capture frames', () => {
 				'.svh-50',
 				'.svh-75',
 				'.svh-100',
+				'.svh-sm-25',
+				'.svh-sm-50',
+				'.svh-sm-75',
+				'.svh-sm-100',
+				'.svh-md-25',
+				'.svh-md-50',
+				'.svh-md-75',
+				'.svh-md-100',
+				'.svh-lg-25',
+				'.svh-lg-50',
+				'.svh-lg-75',
+				'.svh-lg-100',
+				'.svh-xl-25',
+				'.svh-xl-50',
+				'.svh-xl-75',
+				'.svh-xl-100',
+				'.svh-xxl-25',
+				'.svh-xxl-50',
+				'.svh-xxl-75',
+				'.svh-xxl-100',
 			])
 		} finally {
 			await page.viewport(original.width, original.height)
@@ -2682,6 +2702,38 @@ describe('sweep populations', () => {
 		expect(ratios[4]).toBeLessThan(3)
 		expect(requireValue(ratios[6])).toBeLessThan(3)
 		expect(Number(readMarkContrast(requireValue(marks[0])).toFixed(2))).toBe(4.5)
+	})
+
+	it('reads subtle selection edges against both row and surface and refuses faint or absent edges', () => {
+		const root = render(
+			'<section style="background: white"><div class="select-subtle"><button class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222">List</button><nav class="nav nav-pills"><button class="nav-link active" style="background: #eeeeee; border-inline-start: 3px solid #222222">Nav</button></nav><button class="btn" aria-pressed="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Pressed</button><div data-vn-combobox><button role="option" aria-selected="true" style="background: #eeeeee; border-inline-start: 3px solid #222222">Option</button></div><div data-files-list class="select-subtle"><div class="list-group-item active" style="background: #eeeeee; border-inline-start: 3px solid #222222"><button class="btn" aria-pressed="true">File</button></div></div></div></section>',
+		)
+		teardown.add(() => root.remove())
+		expect(collectStateMarks(root).map((mark) => readName(mark))).toEqual([
+			'List',
+			'Nav',
+			'Pressed',
+			'Option',
+			'',
+			'File',
+		])
+		for (const selection of root.querySelectorAll<HTMLElement>(
+			'.list-group-item.active, .nav-link.active, button[aria-pressed="true"], [role="option"]',
+		)) {
+			expect(readMarkContrast(selection)).toBeGreaterThanOrEqual(3)
+		}
+		const selected = requireValue(root.querySelector<HTMLElement>('.list-group-item'))
+		selected.style.borderInlineStartColor = '#eeeeee'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.borderInlineStartColor = '#222222'
+		selected.style.backgroundColor = '#222222'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.backgroundColor = '#eeeeee'
+		selected.style.borderInlineStartWidth = '0'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
+		selected.style.borderInlineStartWidth = '3px'
+		selected.style.borderInlineStartStyle = 'none'
+		expect(readMarkContrast(selected)).toBeLessThan(3)
 	})
 
 	it('reads an unchecked box by its rest boundary over its own fill, beside a box with a faint boundary', () => {

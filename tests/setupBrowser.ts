@@ -121,6 +121,7 @@ import {
 	resolveTargets,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+import { collectNames } from '../app/browser/helpers.js'
 
 /** Supplies DOM destinations for each sortable command. */
 export const DRAG_COMMAND_CASES = Object.freeze([
@@ -885,6 +886,12 @@ export const SWEEP_EXCLUSIONS = [
 /** Matches a check box, radio, or switch at rest: neither checked nor, for a check box, indeterminate. */
 const UNCHECKED_BOX = '.form-check-input:not(:checked, [type="checkbox"]:indeterminate)'
 
+// Match the families that the selection partial paints, including a listbox host wearing the scope.
+const SUBTLE_SELECTION = [
+	'.select-subtle :is(.list-group-item.active, .nav-link.active, button[aria-pressed="true"])',
+	'.select-subtle :is([data-vn-autocomplete] [role="option"], [data-vn-combobox] [role="option"], [data-vn-palette] [role="option"]):is([data-vn-active], [aria-selected="true"])',
+].join(', ')
+
 /**
  * Matches the non-text state marks the primary fill or a validation border paints.
  *
@@ -912,6 +919,7 @@ export const STATE_MARKS = [
 	'.is-valid',
 	'.is-invalid',
 	UNCHECKED_BOX,
+	SUBTLE_SELECTION,
 ].join(', ')
 
 /** Matches the controls whose own `color` paints a rendered value or a selected label. */
@@ -1037,7 +1045,8 @@ export function collectStateMarks(root: Element): readonly Element[] {
  * @returns The contrast ratio of the mark's top border color for a valid or invalid field, and of
  * its background color otherwise, composited over its parent's backdrop, against that backdrop. An
  * unchecked box reads its top border color composited over the box's own fill, because the border
- * paints over that fill.
+ * paints over that fill. A subtle selection reads its start edge against both its row and the
+ * surrounding surface, returning the lower ratio, or `1` when the edge has no width or style.
  * @throws Thrown when the mark has no parent or paints an unreadable color.
  *
  * @remarks
@@ -1051,14 +1060,19 @@ export function collectStateMarks(root: Element): readonly Element[] {
  */
 export function readMarkContrast(mark: Element): number {
 	const backdrop = readBackdrop(requireValue(mark.parentElement), CANVAS_COLOR)
-	// Files and Workspace mark selection with the start edge around their subtle row.
-	const selection = mark.closest(
-		'[data-documents-list].select-subtle > .active, [data-files-list].select-subtle > .active',
-	)
-	if (selection !== null) {
-		const surface = readBackdrop(requireValue(selection.parentElement), CANVAS_COLOR)
-		const edge = requireValue(parseCSSColor(readStyle(selection, 'border-inline-start-color')))
-		return measureContrast(blendColor(edge, surface), surface)
+	if (mark.matches(SUBTLE_SELECTION)) {
+		const row = mark.closest('.select-subtle .list-group-item.active') ?? mark
+		const style = getComputedStyle(row)
+		if (
+			style.borderInlineStartStyle === 'none' ||
+			style.borderInlineStartStyle === 'hidden' ||
+			Number.parseFloat(style.borderInlineStartWidth) === 0
+		)
+			return 1
+		const fill = readBackdrop(row, CANVAS_COLOR)
+		const surface = readBackdrop(requireValue(row.parentElement), CANVAS_COLOR)
+		const edge = blendColor(requireValue(parseCSSColor(style.borderInlineStartColor)), fill)
+		return Math.min(measureContrast(edge, fill), measureContrast(edge, surface))
 	}
 	if (mark.matches('.is-valid, .is-invalid')) {
 		const border = requireValue(parseCSSColor(readStyle(mark, 'border-top-color')))
@@ -3455,7 +3469,6 @@ export function collectShowcaseReferences(): readonly string[] {
 
 /** Reads absent registry leaves after a real dismissal or close. */
 export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
-	const { collectNames } = await import('@app/browser')
 	const tokens = readClasses(document.body)
 	return collectNames(CLASS_NAMES.bootstrap).filter((name) => !tokens.has(name))
 }
@@ -9564,7 +9577,7 @@ export function renderComboboxFixture(options: ComboboxFixtureOptions = {}): Com
  */
 export const VIEWPORT_FRAMES: string = [
 	CLASS_NAMES.bootstrap.utilities.vh['100'],
-	...Object.values(CLASS_NAMES.veneer.utilities.svh),
+	...collectNames(CLASS_NAMES.veneer.utilities.svh),
 ]
 	.map((name) => `.${name}`)
 	.join(', ')

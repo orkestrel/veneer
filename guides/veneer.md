@@ -3792,8 +3792,9 @@ each other state keeps the paint it has without the scope; see the
 
 Add `select-subtle` to a container to paint its active list-group items and nav links, pressed
 buttons, and Veneer listbox active or selected options with `--bs-primary-bg-subtle` and
-`--bs-primary-text-emphasis`. A primary border marks the logical start edge, including in
-right-to-left layouts. Keyboard focus keeps a solid inset outline. The class lives in the
+`--bs-primary-text-emphasis`. A border in `--bs-primary-text-emphasis` marks the logical start edge,
+including in right-to-left layouts. The edge reads at least 3:1 against both the selected row and
+its surrounding surface in the light, dark, One Half light, and One Half dark looks. Keyboard focus keeps a solid inset outline. The class lives in the
 `components` layer and the `CLASS_NAMES.veneer.components.select.subtle` registry leaf.
 Without the scope, the existing solid selection treatment stays unchanged. The
 `paints scoped list, nav, pressed, and listbox selections subtly with a primary start edge and visible focus`

@@ -20,7 +20,12 @@ import {
 } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { CONTRAST_LOOKS, readAXNode, renderContrastLook } from '../../setupBrowser.js'
+import {
+	CONTRAST_LOOKS,
+	readAXNode,
+	readColorContrast,
+	renderContrastLook,
+} from '../../setupBrowser.js'
 import {
 	adoptSheet,
 	buildSortTable,
@@ -197,6 +202,8 @@ describe('design library integration', () => {
 			surface.setAttribute('data-vn-theme', pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
+				const rowRatios: number[] = []
+				const surfaceRatios: number[] = []
 				for (const option of options) {
 					expect(
 						matchesColor(
@@ -213,10 +220,22 @@ describe('design library integration', () => {
 					expect(
 						matchesColor(
 							readStyle(option, 'border-inline-start-color'),
-							readToken(option, '--bs-primary'),
+							readToken(option, '--bs-primary-text-emphasis'),
 						),
 					).toBe(true)
 					expect(readStyle(option, 'border-inline-start-width')).toBe('3px')
+					const edge = readStyle(option, 'border-inline-start-color')
+					for (const background of ['bg-body', 'bg-body-secondary', 'bg-body-tertiary']) {
+						surface.classList.remove('bg-body', 'bg-body-secondary', 'bg-body-tertiary')
+						surface.classList.add(background)
+						const row = readColorContrast(option, edge)
+						const surrounding = readColorContrast(requireValue(option.parentElement), edge)
+						const label = `${pack} ${mode} ${background} ${option.textContent}`
+						expect.soft(row, `${label} row`).toBeGreaterThanOrEqual(3)
+						expect.soft(surrounding, `${label} surface`).toBeGreaterThanOrEqual(3)
+						rowRatios.push(row)
+						surfaceRatios.push(surrounding)
+					}
 					expect(readContrast(option)).toBeGreaterThanOrEqual(4.5)
 					option.focus()
 					expect(readStyle(option, 'outline-style')).toBe('solid')
@@ -228,8 +247,15 @@ describe('design library integration', () => {
 					matchesColor(readStyle(stock, 'background-color'), readToken(stock, '--bs-primary')),
 				).toBe(true)
 				console.info('Selection ratio', pack, mode, readContrast(requireValue(options[0])))
+				console.info('Selection edge minimum', pack, mode, {
+					row: Math.min(...rowRatios),
+					surface: Math.min(...surfaceRatios),
+				})
 			}
 		}
+		// The final look is One Half dark, where the fixed primary edge misses the row's contrast bar.
+		for (const option of options)
+			expect(readColorContrast(option, readToken(option, '--bs-primary'))).toBeLessThan(3)
 		scope.setAttribute('dir', 'rtl')
 		expect(readStyle(requireValue(options[0]), 'border-right-width')).toBe('3px')
 		const host = requireValue(scope.querySelector('[data-vn-combobox]'))
