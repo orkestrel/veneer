@@ -9,6 +9,10 @@ text; status marks have distinct shapes and visible names. Keyboard hints use ne
 Pending button specimens keep focus and their label; their paint does not guard application
 actions. Reduced motion stops the placeholder animations and disclosure transitions.
 
+## Toast stack ownership
+
+The Toaster engine owns queue admission, shared hover and focus pauses, dismissal timers, and persistent announcement channels. A page owns receipt wording and severity and keeps ownership of the nodes it renders. The engine removes its template clones and destroys a controller when its renderer removes the host. The opt-in overlay hold pauses admission and timers without moving focus. The reference section is `toaster`; Mail, Accounts, and Dispatch adopt this mechanism in their page lanes.
+
 ## Ownership
 
 Showcase mounts and destroys the production composition used by browser proofs. Veneer owns Bootstrap interaction and presentation; Form owns values, validation, touched state, dirty state, reset, and acknowledged submissions; Table owns row data and its sort, filter, selection, expansion, and paging managers. Workspace owns saved text for the page-session document example. The app owns example and page policy, sample data, and persistence. Each page controller owns its page's state for the page session and releases it when the showcase is destroyed.

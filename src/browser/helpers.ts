@@ -1,4 +1,5 @@
 import type {
+	DragAnnouncement,
 	ComponentHooks,
 	VeneerInteraction,
 	RegistryInterface,
@@ -500,8 +501,34 @@ export function resolveToastOptions(input: unknown, options: ToastOptions = {}):
 		dismiss: {
 			automatic: options.dismiss?.automatic ?? resolveScalar(record.autohide, defaults.autohide),
 			delay: options.dismiss?.delay ?? resolveScalar(record.delay, defaults.delay),
+			overlay: options.dismiss?.overlay ?? false,
 		},
 	}
+}
+
+/** Describes a drag output or an accepted move in English.
+ * @param move - Accepted position, count, total, and destination; absent for the output name.
+ * @returns The output name or move sentence.
+ * @example
+ * describeDragMove() // 'Sort status'
+ */
+export function describeDragMove(move?: DragAnnouncement): string {
+	if (!move) return 'Sort status'
+	const position =
+		move.count === 1
+			? `position ${move.position} of ${move.total}`
+			: `${move.count} items, positions ${move.position}–${move.position + move.count - 1} of ${move.total}`
+	return move.label ? `Moved to ${move.label}, ${position}` : `Moved to ${position}`
+}
+
+/** Describes the waiting toast count in English.
+ * @param count - Toasts waiting for admission.
+ * @returns Empty text for zero or the waiting count.
+ * @example
+ * describeToasterCount(2) // '2 more'
+ */
+export function describeToasterCount(count: number): string {
+	return count ? `${count} more` : ''
 }
 
 /**

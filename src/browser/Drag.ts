@@ -9,9 +9,10 @@ import type {
 	DragSelectionHandler,
 	DragSession,
 	DragOutcome,
+	DragDescribeHandler,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, emitEvent } from './helpers.js'
+import { bindEventMap, emitEvent, describeDragMove } from './helpers.js'
 import { DRAG_DEFAULTS, DRAG_EVENTS, DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled } from './helpers.js'
 
@@ -50,6 +51,8 @@ export class Drag implements DragInterface {
 	#pressed: Element | undefined
 	#touch: { readonly press: PointerEvent; readonly session: AbortController } | undefined
 	#receiving = false
+	#describe: DragDescribeHandler
+	#announcement: number | undefined
 
 	/**
 	 * Registers a list and places its owned polite position output after it.
@@ -66,12 +69,14 @@ export class Drag implements DragInterface {
 		this.#context = context
 		this.#commit = options.commit
 		this.#selection = options.selection
+		this.#describe = options.describe ?? describeDragMove
+		const label = this.#describe()
 		context.own(this)
 		this.#unbind = bindEventMap(element, DRAG_EVENTS, options.on)
 		this.#output = element.ownerDocument.createElement('output')
 		this.#output.setAttribute('aria-live', 'polite')
 		this.#output.setAttribute('aria-atomic', 'true')
-		this.#output.setAttribute('aria-label', 'Sort status')
+		this.#output.setAttribute('aria-label', label)
 		element.after(this.#output)
 		const realm = element.ownerDocument.defaultView ?? window
 		this.#observer = new realm.MutationObserver(() => this.#expire())
@@ -143,6 +148,7 @@ export class Drag implements DragInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#observer.disconnect()
+		window.clearTimeout(this.#announcement)
 		this.end()
 		this.#output.remove()
 		this.#unbind()
@@ -160,6 +166,7 @@ export class Drag implements DragInterface {
 		if (this.destroyed || this.#mutating || announced === undefined || this.#matches(announced))
 			return
 		this.#announced = undefined
+		window.clearTimeout(this.#announcement)
 		this.#output.value = ''
 	}
 
@@ -259,11 +266,10 @@ export class Drag implements DragInterface {
 			this.#context.component(host) ??
 			(this.#commit
 				? undefined
-				: new Drag(
-						host,
-						this.#context,
-						this.#selection ? { selection: this.#selection } : undefined,
-					))
+				: new Drag(host, this.#context, {
+						...(this.#selection ? { selection: this.#selection } : {}),
+						describe: this.#describe,
+					}))
 		return peer && peer.#commit === this.#commit && peer.#context.admits(this.#element)
 			? peer
 			: undefined
@@ -1028,25 +1034,23 @@ export class Drag implements DragInterface {
 						? 'unchanged'
 						: 'interrupted'
 				if (accepted && destination) {
-					const total = destination.target.length
-					const to = destination.to
-					const position =
-						session.members.length === 1
-							? 'position ' + (to + 1) + ' of ' + total
-							: session.members.length +
-								' items, positions ' +
-								(to + 1) +
-								'–' +
-								(to + session.members.length) +
-								' of ' +
-								total
-					const label = target === this ? '' : target.#label()
-					target.#output.value = label
-						? 'Moved to ' + label + ', ' + position
-						: 'Moved to ' + position
+					const sentence = target.#describe({
+						count: session.members.length,
+						position: destination.to + 1,
+						total: destination.target.length,
+						label: target === this ? '' : target.#label(),
+					})
+					window.clearTimeout(target.#announcement)
+					target.#output.value = ''
 					target.#announced = target.#children()
+					target.#announcement = window.setTimeout(() => {
+						target.#announcement = undefined
+						if (!target.destroyed && target.#announced && target.#matches(target.#announced))
+							target.#output.value = sentence
+					}, 0)
 					// The source no longer holds the items its earlier sentence reported.
 					if (target !== this) {
+						window.clearTimeout(this.#announcement)
 						this.#output.value = ''
 						this.#announced = undefined
 					}

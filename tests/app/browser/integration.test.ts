@@ -270,6 +270,8 @@ const STATES: readonly string[] = Object.freeze([
 	'remote-empty',
 	'combobox-open',
 	'command-palette-open',
+	'toaster-ready',
+	'toaster-dialog',
 	'board-runs-open',
 	'focus-ring-focused',
 	'clipboard-copy-copied',
@@ -477,6 +479,37 @@ describe('showcase journeys', () => {
 		await pressKeys('{Escape}')
 	})
 
+	it('opens the toast stack reference and its receipt dialog', async () => {
+		await buildJourney(OWN, CAPTURE)
+		await clickContents('Toast stack')
+		const region = page.getByRole('region', { name: 'Toast stack', exact: true }).element()
+		await expect
+			.element(page.getByRole('button', { name: 'Push receipt', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('button', { name: 'Close silent receipt', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('button', { name: 'Close alert receipt', exact: true }))
+			.toBeVisible()
+		await placeShowcaseCapture(PORTFOLIO, 'toaster-ready', CAPTURE, region)
+		placed.add('toaster-ready')
+		await clickAccessible('button', 'Open dialog')
+		await expect
+			.element(page.getByRole('dialog', { name: 'Hold receipts', exact: true }))
+			.toBeVisible()
+		await expect
+			.element(page.getByRole('button', { name: 'Queue receipt', exact: true }))
+			.toBeVisible()
+		await placeViewportCapture(PORTFOLIO, 'toaster-dialog', CAPTURE)
+		placed.add('toaster-dialog')
+		await clickAccessible('button', 'Close dialog')
+		await waitForCondition(
+			'the receipt dialog closes',
+			() =>
+				page.getByRole('dialog', { name: 'Hold receipts', exact: true }).elements().length === 0,
+		)
+	})
 	it('accepts an accented port through Autocomplete and runs a filtered palette action', async () => {
 		await buildJourney(OWN, CAPTURE)
 		await clickContents('Autocomplete Suggestions for typed text')

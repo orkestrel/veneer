@@ -2591,6 +2591,12 @@ export const SECTIONS: readonly Section[] = Object.freeze([
 		lead: 'Reorder dispatch priorities with a grip, or focus a grip and press Alt + Arrow Up or Down.',
 	}),
 	Object.freeze({
+		id: 'toaster',
+		title: 'Toast stack',
+		group: NATIVE_GROUP,
+		lead: 'Push a receipt, keep an alert, and hold the queue while a dialog is open.',
+	}),
+	Object.freeze({
 		id: 'fullscreen-toggle',
 		title: 'Fullscreen toggle',
 		group: NATIVE_GROUP,

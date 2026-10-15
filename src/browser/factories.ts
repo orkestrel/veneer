@@ -25,6 +25,8 @@ import type {
 	TabOptions,
 	ToastInterface,
 	ToastOptions,
+	ToasterInterface,
+	ToasterOptions,
 	TooltipInterface,
 	TooltipOptions,
 	CopierInterface,
@@ -65,6 +67,7 @@ import { Scrollspy } from './bootstrap/Scrollspy.js'
 import { Tab } from './bootstrap/Tab.js'
 import { Tip } from './bootstrap/Tip.js'
 import { Toast } from './bootstrap/Toast.js'
+import { Toaster } from './Toaster.js'
 import {
 	COPIER_DEFAULTS,
 	DRAG_DEFAULTS,
@@ -92,6 +95,7 @@ import {
 	createScrollspyPlugin,
 	createTabPlugin,
 	createToastPlugin,
+	createToasterPlugin,
 	createTooltipPlugin,
 	createCopierPlugin,
 	createFollowPlugin,
@@ -674,5 +678,25 @@ export function createCombobox(
 		element,
 		options,
 		(context) => new Combobox(element, context, options),
+	)
+}
+
+/** Creates or returns the registered toast stack.
+ * @param element - Stack host.
+ * @param options - Capacity, timing, wording, and hooks.
+ * @returns The live stack.
+ * @example
+ * createToaster(host).push({ text: 'Saved.' })
+ */
+export function createToaster(
+	element: HTMLElement,
+	options: ToasterOptions = {},
+): ToasterInterface {
+	const registry = new Registry(element.ownerDocument)
+	return registry.settle(
+		createToasterPlugin(),
+		element,
+		options,
+		(context) => new Toaster(element, context, registry.context(createToastPlugin()), options),
 	)
 }

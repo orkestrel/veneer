@@ -22,6 +22,8 @@ section in this guide, and the Composition section states how the sheets combine
 
 ### Core
 
+`TOASTER_ATTRIBUTES` names the toast stack's authored attributes and projected count in `src/core/constants.ts`.
+
 Import the registries, error contract, and their types from `@orkestrel/veneer`:
 
 | Name              | Kind     | Summary                                                                                                               |
@@ -47,6 +49,14 @@ selector in Bootstrap's bundled CSS reacts to the class name, and a `CLASS_NAMES
 names a class the built `./styles` sheet reacts to, `.active` included. A `HIGHLIGHT_NAMES` member names a
 `CSS.highlights` registration the browser engine writes and the built `./styles` sheet paints through a
 `::highlight()` selector of the same name. The Vue entry point exports no symbol.
+
+### Toast attribute registry
+
+The core entry also exports the stack's attribute vocabulary.
+
+| Name                 | Kind  | Summary                                                          |
+| -------------------- | ----- | ---------------------------------------------------------------- |
+| `TOASTER_ATTRIBUTES` | const | Names the toast stack's authored attributes and projected count. |
 
 ### Browser
 
@@ -307,6 +317,25 @@ The browser surface publishes the engine's typed contracts, the plugin families,
 
 ### Native
 
+The stack and announcement contracts are exported from the browser entry.
+
+| Name                   | Kind      | Summary                                                                       |
+| ---------------------- | --------- | ----------------------------------------------------------------------------- |
+| `Toaster`              | class     | Owns a bounded toast stack, shared timer holds, and persistent live channels. |
+| `ToasterInterface`     | interface | Describes a stack that adopts page toasts and clones its template.            |
+| `ToasterOptions`       | interface | Configures stack capacity, timers, overlay holding, count wording, and hooks. |
+| `ToasterInput`         | interface | Supplies text and optional dismissal policy for a template clone.             |
+| `ToasterSeverity`      | type      | Names the live channel of a toast.                                            |
+| `ToasterEventMap`      | interface | Maps stack admission and completed dismissal to host events.                  |
+| `ToasterEntry`         | interface | Retains one adopted toast's admission and remaining timer budget.             |
+| `TOASTER_EVENTS`       | const     | Maps stack hooks to their wire events.                                        |
+| `createToaster`        | function  | Creates or returns the registered toast stack.                                |
+| `createToasterPlugin`  | function  | Creates the toast stack plugin without registering components or listeners.   |
+| `describeToasterCount` | function  | Describes the waiting toast count in English.                                 |
+| `DragDescribeHandler`  | type      | Describes the accepted move, or the output's name when absent.                |
+| `DragAnnouncement`     | interface | Carries the position and destination of an accepted move.                     |
+| `describeDragMove`     | function  | Describes a drag output or an accepted move in English.                       |
+
 Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin explicitly.
 
 | Name                         | Kind      | Summary                                                                                                                                                                      |
@@ -476,6 +505,15 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createComboboxPlugin`       | function  | Creates the combobox plugin without registering components or listeners.                                                                                                     |
 
 ## Methods
+
+#### `ToasterInterface`
+
+The stack owns the controllers it constructs and retains authored nodes.
+
+| Method    | Returns                    | Summary                                                       |
+| --------- | -------------------------- | ------------------------------------------------------------- |
+| `push`    | `HTMLElement \| undefined` | Clones and queues text.                                       |
+| `destroy` | `void`                     | Tears the component down and releases every resource it owns. |
 
 #### `IntakeInterface`
 
@@ -1060,6 +1098,7 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | helpers:aria-disabled                     | $::retained                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An aria-disabled dismiss trigger leaves its alert intact; application click listeners still run.                                                                                                                | helpers.test.ts: records the aria-disabled restricted-route departure from Bootstrap                                 |
 | tab:orphan                                | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A missing tablist is treated as an unavailable selection.                                                                                                                                                       | bootstrap/Tab.test.ts: refuses activation for the orphan toggle                                                      |
 | tab:selector                              | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An invalid pane selector cannot identify a pane, so the engine refuses selection without reporting an error.                                                                                                    | bootstrap/Tab.test.ts: refuses activation for the selector toggle                                                    |
+| toast:overlay-dismiss                     | $::visible                                                 | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | With dismiss.overlay enabled, a document show.bs.modal or show.bs.offcanvas event hides the toast. The default retains Bootstrap behavior.                                                                      | bootstrap/Toast.test.ts: hides on document overlay show only when opted in and releases the listener                 |
 | toast:orphan-dismiss                      | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A dismiss trigger without a toast host resolves no component, so the engine ignores the click without reporting an exception.                                                                                   | bootstrap/Toast.test.ts: records orphan dismiss errors against Bootstrap                                             |
 | offcanvas:instance-less                   | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An unregistered shown panel does not block the target toggle.                                                                                                                                                   | bootstrap/Offcanvas.test.ts: records a toggle beside an instance-less shown panel                                    |
 | offcanvas:instance-less                   | $::events                                                  | []                                                                                                                                                                                                                                                                                                                                                                        | ["show.bs.offcanvas","shown.bs.offcanvas"]                                                                           | An unregistered shown panel does not block the target toggle.                                                                                                                                                   | bootstrap/Offcanvas.test.ts: records a toggle beside an instance-less shown panel                                    |
@@ -1913,7 +1952,21 @@ The [factory proof](../tests/src/browser/factories.test.ts) checks configured id
 and replacement. The [purity proof](../tests/src/browser/index.test.ts) pins the
 Bootstrap plugin order and excludes fullscreen tokens from its implementation files.
 
+### Toast stack
+
+Compose `createToasterPlugin()` explicitly with the Bootstrap plugins. A `[data-vn-toaster]` host adopts its direct `.toast` children, including renderer insertions, and `createToaster(host).push({ text })` clones its direct `template[data-vn-toast]`. The template contains one `.toast` with a `[data-vn-toast-text]` text slot. The engine writes text without interpreting HTML. An adopted toast carrying `aria-live`, `role="status"`, or `role="alert"`, on itself or a descendant, is refused. A toast with an existing registered controller is also refused, so timers have one owner.
+
+`limit` overrides `data-vn-limit` and defaults to 3. Capacity is a positive integer. Waiting toasts remain hidden; `[data-vn-toaster-more]` receives `describe(count)`, whose English default is `N more`, and the host receives `data-vn-hidden-count`. A cancelled `admit.vn.toaster` leaves an authored toast hidden and removes a refused clone. `release.vn.toaster` follows a completed hide and cannot be cancelled. The engine destroys the released controller and removes only a cloned toast. Renderer removal destroys the controller without removing authored content. Remove and reinsert an authored toast to queue it again.
+
+The stack mounts an empty polite `output` and an assertive region at boot, before any fill. `severity: 'alert'` or `data-vn-severity="alert"` selects the assertive channel; the default is `status`. The engine clears a channel before filling it in a later task and serializes messages in that channel. `silent: true` or `data-vn-silent` suppresses a toast's announcement. Neither admission nor dismissal moves focus.
+
+The stack disables each Toast's automatic timer and owns the remaining delay. Hover or focus anywhere in the stack pauses every timer; both must leave before timers resume. The default delay is 5000 ms. An alert or a toast containing an interactive control other than its dismiss button persists. An explicit `push` delay or `data-bs-autohide="true"` opts such a toast into automatic dismissal; `data-bs-autohide="false"` keeps any authored toast. `overlay: true`, or the host's `data-vn-overlay`, holds admission and timers while a surface carries the engine's `aria-modal="true"` state. This queue hold preserves existing visible receipts. A standalone Toast instead takes `dismiss: { overlay: true }` to hide on bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
+
+The [stack proof](../tests/src/browser/Toaster.test.ts) cases `adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release`, `mounts live channels before filling, clears identical repeats, and keeps silent and alert policy`, and `holds every timer until both pointer and keyboard leave the stack` prove capacity, live channels, and shared holding. `holds admission under an open modal and resumes after it releases aria-modal` proves the overlay option. The reference section is `toaster`.
+
 ### Sortable list
+
+`DragOptions.describe` supplies the output name when called without a move and the accepted move sentence otherwise. `describeDragMove` supplies the English default. The engine clears the output before filling it in a later task, cancels an obsolete fill after a renderer change, and cancels pending fills on destruction. The `clears before repeating a move sentence and describes the output and outcome` case proves the wording and clear-before-fill sequence.
 
 Compose `createDragPlugin()` to boot each `[data-vn-drag]` host. Its direct children are the
 items. The controller places its owned `output[aria-live="polite"]` element immediately after

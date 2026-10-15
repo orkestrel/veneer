@@ -913,6 +913,8 @@ export interface DropdownDismissOptions {
  * ```
  */
 export interface ToastDismissOptions {
+	/** If `true`, hides when a modal or offcanvas show event reaches the document. Default: `false`. */
+	readonly overlay?: boolean
 	/**
 	 * If `true`, the toast hides `delay` milliseconds after it shows, held while the pointer or focus is inside it; if `false`, it stays until hidden. Projects Bootstrap's `autohide` key.
 	 *
@@ -2667,6 +2669,8 @@ export type DragCommitHandler = (proposal: DragProposal) => boolean
 
 /** Configures sortable-list ownership and initial hooks. */
 export interface DragOptions {
+	/** Supplies the output name and move sentences. Default: English sort status. */
+	readonly describe?: DragDescribeHandler
 	/** Resolves source selection at session preparation. Default: the anchor alone. */
 	readonly selection?: DragSelectionHandler
 	/**
@@ -2679,6 +2683,76 @@ export interface DragOptions {
 	readonly commit?: DragCommitHandler
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<DragEventMap>
+}
+
+/** Describes the accepted move, or the output's name when absent. */
+export type DragDescribeHandler = (move?: DragAnnouncement) => string
+
+/** Carries the position and destination of an accepted move. */
+export interface DragAnnouncement {
+	/** Counts moved members. */
+	readonly count: number
+	/** Names the first member's one-based destination position. */
+	readonly position: number
+	/** Counts all members in the destination. */
+	readonly total: number
+	/** Names a different destination list, or carries empty text for the same list. */
+	readonly label: string
+}
+
+/** Names the live channel of a toast. */
+export type ToasterSeverity = 'status' | 'alert'
+
+/** Supplies text and optional dismissal policy for a template clone. */
+export interface ToasterInput {
+	/** Supplies plain text for the template's marked slot. */
+	readonly text: string
+	/** Opts into automatic dismissal after this finite nonnegative duration in milliseconds. */
+	readonly delay?: number
+	/** Selects the live channel. Default: status. */
+	readonly severity?: ToasterSeverity
+	/** If true, suppresses announcement; if false, announces through the severity channel. Default: false. */
+	readonly silent?: boolean
+}
+
+/** Maps stack admission and completed dismissal to host events. */
+export interface ToasterEventMap {
+	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
+	readonly release: CustomEvent<{ readonly toast: HTMLElement }>
+}
+
+/** Configures stack capacity, timers, overlay holding, count wording, and hooks. */
+export interface ToasterOptions {
+	/** Sets a positive integer visible limit. Default: data-vn-limit or 3. */
+	readonly limit?: number
+	/** Sets the ordinary toast duration in milliseconds. Default: 5000. */
+	readonly delay?: number
+	/** If true, holds admission and timers under aria-modal; if false, leaves the queue running. Default: data-vn-overlay presence. */
+	readonly overlay?: boolean
+	/** Describes the waiting count. Default: English count text, empty at zero. */
+	readonly describe?: (count: number) => string
+	/** Supplies admission and release hooks. */
+	readonly on?: ComponentHooks<ToasterEventMap>
+}
+
+/** Describes a stack that adopts page toasts and clones its template. */
+export interface ToasterInterface extends ComponentInterface {
+	/** Clones and queues text.
+	 * @param input - Text and optional dismissal policy.
+	 * @returns The clone, or undefined after destruction or for invalid template anatomy.
+	 */
+	push(input: ToasterInput): HTMLElement | undefined
+}
+
+/** Retains one adopted toast's admission and remaining timer budget. */
+export interface ToasterEntry {
+	readonly toast: ToastInterface
+	readonly hold: HoldInterface
+	readonly cloned: boolean
+	readonly active: boolean
+	readonly remaining: number | undefined
+	readonly started: number | undefined
+	readonly timer: number | undefined
 }
 
 /** Describes a host's platform fullscreen session. */

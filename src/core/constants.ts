@@ -4549,3 +4549,16 @@ export const LISTBOX_NAMES = Object.freeze({
 	debounce: 'data-vn-debounce',
 	loading: 'data-vn-loading',
 })
+
+/** Names the toast stack's authored attributes and projected count. */
+export const TOASTER_ATTRIBUTES = /* @__PURE__ */ Object.freeze({
+	host: 'data-vn-toaster',
+	limit: 'data-vn-limit',
+	template: 'data-vn-toast',
+	text: 'data-vn-toast-text',
+	more: 'data-vn-toaster-more',
+	count: 'data-vn-hidden-count',
+	severity: 'data-vn-severity',
+	silent: 'data-vn-silent',
+	overlay: 'data-vn-overlay',
+})

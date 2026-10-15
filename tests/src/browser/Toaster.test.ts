@@ -1,0 +1,305 @@
+import {
+	createToaster,
+	createToasterPlugin,
+	createToastPlugin,
+	createVeneer,
+	createModal,
+	Registry,
+	describeToasterCount,
+	describeDragMove,
+} from '@src/browser'
+import { requireValue, waitForDelay } from '@orkestrel/test'
+import { render } from '@orkestrel/test/browser'
+import { afterEach, expect, it } from 'vitest'
+import { cdp, userEvent } from 'vitest/browser'
+import { isCDPSender, readAXNode } from '../../setupBrowser.js'
+import 'bootstrap/dist/css/bootstrap.css'
+
+afterEach(async () => {
+	await userEvent.hover(document.documentElement)
+})
+
+it('describes counts and single and grouped positions through the exported English defaults', () => {
+	expect(describeToasterCount(0)).toBe('')
+	expect(describeToasterCount(3)).toBe('3 more')
+	expect(describeDragMove()).toBe('Sort status')
+	expect(describeDragMove({ count: 1, position: 2, total: 4, label: '' })).toBe(
+		'Moved to position 2 of 4',
+	)
+	expect(describeDragMove({ count: 2, position: 1, total: 4, label: 'Packing' })).toBe(
+		'Moved to Packing, 2 items, positions 1–2 of 4',
+	)
+})
+
+it('adopts a bounded stack, counts waiting toasts, and keeps authored nodes on release', async () => {
+	const host = requireValue(
+		render(
+			'<div data-vn-toaster data-vn-limit="1"><div class="toast" data-bs-animation="false">First</div><div class="toast" data-bs-animation="false">Second</div><p data-vn-toaster-more></p></div>',
+		).querySelector<HTMLElement>('[data-vn-toaster]'),
+	)
+	document.body.append(host)
+	const stack = createToaster(host, { delay: 10000 })
+	try {
+		expect(host.querySelectorAll('.toast.show')).toHaveLength(1)
+		expect(host.getAttribute('data-vn-hidden-count')).toBe('1')
+		expect(host.querySelector('[data-vn-toaster-more]')?.textContent).toBe('1 more')
+		const first = requireValue(host.querySelector<HTMLElement>('.toast'))
+		requireValue(new Registry(document).component(createToastPlugin(), first)).hide()
+		expect(first.parentElement).toBe(host)
+		expect(host.querySelector('.toast.show')?.textContent).toBe('Second')
+		expect(host.getAttribute('data-vn-hidden-count')).toBe('0')
+		await waitForDelay(30)
+	} finally {
+		stack.destroy()
+		host.remove()
+	}
+})
+
+it('mounts live channels before filling, clears identical repeats, and keeps silent and alert policy', async () => {
+	const host = requireValue(
+		render(
+			'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false"><div class="toast-body" data-vn-toast-text></div><button data-bs-dismiss="toast">Close</button></div></template></div>',
+		).querySelector<HTMLElement>('[data-vn-toaster]'),
+	)
+	document.body.append(host)
+	const stack = createToaster(host, { limit: 5, delay: 40 })
+	try {
+		const polite = requireValue(host.querySelector('output'))
+		const alert = requireValue(host.querySelector('[role="alert"]'))
+		expect(polite.textContent).toBe('')
+		expect((await readAXNode(polite)).role).toBe('status')
+		expect((await readAXNode(alert)).role).toBe('alert')
+		stack.push({ text: 'Saved' })
+		await expect.poll(() => polite.textContent).toBe('Saved')
+		stack.push({ text: 'Saved' })
+		expect(polite.textContent).toBe('')
+		await expect.poll(() => polite.textContent).toBe('Saved')
+		stack.push({ text: 'Quiet', silent: true })
+		const warning = requireValue(stack.push({ text: 'Failure', severity: 'alert' }))
+		await expect.poll(() => alert.textContent).toBe('Failure')
+		await waitForDelay(100)
+		expect(warning.classList.contains('show')).toBe(true)
+		expect(polite.textContent).not.toBe('Quiet')
+		requireValue(new Registry(document).component(createToastPlugin(), warning)).hide()
+		expect(warning.isConnected).toBe(false)
+	} finally {
+		stack.destroy()
+		host.remove()
+	}
+})
+
+it('refuses authored live roles and destroys a toast removed by its renderer', async () => {
+	const host = requireValue(
+		render(
+			'<div data-vn-toaster><div class="toast" role="status">Double channel</div><div class="toast" aria-live="polite">Double channel</div><div class="toast" data-bs-animation="false"><button>Undo</button></div></div>',
+		).querySelector<HTMLElement>('[data-vn-toaster]'),
+	)
+	document.body.append(host)
+	const stack = createToaster(host, { delay: 20 })
+	try {
+		expect(host.querySelectorAll('.toast.show')).toHaveLength(1)
+		const node = requireValue(host.querySelector<HTMLElement>('.toast.show'))
+		const toast = requireValue(new Registry(document).component(createToastPlugin(), node))
+		await waitForDelay(60)
+		expect(toast.visible).toBe(true)
+		node.remove()
+		await expect.poll(() => toast.destroyed).toBe(true)
+	} finally {
+		stack.destroy()
+		host.remove()
+	}
+})
+
+it('holds admission under an open modal and resumes after it releases aria-modal', async () => {
+	const root = render(
+		'<div><div data-vn-toaster><div class="toast" data-bs-animation="false">Waiting</div></div><div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div></div>',
+	)
+	document.body.append(root)
+	const modal = createModal(requireValue(root.querySelector<HTMLElement>('.modal')))
+	modal.show()
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const stack = createToaster(host, { overlay: true, delay: 10000 })
+	try {
+		expect(host.querySelector('.show')).toBeNull()
+		expect(host.getAttribute('data-vn-hidden-count')).toBe('1')
+		modal.hide()
+		await expect.poll(() => host.querySelectorAll('.toast.show').length).toBe(1)
+	} finally {
+		stack.destroy()
+		modal.destroy()
+		root.remove()
+	}
+})
+
+it('holds every timer until both pointer and keyboard leave the stack', async () => {
+	const root = render(
+		'<button>Outside</button><div data-vn-toaster><div class="toast" data-bs-animation="false"><div class="toast-body">First</div><button data-bs-dismiss="toast">Close first</button></div><div class="toast" data-bs-animation="false"><div class="toast-body">Second</div><button data-bs-dismiss="toast">Close second</button></div></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const outside = requireValue(root.querySelector<HTMLElement>('button'))
+	await userEvent.click(outside)
+	const stack = createToaster(host, { delay: 500 })
+	try {
+		await userEvent.hover(requireValue(host.querySelector('button')))
+		await userEvent.tab()
+		expect(host.contains(document.activeElement)).toBe(true)
+		await waitForDelay(600)
+		expect(host.querySelectorAll('.show')).toHaveLength(2)
+		await userEvent.hover(outside)
+		await waitForDelay(600)
+		expect(host.querySelectorAll('.show')).toHaveLength(2)
+		await userEvent.click(outside)
+		await expect.poll(() => host.querySelectorAll('.show').length, { timeout: 1500 }).toBe(0)
+	} finally {
+		stack.destroy()
+		root.remove()
+	}
+})
+
+it('boots before first use, cancels admission once, emits release, and adopts later renderer nodes', async () => {
+	const root = render(
+		'<div data-vn-toaster data-vn-limit="1"><div class="toast show" data-bs-animation="false">Refused</div><div class="toast" data-bs-animation="false">Accepted</div><p data-vn-toaster-more></p></div>',
+	)
+	document.body.append(root)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const admitted: string[] = []
+	const released: HTMLElement[] = []
+	const scope = createVeneer(root, {
+		plugins: [
+			createToasterPlugin({
+				delay: 10000,
+				on: {
+					admit: (event) => {
+						admitted.push(event.detail.toast.textContent ?? '')
+						if (event.detail.toast.textContent === 'Refused') event.preventDefault()
+					},
+					release: (event) => {
+						expect(event.cancelable).toBe(false)
+						released.push(event.detail.toast)
+					},
+				},
+			}),
+		],
+	})
+	try {
+		expect(host.querySelector('output')).not.toBeNull()
+		expect(admitted).toEqual(['Refused', 'Accepted'])
+		expect(host.querySelectorAll('.show')).toHaveLength(1)
+		expect(host.firstElementChild?.classList.contains('show')).toBe(false)
+		const accepted = requireValue(host.querySelector<HTMLElement>('.show'))
+		const later = document.createElement('div')
+		later.className = 'toast'
+		later.setAttribute('data-bs-animation', 'false')
+		later.textContent = 'Later'
+		host.append(later)
+		await expect.poll(() => host.getAttribute('data-vn-hidden-count')).toBe('1')
+		expect(admitted).toEqual(['Refused', 'Accepted'])
+		requireValue(new Registry(document).component(createToastPlugin(), accepted)).hide()
+		expect(released).toEqual([accepted])
+		expect(later.classList.contains('show')).toBe(true)
+		expect(host.contains(accepted)).toBe(true)
+	} finally {
+		scope.destroy()
+		root.remove()
+	}
+})
+
+it('restores authored classes and count, removes clones and channels, and never moves focus', async () => {
+	const root = render(
+		'<button>Keep focus</button><div data-vn-toaster data-vn-hidden-count="authored"><div class="toast show" data-bs-animation="false">Authored</div><template data-vn-toast><div class="toast" data-bs-animation="false"><div class="toast-body" data-vn-toast-text></div></div></template></div>',
+	)
+	document.body.append(root)
+	const focus = requireValue(root.querySelector<HTMLElement>('button'))
+	await userEvent.click(focus)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const authored = requireValue(host.querySelector('.toast'))
+	const stack = createToaster(host, { delay: 10000 })
+	const clone = requireValue(stack.push({ text: '<b>Plain text</b>' }))
+	expect(clone.querySelector('b')).toBeNull()
+	expect(document.activeElement).toBe(focus)
+	stack.destroy()
+	stack.destroy()
+	await waitForDelay(30)
+	expect(document.activeElement).toBe(focus)
+	expect(authored.parentElement).toBe(host)
+	expect(authored.className).toBe('toast show')
+	expect(clone.parentElement).toBeNull()
+	expect(host.querySelector('output, [role="alert"]')).toBeNull()
+	expect(host.getAttribute('data-vn-hidden-count')).toBe('authored')
+	expect(stack.push({ text: 'Late' })).toBeUndefined()
+	root.remove()
+})
+
+it('validates capacity and explicit delays before owning a stack or cloning a toast', () => {
+	const host = document.createElement('div')
+	for (const limit of [0, -1, NaN, Infinity, 1.5])
+		expect(() => createToaster(host, { limit })).toThrow('Toast capacity must be positive')
+	for (const delay of [-1, NaN, Infinity])
+		expect(() => createToaster(host, { delay })).toThrow('Toast capacity must be positive')
+	expect(host.children).toHaveLength(0)
+	const stack = createToaster(host)
+	expect(stack.push({ text: 'No template' })).toBeUndefined()
+	stack.destroy()
+})
+
+it('stops synchronous admission safely when a hook destroys the stack', () => {
+	const host = requireValue(
+		render(
+			'<div data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false"><div data-vn-toast-text></div></div></template></div>',
+		).querySelector<HTMLElement>('[data-vn-toaster]'),
+	)
+	document.body.append(host)
+	const stack = createToaster(host)
+	host.addEventListener('admit.vn.toaster', () => stack.destroy(), { once: true })
+	stack.push({ text: 'Destroyed' })
+	expect(stack.destroyed).toBe(true)
+	expect(host.querySelector('.toast')).toBeNull()
+	host.remove()
+})
+
+it('keeps overlay holding opt-in and honors explicit automatic dismissal for alerts', async () => {
+	const root = render(
+		'<div data-vn-toaster><div class="toast" data-bs-animation="false" data-vn-severity="alert" data-bs-autohide="true" data-bs-delay="50">Expiring alert</div></div><div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">Dialog</div></div></div>',
+	)
+	document.body.append(root)
+	const modal = createModal(requireValue(root.querySelector<HTMLElement>('.modal')))
+	modal.show()
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+	const stack = createToaster(host)
+	try {
+		expect(host.querySelectorAll('.show')).toHaveLength(1)
+		await expect.poll(() => host.querySelectorAll('.show').length).toBe(0)
+	} finally {
+		stack.destroy()
+		modal.destroy()
+		root.remove()
+	}
+})
+
+it('inherits reduced motion while releasing a template clone after its real transition', async () => {
+	const session: unknown = cdp()
+	if (!isCDPSender(session)) throw new Error('Reduced motion requires CDP')
+	await session.send('Emulation.setEmulatedMedia', {
+		features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+	})
+	const host = requireValue(
+		render(
+			'<div data-vn-toaster><template data-vn-toast><div class="toast"><div class="toast-body" data-vn-toast-text></div></div></template></div>',
+		).querySelector<HTMLElement>('[data-vn-toaster]'),
+	)
+	document.body.append(host)
+	const stack = createToaster(host, { delay: 10000 })
+	try {
+		const clone = requireValue(stack.push({ text: 'Saved' }))
+		const toast = requireValue(new Registry(document).component(createToastPlugin(), clone))
+		await expect.poll(() => toast.phase).toBe('shown')
+		expect(getComputedStyle(clone).transitionDuration).toBe('0s')
+		toast.hide()
+		await expect.poll(() => clone.isConnected).toBe(false)
+	} finally {
+		stack.destroy()
+		host.remove()
+		await session.send('Emulation.setEmulatedMedia', { features: [] })
+	}
+})

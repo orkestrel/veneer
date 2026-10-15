@@ -9,6 +9,7 @@ import type {
 	ScrollspyEventMap,
 	TabEventMap,
 	ToastEventMap,
+	ToasterEventMap,
 	TooltipEventMap,
 	TipProfile,
 	FloatingPlacement,
@@ -167,6 +168,12 @@ export const TOAST_EVENTS: Readonly<Record<keyof ToastEventMap, string>> = Objec
 
 /** Supplies Bootstrap toast option defaults. */
 export const TOAST_DEFAULTS = Object.freeze({ animation: true, autohide: true, delay: 5000 })
+
+/** Maps stack hooks to their wire events. */
+export const TOASTER_EVENTS: Readonly<Record<keyof ToasterEventMap, string>> = Object.freeze({
+	admit: 'admit.vn.toaster',
+	release: 'release.vn.toaster',
+})
 
 /** Maps tip profile hooks to Bootstrap wire events. */
 export const TIP_EVENTS: Readonly<

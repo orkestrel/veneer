@@ -15,6 +15,7 @@ import type {
 	ComboboxOptions,
 	CopierOptions,
 	FollowOptions,
+	ToasterOptions,
 } from './types.js'
 import { CLASS_NAMES } from '../core/constants.js'
 import { VeneerError, isVeneerError } from '../core/errors.js'
@@ -69,6 +70,28 @@ import { Autocomplete } from './Autocomplete.js'
 import { Palette } from './Palette.js'
 import { Combobox } from './Combobox.js'
 import { Registry } from './Registry.js'
+import { Toaster } from './Toaster.js'
+
+/** Creates the toast stack plugin without registering components or listeners.
+ * @param options - Capacity, timing, wording, and hooks.
+ * @returns The frozen stack plugin.
+ * @example
+ * createToasterPlugin({ overlay: true })
+ */
+export function createToasterPlugin(options: ToasterOptions = {}): PluginInterface<Toaster> {
+	return buildPlugin<Toaster>({
+		name: 'toaster',
+		is: (value): value is Toaster => isInstance(value, Toaster),
+		create: (element, context) =>
+			new Toaster(
+				element,
+				context,
+				new Registry(element.ownerDocument).context(createToastPlugin()),
+				options,
+			),
+		boot: { selector: '[data-vn-toaster]' },
+	})
+}
 
 /**
  * Creates the alert plugin without registering components or listeners.

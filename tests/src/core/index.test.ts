@@ -51,6 +51,7 @@ describe('src core entry', () => {
 			'CLASS_NAMES',
 			'HIGHLIGHT_NAMES',
 			'LISTBOX_NAMES',
+			'TOASTER_ATTRIBUTES',
 			'TOKEN_NAMES',
 			'VeneerError',
 			'isVeneerError',

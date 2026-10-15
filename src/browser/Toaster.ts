@@ -1,0 +1,381 @@
+import type {
+	ComponentContext,
+	ToasterEntry,
+	ToasterInput,
+	ToasterInterface,
+	ToasterOptions,
+} from './types.js'
+import { Toast } from './bootstrap/Toast.js'
+import { Hold } from './Hold.js'
+import { TOASTER_EVENTS, TOAST_DEFAULTS } from './constants.js'
+import { bindEventMap, emitEngineEvent, describeToasterCount } from './helpers.js'
+import { VeneerError } from '../core/errors.js'
+import { TOASTER_ATTRIBUTES } from '../core/constants.js'
+
+/** Owns a bounded toast stack, shared timer holds, and persistent live channels. */
+export class Toaster implements ToasterInterface {
+	#element: HTMLElement
+	#context: ComponentContext<Toaster>
+	#toasts: ComponentContext<Toast>
+	#options: ToasterOptions
+	#limit: number
+	#entries = new Map<HTMLElement, ToasterEntry>()
+	#seen = new WeakSet<HTMLElement>()
+	#clones = new WeakSet<HTMLElement>()
+	#hold = new Hold()
+	#lifetime = new AbortController()
+	#observer: MutationObserver
+	#overlays: MutationObserver | undefined
+	#output: HTMLOutputElement
+	#alert: HTMLElement
+	#announcements = new Map<HTMLElement, readonly string[]>()
+	#speaking = new Map<HTMLElement, number>()
+	#hover = false
+	#focus = false
+	#draining = false
+	#unbind: () => void
+
+	/** Mounts live channels and adopts direct toast children.
+	 * @param element - Stack host carrying data-vn-toaster.
+	 * @param context - Stack registry ownership.
+	 * @param toasts - Toast registry ownership.
+	 * @param options - Capacity, timing, wording, and hooks.
+	 * @throws Thrown for invalid capacity or delay: VeneerError with code TOASTER_OPTIONS.
+	 */
+	constructor(
+		element: HTMLElement,
+		context: ComponentContext<Toaster>,
+		toasts: ComponentContext<Toast>,
+		options: ToasterOptions = {},
+	) {
+		const limit = options.limit ?? Number(element.getAttribute('data-vn-limit') ?? 3)
+		if (
+			!Number.isInteger(limit) ||
+			limit < 1 ||
+			(options.delay !== undefined && (!Number.isFinite(options.delay) || options.delay < 0))
+		)
+			throw new VeneerError(
+				'TOASTER_OPTIONS',
+				'Toast capacity must be positive and delay must be finite and nonnegative',
+			)
+		this.#element = element
+		this.#context = context
+		this.#toasts = toasts
+		this.#options = options
+		this.#limit = limit
+		const document = element.ownerDocument
+		const realm = document.defaultView ?? window
+		this.#output = document.createElement('output')
+		this.#alert = document.createElement('div')
+		this.#alert.setAttribute('role', 'alert')
+		this.#alert.setAttribute('aria-live', 'assertive')
+		for (const region of [this.#output, this.#alert]) {
+			region.classList.add('visually-hidden')
+			region.setAttribute('aria-atomic', 'true')
+		}
+		context.own(this)
+		this.#unbind = bindEventMap(element, TOASTER_EVENTS, options.on)
+		this.#hold.attributes.acquire(element, TOASTER_ATTRIBUTES.count)
+		element.append(this.#output, this.#alert)
+		const settings = { signal: this.#lifetime.signal }
+		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
+			element.addEventListener(name, (event) => this.#interact(event), settings)
+		element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
+		element.addEventListener(
+			'hidden.bs.toast',
+			(event) => {
+				if (event.target instanceof realm.HTMLElement) this.#release(event.target)
+			},
+			settings,
+		)
+		this.#focus = element.contains(document.activeElement)
+		this.#hover = element.matches(':hover')
+		this.#observer = new realm.MutationObserver((records) => {
+			for (const record of records)
+				for (const node of record.removedNodes)
+					if (node instanceof realm.HTMLElement && !this.#entries.has(node)) this.#seen.delete(node)
+			this.#reconcile()
+		})
+		this.#observer.observe(element, { childList: true })
+		if (options.overlay ?? element.hasAttribute('data-vn-overlay')) {
+			this.#overlays = new realm.MutationObserver(() => this.#refresh())
+			this.#overlays.observe(document.documentElement, {
+				attributes: true,
+				attributeFilter: ['aria-modal'],
+				childList: true,
+				subtree: true,
+			})
+		}
+		try {
+			this.#reconcile()
+		} catch (error) {
+			this.destroy()
+			throw error
+		}
+	}
+
+	/** Returns the stack host. */
+	get element(): HTMLElement {
+		return this.#element
+	}
+	/** Reports whether teardown ran. */
+	get destroyed(): boolean {
+		return this.#lifetime.signal.aborted
+	}
+
+	/** Clones the authored template and queues its text without moving focus.
+	 * @param input - Text, severity, silence, and an explicit automatic dismissal delay.
+	 * @returns The clone, or undefined when destroyed or the template anatomy is invalid.
+	 */
+	push(input: ToasterInput): HTMLElement | undefined {
+		if (this.destroyed) return undefined
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const template = this.#element.querySelector(':scope > template[data-vn-toast]')
+		if (!(template instanceof realm.HTMLTemplateElement)) return undefined
+		const fragment = template.content.cloneNode(true)
+		if (!(fragment instanceof realm.DocumentFragment) || fragment.childElementCount !== 1)
+			return undefined
+		const toast = fragment.firstElementChild
+		if (
+			!(toast instanceof realm.HTMLElement) ||
+			!toast.matches('.toast') ||
+			toast.matches('[aria-live], [role="status"], [role="alert"]') ||
+			toast.querySelector('[aria-live], [role="status"], [role="alert"]')
+		)
+			return undefined
+		const text = toast.querySelector('[data-vn-toast-text]')
+		if (!text) return undefined
+		if (input.delay !== undefined && (!Number.isFinite(input.delay) || input.delay < 0))
+			throw new VeneerError('TOASTER_OPTIONS', 'Toast delay must be finite and nonnegative')
+		text.textContent = input.text
+		toast.setAttribute('data-vn-severity', input.severity ?? 'status')
+		toast.toggleAttribute('data-vn-silent', input.silent ?? false)
+		if (input.delay !== undefined) {
+			toast.setAttribute('data-bs-delay', String(input.delay))
+			toast.setAttribute('data-bs-autohide', 'true')
+		}
+		this.#clones.add(toast)
+		this.#element.append(toast)
+		this.#reconcile()
+		return toast
+	}
+
+	/** Releases timers, listeners, and controllers, retaining every authored node. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#observer.disconnect()
+		this.#overlays?.disconnect()
+		for (const timer of this.#speaking.values()) window.clearTimeout(timer)
+		this.#speaking.clear()
+		this.#announcements.clear()
+		for (const [node, entry] of this.#entries) {
+			window.clearTimeout(entry.timer)
+			entry.toast.destroy()
+			entry.hold.release()
+			if (entry.cloned) node.remove()
+		}
+		this.#entries.clear()
+		this.#output.remove()
+		this.#alert.remove()
+		this.#hold.release()
+		this.#unbind()
+		this.#context.release(this)
+	}
+
+	#reconcile(): void {
+		if (this.destroyed) return
+		for (const [node, entry] of this.#entries) {
+			if (node.parentElement === this.#element) continue
+			window.clearTimeout(entry.timer)
+			entry.toast.destroy()
+			entry.hold.release()
+			this.#entries.delete(node)
+			this.#seen.delete(node)
+		}
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		for (const node of Array.from(this.#element.children)) {
+			if (!(node instanceof realm.HTMLElement) || !node.matches('.toast') || this.#seen.has(node))
+				continue
+			this.#seen.add(node)
+			if (
+				node.matches('[aria-live], [role="status"], [role="alert"]') ||
+				node.querySelector('[aria-live], [role="status"], [role="alert"]') ||
+				this.#toasts.component(node)
+			)
+				continue
+			const toast = new Toast(node, this.#toasts, { dismiss: { automatic: false } })
+			const hold = new Hold()
+			for (const name of ['show', 'showing', 'hide', 'fade']) hold.classes.acquire(node, name)
+			node.classList.remove('show', 'showing')
+			const interactive = Array.from(
+				node.querySelectorAll(
+					'button, a[href], input, select, textarea, [contenteditable="true"], [tabindex]',
+				),
+			).some((control) => !control.matches('[data-bs-dismiss="toast"]'))
+			const automatic = node.getAttribute('data-bs-autohide')
+			const delay = Number(
+				node.getAttribute('data-bs-delay') ?? this.#options.delay ?? TOAST_DEFAULTS.delay,
+			)
+			const persistent =
+				automatic === 'false' ||
+				(automatic !== 'true' && (interactive || node.getAttribute('data-vn-severity') === 'alert'))
+			this.#entries.set(node, {
+				toast,
+				hold,
+				cloned: this.#clones.has(node),
+				active: false,
+				remaining: persistent || !Number.isFinite(delay) || delay < 0 ? undefined : delay,
+				started: undefined,
+				timer: undefined,
+			})
+		}
+		this.#refresh()
+	}
+
+	#blocked(): boolean {
+		return (
+			this.#overlays !== undefined &&
+			this.#element.ownerDocument.querySelector('[aria-modal="true"]') !== null
+		)
+	}
+
+	#refresh(): void {
+		if (this.destroyed || this.#draining) return
+		this.#draining = true
+		try {
+			const blocked = this.#blocked()
+			let active = Array.from(this.#entries.values()).filter((entry) => entry.active).length
+			for (const [node, entry] of this.#entries) {
+				if (this.destroyed) return
+				if (entry.active || blocked || active >= this.#limit) continue
+				const refused = emitEngineEvent(
+					this.#element,
+					TOASTER_EVENTS.admit,
+					{ toast: node },
+					true,
+				).defaultPrevented
+				if (this.destroyed) return
+				if (refused || node.parentElement !== this.#element) {
+					this.#entries.delete(node)
+					entry.toast.destroy()
+					entry.hold.release()
+					node.classList.remove('show', 'showing')
+					if (entry.cloned) node.remove()
+					continue
+				}
+				if (this.#blocked()) break
+				this.#entries.set(node, { ...entry, active: true })
+				entry.toast.show()
+				if (this.destroyed) return
+				if (!entry.toast.visible) {
+					this.#entries.delete(node)
+					entry.toast.destroy()
+					entry.hold.release()
+					node.classList.remove('show', 'showing')
+					if (entry.cloned) node.remove()
+					continue
+				}
+				active++
+			}
+			for (const [node, entry] of this.#entries) {
+				if (this.#hover || this.#focus || blocked) {
+					if (entry.started === undefined) continue
+					window.clearTimeout(entry.timer)
+					this.#entries.set(node, {
+						...entry,
+						remaining: Math.max(0, (entry.remaining ?? 0) - (performance.now() - entry.started)),
+						started: undefined,
+						timer: undefined,
+					})
+				} else if (
+					entry.active &&
+					entry.toast.phase === 'shown' &&
+					entry.remaining !== undefined &&
+					entry.timer === undefined
+				) {
+					const timer = window.setTimeout(() => {
+						const current = this.#entries.get(node)
+						if (!current || this.destroyed) return
+						this.#entries.set(node, {
+							...current,
+							timer: undefined,
+							started: undefined,
+							remaining: undefined,
+						})
+						current.toast.hide()
+					}, entry.remaining)
+					this.#entries.set(node, { ...entry, started: performance.now(), timer })
+				}
+			}
+			const count = Array.from(this.#entries.values()).filter((entry) => !entry.active).length
+			const value = String(count)
+			if (this.#element.getAttribute(TOASTER_ATTRIBUTES.count) !== value)
+				this.#element.setAttribute(TOASTER_ATTRIBUTES.count, value)
+			const more = this.#element.querySelector('[data-vn-toaster-more]')
+			const sentence = (this.#options.describe ?? describeToasterCount)(count)
+			if (more && more.textContent !== sentence) more.textContent = sentence
+		} finally {
+			this.#draining = false
+		}
+	}
+
+	#shown(event: Event): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const node = event.target
+		if (!(node instanceof realm.HTMLElement) || !this.#entries.get(node)?.active) return
+		if (!node.hasAttribute('data-vn-silent')) {
+			const region = node.getAttribute('data-vn-severity') === 'alert' ? this.#alert : this.#output
+			const message = (node.querySelector('.toast-body') ?? node).textContent?.trim() ?? ''
+			this.#announcements.set(region, [...(this.#announcements.get(region) ?? []), message])
+			if (!this.#speaking.has(region)) this.#speak(region)
+		}
+		this.#refresh()
+	}
+
+	#speak(region: HTMLElement): void {
+		const [message, ...remaining] = this.#announcements.get(region) ?? []
+		if (message === undefined || this.destroyed) return
+		this.#announcements.set(region, remaining)
+		region.textContent = ''
+		this.#speaking.set(
+			region,
+			window.setTimeout(() => {
+				if (this.destroyed) return
+				region.textContent = message
+				this.#speaking.delete(region)
+				if ((this.#announcements.get(region)?.length ?? 0) > 0)
+					this.#speaking.set(
+						region,
+						window.setTimeout(() => {
+							this.#speaking.delete(region)
+							this.#speak(region)
+						}, 100),
+					)
+			}, 0),
+		)
+	}
+
+	#release(node: HTMLElement): void {
+		const entry = this.#entries.get(node)
+		if (!entry) return
+		this.#entries.delete(node)
+		window.clearTimeout(entry.timer)
+		entry.toast.destroy()
+		entry.hold.release()
+		node.classList.remove('show', 'showing')
+		if (entry.cloned) node.remove()
+		emitEngineEvent(this.#element, TOASTER_EVENTS.release, { toast: node }, false)
+		this.#refresh()
+	}
+
+	#interact(event: Event): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const entering = event.type === 'mouseover' || event.type === 'focusin'
+		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
+		if (!entering && related instanceof realm.Node && this.#element.contains(related)) return
+		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hover = entering
+		else this.#focus = entering
+		this.#refresh()
+	}
+}

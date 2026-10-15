@@ -1,0 +1,130 @@
+<div class="row row-cols-1 g-3">
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toaster-receipts-title">
+			<div class="card-body">
+				<div class="d-flex flex-wrap gap-2 mb-3">
+					<button type="button" class="btn btn-primary" data-toaster-push="Receipt saved.">
+						Push receipt
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-toaster-push="Background receipt saved."
+						data-vn-silent
+					>
+						Silent receipt
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-toaster-push="Delivery failed. Review the address."
+						data-vn-severity="alert"
+					>
+						Alert receipt
+					</button>
+					<button
+						type="button"
+						class="btn btn-outline-secondary"
+						data-bs-toggle="modal"
+						data-bs-target="#toaster-dialog"
+					>
+						Open dialog
+					</button>
+				</div>
+				<p class="small text-body-secondary">
+					Up to 2 receipts appear at a time. Hover or focus the stack to pause dismissal. Alerts
+					stay until you close them.
+				</p>
+				<div
+					id="toaster-stack"
+					class="toast-container position-relative z-0 mw-100"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+					role="group"
+					aria-label="Receipts"
+				>
+					<div class="toast show" aria-atomic="true" data-vn-silent data-bs-autohide="false">
+						<div class="d-flex">
+							<div class="toast-body">Background receipt saved.</div>
+							<button
+								type="button"
+								class="btn-close me-2 m-auto"
+								data-bs-dismiss="toast"
+								aria-label="Close silent receipt"
+							></button>
+						</div>
+					</div>
+					<div class="toast show" aria-atomic="true" data-vn-severity="alert">
+						<div class="d-flex">
+							<div class="toast-body">Delivery failed. Review the address.</div>
+							<button
+								type="button"
+								class="btn-close me-2 m-auto"
+								data-bs-dismiss="toast"
+								aria-label="Close alert receipt"
+							></button>
+						</div>
+					</div>
+					<template data-vn-toast>
+						<div class="toast" aria-atomic="true">
+							<div class="d-flex">
+								<div class="toast-body" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2 m-auto"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+					<p class="small text-body-secondary mb-0" data-vn-toaster-more></p>
+				</div>
+			</div>
+			<figcaption class="card-footer">
+				<h3 id="toaster-receipts-title" class="h6 mb-1">Receipts with a shared pause</h3>
+				<p class="small text-body-secondary mb-0">
+					Silent receipts remain visible without an announcement. The dialog holds queued receipts
+					until it closes.
+				</p>
+			</figcaption>
+		</figure>
+	</div>
+</div>
+<div
+	id="toaster-dialog"
+	class="modal fade"
+	tabindex="-1"
+	aria-labelledby="toaster-dialog-title"
+	aria-hidden="true"
+>
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3 id="toaster-dialog-title" class="modal-title fs-5">Hold receipts</h3>
+				<button
+					type="button"
+					class="btn-close"
+					data-bs-dismiss="modal"
+					aria-label="Close receipt dialog"
+				></button>
+			</div>
+			<div class="modal-body">
+				<p>Queue a receipt while this dialog is open. It appears after you close the dialog.</p>
+				<button
+					type="button"
+					class="btn btn-primary"
+					data-toaster-push="Receipt queued from the dialog."
+				>
+					Queue receipt
+				</button>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+					Close dialog
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
