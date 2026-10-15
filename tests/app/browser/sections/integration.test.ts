@@ -65,8 +65,13 @@ const ROUTES =
 // engine reveals the input; no other element of a section is hidden.
 const PROGRESSIVE_INPUT = '[data-vn-combobox] > input[type="text"]'
 const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT})`
-// The sections that hold one Combobox: its own, and the subtle selection of its options.
-const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set(['combobox', 'quiet-selection', 'clear-command'])
+// The sections that hold one Combobox: its own, the subtle selection of its options, and the Clear
+// button's combobox figure.
+const COMBOBOX_SECTIONS: ReadonlySet<string> = new Set([
+	'combobox',
+	'quiet-selection',
+	'clear-command',
+])
 
 describe('section census', () => {
 	it('AF frames every open modal, drawer, and palette placement through the viewport', () => {
